@@ -101,8 +101,16 @@ bool? debugFrostedGlass;
 /// ~2.5 ms (2026-11-20, `integration_test/profile_perf_test.dart`), and
 /// Android GPUs pay far more for it. Under a tint that is already ~85%
 /// opaque it shows little, so Android gets a near-solid tint instead.
+///
+/// Flutter has no reduce-transparency signal, so Increase Contrast is the
+/// cue to drop the blur for a near-solid bar.
 bool frostedGlass(BuildContext context) =>
     debugFrostedGlass ??
+    (MediaQuery.maybeHighContrastOf(context) ?? false
+        ? false
+        : _platformFrost(context));
+
+bool _platformFrost(BuildContext context) =>
     switch (Theme.of(context).platform) {
       TargetPlatform.iOS || TargetPlatform.macOS => true,
       _ => false,
@@ -239,7 +247,11 @@ class StatusPill extends StatelessWidget {
             style: TextStyle(
                 fontSize: YFont.caption,
                 fontWeight: FontWeight.w600,
-                color: filled ? onFill(c) : c)));
+                color: filled
+                    ? onFill(c)
+                    : c == t.accent
+                        ? t.accentText
+                        : c)));
   }
 }
 

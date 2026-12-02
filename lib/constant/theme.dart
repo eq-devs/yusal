@@ -67,10 +67,12 @@ class YTokens extends ThemeExtension<YTokens> {
       accent: Color(0xffF96A10),
       accentInk: Color(0xff1E1C19),
       accentSoft: Color(0xffFBE9DD),
-      ok: Color(0xff4F7A3A),
-      warn: Color(0xffB8641B),
+      // Darkened until each reads at 4.5 : 1 as small text on the page,
+      // on a card, on the soft surface and on its own tinted pill.
+      ok: Color(0xff446E33),
+      warn: Color(0xff9C5212),
       crit: Color(0xffB23A2E),
-      info: Color(0xff4C6E8A),
+      info: Color(0xff486985),
       shadow: Color(0x141E1C19),
       elevated: Color(0xffFFFFFF),
       scrim: Color(0x5C1E1C19),
@@ -89,7 +91,8 @@ class YTokens extends ThemeExtension<YTokens> {
       accentSoft: Color(0xff3D2618),
       ok: Color(0xff8CBF6A),
       warn: Color(0xffE8A25C),
-      crit: Color(0xffE87C6E),
+      // Light enough to read at 4.5 : 1 on its own tinted pill.
+      crit: Color(0xffEC8B7E),
       info: Color(0xff8FB3CF),
       shadow: Color(0x4D000000),
       elevated: Color(0xff2E2A25),
@@ -107,6 +110,14 @@ class YTokens extends ThemeExtension<YTokens> {
 
   /// The drafting sheet behind every plan drawing, light in both themes.
   static const paper = Color(0xfff6f7f3);
+
+  /// The accent as small text or a thin glyph on the page: the logo's
+  /// orange is 2.8 : 1 on cream, enough for a fill under ink text but not
+  /// for words, so by day text takes a burnt orange at 5 : 1 or better on
+  /// every surface, and at night one a step lighter, which holds 4.5 : 1
+  /// on its own tinted pill.
+  Color get accentText =>
+      dark ? const Color(0xffFB7D2E) : const Color(0xffAD4300);
 
   /// Backing of a control that sits on a picture.
   Color get onImage => card.withValues(alpha: 0.92);
@@ -245,7 +256,8 @@ ThemeData buildPlatformTheme(YTokens t) {
       secondaryContainer: t.surface,
       onSecondaryContainer: t.ink,
       error: t.crit,
-      onError: Colors.white,
+      // White on the night red is 2.8 : 1; onFill picks the readable one.
+      onError: onFill(t.crit),
       surface: t.bg,
       onSurface: t.ink,
       onSurfaceVariant: t.muted,

@@ -19,6 +19,7 @@ import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
 import 'package:yusal/features/houses/page.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
@@ -66,6 +67,37 @@ void main() {
         expect(contrast(t.muted, t.bg), greaterThanOrEqualTo(4.5));
         expect(contrast(t.muted, t.card), greaterThanOrEqualTo(4.5));
         expect(contrast(t.accentInk, t.accent), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    test('status and accent text reaches 4.5 : 1 on every surface', () {
+      for (final t in [YTokens.light, YTokens.night]) {
+        final theme = t.dark ? 'night' : 'day';
+        for (final text in [t.ok, t.warn, t.crit, t.info, t.accentText]) {
+          for (final under in [t.bg, t.surface, t.card, t.elevated]) {
+            expect(contrast(text, under), greaterThanOrEqualTo(4.5),
+                reason: '$text on $under ($theme)');
+          }
+          // An unfilled StatusPill: the text over its own tint on the
+          // soft surface, the darkest place a pill sits by day.
+          final pill = Color.alphaBlend(
+              text.withValues(alpha: t.dark ? 0.16 : 0.08), t.surface);
+          expect(contrast(text, pill), greaterThanOrEqualTo(4.5),
+              reason: '$text on its pill ($theme)');
+        }
+        final scheme = buildPlatformTheme(t).colorScheme;
+        expect(contrast(scheme.onError, scheme.error),
+            greaterThanOrEqualTo(4.5),
+            reason: 'onError ($theme)');
+      }
+    });
+
+    test('warning text in the design tool reaches 4.5 : 1', () {
+      for (final t in [Tokens.light, Tokens.night]) {
+        for (final under in [t.bg, t.panel]) {
+          expect(contrast(t.warnText, under), greaterThanOrEqualTo(4.5),
+              reason: 'warnText on $under (${t.dark ? 'night' : 'day'})');
+        }
       }
     });
 

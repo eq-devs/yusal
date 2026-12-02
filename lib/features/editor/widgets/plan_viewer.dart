@@ -109,9 +109,12 @@ class PlanAttachment extends StatelessWidget {
         if (available) ...[
           InkWell(
             onTap: () => _open(context),
-            child: SizedBox(
-                height: 180,
-                child: _Sheet(document: doc, snapshot: snapshot!, floor: 0)),
+            child: Semantics(
+                label: tr3('打开图纸', 'Сызбаны ашу', 'Открыть чертёж', 'Open the plan', ky: 'Чиймени ачуу', uz: 'Chizmani ochish'),
+                child: SizedBox(
+                    height: 180,
+                    child:
+                        _Sheet(document: doc, snapshot: snapshot!, floor: 0))),
           ),
           const SizedBox(height: 8),
           Text(doc == null

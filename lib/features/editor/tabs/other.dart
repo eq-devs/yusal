@@ -748,7 +748,7 @@ extension _OtherTabs on _HouseEditorState {
               sleevesEditor(),
             ]),
           ]),
-          editableNote('foundation', color: t.warn),
+          editableNote('foundation', color: t.warnText),
         ]);
   }
 

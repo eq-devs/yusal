@@ -97,6 +97,11 @@ class Tokens extends ThemeExtension<Tokens> {
   static Tokens of(BuildContext context) =>
       Theme.of(context).extension<Tokens>() ?? light;
 
+  /// [warn] as small text: the ochre drawn on a plan is 3.5 : 1 on the
+  /// page by day, so words take a darker one at 4.8 : 1 or better. The
+  /// drawing keeps [warn].
+  Color get warnText => dark ? warn : const Color(0xff85560F);
+
   /// [a] blended over [b]: CSS color-mix(in srgb, a p%, b).
   static Color mix(Color a, double p, Color b) => Color.lerp(b, a, p)!;
 

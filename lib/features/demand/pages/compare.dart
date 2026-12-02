@@ -217,7 +217,7 @@ class _LineTable extends StatelessWidget {
                 return [
                   for (final v in totals)
                     v == null
-                        ? cell(tr3('未报', 'жоқ', 'нет', 'none', ky: 'жок', uz: 'yoʻq'), color: t.faint)
+                        ? cell(tr3('未报', 'жоқ', 'нет', 'none', ky: 'жок', uz: 'yoʻq'), color: t.muted)
                         : cell(money(v.round()),
                             color: present.length > 1 && v == min ? t.ok : null,
                             bold: present.length > 1 && v == min),

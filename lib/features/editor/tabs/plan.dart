@@ -624,7 +624,7 @@ extension _PlanTab on _HouseEditorState {
             key: const Key('plan-issues'),
             style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                foregroundColor: openIssues.crit > 0 ? t.crit : t.warn,
+                foregroundColor: openIssues.crit > 0 ? t.crit : t.warnText,
                 padding: const EdgeInsets.symmetric(horizontal: 8)),
             onPressed: () => showTab('iss'),
             icon: const Icon(YIcons.alert, size: 16),

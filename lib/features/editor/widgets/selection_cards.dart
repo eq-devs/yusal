@@ -150,12 +150,15 @@ extension _SelectionCards on _HouseEditorState {
         child: Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 6),
             child: Center(
-                child: Container(
-                    width: 40,
-                    height: 5,
-                    decoration: BoxDecoration(
-                        color: t.line,
-                        borderRadius: BorderRadius.circular(3))))));
+                child: Semantics(
+                    button: true,
+                    label: tr3('展开或收起面板', 'Панельді ашу немесе жабу', 'Развернуть или свернуть панель', 'Expand or collapse panel', ky: 'Панелди ачуу же жабуу', uz: 'Panelni ochish yoki yopish'),
+                    child: Container(
+                        width: 40,
+                        height: 5,
+                        decoration: BoxDecoration(
+                            color: t.line,
+                            borderRadius: BorderRadius.circular(3)))))));
     final body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -342,7 +345,7 @@ extension _SelectionCards on _HouseEditorState {
                     'Окна/пол (жилая ≥ 1:7)',
                     'Windows/floor (living ≥ 1:7)', ky: 'Терезе/пол (турак жай ≥ 1:7)', uz: 'Deraza/pol (turar joy ≥ 1:7)'),
                 color:
-                    habitable && (ratio == null || ratio > 7) ? t.warn : null),
+                    habitable && (ratio == null || ratio > 7) ? t.warnText : null),
             Kv('${dec((stats.volume / 1e9).toStringAsFixed(1))} $unitM3',
                 '${tr3('房间容积 (层高', 'Бөлме көлемі (биіктігі', 'Объём комнаты (высота', 'Room volume (height', ky: 'Бөлмөнүн көлөмү (бийиктиги', uz: 'Xona hajmi (balandligi')} ${m2dp(floor.height)})'),
           ]),

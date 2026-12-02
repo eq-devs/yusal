@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:yusal/constant/theme.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -268,7 +269,7 @@ class _VoiceDownloadDialogState extends State<_VoiceDownloadDialog> {
                 const SizedBox(height: 12),
                 Text('${c.text} (${c.license})',
                     textAlign: TextAlign.center,
-                    style: quiet?.copyWith(fontSize: 10)),
+                    style: quiet?.copyWith(fontSize: YFont.tab)),
               ],
             ]),
         actionsAlignment: MainAxisAlignment.spaceBetween,

@@ -305,6 +305,7 @@ class _SiteEntrySheetState extends State<_SiteEntrySheet> {
                           style: const TextStyle(fontWeight: FontWeight.w600))),
                   IconButton.outlined(
                       key: const Key('people-minus'),
+                      tooltip: tr3('减少一人', 'Бір адам азайту', 'На одного меньше', 'One fewer', ky: 'Бир кишиге азайтуу', uz: 'Bir kishi kam'),
                       onPressed: people! > 1
                           ? () => setState(() => people = people! - 1)
                           : null,
@@ -319,6 +320,7 @@ class _SiteEntrySheetState extends State<_SiteEntrySheet> {
                               fontSize: YFont.body))),
                   IconButton.outlined(
                       key: const Key('people-plus'),
+                      tooltip: tr3('增加一人', 'Бір адам қосу', 'На одного больше', 'One more', ky: 'Бир киши кошуу', uz: 'Yana bir kishi'),
                       onPressed: people! < 200
                           ? () => setState(() => people = people! + 1)
                           : null,

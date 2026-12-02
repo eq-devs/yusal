@@ -407,7 +407,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                                   child: Text(
                                                       '${tr3('正在招：', 'Іздеуде: ', 'Ищут: ', 'Looking for: ', ky: 'Издейт: ', uz: 'Qidirmoqda: ')}${open.map((d) => d.current.title).join(listSep)}',
                                                       style: TextStyle(
-                                                          color: t.accent,
+                                                          color: t.accentText,
                                                           fontWeight: FontWeight
                                                               .w600))),
                                             ])),

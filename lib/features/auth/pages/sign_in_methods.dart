@@ -213,6 +213,9 @@ class _PasswordDialogState extends State<_PasswordDialog> {
                 labelText:
                     tr3('至少 8 位', 'Кемінде 8 таңба', 'Не короче 8 символов', 'At least 8 characters', ky: 'Кеминде 8 белги', uz: 'Kamida 8 ta belgi'),
                 suffixIcon: IconButton(
+                    tooltip: _show
+                        ? tr3('隐藏密码', 'Құпиясөзді жасыру', 'Скрыть пароль', 'Hide password', ky: 'Сырсөздү жашыруу', uz: 'Parolni yashirish')
+                        : tr3('显示密码', 'Құпиясөзді көрсету', 'Показать пароль', 'Show password', ky: 'Сырсөздү көрсөтүү', uz: 'Parolni koʻrsatish'),
                     icon: Icon(_show
                         ? YIcons.eyeOff
                         : YIcons.eye),

@@ -506,7 +506,7 @@ class _CritiqueTile extends StatelessWidget {
                       IconButton(
                           visualDensity: VisualDensity.compact,
                           tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
-                          icon: Icon(YIcons.close, size: 16, color: t.faint),
+                          icon: Icon(YIcons.close, size: 16, color: t.muted),
                           onPressed: () => attempt(
                               context,
                               () => context
@@ -518,7 +518,7 @@ class _CritiqueTile extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           tooltip: tr3('举报', 'Шағым', 'Пожаловаться', 'Report', ky: 'Арыз берүү', uz: 'Shikoyat qilish'),
                           icon:
-                              YusalIcon(YIcon.flag, size: 16, color: t.faint),
+                              YusalIcon(YIcon.flag, size: 16, color: t.muted),
                           onPressed: () => reportContent(
                               context, ReportTarget.comment, c.id)),
                   ]);

@@ -69,6 +69,28 @@ void main() {
       }
     });
 
+    test('status and accent text reaches 4.5 : 1 on every surface', () {
+      for (final t in [YTokens.light, YTokens.night]) {
+        final theme = t.dark ? 'night' : 'day';
+        for (final text in [t.ok, t.warn, t.crit, t.info, t.accentText]) {
+          for (final under in [t.bg, t.surface, t.card, t.elevated]) {
+            expect(contrast(text, under), greaterThanOrEqualTo(4.5),
+                reason: '$text on $under ($theme)');
+          }
+          // An unfilled StatusPill: the text over its own tint on the
+          // soft surface, the darkest place a pill sits by day.
+          final pill = Color.alphaBlend(
+              text.withValues(alpha: t.dark ? 0.16 : 0.08), t.surface);
+          expect(contrast(text, pill), greaterThanOrEqualTo(4.5),
+              reason: '$text on its pill ($theme)');
+        }
+        final scheme = buildPlatformTheme(t).colorScheme;
+        expect(contrast(scheme.onError, scheme.error),
+            greaterThanOrEqualTo(4.5),
+            reason: 'onError ($theme)');
+      }
+    });
+
     testWidgets('a filled pill is readable at night', (t) async {
       await t.pumpWidget(MaterialApp(
           theme: buildPlatformTheme(YTokens.night),

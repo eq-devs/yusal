@@ -446,7 +446,7 @@ class _Bubble extends StatelessWidget {
                               ? tr3('需求', 'Тапсырыс', 'Заявка', 'Request', ky: 'Суроо-талап', uz: 'Soʻrov')
                               : tr3('报价', 'Ұсыныс', 'Предложение', 'Quote', ky: 'Сунуш', uz: 'Taklif'),
                           style: TextStyle(
-                              color: t.accent,
+                              color: t.accentText,
                               fontSize: YFont.caption,
                               fontWeight: FontWeight.w700)),
                       Text(

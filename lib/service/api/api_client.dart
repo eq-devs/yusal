@@ -16,8 +16,8 @@ import 'package:yusal/features/shared/model/models.dart';
 ///
 /// Each feature's `Http…Repository` takes this client and calls [request]
 /// and [write] on it, so they all share one session.
-/// The backend (yusal-api on eqserver).
-const apiBaseUrl = 'https://eqserver.tail920a63.ts.net';
+/// The backend (yusal-api on the PS.kz server).
+const apiBaseUrl = 'https://yusal.46-247-41-216.sslip.io';
 
 /// A backend with its own clock (the in-memory test fake). Screens read the
 /// time through it so tests can move time forward.

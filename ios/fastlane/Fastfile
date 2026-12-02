@@ -113,7 +113,7 @@ platform :ios do
     sub = subs.find { |s| %w[UNRESOLVED_ISSUES READY_FOR_REVIEW].include?(s.state) }
     UI.user_error!("no open review submission") unless sub
     has = (sub.items || []).any? { |i| i.app_store_version&.id == v.id rescue false }
-    sub.add_app_store_version_to_review_items(app_store_version_id: v.id) unless has
+    begin; sub.add_app_store_version_to_review_items(app_store_version_id: v.id) unless has; rescue => e; UI.message("item already in submission: #{e.message[0,80]}"); end
     sub.submit_for_review
     UI.success("submitted #{v.version_string}")
   end

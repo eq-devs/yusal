@@ -450,7 +450,7 @@ enum Level { crit, warn, chk, ok }
 
 Color levelColor(Tokens t, Level l) => switch (l) {
       Level.crit => t.crit,
-      Level.warn => t.warn,
+      Level.warn => t.warnText,
       Level.chk => t.chk,
       Level.ok => t.ok
     };

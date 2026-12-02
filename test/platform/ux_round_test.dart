@@ -19,6 +19,7 @@ import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
 import 'package:yusal/features/houses/page.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
@@ -88,6 +89,15 @@ void main() {
         expect(contrast(scheme.onError, scheme.error),
             greaterThanOrEqualTo(4.5),
             reason: 'onError ($theme)');
+      }
+    });
+
+    test('warning text in the design tool reaches 4.5 : 1', () {
+      for (final t in [Tokens.light, Tokens.night]) {
+        for (final under in [t.bg, t.panel]) {
+          expect(contrast(t.warnText, under), greaterThanOrEqualTo(4.5),
+              reason: 'warnText on $under (${t.dark ? 'night' : 'day'})');
+        }
       }
     });
 

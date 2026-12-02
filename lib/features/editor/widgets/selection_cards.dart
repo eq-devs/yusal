@@ -345,7 +345,7 @@ extension _SelectionCards on _HouseEditorState {
                     'Окна/пол (жилая ≥ 1:7)',
                     'Windows/floor (living ≥ 1:7)', ky: 'Терезе/пол (турак жай ≥ 1:7)', uz: 'Deraza/pol (turar joy ≥ 1:7)'),
                 color:
-                    habitable && (ratio == null || ratio > 7) ? t.warn : null),
+                    habitable && (ratio == null || ratio > 7) ? t.warnText : null),
             Kv('${dec((stats.volume / 1e9).toStringAsFixed(1))} $unitM3',
                 '${tr3('房间容积 (层高', 'Бөлме көлемі (биіктігі', 'Объём комнаты (высота', 'Room volume (height', ky: 'Бөлмөнүн көлөмү (бийиктиги', uz: 'Xona hajmi (balandligi')} ${m2dp(floor.height)})'),
           ]),

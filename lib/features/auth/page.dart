@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -10,10 +11,16 @@ import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/auth/repository/social_sign_in.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/links.dart';
 
 /// Sign-in: Google / Apple or email and password, plus the one-tap test
 /// accounts while the app is in development. Pops `true` once signed in so the caller continues the
 /// action that needed an account (publish, apply, contact, back up).
+/// Whether the sign-in page offers test accounts: never in a release build
+/// unless asked for with --dart-define=YUSAL_DEV_LOGIN=true.
+const showDevLogin =
+    bool.fromEnvironment('YUSAL_DEV_LOGIN', defaultValue: kDebugMode);
+
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
   @override
@@ -165,8 +172,12 @@ class _LoginPageState extends State<LoginPage> {
             'Войдите в мобильном приложении.',
             'Sign in in the mobile app.', ky: 'Мобилдик тиркемеде кириңиз.', uz: 'Mobil ilovada kiring.')),
       ..._emailForm(context, api),
-      // Test sign-in: by name, and one tap per role. The backend must run
-      // with DEV_LOGIN=true.
+      const SizedBox(height: 8),
+      const _Consent(),
+      // Test sign-in: by name, and one tap per role. Debug builds only (or
+      // --dart-define=YUSAL_DEV_LOGIN=true); the backend must also run with
+      // DEV_LOGIN=true. Store builds never show it.
+      if (showDevLogin) ...[
       const SectionTitle('开发登录 · Dev', top: 28),
       TextField(
           key: const Key('dev-login-name'),
@@ -192,6 +203,7 @@ class _LoginPageState extends State<LoginPage> {
                 label: Text(label),
                 onPressed: () => devSignIn(api, id)),
         ]),
+      ],
       ],
     ]);
   }
@@ -312,5 +324,49 @@ class _LoginPageState extends State<LoginPage> {
           _ => Hint(tr3(
               '暂时无法登录。', 'Қазір кіру мүмкін емес.', 'Вход сейчас недоступен.', "Sign-in isn't available right now.", ky: 'Азыр кирүү мүмкүн эмес.', uz: 'Hozir kirib boʻlmaydi.')),
         });
+  }
+}
+
+/// "By continuing you agree to the Terms of use and Privacy policy", with
+/// both opening in the browser. Signing in or up with any method counts as
+/// agreeing; the terms forbid objectionable content and abusive users.
+class _Consent extends StatelessWidget {
+  const _Consent();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final style = TextStyle(color: t.muted, fontSize: YFont.caption);
+    Widget link(String label, String url, Key key) => InkWell(
+        key: key,
+        onTap: () => openLink(url),
+        child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(label,
+                style: style.copyWith(
+                    color: t.ink, decoration: TextDecoration.underline))));
+    final agree = tr3('继续即表示你同意', 'Жалғастыру арқылы сіз келісесіз:',
+        'Продолжая, вы принимаете', 'By continuing you agree to the',
+        ky: 'Улантуу менен сиз макулсуз:',
+        uz: 'Davom etib, siz rozilik bildirasiz:');
+    final and = tr3('和', 'және', 'и', 'and', ky: 'жана', uz: 'va');
+    return Semantics(
+        container: true,
+        child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text('$agree ', style: style),
+          link(
+              tr3('用户协议', 'Пайдалану шарттары', 'Условия использования',
+                  'Terms of use',
+                  ky: 'Колдонуу шарттары', uz: 'Foydalanish shartlari'),
+              termsUrl,
+              const Key('consent-terms')),
+          Text(' $and ', style: style),
+          link(
+              tr3('隐私政策', 'Құпиялық саясаты', 'Политику конфиденциальности',
+                  'Privacy policy',
+                  ky: 'Купуялык саясаты', uz: 'Maxfiylik siyosati'),
+              privacyPolicyUrl,
+              const Key('consent-privacy')),
+        ]));
   }
 }

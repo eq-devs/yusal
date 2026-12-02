@@ -14,6 +14,7 @@ import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
+import 'package:yusal/features/shared/ui/links.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart'
     show voiceBuiltIn, voicePlatform;
 import 'package:yusal/features/auth/pages/sign_in_methods.dart';
@@ -177,6 +178,22 @@ class MePage extends ConsumerWidget {
                                               'Feedback', ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
                                           onTap: () => pushPage<void>(context,
                                               (_) => const FeedbackPage())),
+                                      SettingsRow(
+                                          key: const Key('me-privacy-policy'),
+                                          icon: YIcons.shield,
+                                          title: tr3('隐私政策', 'Құпиялық саясаты',
+                                              'Политика конфиденциальности',
+                                              'Privacy policy', ky: 'Купуялык саясаты', uz: 'Maxfiylik siyosati'),
+                                          trailing: const Icon(YIcons.openExternal, size: 18),
+                                          onTap: () => openLink(privacyPolicyUrl)),
+                                      SettingsRow(
+                                          key: const Key('me-terms'),
+                                          icon: YIcons.doc,
+                                          title: tr3('用户协议', 'Пайдалану шарттары',
+                                              'Условия использования',
+                                              'Terms of use', ky: 'Колдонуу шарттары', uz: 'Foydalanish shartlari'),
+                                          trailing: const Icon(YIcons.openExternal, size: 18),
+                                          onTap: () => openLink(termsUrl)),
                                     ]),
                                 if (account != null)
                                   SettingsGroup(

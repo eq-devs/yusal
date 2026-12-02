@@ -150,12 +150,15 @@ extension _SelectionCards on _HouseEditorState {
         child: Padding(
             padding: const EdgeInsets.only(top: 2, bottom: 6),
             child: Center(
-                child: Container(
-                    width: 40,
-                    height: 5,
-                    decoration: BoxDecoration(
-                        color: t.line,
-                        borderRadius: BorderRadius.circular(3))))));
+                child: Semantics(
+                    button: true,
+                    label: tr3('展开或收起面板', 'Панельді ашу немесе жабу', 'Развернуть или свернуть панель', 'Expand or collapse panel', ky: 'Панелди ачуу же жабуу', uz: 'Panelni ochish yoki yopish'),
+                    child: Container(
+                        width: 40,
+                        height: 5,
+                        decoration: BoxDecoration(
+                            color: t.line,
+                            borderRadius: BorderRadius.circular(3)))))));
     final body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

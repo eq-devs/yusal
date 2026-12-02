@@ -309,7 +309,8 @@ class _ApplyPageState extends State<ApplyPage> with VoiceScreen {
                                           context,
                                           tr3('撤回？', 'Қайтару?',
                                               'Отозвать?',
-                                              'Withdraw?', ky: 'Кайтарып аласызбы?', uz: 'Qaytarib olasizmi?')) &&
+                                              'Withdraw?', ky: 'Кайтарып аласызбы?', uz: 'Qaytarib olasizmi?'),
+                                          ok: tr3('撤回', 'Қайтару', 'Отозвать', 'Withdraw', ky: 'Кайтарып алуу', uz: 'Qaytarib olish')) &&
                                       context.mounted) {
                                     await attempt(
                                         context,

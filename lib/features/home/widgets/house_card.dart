@@ -88,6 +88,9 @@ class HouseCard extends StatelessWidget {
                                                           : Icons
                                                               .favorite_border,
                                                       size: 20,
+                                                      semanticLabel: liked
+                                                          ? tr3('取消喜欢', 'Ұнатуды алып тастау', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
+                                                          : tr3('喜欢', 'Ұнату', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
                                                       color: liked
                                                           ? t.accent
                                                           : t.ink))))))),

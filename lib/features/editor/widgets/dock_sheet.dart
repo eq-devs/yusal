@@ -4,6 +4,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:yusal/service/settings/settings.dart';
 
 /// The three heights a [DockSheet] rests at, as on a map's sheet: just its
 /// header, about half the page, and nearly all of it.
@@ -241,12 +242,15 @@ class _DockSheetState extends State<DockSheet>
                   height: _grip,
                   width: double.infinity,
                   child: Center(
-                      child: Container(
-                          width: 36,
-                          height: 5,
-                          decoration: BoxDecoration(
-                              color: widget.gripColor,
-                              borderRadius: BorderRadius.circular(3)))))),
+                      child: Semantics(
+                          button: widget.body != null,
+                          label: tr3('展开或收起面板', 'Панельді ашу немесе жабу', 'Развернуть или свернуть панель', 'Expand or collapse panel', ky: 'Панелди ачуу же жабуу', uz: 'Panelni ochish yoki yopish'),
+                          child: Container(
+                              width: 36,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                  color: widget.gripColor,
+                                  borderRadius: BorderRadius.circular(3))))))),
         ]));
     final content = _DockContent(
         key: ValueKey(widget.contentKey),

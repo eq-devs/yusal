@@ -417,9 +417,11 @@ class _CritiqueTile extends StatelessWidget {
                             ? null
                             : () => pushPage<void>(
                                 context, (_) => pageFor(ToProfile(pro.id))),
-                        child: Avatar(a?.displayName ?? '',
-                            size: reply ? 28 : 36,
-                            team: pro?.kind == ProfileKind.team)),
+                        child: Semantics(
+                            label: a?.displayName,
+                            child: Avatar(a?.displayName ?? '',
+                                size: reply ? 28 : 36,
+                                team: pro?.kind == ProfileKind.team))),
                     const SizedBox(width: 10),
                     Expanded(
                         child: Column(

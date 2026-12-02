@@ -114,6 +114,7 @@ class PhotoStrip extends StatelessWidget {
                       width: size,
                       height: size,
                       fit: BoxFit.cover,
+                      semanticLabel: tr3('查看照片 ${i + 1}', '${i + 1}-суретті ашу', 'Открыть фото ${i + 1}', 'View photo ${i + 1}', ky: '${i + 1}-сүрөттү ачуу', uz: '${i + 1}-rasmni ochish'),
                       errorBuilder: (_, __, ___) => Container(
                           width: size,
                           height: size,
@@ -132,7 +133,10 @@ class PhotoStrip extends StatelessWidget {
                         onTap: () => onRemove!(i),
                         child: Padding(
                             padding: const EdgeInsets.all(3),
-                            child: Icon(YIcons.close, size: 14, color: t.bg))))),
+                            child: Icon(YIcons.close,
+                                size: 14,
+                                color: t.bg,
+                                semanticLabel: tr3('移除照片', 'Суретті алып тастау', 'Убрать фото', 'Remove photo', ky: 'Сүрөттү алып салуу', uz: 'Rasmni olib tashlash')))))),
         ]),
     ]);
   }

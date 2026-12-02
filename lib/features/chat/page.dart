@@ -176,7 +176,8 @@ class _ChatPageState extends State<ChatPage>
                     '对方将看到你的完整手机号。你的手机号默认对其他人隐藏。',
                     'Екінші жақ нөміріңізді көреді.',
                     'Собеседник увидит ваш номер.',
-                    'The other person will see your number.', ky: 'Башка адам номериңизди көрөт.', uz: 'Boshqa odam raqamingizni koʻradi.')) &&
+                    'The other person will see your number.', ky: 'Башка адам номериңизди көрөт.', uz: 'Boshqa odam raqamingizni koʻradi.'),
+                ok: tr3('展示', 'Көрсету', 'Показать', 'Show', ky: 'Көрсөтүү', uz: 'Koʻrsatish')) &&
             mounted) {
           await attempt(
               context,

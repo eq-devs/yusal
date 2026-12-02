@@ -248,6 +248,7 @@ class _PostPageState extends ConsumerState<PostPage> {
               case 'hide':
                 if (await confirmDialog(
                         context, tr3('下架这栋房子？', 'Жасыру?', 'Скрыть дом?', 'Hide the house?', ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
+                        ok: tr3('下架', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish'),
                         danger: true) &&
                     context.mounted) {
                   await attempt(

@@ -118,6 +118,31 @@ platform :ios do
     UI.success("submitted #{v.version_string}")
   end
 
+  desc "Show sale territories; with ONLY=KAZ,UZB,KGZ make exactly those available"
+  lane :territories do
+    asc_api_key
+    app = Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier))
+    base = "https://api.appstoreconnect.apple.com"
+    url = "#{base}/v2/appAvailabilities/#{app.id}/territoryAvailabilities?limit=200&include=territory"
+    rows = []
+    while url
+      body = Spaceship::ConnectAPI.client.tunes_request_client.get(url).body
+      rows += body["data"].map { |d| [d["id"], d.dig("relationships", "territory", "data", "id"), d.dig("attributes", "available")] }
+      url = body.dig("links", "next")
+    end
+    on = rows.select { |r| r[2] }.map { |r| r[1] }
+    UI.message("territories=#{rows.size} available=#{on.size}: #{on.first(30).join(',')}")
+    if ENV["ONLY"]
+      want = ENV["ONLY"].split(",")
+      rows.each do |id, terr, avail|
+        should = want.include?(terr)
+        next if avail == should
+        Spaceship::ConnectAPI.client.tunes_request_client.patch("#{base}/v1/territoryAvailabilities/#{id}", { data: { type: "territoryAvailabilities", id: id, attributes: { available: should } } })
+      end
+      UI.success("set available: #{want.join(',')}")
+    end
+  end
+
   desc "Remove the LOCALE listing (version + app info) from every editable version"
   lane :drop_locale do
     locale = ENV.fetch("LOCALE")

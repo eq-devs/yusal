@@ -1,12 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:yusal/features/coop/repository/cooperation_repository.dart';
 import 'package:yusal/features/auth/repository/auth_repository.dart';
-import 'package:yusal/features/chat/repository/chat_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/demand/widgets/demand_card.dart';
-import 'package:yusal/features/profile/widgets/profile_card.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
 import 'package:yusal/localization/l10n.dart';
@@ -21,12 +17,13 @@ import 'package:yusal/features/auth/pages/sign_in_methods.dart';
 import 'package:yusal/features/me/pages/feedback.dart';
 import 'package:yusal/features/me/pages/voice_settings.dart';
 import 'package:yusal/features/trust/page.dart';
+import 'package:yusal/features/trust/repository/trust_repository.dart';
+import 'package:yusal/features/trust/state/trust.dart';
 import 'package:yusal/features/me/state/me.dart';
-import 'package:yusal/features/profile/state/profile.dart';
 import 'package:yusal/features/auth/widgets/edit_phone.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-/// Fourth tab: who I am, what I published, my professional profile,
+/// Last tab: who I am, what I published, what is coming next (Vision),
 /// settings and the account itself, each as its own group.
 class MePage extends ConsumerWidget {
   const MePage({super.key});
@@ -37,7 +34,6 @@ class MePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(settingsProvider);
     final choose = ref.read(settingsProvider.notifier);
-    final t = YTokens.of(context);
     final themes = [
       (ThemeChoice.auto, tr3('跟随系统', 'Жүйе бойынша', 'Как в системе', 'System', ky: 'Система', uz: 'Tizim')),
       (ThemeChoice.day, tr3('日间', 'Күндіз', 'Светлая', 'Light', ky: 'Жарык', uz: 'Yorugʻ')),
@@ -100,10 +96,10 @@ class MePage extends ConsumerWidget {
                                             'Номер телефона',
                                             'Phone number', ky: 'Телефон номери', uz: 'Telefon raqami'),
                                         subtitle: tr3(
-                                            '只在你在聊天里主动分享时对方才能看到',
-                                            'Чатта өзіңіз бөліскенде ғана көрінеді',
-                                            'Виден, только когда вы делитесь им в чате',
-                                            'Visible only when you share it in chat', ky: 'Чатта бөлүшкөндө гана көрүнөт', uz: 'Faqat chatda ulashganingizda koʻrinadi'),
+                                            '只有你自己能看到',
+                                            'Оны тек сіз көресіз',
+                                            'Виден только вам',
+                                            'Only you can see it', ky: 'Аны сиз гана көрөсүз', uz: 'Uni faqat siz koʻrasiz'),
                                         onTap: () => editPhone(context)),
                                     SettingsRow(
                                         icon: YIcons.block,
@@ -122,8 +118,8 @@ class MePage extends ConsumerWidget {
                                           onTap: () => pushPage<void>(context,
                                               (_) => pageFor(const ToAdmin()))),
                                   ]),
-                                  const _ProProfiles(),
                                 ],
+                                const _VisionEntry(),
                                 SettingsGroup(
                                     title: tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'),
                                     children: [
@@ -254,16 +250,6 @@ class MePage extends ConsumerWidget {
                                             onTap: () =>
                                                 _deleteAccount(context)),
                                       ]),
-                                const SizedBox(height: YSpace.xl),
-                                Text(
-                                    tr3(
-                                        'Yusal 不提供付款担保或资金托管，不承诺施工质量。',
-                                        'Yusal төлем кепілдігін бермейді.',
-                                        'Yusal не гарантирует оплату и качество работ.',
-                                        "Yusal doesn't guarantee payment or the quality of work.", ky: 'Yusal төлөмгө же иштин сапатына кепилдик бербейт.', uz: 'Yusal toʻlov yoki ish sifatini kafolatlamaydi.'),
-                                    textAlign: TextAlign.center,
-                                    style:
-                                        YText.caption.copyWith(color: t.muted)),
                               ]))))));
     });
   }
@@ -272,10 +258,10 @@ class MePage extends ConsumerWidget {
     if (await confirmDialog(
             context, tr3('注销账号？', 'Аккаунтты жою?', 'Удалить аккаунт?', 'Delete the account?', ky: 'Аккаунтту өчүрөсүзбү?', uz: 'Akkaunt oʻchirilsinmi?'),
             body: tr3(
-                '名片和招募中的需求会下架，云端设计备份会删除。已有合作记录保留，对方看到“已注销用户”。本机设计不受影响。',
-                'Профильдер мен тапсырыстар алынады. Жергілікті жобалар қалады.',
-                'Профили и заявки будут сняты, облачные копии удалены. Локальные проекты останутся.',
-                'Profiles and requests will be taken down and cloud copies deleted. Local designs stay.', ky: 'Профилдер жана суроо-талаптар алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Түзмөктөгү долбоорлор калат.', uz: 'Profillar va soʻrovlar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Qurilmadagi loyihalar qoladi.'),
+                '你发布的房子会下架，云端设计备份会删除，评论显示为“已注销用户”。本机设计不受影响。',
+                'Жарияланған үйлеріңіз алынады, бұлттағы көшірмелер жойылады. Жергілікті жобалар қалады.',
+                'Опубликованные дома будут сняты, облачные копии удалены. Локальные проекты останутся.',
+                'Published houses will be taken down and cloud copies deleted. Local designs stay.', ky: 'Жарыяланган үйлөр алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Түзмөктөгү долбоорлор калат.', uz: 'Eʼlon qilingan uylar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Qurilmadagi loyihalar qoladi.'),
             ok: tr3('注销', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
             danger: true) &&
         context.mounted) {
@@ -297,9 +283,9 @@ class _GuestCard extends StatelessWidget {
         padding: const EdgeInsets.all(YSpace.xl),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              tr3('登录后可以发布、报名、报价和备份设计', 'Кіріп, жариялаңыз және сақтаңыз',
-                  'Войдите, чтобы публиковать, откликаться и сохранять',
-                  'Sign in to publish, respond and save', ky: 'Жарыялоо, жооп берүү жана сактоо үчүн кириңиз', uz: 'Eʼlon qilish, javob berish va saqlash uchun kiring'),
+              tr3('登录后可以分享作品、评论和备份设计', 'Кіріп, бөлісіңіз, пікір жазыңыз және сақтаңыз',
+                  'Войдите, чтобы делиться, комментировать и сохранять',
+                  'Sign in to share, comment and back up', ky: 'Бөлүшүү, комментарий жазуу жана сактоо үчүн кириңиз', uz: 'Ulashish, izoh yozish va saqlash uchun kiring'),
               style: YText.heading),
           const SizedBox(height: YSpace.xs),
           Text(
@@ -395,175 +381,11 @@ class _MyPosts extends StatelessWidget {
   }
 }
 
-/// My professional profiles, or the three ways to make the first one.
-class _ProProfiles extends StatelessWidget {
-  const _ProProfiles();
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Live<List<ServiceProfile>>(
-        provider: myProfilesProvider,
-        loading: const SizedBox.shrink(),
-        builder: (context, list) =>
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (list.isNotEmpty) ...[
-                SectionTitle(tr3('入驻接活', 'Кәсіби профиль', 'Профиль мастера', 'Pro profile', ky: 'Адистин профили', uz: 'Mutaxassis profili')),
-                for (final p in list)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: YSpace.md),
-                      child: ProfileCard(
-                          profile: p,
-                          onTap: () => pushPage<void>(
-                              context, (_) => pageFor(ToProfile(p.id))))),
-                SettingsGroup(children: [
-                  SettingsRow(
-                      key: const Key('me-demand-alert'),
-                      icon: YIcons.bellRing,
-                      title: tr3('新需求提醒', 'Жаңа тапсырыстар', 'Новые заявки', 'New requests', ky: 'Жаңы суроо-талаптар', uz: 'Yangi soʻrovlar'),
-                      subtitle: tr3(
-                          '按地区、工种订阅，有新需求时提醒你',
-                          'Аймақ пен мамандық бойынша',
-                          'По региону и специальности',
-                          'By region and trade', ky: 'Аймак жана кесип боюнча', uz: 'Hudud va kasb boʻyicha'),
-                      onTap: () => pushPage<void>(
-                          context, (_) => const DemandAlertPage())),
-                  for (final p in list)
-                    if (!p.verified)
-                      SettingsRow(
-                          key: Key('me-verify-${p.id}'),
-                          icon: YIcons.verified,
-                          title: tr3('实名核验：${p.name}', 'Тексеру: ${p.name}',
-                              'Проверка: ${p.name}',
-                              'Verification: ${p.name}', ky: 'Текшерүү: ${p.name}', uz: 'Tekshiruv: ${p.name}'),
-                          subtitle: tr3(
-                              '核验手机号和施工现场，名片显示“已核验”',
-                              'Профильде «тексерілген» белгісі',
-                              'Значок «проверен» в профиле',
-                              '“Verified” badge on the profile', ky: 'Профилдеги «Текшерилген» белгиси', uz: 'Profildagi “Tekshirilgan” belgisi'),
-                          onTap: () => pushPage<void>(
-                              context, (_) => VerificationPage(profile: p))),
-                ]),
-                const SizedBox(height: YSpace.sm),
-                Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                        onPressed: () => pushPage<void>(
-                            context, (_) => pageFor(const ToProfileEdit())),
-                        icon: const Icon(YIcons.add, size: 20),
-                        label: Text(
-                            tr3('再建一个名片', 'Тағы профиль', 'Ещё профиль', 'Another profile', ky: 'Башка профиль', uz: 'Boshqa profil')))),
-              ] else ...[
-                SettingsGroup(
-                    title: tr3('入驻接活', 'Кәсіби профиль', 'Профиль мастера', 'Pro profile', ky: 'Адистин профили', uz: 'Mutaxassis profili'),
-                    children: [
-                      for (final r in ProRole.values)
-                        SettingsRow(
-                            key: Key('me-join-${r.name}'),
-                            icon: switch (r) {
-                              ProRole.worker => YIcons.tools,
-                              ProRole.contractor => YIcons.people,
-                              ProRole.engineer => YIcons.design,
-                            },
-                            title: proRoleName(r),
-                            onTap: () => pushPage<void>(context,
-                                (_) => pageFor(ToProfileEdit(role: r)))),
-                    ]),
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        YSpace.xs, YSpace.sm, YSpace.xs, 0),
-                    child: Text(
-                        tr3(
-                            '工人、包工头或工程师：建一张名片，房主就能找到你。',
-                            'Жұмысшы, мердігер не инженер: профиль жасаңыз.',
-                            'Рабочий, прораб или инженер: создайте профиль, и вас найдут.',
-                            'Worker, foreman or engineer: create a profile and people will find you.', ky: 'Жумушчу, прораб же инженер: профиль түзүңүз, адамдар сизди табат.', uz: 'Ishchi, prorab yoki muhandis: profil yarating, odamlar sizni topadi.'),
-                        style: YText.caption.copyWith(color: t.muted))),
-              ],
-            ]));
-  }
-}
-
 String maskPhone(String phone) => phone.length < 8
     ? phone
     : '${phone.substring(0, phone.length - 7)}***${phone.substring(phone.length - 4)}';
 
-class MyApplicationsPage extends StatelessWidget {
-  const MyApplicationsPage({super.key});
-  @override
-  Widget build(BuildContext context) {
-    watchLang(context);
-    final t = YTokens.of(context);
-    return PageScaffold(
-        title: tr3('我的报名与报价', 'Өтінімдерім', 'Мои отклики', 'My responses', ky: 'Менин жоопторум', uz: 'Mening javoblarim'),
-        body: Live<List<(Application, Demand?)>>(
-            provider: myApplicationsProvider,
-            builder: (context, list) => Column(children: [
-                  if (list.isEmpty)
-                    EmptyState(
-                        icon: YIcons.contract,
-                        title:
-                            tr3('还没有报名或报价', 'Өтінім жоқ', 'Откликов пока нет', 'No responses yet', ky: 'Азырынча жооп жок', uz: 'Hozircha javob yoʻq')),
-                  for (final (a, d) in list)
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: YCard(
-                            onTap: d == null
-                                ? null
-                                : () => pushPage<void>(context,
-                                    (_) => pageFor(ToApply(d, existing: a))),
-                            child: Row(children: [
-                              Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    Text(
-                                        d?.current.title ??
-                                            tr3('需求已不可见', 'Қолжетімсіз',
-                                                'Недоступно',
-                                                'Unavailable', ky: 'Жеткиликсиз', uz: 'Mavjud emas'),
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700)),
-                                    Text(
-                                        '${applicationStatusName(a.status)}${a.needsReconfirm ? ' · ${tr3('需求已修改，待重新确认', 'Тапсырыс өзгерді', 'Заявка изменилась', 'The request changed', ky: 'Суроо-талап өзгөрдү', uz: 'Soʻrov oʻzgardi')}' : ''}',
-                                        style: TextStyle(
-                                            color: a.needsReconfirm
-                                                ? t.warn
-                                                : t.muted,
-                                            fontSize: YFont.small)),
-                                  ])),
-                              if (a.status ==
-                                      ApplicationStatus.pendingConfirm ||
-                                  a.status == ApplicationStatus.cooperating)
-                                TextButton(
-                                    onPressed: () async {
-                                      final coops = await context
-                                          .read(cooperationRepositoryProvider)
-                                          .cooperationsFor(a.demandId);
-                                      final c = coops
-                                          .where((c) => c.applicationId == a.id)
-                                          .lastOrNull;
-                                      if (c != null && context.mounted) {
-                                        pushPage<void>(
-                                            context,
-                                            (_) =>
-                                                pageFor(ToCooperation(c.id)));
-                                      }
-                                    },
-                                    child: Text(a.status ==
-                                            ApplicationStatus.pendingConfirm
-                                        ? tr3('去确认', 'Растау', 'Подтвердить', 'Confirm', ky: 'Ырастоо', uz: 'Tasdiqlash')
-                                        : tr3('合作', 'Келісім',
-                                            'Сотрудничество',
-                                            'Cooperation', ky: 'Кызматташуу', uz: 'Hamkorlik'))),
-                            ]))),
-                ])));
-  }
-}
-
-/// Everything I saved, one section per kind: houses I hearted (home feed
-/// or a house page), workers and teams, and demands. Favourites hold
-/// profile and demand ids together, so each id is looked up as either.
+/// The houses I hearted, on the feed or on a house page.
 class FavouritesPage extends StatelessWidget {
   const FavouritesPage({super.key});
   @override
@@ -571,60 +393,32 @@ class FavouritesPage extends StatelessWidget {
     watchLang(context);
     return PageScaffold(
         title: tr3('收藏', 'Таңдаулы', 'Избранное', 'Favourites', ky: 'Тандалгандар', uz: 'Sevimlilar'),
-        body: Live<(List<HousePost>, List<ServiceProfile>, List<Demand>)>(
+        body: Live<List<HousePost>>(
             provider: favouritesProvider,
-            builder: (context, data) {
-              final (houses, profiles, demands) = data;
-              if (houses.isEmpty && profiles.isEmpty && demands.isEmpty) {
+            builder: (context, houses) {
+              if (houses.isEmpty) {
                 return EmptyState(
                     icon: YIcons.heart,
                     title: tr3('还没有收藏', 'Бос', 'Пусто', 'Empty', ky: 'Бош', uz: 'Boʻsh'),
                     body: tr3(
-                        '在房子、师傅名片或需求上点 ♡，就会出现在这里',
-                        'Үйдегі, шебердегі не тапсырыстағы ♡ белгісін басыңыз',
-                        'Нажмите ♡ на доме, мастере или заявке, и они появятся здесь',
-                        'Tap ♡ on a house, pro or request and it shows up here', ky: 'Үйдөгү, адистеги же суроо-талаптагы ♡ белгисин бассаңыз, ал ушул жерде көрүнөт', uz: 'Uy, mutaxassis yoki soʻrovdagi ♡ ni bossangiz, u shu yerda koʻrinadi'));
+                        '在房子上点 ♡，就会出现在这里',
+                        'Үйдегі ♡ белгісін басыңыз',
+                        'Нажмите ♡ на доме, и он появится здесь',
+                        'Tap ♡ on a house and it shows up here', ky: 'Үйдөгү ♡ белгисин бассаңыз, ал ушул жерде көрүнөт', uz: 'Uydagi ♡ ni bossangiz, u shu yerda koʻrinadi'));
               }
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (houses.isNotEmpty) ...[
-                      SectionTitle(tr3('房子', 'Үйлер', 'Дома', 'Houses', ky: 'Үйлөр', uz: 'Uylar')),
-                      for (final p in houses)
-                        Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: HouseCard(
-                                key: Key('fav-house-${p.id}'),
-                                compact: true,
-                                post: p,
-                                liked: true,
-                                onTap: () => pushPage<void>(context,
-                                    (_) => pageFor(ToPost(p.id, preview: p))))),
-                    ],
-                    if (profiles.isNotEmpty) ...[
-                      SectionTitle(
-                          tr3('师傅和施工队', 'Шеберлер', 'Мастера и бригады', 'Pros and crews', ky: 'Адистер жана бригадалар', uz: 'Mutaxassislar va brigadalar')),
-                      for (final p in profiles)
-                        Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: ProfileCard(
-                                key: Key('fav-profile-${p.id}'),
-                                profile: p,
-                                onTap: () => pushPage<void>(
-                                    context, (_) => pageFor(ToProfile(p.id))))),
-                    ],
-                    if (demands.isNotEmpty) ...[
-                      SectionTitle(tr3('需求', 'Тапсырыстар', 'Заявки', 'Requests', ky: 'Суроо-талаптар', uz: 'Soʻrovlar')),
-                      for (final d in demands)
-                        Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: DemandCard(
-                                key: Key('fav-demand-${d.id}'),
-                                compact: true,
-                                demand: d,
-                                onTap: () => pushPage<void>(
-                                    context, (_) => pageFor(ToDemand(d.id))))),
-                    ],
+                    for (final p in houses)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: HouseCard(
+                              key: Key('fav-house-${p.id}'),
+                              compact: true,
+                              post: p,
+                              liked: true,
+                              onTap: () => pushPage<void>(context,
+                                  (_) => pageFor(ToPost(p.id, preview: p))))),
                   ]);
             }));
   }
@@ -638,8 +432,10 @@ class PrivacyPage extends StatelessWidget {
     return PageScaffold(
         title: tr3('隐私与拉黑', 'Құпиялық', 'Приватность', 'Privacy', ky: 'Купуялык', uz: 'Maxfiylik'),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Hint(tr3('手机号默认对所有人隐藏。你可以在聊天中主动向某个人展示，或在名片上选择公开。',
-              'Телефон әдепкіде жасырын.', 'Номер скрыт по умолчанию.', 'Your number is hidden by default.', ky: 'Номериңиз демейки боюнча жашырылган.', uz: 'Raqamingiz standart boʻyicha yashirilgan.')),
+          Hint(tr3('你的手机号不会给任何人看。拉黑的人看不到你的房子和评论，你也看不到他们的。',
+              'Телефоныңыз ешкімге көрсетілмейді. Бұғатталғандар сіздің үйлеріңіз бен пікірлеріңізді көрмейді.',
+              'Ваш номер никому не показывается. Заблокированные не видят ваши дома и комментарии, а вы — их.',
+              "Your number is never shown to anyone. People you block don't see your houses or comments, and you don't see theirs.", ky: 'Номериңиз эч кимге көрсөтүлбөйт. Бөгөттөлгөндөр сиздин үйлөрүңүздү жана комментарийлериңизди көрбөйт.', uz: 'Raqamingiz hech kimga koʻrsatilmaydi. Bloklanganlar sizning uylaringiz va izohlaringizni koʻrmaydi.')),
           SectionTitle(tr3('已拉黑', 'Бұғатталғандар', 'Заблокированные', 'Blocked', ky: 'Бөгөттөлгөндөр', uz: 'Bloklanganlar')),
           Live<List<Account?>>(
               provider: blockedAccountsProvider,
@@ -655,11 +451,29 @@ class PrivacyPage extends StatelessWidget {
                               onPressed: () => attempt(
                                   context,
                                   () => context
-                                      .read(chatRepositoryProvider)
+                                      .read(moderationRepositoryProvider)
                                       .unblock(a.id)),
                               child: Text(
                                   tr3('取消拉黑', 'Шығару', 'Разблокировать', 'Unblock', ky: 'Бөгөттөн чыгаруу', uz: 'Blokdan chiqarish')))),
                   ])),
         ]));
   }
+}
+
+/// "愿景": what Yusal will add next, each as a coming-soon concept people
+/// can vote for.
+class _VisionEntry extends StatelessWidget {
+  const _VisionEntry();
+  @override
+  Widget build(BuildContext context) => SettingsGroup(
+          title: tr3('愿景', 'Болашақ', 'Планы', 'Vision', ky: 'Келечек', uz: 'Kelajak'),
+          children: [
+            SettingsRow(
+                key: const Key('me-vision'),
+                icon: YIcons.idea,
+                title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
+                subtitle: tr3('看看哪些你想要，投一票', 'Қалағаныңызға дауыс беріңіз', 'Голосуйте за то, что нужно вам', 'Vote for the ones you want', ky: 'Каалаганыңызга добуш бериңиз', uz: 'Xohlaganingizga ovoz bering'),
+                onTap: () => pushPage<void>(
+                    context, (_) => pageFor(const ToVision()))),
+          ]);
 }

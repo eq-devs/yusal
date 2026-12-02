@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 abstract final class ShellTab {
   static const explore = 0;
   static const houses = 1;
-  static const messages = 2;
-  static const me = 3;
+  static const me = 2;
 }
 
 /// Lets pages switch shell tabs (e.g. "＋ → design" opens My houses) and
@@ -17,7 +16,7 @@ class ShellNav extends InheritedWidget {
       required this.drafting,
       required this.newDesign,
       required super.child});
-  final void Function(int tab, {int? exploreSegment}) go;
+  final void Function(int tab) go;
   final ThemeData drafting;
 
   /// Opens My houses with the template picker for a new design.

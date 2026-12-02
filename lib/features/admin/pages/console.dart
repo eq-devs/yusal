@@ -432,7 +432,7 @@ class _PricesPageState extends State<PricesPage> {
   }
 }
 
-/// New accounts, houses, demands and quotes per day, last 30 days.
+/// New accounts and houses per day, last 30 days.
 class TrendsPage extends StatelessWidget {
   const TrendsPage({super.key});
 
@@ -443,8 +443,6 @@ class TrendsPage extends StatelessWidget {
     final series = <(String, int Function(TrendDay))>[
       (tr3('新用户', 'Жаңа аккаунт', 'Новые аккаунты', 'New accounts', ky: 'Жаңы аккаунттар', uz: 'Yangi akkauntlar'), (d) => d.users),
       (tr3('新房子', 'Жаңа үй', 'Новые дома', 'New houses', ky: 'Жаңы үйлөр', uz: 'Yangi uylar'), (d) => d.posts),
-      (tr3('新需求', 'Жаңа тапсырыс', 'Новые заявки', 'New requests', ky: 'Жаңы суроо-талаптар', uz: 'Yangi soʻrovlar'), (d) => d.demands),
-      (tr3('新报价', 'Жаңа ұсыныс', 'Новые отклики', 'New responses', ky: 'Жаңы жооптор', uz: 'Yangi javoblar'), (d) => d.quotes),
     ];
     return Scaffold(
         appBar: AppBar(

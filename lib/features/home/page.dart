@@ -4,8 +4,8 @@ import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/chat/pages/inbox.dart';
-import 'package:yusal/features/shared/ui/routes.dart';
+import 'package:yusal/features/notices/page.dart';
+import 'package:yusal/features/explore/widgets/create_sheet.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
@@ -18,7 +18,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 
 /// First tab: houses people designed, newest first. Look, like, rate,
-/// comment; owners recruit from their house, professionals offer to build.
+/// comment, or start your own from one.
 class HomePage extends StatefulWidget {
   const HomePage(
       {super.key, this.onDesign, this.embedded = false, this.onPick});
@@ -26,8 +26,7 @@ class HomePage extends StatefulWidget {
   /// Jumps to the design tab (the "design your own" call to action).
   final VoidCallback? onDesign;
 
-  /// Shown as the "houses" segment of Discover, which owns the header,
-  /// the create button and the links to work and people.
+  /// Shown inside another page (the plan library), which owns the header.
   final bool embedded;
 
   /// The plan library picker: "start from this one" hands the house back
@@ -102,14 +101,30 @@ class _HomePageState extends State<HomePage> {
                                               CrossAxisAlignment.start,
                                           children: [
                                             if (!widget.embedded) ...[
-                                              const Row(children: [
-                                                Expanded(
+                                              Row(children: [
+                                                const Expanded(
                                                     child: Align(
                                                         alignment: Alignment
                                                             .centerLeft,
                                                         child: YusalLogo(
                                                             height: 26))),
-                                                InboxButton(),
+                                                IconButton(
+                                                    key: const Key(
+                                                        'explore-create'),
+                                                    tooltip: tr3(
+                                                        '新建设计',
+                                                        'Жаңа жоба',
+                                                        'Новый проект',
+                                                        'New design',
+                                                        ky: 'Жаңы долбоор',
+                                                        uz: 'Yangi loyiha'),
+                                                    icon: const YusalIcon(
+                                                        YIcon.add,
+                                                        size: 26),
+                                                    onPressed: () =>
+                                                        showCreateSheet(
+                                                            context)),
+                                                const NoticesButton(),
                                               ]),
                                               const SizedBox(height: 4),
                                             ],
@@ -193,27 +208,6 @@ class _HomePageState extends State<HomePage> {
                                                           const EdgeInsets.only(
                                                               right: 8),
                                                       child: FilterPill(
-                                                          label: tr3(
-                                                              '正在找施工方',
-                                                              'Құрылысшы іздейді',
-                                                              'Ищут строителей',
-                                                              'Looking for builders', ky: 'Куруучуларды издейт', uz: 'Quruvchilarni qidirmoqda'),
-                                                          selected: filter
-                                                              .openForBuilders,
-                                                          onTap: () => set(FeedFilter(
-                                                              region:
-                                                                  filter.region,
-                                                              sort: filter.sort,
-                                                              query:
-                                                                  filter.query,
-                                                              openForBuilders:
-                                                                  !filter
-                                                                      .openForBuilders)))),
-                                                  Padding(
-                                                      padding:
-                                                          const EdgeInsets.only(
-                                                              right: 8),
-                                                      child: FilterPill(
                                                           key: const Key(
                                                               'feed-asking-feedback'),
                                                           label: tr3(
@@ -289,10 +283,6 @@ class _HomePageState extends State<HomePage> {
                                                         }
                                                       }),
                                                 ])),
-                                            if (!widget.embedded) ...[
-                                              const SizedBox(height: 8),
-                                              _ProBanner(),
-                                            ],
                                           ]))),
                               Live<(List<HousePost>, Set<String>)>(
                                   refresh: _refresh,
@@ -409,33 +399,5 @@ class _HomePageState extends State<HomePage> {
             itemCount: posts.length,
             separatorBuilder: (_, __) => const SizedBox(height: 28),
             itemBuilder: (context, i) => card(posts[i])));
-  }
-}
-
-/// One line for professionals: find work around these houses.
-class _ProBanner extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return InkWell(
-        borderRadius: BorderRadius.circular(yRadius),
-        onTap: () =>
-            pushPage<void>(context, (_) => pageFor(const ToDiscover())),
-        child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-                color: t.surface, borderRadius: BorderRadius.circular(yRadius)),
-            child: Row(children: [
-              YusalIcon(YIcon.hire, color: t.ink),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: Text(
-                      tr3('找人／找活 · 查看专业人士与施工需求', 'Маман / жұмыс табу',
-                          'Найти мастера или работу',
-                          'Find a pro or work', ky: 'Адис же иш табуу', uz: 'Mutaxassis yoki ish topish'),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: YFont.label))),
-              Icon(YIcons.chevronRight, color: t.muted),
-            ])));
   }
 }

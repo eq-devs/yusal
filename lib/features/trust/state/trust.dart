@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yusal/features/auth/repository/auth_repository.dart';
+import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/trust/repository/trust_repository.dart';
 import 'package:yusal/features/shared/model/admin_models.dart';
 
@@ -11,11 +13,12 @@ final notificationSettingsProvider =
     FutureProvider.autoDispose<NotificationSettings>(
         (ref) => ref.watch(trustRepositoryProvider).notificationSettings());
 
-/// What new demands I am alerted to.
-final demandAlertProvider = FutureProvider.autoDispose<DemandAlert>(
-    (ref) => ref.watch(trustRepositoryProvider).demandAlert());
-
-/// A profile's verification request, by profile id.
-final myVerificationProvider = FutureProvider.autoDispose
-    .family<Verification?, String>((ref, profileId) =>
-        ref.watch(trustRepositoryProvider).myVerification(profileId));
+/// The accounts I blocked (null where one is gone).
+final blockedAccountsProvider =
+    FutureProvider.autoDispose<List<Account?>>((ref) async {
+  final auth = ref.watch(authRepositoryProvider);
+  return Future.wait([
+    for (final id in await ref.watch(moderationRepositoryProvider).blocked())
+      auth.account(id)
+  ]);
+});

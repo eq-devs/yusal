@@ -56,6 +56,14 @@ class FirebaseSetup {
     };
   }
 
+  /// Logs one Analytics event; does nothing until Firebase is ready.
+  static void logEvent(String name, Map<String, Object> parameters) {
+    if (!_ready) return;
+    FirebaseAnalytics.instance
+        .logEvent(name: name, parameters: parameters)
+        .catchError((Object _) {});
+  }
+
   /// Screen views for Analytics; empty until Firebase is ready.
   static List<NavigatorObserver> get observers => _ready
       ? [FirebaseAnalyticsObserver(analytics: FirebaseAnalytics.instance)]

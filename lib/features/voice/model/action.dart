@@ -3,8 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart' show BuildContext;
 
 import 'package:yusal/service/settings/settings.dart';
-import 'package:yusal/features/coop/repository/cooperation_repository.dart';
-import 'package:yusal/features/demand/repository/demand_repository.dart';
 import 'package:yusal/features/shared/state/session.dart';
 
 /// One piece of wording in the app's languages. English, Kyrgyz and Uzbek
@@ -128,13 +126,8 @@ class Entity {
 
 /// The repositories the assistant's actions reach.
 class VoiceRepositories {
-  const VoiceRepositories(
-      {required this.session,
-      required this.demands,
-      required this.cooperations});
+  const VoiceRepositories({required this.session});
   final Session session;
-  final DemandRepository demands;
-  final CooperationRepository cooperations;
 }
 
 /// What an action may read: the backend and what is on screen.

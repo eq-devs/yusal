@@ -3,41 +3,22 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yusal/service/api/api_client.dart';
-import 'package:yusal/features/coop/model/coop_json.dart';
 import 'package:yusal/features/admin/model/admin_json.dart';
-import 'package:yusal/features/demand/model/demand_json.dart';
 import 'package:yusal/features/trust/model/trust_json.dart';
 import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/utils/json.dart';
 
 /// The back office. Every call checks the caller's role.
-
-/// The back office. Every call checks the caller's role.
 abstract interface class AdminRepository {
   Future<AdminTodo> todo();
   Future<AdminDashboard> dashboard();
-  Future<Paged<Demand>> reviewQueue({int page = 1, int pageSize = 20});
-  Future<Paged<Demand>> adminDemands(
-      {DemandStatus? status,
-      String query = '',
-      int page = 1,
-      int pageSize = 20});
-  Future<void> approve(String demandId);
-
-  /// [reason] is free text or a preset code (`code:<name>`).
-  Future<void> reject(String demandId, String reason);
-  Future<BatchResult> decideMany(List<String> ids, bool approve,
-      {String reason = ''});
   Future<Paged<ReportView>> reports(
       {ReportStatus? status, int page = 1, int pageSize = 20});
   Future<void> resolveReport(String reportId, bool upheld, String note);
   Future<Paged<Appeal>> appeals(
       {AppealStatus? status, int page = 1, int pageSize = 20});
   Future<void> resolveAppeal(String id, bool accept, String note);
-  Future<Paged<Verification>> verifications(
-      {VerificationStatus? status, int page = 1, int pageSize = 20});
-  Future<void> resolveVerification(String id, bool approve, String note);
   Future<void> setRestriction(String accountId, bool restricted, String note);
   Future<void> setPostHidden(String postId, bool hidden, String note);
   Future<Paged<AuditEntry>> audit(
@@ -77,52 +58,11 @@ final class HttpAdminRepository implements AdminRepository {
 
   @override
   Future<AdminTodo> todo() async => todoFrom(
-      await api.request('GET', '/admin/todo') as Map<String, dynamic>,
-      cooperationFrom);
+      await api.request('GET', '/admin/todo') as Map<String, dynamic>);
 
   @override
   Future<AdminDashboard> dashboard() async => dashboardFrom(
       await api.request('GET', '/admin/dashboard') as Map<String, dynamic>);
-
-  @override
-  Future<Paged<Demand>> reviewQueue({int page = 1, int pageSize = 20}) =>
-      _paged('/admin/review-queue', demandFrom, page: page, pageSize: pageSize);
-
-  @override
-  Future<Paged<Demand>> adminDemands(
-          {DemandStatus? status,
-          String query = '',
-          int page = 1,
-          int pageSize = 20}) =>
-      _paged('/admin/demands', demandFrom,
-          page: page,
-          pageSize: pageSize,
-          query: {
-            if (status != null) 'status': status.name,
-            if (query.trim().isNotEmpty) 'q': query.trim(),
-          });
-
-  @override
-  Future<void> approve(String demandId) async {
-    await api.write('POST', '/admin/demands/$demandId/approve');
-  }
-
-  @override
-  Future<void> reject(String demandId, String reason) async {
-    await api.write('POST', '/admin/demands/$demandId/reject',
-        body: {'reason': reason});
-  }
-
-  @override
-  Future<BatchResult> decideMany(List<String> ids, bool approve,
-      {String reason = ''}) async {
-    final j = await api.write('POST', '/admin/demands/batch',
-            body: {'ids': ids, 'approve': approve, 'reason': reason})
-        as Map<String, dynamic>;
-    return BatchResult(_int(j['done']), jsonStrings(j['failed']));
-  }
-
-  static int _int(Object? v) => (v as num?)?.toInt() ?? 0;
 
   @override
   Future<Paged<ReportView>> reports(
@@ -150,20 +90,6 @@ final class HttpAdminRepository implements AdminRepository {
   Future<void> resolveAppeal(String id, bool accept, String note) async {
     await api.write('POST', '/admin/appeals/$id/resolve',
         body: {'accept': accept, 'note': note});
-  }
-
-  @override
-  Future<Paged<Verification>> verifications(
-          {VerificationStatus? status, int page = 1, int pageSize = 20}) =>
-      _paged('/admin/verifications', verificationFrom,
-          page: page,
-          pageSize: pageSize,
-          query: {if (status != null) 'status': status.name});
-
-  @override
-  Future<void> resolveVerification(String id, bool approve, String note) async {
-    await api.write('POST', '/admin/verifications/$id/resolve',
-        body: {'accept': approve, 'note': note});
   }
 
   @override
@@ -217,7 +143,7 @@ final class HttpAdminRepository implements AdminRepository {
   Future<AccountDetail> accountDetail(String accountId) async {
     final j = await api.request('GET', '/admin/accounts/$accountId')
         as Map<String, dynamic>;
-    return accountDetailFrom(j, cooperationFrom);
+    return accountDetailFrom(j);
   }
 
   // ── back office, HTTP only ──
@@ -229,7 +155,7 @@ final class HttpAdminRepository implements AdminRepository {
   Future<void> deleteAccountFor(String accountId, String note) => api
       .write('POST', '/admin/accounts/$accountId/delete', body: {'note': note});
 
-  /// [target] is demand, profile, post, comment or message.
+  /// [target] is post, comment or account content.
   Future<void> takeDown(String target, String id, String note) =>
       api.write('POST', '/admin/content/$target/$id/takedown',
           body: {'note': note});

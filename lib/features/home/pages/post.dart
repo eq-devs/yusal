@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:yusal/features/chat/repository/chat_repository.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/demand/widgets/demand_card.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:yusal/localization/l10n.dart';
@@ -21,14 +19,11 @@ import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/home/widgets/critiques.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
 import 'package:yusal/features/home/util/reuse.dart';
-import 'package:yusal/features/shared/ui/house_progress.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-/// One house: the plan, the facts, the story, the people recruiting for
-/// it, and what others think. The owner recruits from here; a
-/// professional applies or writes from here.
+/// One house: the plan, the facts, the story and what others think.
 class PostPage extends ConsumerStatefulWidget {
   const PostPage({super.key, required this.postId, this.preview});
   final String postId;
@@ -106,7 +101,7 @@ class _PostPageState extends ConsumerState<PostPage> {
         provider: postPageProvider(postId),
         loading: loading,
         builder: (context, data) {
-          final (p, liked, demands, comments, snap, isPro, build) = data;
+          final (p, liked, comments, snap) = data;
           if (p == null) {
             return PageScaffold(
                 title: '',
@@ -123,33 +118,11 @@ class _PostPageState extends ConsumerState<PostPage> {
           final mine = me?.id == p.ownerId;
           final image =
               p.preview == null ? null : MemoryImage(imageBytes(p.preview!));
-          final open =
-              demands.where((d) => d.status == DemandStatus.open).toList();
           // Floor count is already on the fact sheet.
           final shownTags = [
             for (final tag in p.tags)
               if (tag != 'one_floor' && tag != 'two_floors') tag
           ];
-
-          Future<void> contact() async {
-            if (!await requireLogin(context) || !context.mounted) return;
-            final conv = await attempt(
-                context,
-                () => context
-                    .read(chatRepositoryProvider)
-                    .openConversation(p.ownerId));
-            if (conv != null && context.mounted) {
-              await pushPage<void>(context, (_) => pageFor(ToChat(conv.id)));
-            }
-          }
-
-          Future<void> recruit() async {
-            if (snap == null) return;
-            await pushPage<void>(
-                context,
-                (_) => pageFor(ToPublishDemand(
-                    snapshot: snap, designProjectId: p.projectId)));
-          }
 
           Future<void> share() async {
             final link = houseLink(p.id);
@@ -191,28 +164,10 @@ class _PostPageState extends ConsumerState<PostPage> {
           Future<void> more() async {
             final c = await pickOne<String>(context, p.title, [
               if (mine) ('edit', tr3('修改标题和说明', 'Өңдеу', 'Изменить описание', 'Edit the description', ky: 'Сүрөттөмөнү түзөтүү', uz: 'Tavsifni tahrirlash')),
-              if (mine)
-                (
-                  'builders',
-                  p.openForBuilders
-                      ? tr3('不再找施工方', 'Құрылысшы іздеуді тоқтату',
-                          'Больше не ищу строителей',
-                          'No longer looking for builders', ky: 'Мындан ары куруучуларды издебейт', uz: 'Endi quruvchilarni qidirmaydi')
-                      : tr3('标记为正在找施工方', 'Құрылысшы іздеймін', 'Ищу строителей', 'Looking for builders', ky: 'Куруучуларды издейт', uz: 'Quruvchilarni qidirmoqda')
-                ),
-              if (mine)
-                (
-                  'build',
-                  p.showBuild
-                      ? tr3('不再公开谁在建和花费', 'Құрылысшыларды жасыру',
-                          'Скрыть строителей и расходы',
-                          'Hide builders and costs', ky: 'Куруучуларды жана чыгымдарды жашыруу', uz: 'Quruvchilar va xarajatlarni yashirish')
-                      : tr3('公开谁在建和花费', 'Құрылысшыларды көрсету',
-                          'Показать строителей и расходы',
-                          'Show builders and costs', ky: 'Куруучуларды жана чыгымдарды көрсөтүү', uz: 'Quruvchilar va xarajatlarni koʻrsatish')
-                ),
               if (mine) ('hide', tr3('下架这栋房子', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish')),
               if (!mine) ('report', tr3('举报', 'Шағымдану', 'Пожаловаться', 'Report', ky: 'Арыз берүү', uz: 'Shikoyat qilish')),
+              if (!mine)
+                ('block', tr3('拉黑作者', 'Авторды бұғаттау', 'Заблокировать автора', 'Block the author', ky: 'Авторду бөгөттөө', uz: 'Muallifni bloklash')),
             ]);
             if (c == null || !context.mounted) return;
             switch (c) {
@@ -229,22 +184,6 @@ class _PostPageState extends ConsumerState<PostPage> {
                     context,
                     () => context.read(postRepositoryProvider).updatePost(
                         p.copyWith(title: title, story: story ?? p.story)));
-              case 'builders':
-                await attempt(
-                    context,
-                    () => context.read(postRepositoryProvider).updatePost(
-                        p.copyWith(openForBuilders: !p.openForBuilders)));
-              case 'build':
-                await attempt(
-                    context,
-                    () => context
-                        .read(postRepositoryProvider)
-                        .updatePost(p.copyWith(showBuild: !p.showBuild)),
-                    success: p.showBuild
-                        ? tr3('已不再公开', 'Жасырылды', 'Скрыто', 'Hidden', ky: 'Жашырылган', uz: 'Yashirilgan')
-                        : tr3('访客现在能看到谁在建、已验收多少', 'Көрсетілді',
-                            'Теперь видно, кто строит и сколько принято',
-                            "Now everyone sees who's building and how much is accepted", ky: 'Эми баары ким куруп жатканын жана канчасы кабыл алынганын көрөт', uz: 'Endi hamma kim qurayotganini va qanchasi qabul qilinganini koʻradi'));
               case 'hide':
                 if (await confirmDialog(
                         context, tr3('下架这栋房子？', 'Жасыру?', 'Скрыть дом?', 'Hide the house?', ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
@@ -259,12 +198,17 @@ class _PostPageState extends ConsumerState<PostPage> {
                 }
               case 'report':
                 await reportContent(context, ReportTarget.post, p.id);
+              case 'block':
+                final author =
+                    await context.read(accountProvider(p.ownerId).future);
+                if (!context.mounted) return;
+                await blockAccount(context, p.ownerId, deletedName(author));
+                if (context.mounted) Navigator.of(context).maybePop();
             }
           }
 
           final fromLink = !Navigator.of(context).canPop();
-          final visitorBar =
-              !mine && !(isPro && (open.isNotEmpty || p.openForBuilders));
+          final visitorBar = !mine;
           void openPlan() {
             if (snap == null) return;
             Navigator.of(context).push(MaterialPageRoute<void>(
@@ -371,10 +315,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                       const SizedBox(height: 16),
                                       // Who and what they say, before the
                                       // numbers: the post reads like a post.
-                                      _Byline(
-                                          post: p,
-                                          mine: mine,
-                                          onContact: contact),
+                                      _Byline(post: p, mine: mine),
                                       if (p.story.isNotEmpty) ...[
                                         const SizedBox(height: 12),
                                         _Story(text: p.story),
@@ -382,36 +323,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                       const SizedBox(height: 20),
                                       _FactSheet(post: p, snapshot: snap),
                                       const SizedBox(height: 16),
-                                      // Shared to hear opinions: the ask
-                                      // replaces the build progress.
-                                      if (!p.openForBuilders &&
-                                          demands.isEmpty &&
-                                          build == null)
-                                        FeedbackAsk(post: p)
-                                      else
-                                        HouseProgress(
-                                            stage: build?.finished == true
-                                                ? HouseStage.done
-                                                : build != null
-                                                    ? HouseStage.building
-                                                    : stageFromDemands(
-                                                        demands)),
-                                      if (open.isNotEmpty)
-                                        Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 12),
-                                            child: Row(children: [
-                                              Icon(YIcons.megaphone,
-                                                  size: 18, color: t.accent),
-                                              const SizedBox(width: 6),
-                                              Expanded(
-                                                  child: Text(
-                                                      '${tr3('正在招：', 'Іздеуде: ', 'Ищут: ', 'Looking for: ', ky: 'Издейт: ', uz: 'Qidirmoqda: ')}${open.map((d) => d.current.title).join(listSep)}',
-                                                      style: TextStyle(
-                                                          color: t.accentText,
-                                                          fontWeight: FontWeight
-                                                              .w600))),
-                                            ])),
+                                      FeedbackAsk(post: p),
                                       PlanAttachment(snapshot: snap),
                                       // Facts from the design.
                                       if (snap != null &&
@@ -420,67 +332,6 @@ class _PostPageState extends ConsumerState<PostPage> {
                                             '工程量', 'Көлемдер', 'Объёмы работ', 'Quantities', ky: 'Көлөмдөр', uz: 'Miqdorlar')),
                                         _Quantities(snapshot: snap),
                                       ],
-                                      // Recruiting; a house shared only to
-                                      // hear opinions skips it.
-                                      if (p.openForBuilders ||
-                                          demands.isNotEmpty ||
-                                          build != null) ...[
-                                        SectionTitle(
-                                            tr3('这栋房子在招谁', 'Бұл үйге кім керек',
-                                                'Кто нужен для этого дома',
-                                                'Who this house needs', ky: 'Бул үйгө ким керек', uz: 'Bu uyga kim kerak'),
-                                            trailing: mine && snap != null
-                                                ? TextButton.icon(
-                                                    onPressed: recruit,
-                                                    icon: const Icon(YIcons.add,
-                                                        size: 18),
-                                                    label: Text(tr3('招人',
-                                                        'Іздеу', 'Найти', 'Find', ky: 'Табуу', uz: 'Topish')))
-                                                : null),
-                                        if (demands.isEmpty)
-                                          Text(
-                                              build != null &&
-                                                      build.builders.isNotEmpty
-                                                  ? tr3(
-                                                      '已发布的阶段都有人在做了。需要下一个阶段时再招人。',
-                                                      'Барлық кезеңнің орындаушысы бар.',
-                                                      'На все этапы уже есть исполнители.',
-                                                      'Every stage already has someone.', ky: 'Ар бир этапта адам бар.', uz: 'Har bir bosqichda odam bor.')
-                                                  : mine
-                                                      ? tr3(
-                                                          '还没有为这栋房子发布过需求。点“招人”，工程量会从设计里自动带出来。',
-                                                          'Әлі тапсырыс жоқ. «Іздеу» басыңыз.',
-                                                          'Заявок пока нет. Нажмите «Найти», объёмы подставятся из проекта.',
-                                                          'No requests yet. Tap “Find” and the quantities come from the design.', ky: 'Азырынча суроо-талап жок. «Табуу» дегенди бассаңыз, көлөмдөр долбоордон алынат.', uz: 'Hozircha soʻrov yoʻq. “Topish” ni bossangiz, miqdorlar loyihadan olinadi.')
-                                                      : p.openForBuilders
-                                                          ? tr3(
-                                                              '设计者正在找施工方，但还没发布具体需求。可以先私信。',
-                                                              'Иесі құрылысшы іздейді. Жазып көріңіз.',
-                                                              'Автор ищет строителей, но заявки ещё нет. Напишите ему.',
-                                                              "The author is looking for builders but hasn't posted a request yet. Message them.", ky: 'Автор куруучуларды издеп жатат, бирок али суроо-талап жарыялай элек. Ага жазыңыз.', uz: 'Muallif quruvchilarni qidirmoqda, lekin hali soʻrov eʼlon qilmagan. Unga yozing.')
-                                                          : tr3(
-                                                              '暂时没有在招的人。',
-                                                              'Қазір іздемейді.',
-                                                              'Сейчас никого не ищет.',
-                                                              'Not looking for anyone now.', ky: 'Азыр эч кимди издебейт.', uz: 'Hozir hech kimni qidirmayapti.'),
-                                              style: TextStyle(color: t.muted)),
-                                        for (final d in demands)
-                                          Padding(
-                                              padding: const EdgeInsets.only(
-                                                  bottom: 10),
-                                              child: DemandCard(
-                                                  compact: true,
-                                                  demand: d,
-                                                  onTap: () => pushPage<void>(
-                                                      context,
-                                                      (_) => pageFor(
-                                                          ToDemand(d.id))))),
-                                      ],
-                                      if (build != null)
-                                        _BuildSection(
-                                            info: build,
-                                            mine: mine,
-                                            shown: p.showBuild),
                                       // Critiques.
                                       CritiqueSection(
                                           key: _critiques,
@@ -493,47 +344,25 @@ class _PostPageState extends ConsumerState<PostPage> {
               bottomNavigationBar: _bottomBar(context,
                   post: p,
                   mine: mine,
-                  isPro: isPro,
                   liked: liked,
-                  open: open,
                   canReuse: snap?.planJson != null,
-                  recruit: snap == null ? null : recruit,
-                  building: build != null && build.builders.isNotEmpty,
-                  contact: contact));
+                  share: share));
         });
   }
 
   /// One fixed action bar whose main button depends on who is looking:
-  /// the owner manages recruiting, a pro quotes, a visitor starts their own
-  /// house from this one.
+  /// the owner sees how the house is doing and shares it; a visitor starts
+  /// their own house from this one.
   Widget? _bottomBar(BuildContext context,
       {required HousePost post,
       required bool mine,
-      required bool isPro,
       required bool liked,
-      required List<Demand> open,
       required bool canReuse,
-      required VoidCallback? recruit,
-      bool building = false,
-      required VoidCallback contact}) {
+      required VoidCallback share}) {
     final t = YTokens.of(context);
-    Future<void> openDemand() async {
-      final d = open.length == 1
-          ? open.first
-          : await pickOne<Demand>(
-              context,
-              tr3('选一个阶段', 'Кезеңді таңдаңыз', 'Выберите этап', 'Choose a stage', ky: 'Этап тандаңыз', uz: 'Bosqich tanlang'),
-              [for (final d in open) (d, d.current.title)]);
-      if (d != null && context.mounted) {
-        await pushPage<void>(context, (_) => pageFor(ToDemand(d.id)));
-      }
-    }
-
     final String summary;
     final Widget main;
-    if (mine && !post.openForBuilders && open.isEmpty && !building) {
-      // Shared to hear opinions: show how it is going and offer the step
-      // to building when the author is ready.
+    if (mine) {
       summary = post.commentCount == 0
           ? tr3('等大家点评', 'Пікір күтілуде', 'Ждём отзывов', 'Waiting for feedback', ky: 'Пикир күтүүдө', uz: 'Fikr kutilmoqda')
           // commentCount includes replies, unlike the critiques header.
@@ -542,50 +371,12 @@ class _PostPageState extends ConsumerState<PostPage> {
               '${post.commentCount} пікір мен жауап',
               'Отзывов и ответов: ${post.commentCount}',
               'Reviews and replies: ${post.commentCount}', ky: 'Пикирлер жана жооптор: ${post.commentCount}', uz: 'Sharhlar va javoblar: ${post.commentCount}');
-      main = FilledButton(
-          key: const Key('post-ready-to-build'),
-          onPressed: recruit == null
-              ? null
-              : () async {
-                  final ok = await attempt(
-                      context,
-                      () => context
-                          .read(postRepositoryProvider)
-                          .updatePost(post.copyWith(openForBuilders: true)));
-                  if (ok != null) recruit();
-                },
-          child: Text(tr3('准备开建？为它找人', 'Салуға дайынсыз ба?',
-              'Готовы строить? Найти мастеров',
-              'Ready to build? Find pros', ky: 'Курууга даярсызбы? Адис табыңыз', uz: 'Qurishga tayyormisiz? Mutaxassis toping')));
-    } else if (mine) {
-      if (open.isEmpty && recruit == null) return null;
-      summary = open.isEmpty
-          ? building
-              ? tr3('施工中', 'Құрылыс жүріп жатыр', 'Идёт стройка', 'Under construction', ky: 'Курулуп жатат', uz: 'Qurilmoqda')
-              : tr3('还没为它找人', 'Әлі ешкім ізделмейді', 'Пока никого не ищете', "You're not looking for anyone yet", ky: 'Азырынча эч кимди издебейсиз', uz: 'Hozircha hech kimni qidirmayapsiz')
-          : tr3('在招 ${open.length} 个阶段', '${open.length} кезең ашық',
-              'Открыто этапов: ${open.length}',
-              'Open stages: ${open.length}', ky: 'Ачык этаптар: ${open.length}', uz: 'Ochiq bosqichlar: ${open.length}');
-      main = FilledButton(
+      main = FilledButton.icon(
           key: const Key('post-main-action'),
-          onPressed: open.isEmpty ? recruit : openDemand,
-          child: Text(open.isEmpty
-              ? building
-                  ? tr3('招下一个阶段', 'Келесі кезең', 'Следующий этап', 'Next stage', ky: 'Кийинки этап', uz: 'Keyingi bosqich')
-                  : tr3('为这栋房子找人', 'Адам іздеу', 'Найти мастеров', 'Find pros', ky: 'Адис табуу', uz: 'Mutaxassis topish')
-              : tr3('管理找人', 'Іздеуді басқару', 'Управлять поиском', 'Manage the search', ky: 'Издөөнү башкаруу', uz: 'Qidiruvni boshqarish')));
-    } else if (isPro && (open.isNotEmpty || post.openForBuilders)) {
-      summary = open.isNotEmpty
-          ? tr3('${open.length} 个阶段在招人', '${open.length} кезең ашық',
-              'Открыто этапов: ${open.length}',
-              'Open stages: ${open.length}', ky: 'Ачык этаптар: ${open.length}', uz: 'Ochiq bosqichlar: ${open.length}')
-          : tr3('房主在找施工方', 'Құрылысшы іздейді', 'Ищет строителей', 'Looking for builders', ky: 'Куруучуларды издейт', uz: 'Quruvchilarni qidirmoqda');
-      main = FilledButton(
-          key: const Key('post-main-action'),
-          onPressed: open.isEmpty ? contact : openDemand,
-          child: Text(open.isEmpty
-              ? tr3('我能建这栋房子', 'Мен сала аламын', 'Я могу построить', 'I can build this', ky: 'Мен муну кура алам', uz: 'Men buni qura olaman')
-              : tr3('去报名 / 报价', 'Өтінім беру', 'Откликнуться', 'Respond', ky: 'Жооп берүү', uz: 'Javob berish')));
+          onPressed: share,
+          icon: const YusalIcon(YIcon.share, size: 18, mono: true),
+          label: Text(tr3('分享给朋友', 'Достарға жіберу', 'Отправить друзьям', 'Send to friends', ky: 'Досторго жөнөтүү', uz: 'Doʻstlarga yuborish'),
+              maxLines: 1, overflow: TextOverflow.ellipsis));
     } else {
       // A visitor: like and comment sit in the bar with their counts, as
       // in any feed; the main button starts their own house from this one.
@@ -658,62 +449,6 @@ class _PostPageState extends ConsumerState<PostPage> {
               BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.62),
           child: main),
     ]));
-  }
-}
-
-/// "谁在建这栋房子": the pros on it and what has been inspected so far.
-class _BuildSection extends StatelessWidget {
-  const _BuildSection(
-      {required this.info, required this.mine, required this.shown});
-  final PostBuild info;
-  final bool mine;
-  final bool shown;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final b = info;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionTitle(b.finished
-          ? tr3('谁建了这栋房子', 'Бұл үйді кім салды', 'Кто построил этот дом', 'Who built this house', ky: 'Бул үйдү ким курган', uz: 'Bu uyni kim qurgan')
-          : tr3('谁在建这栋房子', 'Бұл үйді кім салып жатыр', 'Кто строит этот дом', "Who's building this house", ky: 'Бул үйдү ким куруп жатат', uz: 'Bu uyni kim qurmoqda')),
-      if (mine && !shown)
-        Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Hint(tr3(
-                '只有你能看到这一段。可以在右上角“…”里公开给访客。',
-                'Мұны тек сіз көресіз.',
-                'Видите только вы. Откройте через «…».',
-                'Only you see this. Open it from “…”.', ky: 'Муну сиз гана көрөсүз. «…» аркылуу ачыңыз.', uz: 'Buni faqat siz koʻrasiz. “…” orqali oching.'))),
-      if (b.agreedAmount > 0)
-        Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-                tr3(
-                    '已验收 ${money(b.acceptedAmount)} / 约定 ${money(b.agreedAmount)}',
-                    '${money(b.acceptedAmount)} / ${money(b.agreedAmount)} қабылданды',
-                    'Принято ${money(b.acceptedAmount)} из ${money(b.agreedAmount)}',
-                    'Accepted ${money(b.acceptedAmount)} of ${money(b.agreedAmount)}', ky: '${money(b.agreedAmount)} ичинен ${money(b.acceptedAmount)} кабыл алынды', uz: '${money(b.agreedAmount)} dan ${money(b.acceptedAmount)} qabul qilindi'),
-                style: const TextStyle(fontWeight: FontWeight.w600))),
-      for (final x in b.builders)
-        ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Avatar(x.profile.name),
-            title: Text(x.profile.name,
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(
-                '${x.scope} · ${x.ended ? tr3('已完工', 'Аяқталды', 'Завершено', 'Finished', ky: 'Бүттү', uz: 'Tugallandi') : tr3('施工中', 'Жүріп жатыр', 'В работе', 'In progress', ky: 'Аткарылууда', uz: 'Jarayonda')}',
-                style: TextStyle(color: t.muted)),
-            trailing: const Icon(YIcons.chevronRight),
-            onTap: () => pushPage<void>(
-                context, (_) => pageFor(ToProfile(x.profile.id)))),
-      Text(
-          tr3(
-              '金额来自双方确认的约定和节点验收记录，Yusal 不经手付款。',
-              'Сомалар келісім мен қабылдау жазбаларынан.',
-              'Суммы из соглашений и записей приёмки; Yusal не принимает платежи.',
-              "Amounts from agreements and acceptance records; Yusal doesn't take payments.", ky: 'Суммалар макулдашуулардан жана кабыл алуу жазууларынан; Yusal төлөм кабыл албайт.', uz: 'Summalar kelishuvlar va qabul yozuvlaridan; Yusal toʻlov qabul qilmaydi.'),
-          style: TextStyle(color: t.muted, fontSize: YFont.caption)),
-    ]);
   }
 }
 
@@ -975,11 +710,9 @@ class _MetaLine extends StatelessWidget {
 
 /// The author, right under the title, with a way to write to them.
 class _Byline extends StatelessWidget {
-  const _Byline(
-      {required this.post, required this.mine, required this.onContact});
+  const _Byline({required this.post, required this.mine});
   final HousePost post;
   final bool mine;
-  final VoidCallback onContact;
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
@@ -1008,13 +741,6 @@ class _Byline extends StatelessWidget {
                         style:
                             TextStyle(color: t.muted, fontSize: YFont.caption)),
                   ])),
-              if (!mine)
-                OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact),
-                    onPressed: onContact,
-                    icon: const Icon(YIcons.chat, size: 16),
-                    label: Text(tr3('私信', 'Жазу', 'Написать', 'Message', ky: 'Билдирүү', uz: 'Xabar'))),
             ]));
   }
 }

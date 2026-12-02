@@ -8,7 +8,6 @@ import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
-import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -402,26 +401,18 @@ class _CritiqueTile extends StatelessWidget {
     final c = comment;
     return Padding(
         padding: EdgeInsets.only(top: reply ? 10 : 16),
-        child: Live<(Account?, List<ServiceProfile>)>(
-            provider: authorProvider(c.authorId),
+        child: Live<Account?>(
+            provider: accountProvider(c.authorId),
             loading: SkeletonRow(avatar: true, avatarSize: reply ? 28 : 36),
-            builder: (context, data) {
-              final (a, profiles) = data;
-              final pro = profiles.firstOrNull;
+            builder: (context, a) {
               final isAuthor = c.authorId == post.ownerId;
               return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    InkWell(
-                        onTap: pro == null
-                            ? null
-                            : () => pushPage<void>(
-                                context, (_) => pageFor(ToProfile(pro.id))),
-                        child: Semantics(
-                            label: a?.displayName,
-                            child: Avatar(a?.displayName ?? '',
-                                size: reply ? 28 : 36,
-                                team: pro?.kind == ProfileKind.team))),
+                    Semantics(
+                        label: a?.displayName,
+                        child: Avatar(a?.displayName ?? '',
+                            size: reply ? 28 : 36)),
                     const SizedBox(width: 10),
                     Expanded(
                         child: Column(
@@ -437,10 +428,7 @@ class _CritiqueTile extends StatelessWidget {
                                         fontWeight: FontWeight.w700)),
                                 if (isAuthor)
                                   StatusPill(tr3('作者', 'Автор', 'Автор', 'Author', ky: 'Автор', uz: 'Muallif'),
-                                      color: t.ink)
-                                else if (pro != null)
-                                  StatusPill(proRoleName(pro.role),
-                                      color: t.accent),
+                                      color: t.ink),
                                 Text(ago(c.createdAt, context.now),
                                     style: TextStyle(
                                         color: t.muted,
@@ -518,11 +506,13 @@ class _CritiqueTile extends StatelessWidget {
                       IconButton(
                           key: Key('critique-report-${c.id}'),
                           visualDensity: VisualDensity.compact,
-                          tooltip: tr3('举报', 'Шағым', 'Пожаловаться', 'Report', ky: 'Арыз берүү', uz: 'Shikoyat qilish'),
+                          tooltip: tr3('举报或拉黑', 'Шағым не бұғаттау', 'Пожаловаться или заблокировать', 'Report or block', ky: 'Арыз берүү же бөгөттөө', uz: 'Shikoyat yoki bloklash'),
                           icon:
                               YusalIcon(YIcon.flag, size: 16, color: t.muted),
-                          onPressed: () => reportContent(
-                              context, ReportTarget.comment, c.id)),
+                          onPressed: () => reportOrBlock(
+                              context, ReportTarget.comment, c.id,
+                              accountId: c.authorId,
+                              name: deletedName(a))),
                   ]);
             }));
   }

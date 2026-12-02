@@ -1,15 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'dart:typed_data';
-
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/features/trust/model/trust_json.dart';
-import 'package:yusal/utils/json.dart';
 import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/shared/model/models.dart';
 
-/// Reports and appeals, verification, alerts, push settings and feedback.
+/// Reports, blocks and appeals, push settings and feedback.
 
 abstract interface class ModerationRepository {
   Future<void> report(ReportTarget target, String targetId, String reason);
@@ -18,17 +15,17 @@ abstract interface class ModerationRepository {
   /// demand, profile, house (post) or account.
   Future<Appeal> fileAppeal(String target, String targetId, String text);
   Future<List<Appeal>> myAppeals();
+
+  /// Hides an account's houses and comments from the caller, both ways.
+  Future<void> block(String accountId);
+  Future<void> unblock(String accountId);
+
+  /// The accounts the caller blocked.
+  Future<Set<String>> blocked();
 }
 
-/// Trust and reach for workers, and the user's push preferences.
+/// The user's push preferences.
 abstract interface class TrustRepository {
-  /// Sends a profile for verification: a phone and photos of past sites.
-  Future<Verification> requestVerification(
-      String profileId, String phone, List<Uint8List> photos,
-      {String note = ''});
-  Future<Verification?> myVerification(String profileId);
-  Future<DemandAlert> demandAlert();
-  Future<DemandAlert> saveDemandAlert(DemandAlert alert);
   Future<NotificationSettings> notificationSettings();
   Future<NotificationSettings> saveNotificationSettings(NotificationSettings s);
 }
@@ -72,39 +69,31 @@ final class HttpModerationRepository implements ModerationRepository {
   @override
   Future<List<Appeal>> myAppeals() async =>
       [for (final j in await api.getList('/client/appeals')) appealFrom(j)];
+
+  @override
+  Future<void> block(String accountId) async {
+    await api.write('POST', '/client/blocks', body: {'account_id': accountId});
+  }
+
+  @override
+  Future<void> unblock(String accountId) async {
+    await api.write('DELETE', '/client/blocks/$accountId');
+  }
+
+  @override
+  Future<Set<String>> blocked() async {
+    if (api.currentId == null) return {};
+    return {
+      for (final id in await api.request('GET', '/client/blocks') as List)
+        id as String
+    };
+  }
 }
 
 /// [TrustRepository] over yusal-api.
 final class HttpTrustRepository implements TrustRepository {
   HttpTrustRepository(this.api);
   final ApiClient api;
-
-  @override
-  Future<Verification> requestVerification(
-          String profileId, String phone, List<Uint8List> photos,
-          {String note = ''}) async =>
-      verificationFrom(await api.write(
-          'POST', '/client/profiles/$profileId/verification', body: {
-        'phone': phone,
-        'note': note,
-        'photos': photosJson(photos)
-      }) as Map<String, dynamic>);
-
-  @override
-  Future<Verification?> myVerification(String profileId) async {
-    final j =
-        await api.request('GET', '/client/profiles/$profileId/verification');
-    return j == null ? null : verificationFrom(j as Map<String, dynamic>);
-  }
-
-  @override
-  Future<DemandAlert> demandAlert() async => alertFrom(
-      await api.request('GET', '/client/demand-alert') as Map<String, dynamic>);
-
-  @override
-  Future<DemandAlert> saveDemandAlert(DemandAlert alert) async => alertFrom(
-      await api.write('PUT', '/client/demand-alert', body: alertJson(alert))
-          as Map<String, dynamic>);
 
   @override
   Future<NotificationSettings> notificationSettings() async =>

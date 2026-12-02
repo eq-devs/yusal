@@ -7,8 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:motor/motor.dart' as motor;
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/backup/page.dart';
-import 'package:yusal/features/chat/pages/inbox.dart';
-import 'package:yusal/features/explore/page.dart';
+import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/constant/theme.dart';
@@ -21,9 +20,8 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-/// The app shell: Discover, My houses, Messages and Me. Every business
-/// object hangs off one house: Discover shows houses, work and people;
-/// My houses shows where each of my houses stands. The design tool keeps
+/// The app shell: Discover, My houses and Me. Discover shows the houses
+/// people shared; My houses holds my own designs. The design tool keeps
 /// the drafting look; everything else uses the platform look.
 class PlatformShell extends StatefulWidget {
   const PlatformShell({super.key, this.initialTab = 0});
@@ -39,7 +37,7 @@ class _PlatformShellState extends State<PlatformShell>
 
   @override
   String get screenId =>
-      'shell.${const ['explore', 'houses', 'messages', 'me'][tab]}';
+      'shell.${const ['explore', 'houses', 'me'][tab]}';
 
   @override
   void goTab(int i) => setState(() => tab = i);
@@ -50,9 +48,8 @@ class _PlatformShellState extends State<PlatformShell>
 
   /// Each tab's main list, so tapping the open tab again goes back to the
   /// top.
-  final scrollers = [for (var i = 0; i < 4; i++) ScrollController()];
+  final scrollers = [for (var i = 0; i < 3; i++) ScrollController()];
   final reload = ReloadNotifier();
-  final segment = ValueNotifier<int?>(null);
   final newDesign = ReloadNotifier();
 
   // Local designs belong to an account: another account signing in on
@@ -88,7 +85,6 @@ class _PlatformShellState extends State<PlatformShell>
   void dispose() {
     _changes?.removeListener(_onAccount);
     reload.dispose();
-    segment.dispose();
     newDesign.dispose();
     for (final c in scrollers) {
       c.dispose();
@@ -161,11 +157,6 @@ class _PlatformShellState extends State<PlatformShell>
         tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses', ky: 'Үйлөрүм', uz: 'Uylarim')
       ),
       (
-        const InboxNavIcon(),
-        const InboxNavIcon(selected: true),
-        tr3('消息', 'Хабар', 'Чаты', 'Chats', ky: 'Чаттар', uz: 'Chatlar')
-      ),
-      (
         const YusalIcon(YIcon.profile, mono: true),
         const YusalIcon(YIcon.profile),
         tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil')
@@ -178,15 +169,7 @@ class _PlatformShellState extends State<PlatformShell>
     return PlatformReload(
         notifier: reload,
         child: ShellNav(
-            go: (i, {exploreSegment}) => setState(() {
-                  tab = i;
-                  // Cleared first, so asking for the segment it already
-                  // holds still switches Discover back to it.
-                  if (exploreSegment != null) {
-                    segment.value = null;
-                    segment.value = exploreSegment;
-                  }
-                }),
+            go: (i) => setState(() => tab = i),
             drafting: drafting,
             newDesign: () {
               setState(() => tab = ShellTab.houses);
@@ -197,18 +180,17 @@ class _PlatformShellState extends State<PlatformShell>
             child: PlatformTheme(child: Builder(builder: (context) {
               final t = YTokens.of(context);
               // Phones get the bottom bar; tablets and desktop a side rail,
-              // so four icons are not spread across a wide window.
+              // so three icons are not spread across a wide window.
               final wide = MediaQuery.sizeOf(context).width >= yWide;
               final pages =
                   MotionIndexedStack(key: _pagesKey, index: tab, children: [
-                page(ShellTab.explore, ExplorePage(segment: segment)),
+                page(ShellTab.explore, const HomePage()),
                 page(
                     ShellTab.houses,
                     ProjectsPage(
                         drafting: drafting,
                         reload: reload,
                         createRequest: newDesign)),
-                page(ShellTab.messages, const InboxPage()),
                 page(ShellTab.me, const MePage()),
               ]);
               return Scaffold(

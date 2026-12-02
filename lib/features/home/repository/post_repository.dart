@@ -4,8 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
-import 'package:yusal/features/demand/model/demand_json.dart';
-import 'package:yusal/features/home/model/home_json.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/utils/json.dart';
 
@@ -46,16 +44,6 @@ abstract interface class PostRepository {
 
   /// The house's author marks a critique as useful (or takes it back).
   Future<PostComment> markHelpful(String commentId, bool helpful);
-
-  /// Open demands recruiting for this house.
-  Future<List<Demand>> demandsForPost(String postId);
-
-  /// Who builds this house and how far it got. Null unless the owner
-  /// chose to show it (the owner always sees it).
-  Future<PostBuild?> postBuild(String postId);
-
-  /// The public house a demand belongs to, if its owner published one.
-  Future<HousePost?> postForDemand(String demandId);
 }
 
 final postRepositoryProvider =
@@ -308,26 +296,5 @@ final class HttpPostRepository implements PostRepository {
         body: {'helpful': helpful}) as Map<String, dynamic>);
     api.notify();
     return c;
-  }
-
-  @override
-  Future<List<Demand>> demandsForPost(String postId) async => [
-        for (final j in await api.getList('/client/posts/$postId/demands'))
-          demandFrom(j)
-      ];
-
-  @override
-  Future<PostBuild?> postBuild(String postId) async {
-    final j = await api.request('GET', '/client/posts/$postId/build');
-    if (j == null) return null;
-    final b = postBuildFrom(j as Map<String, dynamic>);
-    return b;
-  }
-
-  @override
-  Future<HousePost?> postForDemand(String demandId) async {
-    final j = await api.request('GET', '/client/demands/$demandId/post');
-    if (j == null) return null;
-    return (await _posts([j])).single;
   }
 }

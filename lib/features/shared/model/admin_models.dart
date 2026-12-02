@@ -69,60 +69,8 @@ class Appeal {
   final DateTime? handledAt;
 }
 
-enum VerificationStatus { pending, approved, rejected }
-
-/// A worker's request to have a profile verified (phone + site photos).
-class Verification {
-  const Verification(
-      {required this.id,
-      required this.profileId,
-      required this.ownerId,
-      required this.name,
-      required this.phone,
-      required this.createdAt,
-      this.photos = const [],
-      this.note = '',
-      this.ownerName = '',
-      this.status = VerificationStatus.pending,
-      this.resolution = ''});
-  final String id;
-  final String profileId;
-  final String ownerId;
-  final String name;
-  final String phone;
-  final String note;
-  final String ownerName;
-  final String resolution;
-  final List<String> photos;
-  final DateTime createdAt;
-  final VerificationStatus status;
-}
-
-/// Which new demands a worker wants to hear about; empty lists match all.
-class DemandAlert {
-  const DemandAlert(
-      {this.on = false,
-      this.regions = const [],
-      this.trades = const [],
-      this.types = const []});
-  final bool on;
-  final List<String> regions;
-  final List<String> trades;
-  final List<DemandType> types;
-
-  bool matches(Demand d) {
-    final v = d.current;
-    return on &&
-        (regions.isEmpty || regions.contains(v.region)) &&
-        (trades.isEmpty || trades.any(v.trades.contains)) &&
-        (types.isEmpty || types.contains(d.type));
-  }
-}
-
-/// Push categories the user can mute (deal notices always push).
 abstract final class PushCategory {
   static const community = 'community';
-  static const alerts = 'alerts';
 }
 
 /// One account's push preferences.
@@ -153,64 +101,23 @@ class TodoList<T> {
 /// The back office's first screen.
 class AdminTodo {
   const AdminTodo(
-      {required this.review,
-      required this.reports,
-      required this.appeals,
-      required this.verifications,
-      required this.disputes,
-      this.health = const []});
-  final TodoList<Demand> review;
+      {required this.reports, required this.appeals, this.health = const []});
   final TodoList<Report> reports;
   final TodoList<Appeal> appeals;
-  final TodoList<Verification> verifications;
-  final TodoList<Cooperation> disputes;
 
-  /// Warnings: sweep_stalled, manual_review_on.
+  /// Warnings, e.g. sweep_stalled.
   final List<String> health;
-  int get total =>
-      review.count +
-      reports.count +
-      appeals.count +
-      verifications.count +
-      disputes.count;
-}
-
-class DashboardDay {
-  const DashboardDay(this.day,
-      {this.active = 0, this.demands = 0, this.quotes = 0});
-  final String day;
-  final int active;
-  final int demands;
-  final int quotes;
-}
-
-class RegionSupply {
-  const RegionSupply(this.region, {this.demands = 0, this.workers = 0});
-  final String region;
-  final int demands;
-  final int workers;
+  int get total => reports.count + appeals.count;
 }
 
 /// The back office's numbers.
 class AdminDashboard {
-  const AdminDashboard(
-      {this.today = const {},
-      this.daily = const [],
-      this.funnel = const [],
-      this.regions = const [],
-      this.firstQuoteHours,
-      this.totals = const {}});
+  const AdminDashboard({this.today = const {}, this.totals = const {}});
 
-  /// active, new_users, new_posts, new_demands, new_quotes, new_cooperations, inspections
+  /// active, new_users, new_posts, …
   final Map<String, int> today;
-  final List<DashboardDay> daily;
 
-  /// posts, reuses, demands, quoted, cooperations, inspected, reviews
-  final List<(String, int)> funnel;
-  final List<RegionSupply> regions;
-  final double? firstQuoteHours;
-
-  /// users, posts, profiles, demands
+  /// users, posts, …
   final Map<String, int> totals;
 }
 
@@ -239,10 +146,6 @@ class AccountDetail {
       {required this.account,
       this.email = '',
       this.lastLogin,
-      this.profiles = const [],
-      this.demands = const [],
-      this.applications = 0,
-      this.cooperations = const [],
       this.posts = const [],
       this.reportsAbout = const [],
       this.reportsFiled = 0,
@@ -259,11 +162,7 @@ class AccountDetail {
   /// How the account signs in: email, google, apple, dev.
   final List<String> methods;
   final DateTime? lastLogin;
-  final List<ServiceProfile> profiles;
-  final List<Demand> demands;
-  final int applications;
   final int reportsFiled;
-  final List<Cooperation> cooperations;
   final List<({String id, String title, bool hidden, bool featured})> posts;
   final List<Report> reportsAbout;
   final List<Appeal> appeals;
@@ -289,17 +188,8 @@ class FeedbackItem {
 
 /// New records on one day, for the trends chart.
 class TrendDay {
-  const TrendDay(this.date, this.users, this.posts, this.demands, this.quotes);
+  const TrendDay(this.date, this.users, this.posts);
   final String date;
   final int users;
   final int posts;
-  final int demands;
-  final int quotes;
-}
-
-/// Result of a batch decision.
-class BatchResult {
-  const BatchResult(this.done, this.failed);
-  final int done;
-  final List<String> failed;
 }

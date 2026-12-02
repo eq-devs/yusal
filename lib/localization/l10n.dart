@@ -1,26 +1,9 @@
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/shared/model/rules.dart';
 
 /// Names of codes and common words of the platform in Chinese, Kazakh and
 /// Russian.
-
-String tradeName(String code) => switch (code) {
-      'mason' => tr3('瓦工／砌墙', 'Қалаушы', 'Каменщик', 'Mason', ky: 'Дубалчы', uz: 'Gʻishtchi'),
-      'concrete' => tr3('混凝土工', 'Бетоншы', 'Бетонщик', 'Concrete worker', ky: 'Бетончу', uz: 'Betonchi'),
-      'rebar' => tr3('钢筋工', 'Арматурашы', 'Арматурщик', 'Rebar worker', ky: 'Арматурачы', uz: 'Armaturachi'),
-      'carpenter' => tr3('木工／模板', 'Ағаш ұстасы', 'Плотник', 'Carpenter', ky: 'Жыгач уста', uz: 'Duradgor'),
-      'roofer' => tr3('屋面', 'Шатыршы', 'Кровельщик', 'Roofer', ky: 'Чатырчы', uz: 'Tomchi'),
-      'electrician' => tr3('电工', 'Электрик', 'Электрик', 'Electrician', ky: 'Электрик', uz: 'Elektrik'),
-      'plumber' => tr3('水暖工', 'Сантехник', 'Сантехник', 'Plumber', ky: 'Сантехник', uz: 'Santexnik'),
-      'welder' => tr3('焊工', 'Дәнекерлеуші', 'Сварщик', 'Welder', ky: 'Ширетүүчү', uz: 'Payvandchi'),
-      'plasterer' => tr3('抹灰／装修', 'Сылақшы', 'Штукатур', 'Plasterer', ky: 'Шыбакчы', uz: 'Suvoqchi'),
-      'tiler' => tr3('瓷砖', 'Плиткашы', 'Плиточник', 'Tiler', ky: 'Плиткачы', uz: 'Kafelchi'),
-      'laborer' => tr3('小工／杂工', 'Көмекші жұмысшы', 'Разнорабочий', 'Labourer', ky: 'Кара жумушчу', uz: 'Qora ishchi'),
-      'general' => tr3('整体施工', 'Толық құрылыс', 'Генподряд', 'General contractor', ky: 'Башкы подрядчы', uz: 'Bosh pudratchi'),
-      _ => code,
-    };
 
 String regionName(String code) => switch (code) {
       'almaty' => tr3('阿拉木图', 'Алматы', 'Алматы', 'Almaty', ky: 'Алматы', uz: 'Olmaota'),
@@ -63,115 +46,10 @@ String unitLabel(String code) => switch (code) {
 /// "per m³" style suffix; empty for totals.
 String perUnit(String code) => code == 'total' ? '' : ' / ${unitLabel(code)}';
 
-String stageLabel(String code) => switch (code) {
-      'found' => tr3('基础', 'Іргетас', 'Фундамент', 'Foundation', ky: 'Пайдубал', uz: 'Poydevor'),
-      'walls' => tr3('墙体与楼板', 'Қабырға және плита', 'Стены и перекрытия', 'Walls and floors', ky: 'Дубалдар жана жабуулар', uz: 'Devorlar va yopmalar'),
-      'roof' => tr3('屋顶', 'Шатыр', 'Кровля', 'Roofing', ky: 'Чатыр иштери', uz: 'Tom ishlari'),
-      'openings' => tr3('门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors', ky: 'Терезелер жана эшиктер', uz: 'Derazalar va eshiklar'),
-      'mep' => tr3('水电暖', 'Су, электр, жылу', 'Инженерные сети', 'Utilities', ky: 'Инженердик тармактар', uz: 'Muhandislik tarmoqlari'),
-      'finish' => tr3('地面与装修', 'Еден және әрлеу', 'Полы и отделка', 'Floors and finishes', ky: 'Полдор жана жасалгалоо', uz: 'Pollar va pardozlash'),
-      'site' => tr3('院子与附属', 'Аула', 'Участок', 'Site', ky: 'Участок', uz: 'Uchastka'),
-      _ => tr3('其他', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa'),
-    };
-
-String demandTypeName(DemandType t) => switch (t) {
-      DemandType.hire => tr3('招人干活', 'Жұмысшы іздеу', 'Найм рабочих', 'Hiring workers', ky: 'Жумушчу жалдоо', uz: 'Ishchi yollash'),
-      DemandType.contract => tr3('找人承包', 'Мердігер іздеу', 'Подряд', 'Contract', ky: 'Келишим', uz: 'Shartnoma'),
-    };
-
-String demandStatusName(DemandStatus s) => switch (s) {
-      DemandStatus.draft => tr3('草稿', 'Жоба', 'Черновик', 'Draft', ky: 'Черновик', uz: 'Qoralama'),
-      DemandStatus.pendingReview => tr3('待审核', 'Тексерілуде', 'На проверке', 'Under review', ky: 'Текшерүүдө', uz: 'Tekshiruvda'),
-      DemandStatus.open => tr3('招募中', 'Қабылдануда', 'Идёт набор', 'Hiring', ky: 'Жалдоо', uz: 'Yollash'),
-      DemandStatus.paused => tr3('暂停', 'Тоқтатылған', 'Пауза', 'Paused', ky: 'Тындырылган', uz: 'Toʻxtatilgan'),
-      DemandStatus.found => tr3('已找到人', 'Адам табылды', 'Исполнитель найден', 'Someone was found', ky: 'Адам табылды', uz: 'Odam topildi'),
-      DemandStatus.expired => tr3('已到期', 'Мерзімі өтті', 'Истекло', 'Expired', ky: 'Мөөнөтү бүткөн', uz: 'Muddati tugagan'),
-      DemandStatus.closed => tr3('已关闭', 'Жабылды', 'Закрыто', 'Closed', ky: 'Жабылды', uz: 'Yopildi'),
-      DemandStatus.rejected =>
-        tr3('审核未通过／下架', 'Қабылданбады', 'Отклонено / снято', 'Rejected / taken down', ky: 'Четке кагылган / алынып салынган', uz: 'Rad etilgan / olib tashlangan'),
-    };
-
-String applicationStatusName(ApplicationStatus s) => switch (s) {
-      ApplicationStatus.submitted => tr3('已提交', 'Жіберілді', 'Отправлено', 'Sent', ky: 'Жөнөтүлдү', uz: 'Yuborildi'),
-      ApplicationStatus.withdrawn => tr3('已撤回', 'Қайтарылды', 'Отозвано', 'Withdrawn', ky: 'Кайтарылып алынды', uz: 'Qaytarib olindi'),
-      ApplicationStatus.notSelected => tr3('未选用', 'Таңдалмады', 'Не выбрано', 'Not chosen', ky: 'Тандалган жок', uz: 'Tanlanmagan'),
-      ApplicationStatus.pendingConfirm =>
-        tr3('待对方确认', 'Растауды күтуде', 'Ждёт подтверждения', 'Awaiting confirmation', ky: 'Ырастоону күтүүдө', uz: 'Tasdiqlash kutilmoqda'),
-      ApplicationStatus.cooperating =>
-        tr3('已形成合作', 'Келісім жасалды', 'Сотрудничество', 'Cooperation', ky: 'Кызматташуу', uz: 'Hamkorlik'),
-    };
-
-String cooperationStatusName(Cooperation c) => switch (c.status) {
-      CooperationStatus.pending =>
-        tr3('待双方确认', 'Екі жақ растауын күтуде', 'Ждёт подтверждения сторон', 'Awaiting both sides', ky: 'Эки тарапты күтүүдө', uz: 'Ikkala tomon kutilmoqda'),
-      CooperationStatus.confirmed => switch (c.endPhase) {
-          EndPhase.none => tr3('已确认合作', 'Келісім расталды', 'Подтверждено', 'Confirmed', ky: 'Ырасталды', uz: 'Tasdiqlandi'),
-          EndPhase.disputed =>
-            tr3('结束有异议', 'Аяқтауға қарсылық', 'Спор о завершении', 'Completion disputed', ky: 'Бүтүрүү талаштуу', uz: 'Yakunlash bahsli'),
-          EndPhase.asked =>
-            tr3('结束待确认', 'Аяқтау расталуда', 'Завершение ждёт ответа', 'Completion awaiting reply', ky: 'Бүтүрүү жоопту күтүүдө', uz: 'Yakunlash javob kutmoqda'),
-        },
-      CooperationStatus.ended => switch (c.endKind) {
-          EndKind.unilateral =>
-            tr3('单方报告结束', 'Бір жақ аяқтады', 'Завершено одной стороной', 'Finished by one side', ky: 'Бир тарап бүтүргөн', uz: 'Bir tomon yakunlagan'),
-          EndKind.cancelled => tr3('已取消', 'Тоқтатылды', 'Отменено', 'Cancelled', ky: 'Жокко чыгарылды', uz: 'Bekor qilindi'),
-          EndKind.disputed =>
-            tr3('争议结束', 'Даулы аяқталды', 'Завершено со спором', 'Finished with a dispute', ky: 'Талаш менен бүттү', uz: 'Nizo bilan tugadi'),
-          _ => tr3('双方确认结束', 'Екі жақ аяқтады', 'Завершено сторонами', 'Finished by both sides', ky: 'Эки тарап бүтүргөн', uz: 'Ikkala tomon yakunlagan'),
-        },
-      CooperationStatus.notFormed => tr3('未成立', 'Жасалмады', 'Не состоялось', "Didn't happen", ky: 'Болгон жок', uz: 'Amalga oshmadi'),
-    };
-
-String materialName(MaterialMode m) => switch (m) {
-      MaterialMode.labourOnly => tr3('仅人工', 'Тек жұмыс', 'Только работа', 'Labour only', ky: 'Жумуш гана', uz: 'Faqat ish haqi'),
-      MaterialMode.labourAndMaterial =>
-        tr3('包工包料', 'Жұмыс пен материал', 'Работа и материалы', 'Labour and materials', ky: 'Жумуш жана материалдар', uz: 'Ish va materiallar'),
-      MaterialMode.undecided => tr3('待商定', 'Келісіледі', 'Обсуждается', 'To be agreed', ky: 'Макулдашылат', uz: 'Kelishiladi'),
-    };
-
-String pricingName(PricingMode p) => switch (p) {
-      PricingMode.perQuantity => tr3('按量报价', 'Көлем бойынша', 'По объёму', 'By quantity', ky: 'Көлөм боюнча', uz: 'Miqdor boʻyicha'),
-      PricingMode.lumpSum => tr3('总价', 'Жалпы баға', 'Общая сумма', 'Lump sum', ky: 'Бир жолку сумма', uz: 'Umumiy summa'),
-      PricingMode.siteConfirm =>
-        tr3('需现场确认', 'Орында нақтыланады', 'Уточнить на месте', 'Confirm on site', ky: 'Объектиде ырастоо', uz: 'Obyektda tasdiqlash'),
-    };
-
-String payModeName(PayMode p) => switch (p) {
-      PayMode.daily => tr3('按天', 'Күнделікті', 'Подённо', 'By the day', ky: 'Күнүмдүк', uz: 'Kunbay'),
-      PayMode.piece => tr3('计件', 'Көлемге қарай', 'Сдельно', 'Piecework', ky: 'Иш боюнча', uz: 'Ishbay'),
-      PayMode.other => tr3('其他', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa'),
-    };
-
-String settleName(String code) => switch (code) {
-      'daily' => tr3('日结', 'Күн сайын', 'Ежедневно', 'Daily', ky: 'Күн сайын', uz: 'Har kuni'),
-      'weekly' => tr3('周结', 'Апта сайын', 'Еженедельно', 'Weekly', ky: 'Жума сайын', uz: 'Har hafta'),
-      'monthly' => tr3('月结', 'Ай сайын', 'Ежемесячно', 'Monthly', ky: 'Ай сайын', uz: 'Har oy'),
-      _ => tr3('完工结', 'Біткенде', 'По завершении', 'On completion', ky: 'Бүткөндө', uz: 'Tugaganda'),
-    };
-
-String scopeKindName(ScopeKind k) => switch (k) {
-      ScopeKind.whole => tr3('整栋', 'Толық үй', 'Весь дом', 'Whole house', ky: 'Бүт үй', uz: 'Butun uy'),
-      ScopeKind.stages => tr3('施工阶段', 'Кезеңдер', 'Этапы', 'Stages', ky: 'Этаптар', uz: 'Bosqichlar'),
-      ScopeKind.custom => tr3('自定义分项', 'Жеке жұмыстар', 'Отдельные работы', 'Separate jobs', ky: 'Өзүнчө иштер', uz: 'Alohida ishlar'),
-    };
-
 String qtySourceName(QtySource s) => switch (s) {
       QtySource.design => tr3('来自设计', 'Жобадан', 'Из проекта', 'From a design', ky: 'Долбоордон', uz: 'Loyihadan'),
       QtySource.manual => tr3('手填', 'Қолмен', 'Вручную', 'By hand', ky: 'Кол менен', uz: 'Qoʻlda'),
       QtySource.siteMeasure => tr3('现场测量', 'Орында өлшенеді', 'Замер на месте', 'On-site measure', ky: 'Объектиде өлчөө', uz: 'Obyektda oʻlchash'),
-    };
-
-String availabilityName(ServiceProfile p) => switch (p.availability) {
-      Availability.now => tr3('现在可接', 'Қазір бос', 'Свободен сейчас', 'Available now', ky: 'Азыр бош', uz: 'Hozir boʻsh'),
-      Availability.fromDate => tr3('${fmtDay(p.availableFrom)} 后可接',
-          '${fmtDay(p.availableFrom)} кейін', 'С ${fmtDay(p.availableFrom)}', 'From ${fmtDay(p.availableFrom)}', ky: '${fmtDay(p.availableFrom)} баштап', uz: '${fmtDay(p.availableFrom)} dan'),
-      Availability.notTaking => tr3('暂不接活', 'Қазір алмайды', 'Не берёт заказы', 'Not taking orders', ky: 'Буйрутма албайт', uz: 'Buyurtma olmaydi'),
-    };
-
-String proRoleName(ProRole r) => switch (r) {
-      ProRole.worker => tr3('工人', 'Жұмысшы', 'Рабочий', 'Worker', ky: 'Жумушчу', uz: 'Ishchi'),
-      ProRole.contractor => tr3('包工头 / 施工队', 'Мердігер', 'Прораб / бригада', 'Foreman / crew', ky: 'Прораб / бригада', uz: 'Prorab / brigada'),
-      ProRole.engineer => tr3('工程师 / 设计师', 'Инженер', 'Инженер / дизайнер', 'Engineer / designer', ky: 'Инженер / долбоорчу', uz: 'Muhandis / loyihachi'),
     };
 
 String postTagName(String code) => switch (code) {
@@ -190,60 +68,6 @@ String feedSortName(FeedSort s) => switch (s) {
       FeedSort.newest => tr3('最新', 'Жаңа', 'Новые', 'Newest', ky: 'Эң жаңылары', uz: 'Eng yangilari'),
       FeedSort.popular => tr3('最热', 'Танымал', 'Популярные', 'Popular', ky: 'Популярдуу', uz: 'Ommabop'),
       FeedSort.topRated => tr3('评分最高', 'Үздік', 'Лучшие', 'Top rated', ky: 'Эң жогору бааланган', uz: 'Eng yuqori baholangan'),
-    };
-
-String profileKindName(ProfileKind k) => switch (k) {
-      ProfileKind.individual => tr3('个人', 'Жеке', 'Частный мастер', 'Independent pro', ky: 'Көз карандысыз адис', uz: 'Mustaqil mutaxassis'),
-      ProfileKind.team => tr3('团队', 'Бригада', 'Бригада', 'Crew', ky: 'Бригада', uz: 'Brigada'),
-    };
-
-String outcomeName(OutcomeKind o) => switch (o) {
-      OutcomeKind.platformConfirmed =>
-        tr3('平台内双方确认合作', 'Платформада расталды', 'Подтверждено на платформе', 'Confirmed on the platform', ky: 'Платформада ырасталган', uz: 'Platformada tasdiqlangan'),
-      OutcomeKind.selfReportedYusal =>
-        tr3('通过 Yusal 联系成功', 'Yusal арқылы табылды', 'Нашёл через Yusal', 'Found through Yusal', ky: 'Yusal аркылуу табылды', uz: 'Yusal orqali topildi'),
-      OutcomeKind.otherChannel =>
-        tr3('通过其他渠道找到', 'Басқа жолмен табылды', 'Нашёл в другом месте', 'Found elsewhere', ky: 'Башка жерден табылды', uz: 'Boshqa joydan topildi'),
-      OutcomeKind.notFound => tr3('尚未找到', 'Әлі табылмады', 'Пока не нашёл', 'Not found yet', ky: 'Азырынча табылган жок', uz: 'Hozircha topilmadi'),
-      OutcomeKind.notNeeded => tr3('暂不需要', 'Қажет емес', 'Больше не нужно', 'No longer needed', ky: 'Мындан ары кереги жок', uz: 'Endi kerak emas'),
-    };
-
-String dimensionName(String d) => switch (d) {
-      'payment' => tr3('按时付款', 'Уақтылы төлем', 'Оплата вовремя', 'Pays on time', ky: 'Убагында төлөйт', uz: 'Oʻz vaqtida toʻlaydi'),
-      'scope' => tr3('范围清晰', 'Нақты көлем', 'Понятный объём', 'Clear scope', ky: 'Түшүнүктүү көлөм', uz: 'Aniq hajm'),
-      'communication' => tr3('沟通', 'Байланыс', 'Общение', 'Communication', ky: 'Байланыш', uz: 'Muloqot'),
-      'quality' => tr3('施工质量', 'Жұмыс сапасы', 'Качество работ', 'Work quality', ky: 'Иштин сапаты', uz: 'Ish sifati'),
-      'time' => tr3('按时完成', 'Уақтылы', 'Сроки', 'Timeliness', ky: 'Мөөнөттү сактоо', uz: 'Muddatga rioya'),
-      'site' => tr3('现场整洁', 'Таза алаң', 'Порядок на объекте', 'Tidy site', ky: 'Таза объект', uz: 'Toza obyekt'),
-      _ => tr3('施工体验', 'Жұмыс сапасы', 'Качество работы', 'Quality of work', ky: 'Иштин сапаты', uz: 'Ish sifati'),
-    };
-
-String compareIssueText(CompareIssue i) => switch (i) {
-      CompareIssue.versions => tr3(
-          '报价依据的需求版本不同，不能直接比较。',
-          'Ұсыныстар тапсырыстың әр нұсқасына негізделген.',
-          'Предложения основаны на разных версиях заявки.',
-          'The quotes are based on different versions of the request.', ky: 'Сунуштар суроо-талаптын ар кандай версияларына негизделген.', uz: 'Takliflar soʻrovning turli versiyalariga asoslangan.'),
-      CompareIssue.materials => tr3(
-          '有的仅人工、有的包工包料，价格不能直接比较。',
-          'Біреуі тек жұмыс, біреуі материалмен — бағаны тікелей салыстыруға болмайды.',
-          'Одни только за работу, другие с материалами — цены несопоставимы.',
-          "Some are labour only, others include materials; the prices aren't comparable.", ky: 'Айрымдары жумуш гана, башкалары материалдар менен; бааларды салыштырууга болбойт.', uz: 'Baʼzilari faqat ish haqi, boshqalari materiallar bilan; narxlarni solishtirib boʻlmaydi.'),
-      CompareIssue.siteConfirm => tr3(
-          '部分报价需现场确认，还没有确定价格。',
-          'Кейбір ұсыныстар орында нақтыланады.',
-          'Часть предложений требует замера на месте.',
-          'Some quotes need an on-site measure.', ky: 'Айрым сунуштарга объектиде өлчөө керек.', uz: 'Baʼzi takliflar uchun obyektda oʻlchash kerak.'),
-      CompareIssue.units => tr3(
-          '同一分项使用了不同计价单位。',
-          'Бір жұмысқа әр түрлі бірлік қолданылған.',
-          'Для одной работы указаны разные единицы.',
-          'Different units are given for the same job.', ky: 'Бир эле иш үчүн ар кандай бирдиктер берилген.', uz: 'Bir xil ish uchun turli birliklar berilgan.'),
-      CompareIssue.outdated => tr3(
-          '需求已修改，部分报价待重新确认。',
-          'Тапсырыс өзгерді, кейбір ұсыныстар қайта расталуы керек.',
-          'Заявка изменилась, часть предложений нужно подтвердить заново.',
-          'The request changed; some quotes need to be confirmed again.', ky: 'Суроо-талап өзгөрдү; айрым сунуштарды кайра ырастоо керек.', uz: 'Soʻrov oʻzgardi; baʼzi takliflarni qayta tasdiqlash kerak.'),
     };
 
 String noticeText(AppNotification n) {
@@ -430,13 +254,6 @@ String failureText(Object e) {
 String money(num? value, {String unit = 'total'}) =>
     value == null ? '—' : '${groupDigits(value)} ₸${perUnit(unit)}';
 
-String budgetText(Budget b) => switch (b.mode) {
-      BudgetMode.fixed => money(b.amount, unit: b.basis),
-      BudgetMode.range =>
-        '${b.min == null ? '—' : groupDigits(b.min!)} – ${money(b.max, unit: b.basis)}',
-      BudgetMode.askQuote => tr3('请报价', 'Баға ұсыныңыз', 'Ждём предложений', 'Waiting for quotes', ky: 'Сунуштарды күтөм', uz: 'Takliflarni kutaman'),
-    };
-
 String fmtDay(DateTime? d) {
   if (d == null) return tr3('待协商', 'Келісіледі', 'По договорённости', 'By agreement', ky: 'Макулдашуу боюнча', uz: 'Kelishuv boʻyicha');
   String two(int n) => n.toString().padLeft(2, '0');
@@ -473,41 +290,6 @@ String numText(double v) =>
 String deletedName(Account? a) => a == null || a.deleted
     ? tr3('已注销用户', 'Жойылған пайдаланушы', 'Удалённый пользователь', 'Deleted user', ky: 'Өчүрүлгөн колдонуучу', uz: 'Oʻchirilgan foydalanuvchi')
     : a.displayName;
-
-/// Inspection points: foundation, walls, roof, finish.
-String milestoneName(String key) => switch (key) {
-      'foundation' => tr3('基础', 'Іргетас', 'Фундамент', 'Foundation', ky: 'Пайдубал', uz: 'Poydevor'),
-      'walls' => tr3('主体', 'Қабырғалар', 'Стены', 'Walls', ky: 'Дубалдар', uz: 'Devorlar'),
-      'roof' => tr3('屋顶', 'Шатыр', 'Кровля', 'Roofing', ky: 'Чатыр иштери', uz: 'Tom ishlari'),
-      'finish' => tr3('完工', 'Аяқтау', 'Сдача', 'Handover', ky: 'Тапшыруу', uz: 'Topshirish'),
-      final k when k.startsWith('c:') => k.substring(2),
-      final k => k,
-    };
-
-/// What the owner checks at each point, unless the agreement says more.
-String milestoneCriteria(String key) => switch (key) {
-      'foundation' => tr3(
-          '尺寸与图纸一致、养护满 7 天',
-          'Өлшемдер сызбаға сай, 7 күн күтім',
-          'Размеры по чертежу, уход 7 дней',
-          'Dimensions as drawn, 7 days curing', ky: 'Өлчөмдөр чиймедегидей, 7 күн катуу', uz: 'Oʻlchamlar chizmadagidek, 7 kun qotish'),
-      'walls' =>
-        tr3('墙体到顶、过梁就位', 'Қабырғалар тұрғызылды', 'Стены до верха, перемычки', 'Walls to the top, lintels', ky: 'Дубалдар үстүнө чейин, тосмо устундар', uz: 'Devorlar tepagacha, peremichkalar'),
-      'roof' =>
-        tr3('封顶、防水完成', 'Шатыр мен гидрооқшаулау', 'Кровля и гидроизоляция', 'Roof and waterproofing', ky: 'Чатыр жана гидроизоляция', uz: 'Tom va gidroizolyatsiya'),
-      'finish' => tr3('清理完毕、双方确认', 'Тазаланды, екі жақ растады',
-          'Уборка, подтверждение сторон',
-          'Cleanup, both sides confirm', ky: 'Тазалоо, эки тарап ырастайт', uz: 'Tozalash, ikkala tomon tasdiqlaydi'),
-      _ => '',
-    };
-
-String milestoneStatusName(MilestoneStatus s) => switch (s) {
-      MilestoneStatus.planned => tr3('未开始', 'Басталмады', 'Не начат', 'Not started', ky: 'Башталган жок', uz: 'Boshlanmagan'),
-      MilestoneStatus.requested =>
-        tr3('待验收', 'Қабылдау күтілуде', 'Ждёт приёмки', 'Awaiting acceptance', ky: 'Кабыл алууну күтүүдө', uz: 'Qabul kutilmoqda'),
-      MilestoneStatus.accepted => tr3('已验收', 'Қабылданды', 'Принят', 'Accepted', ky: 'Кабыл алынды', uz: 'Qabul qilindi'),
-      MilestoneStatus.disputed => tr3('有问题', 'Ескерту бар', 'Есть замечания', 'Has issues', ky: 'Кемчиликтери бар', uz: 'Kamchiliklari bor'),
-    };
 
 String feedbackTopicName(String k) => switch (k) {
       'layout' => tr3('布局', 'Жоспар', 'Планировка', 'Layout', ky: 'Пландоо', uz: 'Rejalashtirish'),

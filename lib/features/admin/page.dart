@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:yusal/features/admin/repository/admin_repository.dart';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/material.dart';
@@ -49,7 +48,7 @@ class _AdminPageState extends State<AdminPage> {
   int _tab = 0;
 
   /// Which review list the 审核 tab shows; the to-do list sets it.
-  final _reviewKind = ValueNotifier(_Review.demands);
+  final _reviewKind = ValueNotifier(_Review.reports);
 
   @override
   void dispose() {
@@ -150,7 +149,6 @@ String get _userSees => tr3('用户会看到这段说明', 'Бұл түсіні�
     'The user will see this explanation', ky: 'Колдонуучу бул түшүндүрмөнү көрөт', uz: 'Foydalanuvchi bu izohni koʻradi');
 String get _restrictedPill => tr3('受限', 'Шектелген', 'Ограничен', 'Restricted', ky: 'Чектелген', uz: 'Cheklangan');
 String get _unnamed => tr3('（未命名）', '(атаусыз)', '(без имени)', '(no name)', ky: '(аты жок)', uz: '(nomsiz)');
-String get _approveWord => tr3('通过', 'Мақұлдау', 'Одобрить', 'Approve', ky: 'Бекитүү', uz: 'Tasdiqlash');
 String get _dismissWord => tr3('驳回', 'Қабылдамау', 'Отклонить', 'Reject', ky: 'Четке кагуу', uz: 'Rad etish');
 String get _teamTitle => tr3('后台成员', 'Команда', 'Команда', 'Team', ky: 'Команда', uz: 'Jamoa');
 String get _pushTitle =>
@@ -389,15 +387,6 @@ class _Workbench extends StatelessWidget {
                         style: display(size: 22)),
                     const SizedBox(height: YSpace.md),
                     _TodoTile(
-                        icon: YIcons.contract,
-                        title: tr3(
-                            '需求审核', 'Тапсырыстарды тексеру', 'Проверка заявок', 'Request review', ky: 'Суроо-талаптарды текшерүү', uz: 'Soʻrovlarni tekshirish'),
-                        count: todo.review.count,
-                        lines: [
-                          for (final x in todo.review.items) x.current.title
-                        ],
-                        onTap: () => open(_Review.demands)),
-                    _TodoTile(
                         icon: YIcons.flag,
                         title: tr3('举报', 'Шағымдар', 'Жалобы', 'Reports', ky: 'Арыздар', uz: 'Shikoyatlar'),
                         count: todo.reports.count,
@@ -412,33 +401,6 @@ class _Workbench extends StatelessWidget {
                         count: todo.appeals.count,
                         lines: [for (final x in todo.appeals.items) x.text],
                         onTap: () => open(_Review.appeals)),
-                    _TodoTile(
-                        icon: YIcons.verified,
-                        title: tr3('工人认证', 'Шеберлерді растау',
-                            'Верификация мастеров',
-                            'Pro verification', ky: 'Адисти текшерүү', uz: 'Mutaxassisni tekshirish'),
-                        count: todo.verifications.count,
-                        lines: [
-                          for (final x in todo.verifications.items) x.name
-                        ],
-                        onTap: () => open(_Review.verifications)),
-                    _TodoTile(
-                        icon: YIcons.warning,
-                        title: tr3(
-                            '超过 3 天未解决的争议',
-                            '3 күннен астам шешілмеген даулар',
-                            'Споры без решения дольше 3 дней',
-                            'Disputes unresolved for over 3 days', ky: '3 күндөн ашык чечилбеген талаш-тартыштар', uz: '3 kundan ortiq hal qilinmagan nizolar'),
-                        count: todo.disputes.count,
-                        lines: [
-                          for (final c in todo.disputes.items)
-                            c.endRequest?.dispute ??
-                                tr3(
-                                    '节点验收有异议',
-                                    'Кезеңді қабылдауға қарсылық бар',
-                                    'Спор о приёмке этапа',
-                                    'Stage acceptance dispute', ky: 'Этапты кабыл алуу боюнча талаш', uz: 'Bosqichni qabul qilish boʻyicha nizo')
-                        ]),
                     const SizedBox(height: YSpace.xl),
                     Text(tr3('今天', 'Бүгін', 'Сегодня', 'Today', ky: 'Бүгүн', uz: 'Bugun'),
                         style: YText.bodyStrong),
@@ -454,83 +416,16 @@ class _Workbench extends StatelessWidget {
                           tr3('新用户', 'Жаңа аккаунт', 'Новые аккаунты', 'New accounts', ky: 'Жаңы аккаунттар', uz: 'Yangi akkauntlar')
                         ),
                         ('new_posts', tr3('新房子', 'Жаңа үй', 'Новые дома', 'New houses', ky: 'Жаңы үйлөр', uz: 'Yangi uylar')),
-                        (
-                          'new_demands',
-                          tr3('新需求', 'Жаңа тапсырыс', 'Новые заявки', 'New requests', ky: 'Жаңы суроо-талаптар', uz: 'Yangi soʻrovlar')
-                        ),
-                        (
-                          'new_quotes',
-                          tr3('新报价', 'Жаңа ұсыныс', 'Новые отклики', 'New responses', ky: 'Жаңы жооптор', uz: 'Yangi javoblar')
-                        ),
-                        (
-                          'new_cooperations',
-                          tr3('新合作', 'Жаңа келісім', 'Новые сделки', 'New deals', ky: 'Жаңы келишимдер', uz: 'Yangi bitimlar')
-                        ),
-                        (
-                          'inspections',
-                          tr3('节点验收', 'Кезең қабылдау', 'Приёмка этапов', 'Stage acceptances', ky: 'Этаптарды кабыл алуу', uz: 'Bosqichlarni qabul qilish')
-                        ),
                       ])
                         _Stat(label, d.today[k] ?? 0),
                     ]),
                     const SizedBox(height: YSpace.xl),
-                    Text(tr3('近 7 天', 'Соңғы 7 күн', 'За 7 дней', 'Last 7 days', ky: 'Акыркы 7 күн', uz: 'Soʻnggi 7 kun'),
-                        style: YText.bodyStrong),
-                    const SizedBox(height: YSpace.sm),
-                    _Bars(days: d.daily),
-                    const SizedBox(height: YSpace.xl),
-                    Text(
-                        tr3('从房子到验收', 'Үйден қабылдауға дейін',
-                            'От дома до приёмки',
-                            'From house to acceptance', ky: 'Үйдөн кабыл алууга чейин', uz: 'Uydan qabul qilishgacha'),
-                        style: YText.bodyStrong),
-                    const SizedBox(height: YSpace.sm),
-                    _Funnel(steps: d.funnel),
-                    if (d.firstQuoteHours != null) ...[
-                      const SizedBox(height: YSpace.sm),
-                      Text(
-                          tr3(
-                              '需求发布后收到第一个报价：中位 ${d.firstQuoteHours!.toStringAsFixed(1)} 小时',
-                              'Тапсырыс жарияланғаннан алғашқы ұсынысқа дейін: медиана ${d.firstQuoteHours!.toStringAsFixed(1)} сағ',
-                              'От публикации заявки до первого предложения: медиана ${d.firstQuoteHours!.toStringAsFixed(1)} ч',
-                              'From posting a request to the first quote: median ${d.firstQuoteHours!.toStringAsFixed(1)} h', ky: 'Суроо-талап жарыялангандан биринчи сунушка чейин: медиана ${d.firstQuoteHours!.toStringAsFixed(1)} саат', uz: 'Soʻrov eʼlon qilinganidan birinchi taklifgacha: mediana ${d.firstQuoteHours!.toStringAsFixed(1)} soat'),
-                          style: YText.caption.copyWith(color: t.muted)),
-                    ],
-                    const SizedBox(height: YSpace.xl),
                     Text(
                         tr3(
-                            '各地区供需（招募中的需求 / 可接活的名片）',
-                            'Аймақтар бойынша сұраныс пен ұсыныс (ашық тапсырыстар / бос профильдер)',
-                            'Спрос и предложение по районам (открытые заявки / свободные профили)',
-                            'Supply and demand by district (open requests / available profiles)', ky: 'Райондор боюнча сунуш жана суроо (ачык суроо-талаптар / жеткиликтүү профилдер)', uz: 'Tumanlar boʻyicha taklif va talab (ochiq soʻrovlar / mavjud profillar)'),
-                        style: YText.bodyStrong),
-                    const SizedBox(height: YSpace.sm),
-                    YCard(
-                        padding: EdgeInsets.zero,
-                        child: Column(children: [
-                          if (d.regions.isEmpty)
-                            Padding(
-                                padding: const EdgeInsets.all(YSpace.lg),
-                                child: Text(
-                                    tr3('暂无数据', 'Дерек жоқ', 'Нет данных', 'No data', ky: 'Маалымат жок', uz: 'Maʼlumot yoʻq'))),
-                          for (final r in d.regions)
-                            ListTile(
-                                dense: true,
-                                title: Text(regionName(r.region)),
-                                trailing: Text('${r.demands} / ${r.workers}',
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        color: r.workers == 0 && r.demands > 0
-                                            ? t.crit
-                                            : t.ink))),
-                        ])),
-                    const SizedBox(height: YSpace.xl),
-                    Text(
-                        tr3(
-                            '累计：用户 ${total('users')} · 房子 ${total('posts')} · 名片 ${total('profiles')} · 需求 ${total('demands')}',
-                            'Барлығы: аккаунт ${total('users')} · үй ${total('posts')} · профиль ${total('profiles')} · тапсырыс ${total('demands')}',
-                            'Всего: аккаунты ${total('users')} · дома ${total('posts')} · профили ${total('profiles')} · заявки ${total('demands')}',
-                            'Total: accounts ${total('users')} · houses ${total('posts')} · profiles ${total('profiles')} · requests ${total('demands')}', ky: 'Бардыгы: аккаунттар ${total('users')} · үйлөр ${total('posts')} · профилдер ${total('profiles')} · суроо-талаптар ${total('demands')}', uz: 'Jami: akkauntlar ${total('users')} · uylar ${total('posts')} · profillar ${total('profiles')} · soʻrovlar ${total('demands')}'),
+                            '累计：用户 ${total('users')} · 房子 ${total('posts')}',
+                            'Барлығы: аккаунт ${total('users')} · үй ${total('posts')}',
+                            'Всего: аккаунты ${total('users')} · дома ${total('posts')}',
+                            'Total: accounts ${total('users')} · houses ${total('posts')}', ky: 'Бардыгы: аккаунттар ${total('users')} · үйлөр ${total('posts')}', uz: 'Jami: akkauntlar ${total('users')} · uylar ${total('posts')}'),
                         style: YText.caption.copyWith(color: t.muted)),
                   ]);
             }));
@@ -626,100 +521,9 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// Seven days of new demands (bars) and quotes (numbers above them).
-class _Bars extends StatelessWidget {
-  const _Bars({required this.days});
-  final List<DashboardDay> days;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    var top = 1;
-    for (final d in days) {
-      if (d.demands > top) top = d.demands;
-      if (d.active > top) top = d.active;
-    }
-    return SizedBox(
-        height: 170,
-        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          for (final d in days)
-            Expanded(
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Text('${d.demands}', style: YText.caption),
-                          const SizedBox(height: 2),
-                          Container(
-                              height: 80 * d.demands / top + 2,
-                              decoration: BoxDecoration(
-                                  color: t.accent,
-                                  borderRadius:
-                                      BorderRadius.circular(YRadius.row))),
-                          const SizedBox(height: 4),
-                          Text(d.day.length >= 10 ? d.day.substring(5) : d.day,
-                              style: YText.caption.copyWith(color: t.muted)),
-                          Text(
-                              tr3('活跃 ${d.active}', 'Белс. ${d.active}',
-                                  'Акт. ${d.active}',
-                                  'Active ${d.active}', ky: 'Активдүү ${d.active}', uz: 'Faol ${d.active}'),
-                              style: YText.caption.copyWith(color: t.muted)),
-                        ]))),
-        ]));
-  }
-}
-
-class _Funnel extends StatelessWidget {
-  const _Funnel({required this.steps});
-  final List<(String, int)> steps;
-  static String _name(String k) => switch (k) {
-        'posts' => tr3('公开的房子', 'Жария үйлер', 'Опубликованные дома', 'Published houses', ky: 'Жарыяланган үйлөр', uz: 'Eʼlon qilingan uylar'),
-        'reuses' => tr3('被复用', 'Негізге алынды', 'Взято за основу', 'Used as a base', ky: 'Негиз катары колдонулду', uz: 'Asos sifatida ishlatilgan'),
-        'demands' =>
-          tr3('发布的需求', 'Жарияланған тапсырыстар', 'Опубликованные заявки', 'Published requests', ky: 'Жарыяланган суроо-талаптар', uz: 'Eʼlon qilingan soʻrovlar'),
-        'quoted' =>
-          tr3('收到报价的需求', 'Ұсыныс түскен тапсырыстар', 'Заявки с предложениями', 'Requests with quotes', ky: 'Сунуштары бар суроо-талаптар', uz: 'Takliflari bor soʻrovlar'),
-        'cooperations' => tr3('达成合作', 'Келісімдер', 'Сделки', 'Deals', ky: 'Келишимдер', uz: 'Bitimlar'),
-        'inspected' => tr3('有节点验收', 'Кезең қабылданған', 'С приёмкой этапов', 'With stage acceptance', ky: 'Этапты кабыл алуу менен', uz: 'Bosqichni qabul qilish bilan'),
-        'reviews' => tr3('评价', 'Пікірлер', 'Отзывы', 'Reviews', ky: 'Пикирлер', uz: 'Sharhlar'),
-        _ => k,
-      };
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    var top = 1;
-    for (final (_, n) in steps) {
-      if (n > top) top = n;
-    }
-    return Column(children: [
-      for (final (k, n) in steps)
-        Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(children: [
-              SizedBox(width: 110, child: Text(_name(k), style: YText.caption)),
-              Expanded(
-                  child: LayoutBuilder(
-                      builder: (context, c) => Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                              height: 16,
-                              width: c.maxWidth * n / top + 2,
-                              decoration: BoxDecoration(
-                                  color: t.accentSoft,
-                                  borderRadius:
-                                      BorderRadius.circular(YRadius.row)))))),
-              SizedBox(
-                  width: 44,
-                  child: Text('$n',
-                      textAlign: TextAlign.end, style: YText.caption)),
-            ])),
-    ]);
-  }
-}
-
 // ─────────────────────────── 审核 ───────────────────────────
 
-enum _Review { demands, reports, appeals, verifications }
+enum _Review { reports, appeals }
 
 class _ReviewTab extends StatelessWidget {
   const _ReviewTab({required this.kind});
@@ -729,250 +533,15 @@ class _ReviewTab extends StatelessWidget {
       valueListenable: kind,
       builder: (context, k, _) => Column(children: [
             _Chips<_Review>(options: [
-              (_Review.demands, tr3('需求', 'Тапсырыстар', 'Заявки', 'Requests', ky: 'Суроо-талаптар', uz: 'Soʻrovlar')),
               (_Review.reports, tr3('举报', 'Шағымдар', 'Жалобы', 'Reports', ky: 'Арыздар', uz: 'Shikoyatlar')),
               (_Review.appeals, tr3('申诉', 'Апелляциялар', 'Апелляции', 'Appeals', ky: 'Даттануулар', uz: 'Apellyatsiyalar')),
-              (_Review.verifications, tr3('认证', 'Растау', 'Верификация', 'Verification', ky: 'Текшерүү', uz: 'Tekshiruv')),
             ], selected: k, onSelect: (v) => kind.value = v),
             Expanded(
                 child: switch (k) {
-              _Review.demands => const _DemandQueue(),
               _Review.reports => const _Reports(),
               _Review.appeals => const _Appeals(),
-              _Review.verifications => const _Verifications(),
             }),
           ]));
-}
-
-/// Pending demands: swipe right to approve, left to reject; long-press
-/// to select several and decide them together.
-class _DemandQueue extends StatefulWidget {
-  const _DemandQueue();
-  @override
-  State<_DemandQueue> createState() => _DemandQueueState();
-}
-
-class _DemandQueueState extends State<_DemandQueue> {
-  final _selected = <String>{};
-
-  /// Swiped away (approved or rejected): out of the list at once, before
-  /// the queue is read again.
-  final _decided = <String>{};
-
-  Future<void> _batch(bool approve) async {
-    String reason = '';
-    if (!approve) {
-      final r = await _pickReason(
-          context,
-          tr3(
-              '拒绝 ${_selected.length} 个需求的原因',
-              'Қабылдамау себебі (тапсырыс: ${_selected.length})',
-              'Причина отклонения (заявок: ${_selected.length})',
-              'Rejection reason (requests: ${_selected.length})', ky: 'Четке кагуунун себеби (суроо-талаптар: ${_selected.length})', uz: 'Rad etish sababi (soʻrovlar: ${_selected.length})'));
-      if (r == null || !mounted) return;
-      reason = r;
-    }
-    final res = await attempt(
-        context,
-        () => context
-            .read(adminRepositoryProvider)
-            .decideMany(_selected.toList(), approve, reason: reason));
-    if (res == null || !mounted) return;
-    toast(
-        context,
-        res.failed.isEmpty
-            ? tr3('已处理 ${res.done} 个', 'Өңделді: ${res.done}',
-                'Обработано: ${res.done}',
-                'Processed: ${res.done}', ky: 'Иштетилди: ${res.done}', uz: 'Qayta ishlandi: ${res.done}')
-            : tr3(
-                '已处理 ${res.done} 个，${res.failed.length} 个状态已变化未处理',
-                'Өңделді: ${res.done}; күйі өзгергендіктен өткізілді: ${res.failed.length}',
-                'Обработано: ${res.done}; пропущено из-за смены статуса: ${res.failed.length}',
-                'Processed: ${res.done}; skipped because the status changed: ${res.failed.length}', ky: 'Иштетилди: ${res.done}; абалы өзгөргөндүктөн өткөрүлүп жиберилди: ${res.failed.length}', uz: 'Qayta ishlandi: ${res.done}; holati oʻzgargani uchun oʻtkazib yuborildi: ${res.failed.length}'));
-    setState(_selected.clear);
-  }
-
-  Future<bool> _reject(Demand d) async {
-    final r = await _pickReason(
-        context, tr3('拒绝原因', 'Қабылдамау себебі', 'Причина отклонения', 'Rejection reason', ky: 'Четке кагуунун себеби', uz: 'Rad etish sababi'));
-    if (r == null || !mounted) return false;
-    return await attempt(context, () async {
-          await context.read(adminRepositoryProvider).reject(d.id, r);
-          return true;
-        }, success: tr3('已拒绝', 'Қабылданбады', 'Отклонено', 'Rejected', ky: 'Четке кагылды', uz: 'Rad etildi')) ==
-        true;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final canModerate = _may(context, AdminPerms.moderate);
-    return Column(children: [
-      if (_selected.isNotEmpty)
-        Material(
-            color: t.surface,
-            child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: YSpace.gutter, vertical: 4),
-                child: Row(children: [
-                  Expanded(
-                      child: Text(
-                          tr3(
-                              '已选 ${_selected.length}',
-                              'Таңдалды: ${_selected.length}',
-                              'Выбрано: ${_selected.length}',
-                              'Selected: ${_selected.length}', ky: 'Тандалды: ${_selected.length}', uz: 'Tanlandi: ${_selected.length}'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis)),
-                  TextButton(
-                      onPressed: () => setState(_selected.clear),
-                      child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
-                  TextButton(
-                      onPressed: () => _batch(false),
-                      child: Text(tr3('批量拒绝', 'Қабылдамау', 'Отклонить', 'Reject', ky: 'Четке кагуу', uz: 'Rad etish'))),
-                  FilledButton(
-                      onPressed: () => _batch(true),
-                      child: Text(tr3('批量通过', 'Мақұлдау', 'Одобрить', 'Approve', ky: 'Бекитүү', uz: 'Tasdiqlash'))),
-                ]))),
-      Expanded(
-          child: _PagedList<Demand>(
-              key: const ValueKey('queue'),
-              load: (p) =>
-                  context.read(adminRepositoryProvider).reviewQueue(page: p),
-              empty: tr3('没有待审核的需求', 'Тексеруді күткен тапсырыс жоқ',
-                  'Нет заявок на проверке',
-                  'No requests to review', ky: 'Текшере турган суроо-талап жок', uz: 'Tekshiriladigan soʻrov yoʻq'),
-              header: canModerate
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: YSpace.sm),
-                      child: Text(
-                          tr3(
-                              '右滑通过，左滑拒绝，长按多选',
-                              'Оңға сырғыту — мақұлдау, солға — қабылдамау, ұзақ басу — бірнешеуін таңдау',
-                              'Свайп вправо — одобрить, влево — отклонить, долгое нажатие — выбрать несколько',
-                              'Swipe right to approve, left to reject, long-press to select several', ky: 'Бекитүү үчүн оңго, четке кагуу үчүн солго сүрүңүз, бир нечесин тандоо үчүн узак басыңыз', uz: 'Tasdiqlash uchun oʻngga, rad etish uchun chapga suring, bir nechtasini tanlash uchun uzoq bosing'),
-                          style: YText.caption.copyWith(color: t.muted)))
-                  : null,
-              item: (context, d) {
-                if (_decided.contains(d.id)) return const SizedBox.shrink();
-                final card = _DemandCard(
-                    demand: d,
-                    selected: _selected.contains(d.id),
-                    onTap: _selected.isEmpty
-                        ? () => pushPage<void>(
-                            context, (_) => pageFor(ToDemand(d.id)))
-                        : () => setState(() {
-                              if (!_selected.remove(d.id)) _selected.add(d.id);
-                            }),
-                    onLongPress: canModerate
-                        ? () => setState(() => _selected.add(d.id))
-                        : null);
-                if (!canModerate) return card;
-                return Dismissible(
-                    key: ValueKey('q-${d.id}'),
-                    background: _SwipeBg(
-                        color: t.ok,
-                        icon: YIcons.check,
-                        label: _approveWord,
-                        left: true),
-                    secondaryBackground: _SwipeBg(
-                        color: t.crit,
-                        icon: YIcons.close,
-                        label: tr3('拒绝', 'Қабылдамау', 'Отклонить', 'Reject', ky: 'Четке кагуу', uz: 'Rad etish'),
-                        left: false),
-                    confirmDismiss: (dir) async {
-                      if (dir == DismissDirection.startToEnd) {
-                        return await attempt(context, () async {
-                              await context
-                                  .read(adminRepositoryProvider)
-                                  .approve(d.id);
-                              return true;
-                            }, success: tr3('已通过', 'Мақұлданды', 'Одобрено', 'Approved', ky: 'Бекитилди', uz: 'Tasdiqlandi')) ==
-                            true;
-                      }
-                      return _reject(d);
-                    },
-                    onDismissed: (_) => setState(() => _decided.add(d.id)),
-                    child: card);
-              })),
-    ]);
-  }
-}
-
-class _SwipeBg extends StatelessWidget {
-  const _SwipeBg(
-      {required this.color,
-      required this.icon,
-      required this.label,
-      required this.left});
-  final Color color;
-  final IconData icon;
-  final String label;
-  final bool left;
-  @override
-  Widget build(BuildContext context) => Container(
-      margin: const EdgeInsets.only(bottom: YSpace.sm),
-      padding: const EdgeInsets.symmetric(horizontal: YSpace.xl),
-      alignment: left ? Alignment.centerLeft : Alignment.centerRight,
-      decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(YRadius.card)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, color: onFill(color)),
-        const SizedBox(width: 6),
-        Text(label, style: YText.bodyStrong.copyWith(color: onFill(color))),
-      ]));
-}
-
-class _DemandCard extends StatelessWidget {
-  const _DemandCard(
-      {required this.demand,
-      this.selected = false,
-      this.onTap,
-      this.onLongPress});
-  final Demand demand;
-  final bool selected;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final v = demand.current;
-    return Padding(
-        padding: const EdgeInsets.only(bottom: YSpace.sm),
-        child: GestureDetector(
-            onLongPress: onLongPress,
-            child: YCard(
-                onTap: onTap,
-                color: selected ? t.accentSoft : null,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        if (selected) ...[
-                          Icon(YIcons.checkCircle, color: t.accent, size: 20),
-                          const SizedBox(width: 6),
-                        ],
-                        Expanded(child: Text(v.title, style: YText.bodyStrong)),
-                        StatusPill(demandStatusName(demand.status)),
-                      ]),
-                      const SizedBox(height: 4),
-                      Text(v.description,
-                          maxLines: 3, overflow: TextOverflow.ellipsis),
-                      const SizedBox(height: 4),
-                      Text(
-                          '${regionName(v.region)} · ${demandTypeName(demand.type)} · ${tr3('第 ${v.no} 版', '${v.no}-нұсқа', 'версия ${v.no}', 'version ${v.no}', ky: '${v.no}-версия', uz: '${v.no}-versiya')} · ${_date(demand.createdAt)}',
-                          style: YText.caption.copyWith(color: t.muted)),
-                      if (demand.rejectReason != null &&
-                          demand.status == DemandStatus.rejected)
-                        Text(
-                            tr3(
-                                '拒绝原因：${_reasonLabel(demand.rejectReason!)}',
-                                'Қабылдамау себебі: ${_reasonLabel(demand.rejectReason!)}',
-                                'Причина отклонения: ${_reasonLabel(demand.rejectReason!)}',
-                                'Rejection reason: ${_reasonLabel(demand.rejectReason!)}', ky: 'Четке кагуунун себеби: ${_reasonLabel(demand.rejectReason!)}', uz: 'Rad etish sababi: ${_reasonLabel(demand.rejectReason!)}'),
-                            style: YText.caption.copyWith(color: t.crit)),
-                    ]))));
-  }
 }
 
 class _Reports extends StatefulWidget {
@@ -1017,10 +586,9 @@ class _ReportsState extends State<_Reports> {
   void _openTarget(ReportView v) {
     final r = v.report;
     switch (r.target) {
-      case ReportTarget.demand:
-        pushPage<void>(context, (_) => pageFor(ToDemand(r.targetId)));
-      case ReportTarget.profile:
-        pushPage<void>(context, (_) => pageFor(ToProfile(r.targetId)));
+      // Requests and pro profiles are not in this version of the app.
+      case ReportTarget.demand || ReportTarget.profile:
+        break;
       case ReportTarget.post:
         pushPage<void>(context, (_) => pageFor(ToPost(r.targetId)));
       case ReportTarget.comment:
@@ -1244,138 +812,6 @@ class _AppealsState extends State<_Appeals> {
   }
 }
 
-/// A verification photo: a `/media/` path on the server, or inline data
-/// from the in-memory backend.
-class _Photo extends StatelessWidget {
-  const _Photo(this.src);
-  final String src;
-  @override
-  Widget build(BuildContext context) {
-    final Widget img;
-    if (src.startsWith('data:')) {
-      img = Image.memory(base64Decode(src.substring(src.indexOf(',') + 1)),
-          fit: BoxFit.cover);
-    } else {
-      final base = switch (context.read(adminRepositoryProvider)) {
-        final HttpAdminRepository admin => admin.api.baseUrl,
-        _ => '',
-      };
-      img = Image.network('$base$src', fit: BoxFit.cover);
-    }
-    return GestureDetector(
-        onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => Dialog(child: InteractiveViewer(child: img))),
-        child: ClipRRect(
-            borderRadius: BorderRadius.circular(YRadius.row),
-            child: SizedBox(width: 88, height: 88, child: img)));
-  }
-}
-
-class _Verifications extends StatefulWidget {
-  const _Verifications();
-  @override
-  State<_Verifications> createState() => _VerificationsState();
-}
-
-class _VerificationsState extends State<_Verifications> {
-  VerificationStatus? _status = VerificationStatus.pending;
-
-  Future<void> _resolve(Verification v, bool approve) async {
-    final note = approve
-        ? ''
-        : await askText(
-            context, tr3('驳回原因', 'Қабылдамау себебі', 'Причина отклонения', 'Rejection reason', ky: 'Четке кагуунун себеби', uz: 'Rad etish sababi'),
-            hint: tr3(
-                '例如：照片看不出是本人施工的现场',
-                'Мысалы: фотодан жұмысты өзі істегені көрінбейді',
-                'Например: по фото не видно, что работу выполнял сам мастер',
-                "For example: the photos don't show that the pro did the work themselves", ky: 'Мисалы: сүрөттөр адис ишти өзү аткарганын көрсөтпөйт', uz: 'Masalan: rasmlar mutaxassis ishni oʻzi bajarganini koʻrsatmaydi'));
-    if (note == null || !mounted) return;
-    await attempt(
-        context,
-        () => context
-            .read(adminRepositoryProvider)
-            .resolveVerification(v.id, approve, note),
-        success: approve
-            ? tr3(
-                '已通过，名片显示“已核验”',
-                'Мақұлданды, профильде «Расталған» белгісі шығады',
-                'Одобрено, в профиле появится отметка «Проверен»',
-                'Approved; the profile will show a “Verified” badge', ky: 'Бекитилди; профилде «Текшерилген» белгиси көрүнөт', uz: 'Tasdiqlandi; profilda “Tekshirilgan” belgisi koʻrinadi')
-            : tr3('已驳回并通知', 'Қабылданбады, пайдаланушыға хабарланды',
-                'Отклонено, пользователь уведомлён',
-                'Rejected; the user was notified', ky: 'Четке кагылды; колдонуучуга билдирилди', uz: 'Rad etildi; foydalanuvchiga xabar berildi'));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final canModerate = _may(context, AdminPerms.moderate);
-    return Column(children: [
-      _Chips<VerificationStatus?>(options: [
-        (VerificationStatus.pending, tr3('待审核', 'Күтуде', 'Ожидают', 'Pending', ky: 'Күтүүдө', uz: 'Kutilmoqda')),
-        (VerificationStatus.approved, tr3('已通过', 'Мақұлданған', 'Одобренные', 'Approved', ky: 'Бекитилди', uz: 'Tasdiqlandi')),
-        (
-          VerificationStatus.rejected,
-          tr3('已驳回', 'Қабылданбаған', 'Отклонённые', 'Rejected', ky: 'Четке кагылды', uz: 'Rad etildi')
-        ),
-        (null, _all),
-      ], selected: _status, onSelect: (v) => setState(() => _status = v)),
-      Expanded(
-          child: _PagedList<Verification>(
-              key: ValueKey('verif-$_status'),
-              load: (p) => context
-                  .read(adminRepositoryProvider)
-                  .verifications(status: _status, page: p),
-              empty: tr3(
-                  '没有认证申请', 'Растау өтінімі жоқ', 'Заявок на верификацию нет', 'No verification requests', ky: 'Текшерүү өтүнүчтөрү жок', uz: 'Tekshiruv soʻrovlari yoʻq'),
-              item: (context, v) => Padding(
-                  padding: const EdgeInsets.only(bottom: YSpace.sm),
-                  child: YCard(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        InkWell(
-                            onTap: () => pushPage<void>(context,
-                                (_) => pageFor(ToProfile(v.profileId))),
-                            child: Text(v.name, style: YText.bodyStrong)),
-                        Text(
-                            '${v.ownerName} · ${tr3('电话 ${v.phone}', 'тел. ${v.phone}', 'тел. ${v.phone}', 'tel. ${v.phone}', ky: 'тел. ${v.phone}', uz: 'tel. ${v.phone}')} · ${_date(v.createdAt)}',
-                            style: YText.caption.copyWith(color: t.muted)),
-                        if (v.note.isNotEmpty) Text(v.note),
-                        const SizedBox(height: YSpace.sm),
-                        Wrap(spacing: 6, runSpacing: 6, children: [
-                          for (final p in v.photos) _Photo(p),
-                        ]),
-                        if (v.resolution.isNotEmpty)
-                          Text(
-                              tr3(
-                                  '说明：${v.resolution}',
-                                  'Түсініктеме: ${v.resolution}',
-                                  'Пояснение: ${v.resolution}',
-                                  'Explanation: ${v.resolution}', ky: 'Түшүндүрмө: ${v.resolution}', uz: 'Izoh: ${v.resolution}'),
-                              style: YText.caption.copyWith(color: t.muted)),
-                        if (v.status == VerificationStatus.pending &&
-                            canModerate)
-                          Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                OutlinedButton(
-                                    onPressed: () => _resolve(v, false),
-                                    child: Text(_dismissWord)),
-                                const SizedBox(width: YSpace.sm),
-                                FilledButton(
-                                    onPressed: () => _resolve(v, true),
-                                    child: Text(_approveWord)),
-                              ]),
-                      ])))))
-    ]);
-  }
-}
-
-// ─────────────────────────── 用户 ───────────────────────────
-
 /// A search box whose query applies once typing pauses.
 mixin _Search<T extends StatefulWidget> on State<T> {
   final search = TextEditingController();
@@ -1528,16 +964,6 @@ class AccountDetailPage extends StatelessWidget {
         success: tr3('已注销', 'Жойылды', 'Удалён', 'Deleted', ky: 'Өчүрүлдү', uz: 'Oʻchirildi'));
   }
 
-  Future<void> _takeDown(BuildContext context, String target, String id) async {
-    final api = _http(context);
-    if (api == null) return;
-    final note = await _pickReason(
-        context, tr3('下架原因', 'Алып тастау себебі', 'Причина снятия', 'Takedown reason', ky: 'Алып салуунун себеби', uz: 'Olib tashlash sababi'));
-    if (note == null || !context.mounted) return;
-    await attempt(context, () => api.takeDown(target, id, note),
-        success: tr3('已下架', 'Алынды', 'Снято', 'Taken down', ky: 'Алынып салынды', uz: 'Olib tashlandi'));
-  }
-
   static String _methodName(String m) => switch (m) {
         'email' => tr3('邮箱', 'Пошта', 'Почта', 'Email', ky: 'Email', uz: 'Email'),
         'google' => 'Google',
@@ -1661,34 +1087,11 @@ class AccountDetailPage extends StatelessWidget {
                     const SizedBox(height: YSpace.lg),
                     Text(
                         tr3(
-                            '报价/报名 ${d.applications} 次 · 举报他人 ${d.reportsFiled} 次',
-                            'Өтінім: ${d.applications} · Берген шағымы: ${d.reportsFiled}',
-                            'Откликов: ${d.applications} · Подано жалоб: ${d.reportsFiled}',
-                            'Responses: ${d.applications} · Reports filed: ${d.reportsFiled}', ky: 'Жооптор: ${d.applications} · Берилген арыздар: ${d.reportsFiled}', uz: 'Javoblar: ${d.applications} · Berilgan shikoyatlar: ${d.reportsFiled}'),
+                            '举报他人 ${d.reportsFiled} 次',
+                            'Берген шағымы: ${d.reportsFiled}',
+                            'Подано жалоб: ${d.reportsFiled}',
+                            'Reports filed: ${d.reportsFiled}', ky: 'Берилген арыздар: ${d.reportsFiled}', uz: 'Berilgan shikoyatlar: ${d.reportsFiled}'),
                         style: YText.caption.copyWith(color: t.muted)),
-                    if (d.profiles.isNotEmpty) ...[
-                      SectionTitle(tr3('名片', 'Профильдер', 'Профили', 'Profiles', ky: 'Профилдер', uz: 'Profillar')),
-                      for (final p in d.profiles)
-                        ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(p.name),
-                            subtitle: Text([
-                              p.status == ProfileStatus.hidden
-                                  ? tr3('隐藏', 'Жасырын', 'Скрыт', 'Hidden', ky: 'Жашырылган', uz: 'Yashirilgan')
-                                  : tr3('公开', 'Жария', 'Опубликован', 'Published', ky: 'Жарыяланган', uz: 'Eʼlon qilingan'),
-                              if (p.verified)
-                                tr3('已核验', 'расталған', 'проверен', 'verified', ky: 'текшерилген', uz: 'tekshirilgan'),
-                            ].join(' · ')),
-                            onTap: () => pushPage<void>(
-                                context, (_) => pageFor(ToProfile(p.id))),
-                            trailing: _may(context, AdminPerms.moderate) &&
-                                    p.status != ProfileStatus.hidden
-                                ? TextButton(
-                                    onPressed: () =>
-                                        _takeDown(context, 'profile', p.id),
-                                    child: Text(tr3('下架', 'Алу', 'Снять', 'Take down', ky: 'Алып салуу', uz: 'Olib tashlash')))
-                                : null),
-                    ],
                     if (d.posts.isNotEmpty) ...[
                       SectionTitle(tr3('房子', 'Үйлер', 'Дома', 'Houses', ky: 'Үйлөр', uz: 'Uylar')),
                       for (final p in d.posts)
@@ -1755,49 +1158,6 @@ class AccountDetailPage extends StatelessWidget {
                                     child: Text(p.hidden ? tr3('恢复', 'Қайтару', 'Вернуть', 'Restore', ky: 'Калыбына келтирүү', uz: 'Tiklash') : tr3('隐藏', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish')))
                                 : null),
                     ],
-                    if (d.demands.isNotEmpty) ...[
-                      SectionTitle(tr3('需求', 'Тапсырыстар', 'Заявки', 'Requests', ky: 'Суроо-талаптар', uz: 'Soʻrovlar')),
-                      for (final x in d.demands) ...[
-                        _DemandCard(
-                            demand: x,
-                            onTap: () => pushPage<void>(context,
-                                (_) => pageFor(ToDemand(x.id)))),
-                        if (_may(context, AdminPerms.moderate) &&
-                            const [
-                              DemandStatus.pendingReview,
-                              DemandStatus.open,
-                              DemandStatus.paused
-                            ].contains(x.status))
-                          Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                  onPressed: () =>
-                                      _takeDown(context, 'demand', x.id),
-                                  child: Text(tr3('下架这个需求', 'Тапсырысты алу',
-                                      'Снять заявку',
-                                      'Take down the request', ky: 'Суроо-талапты алып салуу', uz: 'Soʻrovni olib tashlash')))),
-                      ],
-                    ],
-                    if (d.cooperations.isNotEmpty) ...[
-                      SectionTitle(tr3(
-                          '合作 ${d.cooperations.length}',
-                          'Келісімдер: ${d.cooperations.length}',
-                          'Сделки: ${d.cooperations.length}',
-                          'Deals: ${d.cooperations.length}', ky: 'Келишимдер: ${d.cooperations.length}', uz: 'Bitimlar: ${d.cooperations.length}')),
-                      for (final c in d.cooperations)
-                        Text(
-                            [
-                              _date(c.createdAt),
-                              c.status.name,
-                              if (c.endRequest?.dispute != null)
-                                tr3(
-                                    '争议：${c.endRequest!.dispute}',
-                                    'Дау: ${c.endRequest!.dispute}',
-                                    'Спор: ${c.endRequest!.dispute}',
-                                    'Dispute: ${c.endRequest!.dispute}', ky: 'Талаш: ${c.endRequest!.dispute}', uz: 'Nizo: ${c.endRequest!.dispute}'),
-                            ].join(' · '),
-                            style: YText.caption),
-                    ],
                     if (d.reportsAbout.isNotEmpty) ...[
                       SectionTitle(tr3('被举报', 'Үстінен түскен шағымдар',
                           'Жалобы на аккаунт',
@@ -1832,18 +1192,6 @@ class _MoreTab extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
           padding: const EdgeInsets.symmetric(horizontal: YSpace.gutter),
           children: [
-            SettingsGroup(title: tr3('内容', 'Мазмұн', 'Контент', 'Content', ky: 'Мазмун', uz: 'Kontent'), children: [
-              SettingsRow(
-                  icon: YIcons.list,
-                  title: tr3('全部需求', 'Барлық тапсырыстар', 'Все заявки', 'All requests', ky: 'Бардык суроо-талаптар', uz: 'Barcha soʻrovlar'),
-                  subtitle: tr3(
-                      '按状态筛选、搜索标题，可下架已公开的需求',
-                      'Күйі бойынша сүзу, атауынан іздеу, жарияланған тапсырысты алып тастау',
-                      'Фильтр по статусу, поиск по названию, снятие опубликованных заявок',
-                      'Filter by status, search by title, take down published requests', ky: 'Абалы боюнча чыпкалоо, аталышы боюнча издөө, жарыяланган суроо-талаптарды алып салуу', uz: 'Holati boʻyicha filtrlash, nomi boʻyicha qidirish, eʼlon qilingan soʻrovlarni olib tashlash'),
-                  onTap: () =>
-                      pushPage<void>(context, (_) => const _AllDemandsPage())),
-            ]),
             SettingsGroup(
                 title: tr3('团队与记录', 'Команда және журнал', 'Команда и журнал', 'Team and log', ky: 'Команда жана журнал', uz: 'Jamoa va jurnal'),
                 children: [
@@ -1889,12 +1237,6 @@ class _MoreTab extends StatelessWidget {
                             'Экспорт пользователей',
                             'Export users', ky: 'Колдонуучуларды экспорттоо', uz: 'Foydalanuvchilarni eksport qilish'),
                         onTap: () => _export(context, 'users')),
-                    SettingsRow(
-                        icon: YIcons.download,
-                        title: tr3('导出需求表', 'Тапсырыстарды экспорттау',
-                            'Экспорт заявок',
-                            'Export requests', ky: 'Суроо-талаптарды экспорттоо', uz: 'Soʻrovlarni eksport qilish'),
-                        onTap: () => _export(context, 'demands')),
                   ],
                 ]),
             SettingsGroup(
@@ -1941,76 +1283,6 @@ class _MoreTab extends StatelessWidget {
                           context, (_) => const _PushPolicyPage())),
                 ]),
           ]);
-}
-
-class _AllDemandsPage extends StatefulWidget {
-  const _AllDemandsPage();
-  @override
-  State<_AllDemandsPage> createState() => _AllDemandsPageState();
-}
-
-class _AllDemandsPageState extends State<_AllDemandsPage> with _Search {
-  DemandStatus? _status = DemandStatus.open;
-
-  @override
-  Widget build(BuildContext context) {
-    final canModerate = _may(context, AdminPerms.moderate);
-    return Scaffold(
-        appBar: AppBar(
-            title: Text(tr3('全部需求', 'Барлық тапсырыстар', 'Все заявки', 'All requests', ky: 'Бардык суроо-талаптар', uz: 'Barcha soʻrovlar'))),
-        body: Column(children: [
-          Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  YSpace.gutter, YSpace.sm, YSpace.gutter, 0),
-              child: SearchField(
-                  controller: search,
-                  hint: tr3('搜索标题', 'Атауы бойынша іздеу', 'Поиск по названию', 'Search by title', ky: 'Аталышы боюнча издөө', uz: 'Nomi boʻyicha qidirish'),
-                  onChanged: typed)),
-          _Chips<DemandStatus?>(options: [
-            for (final s in const [
-              DemandStatus.open,
-              DemandStatus.pendingReview,
-              DemandStatus.paused,
-              DemandStatus.rejected,
-              DemandStatus.found,
-              DemandStatus.expired,
-              DemandStatus.closed,
-            ])
-              (s, demandStatusName(s)),
-            (null, _all),
-          ], selected: _status, onSelect: (v) => setState(() => _status = v)),
-          Expanded(
-              child: _PagedList<Demand>(
-                  key: ValueKey('all-$_status-$_q'),
-                  load: (p) => context
-                      .read(adminRepositoryProvider)
-                      .adminDemands(status: _status, query: _q, page: p),
-                  empty: tr3('没有需求', 'Тапсырыс жоқ', 'Заявок нет', 'No requests', ky: 'Суроо-талаптар жок', uz: 'Soʻrovlar yoʻq'),
-                  item: (context, d) => _DemandCard(
-                      demand: d,
-                      onTap: () => pushPage<void>(
-                          context, (_) => pageFor(ToDemand(d.id))),
-                      onLongPress: canModerate &&
-                              (d.status == DemandStatus.open ||
-                                  d.status == DemandStatus.paused)
-                          ? () async {
-                              final r = await _pickReason(
-                                  context,
-                                  tr3('下架原因', 'Алып тастау себебі',
-                                      'Причина снятия',
-                                      'Takedown reason', ky: 'Алып салуунун себеби', uz: 'Olib tashlash sababi'));
-                              if (r == null || !context.mounted) return;
-                              await attempt(
-                                  context,
-                                  () => context
-                                      .read(adminRepositoryProvider)
-                                      .reject(d.id, r),
-                                  success:
-                                      tr3('已下架', 'Алып тасталды', 'Снято', 'Taken down', ky: 'Алынып салынды', uz: 'Olib tashlandi'));
-                            }
-                          : null))),
-        ]));
-  }
 }
 
 class _TeamPage extends StatelessWidget {

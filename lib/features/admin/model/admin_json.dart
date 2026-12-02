@@ -1,6 +1,4 @@
-import 'package:yusal/features/demand/model/demand_json.dart';
 import 'package:yusal/features/trust/model/trust_json.dart';
-import 'package:yusal/features/profile/model/profile_json.dart';
 import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/utils/json.dart';
@@ -57,42 +55,21 @@ TodoList<T> _todo<T>(Object? v, T Function(Map<String, dynamic>) item) {
       [for (final m in jsonMaps(j['items'])) item(m)]);
 }
 
-AdminTodo todoFrom(Map<String, dynamic> j,
-        Cooperation Function(Map<String, dynamic>) coop) =>
-    AdminTodo(
-        review: _todo(j['review'], demandFrom),
-        reports: _todo(j['reports'], reportFrom),
-        appeals: _todo(j['appeals'], appealFrom),
-        verifications: _todo(j['verifications'], verificationFrom),
-        disputes: _todo(j['disputes'], coop),
-        health: jsonStrings(j['health']));
+AdminTodo todoFrom(Map<String, dynamic> j) => AdminTodo(
+    reports: _todo(j['reports'], reportFrom),
+    appeals: _todo(j['appeals'], appealFrom),
+    health: [
+      for (final h in jsonStrings(j['health']))
+        if (h != 'manual_review_on') h
+    ]);
 
 Map<String, int> _ints(Object? v) => {
       for (final e in (v as Map<String, dynamic>? ?? const {}).entries)
         e.key: (e.value as num?)?.toInt() ?? 0
     };
 
-AdminDashboard dashboardFrom(Map<String, dynamic> j) => AdminDashboard(
-    today: _ints(j['today']),
-    daily: [
-      for (final d in jsonMaps(j['daily']))
-        DashboardDay(d['day'] as String? ?? '',
-            active: jsonInt(d['active']) ?? 0,
-            demands: jsonInt(d['demands']) ?? 0,
-            quotes: jsonInt(d['quotes']) ?? 0)
-    ],
-    funnel: [
-      for (final f in jsonMaps(j['funnel']))
-        (f['key'] as String? ?? '', jsonInt(f['count']) ?? 0)
-    ],
-    regions: [
-      for (final r in jsonMaps(j['regions']))
-        RegionSupply(r['region'] as String? ?? '',
-            demands: jsonInt(r['demands']) ?? 0,
-            workers: jsonInt(r['workers']) ?? 0)
-    ],
-    firstQuoteHours: (j['first_quote_hours'] as num?)?.toDouble(),
-    totals: _ints(j['totals']));
+AdminDashboard dashboardFrom(Map<String, dynamic> j) =>
+    AdminDashboard(today: _ints(j['today']), totals: _ints(j['totals']));
 
 AdminUserRow userRowFrom(Map<String, dynamic> j) => AdminUserRow(
     id: j['id'] as String,
@@ -104,8 +81,7 @@ AdminUserRow userRowFrom(Map<String, dynamic> j) => AdminUserRow(
     createdAt: jsonTimeOrNull(j['created_at']) ??
         DateTime.fromMillisecondsSinceEpoch(0));
 
-AccountDetail accountDetailFrom(
-    Map<String, dynamic> j, Cooperation Function(Map<String, dynamic>) coop) {
+AccountDetail accountDetailFrom(Map<String, dynamic> j) {
   final a = j['account'] as Map<String, dynamic>;
   return AccountDetail(
       account: Account(
@@ -118,10 +94,6 @@ AccountDetail accountDetailFrom(
           role: (a['admin_role'] as String?)?.nullIfEmpty),
       email: a['email'] as String? ?? '',
       lastLogin: jsonTimeOrNull(a['last_login_at']),
-      profiles: [for (final p in jsonMaps(j['profiles'])) profileFrom(p)],
-      demands: [for (final d in jsonMaps(j['demands'])) demandFrom(d)],
-      applications: jsonInt(j['applications']) ?? 0,
-      cooperations: [for (final c in jsonMaps(j['cooperations'])) coop(c)],
       posts: [
         for (final p in jsonMaps(j['posts']))
           (
@@ -155,6 +127,4 @@ FeedbackItem feedbackFrom(Map<String, dynamic> j) => FeedbackItem(
 TrendDay trendFrom(Map<String, dynamic> j) => TrendDay(
     j['date'] as String? ?? '',
     jsonInt(j['users']) ?? 0,
-    jsonInt(j['posts']) ?? 0,
-    jsonInt(j['demands']) ?? 0,
-    jsonInt(j['quotes']) ?? 0);
+    jsonInt(j['posts']) ?? 0);

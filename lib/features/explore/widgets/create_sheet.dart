@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
-import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/home/page.dart';
@@ -10,8 +9,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 
-/// "＋": the four ways in. Draw from scratch, start from someone's plan,
-/// find people without a drawing, or join as a pro.
+/// "＋": the two ways in. Start from someone's plan or draw from scratch.
 Future<void> showCreateSheet(BuildContext context) async {
   final choice = await showMotionSheet<int>(
       context: context,
@@ -29,14 +27,6 @@ Future<void> showCreateSheet(BuildContext context) async {
       final post = await pushPage<HousePost>(
           context, (_) => const PlanLibraryPage());
       if (post != null && context.mounted) await startFromPost(context, post);
-    case 2:
-      if (await requireLogin(context) && context.mounted) {
-        await pushPage<void>(context, (_) => pageFor(const ToPublishDemand()));
-      }
-    case 3:
-      if (await requireLogin(context) && context.mounted) {
-        await pushPage<void>(context, (_) => pageFor(const ToProfileEdit()));
-      }
   }
 }
 
@@ -44,9 +34,8 @@ class _CreateSheet extends StatelessWidget {
   const _CreateSheet();
   @override
   Widget build(BuildContext context) {
-    // Owners' three ways in, the easiest first: most people start from a
-    // house someone already drew. Joining as a pro is a separate, quieter
-    // link so it does not compete with them.
+    // The easiest first: most people start from a house someone already
+    // drew.
     final options = [
       (
         1,
@@ -60,14 +49,7 @@ class _CreateSheet extends StatelessWidget {
         tr3('从零画', 'Нөлден сызу', 'С нуля', 'From scratch', ky: 'Нөлдөн', uz: 'Noldan'),
         tr3('输长宽、选屋顶就能开始', 'Өлшем мен шатырды таңдаңыз', 'Размеры и крыша', 'Size and roof', ky: 'Өлчөм жана чатыр', uz: 'Oʻlcham va tom'),
       ),
-      (
-        2,
-        YIcon.hire,
-        tr3('直接找人', 'Адам іздеу', 'Найти мастера', 'Find a pro', ky: 'Адис табуу', uz: 'Mutaxassis topish'),
-        tr3('不用图纸，填需求', 'Сызбасыз тапсырыс', 'Без чертежа', 'No drawing needed', ky: 'Чийме кереги жок', uz: 'Chizma shart emas'),
-      ),
     ];
-    final t = YTokens.of(context);
     return SafeArea(
         child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -82,7 +64,7 @@ class _CreateSheet extends StatelessWidget {
                       style: display(size: 22)),
                   const SizedBox(height: 14),
                   LayoutBuilder(builder: (context, c) {
-                    final cols = c.maxWidth >= 560 ? 3 : 1;
+                    final cols = c.maxWidth >= 560 ? 2 : 1;
                     final w = (c.maxWidth - 12 * (cols - 1)) / cols;
                     final stagger = StaggerScope.of(context);
                     Widget row(int i, Widget c) =>
@@ -104,18 +86,6 @@ class _CreateSheet extends StatelessWidget {
                                         Navigator.of(context).pop(o.$1)))),
                     ]);
                   }),
-                  const SizedBox(height: 6),
-                  Center(
-                      child: TextButton(
-                          key: const Key('create-option-3'),
-                          onPressed: () => Navigator.of(context).pop(3),
-                          child: Text(
-                              tr3(
-                                  '我是工人 / 包工头 / 工程师：入驻接活',
-                                  'Шеберсіз бе? Жұмыс алу',
-                                  'Вы мастер? Получать заказы',
-                                  'Are you a pro? Get orders', ky: 'Адиссизби? Буйрутма алыңыз', uz: 'Mutaxassismisiz? Buyurtma oling'),
-                              style: TextStyle(color: t.muted)))),
                 ])));
   }
 }

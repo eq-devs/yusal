@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:yusal/features/trust/repository/trust_repository.dart';
 import 'package:yusal/features/trust/state/trust.dart';
 import 'package:flutter/material.dart';
@@ -8,14 +6,13 @@ import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/localization/l10n.dart';
-import 'package:yusal/features/shared/ui/photos.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-// User-facing trust and safety: reporting, appeals, worker verification,
-// new-demand alerts and push settings.
+// User-facing trust and safety: reporting, blocking, appeals and push
+// settings.
 
 /// The reasons a user picks from when reporting; sent as `code:<name>`.
 const _reportReasons = ['fake', 'abuse', 'spam', 'contact', 'illegal'];
@@ -46,6 +43,45 @@ Future<void> reportContent(
       success: tr3('已提交，审核人员会处理并告诉你结果', 'Жіберілді, нәтижесін хабарлаймыз',
           'Жалоба отправлена, мы сообщим о результате',
           "Report sent; we'll let you know the outcome", ky: 'Арыз жөнөтүлдү; жыйынтыгын билдиребиз', uz: 'Shikoyat yuborildi; natijasini maʼlum qilamiz'));
+}
+
+/// Offers to report [targetId] or to block [accountId], its author.
+Future<void> reportOrBlock(
+    BuildContext context, ReportTarget target, String targetId,
+    {required String accountId, required String name}) async {
+  final c = await pickOne<String>(context, name, [
+    ('report', tr3('举报', 'Шағымдану', 'Пожаловаться', 'Report', ky: 'Арыз берүү', uz: 'Shikoyat qilish')),
+    ('block', tr3('拉黑这个人', 'Бұл адамды бұғаттау', 'Заблокировать', 'Block this person', ky: 'Бул адамды бөгөттөө', uz: 'Bu odamni bloklash')),
+  ]);
+  if (c == null || !context.mounted) return;
+  if (c == 'report') return reportContent(context, target, targetId);
+  return blockAccount(context, accountId, name);
+}
+
+/// Asks, then blocks [accountId]: their houses and comments are hidden
+/// from the caller. Undone under 我的 → 隐私与拉黑.
+Future<void> blockAccount(
+    BuildContext context, String accountId, String name) async {
+  if (!await requireLogin(context) || !context.mounted) return;
+  if (!await confirmDialog(
+          context,
+          tr3('拉黑 $name？', '$name бұғаттау керек пе?', 'Заблокировать $name?',
+              'Block $name?', ky: '$name бөгөттөлсүнбү?', uz: '$name bloklansinmi?'),
+          body: tr3(
+              '你将看不到对方的房子和评论，对方也看不到你的。可以在“我的 → 隐私与拉黑”里取消。',
+              'Оның үйлері мен пікірлерін көрмейсіз, ол да сіздікін көрмейді. «Менің → Құпиялық» бөлімінде қайтаруға болады.',
+              'Вы не увидите дома и комментарии этого человека, а он не увидит ваши. Отменить можно в «Профиль → Приватность».',
+              "You won't see their houses or comments, and they won't see yours. Undo it under Profile → Privacy.",
+              ky: 'Анын үйлөрүн жана комментарийлерин көрбөйсүз, ал да сиздикин көрбөйт. «Профиль → Купуялык» бөлүмүндө жокко чыгарсаңыз болот.',
+              uz: 'Uning uylari va izohlarini koʻrmaysiz, u ham sizniklarini koʻrmaydi. «Profil → Maxfiylik» boʻlimida bekor qilish mumkin.'),
+          ok: tr3('拉黑', 'Бұғаттау', 'Заблокировать', 'Block', ky: 'Бөгөттөө', uz: 'Bloklash'),
+          danger: true) ||
+      !context.mounted) {
+    return;
+  }
+  await attempt(context,
+      () => context.read(moderationRepositoryProvider).block(accountId),
+      success: tr3('已拉黑', 'Бұғатталды', 'Заблокирован', 'Blocked', ky: 'Бөгөттөлдү', uz: 'Bloklandi'));
 }
 
 /// Asks the owner why a decision was wrong and files the appeal.
@@ -163,33 +199,13 @@ class NotificationSettingsPage extends StatelessWidget {
                             tr3('推送到手机', 'Телефонға жіберу', 'Пуш-уведомления', 'Push notifications', ky: 'Push-билдирмелер', uz: 'Push-bildirishnomalar'),
                         children: [
                           SettingsRow(
-                              icon: YIcons.coop,
-                              title: tr3('合作与报名', 'Келісім мен өтінімдер',
-                                  'Сделки и отклики',
-                                  'Deals and responses', ky: 'Келишимдер жана жооптор', uz: 'Bitimlar va javoblar'),
-                              subtitle: tr3(
-                                  '关系到你的约定，总会推送',
-                                  'Әрқашан жіберіледі',
-                                  'Касаются ваших договорённостей, всегда',
-                                  'About your agreements, always', ky: 'Макулдашууларыңыз жөнүндө, ар дайым', uz: 'Kelishuvlaringiz haqida, har doim'),
-                              trailing:
-                                  const Switch(value: true, onChanged: null)),
-                          SettingsRow(
                               icon: YIcons.chat,
                               title: tr3(
-                                  '点赞与点评', 'Ұнату мен пікір', 'Лайки и отзывы', 'Likes and reviews', ky: 'Жактыруулар жана пикирлер', uz: 'Yoqtirishlar va sharhlar'),
+                                  '点赞与评论', 'Ұнату мен пікір', 'Лайки и комментарии', 'Likes and comments', ky: 'Жактыруулар жана комментарийлер', uz: 'Yoqtirishlar va izohlar'),
                               trailing: Switch(
                                   value: on(PushCategory.community),
                                   onChanged: (v) => _save(context,
                                       toggled(PushCategory.community, v)))),
-                          SettingsRow(
-                              icon: YIcons.bellRing,
-                              title: tr3(
-                                  '新需求提醒', 'Жаңа тапсырыстар', 'Новые заявки', 'New requests', ky: 'Жаңы суроо-талаптар', uz: 'Yangi soʻrovlar'),
-                              trailing: Switch(
-                                  value: on(PushCategory.alerts),
-                                  onChanged: (v) => _save(context,
-                                      toggled(PushCategory.alerts, v)))),
                         ]),
                     SettingsGroup(children: [
                       SettingsRow(
@@ -229,274 +245,7 @@ class NotificationSettingsPage extends StatelessWidget {
   }
 }
 
-/// Which new demands a worker hears about.
-class DemandAlertPage extends StatelessWidget {
-  const DemandAlertPage({super.key});
-
-  Future<void> _save(BuildContext context, DemandAlert a) => attempt(
-      context, () => context.read(trustRepositoryProvider).saveDemandAlert(a));
-
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    String all(List<String> names) =>
-        names.isEmpty ? tr3('不限', 'Барлығы', 'Любые', 'Any', ky: 'Каалаган', uz: 'Istalgan') : names.join(listSep);
-    return Scaffold(
-        appBar: AppBar(
-            title: Text(tr3('新需求提醒', 'Жаңа тапсырыстар', 'Новые заявки', 'New requests', ky: 'Жаңы суроо-талаптар', uz: 'Yangi soʻrovlar'))),
-        body: Live<DemandAlert>(
-            provider: demandAlertProvider,
-            builder: (context, a) {
-              DemandAlert copy(
-                      {bool? on,
-                      List<String>? regions,
-                      List<String>? trades,
-                      List<DemandType>? types}) =>
-                  DemandAlert(
-                      on: on ?? a.on,
-                      regions: regions ?? a.regions,
-                      trades: trades ?? a.trades,
-                      types: types ?? a.types);
-              return ListView(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: YSpace.gutter),
-                  children: [
-                    SettingsGroup(children: [
-                      SettingsRow(
-                          key: const Key('alert-on'),
-                          icon: YIcons.bellRing,
-                          title: tr3(
-                              '有新需求时提醒我',
-                              'Жаңа тапсырыс туралы хабарлау',
-                              'Сообщать о новых заявках',
-                              'Notify me about new requests', ky: 'Жаңы суроо-талаптар жөнүндө билдирүү', uz: 'Yangi soʻrovlar haqida xabar berish'),
-                          trailing: Switch(
-                              value: a.on,
-                              onChanged: (v) => _save(context, copy(on: v)))),
-                    ]),
-                    SettingsGroup(
-                        title: tr3('条件', 'Шарттар', 'Условия', 'Conditions', ky: 'Шарттар', uz: 'Shartlar'),
-                        children: [
-                          SettingsRow(
-                              icon: YIcons.location,
-                              title: tr3('地区', 'Аймақ', 'Регион', 'Region', ky: 'Аймак', uz: 'Hudud'),
-                              value: all(
-                                  [for (final r in a.regions) regionName(r)]),
-                              onTap: () async {
-                                final v = await pickMany<String>(
-                                    context,
-                                    tr3('地区', 'Аймақ', 'Регион', 'Region', ky: 'Аймак', uz: 'Hudud'),
-                                    [
-                                      for (final c in regionCodes)
-                                        (c, regionName(c))
-                                    ],
-                                    a.regions);
-                                if (v != null && context.mounted) {
-                                  await _save(context, copy(regions: v));
-                                }
-                              }),
-                          SettingsRow(
-                              icon: YIcons.tools,
-                              title: tr3('工种', 'Мамандық', 'Специальность', 'Trade', ky: 'Кесип', uz: 'Kasb'),
-                              value:
-                                  all([for (final c in a.trades) tradeName(c)]),
-                              onTap: () async {
-                                final v = await pickMany<String>(
-                                    context,
-                                    tr3('工种', 'Мамандық', 'Специальность', 'Trade', ky: 'Кесип', uz: 'Kasb'),
-                                    [
-                                      for (final c in tradeCodes)
-                                        (c, tradeName(c))
-                                    ],
-                                    a.trades);
-                                if (v != null && context.mounted) {
-                                  await _save(context, copy(trades: v));
-                                }
-                              }),
-                          SettingsRow(
-                              icon: YIcons.grid,
-                              title: tr3('需求类型', 'Түрі', 'Тип', 'Type', ky: 'Түрү', uz: 'Turi'),
-                              value: all(
-                                  [for (final x in a.types) demandTypeName(x)]),
-                              onTap: () async {
-                                final v = await pickMany<DemandType>(
-                                    context,
-                                    tr3('需求类型', 'Түрі', 'Тип', 'Type', ky: 'Түрү', uz: 'Turi'),
-                                    [
-                                      for (final x in DemandType.values)
-                                        (x, demandTypeName(x))
-                                    ],
-                                    a.types);
-                                if (v != null && context.mounted) {
-                                  await _save(context, copy(types: v));
-                                }
-                              }),
-                        ]),
-                    Padding(
-                        padding: const EdgeInsets.all(YSpace.sm),
-                        child: Text(
-                            tr3(
-                                '需求通过审核、开始招募时提醒一次。夜间和每天的数量有限制，避免打扰。',
-                                'Тапсырыс ашылғанда бір рет хабарлаймыз.',
-                                'Сообщаем один раз, когда заявка открывается. Ночью и сверх дневного лимита не беспокоим.',
-                                'We notify you once, when a request opens. No disturbing at night or beyond the daily limit.', ky: 'Суроо-талап ачылганда бир жолу билдиребиз. Түнкүсүн жана күндүк чектен ашык тынчыңызды албайбыз.', uz: 'Soʻrov ochilganda bir marta xabar beramiz. Tunda va kunlik cheklovdan ortiq bezovta qilmaymiz.'),
-                            style: YText.caption.copyWith(color: t.muted))),
-                  ]);
-            }));
-  }
-}
-
-String _verificationStatusText(VerificationStatus s) => switch (s) {
-      VerificationStatus.pending => tr3('审核中', 'Қаралуда', 'На проверке', 'Under review', ky: 'Каралууда', uz: 'Koʻrib chiqilmoqda'),
-      VerificationStatus.approved => tr3('已通过', 'Расталды', 'Подтверждено', 'Verified', ky: 'Текшерилген', uz: 'Tekshirilgan'),
-      VerificationStatus.rejected => tr3('未通过', 'Өтпеді', 'Отклонено', 'Rejected', ky: 'Четке кагылды', uz: 'Rad etildi'),
-    };
-
-/// A worker asks to have a profile verified: phone and site photos.
-class VerificationPage extends StatefulWidget {
-  const VerificationPage({super.key, required this.profile});
-  final ServiceProfile profile;
-  @override
-  State<VerificationPage> createState() => _VerificationPageState();
-}
-
-class _VerificationPageState extends State<VerificationPage> {
-  late final _phone =
-      TextEditingController(text: context.session.currentAccount?.phone ?? '');
-  final _note = TextEditingController();
-  final _photos = <List<int>>[];
-  bool _again = false;
-
-  @override
-  void dispose() {
-    _phone.dispose();
-    _note.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() async {
-    if (_phone.text.trim().length < 6 || _photos.isEmpty) {
-      toast(
-          context,
-          tr3('请填写手机号并至少上传一张现场照片', 'Телефон мен кемі бір фото қажет',
-              'Нужны телефон и хотя бы одно фото',
-              'A phone number and at least one photo are needed', ky: 'Телефон номери жана жок дегенде бир сүрөт керек', uz: 'Telefon raqami va kamida bitta rasm kerak'));
-      return;
-    }
-    final v = await attempt(
-        context,
-        () => context.read(trustRepositoryProvider).requestVerification(
-            widget.profile.id,
-            _phone.text.trim(),
-            [for (final p in _photos) Uint8List.fromList(p)],
-            note: _note.text.trim()),
-        success: tr3('已提交，审核人员会尽快查看', 'Жіберілді', 'Отправлено', 'Sent', ky: 'Жөнөтүлдү', uz: 'Yuborildi'));
-    if (v != null && mounted) setState(() => _again = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Scaffold(
-        appBar: AppBar(title: Text(tr3('实名核验', 'Тексеру', 'Проверка', 'Verification', ky: 'Текшерүү', uz: 'Tekshiruv'))),
-        body: Live<Verification?>(
-            provider: myVerificationProvider(widget.profile.id),
-            builder: (context, v) {
-              final showForm = !widget.profile.verified &&
-                  (v == null ||
-                      v.status == VerificationStatus.rejected && _again);
-              return ListView(
-                  padding: const EdgeInsets.all(YSpace.gutter),
-                  children: [
-                    Text(
-                        tr3(
-                            '核验你的手机号和真实施工现场。通过后名片显示“已核验”，代表身份与现场已查看，不代表平台担保施工质量。',
-                            'Телефон мен нақты нысандарыңызды тексереміз. Бұл сапаға кепілдік емес.',
-                            'Проверяем телефон и реальные объекты. Это не гарантия качества работ.',
-                            "We check your phone and real projects. It's not a guarantee of work quality.", ky: 'Телефонуңузду жана чыныгы долбоорлоруңузду текшеребиз. Бул иштин сапатына кепилдик эмес.', uz: 'Telefoningiz va haqiqiy loyihalaringizni tekshiramiz. Bu ish sifati kafolati emas.'),
-                        style: YText.body.copyWith(color: t.muted)),
-                    const SizedBox(height: YSpace.lg),
-                    if (widget.profile.verified)
-                      Row(children: [
-                        const VerifiedBadge(size: 22),
-                        const SizedBox(width: YSpace.sm),
-                        Text(
-                            tr3('这张名片已核验', 'Профиль расталған',
-                                'Профиль проверен',
-                                'Profile verified', ky: 'Профиль текшерилди', uz: 'Profil tekshirildi'),
-                            style: YText.bodyStrong),
-                      ])
-                    else if (v != null && !showForm) ...[
-                      Row(children: [
-                        Text(tr3('最近一次申请', 'Соңғы өтінім', 'Последняя заявка', 'Last request', ky: 'Акыркы өтүнүч', uz: 'Oxirgi soʻrov'),
-                            style: YText.bodyStrong),
-                        const Spacer(),
-                        StatusPill(_verificationStatusText(v.status)),
-                      ]),
-                      if (v.resolution.isNotEmpty) ...[
-                        const SizedBox(height: YSpace.sm),
-                        Hint(reasonText(v.resolution),
-                            warn: v.status == VerificationStatus.rejected),
-                      ],
-                      if (v.status == VerificationStatus.rejected) ...[
-                        const SizedBox(height: YSpace.md),
-                        OutlinedButton(
-                            onPressed: () => setState(() => _again = true),
-                            child: Text(
-                                tr3('重新申请', 'Қайта жіберу', 'Подать снова', 'Apply again', ky: 'Кайра өтүнүч берүү', uz: 'Qayta ariza berish'))),
-                      ],
-                    ] else ...[
-                      TextField(
-                          key: const Key('verify-phone'),
-                          controller: _phone,
-                          keyboardType: TextInputType.phone,
-                          decoration: InputDecoration(
-                              labelText: tr3('手机号', 'Телефон', 'Телефон', 'Phone', ky: 'Телефон', uz: 'Telefon'),
-                              hintText: '+7 700 000 00 00')),
-                      const SizedBox(height: YSpace.md),
-                      Text(
-                          tr3(
-                              '现场照片（干过的活，最多 6 张）',
-                              'Нысан фотолары (6-ға дейін)',
-                              'Фото объектов (до 6)',
-                              'Project photos (up to 6)', ky: 'Долбоор сүрөттөрү (6га чейин)', uz: 'Loyiha rasmlari (6 tagacha)'),
-                          style: YText.bodyStrong),
-                      const SizedBox(height: YSpace.sm),
-                      PhotoStrip(
-                          photos: _photos,
-                          onRemove: (i) => setState(() => _photos.removeAt(i))),
-                      if (_photos.length < 6)
-                        TextButton.icon(
-                            onPressed: () async {
-                              final more = await pickPhotos(context,
-                                  max: 6 - _photos.length);
-                              if (mounted) setState(() => _photos.addAll(more));
-                            },
-                            icon: const Icon(YIcons.camera),
-                            label: Text(
-                                tr3('添加照片', 'Фото қосу', 'Добавить фото', 'Add photos', ky: 'Сүрөт кошуу', uz: 'Rasm qoʻshish'))),
-                      const SizedBox(height: YSpace.md),
-                      TextField(
-                          controller: _note,
-                          maxLines: 3,
-                          decoration: InputDecoration(
-                              labelText: tr3(
-                                  '补充说明（可选）',
-                                  'Қосымша (міндетті емес)',
-                                  'Комментарий (необязательно)',
-                                  'Comment (optional)', ky: 'Комментарий (милдеттүү эмес)', uz: 'Izoh (ixtiyoriy)'))),
-                      const SizedBox(height: YSpace.lg),
-                      BusyButton(
-                          key: const Key('verify-send'),
-                          label: tr3('提交核验', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
-                          onPressed: _send),
-                    ],
-                  ]);
-            }));
-  }
-}
-
-/// Entry rows for "我的": appeals, alerts and push settings.
+/// Entry rows for "我的": push settings and appeals.
 List<Widget> trustRows(BuildContext context, Account account) => [
       SettingsRow(
           key: const Key('me-notification-settings'),

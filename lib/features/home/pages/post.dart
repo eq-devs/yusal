@@ -219,6 +219,9 @@ class _PostPageState extends ConsumerState<PostPage> {
               body: CustomScrollView(controller: _scroll, slivers: [
                 SliverAppBar(
                     pinned: true,
+                    // Pulled past the top, the cover stretches with the
+                    // finger instead of leaving a gap above it.
+                    stretch: !Motion.reduced(context),
                     expandedHeight: _coverHeight,
                     backgroundColor: t.bg,
                     surfaceTintColor: Colors.transparent,
@@ -770,10 +773,15 @@ class _StoryState extends State<_Story> {
       final long = tp.didExceedMaxLines;
       tp.dispose();
       return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.text,
-            style: style,
-            maxLines: open || !long ? null : _lines,
-            overflow: open || !long ? null : TextOverflow.ellipsis),
+        // The story unfolds to its full length rather than jumping there.
+        AnimatedSize(
+            duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+            curve: Motion.settle,
+            alignment: Alignment.topCenter,
+            child: Text(widget.text,
+                style: style,
+                maxLines: open || !long ? null : _lines,
+                overflow: open || !long ? null : TextOverflow.ellipsis)),
         if (long)
           TextButton(
               style: TextButton.styleFrom(
@@ -823,7 +831,7 @@ class _CountAction extends StatelessWidget {
                           icon,
                           if (count > 0) ...[
                             const SizedBox(width: 4),
-                            Text('$count',
+                            RollingNumber(count,
                                 style: TextStyle(
                                     color: color ?? t.ink,
                                     fontWeight: FontWeight.w600,

@@ -179,8 +179,57 @@ class _DesignCard extends StatelessWidget {
     String m(int mm) => dec((mm / 1000)
         .toStringAsFixed(mm % 1000 == 0 ? 0 : (mm % 100 == 0 ? 1 : 2)));
     final floors = doc.floors.length;
+    Future<void> run(String action, BuildContext anchor) async {
+      switch (action) {
+        case 'post':
+          await pushPage<void>(context, (_) => pageFor(ToPublishPost(entry)));
+        case 'backup':
+          await pushPage<void>(
+              context, (_) => pageFor(ToBackup(highlight: entry.id)));
+        case 'export':
+          await list.export(entry, anchor);
+        case 'delete':
+          await list.delete(entry);
+      }
+    }
+
+    // Touch and hold lifts the card and offers what the "more" button
+    // does, where the thumb already is.
     // Opening a design: the editor grows out of this card.
-    return ZoomSource(
+    return Peekable(
+        actions: () => [
+              PeekAction(
+                  label: tr3('打开', 'Ашу', 'Открыть', 'Open',
+                      ky: 'Ачуу', uz: 'Ochish'),
+                  icon: YIcons.home,
+                  onTap: () => list.open(entry)),
+              PeekAction(
+                  label: tr3('发布作品', 'Жобаны жариялау', 'Опубликовать',
+                      'Publish',
+                      ky: 'Жарыялоо', uz: 'Eʼlon qilish'),
+                  icon: YIcons.share,
+                  onTap: () => run('post', context)),
+              PeekAction(
+                  label: tr3('导出设计文件', 'Жоба файлын экспорттау',
+                      'Экспорт файла', 'Export file',
+                      ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish'),
+                  icon: YIcons.download,
+                  onTap: () => run('export', context)),
+              PeekAction(
+                  label: tr3('备份', 'Сақтық көшірме', 'Резервная копия',
+                      'Backup',
+                      ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa'),
+                  icon: YIcons.cloud,
+                  onTap: () => run('backup', context)),
+              PeekAction(
+                  label: tr3('删除设计', 'Жобаны жою', 'Удалить проект',
+                      'Delete the design',
+                      ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
+                  icon: YIcons.delete,
+                  danger: true,
+                  onTap: () => run('delete', context)),
+            ],
+        child: ZoomSource(
         child: YCard(
         key: Key('design-card-${entry.id}'),
         padding: const EdgeInsets.all(YSpace.md),
@@ -220,20 +269,7 @@ class _DesignCard extends StatelessWidget {
                     tooltip:
                         tr3('项目操作', 'Жоба әрекеттері', 'Действия с проектом', 'Design actions', ky: 'Долбоор боюнча аракеттер', uz: 'Loyiha amallari'),
                     icon: Icon(YIcons.more, color: t.muted),
-                    onSelected: (action) async {
-                      switch (action) {
-                        case 'post':
-                          await pushPage<void>(
-                              context, (_) => pageFor(ToPublishPost(entry)));
-                        case 'backup':
-                          await pushPage<void>(
-                              context, (_) => pageFor(ToBackup(highlight: entry.id)));
-                        case 'export':
-                          await list.export(entry, anchor);
-                        case 'delete':
-                          await list.delete(entry);
-                      }
-                    },
+                    onSelected: (action) => run(action, anchor),
                     itemBuilder: (_) => [
                           _item('post', YIcons.share,
                               tr3('发布作品', 'Жобаны жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
@@ -278,7 +314,7 @@ class _DesignCard extends StatelessWidget {
                     child: Text(tr3('分享作品', 'Жобамен бөлісу', 'Поделиться', 'Share', ky: 'Бөлүшүү', uz: 'Ulashish'),
                         maxLines: 1, overflow: TextOverflow.ellipsis))),
           ]),
-        ])));
+        ]))));
   }
 
   static PopupMenuItem<String> _item(String value, IconData icon, String text,

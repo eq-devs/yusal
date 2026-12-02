@@ -4,6 +4,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/notices/repository/notice_repository.dart';
 import 'package:yusal/features/notices/state/notices.dart';
 import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
@@ -84,7 +85,7 @@ class NoticesPage extends StatelessWidget {
                         'When someone likes or comments on a house you published, it shows up here.',
                         ky: 'Жарыяланган үйүңүздү кимдир бирөө жактырса же комментарий калтырса, ушул жерде көрүнөт.',
                         uz: 'Eʼlon qilgan uyingizni kimdir yoqtirsa yoki izoh qoldirsa, shu yerda koʻrinadi.'))
-                : RefreshIndicator(
+                : BrandRefresh(
                     onRefresh: refresh.call,
                     child: ListView.separated(
                         physics: const AlwaysScrollableScrollPhysics(),

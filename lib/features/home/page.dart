@@ -11,6 +11,7 @@ import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/home/util/reuse.dart';
@@ -82,9 +83,12 @@ class _HomePageState extends State<HomePage> {
             child: Center(
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
-                    child: RefreshIndicator(
+                    child: BrandRefresh(
                         onRefresh: _refresh.call,
                         edgeOffset: ExploreInset.of(context),
+                        semanticsLabel: tr3('正在刷新', 'Жаңартылуда',
+                            'Обновление', 'Refreshing',
+                            ky: 'Жаңыланууда', uz: 'Yangilanmoqda'),
                         child: CustomScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             slivers: [

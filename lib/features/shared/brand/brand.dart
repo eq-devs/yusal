@@ -32,15 +32,25 @@ const double _smallBelow = 32;
 /// [color] draws the whole mark in one colour (the logo book's mono
 /// version), for places like an unselected tab.
 class YusalMark extends StatelessWidget {
-  const YusalMark({super.key, this.height = 32, this.color});
+  const YusalMark(
+      {super.key, this.height = 32, this.color, this.spread = 0, this.pulse});
   final double height;
   final Color? color;
+
+  /// 0: the pieces locked into a house. 1: pulled apart, each along its
+  /// own way out (pull to refresh brings them together).
+  final double spread;
+
+  /// 0 to 1 around a loop in which the pieces light up in turn (a reload
+  /// running); null: all three at full strength.
+  final double? pulse;
 
   @override
   Widget build(BuildContext context) {
     final small = height < _smallBelow;
     return _Brand(small ? _markSmall : _mark, _markSize, height,
-        YTokens.of(context).dark, 'Yusal', color);
+        YTokens.of(context).dark, 'Yusal', color,
+        spread: spread, pulse: pulse);
   }
 }
 
@@ -84,7 +94,10 @@ class YusalMarkIcon extends StatelessWidget {
 
 class _Brand extends StatelessWidget {
   const _Brand(
-      this.parts, this.box, this.height, this.dark, this.label, this.mono);
+      this.parts, this.box, this.height, this.dark, this.label, this.mono,
+      {this.spread = 0, this.pulse});
+  final double spread;
+  final double? pulse;
   final List<(_Piece, List<double>)> parts;
   final Size box;
   final double height;
@@ -99,13 +112,36 @@ class _Brand extends StatelessWidget {
       child: SizedBox(
           width: height * box.width / box.height,
           height: height,
-          child: CustomPaint(painter: _BrandPainter(parts, box, dark, mono))));
+          child: CustomPaint(
+              painter: _BrandPainter(parts, box, dark, mono,
+                  spread: spread, pulse: pulse))));
 }
 
 final Map<List<(_Piece, List<double>)>, List<Path>> _paths = {};
 
 class _BrandPainter extends CustomPainter {
-  _BrandPainter(this.parts, this.box, this.dark, this.mono);
+  _BrandPainter(this.parts, this.box, this.dark, this.mono,
+      {this.spread = 0, this.pulse});
+  final double spread;
+  final double? pulse;
+
+  /// Which way each piece leaves the house, in the drawing's own units.
+  static Offset _way(_Piece p) => switch (p) {
+        _Piece.top => const Offset(0, -34),
+        _Piece.left => const Offset(-30, 20),
+        _Piece.right => const Offset(30, 20),
+        _Piece.word => Offset.zero,
+      };
+
+  /// A piece's strength at [pulse]: each of the three takes a third of
+  /// the loop to swell to full and ease back to a rest of 0.35.
+  double _strength(int i) {
+    final at = pulse;
+    if (at == null) return 1;
+    final d = ((at - i / 3) % 1 + 1) % 1;
+    final wave = d < 0.5 ? 1 - (d / 0.5) : 0.0;
+    return 0.35 + 0.65 * Curves.easeInOut.transform(wave);
+  }
   final List<(_Piece, List<double>)> parts;
   final Size box;
   final bool dark;
@@ -130,16 +166,24 @@ class _BrandPainter extends CustomPainter {
       ..save()
       ..scale(size.height / box.height);
     for (var i = 0; i < parts.length; i++) {
-      canvas.drawPath(
-          paths[i],
-          Paint()
-            ..color = _color(parts[i].$1)
-            ..isAntiAlias = true);
+      final color = _color(parts[i].$1);
+      final paint = Paint()
+        ..color = color.withValues(alpha: color.a * _strength(i))
+        ..isAntiAlias = true;
+      if (spread == 0) {
+        canvas.drawPath(paths[i], paint);
+      } else {
+        canvas.drawPath(paths[i].shift(_way(parts[i].$1) * spread), paint);
+      }
     }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(_BrandPainter old) =>
-      old.parts != parts || old.dark != dark || old.mono != mono;
+      old.parts != parts ||
+      old.dark != dark ||
+      old.mono != mono ||
+      old.spread != spread ||
+      old.pulse != pulse;
 }

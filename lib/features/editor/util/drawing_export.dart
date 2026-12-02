@@ -2,8 +2,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
@@ -21,6 +19,7 @@ import 'package:yusal/features/editor/engine/render2d/section_painters.dart';
 import 'package:yusal/features/editor/engine/render2d/site_plan_painter.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/features/editor/util/image_pdf.dart';
 
 /// A drawing set to print or send to builders: A4 landscape sheets drawn
 /// with the app's own painters (plans, sections, 3D, site) and tables,
@@ -1129,14 +1128,21 @@ List<_Sheet> _sheets(DrawingInput input) {
   return sheets;
 }
 
-Future<Uint8List> _rasterize(
+Future<ui.Image> _render(
     _Sheet sheet, DrawingInput input, int number, int count) async {
   final recorder = ui.PictureRecorder();
   _paintSheet(Canvas(recorder), sheet, input, number, count);
   final picture = recorder.endRecording();
   final image = await picture.toImage(sheetWidth.round(), sheetHeight.round());
   picture.dispose();
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return image;
+}
+
+Future<Uint8List> _rasterize(
+    _Sheet sheet, DrawingInput input, int number, int count,
+    {ui.ImageByteFormat format = ui.ImageByteFormat.png}) async {
+  final image = await _render(sheet, input, number, count);
+  final data = await image.toByteData(format: format);
   image.dispose();
   return data!.buffer.asUint8List();
 }
@@ -1157,15 +1163,14 @@ Future<Uint8List> buildDrawingPdf(DrawingInput input,
     {void Function(int done, int total)? onProgress}) async {
   final sheets = _sheets(input);
   await _warmUp(sheets, input);
-  final document = pw.Document(
+  final document = ImagePdf.a4Landscape(
       title: input.doc.meta.name,
       creator: tr3('自建房设计', 'Үй жобалау', 'Проектирование дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi'));
   for (var i = 0; i < sheets.length; i++) {
-    final png = await _rasterize(sheets[i], input, i + 1, sheets.length);
-    document.addPage(pw.Page(
-        pageFormat: PdfPageFormat.a4.landscape,
-        margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Image(pw.MemoryImage(png))));
+    // The sheet paints its own paper, so the pixels are opaque.
+    final pixels = await _rasterize(sheets[i], input, i + 1, sheets.length,
+        format: ui.ImageByteFormat.rawRgba);
+    document.addPage(pixels, sheetWidth.round(), sheetHeight.round());
     onProgress?.call(i + 1, sheets.length);
     // Let the progress dialog repaint between pages.
     await Future<void>.delayed(Duration.zero);

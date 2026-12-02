@@ -247,10 +247,22 @@ class OnChange extends StatelessWidget {
       listenable: context.session.changes, builder: (c, _) => builder(c));
 }
 
-void toast(BuildContext context, String text) {
+/// A short message over the page. With [undo] it carries one button that
+/// takes the last action back.
+void toast(BuildContext context, String text,
+    {String? undoLabel, VoidCallback? undo}) {
   final m = ScaffoldMessenger.maybeOf(context);
   m?.hideCurrentSnackBar();
-  m?.showSnackBar(SnackBar(content: Text(text)),
+  m?.showSnackBar(
+      SnackBar(
+          content: Text(text),
+          action: undo == null
+              ? null
+              : SnackBarAction(
+                  label: undoLabel ??
+                      tr3('撤销', 'Қайтару', 'Отменить', 'Undo',
+                          ky: 'Кайтаруу', uz: 'Qaytarish'),
+                  onPressed: undo)),
       snackBarAnimationStyle: Motion.toastStyle);
 }
 
@@ -260,7 +272,11 @@ Future<T?> attempt<T>(BuildContext context, Future<T> Function() call,
     {String? success}) async {
   try {
     final result = await call();
-    if (success != null && context.mounted) toast(context, success);
+    if (success != null && context.mounted) {
+      // A task that ends with a message ends with its feel as well.
+      Haptic.success();
+      toast(context, success);
+    }
     return result;
   } on ApiFailure catch (e) {
     if (e.code == ApiCodes.notSignedIn && context.mounted) {
@@ -269,7 +285,10 @@ Future<T?> attempt<T>(BuildContext context, Future<T> Function() call,
       }
       return null;
     }
-    if (context.mounted) toast(context, failureText(e));
+    if (context.mounted) {
+      Haptic.error();
+      toast(context, failureText(e));
+    }
     return null;
   }
 }

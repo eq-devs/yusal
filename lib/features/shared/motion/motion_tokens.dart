@@ -18,12 +18,23 @@ import 'package:motor/motor.dart' as motor;
 ///    tab coming back) just appear.
 /// 4. One thing performs at a time. Nothing loops except a skeleton's
 ///    breathing.
-/// 5. Only the saved heart bounces ([popSpring]).
+/// 5. A bounce ([popSpring]) marks a choice landing, and only that: the
+///    saved heart, the icon of the tab just opened, the star just given.
+///    Nothing else bounces.
 /// 6. With reduce motion on: no offsets, no scale, no shared-element
 ///    flights; only a short fade or a direct switch.
 /// 7. Haptics confirm a choice (select, save, switch tab, open a sheet,
 ///    press a main button); they never decorate a scroll.
-/// 8. No Material ripples. A pressed control takes a warm tint
+///    Each haptic has one meaning (see `Haptic` in touch.dart): a tick
+///    for a value changing, a tap for a main press, a thud for something
+///    lifting or snapping into place, and success, warning or error for
+///    how a task ended.
+/// 8. Where several choices share one highlight (the tab bar, a segmented
+///    control), the highlight slides to the new choice; it does not jump
+///    and two fills do not cross-fade.
+/// 9. Touch and hold lifts a card and opens its actions (`Peekable`).
+///    Every action there is also reachable by a visible control.
+/// 10. No Material ripples. A pressed control takes a warm tint
 ///    ([PressTint]) that blooms soft-edged from the finger and settles
 ///    into one even tint: up in [press], spread in [enter], down in
 ///    [fast]. A pressed card shrinks to [pressScale] instead.

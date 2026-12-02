@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
@@ -309,6 +310,26 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
       ]),
       const SizedBox(height: 8),
       Row(children: [
+        // A finger sliding along the stars fills them as it goes, one
+        // tick per star; each star still answers a tap.
+        Builder(
+            builder: (context) => GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragUpdate: (d) {
+                  final box = context.findRenderObject();
+                  if (box is! RenderBox || !box.hasSize) return;
+                  var x = box.globalToLocal(d.globalPosition).dx;
+                  if (Directionality.of(context) == TextDirection.rtl) {
+                    x = box.size.width - x;
+                  }
+                  final i = (x / box.size.width * 5).floor() + 1;
+                  final next = i.clamp(1, 5);
+                  if (next != rating) {
+                    Haptic.tick();
+                    setState(() => rating = next);
+                  }
+                },
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 1; i <= 5; i++)
           Semantics(
               button: true,
@@ -316,14 +337,20 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
               label: tr3('$i 星', '$i жұлдыз', 'Оценка $i из 5', 'Rating $i of 5', ky: 'Баа: 5тен $i', uz: 'Baho: 5 dan $i'),
               child: InkWell(
                   borderRadius: BorderRadius.circular(YRadius.pill),
-                  onTap: () => setState(() => rating = rating == i ? null : i),
+                  onTap: () {
+                    Haptic.tick();
+                    setState(() => rating = rating == i ? null : i);
+                  },
                   child: Padding(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 10),
-                      child: Icon(
+                      child: PopOnActive(
+                          active: i == rating,
+                          child: Icon(
                           i <= (rating ?? 0) ? YIcons.starFill : YIcons.star,
                           size: 26,
-                          color: t.accent)))),
+                          color: t.accent))))),
+                ]))),
         const SizedBox(width: 6),
         Expanded(
             child: Text(
@@ -478,11 +505,14 @@ class _CritiqueTile extends StatelessWidget {
                                         visualDensity: VisualDensity.compact,
                                         foregroundColor:
                                             c.helpful ? t.ok : t.muted),
-                                    onPressed: () => attempt(
-                                        context,
-                                        () => context
-                                            .read(postRepositoryProvider)
-                                            .markHelpful(c.id, !c.helpful)),
+                                    onPressed: () {
+                                      if (!c.helpful) Haptic.tap();
+                                      attempt(
+                                          context,
+                                          () => context
+                                              .read(postRepositoryProvider)
+                                              .markHelpful(c.id, !c.helpful));
+                                    },
                                     icon: Icon(
                                         c.helpful
                                             ? YIcons.thumb
@@ -498,11 +528,30 @@ class _CritiqueTile extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
                           icon: Icon(YIcons.close, size: 16, color: t.muted),
-                          onPressed: () => attempt(
-                              context,
-                              () => context
-                                  .read(postRepositoryProvider)
-                                  .deleteComment(c.id)))
+                          // One tap used to delete for good: a comment
+                          // cannot be brought back, so it asks first.
+                          onPressed: () async {
+                            final yes = await confirmDialog(
+                                context,
+                                tr3('删除这条点评？', 'Пікірді жою керек пе?',
+                                    'Удалить отзыв?', 'Delete this review?',
+                                    ky: 'Пикирди өчүрөсүзбү?',
+                                    uz: 'Sharh oʻchirilsinmi?'),
+                                body: tr3('删除后无法恢复。', 'Оны қайтару мүмкін емес.',
+                                    'Его нельзя будет вернуть.',
+                                    "It can't be brought back.",
+                                    ky: 'Аны кайтаруу мүмкүн эмес.',
+                                    uz: 'Uni qaytarib boʻlmaydi.'),
+                                ok: tr3('删除', 'Жою', 'Удалить', 'Delete',
+                                    ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                                danger: true);
+                            if (!yes || !context.mounted) return;
+                            await attempt(
+                                context,
+                                () => context
+                                    .read(postRepositoryProvider)
+                                    .deleteComment(c.id));
+                          })
                     else
                       IconButton(
                           key: Key('critique-report-${c.id}'),

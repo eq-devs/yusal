@@ -136,7 +136,9 @@ extension _WallTool on _HouseEditorState {
           previous: lastWallSnap);
       if (snap.connected && !drawConnected) HapticFeedback.selectionClick();
       drawConnected = snap.connected;
+      final guided = alignGuide != null;
       alignGuide = guideFor(snap);
+      if (alignGuide != null && !guided && !snap.connected) Haptic.tick();
       editPreviewStart = wallGrip == WallGrip.start ? snap.end : editStart;
       editPreviewEnd = wallGrip == WallGrip.end ? snap.end : editEnd;
       editCommand = 'UpdateDrawnWall';

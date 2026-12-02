@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
-import 'package:flutter/services.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -38,8 +37,50 @@ class HouseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final p = post;
-    return HeroTapArea(
+    if (onLike == null) return _card(context, t, p, liked, null);
+    // One optimistic like for the whole card: the heart on the picture,
+    // the count under it and the hold menu all move together.
+    return OptimisticLike(
+        liked: liked,
+        toggle: onLike!,
+        builder: (context, shown, toggle) =>
+            _card(context, t, p, shown, toggle));
+  }
+
+  Widget _card(BuildContext context, YTokens t, HousePost p, bool liked,
+      VoidCallback? toggle) {
+    // The server's count, moved by a like it has not heard of yet.
+    final likes =
+        (p.likeCount + (liked == this.liked ? 0 : (liked ? 1 : -1)))
+            .clamp(0, 1 << 31);
+    return Peekable(
+        borderRadius: BorderRadius.circular(yRadius),
+        actions: () => [
+              PeekAction(
+                  label: tr3('打开', 'Ашу', 'Открыть', 'Open',
+                      ky: 'Ачуу', uz: 'Ochish'),
+                  icon: YIcons.home,
+                  onTap: onTap),
+              if (toggle != null)
+                PeekAction(
+                    label: liked
+                        ? tr3('取消喜欢', 'Ұнатуды алып тастау', 'Убрать лайк',
+                            'Unlike',
+                            ky: 'Жактырууну алып салуу',
+                            uz: 'Yoqtirishni bekor qilish')
+                        : tr3('喜欢', 'Ұнату', 'Нравится', 'Like',
+                            ky: 'Жактыруу', uz: 'Yoqtirish'),
+                    icon: liked ? YIcons.heartFill : YIcons.heart,
+                    onTap: toggle),
+              if (onReuse != null)
+                PeekAction(
+                    label: startFromThis(),
+                    icon: YIcons.copy,
+                    onTap: onReuse!),
+            ],
+        child: HeroTapArea(
         child: Pressable(
+            tilt: true,
             child: InkWell(
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(yRadius),
@@ -65,14 +106,11 @@ class HouseCard extends StatelessWidget {
                                             snapshotId: p.snapshotId,
                                             postId: p.id)
                                         : null))),
-                        if (onLike != null)
+                        if (toggle != null)
                           Positioned(
                               top: 10,
                               right: 10,
-                              child: OptimisticLike(
-                                  liked: liked,
-                                  toggle: onLike!,
-                                  builder: (context, liked, toggle) => Material(
+                              child: Material(
                                       color: t.card.withValues(alpha: 0.9),
                                       shape: const CircleBorder(),
                                       child: InkWell(
@@ -80,13 +118,15 @@ class HouseCard extends StatelessWidget {
                                           onTap: toggle,
                                           child: Padding(
                                               padding: const EdgeInsets.all(14),
-                                              child: PopOnActive(
+                                              child: LikeBurst(
+                                                  active: liked,
+                                                  color: t.accent,
+                                                  child: PopOnActive(
                                                   active: liked,
                                                   child: Icon(
                                                       liked
                                                           ? YIcons.heartFill
-                                                          : Icons
-                                                              .favorite_border,
+                                                          : YIcons.heart,
                                                       size: 20,
                                                       semanticLabel: liked
                                                           ? tr3('取消喜欢', 'Ұнатуды алып тастау', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
@@ -191,7 +231,7 @@ class HouseCard extends StatelessWidget {
                                       Icon(YIcons.heartFill,
                                           size: 14, color: t.faint),
                                       const SizedBox(width: 3),
-                                      Text('${p.likeCount}',
+                                      RollingNumber(likes,
                                           style: TextStyle(
                                               color: t.muted,
                                               fontSize: YFont.small)),
@@ -227,7 +267,7 @@ class HouseCard extends StatelessWidget {
                                             color: t.muted,
                                             fontSize: YFont.small)),
                                 ])),
-                    ]))));
+                    ])))));
   }
 }
 
@@ -342,7 +382,7 @@ class _OptimisticLikeState extends State<OptimisticLike> {
   Future<void> _toggle() async {
     if (_busy) return;
     final before = _shown ?? widget.liked;
-    if (!before) HapticFeedback.lightImpact();
+    if (!before) Haptic.tap();
     setState(() {
       _busy = true;
       _shown = !before;

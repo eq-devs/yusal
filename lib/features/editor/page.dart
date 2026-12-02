@@ -2522,7 +2522,11 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
     drawingEnd = snap.end;
     drawConnected = snap.connected;
+    final guided = alignGuide != null;
     alignGuide = guideFor(snap);
+    // Lining up with another wall is felt as the guide appears (a joint
+    // has its own tick above); never per grid step.
+    if (alignGuide != null && !guided && !snap.connected) Haptic.tick();
     if ((drawingEnd! - drawingOrigin!).distance < 300) {
       resetPreview();
       spatialDocument = null;

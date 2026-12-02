@@ -37,25 +37,18 @@ class Seg<T> extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
                 color: softFill(t), borderRadius: BorderRadius.circular(12)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            // One thumb slides to the chosen segment.
+            child: ThumbRow(
+                selected: items.indexWhere((e) => e.$1 == value),
+                color: t.panel,
+                radius: 9,
+                shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
+                children: [
               for (final (v, text) in items)
                 Semantics(
                     button: true,
                     selected: v == value,
-                    child: AnimatedContainer(
-                        duration: Motion.fast,
-                        decoration: BoxDecoration(
-                            color: v == value ? t.panel : Colors.transparent,
-                            borderRadius: BorderRadius.circular(9),
-                            boxShadow: v == value
-                                ? [
-                                    BoxShadow(
-                                        color: Colors.black.withValues(
-                                            alpha: t.dark ? 0.3 : 0.08),
-                                        blurRadius: 3,
-                                        offset: const Offset(0, 1))
-                                  ]
-                                : null),
+                    child: SizedBox(
                         child: Material(
                             color: Colors.transparent,
                             child: InkWell(

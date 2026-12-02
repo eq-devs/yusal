@@ -431,6 +431,7 @@ extension _DragTool on _HouseEditorState {
                   ((b.axis.dir == AxisDir.H ? world.y : world.x) - b.axis.pos)
                       .abs()));
     final wall = walls.firstOrNull;
+    final wasOnWall = openingDrop != null;
     openingDrop = null;
     derive();
     if (wall == null) {
@@ -456,6 +457,8 @@ extension _DragTool on _HouseEditorState {
         CommandContext(newId: () => const Uuid().v4(), now: () => 'unused'));
     if (result is Applied) {
       openingDrop = arguments;
+      // The door or window takes hold of the wall: felt once, on arrival.
+      if (!wasOnWall) Haptic.thud();
       derived =
           deriveHouse(composeDocument(history.present.meta, result.newState));
       base = derived.floors[floorIndex].base;

@@ -1,7 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/theme.dart';
@@ -289,14 +288,19 @@ class FilterPill extends StatelessWidget {
                 ? null
                 : () {
                     // A choice: confirmed with a tick, as in ANT.
-                    if (!menu) HapticFeedback.selectionClick();
+                    if (!menu) Haptic.tick();
                     onTap!();
                   },
             child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: yTouch),
                 child: Center(
                     widthFactor: 1,
-                    child: DecoratedBox(
+                    // The fill turns to ink rather than jumping there.
+                    child: AnimatedContainer(
+                        duration: Motion.reduced(context)
+                            ? Duration.zero
+                            : Motion.fast,
+                        curve: Curves.easeOut,
                         decoration: ShapeDecoration(
                             color: selected ? t.ink : t.surface,
                             shape: const StadiumBorder()),
@@ -404,7 +408,11 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    return Padding(
+    // An empty page arrives like any other content: it settles up into
+    // place instead of being found already there.
+    return RiseIn(
+        distance: Motion.rise,
+        child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           if (yicon != null)
@@ -422,7 +430,7 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center, style: TextStyle(color: t.muted)),
           ],
           if (action != null) ...[const SizedBox(height: 18), action!],
-        ]));
+        ])));
   }
 }
 
@@ -476,7 +484,7 @@ class _BusyButtonState extends State<BusyButton> {
   Future<void> run() async {
     if (busy) return;
     // The main action of a screen: a light tap confirms the press.
-    HapticFeedback.lightImpact();
+    Haptic.tap();
     setState(() => busy = true);
     try {
       await widget.onPressed!();
@@ -511,13 +519,17 @@ class _BusyButtonState extends State<BusyButton> {
     final button = widget.outlined
         ? OutlinedButton(onPressed: onPressed, child: child)
         : FilledButton(onPressed: onPressed, child: child);
+    // The main button gives under the finger like a card does.
     return Semantics(
         enabled: enabled && !busy,
         child: IgnorePointer(
             ignoring: busy,
-            child: widget.expand
-                ? SizedBox(width: double.infinity, child: button)
-                : button));
+            child: Pressable(
+                enabled: enabled,
+                scale: 0.98,
+                child: widget.expand
+                    ? SizedBox(width: double.infinity, child: button)
+                    : button)));
   }
 }
 
@@ -570,7 +582,7 @@ Future<T?> pickOne<T>(
                                       ? const Icon(YIcons.check)
                                       : null,
                                   onTap: () {
-                                    HapticFeedback.selectionClick();
+                                    Haptic.tick();
                                     Navigator.pop(context, value);
                                   })),
                       ])))));
@@ -710,7 +722,13 @@ class SheetAnswers extends StatelessWidget {
               onPressed: onOk == null
                   ? null
                   : () {
-                      HapticFeedback.lightImpact();
+                      // Taking something away feels like a warning, not
+                      // like any other yes.
+                      if (danger) {
+                        Haptic.warn();
+                      } else {
+                        Haptic.tap();
+                      }
                       onOk!();
                     },
               child: Text(ok))),

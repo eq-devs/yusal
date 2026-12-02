@@ -16,6 +16,7 @@ import 'package:yusal/features/shared/motion/motion_tokens.dart';
 
 export 'motion_stack.dart';
 export 'motion_tokens.dart';
+export 'touch.dart';
 
 /// Fades a row in and lifts it [Motion.rise] px into place, one step after
 /// the row above: ANT's entrance, used by cards, list rows and sheets.
@@ -240,19 +241,34 @@ class Pressable extends StatefulWidget {
       {super.key,
       this.enabled = true,
       this.scale = Motion.pressScale,
+      this.tilt = false,
       required this.child});
   final bool enabled;
   final double scale;
+
+  /// A large card also leans a degree or two toward the finger, as a
+  /// sheet of card gives where it is pressed.
+  final bool tilt;
   final Widget child;
+
+  /// How far a tilting card leans at its edge, in radians.
+  static const double lean = 0.035;
+
+  /// A card under a mouse pointer comes up to this.
+  static const double hoverScale = 1.012;
   @override
   State<Pressable> createState() => _PressableState();
 }
 
 class _PressableState extends State<Pressable> {
   bool _pressed = false;
+  bool _hover = false;
   Timer? _wait;
   Timer? _release;
   Offset? _origin;
+
+  /// Where the finger landed, from -1 to 1 across the card on each axis.
+  Offset _at = Offset.zero;
 
   void _set(bool down) {
     if (mounted && down != _pressed) setState(() => _pressed = down);
@@ -262,6 +278,14 @@ class _PressableState extends State<Pressable> {
     if (!widget.enabled || Motion.reduced(context)) return;
     _release?.cancel();
     _origin = e.position;
+    if (widget.tilt) {
+      final box = context.findRenderObject();
+      if (box is RenderBox && box.hasSize && !box.size.isEmpty) {
+        final local = box.globalToLocal(e.position);
+        _at = Offset((local.dx / box.size.width * 2 - 1).clamp(-1.0, 1.0),
+            (local.dy / box.size.height * 2 - 1).clamp(-1.0, 1.0));
+      }
+    }
     _wait?.cancel();
     // A short wait, so a finger that starts a scroll does not squeeze every
     // card it lands on.
@@ -302,17 +326,44 @@ class _PressableState extends State<Pressable> {
   // A spring, not a timed tween: quick down, a snappy settle back, and a
   // press-release-press picks up from wherever the card is.
   @override
-  Widget build(BuildContext context) => Listener(
-      onPointerDown: _down,
-      onPointerMove: _move,
-      onPointerUp: _up,
-      onPointerCancel: _cancel,
-      child: motor.SingleMotionBuilder(
-          motion: _pressed ? Motion.quickSpring : Motion.releaseSpring,
-          value: _pressed ? widget.scale : 1.0,
-          child: widget.child,
-          builder: (context, scale, child) =>
-              Transform.scale(scale: scale, child: child)));
+  Widget build(BuildContext context) {
+    final lift = _hover && widget.enabled && !Motion.reduced(context);
+    final pressable = Listener(
+        onPointerDown: _down,
+        onPointerMove: _move,
+        onPointerUp: _up,
+        onPointerCancel: _cancel,
+        child: motor.SingleMotionBuilder(
+            motion: _pressed ? Motion.quickSpring : Motion.releaseSpring,
+            value: _pressed
+                ? widget.scale
+                : lift
+                    ? Pressable.hoverScale
+                    : 1.0,
+            child: widget.child,
+            builder: (context, scale, child) {
+              if (!widget.tilt || scale >= 1) {
+                return Transform.scale(scale: scale, child: child);
+              }
+              // How far into the press the card is, 0 to 1 (and a touch
+              // past it while the spring settles).
+              final p = (1 - scale) / (1 - widget.scale);
+              return Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0009)
+                    ..rotateX(-_at.dy * Pressable.lean * p)
+                    ..rotateY(_at.dx * Pressable.lean * p)
+                    ..scaleByDouble(scale, scale, 1, 1),
+                  child: child);
+            }));
+    // Only a mouse hovers; a finger never enters.
+    return MouseRegion(
+        opaque: false,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: pressable);
+  }
 }
 
 /// The app's press feedback in place of Material's ripple: a warm bloom,

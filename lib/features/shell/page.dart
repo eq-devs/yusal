@@ -310,16 +310,22 @@ class ShellBar extends StatelessWidget {
                         Expanded(
                             child: _GlassPill(
                                 height: height,
-                                child: Row(children: [
-                                  for (var i = 0; i < sections; i++)
-                                    ShellBarTab(
-                                        icon: destinations[i].$1,
-                                        activeIcon: destinations[i].$2,
-                                        label: destinations[i].$3,
-                                        selected: selected == i,
-                                        fold: t,
-                                        onTap: () => onSelect(i)),
-                                ]))),
+                                child: _ScrubRow(
+                                    count: sections,
+                                    selected: selected,
+                                    fold: t,
+                                    onSelect: onSelect,
+                                    children: [
+                                      for (var i = 0; i < sections; i++)
+                                        ShellBarTab(
+                                            icon: destinations[i].$1,
+                                            activeIcon: destinations[i].$2,
+                                            label: destinations[i].$3,
+                                            selected: selected == i,
+                                            highlight: false,
+                                            fold: t,
+                                            onTap: () => onSelect(i)),
+                                    ]))),
                         const SizedBox(width: 10),
                         if (voice)
                           VoiceSlot(size: lerpDouble(52, 44, t)!)
@@ -373,6 +379,74 @@ class _GlassPill extends StatelessWidget {
   }
 }
 
+/// The sections of the bar under one lens: the soft ink highlight slides
+/// to the open tab on a spring instead of jumping, and a finger that
+/// presses the bar and slides along it carries the lens with it, switching
+/// tab as it crosses each one (the tabs still answer a plain tap).
+class _ScrubRow extends StatelessWidget {
+  const _ScrubRow(
+      {required this.count,
+      required this.selected,
+      required this.fold,
+      required this.onSelect,
+      required this.children});
+  final int count;
+  final int selected;
+  final double fold;
+  final ValueChanged<int> onSelect;
+  final List<Widget> children;
+
+  static const motor.Motion _slide =
+      motor.CupertinoMotion.snappy(duration: Duration(milliseconds: 380));
+
+  void _scrub(BuildContext context, Offset global) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final x = box.globalToLocal(global).dx;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    var i = (x / box.size.width * count).floor().clamp(0, count - 1);
+    if (rtl) i = count - 1 - i;
+    if (i != selected) onSelect(i);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final inBar = selected >= 0 && selected < count;
+    Widget lens(double at) => Align(
+        alignment: AlignmentDirectional(
+            count < 2 ? 0 : -1 + 2 * at / (count - 1), 0),
+        child: FractionallySizedBox(
+            widthFactor: 1 / count,
+            heightFactor: 1,
+            child: Padding(
+                padding: EdgeInsets.all(lerpDouble(5, 4, fold)!),
+                child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                        color: t.ink.withValues(alpha: t.dark ? 0.12 : 0.07),
+                        shape: const StadiumBorder())))));
+    return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragUpdate: (d) => _scrub(context, d.globalPosition),
+        child: Stack(children: [
+          Positioned.fill(
+              child: IgnorePointer(
+                  child: AnimatedOpacity(
+                      // Me open in its own pill: the lens is not here.
+                      opacity: inBar ? 1 : 0,
+                      duration: Motion.fast,
+                      child: Motion.reduced(context)
+                          ? lens(selected.clamp(0, count - 1).toDouble())
+                          : motor.SingleMotionBuilder(
+                              motion: _slide,
+                              value:
+                                  selected.clamp(0, count - 1).toDouble(),
+                              builder: (context, at, _) => lens(at))))),
+          Row(children: children),
+        ]));
+  }
+}
+
 /// One place in [ShellBar]: its icon, and a label that folds away.
 class ShellBarTab extends StatelessWidget {
   const ShellBarTab(
@@ -382,11 +456,15 @@ class ShellBarTab extends StatelessWidget {
       required this.label,
       required this.selected,
       required this.fold,
-      required this.onTap});
+      required this.onTap,
+      this.highlight = true});
   final Widget icon;
   final Widget activeIcon;
   final String label;
   final bool selected;
+
+  /// False where the row draws one sliding highlight for all its tabs.
+  final bool highlight;
 
   /// 0 open, 1 folded to icons only.
   final double fold;
@@ -409,18 +487,20 @@ class ShellBarTab extends StatelessWidget {
                 child: Container(
                     margin: EdgeInsets.all(lerpDouble(5, 4, fold)!),
                     decoration: ShapeDecoration(
-                        // Selection is a plain state change: the highlight
-                        // sits under the open tab, no slide.
-                        color: selected
+                        color: selected && highlight
                             ? t.ink.withValues(alpha: t.dark ? 0.12 : 0.07)
                             : Colors.transparent,
                         shape: const StadiumBorder()),
                     child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          IconTheme.merge(
-                              data: IconThemeData(color: color, size: 22),
-                              child: selected ? activeIcon : icon),
+                          // The icon of the tab just opened lands with
+                          // the small bounce of a choice taken.
+                          PopOnActive(
+                              active: selected,
+                              child: IconTheme.merge(
+                                  data: IconThemeData(color: color, size: 22),
+                                  child: selected ? activeIcon : icon)),
                           // The label fades first, then gives back its
                           // height so the icons settle in the middle.
                           ClipRect(

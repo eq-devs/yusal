@@ -259,20 +259,7 @@ extension _PhoneLayout on _HouseEditorState {
         button: true,
         selected: on,
         label: icon == null ? null : label,
-        child: AnimatedContainer(
-            duration: Motion.reduced(context) ? Duration.zero : Motion.fast,
-            decoration: BoxDecoration(
-                color: on ? t.panel : Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: on
-                    ? [
-                        BoxShadow(
-                            color: Colors.black
-                                .withValues(alpha: t.dark ? 0.3 : 0.08),
-                            blurRadius: 3,
-                            offset: const Offset(0, 1))
-                      ]
-                    : null),
+        child: SizedBox(
             child: Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -301,7 +288,19 @@ extension _PhoneLayout on _HouseEditorState {
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
             color: softFill(t), borderRadius: BorderRadius.circular(999)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+        // One thumb slides between plan, 3D and the walk-through.
+        child: ThumbRow(
+            selected: flat
+                ? 0
+                : tab == 'ext'
+                    ? 1
+                    : tab == 'walk'
+                        ? 2
+                        : -1,
+            color: t.panel,
+            radius: 999,
+            shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
+            children: [
           segment('quick-2d',
               tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'), flat, 'plan'),
           segment('quick-3d', '3D', tab == 'ext', 'ext'),

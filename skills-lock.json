@@ -7,6 +7,13 @@
       "skillPath": "skills/airbnb/SKILL.md",
       "computedHash": "859ec22b1c16cf8f03ca4902bfc37a7cab33ba2d0136e8acd4a4653a0c07843d"
     },
+    "apple-design": {
+      "source": "eq-devs/apple-design-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "commit": "ab027f02f51572fcf494cbc182dd26b888a1d2bd",
+      "computedHash": "062014578059df4f38873a2469e4ce5a29e4f5625745ff2ee191a9a5d3276efa"
+    },
     "apple-ui-skills": {
       "source": "ihlamury/design-skills",
       "sourceType": "github",

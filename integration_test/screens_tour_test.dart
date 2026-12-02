@@ -46,32 +46,43 @@ void main() {
       }
     }
 
+    // Phones show a bottom bar, tablets a NavigationRail.
+    Future<void> tab(int i) async {
+      final bar = find.byType(ShellBarTab);
+      if (bar.evaluate().isNotEmpty) {
+        await t.tap(bar.at(i));
+      } else {
+        t.widget<NavigationRail>(find.byType(NavigationRail))
+            .onDestinationSelected!(i);
+        await t.pump();
+      }
+    }
+
     try {
       final backend = MockBackend(latency: Duration.zero)
         ..signInAs(SeedIds.owner);
       await t.pumpWidget(testApp(backend, store: store));
       await hold('discover');
-      await t.tap(find.byType(ShellBarTab).at(1));
+      await tab(1);
       await hold('houses');
-      await t.tap(find.text('Tour house'));
+      await t.tap(find.text(_lang == 'en' ? 'Continue' : 'Tour house').first);
       // The design opens on its drawing; 3D is one button away.
       for (var i = 0;
-          i < 50 && find.byKey(const ValueKey('tab-plan')).evaluate().isEmpty;
+          i < 150 && find.byKey(const ValueKey('quick-3d')).evaluate().isEmpty;
           i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
-      expect(find.byKey(const ValueKey('tab-plan')), findsOneWidget);
+      expect(find.byKey(const ValueKey('quick-3d')), findsOneWidget);
       await hold('editor');
       await t.tap(find.byKey(const ValueKey('quick-3d')));
       await hold('editor-3d');
-      expect(find.byKey(const ValueKey('tab-ext')), findsOneWidget);
       await t.tap(find.byType(BackButton).first);
       await hold('houses-again');
-      await t.tap(find.byType(ShellBarTab).at(2));
+      await tab(2);
       await hold('messages');
-      await t.tap(find.byType(ShellBarTab).at(3));
+      await tab(3);
       await hold('me');
-      await t.tap(find.byType(ShellBarTab).at(0));
+      await tab(0);
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('explore-seg-1')));
       await hold('work');

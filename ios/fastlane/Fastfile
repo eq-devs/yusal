@@ -1,0 +1,119 @@
+# iOS — App Store Connect.
+#
+#   flutter build ipa --release --build-number=<n> --export-options-plist=...   (uploads the build)
+#   cd ios && fastlane metadata   # listing text, age rating, screenshots
+#   cd ios && fastlane submit     # attach the latest build and submit for review
+#
+# The App Store Connect API key is the eq team's (5YX83877Q3) key, read from
+# the gooddeal .env so no secret lands in this repo. Override with
+# ASC_ENV_FILE. App Privacy and Pricing can't be set through the API: fill
+# them in App Store Connect before `submit`.
+
+require "dotenv"
+
+ENV_FILE = File.expand_path(ENV.fetch("ASC_ENV_FILE", "~/Desktop/eq/gooddeal/gooddealapp/.env"))
+Dotenv.load(ENV_FILE)
+
+default_platform(:ios)
+
+FASTLANE_DIR = File.expand_path(FastlaneCore::FastlaneFolder.path || __dir__)
+METADATA_PATH = File.join(FASTLANE_DIR, "metadata")
+SCREENSHOTS_PATH = File.join(FASTLANE_DIR, "screenshots")
+
+def asc_api_key
+  key_path = File.expand_path(ENV.fetch("ASC_API_KEY_PATH"), File.dirname(ENV_FILE))
+  UI.user_error!("ASC API key (.p8) not found: #{key_path}") unless File.exist?(key_path)
+  app_store_connect_api_key(
+    key_id: ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
+    issuer_id: ENV.fetch("APP_STORE_CONNECT_API_ISSUER_ID"),
+    key_filepath: key_path,
+  )
+end
+
+SUBMISSION_INFO = {
+  add_id_info_uses_idfa: false,
+  export_compliance_uses_encryption: false,
+  export_compliance_encryption_updated: false,
+  content_rights_contains_third_party_content: false,
+  content_rights_has_rights: true,
+}
+
+platform :ios do
+  desc "Latest build number on App Store Connect"
+  lane :verify do
+    n = latest_testflight_build_number(api_key: asc_api_key, initial_build_number: 0)
+    UI.success("Authenticated. Latest build: #{n}")
+  end
+
+  desc "Upload listing text, age rating and screenshots"
+  lane :metadata do
+    upload_to_app_store(
+      api_key: asc_api_key,
+      metadata_path: METADATA_PATH,
+      screenshots_path: SCREENSHOTS_PATH,
+      app_version: ENV.fetch("APP_VERSION", "0.4.0"),
+      force: true,
+      skip_binary_upload: true,
+      skip_metadata: ENV["SKIP_METADATA"] == "1",
+      skip_screenshots: Dir.glob(File.join(SCREENSHOTS_PATH, "**", "*.png")).empty?,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      precheck_include_in_app_purchases: false,
+      run_precheck_before_submit: false,
+    )
+  end
+
+  desc "Attach build BUILD_NUMBER to the version and submit for App Review"
+  lane :submit do
+    upload_to_app_store(
+      api_key: asc_api_key,
+      app_version: ENV.fetch("APP_VERSION", "0.4.0"),
+      build_number: ENV.fetch("BUILD_NUMBER"),
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: true,
+      force: true,
+      submit_for_review: true,
+      automatic_release: true,
+      precheck_include_in_app_purchases: false,
+      submission_information: SUBMISSION_INFO,
+    )
+  end
+end
+
+platform :ios do
+  desc "Print what App Store Connect has for the version (no secrets)"
+  lane :status do
+    asc_api_key
+    app = Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier))
+    UI.message("app #{app.id} #{app.name} primary_locale=#{app.primary_locale}")
+    app.get_app_store_versions.each do |v|
+      UI.message("version #{v.version_string} state=#{v.app_store_state} build=#{v.build&.version rescue '?'}")
+      (v.get_app_store_version_localizations rescue []).each do |l|
+        sets = l.get_app_screenshot_sets rescue []
+        UI.message("  loc #{l.locale} desc=#{l.description.to_s.size} kw=#{l.keywords.to_s.size} shots=" + sets.map { |s| "#{s.screenshot_display_type}:#{s.app_screenshots.size}" }.join(","))
+      end
+      rd = v.fetch_app_store_review_detail rescue nil
+      UI.message("  review detail: demo_required=#{rd&.demo_account_required} user=#{rd&.demo_account_name} contact=#{rd&.contact_email}")
+    end
+    info = app.fetch_edit_app_info || app.fetch_live_app_info
+    UI.message("appinfo state=#{info.app_store_state} primary_cat=#{info.primary_category&.id} age=#{(info.fetch_age_rating_declaration.to_json rescue 'n/a')[0,300]}")
+    (info.get_app_info_localizations rescue []).each { |l| UI.message("  info loc #{l.locale} name=#{l.name} privacy=#{l.privacy_policy_url}") }
+    UI.message("price schedule / availability: " + (Spaceship::ConnectAPI.get("apps/#{app.id}/appAvailabilityV2").body.to_s[0,200] rescue "n/a"))
+  end
+end
+
+platform :ios do
+  desc "Attach BUILD_NUMBER to version APP_VERSION (no submit)"
+  lane :attach do
+    asc_api_key
+    app = Spaceship::ConnectAPI::App.find("com.yusal.client")
+    b = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: ENV.fetch("APP_VERSION", "0.4.0"), build_number: ENV.fetch("BUILD_NUMBER")).first
+    UI.user_error!("build not found yet") unless b
+    UI.message("build #{b.version} processing=#{b.processing_state}")
+    UI.user_error!("still processing") unless b.processing_state == "VALID"
+    v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS)
+    v.select_build(build_id: b.id)
+    UI.success("attached build #{b.version} to #{v.version_string}")
+  end
+end

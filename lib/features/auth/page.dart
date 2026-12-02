@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/auth/repository/auth_repository.dart';
@@ -154,9 +155,16 @@ class _LoginPageState extends State<LoginPage> {
           style: TextStyle(color: t.muted, height: 1.4)),
       const SizedBox(height: 20),
       if (SocialSignIn.appleAvailable) ...[
-        BusyButton(
-            label: tr3('通过 Apple 登录', 'Apple арқылы кіру', 'Войти через Apple', 'Sign in with Apple', ky: 'Apple менен кирүү', uz: 'Apple orqali kirish'),
-            icon: Icons.apple,
+        // Apple's own button (black, or white in dark mode), as the Human
+        // Interface Guidelines require for Sign in with Apple.
+        SignInWithAppleButton(
+            key: const Key('sign-in-apple'),
+            text: tr3('通过 Apple 登录', 'Apple арқылы кіру', 'Войти через Apple', 'Sign in with Apple', ky: 'Apple менен кирүү', uz: 'Apple orqali kirish'),
+            height: 50,
+            borderRadius: const BorderRadius.all(Radius.circular(25)),
+            style: Theme.of(context).brightness == Brightness.dark
+                ? SignInWithAppleButtonStyle.white
+                : SignInWithAppleButtonStyle.black,
             onPressed: () => social(api, 'apple')),
         const SizedBox(height: 12),
       ],

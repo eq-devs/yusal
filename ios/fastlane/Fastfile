@@ -50,6 +50,7 @@ platform :ios do
     upload_to_app_store(
       api_key: asc_api_key,
       metadata_path: METADATA_PATH,
+      app_rating_config_path: File.join(METADATA_PATH, "rating.json"),
       screenshots_path: SCREENSHOTS_PATH,
       app_version: ENV.fetch("APP_VERSION", "0.4.0"),
       force: true,

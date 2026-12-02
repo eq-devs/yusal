@@ -179,40 +179,8 @@ class _PublishPostPageState extends State<PublishPostPage> {
                                 'Не удалось посчитать площадь и стоимость.',
                                 "Couldn't calculate the area and cost.", ky: 'Аянтты жана баасын эсептөө мүмкүн болбоду.', uz: 'Maydon va narxni hisoblab boʻlmadi.'),
                             warn: true)),
-                  SectionTitle(tr3('你想要什么？', 'Не қалайсыз?', 'Чего вы хотите?', 'What do you want?', ky: 'Эмне каалайсыз?', uz: 'Nima xohlaysiz?'),
-                      top: 18),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Expanded(
-                        child: _IntentCard(
-                            key: const Key('intent-feedback'),
-                            selected: !openForBuilders,
-                            icon: YIcons.chat,
-                            title:
-                                tr3('听听大家意见', 'Пікір тыңдау', 'Узнать мнения', 'Get opinions', ky: 'Пикир алуу', uz: 'Fikr olish'),
-                            body: tr3('只分享，收点评和建议', 'Тек бөлісу',
-                                'Просто поделиться и получить советы',
-                                'Just share it and get advice', ky: 'Жөн эле бөлүшүп, кеңеш алуу', uz: 'Shunchaki ulashib, maslahat olish'),
-                            onTap: () =>
-                                setState(() => openForBuilders = false))),
-                    const SizedBox(width: 10),
-                    Expanded(
-                        child: _IntentCard(
-                            key: const Key('intent-build'),
-                            selected: openForBuilders,
-                            icon: YIcons.tools,
-                            title: tr3('准备盖，找施工方', 'Салуға дайын',
-                                'Строю, ищу мастеров',
-                                "I'm building and looking for pros", ky: 'Курам жатам, адис издейм', uz: 'Qurayapman, mutaxassis qidiryapman'),
-                            body: tr3(
-                                '标出“正在找施工方”，之后发具体需求',
-                                'Құрылысшы іздеймін',
-                                'Пометка «ищет строителей»',
-                                '“Looking for builders” tag', ky: '«Куруучуларды издейт» тэги', uz: '“Quruvchilarni qidirmoqda” tegi'),
-                            onTap: () =>
-                                setState(() => openForBuilders = true))),
-                  ]),
-                  if (!openForBuilders) ...[
-                    const SizedBox(height: 12),
+                  ...[
+                    const SizedBox(height: 18),
                     Text(
                         tr3(
                             '最想请大家看哪些方面？（最多 3 个，可不选）',
@@ -242,15 +210,6 @@ class _PublishPostPageState extends State<PublishPostPage> {
                                   }
                                 })),
                     ]),
-                    const SizedBox(height: 4),
-                    Text(
-                        tr3(
-                            '想盖的时候，在房子页点“准备开建？”就能找人，点评都会保留。',
-                            'Кейін «Салуға дайынсыз ба?» басыңыз.',
-                            'Когда решите строить — нажмите «Готовы строить?».',
-                            'When you decide to build, tap “Ready to build?”.', ky: 'Курууну чечкенде «Курууга даярсызбы?» дегенди басыңыз.', uz: 'Qurishga qaror qilganingizda “Qurishga tayyormisiz?” ni bosing.'),
-                        style:
-                            TextStyle(color: t.muted, fontSize: YFont.caption)),
                   ],
                   const SizedBox(height: 18),
                   TextField(
@@ -294,47 +253,5 @@ class _PublishPostPageState extends State<PublishPostPage> {
                   ]),
                   const SizedBox(height: 40),
                 ])));
-  }
-}
-
-class _IntentCard extends StatelessWidget {
-  const _IntentCard(
-      {super.key,
-      required this.selected,
-      required this.icon,
-      required this.title,
-      required this.body,
-      required this.onTap});
-  final bool selected;
-  final IconData icon;
-  final String title;
-  final String body;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Material(
-        color: selected ? t.surface : t.card,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(yRadius),
-            side: BorderSide(
-                color: selected ? t.ink : t.line, width: selected ? 2 : 1)),
-        child: InkWell(
-            borderRadius: BorderRadius.circular(yRadius),
-            onTap: onTap,
-            child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(icon, color: selected ? t.ink : t.muted),
-                      const SizedBox(height: 6),
-                      Text(title,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 2),
-                      Text(body,
-                          style: TextStyle(
-                              color: t.muted, fontSize: YFont.caption)),
-                    ]))));
   }
 }

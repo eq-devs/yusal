@@ -102,16 +102,6 @@ class HouseCard extends StatelessWidget {
                                   tr3('精选', 'Таңдаулы', 'Выбор редакции', "Editor's pick", ky: 'Редактордун тандоосу', uz: 'Muharrir tanlovi'),
                                   color: t.accent,
                                   filled: true))
-                        else if (p.openForBuilders)
-                          Positioned(
-                              left: 10,
-                              top: 10,
-                              child: StatusPill(
-                                  tr3('正在找施工方', 'Құрылысшы іздейді',
-                                      'Ищет строителей',
-                                      'Looking for builders', ky: 'Куруучуларды издейт', uz: 'Quruvchilarni qidirmoqda'),
-                                  color: t.accent,
-                                  filled: true))
                         else if (p.focus.isNotEmpty)
                           Positioned(
                               left: 10,

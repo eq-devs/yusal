@@ -203,31 +203,6 @@ class _HomePageState extends State<HomePage> {
                                                                           .askingFeedback));
                                                             }
                                                           })),
-                                                  Padding(
-                                                      padding:
-                                                          const EdgeInsets.only(
-                                                              right: 8),
-                                                      child: FilterPill(
-                                                          key: const Key(
-                                                              'feed-asking-feedback'),
-                                                          label: tr3(
-                                                              '求点评',
-                                                              'Пікір сұрайды',
-                                                              'Просят отзывы',
-                                                              'Asking for feedback', ky: 'Пикир сурайт', uz: 'Fikr soʻramoqda'),
-                                                          selected: filter
-                                                              .askingFeedback,
-                                                          onTap: () => set(
-                                                              FeedFilter(
-                                                                  region: filter
-                                                                      .region,
-                                                                  sort: filter
-                                                                      .sort,
-                                                                  query: filter
-                                                                      .query,
-                                                                  askingFeedback:
-                                                                      !filter
-                                                                          .askingFeedback)))),
                                                   FilterPill(
                                                       label: filter.region ==
                                                               null

@@ -1,5 +1,7 @@
 # State machines
 
+> Since the store release that cut the app to design and sharing, the app no longer ships requests, quotes or cooperation; that code is kept on the `archive/full-app-v0.4.0` branch. The machines below still hold for the server and for that branch.
+
 Every place in the app and in yusal-api where something moves through a set of states. **Explicit** machines have a typed list of states and the events that move between them, and refuse anything else. **Implicit** ones are booleans, strings or ad-hoc `if`s that together behave like a machine.
 
 For people and agents alike: to know what can happen to a record now, read its machine, not the screen code.

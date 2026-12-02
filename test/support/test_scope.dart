@@ -1,8 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/app.dart';
-import 'package:yusal/features/houses/model/my_house.dart';
-import 'package:yusal/features/houses/state/my_houses.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -57,7 +55,3 @@ Future<T> readOnce<T>(Backend repos, ProjectStore store,
     container.dispose();
   }
 }
-
-/// My houses for the signed-in account of [repos].
-Future<List<MyHouse>> loadMyHouses(Backend repos, ProjectStore store) =>
-    readOnce(repos, store, myHousesProvider.future);

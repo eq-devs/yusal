@@ -5,13 +5,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import '../support/mock/mock_backend.dart';
-import 'package:yusal/features/demand/pages/from_design.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
 
 void main() {
-  testWidgets('project can recruit without publishing a house post', (t) async {
+  testWidgets('a design is shared from its card or from the menu', (t) async {
     SharedPreferences.setMockInitialValues({});
     appLang = AppLang.zh;
     t.view.physicalSize = const Size(1200, 2400);
@@ -32,11 +31,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('我的房子').last);
     await t.pumpAndSettle();
-    // Finding builders is on the card itself, not behind the menu.
-    await t.tap(find.text('找施工方'));
+    // Sharing is on the card itself, and in the menu.
+    await t.tap(find.text('分享作品'));
     await t.pumpAndSettle();
-    expect(find.byType(FromDesignPage), findsOneWidget);
-    expect(find.byType(PublishPostPage), findsNothing);
+    expect(find.byType(PublishPostPage), findsOneWidget);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('项目操作'));

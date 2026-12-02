@@ -8,9 +8,6 @@ import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 import '../support/mock/mock_seed.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/shared/ui/components.dart';
-import 'package:yusal/features/demand/pages/publish.dart';
-import 'package:yusal/features/discover/page.dart';
 import 'package:yusal/features/home/page.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
@@ -62,20 +59,20 @@ void main() {
     expect((await b.post('post_erlan'))!.reuseCount, 1);
   });
 
-  testWidgets('a phone has the bottom bar: Discover, My houses, Messages, Me',
+  testWidgets('a phone has the bottom bar: Discover, My houses, Me',
       (t) async {
     await launch(t, size: const Size(412, 915));
     expect(find.byType(NavigationRail), findsNothing);
-    for (final label in ['发现', '我的房子', '消息', '我的']) {
+    for (final label in ['发现', '我的房子', '我的']) {
       expect(find.widgetWithText(ShellBarTab, label), findsOneWidget);
     }
   });
 
-  testWidgets('a wide window has the same four places in a side rail',
+  testWidgets('a wide window has the same three places in a side rail',
       (t) async {
     await launch(t);
     expect(find.byType(ShellBar), findsNothing);
-    for (final label in ['发现', '我的房子', '消息', '我的']) {
+    for (final label in ['发现', '我的房子', '我的']) {
       expect(
           find.descendant(
               of: find.byType(NavigationRail), matching: find.text(label)),
@@ -89,40 +86,25 @@ void main() {
     t.view.physicalSize = const Size(412, 915);
     await t.pumpAndSettle();
     expect(find.byType(ShellBar), findsOneWidget);
-    expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 3);
+    expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 2);
   });
 
-  testWidgets('visitors open Discover on houses, pros open it on work',
+  testWidgets('Discover opens on the shared houses',
       (t) async {
     await launch(t);
     expect(showing<HomePage>(t), isTrue);
-    expect(find.text('挑一套，用它开始你的房子'), findsOneWidget);
+    expect(find.text('看看大家设计的房子'), findsOneWidget);
   });
 
-  testWidgets('a pro opens Discover on work and can switch to people',
-      (t) async {
-    await launch(t, as: SeedIds.mason);
-    final work =
-        find.byWidgetPredicate((w) => w is DiscoverPage && w.people == false);
-    expect(work, findsOneWidget);
-    await t.tap(find.byKey(const Key('explore-seg-2')));
-    await t.pumpAndSettle();
-    expect(find.byWidgetPredicate((w) => w is DiscoverPage && w.people == true),
-        findsOneWidget);
-  });
-
-  testWidgets(
-      '＋ offers three owner ways in plus joining as a pro and "find people" opens the form',
+  testWidgets('＋ offers the plan library and drawing from scratch',
       (t) async {
     await launch(t, as: SeedIds.owner);
     await t.tap(find.byKey(const Key('explore-create')));
     await t.pumpAndSettle();
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 2; i++) {
       expect(find.byKey(Key('create-option-$i')), findsOneWidget);
     }
-    await t.tap(find.byKey(const Key('create-option-2')));
-    await t.pumpAndSettle();
-    expect(find.byType(PublishPage), findsOneWidget);
+    expect(find.byKey(const Key('create-option-2')), findsNothing);
   });
 
   testWidgets('a visitor starts a house from a public design', (t) async {
@@ -132,20 +114,5 @@ void main() {
     await t.pumpAndSettle();
     expect((await store.listProjects()).length, before + 1);
     expect((await repos.post('post_aigerim'))!.reuseCount, 1);
-  });
-
-  testWidgets('the keyboard shrinks the work tab once, not twice', (t) async {
-    // A phone: 448 x 997 dp, with a 330 dp keyboard.
-    await launch(t, as: SeedIds.mason, size: const Size(448, 997));
-    final work =
-        find.byWidgetPredicate((w) => w is DiscoverPage && w.people == false);
-    final top = t.getTopLeft(work).dy;
-    await t.tap(find.descendant(of: work, matching: find.byType(SearchField)));
-    t.view.viewInsets = const FakeViewPadding(bottom: 330);
-    await t.pumpAndSettle();
-    // The page reaches the top of the keyboard. Before, the shell handed
-    // the keyboard inset back to the pages, so it was taken off twice and
-    // only the top of the search field was left.
-    expect(top + t.getSize(work).height, closeTo(997 - 330, 0.5));
   });
 }

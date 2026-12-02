@@ -1,12 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../support/test_scope.dart';
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 import '../support/mock/mock_seed.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/service/storage/project_store.dart';
-import '../storage_test.dart' show MemoryFiles;
 
 MockBackend backend() => MockBackend(
     clock: MockClock(DateTime.utc(2026, 11, 3, 9)),
@@ -46,13 +43,6 @@ void main() {
     expect(open.any((p) => p.id == 'post_team'), isFalse);
     expect((await b.feed(const FeedFilter(region: 'esik'))).single.id,
         'post_team');
-  });
-
-  test('a house links to the demands recruiting for it', () async {
-    final b = backend();
-    final demands = await b.demandsForPost('post_aigerim');
-    expect(demands.map((d) => d.id), ['dem_wall']);
-    expect(await b.demandsForPost('post_dinara'), isEmpty);
   });
 
   test("publishing needs the owner's own snapshot and clean text", () async {
@@ -160,12 +150,6 @@ void main() {
   });
 
   group('sharing to hear opinions', () {
-    test('the feed can show only houses asking for feedback', () async {
-      final b = backend();
-      final asking = await b.feed(const FeedFilter(askingFeedback: true));
-      expect(asking.map((p) => p.id).toSet(), {'post_dinara', 'post_erlan'});
-    });
-
     test('critiques carry a topic; replies thread under them', () async {
       final b = backend()..signInAs(SeedIds.mason);
       final c = await b.comment('post_erlan', '楼梯太陡', topic: 'structure');
@@ -203,16 +187,6 @@ void main() {
       await b.deleteComment('cmt4');
       expect((await b.comments('post_dinara')).any((c) => c.id == 'cmt4r'),
           isFalse);
-    });
-
-    test('a shared-only house shows up in my houses', () async {
-      final b = backend()..signInAs(SeedIds.electrician);
-      final houses =
-          await loadMyHouses(b, ProjectStore(fileSystem: MemoryFiles()));
-      final h = houses.singleWhere((h) => h.postId == 'post_erlan');
-      expect(h.shareOnly, isTrue);
-      expect(h.comments, greaterThan(0));
-      expect(h.nextStep(SeedIds.electrician), contains('点评'));
     });
   });
 }

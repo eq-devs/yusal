@@ -12,8 +12,7 @@ import 'package:yusal/features/shared/model/models.dart';
 
 abstract interface class SnapshotRepository {
   Future<DesignSnapshot> saveSnapshot(DesignSnapshot snapshot);
-  Future<DesignSnapshot?> snapshot(String id,
-      {String? postId, String? demandId});
+  Future<DesignSnapshot?> snapshot(String id, {String? postId});
 }
 
 /// Result of comparing a local design with its cloud backup.
@@ -58,12 +57,7 @@ final class HttpSnapshotRepository implements SnapshotRepository {
   }
 
   @override
-  Future<DesignSnapshot?> snapshot(String id,
-      {String? postId, String? demandId}) async {
-    if (demandId != null) {
-      final j = await api.maybe('/client/demands/$demandId/snapshot');
-      return j == null ? null : snapshotFrom(j);
-    }
+  Future<DesignSnapshot?> snapshot(String id, {String? postId}) async {
     try {
       return snapshotFrom(await api.request('GET', '/client/snapshots/$id')
           as Map<String, dynamic>);

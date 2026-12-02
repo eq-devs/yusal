@@ -6,7 +6,6 @@ import 'package:yusal/service/settings/settings.dart';
 import 'support/mock/mock_backend.dart';
 import 'support/mock/mock_clock.dart';
 import 'support/mock/mock_seed.dart';
-import 'package:yusal/features/demand/page.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'storage_test.dart' show MemoryFiles;
@@ -37,26 +36,18 @@ Future<MockBackend> launch(WidgetTester t,
 void main() {
   testWidgets('opens on the feed of designed houses', (t) async {
     await launch(t);
-    expect(find.text('挑一套，用它开始你的房子'), findsOneWidget);
+    expect(find.text('看看大家设计的房子'), findsOneWidget);
     expect(find.text('给父母盖的一层砖房'), findsOneWidget);
     expect(find.text('两层别墅，带车库和露台'), findsOneWidget);
   });
 
-  testWidgets('a house opens with its facts, demands and reviews', (t) async {
+  testWidgets('a house opens with its facts', (t) async {
     await launch(t, as: SeedIds.roofTeam);
-    // A pro opens Discover on "work"; houses are one segment away.
-    expect(find.text('120 平米住宅砌墙'), findsWidgets);
-    await t.tap(find.byKey(const Key('explore-seg-0')));
-    await t.pumpAndSettle();
     await t.tap(find.text('给父母盖的一层砖房'));
     await t.pumpAndSettle();
     expect(find.byType(PostPage), findsOneWidget);
     expect(find.text('120 m²'), findsOneWidget);
-    expect(find.text('120 平米住宅砌墙'), findsOneWidget);
-    expect(find.text('去报名 / 报价'), findsOneWidget);
-    await t.tap(find.text('120 平米住宅砌墙'));
-    await t.pumpAndSettle();
-    expect(find.byType(DemandDetailPage), findsOneWidget);
+    expect(find.text('去报名 / 报价'), findsNothing);
   });
 
   testWidgets('a shared house link opens the house for a signed-out visitor',
@@ -71,7 +62,7 @@ void main() {
     // No page to go back to: a home button leads to the feed.
     await t.tap(find.byTooltip('首页'));
     await t.pumpAndSettle();
-    expect(find.text('挑一套，用它开始你的房子'), findsOneWidget);
+    expect(find.text('看看大家设计的房子'), findsOneWidget);
   });
 
   testWidgets('an unknown link falls back to the feed', (t) async {
@@ -79,12 +70,12 @@ void main() {
     expect(find.text('这栋房子已经不可见'), findsOneWidget);
   });
 
-  testWidgets('the owner of a shared house can move on to building', (t) async {
+  testWidgets('the owner of a shared house can share it on', (t) async {
     await launch(t, as: SeedIds.owner2);
     await t.tap(find.text('两层别墅，带车库和露台'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('feedback-ask')), findsOneWidget);
-    expect(find.text('准备开建？为它找人'), findsOneWidget);
+    expect(find.byKey(const Key('post-main-action')), findsOneWidget);
     expect(find.text('这是你的设计'), findsOneWidget);
     expect(find.text('作者觉得有用'), findsOneWidget);
   });

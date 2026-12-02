@@ -3,16 +3,12 @@ import '../support/test_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_seed.dart';
-import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/demand/pages/publish.dart';
-import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
 import 'package:yusal/features/voice/state/executor.dart';
 import 'package:yusal/features/voice/model/form.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 
-import '../storage_test.dart' show MemoryFiles;
 
 class _Form extends StatefulWidget {
   const _Form();
@@ -110,28 +106,5 @@ void main() {
     expect((await say('form.fill', {'values': {}})).code,
         ActionCodes.notAvailable);
     expect((await say('form.submit')).code, ActionCodes.notAvailable);
-  });
-
-  testWidgets('the publish page takes a hire request in one go', (t) async {
-    t.view.physicalSize = const Size(1000, 1600);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(TestScope(
-        repos: repos,
-        store: ProjectStore(fileSystem: MemoryFiles()),
-        child: const MaterialApp(home: PublishPage())));
-    await t.pumpAndSettle();
-    expect(VoiceScreens.current!.screenId, 'demand.publish');
-
-    final filled = await say('form.fill', {
-      'values': {'type': DemandType.hire.name, 'headcount': 2, 'wage': 15000}
-    });
-    expect(filled.ok, isTrue, reason: '${filled.code} ${filled.say}');
-    await t.pumpAndSettle();
-    // The wizard reaches the wage on its second step.
-    expect(find.text('15000'), findsNothing);
-    await t.tap(find.text('下一步'));
-    await t.pumpAndSettle();
-    expect(find.text('15000'), findsOneWidget);
   });
 }

@@ -5,10 +5,8 @@ import 'package:yusal/service/settings/settings.dart';
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_seed.dart';
 import 'package:yusal/features/me/page.dart';
-import 'package:yusal/features/profile/page.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
-import 'package:yusal/features/shared/brand/yicon.dart';
 
 void main() {
   testWidgets('a house I hearted shows up under 我的 › 收藏', (t) async {
@@ -20,47 +18,8 @@ void main() {
         store: ProjectStore(fileSystem: MemoryFiles()),
         child: const MaterialApp(home: FavouritesPage())));
     await t.pumpAndSettle();
-    expect(find.text('房子'), findsOneWidget);
     expect(find.byKey(const Key('fav-house-post_aigerim')), findsOneWidget);
     expect(find.text('还没有收藏'), findsNothing);
-  });
-
-  testWidgets('houses, workers and demands all show in one place', (t) async {
-    appLang = AppLang.zh;
-    final b = MockBackend(latency: Duration.zero)..signInAs(SeedIds.owner2);
-    if (!(await b.liked('post_aigerim'))) await b.toggleLike('post_aigerim');
-    for (final id in ['prof_mason', 'dem_wall']) {
-      if (!(await b.favourites()).contains(id)) await b.toggleFavourite(id);
-    }
-    await t.pumpWidget(TestScope(
-        repos: b,
-        store: ProjectStore(fileSystem: MemoryFiles()),
-        child: const MaterialApp(home: FavouritesPage())));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('fav-house-post_aigerim')), findsOneWidget);
-    await t.scrollUntilVisible(
-        find.byKey(const Key('fav-profile-prof_mason')), 200);
-    expect(find.byKey(const Key('fav-profile-prof_mason')), findsOneWidget);
-    await t.scrollUntilVisible(
-        find.byKey(const Key('fav-demand-dem_wall')), 200);
-    expect(find.byKey(const Key('fav-demand-dem_wall')), findsOneWidget);
-  });
-
-  testWidgets('the heart on a worker profile saves it', (t) async {
-    appLang = AppLang.zh;
-    final b = MockBackend(latency: Duration.zero)..signInAs(SeedIds.owner2);
-    if ((await b.favourites()).contains('prof_mason')) {
-      await b.toggleFavourite('prof_mason');
-    }
-    await t.pumpWidget(TestScope(
-        repos: b,
-        store: ProjectStore(fileSystem: MemoryFiles()),
-        child: const MaterialApp(home: ProfilePage(profileId: 'prof_mason'))));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('profile-favourite')));
-    await t.pumpAndSettle();
-    expect(await b.favourites(), contains('prof_mason'));
-    expect(find.byIcon(YIcons.heartFill), findsOneWidget);
   });
 
   testWidgets('with nothing saved, the page says where to save from',
@@ -69,9 +28,6 @@ void main() {
     final b = MockBackend(latency: Duration.zero)..signInAs(SeedIds.roofTeam);
     for (final id in await b.likedPosts()) {
       await b.toggleLike(id);
-    }
-    for (final id in await b.favourites()) {
-      await b.toggleFavourite(id);
     }
     await t.pumpWidget(TestScope(
         repos: b,

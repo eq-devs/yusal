@@ -37,7 +37,7 @@ void main() {
       await t.pumpAndSettle();
     });
 
-    testWidgets('feed, design, inbox and me tabs at phone width in $lang',
+    testWidgets('feed, design and me tabs at phone width in $lang',
         (t) async {
       SharedPreferences.setMockInitialValues({});
       appLang = lang;
@@ -54,7 +54,7 @@ void main() {
       await t.pumpAndSettle();
       await t.drag(find.byType(CustomScrollView).first, const Offset(0, -900));
       await t.pumpAndSettle();
-      for (final i in [1, 2, 3]) {
+      for (final i in [1, 2]) {
         await t.tap(find.byType(ShellBarTab).at(i));
         await t.pumpAndSettle();
       }

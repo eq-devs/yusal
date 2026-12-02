@@ -30,10 +30,9 @@ HouseDocument? _document(DesignSnapshot? snapshot) {
 /// for the cache would flash the empty placeholder.
 class PlanCover extends StatelessWidget {
   const PlanCover(
-      {super.key, required this.snapshotId, this.postId, this.demandId});
+      {super.key, required this.snapshotId, this.postId});
   final String snapshotId;
   final String? postId;
-  final String? demandId;
 
   static final _cache = <String, _CoverPlan?>{};
 
@@ -43,7 +42,7 @@ class PlanCover extends StatelessWidget {
       return _CoverSheet(plan: _cache[snapshotId]);
     }
     return Live<DesignSnapshot?>(
-        provider: coverSnapshotProvider((snapshotId, postId, demandId)),
+        provider: coverSnapshotProvider((snapshotId, postId)),
         loading: const SizedBox.shrink(),
         error: (_, __) => const SizedBox.shrink(),
         builder: (context, snap) => _CoverSheet(

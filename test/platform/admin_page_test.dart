@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/service/settings/settings.dart';
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_seed.dart';
-import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/admin/page.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
@@ -43,20 +42,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text(b.accounts[SeedIds.mason]!.displayName), findsOneWidget);
     expect(t.takeException(), isNull);
-  });
-
-  testWidgets('swiping a pending demand right approves it', (t) async {
-    final b = await pumpAdmin(t, SeedIds.admin);
-    final d = b.demands.values.firstWhere((d) => d.ownerId == SeedIds.owner);
-    b.demands[d.id] = d.copyWith(status: DemandStatus.pendingReview);
-    b.notify();
-    await t.tap(find.descendant(
-        of: find.byType(NavigationBar), matching: find.text('审核')));
-    await t.pumpAndSettle();
-    await t.drag(find.text(d.current.title), const Offset(900, 0));
-    await t.pumpAndSettle();
-    expect(b.demands[d.id]!.status, DemandStatus.open);
-    expect(b.auditLog.last.action, 'approve');
   });
 
   testWidgets('an account without a role sees no back office', (t) async {

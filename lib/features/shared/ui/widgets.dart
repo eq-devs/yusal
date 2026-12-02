@@ -98,7 +98,7 @@ bool? debugFrostedGlass;
 /// Whether frosted surfaces (page header, tab bar) blur what scrolls under
 /// them. A backdrop blur re-reads and blurs the screen behind it on every
 /// frame: on the iOS simulator it took scrolling raster time from ~1.1 to
-/// ~2.5 ms (2026-11-20, `integration_test/profile_perf_test.dart`), and
+/// ~2.5 ms (2026-11-20, measured by a profile-page perf test since removed), and
 /// Android GPUs pay far more for it. Under a tint that is already ~85%
 /// opaque it shows little, so Android gets a near-solid tint instead.
 ///

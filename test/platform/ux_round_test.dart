@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../support/test_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/app.dart' show HouseApp;
@@ -9,15 +8,9 @@ import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/page.dart';
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
-import '../support/mock/mock_seed.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/demand/widgets/demand_card.dart';
-import 'package:yusal/features/chat/pages/inbox.dart';
 import 'package:yusal/features/shared/ui/components.dart';
-import 'package:yusal/features/demand/pages/from_design.dart';
-import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
-import 'package:yusal/features/houses/page.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
@@ -133,34 +126,6 @@ void main() {
         greaterThanOrEqualTo(yTouch));
   });
 
-  testWidgets('a guest on Messages is offered to sign in, not to retry',
-      (t) async {
-    await launch(t, size: phone);
-    await t.tap(find.byType(ShellBarTab).at(2));
-    await t.pumpAndSettle();
-    expect(
-        find.descendant(
-            of: find.byType(InboxPage), matching: find.byType(SignInPrompt)),
-        findsOneWidget);
-    expect(find.text('重试'), findsNothing);
-    expect(find.byTooltip('全部已读'), findsNothing);
-    expect(find.byType(TabBar), findsNothing);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('signed in, Messages has its tabs and "mark all read"',
-      (t) async {
-    await launch(t, as: SeedIds.owner, size: phone);
-    await t.tap(find.byType(ShellBarTab).at(2));
-    await t.pumpAndSettle();
-    expect(find.byType(SignInPrompt), findsNothing);
-    expect(find.byTooltip('全部已读'), findsOneWidget);
-    expect(
-        find.descendant(
-            of: find.byType(InboxPage), matching: find.byType(TabBar)),
-        findsOneWidget);
-  });
-
   for (final lang in AppLang.values) {
     testWidgets('system texts follow the app language ($lang)', (t) async {
       await launch(t, route: '/h/post_aigerim', size: phone);
@@ -184,7 +149,7 @@ void main() {
   }
 
   group('My houses', () {
-    testWidgets('a design shows Continue and Find builders on its card',
+    testWidgets('a design shows Continue and Share on its card',
         (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
@@ -192,16 +157,10 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('我的测试设计'), findsOneWidget);
       expect(find.text('继续设计'), findsOneWidget);
-      expect(find.text('找施工方'), findsOneWidget);
+      expect(find.text('分享作品'), findsOneWidget);
       // One title, no second drafting header.
       expect(find.text('我的房子'), findsNWidgets(2)); // title + bar label
       expect(find.text('自建房设计工具'), findsNothing);
-
-      await t.tap(find.text('找施工方'));
-      await t.pumpAndSettle();
-      expect(find.byType(FromDesignPage), findsOneWidget);
-      await t.tap(find.byTooltip('返回'));
-      await t.pumpAndSettle();
 
       await t.tap(find.byTooltip('项目操作'));
       await t.pumpAndSettle();
@@ -230,7 +189,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Мои проекты'), findsOneWidget);
       expect(find.text('Продолжить'), findsOneWidget);
-      expect(find.text('Найти мастеров'), findsOneWidget);
+      expect(find.text('Поделиться'), findsOneWidget);
       await t.tap(find.byKey(const Key('designs-new')));
       await t.pumpAndSettle();
       // The ways to start, then the one that asks for a size.
@@ -267,66 +226,6 @@ void main() {
       await t.pumpAndSettle();
       expect(await store.listProjects(), isEmpty);
       expect(find.byKey(const Key('designs-empty')), findsOneWidget);
-    });
-  });
-
-  testWidgets('workspace tabs scroll on a phone in Russian instead of cutting',
-      (t) async {
-    await launch(t, as: SeedIds.owner, size: phone, lang: AppLang.ru);
-    await t.tap(find.byType(ShellBarTab).at(1));
-    await t.pumpAndSettle();
-    final card = find.byWidgetPredicate(
-        (w) => w.key?.toString().contains('house-card-') ?? false);
-    await t.tap(card.first);
-    await t.pumpAndSettle();
-    expect(find.byType(HouseWorkspacePage), findsOneWidget);
-    final bar = t.widget<TabBar>(find.descendant(
-        of: find.byType(HouseWorkspacePage), matching: find.byType(TabBar)));
-    expect(bar.isScrollable, isTrue);
-    // Every label is laid out at its full width.
-    for (final label in ['Поиск', 'Соглашения', 'Стройка']) {
-      final text = find.descendant(
-          of: find.byType(TabBar), matching: find.textContaining(label));
-      expect(text, findsOneWidget);
-      final box = t.renderObject<RenderBox>(text);
-      expect(box.size.width, greaterThan(0));
-      expect(t.widget<Text>(text).overflow, isNot(TextOverflow.ellipsis));
-    }
-    expect(t.takeException(), isNull);
-  });
-
-  group('demand card', () {
-    Demand demandOf(MockBackend b, bool withDrawing) => b.demands.values
-        .firstWhere((d) => (d.current.snapshotId != null) == withDrawing);
-
-    Future<void> pump(WidgetTester t, Demand d, MockBackend b) =>
-        t.pumpWidget(MaterialApp(
-            theme: buildPlatformTheme(YTokens.light),
-            home: Builder(
-                builder: (context) => _scope(
-                    b,
-                    Scaffold(
-                        body: SizedBox(
-                            width: 350,
-                            child: DemandCard(demand: d, onTap: () {})))))));
-
-    testWidgets('without a drawing it has no picture, only its facts',
-        (t) async {
-      final b = _backend();
-      final d = demandOf(b, false);
-      await pump(t, d, b);
-      await t.pumpAndSettle();
-      expect(find.byType(Cover), findsNothing);
-      expect(find.byType(PlanCover), findsNothing);
-      expect(find.text(d.current.title), findsOneWidget);
-    });
-
-    testWidgets('with a drawing the plan is the picture', (t) async {
-      final b = _backend();
-      final d = demandOf(b, true);
-      await pump(t, d, b);
-      await t.pumpAndSettle();
-      expect(find.byType(PlanCover), findsOneWidget);
     });
   });
 
@@ -388,13 +287,6 @@ void main() {
     for (final p in await ru.feed(const FeedFilter())) {
       expect(cjk.hasMatch(p.title + p.story), isFalse, reason: p.title);
     }
-    for (final p in await ru.searchProfiles(const ProfileFilter())) {
-      expect(cjk.hasMatch(p.name + p.bio), isFalse, reason: p.name);
-    }
-    for (final d in await ru.searchDemands(const DemandFilter())) {
-      expect(cjk.hasMatch(d.current.title + d.current.locality), isFalse,
-          reason: d.current.title);
-    }
   });
 }
 
@@ -403,5 +295,3 @@ MockBackend _backend() => MockBackend(
     latency: Duration.zero,
     autoReviewDelay: Duration.zero);
 
-Widget _scope(MockBackend b, Widget child) => TestScope(
-    repos: b, store: ProjectStore(fileSystem: MemoryFiles()), child: child);

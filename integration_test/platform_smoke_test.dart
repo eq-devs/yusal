@@ -4,16 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
-import 'package:yusal/features/shared/ui/widgets.dart';
 import '../test/support/mock/mock_backend.dart';
-import 'package:yusal/features/demand/pages/from_design.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
 import 'package:yusal/service/storage/last_open.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('native project save, recruit, publish draft and cancel leave',
+  testWidgets('native project save, publish draft and cancel leave',
       (t) async {
     final store = ProjectStore();
     var sequence = 0;
@@ -48,20 +46,7 @@ void main() {
               of: find.text('Yusal smoke test'), matching: find.byType(Row))
           .first;
       final menu = find.descendant(of: row, matching: find.byTooltip('项目操作'));
-      // Finding builders is on the card itself; publishing is in its menu.
-      // A phone may hold other designs, so look only inside this card.
-      final card = find
-          .ancestor(
-              of: find.text('Yusal smoke test'), matching: find.byType(YCard))
-          .first;
-      final builders = find.descendant(of: card, matching: find.text('找施工方'));
-      await t.ensureVisible(builders);
-      await t.tap(builders);
-      await t.pumpAndSettle();
-      expect(find.byType(FromDesignPage), findsOneWidget);
-      expect(find.byType(PublishPostPage), findsNothing);
-      await t.tap(find.byTooltip('返回'));
-      await t.pumpAndSettle();
+      // Publishing is in the design's menu.
       await t.ensureVisible(menu);
       await t.tap(menu);
       await t.pumpAndSettle();

@@ -29,8 +29,9 @@ class FeedbackAsk extends StatelessWidget {
           Row(children: [
             YusalIcon(YIcon.chat, size: 18, color: t.ink),
             const SizedBox(width: 6),
-            Text(tr3('作者在求点评', 'Автор пікір сұрайды', 'Автор просит отзывы', 'The author is asking for feedback', ky: 'Автор пикир сурап жатат', uz: 'Muallif fikr soʻramoqda'),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
+            Flexible(
+                child: Text(tr3('作者在求点评', 'Автор пікір сұрайды', 'Автор просит отзывы', 'The author is asking for feedback', ky: 'Автор пикир сурап жатат', uz: 'Muallif fikr soʻramoqda'),
+                    style: const TextStyle(fontWeight: FontWeight.w700))),
           ]),
           if (post.focus.isNotEmpty) ...[
             const SizedBox(height: 8),

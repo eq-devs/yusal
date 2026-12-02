@@ -3,7 +3,7 @@ import '../support/mock/backend.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/main.dart';
 import '../support/mock/mock_seed.dart';
-import 'package:yusal/features/demand/page.dart';
+import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
 import 'package:yusal/features/voice/state/executor.dart';
@@ -35,22 +35,22 @@ void main() {
                 page: VoiceScreens.current?.context),
             source: Source.voice);
 
-    expect((await run('nav.tab', {'tab': 'messages'})).ok, isTrue);
+    expect((await run('nav.tab', {'tab': 'me'})).ok, isTrue);
     await t.pumpAndSettle();
-    expect(VoiceScreens.current!.screenId, 'shell.messages');
+    expect(VoiceScreens.current!.screenId, 'shell.me');
 
     // Opening something on screen by its alias.
-    const demand = Entity('demand', 'no-such-demand', alias: 'd1');
+    const post = Entity('post', 'post_aigerim', alias: 'p1');
     expect(
-        (await run('nav.open', {'kind': 'demand', 'ref': 'd9'},
-                entities: [demand]))
+        (await run('nav.open', {'kind': 'post', 'ref': 'p9'},
+                entities: [post]))
             .code,
         ActionCodes.unknownEntity);
-    final opened = await run('nav.open', {'kind': 'demand', 'ref': 'd1'},
-        entities: [demand]);
-    expect(opened.changed, ['no-such-demand']);
+    final opened = await run('nav.open', {'kind': 'post', 'ref': 'p1'},
+        entities: [post]);
+    expect(opened.changed, ['post_aigerim']);
     await t.pumpAndSettle();
-    expect(find.byType(DemandDetailPage), findsOneWidget);
+    expect(find.byType(PostPage), findsOneWidget);
     // The page on top has no contract yet, so the shell under it is not
     // offered as the current screen.
     expect(VoiceScreens.current, isNull);
@@ -58,7 +58,7 @@ void main() {
     // A tab by name from a pushed page returns to the shell first.
     expect((await run('nav.tab', {'tab': 'houses'})).ok, isTrue);
     await t.pumpAndSettle();
-    expect(find.byType(DemandDetailPage), findsNothing);
+    expect(find.byType(PostPage), findsNothing);
     expect(VoiceScreens.current!.screenId, 'shell.houses');
   });
 

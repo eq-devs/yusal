@@ -101,6 +101,26 @@ platform :ios do
     (info.get_app_info_localizations rescue []).each { |l| UI.message("  info loc #{l.locale} name=#{l.name} privacy=#{l.privacy_policy_url}") }
     UI.message("price schedule / availability: " + (Spaceship::ConnectAPI.get("apps/#{app.id}/appAvailabilityV2").body.to_s[0,200] rescue "n/a"))
   end
+
+  desc "Remove the LOCALE listing (version + app info) from every editable version"
+  lane :drop_locale do
+    locale = ENV.fetch("LOCALE")
+    asc_api_key
+    app = Spaceship::ConnectAPI::App.find(CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier))
+    UI.user_error!("won't remove the primary locale") if app.primary_locale == locale
+    app.get_app_store_versions.each do |v|
+      (v.get_app_store_version_localizations || []).select { |l| l.locale == locale }.each do |l|
+        l.delete!
+        UI.message("deleted version #{v.version_string} localization #{locale}")
+      end
+    end
+    info = app.fetch_edit_app_info
+    UI.user_error!("no editable app info") unless info
+    (info.get_app_info_localizations || []).select { |l| l.locale == locale }.each do |l|
+      l.delete!
+      UI.message("deleted app info localization #{locale}")
+    end
+  end
 end
 
 platform :ios do

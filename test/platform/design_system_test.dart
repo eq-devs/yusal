@@ -60,9 +60,8 @@ void main() {
   test('Material icons only for the Apple logo', () {
     // YIcons (tool/brand/icons.json) is the icon set. The one Material icon
     // left is Apple's logo on "Sign in with Apple", a brand mark that is
-    // not ours to redraw.
+    // not ours to redraw. The sign-in page uses Apple's own button.
     const remaining = {
-      'features/auth/page.dart': 1,
       'features/auth/pages/sign_in_methods.dart': 1,
     };
     final uses = RegExp(r'\bIcons\.\w+');

@@ -160,8 +160,8 @@ class _LoginPageState extends State<LoginPage> {
         SignInWithAppleButton(
             key: const Key('sign-in-apple'),
             text: tr3('通过 Apple 登录', 'Apple арқылы кіру', 'Войти через Apple', 'Sign in with Apple', ky: 'Apple менен кирүү', uz: 'Apple orqali kirish'),
-            height: 50,
-            borderRadius: const BorderRadius.all(Radius.circular(25)),
+            height: yButton,
+            borderRadius: const BorderRadius.all(Radius.circular(YRadius.pill)),
             style: Theme.of(context).brightness == Brightness.dark
                 ? SignInWithAppleButtonStyle.white
                 : SignInWithAppleButtonStyle.black,

@@ -1,1 +1,1 @@
-house plan,home design,floor plan,3d house,builder,construction,budget,renovation,architect,cottage
+floor plan,blueprint,home,3d,construction,renovation,architect,cottage,contractor,interior

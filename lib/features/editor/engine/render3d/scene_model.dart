@@ -86,9 +86,6 @@ class Face3 {
       castsShadow: castsShadow,
       interior: interior,
       covering: covering,
-      textile: textile,
-      textileVariant: textileVariant,
-      uv: uv,
       capOnly: capOnly)
     ..enclosed = enclosed;
   final List<Vec3> points;

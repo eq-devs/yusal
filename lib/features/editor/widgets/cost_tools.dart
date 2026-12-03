@@ -11,7 +11,7 @@ class CostChoicesCache {
 
 /// What the cost view does beyond showing the split: a budget target with
 /// the places money can be saved, plans kept to compare with, the house
-/// built stage by stage with what has been paid by then, and sending the
+/// built stage by stage with what it is estimated to cost by then, and sending the
 /// figures or a request for a quote to someone else.
 extension _CostTools on _HouseEditorState {
   String get _cancel => tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
@@ -201,6 +201,15 @@ extension _CostTools on _HouseEditorState {
                     const SizedBox(width: 6),
                     Icon(YIcons.swap, size: 18, color: t.muted),
                   ]))),
+        Text(
+            tr3('这里只比了价格；承重和保温合不合适，请向施工方确认。',
+                'Мұнда тек баға салыстырылды; беріктігі мен жылу сақтауын құрылысшыдан сұраңыз.',
+                'Здесь сравнивается только цена; несущую способность и теплозащиту уточните у строителя.',
+                'Only the price is compared here; ask your builder whether it suits the load and the cold.',
+                ky: 'Бул жерде баа гана салыштырылды; бекемдигин жана жылуулугун куруучудан сураңыз.',
+                uz: 'Bu yerda faqat narx solishtirildi; mustahkamligi va issiqligini quruvchidan soʻrang.'),
+            key: const ValueKey('cost-idea-caution'),
+            style: muted),
       ] else
         Text(
             tr3('材料已经是最省的选择：要再省，得改房子的大小或做法。',
@@ -234,10 +243,27 @@ extension _CostTools on _HouseEditorState {
     if (mounted) update(() => costPlans = plans);
   }
 
-  void storeCostPlans(List<SavedPlan> plans) {
+  /// Keeps [plans] on the device; the list on screen goes back to what
+  /// it was, with a word of why, when they could not be written.
+  Future<void> storeCostPlans(List<SavedPlan> plans) async {
+    final before = costPlans;
     update(() => costPlans = plans);
-    SharedPreferences.getInstance().then((p) => p.setString(
-        costPlansKey, jsonEncode([for (final s in plans) s.toJson()])));
+    var kept = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      kept = await prefs.setString(
+          costPlansKey, jsonEncode([for (final s in plans) s.toJson()]));
+    } catch (_) {
+      kept = false;
+    }
+    if (kept || !mounted) return;
+    update(() => costPlans = before);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr3('方案没有存下来，请再试一次', 'Нұсқа сақталмады, қайталап көріңіз',
+            'Вариант не сохранён, попробуйте ещё раз',
+            "The plan wasn't kept; try again",
+            ky: 'Вариант сакталган жок, кайра аракет кылыңыз',
+            uz: 'Variant saqlanmadi, qaytadan urinib koʻring'))));
   }
 
   Future<void> saveCostPlan(CostBreakdown split) async {
@@ -249,15 +275,17 @@ extension _CostTools on _HouseEditorState {
       n++;
     }
     final name = await promptText(context,
-        title: tr3('把现在的做法存成一个方案', 'Қазіргі нұсқаны сақтау',
-            'Сохранить текущий вариант', 'Keep the house as it is now as a plan',
-            ky: 'Азыркы вариантты сактоо', uz: 'Hozirgi variantni saqlash'),
+        title: tr3('把现在选的材料和总价存成方案', 'Қазіргі материалдар мен бағаны сақтау',
+            'Сохранить выбранные материалы и итог',
+            'Keep the materials chosen now, and the total, as a plan',
+            ky: 'Азыркы материалдарды жана жыйынтыкты сактоо',
+            uz: 'Hozirgi materiallar va jamini saqlash'),
         initial: '$word $n',
         cancel: _cancel,
         ok: _ok);
     final trimmed = name?.trim() ?? '';
     if (trimmed.isEmpty) return;
-    storeCostPlans([
+    await storeCostPlans([
       ...plans.where((p) => p.name != trimmed),
       SavedPlan.of(trimmed, history.present, split)
     ]);
@@ -309,6 +337,9 @@ extension _CostTools on _HouseEditorState {
     for (final p in plans) {
       final open = costPlanOpen == p.name;
       final delta = p.total - total;
+      // A plan in other money is shown in its own and not compared.
+      final same = p.comparable(split.estimate);
+      final pcur = p.currency ?? cur;
       rows.add(InkWell(
           key: ValueKey('cost-plan-${p.name}'),
           onTap: () => update(() => costPlanOpen = open ? null : p.name),
@@ -318,19 +349,23 @@ extension _CostTools on _HouseEditorState {
                 Expanded(
                     child: Text('${p.name} ${open ? '▾' : '▸'}',
                         style: const TextStyle(fontWeight: FontWeight.w600))),
-                Text(costCash(p.total.round(), cur),
+                Text(costCash(p.total.round(), pcur),
                     style: const TextStyle(fontFeatures: figures)),
                 const SizedBox(width: 10),
                 SizedBox(
                     width: 96,
                     child: Text(
-                        delta.abs() < 0.5
-                            ? tr3('一样', 'бірдей', 'столько же', 'the same',
-                                ky: 'бирдей', uz: 'bir xil')
-                            : costSigned(delta, cur),
+                        !same
+                            ? tr3('币种不同', 'валюта басқа', 'другая валюта',
+                                'other currency',
+                                ky: 'валюта башка', uz: 'boshqa valyuta')
+                            : delta.abs() < 0.5
+                                ? tr3('一样', 'бірдей', 'столько же', 'the same',
+                                    ky: 'бирдей', uz: 'bir xil')
+                                : costSigned(delta, cur),
                         textAlign: TextAlign.right,
                         style: TextStyle(
-                            color: delta.abs() < 0.5
+                            color: !same || delta.abs() < 0.5
                                 ? t.muted
                                 : delta < 0
                                     ? t.ok
@@ -339,6 +374,21 @@ extension _CostTools on _HouseEditorState {
               ]))));
       if (!open) continue;
       final doc = history.present;
+      if (p.resized(split.estimate)) {
+        rows.add(Padding(
+            key: const ValueKey('cost-plan-resized'),
+            padding: const EdgeInsets.only(left: 12, bottom: 2),
+            child: Text(
+                tr3('存方案时房子是 {a}，之后改过大小：差价里也有这部分。方案只记材料，不记房型。',
+                        'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Нұсқа тек материалдарды сақтайды.',
+                        'При сохранении дом был {a}, потом размер менялся. Вариант хранит только материалы, не планировку.',
+                        'The house was {a} when this was kept and has changed size since. A plan keeps the materials, not the layout.',
+                        ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Вариант материалдарды гана сактайт.',
+                        uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Variant faqat materiallarni saqlaydi.')
+                    .replaceAll('{a}',
+                        '${dec(p.area!.toStringAsFixed(1))} ${unitName('m2')}'),
+                style: TextStyle(color: t.warn, fontSize: 13))));
+      }
       for (final g in choiceGroups.keys) {
         final was = p.choices[g];
         final now = choiceNow(doc, g).name;
@@ -349,7 +399,7 @@ extension _CostTools on _HouseEditorState {
                 '${costGroupName(g)}: ${costChoiceValueName(g, was)} → ${costChoiceValueName(g, now)}',
                 style: muted)));
       }
-      for (final part in costParts) {
+      for (final part in same ? costParts : const <String>[]) {
         final was = p.parts[part] ?? 0;
         final now = split.of(part)?.budget ?? 0;
         if ((was - now).abs() < 0.5) continue;
@@ -376,10 +426,11 @@ extension _CostTools on _HouseEditorState {
               TextButton(
                   key: const ValueKey('cost-plan-restore'),
                   onPressed: () => restoreCostPlan(p),
-                  child: Text(tr3('换回这个方案', 'Осы нұсқаға оралу',
-                      'Вернуться к этому варианту', 'Go back to this plan',
-                      ky: 'Ушул вариантка кайтуу',
-                      uz: 'Shu variantga qaytish'))),
+                  child: Text(tr3('换回这个方案的材料', 'Осы нұсқаның материалдарына оралу',
+                      'Вернуть материалы этого варианта',
+                      "Go back to this plan's materials",
+                      ky: 'Ушул варианттын материалдарына кайтуу',
+                      uz: 'Shu variant materiallariga qaytish'))),
             TextButton(
                 key: const ValueKey('cost-plan-delete'),
                 onPressed: () => storeCostPlans(
@@ -394,7 +445,7 @@ extension _CostTools on _HouseEditorState {
   // ----------------------------------------------------------- building
 
   /// The house built stage by stage: a slider through the stages, and
-  /// what has been paid by the end of the one shown.
+  /// what the house is estimated to have cost by the end of the one shown.
   List<Widget> costStageRows(CostBreakdown split, Tokens t) {
     final steps = buildSteps(split.estimate);
     final i = (costStage ?? 0).clamp(0, steps.length - 1);
@@ -427,12 +478,13 @@ extension _CostTools on _HouseEditorState {
       Row(children: [
         Expanded(
             child: Text(
-                tr3('到这一步累计要付', 'Осы кезеңге дейін төленеді',
-                    'К концу этапа уплачено', 'Paid by the end of this stage',
-                    ky: 'Ушул этапка чейин төлөнөт',
-                    uz: 'Shu bosqichgacha toʻlanadi'),
+                tr3('到这一步预计累计花费', 'Осы кезеңнің соңына дейінгі болжамды шығын',
+                    'Расчётные затраты к концу этапа',
+                    'Estimated cost by the end of this stage',
+                    ky: 'Ушул этаптын аягына чейинки болжолдуу чыгым',
+                    uz: 'Shu bosqich oxirigacha taxminiy xarajat'),
                 style: muted)),
-        Text(costCash(step.paid.round(), cur),
+        Text(costCash(step.due.round(), cur),
             key: const ValueKey('cost-stage-paid'),
             style: const TextStyle(
                 fontWeight: FontWeight.w700,
@@ -440,7 +492,7 @@ extension _CostTools on _HouseEditorState {
                 fontFeatures: figures)),
       ]),
       Text(
-          '${tr3('占总额 {p}%', 'жалпының {p}%', '{p}% от итога', '{p}% of the total', ky: 'жалпынын {p}%', uz: 'jamining {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (step.paid / total * 100).round()}')} · ${tr3('这一阶段', 'осы кезең', 'этот этап', 'this stage', ky: 'бул этап', uz: 'shu bosqich')} ${costCash(step.amount.round(), cur)}',
+          '${tr3('占总额 {p}%', 'жалпының {p}%', '{p}% от итога', '{p}% of the total', ky: 'жалпынын {p}%', uz: 'jamining {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (step.due / total * 100).round()}')} · ${tr3('这一阶段', 'осы кезең', 'этот этап', 'this stage', ky: 'бул этап', uz: 'shu bosqich')} ${costCash(step.amount.round(), cur)}',
           style: muted),
       const SizedBox(height: 6),
       for (var k = 0; k < steps.length; k++)
@@ -548,7 +600,10 @@ extension _CostTools on _HouseEditorState {
     // there is only a strip of it, so the card goes down first.
     if (costSheet != 0) {
       update(() => costSheet = 0);
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      // The card moves in one frame; the house is framed again in the
+      // next.
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
     }
     await shareSceneImage(
@@ -582,21 +637,25 @@ extension _CostTools on _HouseEditorState {
     ].join('\n');
   }
 
+  /// The request goes out with a picture of the part, as it shows.
   Future<void> shareCostQuote(CostBreakdown split, PartCost p) async {
     final text = costQuoteText(split, p);
     if (kIsWeb) {
       await Clipboard.setData(ClipboardData(text: text));
       return;
     }
-    final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(ShareParams(
-        text: text,
-        sharePositionOrigin:
-            box == null ? null : box.localToGlobal(Offset.zero) & box.size));
+    if (costSheet != 0) {
+      update(() => costSheet = 0);
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    await shareSceneImage(text: text, suffix: costPartName(p.part));
   }
 
-  /// The range the total stands in: without and with the contingency,
-  /// and how many of its prices are only examples.
+  /// The range the total stands in, the estimate's own ([CostEstimate.low]
+  /// to [CostEstimate.high], as the budget tab shows it), and how many of
+  /// its prices are only examples.
   String costRangeText(CostBreakdown split) {
     final e = split.estimate;
     final cur = e.currency;
@@ -614,9 +673,8 @@ extension _CostTools on _HouseEditorState {
                     ? '${(v / 1e6).toStringAsFixed(1)}M'
                     : '${(v / 1e4).round()} 万';
 
-    final low = e.total - e.contingency;
     return [
-      '${tr3('大约', 'Шамамен', 'Примерно', 'About', ky: 'Болжол менен', uz: 'Taxminan')} ${currencySymbol(cur)} ${round(low)} – ${round(e.total)}',
+      '${tr3('大约', 'Шамамен', 'Примерно', 'About', ky: 'Болжол менен', uz: 'Taxminan')} ${currencySymbol(cur)} ${round(e.low)} – ${round(e.high)}',
       if (examples > 0)
         '$examples ${tr3('项示例价', 'үлгі баға', 'примерных цен', 'example prices', ky: 'үлгү баа', uz: 'namuna narx')}',
     ].join(' · ');

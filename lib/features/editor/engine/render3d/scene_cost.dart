@@ -117,16 +117,36 @@ double explodeLift(String part, int floor, int floors) {
   };
 }
 
+/// The part of each face of a model, kept with the model: taking the
+/// house apart redraws it every frame, and which part a face belongs to
+/// does not change while the model and the design stay the same.
+final _partsOf = Expando<(HouseDocument, List<String?>)>();
+
+List<String?> _faceParts(
+    SceneModel model, HouseDocument doc, DerivedHouse derived) {
+  final kept = _partsOf[model];
+  if (kept != null &&
+      identical(kept.$1, doc) &&
+      kept.$2.length == model.faces.length) {
+    return kept.$2;
+  }
+  final outer = {for (final s in exteriorWallShares(doc, derived)) s.ref};
+  final parts = [for (final f in model.faces) facePart(f, outer)];
+  _partsOf[model] = (doc, parts);
+  return parts;
+}
+
 /// [model] coloured by part for the cost view.
 SceneModel costScene(SceneModel model, HouseDocument doc,
     DerivedHouse derived, CostLook look) {
-  final outer = {for (final s in exteriorWallShares(doc, derived)) s.ref};
+  final parts = _faceParts(model, doc, derived);
   final floors = model.elevations.length;
   final faces = <Face3>[];
   // Nothing faint or lifted: the house keeps its inside and its cuts.
   final whole = look.focus == null && !look.explode && look.built == null;
-  for (final f in model.faces) {
-    final part = facePart(f, outer);
+  for (var i = 0; i < model.faces.length; i++) {
+    final f = model.faces[i];
+    final part = parts[i];
     if (part == null) continue;
     final unbuilt = look.built != null && !look.built!.contains(part);
     final dim = unbuilt || look.focus != null && look.focus != part;
@@ -180,7 +200,7 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
 /// slopes and not also the downpipes that reach the ground.
 (Vec3, Vec3)? partBounds(SceneModel model, HouseDocument doc,
     DerivedHouse derived, String part) {
-  final outer = {for (final s in exteriorWallShares(doc, derived)) s.ref};
+  final parts = _faceParts(model, doc, derived);
   double area(Face3 f) {
     var sum = const Vec3(0, 0, 0);
     for (var i = 1; i + 1 < f.points.length; i++) {
@@ -191,8 +211,8 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
   }
 
   final faces = [
-    for (final f in model.faces)
-      if (facePart(f, outer) == part) (f, area(f))
+    for (var i = 0; i < model.faces.length; i++)
+      if (parts[i] == part) (model.faces[i], area(model.faces[i]))
   ];
   if (faces.isEmpty) return null;
   final least = faces.fold(0.0, (m, e) => e.$2 > m ? e.$2 : m) * 0.05;

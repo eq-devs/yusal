@@ -248,9 +248,12 @@ SitePlan defaultSitePlan(int width, int depth) {
     case 'SetCost':
       var cost = x.cost;
       if (args['currency'] != null && args['currency'] != cost.currency) {
-        // Prices are in the old currency; start from the new examples.
-        cost = cost
-            .copyWith(currency: args['currency'] as Currency, prices: const {});
+        // Prices and the target are in the old currency; start from the
+        // new examples and with no target.
+        cost = cost.copyWith(
+            currency: args['currency'] as Currency,
+            prices: const {},
+            target: () => null);
       }
       if (args.containsKey('labourPct')) {
         cost = cost.copyWith(labourPct: i('labourPct'));

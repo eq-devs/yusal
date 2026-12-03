@@ -15,11 +15,19 @@ class CostPanelCache {
 /// The house split by part, kept while the design and the price list
 /// stay the same.
 class CostPartsCache {
-  CostPartsCache(this.doc, this.book, this.parts);
+  CostPartsCache(this.doc, this.book, this.parts, {this.delta})
+      : at = DateTime.now();
   final HouseDocument doc;
   final PriceBook? book;
   final CostBreakdown parts;
+
+  /// What the change that led to this split did to the total, and when.
+  final double? delta;
+  final DateTime at;
 }
+
+/// How long the change in the total shows by it.
+const costDeltaShown = Duration(seconds: 4);
 
 /// The cost view of the 3D page: the estimate's total, and for a tapped
 /// outside wall how many blocks or bricks it needs, what its materials and
@@ -132,18 +140,15 @@ extension _CostPanel on _HouseEditorState {
     final e = estimate;
     final parts = costBreakdown(doc, derived,
         currency: e.currency, book: priceBook, estimate: e);
-    // What the change did to the total shows by it for a moment.
-    if (c != null && costView) {
-      final delta = e.total - c.parts.estimate.total;
-      if (delta.abs() >= 0.5 && c.parts.estimate.currency == e.currency) {
-        costDelta = delta;
-        costDeltaTimer?.cancel();
-        costDeltaTimer = Timer(const Duration(seconds: 4), () {
-          if (mounted) update(() => costDelta = null);
-        });
-      }
+    // What the change did to the total, kept with the split: the panel
+    // shows it for a moment (see [costDeltaChip]). Nothing on screen is
+    // changed from here; this only remembers.
+    double? delta;
+    if (c != null && c.parts.estimate.currency == e.currency) {
+      final d = e.total - c.parts.estimate.total;
+      if (d.abs() >= 0.5) delta = d;
     }
-    costPartsCache = CostPartsCache(doc, priceBook, parts);
+    costPartsCache = CostPartsCache(doc, priceBook, parts, delta: delta);
     return parts;
   }
 
@@ -226,7 +231,13 @@ extension _CostPanel on _HouseEditorState {
           };
     if (picked != null) costHintSeen = true;
     final focus = costLook.focus;
-    final delta = costDelta;
+    // The last change shows by the total for a moment, then fades by
+    // itself: no timer and no state to clear.
+    final made = costPartsCache;
+    final left = made == null
+        ? Duration.zero
+        : costDeltaShown - DateTime.now().difference(made.at);
+    final delta = left > Duration.zero ? made?.delta : null;
 
     // Always in sight: the total, what the last change did to it, the
     // range it stands in, and the house as one bar split by part.
@@ -263,18 +274,26 @@ extension _CostPanel on _HouseEditorState {
                     style: muted),
                 if (delta != null) ...[
                   const SizedBox(width: 8),
-                  Container(
-                      key: const ValueKey('cost-delta'),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      decoration: BoxDecoration(
-                          color: (delta < 0 ? t.ok : t.warn)
-                              .withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(10)),
-                      child: Text(costSigned(delta, currency),
-                          style: TextStyle(
-                              color: delta < 0 ? t.ok : t.warn,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600))),
+                  TweenAnimationBuilder<double>(
+                      key: ObjectKey(made),
+                      tween: Tween(begin: 1, end: 0),
+                      duration: left,
+                      // Plain until the last moments, then gone.
+                      curve: const Interval(0.85, 1),
+                      builder: (context, v, child) =>
+                          Opacity(opacity: v, child: child),
+                      child: Container(
+                          key: const ValueKey('cost-delta'),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                              color: (delta < 0 ? t.ok : t.warn)
+                                  .withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(10)),
+                          child: Text(costSigned(delta, currency),
+                              style: TextStyle(
+                                  color: delta < 0 ? t.ok : t.warn,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600)))),
                 ],
               ]),
               FittedBox(
@@ -443,9 +462,17 @@ extension _CostPanel on _HouseEditorState {
         key: const ValueKey('cost-bar'),
         height: 22,
         child: LayoutBuilder(builder: (context, box) {
-          // Every piece stays wide enough to be seen and touched.
-          const least = 6.0;
-          final free = math.max(0.0, box.maxWidth - least * parts.length);
+          // The widths are the true shares; only a piece too thin to be
+          // seen is widened, to [least], and the rest give up that little.
+          const least = 4.0;
+          bool thin(PartCost p) => box.maxWidth * p.budget / sum < least;
+          final thinCount = parts.where(thin).length;
+          final wide = parts
+              .where((p) => !thin(p))
+              .fold(0.0, (s, p) => s + p.budget);
+          final free = math.max(0.0, box.maxWidth - least * thinCount);
+          double widthOf(PartCost p) =>
+              thin(p) || wide <= 0 ? least : free * p.budget / wide;
           return Row(children: [
             for (final p in parts)
               GestureDetector(
@@ -461,7 +488,7 @@ extension _CostPanel on _HouseEditorState {
                       button: true,
                       child: AnimatedContainer(
                           duration: const Duration(milliseconds: 250),
-                          width: least + free * p.budget / sum,
+                          width: widthOf(p),
                           height: focus == p.part ? 22 : 12,
                           decoration: BoxDecoration(
                               color: focus == null || focus == p.part

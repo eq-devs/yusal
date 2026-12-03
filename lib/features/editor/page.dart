@@ -544,10 +544,6 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   List<SavedPlan>? costPlans;
   String? costPlanOpen;
 
-  /// What the last change did to the total, shown for a moment.
-  double? costDelta;
-  Timer? costDeltaTimer;
-
   /// Where the walk-through starts; a new token moves the walker there.
   ({int floorIndex, double x, double y, double yaw, int token})? walkStart;
   late final AnimationController pulse = AnimationController(
@@ -1241,7 +1237,6 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     LastOpenProject.write(null);
     wallHoldTimer?.cancel();
     previewTimer?.cancel();
-    costDeltaTimer?.cancel();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();

@@ -140,7 +140,7 @@ class BuildStep {
       {required this.stage,
       required this.parts,
       required this.amount,
-      required this.paid});
+      required this.due});
 
   /// A key of [stageNames].
   final String stage;
@@ -148,10 +148,12 @@ class BuildStep {
   /// The parts of the house standing once the stage is done.
   final Set<String> parts;
 
-  /// What the stage costs, and what has been paid by its end; both with
-  /// the contingency spread over the stages.
+  /// What the stage is estimated to cost, and what the house is
+  /// estimated to have cost by its end; both with the contingency spread
+  /// over the stages. Estimates of what will fall due, not a record of
+  /// payments: the design keeps none.
   final double amount;
-  final double paid;
+  final double due;
 }
 
 /// The parts each schedule stage adds to the house.
@@ -166,8 +168,8 @@ const _stageBuilds = {
 };
 
 /// The stages in the order the house is built, each with what stands and
-/// what has been paid by its end. The last step's [BuildStep.paid] is the
-/// estimate's total. The user's own lines are paid with the finishing.
+/// what it is estimated to have cost by then. The last step's
+/// [BuildStep.due] is the estimate's total. The user's own lines are paid with the finishing.
 List<BuildStep> buildSteps(CostEstimate estimate) {
   final budgets = stageBudgets(estimate);
   final known = {for (final l in stageCosts.values) ...l};
@@ -179,27 +181,31 @@ List<BuildStep> buildSteps(CostEstimate estimate) {
       share;
   final out = <BuildStep>[];
   final standing = <String>{};
-  var paid = 0.0;
+  var due = 0.0;
   for (final stage in stageCosts.keys) {
     final amount = (budgets[stage] ?? 0) + (stage == 'finish' ? rest : 0);
     standing.addAll(_stageBuilds[stage] ?? const []);
-    paid += amount;
+    due += amount;
     out.add(BuildStep(
-        stage: stage,
-        parts: {...standing},
-        amount: amount,
-        paid: paid));
+        stage: stage, parts: {...standing}, amount: amount, due: due));
   }
   return out;
 }
 
-/// A plan kept to compare with: what was chosen and what it came to.
+/// The materials chosen at one moment and what the house came to with
+/// them, kept to compare with. It is not a copy of the house: its rooms
+/// and sizes are not in it, so going back to a plan brings back the
+/// materials only. [area] and [currency] say what its figures were of, so
+/// they are not set against a house that has since changed size or is
+/// counted in other money.
 class SavedPlan {
   const SavedPlan(
       {required this.name,
       required this.total,
       required this.parts,
-      required this.choices});
+      required this.choices,
+      this.currency,
+      this.area});
   final String name;
   final double total;
 
@@ -209,29 +215,61 @@ class SavedPlan {
   /// The name of the value chosen in each of [choiceGroups].
   final Map<String, String> choices;
 
-  static SavedPlan of(String name, HouseDocument doc, CostBreakdown b) =>
-      SavedPlan(name: name, total: b.estimate.total, parts: {
-        for (final p in b.parts) p.part: p.budget
-      }, choices: {
-        for (final g in choiceGroups.keys) g: choiceNow(doc, g).name
-      });
+  /// The money [total] and [parts] are in; null in plans kept before it
+  /// was recorded.
+  final Currency? currency;
 
-  Map<String, Object?> toJson() =>
-      {'name': name, 'total': total, 'parts': parts, 'choices': choices};
+  /// The floor area of the house the figures were of, m².
+  final double? area;
+
+  static SavedPlan of(String name, HouseDocument doc, CostBreakdown b) =>
+      SavedPlan(
+          name: name,
+          total: b.estimate.total,
+          currency: b.estimate.currency,
+          area: b.estimate.buildingArea,
+          parts: {for (final p in b.parts) p.part: p.budget},
+          choices: {
+            for (final g in choiceGroups.keys) g: choiceNow(doc, g).name
+          });
+
+  /// Whether the plan's figures can be set against [e]: the same money.
+  bool comparable(CostEstimate e) => currency == null || currency == e.currency;
+
+  /// Whether the house has changed size since the plan was kept.
+  bool resized(CostEstimate e) =>
+      area != null && (area! - e.buildingArea).abs() > 0.05;
+
+  Map<String, Object?> toJson() => {
+        'name': name,
+        'total': total,
+        'parts': parts,
+        'choices': choices,
+        if (currency != null) 'currency': currency!.name,
+        if (area != null) 'area': area,
+      };
 
   static SavedPlan? fromJson(Object? v) {
     if (v is! Map) return null;
     final parts = v['parts'];
     final choices = v['choices'];
     if (v['name'] is! String || v['total'] is! num) return null;
-    return SavedPlan(name: v['name'] as String, total: (v['total'] as num) + 0.0, parts: {
-      if (parts is Map)
-        for (final e in parts.entries)
-          if (e.value is num) '${e.key}': (e.value as num) + 0.0
-    }, choices: {
-      if (choices is Map)
-        for (final e in choices.entries) '${e.key}': '${e.value}'
-    });
+    return SavedPlan(
+        name: v['name'] as String,
+        total: (v['total'] as num) + 0.0,
+        currency: Currency.values
+            .where((c) => c.name == v['currency'])
+            .firstOrNull,
+        area: v['area'] is num ? (v['area'] as num) + 0.0 : null,
+        parts: {
+          if (parts is Map)
+            for (final e in parts.entries)
+              if (e.value is num) '${e.key}': (e.value as num) + 0.0
+        },
+        choices: {
+          if (choices is Map)
+            for (final e in choices.entries) '${e.key}': '${e.value}'
+        });
   }
 
   /// The commands that build the house this plan's way again, for the

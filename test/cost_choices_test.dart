@@ -112,10 +112,10 @@ void main() {
     final doc = run(kz(), 'AddCostItem', {'name': 'Well', 'price': 500000});
     final e = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt);
     final steps = buildSteps(e);
-    expect(steps.last.paid, closeTo(e.total, 1e-3));
+    expect(steps.last.due, closeTo(e.total, 1e-3));
     expect(steps.first.parts, isEmpty);
     for (var i = 1; i < steps.length; i++) {
-      expect(steps[i].paid, greaterThanOrEqualTo(steps[i - 1].paid));
+      expect(steps[i].due, greaterThanOrEqualTo(steps[i - 1].due));
       expect(steps[i].parts.containsAll(steps[i - 1].parts), true);
     }
     expect(steps.firstWhere((s) => s.stage == 'found').parts, {'foundation'});
@@ -141,6 +141,74 @@ void main() {
     expect(changed.extras.cost.outerUnit, doc.extras.cost.outerUnit);
     expect(changed.extras.exterior.roof, doc.extras.exterior.roof);
     expect(SavedPlan.fromJson('nonsense'), null);
+  });
+
+  test('a plan says what its figures were of: the money and the size', () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final b = costBreakdown(doc, derived);
+    final e = b.estimate;
+    final plan = SavedPlan.fromJson(
+        jsonDecode(jsonEncode(SavedPlan.of('A', doc, b).toJson())))!;
+    expect(plan.currency, e.currency);
+    expect(plan.area, closeTo(e.buildingArea, 1e-9));
+    expect(plan.comparable(e), true);
+    expect(plan.resized(e), false);
+    // In other money its total is not set against the house's.
+    final other = Currency.values.firstWhere((c) => c != e.currency);
+    final moved = run(doc, 'SetCost', {'currency': other});
+    expect(plan.comparable(costBreakdown(moved, derived).estimate), false);
+    // A house that has changed size is told from the one the plan was of.
+    final bigger = SavedPlan(
+        name: 'B',
+        total: plan.total,
+        parts: plan.parts,
+        choices: plan.choices,
+        currency: plan.currency,
+        area: e.buildingArea + 12);
+    expect(bigger.resized(e), true);
+    // A plan kept before these were recorded still reads and compares.
+    final old = SavedPlan.fromJson(
+        {'name': 'old', 'total': 1.0, 'parts': {}, 'choices': {}})!;
+    expect(old.currency, null);
+    expect(old.comparable(e), true);
+    expect(old.resized(e), false);
+  });
+
+  test('a target does not outlive the money it was set in', () {
+    const cur = Currency.kzt;
+    final doc = run(
+        run(kz(), 'SetCost', {'currency': cur}), 'SetCost', {'target': 20000000});
+    final other = Currency.values.firstWhere((c) => c != cur);
+    expect(run(doc, 'SetCost', {'currency': other}).extras.cost.target, null);
+    expect(run(doc, 'SetCost', {'currency': cur}).extras.cost.target,
+        20000000);
+  });
+
+  test('the parts and the contingency are the total; nothing is negative', () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final b = costBreakdown(doc, derived);
+    final e = b.estimate;
+    expect(b.parts.fold(0.0, (s, p) => s + p.budget) + e.contingency,
+        closeTo(e.total, 1e-3));
+    expect(e.low, lessThanOrEqualTo(e.total));
+    expect(e.high, greaterThanOrEqualTo(e.total));
+    // Far more of every material than the house needs.
+    var all = doc;
+    for (final key in {for (final p in b.parts) for (final r in p.rows) r.key}) {
+      all = run(all, 'SetCost', {'ownedKey': key, 'ownedQty': 1 << 30});
+    }
+    final owned = costBreakdown(all, derived);
+    expect(owned.estimate.total, closeTo(e.total, 1e-6));
+    expect(owned.purchase, greaterThanOrEqualTo(0));
+    for (final p in owned.parts) {
+      expect(owned.toBuy(p), greaterThanOrEqualTo(0));
+    }
+    expect(owned.ownedAmount, lessThanOrEqualTo(b.purchase + 1e-6));
+    for (final share in owned.ownedShare.values) {
+      expect(share, inInclusiveRange(0, 1));
+    }
   });
 
   test('the cost scene lifts by degrees, greys what is not looked at', () {
@@ -169,6 +237,17 @@ void main() {
         {costShell, costPartColors['foundation']});
     expect(const CostLook(built: {'a', 'b'}),
         const CostLook(built: {'b', 'a'}));
+    // Which part a face is of is worked out once for a model and a
+    // design, and again when the design changes.
+    final again = costScene(model, doc, derived, const CostLook(focus: 'roof'));
+    expect([for (final f in again.faces) f.color],
+        [for (final f in focused.faces) f.color]);
+    final brick = run(doc, 'SetCost', {'outerUnit': MasonryUnit.brick});
+    expect(
+        costScene(model, brick, deriveHouse(brick), const CostLook())
+            .faces
+            .length,
+        costScene(model, doc, derived, const CostLook()).faces.length);
     final box = partBounds(model, doc, derived, 'roof')!;
     final (lo, hi) = model.bounds;
     expect(box.$1.y, greaterThan(lo.y));

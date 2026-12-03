@@ -319,6 +319,11 @@ extension _SceneTab on _HouseEditorState {
           avatar: RoofIcon(roofStyle, size: 16),
           label: Text(roofStyleName(roofStyle)),
           onPressed: chooseRoof),
+      ActionChip(
+          key: const ValueKey('scene-exterior'),
+          avatar: const Icon(YIcons.palette, size: 16),
+          label: Text(exteriorLabel),
+          onPressed: chooseExterior),
     ];
   }
 

@@ -879,6 +879,10 @@ extension _SelectionCards on _HouseEditorState {
             }),
             Kv(roofStyleName(roofStyle), tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
                 onTap: chooseRoof),
+            Kv(exteriorLabel,
+                tr3('外观', 'Сыртқы түрі', 'Внешний вид', 'Exterior',
+                    ky: 'Сырткы көрүнүшү', uz: 'Tashqi koʻrinish'),
+                onTap: chooseExterior),
           ]),
           if (showUtilities) utilitySummary(),
           for (final room in floor.rooms)

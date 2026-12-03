@@ -244,7 +244,27 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
     add('dowel', 'walls', net * 6, 'pcs');
     add('mesh', 'walls', net, 'm2', waste: 10, packSize: 50, pack: 'roll');
   }
-  add('render', 'walls', net * 3.5, 'kg', packSize: 25, pack: 'bag');
+  // The finish over it, as chosen for the look of the house.
+  switch (x.exterior.facade) {
+    case FacadeFinish.render:
+      add('render', 'walls', net * 3.5, 'kg', packSize: 25, pack: 'bag');
+      add('facadePaint', 'walls', net * 0.3, 'l', packSize: 10, pack: 'can');
+    case FacadeFinish.brickTile:
+      add('facadeTile', 'walls', net, 'm2', waste: 10, detail: '240×71');
+      add('tileGlue', 'walls', net * 5, 'kg', packSize: 25, pack: 'bag');
+      add('groutMix', 'walls', net * 3, 'kg', packSize: 25, pack: 'bag');
+    case FacadeFinish.stone:
+      add('facadeStone', 'walls', net, 'm2', waste: 10);
+      add('tileGlue', 'walls', net * 6, 'kg', packSize: 25, pack: 'bag');
+    case FacadeFinish.wood:
+      add('woodCladding', 'walls', net, 'm2', waste: 10);
+      add('timber', 'walls', net * 2 * 0.025 * 0.05, 'm3',
+          waste: 10, detail: '25×50');
+      add('woodStain', 'walls', net * 0.25, 'l', packSize: 3, pack: 'can');
+    case FacadeFinish.siding:
+      add('siding', 'walls', net, 'm2', waste: 10);
+      add('subframe', 'walls', net * 2.5, 'm', packSize: 3, pack: 'piece');
+  }
 
   // Roof.
   final topArea = footprintArea(top) / 1e6;
@@ -273,13 +293,33 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
         waste: 5, detail: '150×150');
     add('roofMembrane', 'roof', rt.area, 'm2',
         waste: 10, packSize: 75, pack: 'roll');
-    add('roofSheet', 'roof', rt.area, 'm2', waste: 10);
+    switch (x.exterior.roof) {
+      case RoofCovering.metalTile:
+        add('roofSheet', 'roof', rt.area, 'm2', waste: 10);
+      case RoofCovering.profiled:
+        add('profiledSheet', 'roof', rt.area, 'm2', waste: 8);
+      case RoofCovering.shingle:
+        // On a solid deck of OSB with an underlay.
+        add('osb', 'roof', rt.area, 'm2',
+            waste: 8, packSize: 3.125, pack: 'sheet', detail: '9 mm');
+        add('shingle', 'roof', rt.area, 'm2',
+            waste: 10, packSize: 3, pack: 'pack');
+        add('roofNails', 'roof', rt.area * 0.08, 'kg');
+      case RoofCovering.clayTile:
+        add('clayTile', 'roof', rt.area * 12, 'pcs', waste: 5);
+      case RoofCovering.seam:
+        add('seamSheet', 'roof', rt.area, 'm2', waste: 8);
+        add('seamClip', 'roof', rt.area * 4, 'pcs');
+    }
     add('ridgeCap', 'roof', rt.ridge + rt.hips, 'm',
         waste: 5, packSize: 2, pack: 'piece');
     add('gutter', 'roof', rt.eaves, 'm', packSize: 3, pack: 'piece');
     add('downpipe', 'roof', 4 * wt.height / 1000, 'm',
         packSize: 3, pack: 'piece');
-    add('screw', 'roof', rt.area * 8, 'pcs', packSize: 250, pack: 'pack');
+    if (x.exterior.roof == RoofCovering.metalTile ||
+        x.exterior.roof == RoofCovering.profiled) {
+      add('screw', 'roof', rt.area * 8, 'pcs', packSize: 250, pack: 'pack');
+    }
     add('wool', 'roof', innerTop * (roofIns > 0 ? roofIns : 200) / 1000, 'm3',
         waste: 5);
   }

@@ -108,6 +108,7 @@ part 'tools/picking.dart';
 part 'tools/pointer.dart';
 part 'widgets/cost_panel.dart';
 part 'widgets/cost_tools.dart';
+part 'widgets/market_prices.dart';
 part 'widgets/plan_canvas.dart';
 
 class HouseEditor extends ConsumerStatefulWidget {

@@ -1762,6 +1762,45 @@
     }
   },
   {
+    "name": "cost.show",
+    "title": {
+      "zh": "看房子某一部分要多少钱",
+      "kk": "Үйдің бір бөлігінің құнын көрсету",
+      "ru": "Показать стоимость части дома"
+    },
+    "examples": {
+      "zh": "屋顶要多少钱",
+      "kk": "Шатыр қанша тұрады",
+      "ru": "Сколько стоит крыша"
+    },
+    "risk": "read",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string",
+          "enum": [
+            "foundation",
+            "outerWalls",
+            "innerWalls",
+            "floors",
+            "roof",
+            "attic",
+            "openings",
+            "balcony",
+            "chimney",
+            "finish",
+            "mep",
+            "site",
+            "general",
+            "other"
+          ]
+        }
+      },
+      "required": []
+    }
+  },
+  {
     "name": "editor.view",
     "title": {
       "zh": "切换平面、外观、漫游或预算",

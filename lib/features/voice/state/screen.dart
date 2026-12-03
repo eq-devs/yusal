@@ -121,6 +121,10 @@ abstract interface class DesignHost {
   /// Shows the floor with [floorId]. False when there is none.
   bool showFloor(String floorId);
   void showTab(String value);
+
+  /// Opens the 3D cost view on a part of the house (the whole house when
+  /// null) and returns what it comes to.
+  Map<String, Object?> showCost(String? part);
   void showRoomWalk(String roomId);
   void showSharedWall(WallSegment wall);
   ActionResult previewWallMove(String grow, String shrink, int? distance,

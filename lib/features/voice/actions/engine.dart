@@ -3,6 +3,7 @@ import 'package:yusal/features/editor/engine/core/commands/object_catalog.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/session/engine_session.dart';
 import 'package:yusal/features/voice/actions/design.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 
@@ -186,6 +187,24 @@ final engineActions = <AppAction>[
       host.showSharedWall(walls.single);
       return ActionResult.ok(say: segments.single);
     },
+  ),
+  AppAction(
+    id: 'cost.show',
+    title: const L3('看房子某一部分要多少钱', 'Үйдің бір бөлігінің құнын көрсету',
+        'Показать стоимость части дома', 'Show what a part of the house costs',
+        ky: 'Үйдүн бир бөлүгүнүн наркын көрсөтүү',
+        uz: 'Uyning bir qismi narxini koʻrsatish'),
+    examples: const L3('屋顶要多少钱', 'Шатыр қанша тұрады', 'Сколько стоит крыша',
+        'How much is the roof',
+        ky: 'Чатыр канча турат', uz: 'Tom qancha turadi'),
+    params: const {
+      // The whole house when left out.
+      'part': Param.choice(costParts, optional: true),
+    },
+    when: _inEditor,
+    risk: Risk.read,
+    run: (ctx, args) async => ActionResult.ok(
+        say: _host!.showCost(args.has('part') ? args.choice('part') : null)),
   ),
   AppAction(
     id: 'editor.view',

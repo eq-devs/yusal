@@ -465,8 +465,11 @@ class CostSpec {
       List<String> selfBuild = const [],
       this.region,
       this.concreteOnSite = false,
-      List<String> owned = const []})
+      List<String> owned = const [],
+      Map<String, int> ownedQty = const {},
+      this.target})
       : prices = Map.unmodifiable(prices),
+        ownedQty = Map.unmodifiable(ownedQty),
         items = List.unmodifiable(items),
         labourPrices = Map.unmodifiable(labourPrices),
         selfBuild = List.unmodifiable(selfBuild),
@@ -500,6 +503,14 @@ class CostSpec {
   /// house still needs them, but they are not paid for again.
   final List<String> owned;
 
+  /// Materials the family has part of, by shopping-list key: how much, in
+  /// hundredths of the unit the list counts them in.
+  final Map<String, int> ownedQty;
+
+  /// What the family means to spend on the house, in the currency of the
+  /// estimate; null when no target is set.
+  final int? target;
+
   CostSpec copyWith(
           {Currency? currency,
           Map<String, int>? prices,
@@ -513,7 +524,9 @@ class CostSpec {
           List<String>? selfBuild,
           String? Function()? region,
           bool? concreteOnSite,
-          List<String>? owned}) =>
+          List<String>? owned,
+          Map<String, int>? ownedQty,
+          int? Function()? target}) =>
       CostSpec(
           currency: currency ?? this.currency,
           prices: prices ?? this.prices,
@@ -527,7 +540,9 @@ class CostSpec {
           selfBuild: selfBuild ?? this.selfBuild,
           region: region == null ? this.region : region(),
           concreteOnSite: concreteOnSite ?? this.concreteOnSite,
-          owned: owned ?? this.owned);
+          owned: owned ?? this.owned,
+          ownedQty: ownedQty ?? this.ownedQty,
+          target: target == null ? this.target : target());
 
   Json toJson() => {
         if (currency != null) 'currency': currency!.name,
@@ -550,6 +565,11 @@ class CostSpec {
         if (region != null) 'region': region,
         if (concreteOnSite) 'concreteOnSite': true,
         if (owned.isNotEmpty) 'owned': [...owned]..sort(),
+        if (ownedQty.isNotEmpty)
+          'ownedQty': {
+            for (final k in (ownedQty.keys.toList()..sort())) k: ownedQty[k]
+          },
+        if (target != null) 'target': target,
       };
   bool get isDefault => toJson().isEmpty;
 
@@ -598,7 +618,10 @@ class CostSpec {
         owned: [
           for (var i = 0; i < owned.length; i++)
             r.text(owned[i], '$p/owned/$i')
-        ]);
+        ],
+        ownedQty: ints('ownedQty'),
+        target:
+            m['target'] == null ? null : r.integer(m['target'], '$p/target', 0));
   }
 }
 

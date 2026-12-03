@@ -89,6 +89,7 @@ class CostBreakdown {
       {required this.estimate,
       required this.parts,
       required this.owned,
+      this.ownedShare = const {},
       required this.ownedAmount,
       required this.purchase});
   final CostEstimate estimate;
@@ -99,6 +100,13 @@ class CostBreakdown {
   /// Products the family already has and that the house uses, by key.
   final Set<String> owned;
 
+  /// The share of each product the family has, 0 to 1, by key: 1 for the
+  /// ones in [owned], less for a product it has only part of.
+  final Map<String, double> ownedShare;
+
+  /// The share of [key] still to buy.
+  double buyShare(String key) => 1 - (ownedShare[key] ?? 0);
+
   /// What they would have cost: the spend they save, not the budget.
   final double ownedAmount;
 
@@ -108,9 +116,11 @@ class CostBreakdown {
   PartCost? of(String part) => parts.where((p) => p.part == part).firstOrNull;
 
   /// What a part's rows still cost to buy.
-  double toBuy(PartCost p) => p.rows
-      .where((r) => !owned.contains(r.key))
-      .fold(0.0, (s, r) => s + r.amount);
+  double toBuy(PartCost p) =>
+      p.rows.fold(0.0, (s, r) => s + r.amount * buyShare(r.key));
+
+  /// What the part comes to: its budget and its labour.
+  double amount(PartCost p) => p.budget;
 
   /// Rows of a part still without a price.
   int awaiting(PartCost p) =>
@@ -205,19 +215,32 @@ CostBreakdown costBreakdown(HouseDocument doc, DerivedHouse derived,
     for (final k in spec.owned)
       if (used.contains(k)) k
   };
+  // A product the family has part of: that much of what the house needs.
+  final need = <String, double>{};
+  for (final m in priced) {
+    need[m.line.key] = (need[m.line.key] ?? 0) + m.line.quantity;
+  }
+  final share = <String, double>{
+    for (final k in owned) k: 1.0,
+    for (final e in spec.ownedQty.entries)
+      if (!owned.contains(e.key) && (need[e.key] ?? 0) > 0)
+        e.key: math.min(1.0, e.value / 100 / need[e.key]!)
+  };
+  for (final e in share.entries) {
+    if (e.value >= 1) owned.add(e.key);
+  }
   var ownedAmount = 0.0;
   var purchase = 0.0;
   for (final m in priced) {
-    if (owned.contains(m.line.key)) {
-      ownedAmount += m.total;
-    } else {
-      purchase += m.total;
-    }
+    final f = share[m.line.key] ?? 0;
+    ownedAmount += m.total * f;
+    purchase += m.total * (1 - f);
   }
   return CostBreakdown(
       estimate: e,
       parts: List.unmodifiable(parts),
       owned: owned,
+      ownedShare: Map.unmodifiable(share),
       ownedAmount: math.max(0.0, ownedAmount),
       purchase: purchase);
 }

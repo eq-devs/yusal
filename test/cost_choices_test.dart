@@ -1,0 +1,178 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
+
+void main() {
+  var n = 0;
+  String next() => 'cc${n++}';
+  const stamp = '2026-12-03T00:00:00Z';
+  HouseDocument kz() => createKazakhTemplate(stamp, next);
+  HouseDocument run(HouseDocument doc, String kind, Map<String, dynamic> args) {
+    final result = executeCommand(
+        extractDesignState(doc),
+        DesignCommand(kind, args),
+        CommandContext(newId: next, now: () => stamp));
+    expect(result, isA<Applied>(),
+        reason: result is Rejected ? result.message : kind);
+    return composeDocument(doc.meta, (result as Applied).newState);
+  }
+
+  test('each choice says what the house would cost, and applying it does',
+      () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final now = estimateCost(doc, derived, currency: Currency.kzt).total;
+    final choices = costChoices(doc, derived);
+    expect({for (final c in choices) c.group},
+        containsAll(['outerUnit', 'facade']));
+    for (final g in {for (final c in choices) c.group}) {
+      final current = choices.where((c) => c.group == g && c.current);
+      expect(current.length, 1);
+      expect(current.single.delta, 0);
+      expect(current.single.houseTotal, closeTo(now, 1e-6));
+    }
+    for (final c in choices.where((c) => !c.current)) {
+      final (kind, args) = c.command;
+      final changed = run(doc, kind, args);
+      expect(
+          estimateCost(changed, deriveHouse(changed), currency: Currency.kzt)
+              .total,
+          closeTo(c.houseTotal, 1),
+          reason: '${c.group} ${c.value.name}');
+      expect(c.houseTotal - now, closeTo(c.delta, 1e-6));
+    }
+  });
+
+  test('saving ideas: the cheapest of each group, the biggest first', () {
+    final doc = run(kz(), 'SetExterior', {'facade': FacadeFinish.stone});
+    final derived = deriveHouse(doc);
+    final ideas = savingIdeas(costChoices(doc, derived));
+    expect(ideas, isNotEmpty);
+    expect(ideas.map((c) => c.group).toSet().length, ideas.length);
+    expect(ideas.every((c) => c.delta < 0), true);
+    for (var i = 1; i < ideas.length; i++) {
+      expect(ideas[i - 1].delta, lessThanOrEqualTo(ideas[i].delta));
+    }
+    expect(ideas.any((c) => c.group == 'facade'), true);
+  });
+
+  test('a budget target is kept, saved and taken away', () {
+    final doc = run(kz(), 'SetCost', {'target': 20000000});
+    expect(doc.extras.cost.target, 20000000);
+    expect(doc.extras.cost.toJson()['target'], 20000000);
+    final again = CostSpec.fromJson(
+        jsonDecode(jsonEncode(doc.extras.cost.toJson())), 'cost',
+        JsonReader((c, p, m) => fail('$c $p $m')));
+    expect(again.target, 20000000);
+    expect(run(doc, 'SetCost', {'target': null}).extras.cost.target, null);
+    // Another setting leaves it alone.
+    expect(run(doc, 'SetCost', {'labourPct': 30}).extras.cost.target,
+        20000000);
+  });
+
+  test('having part of a material lowers the spend by that part', () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final before = costBreakdown(doc, derived);
+    final row = before.of('outerWalls')!.rows.first;
+    final need = before.parts
+        .expand((p) => p.rows)
+        .where((r) => r.key == row.key)
+        .fold(0.0, (s, r) => s + r.quantity);
+    final half = run(doc, 'SetCost',
+        {'ownedKey': row.key, 'ownedQty': (need * 50).round()});
+    expect(half.extras.cost.owned, isEmpty);
+    final b = costBreakdown(half, derived);
+    expect(b.ownedShare[row.key], closeTo(0.5, 0.01));
+    expect(b.owned, isEmpty);
+    expect(b.estimate.total, before.estimate.total);
+    expect(b.purchase + b.ownedAmount, closeTo(before.purchase, 1e-6));
+    expect(b.ownedAmount, greaterThan(0));
+    // More than the house needs is all of it.
+    final much = run(doc, 'SetCost',
+        {'ownedKey': row.key, 'ownedQty': (need * 500).round()});
+    expect(costBreakdown(much, derived).owned, {row.key});
+    // All of it, then none.
+    final all = run(half, 'SetCost', {'ownedKey': row.key});
+    expect(all.extras.cost.owned, [row.key]);
+    expect(all.extras.cost.ownedQty, isEmpty);
+    final none = run(half, 'SetCost', {'ownedKey': row.key, 'owned': false});
+    expect(none.extras.cost.ownedQty, isEmpty);
+    expect(costBreakdown(none, derived).ownedAmount, 0);
+  });
+
+  test('the building steps end at the total and only add parts', () {
+    final doc = run(kz(), 'AddCostItem', {'name': 'Well', 'price': 500000});
+    final e = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt);
+    final steps = buildSteps(e);
+    expect(steps.last.paid, closeTo(e.total, 1e-3));
+    expect(steps.first.parts, isEmpty);
+    for (var i = 1; i < steps.length; i++) {
+      expect(steps[i].paid, greaterThanOrEqualTo(steps[i - 1].paid));
+      expect(steps[i].parts.containsAll(steps[i - 1].parts), true);
+    }
+    expect(steps.firstWhere((s) => s.stage == 'found').parts, {'foundation'});
+    expect(steps.last.parts, containsAll(['roof', 'openings', 'outerWalls']));
+  });
+
+  test('a saved plan remembers the choices and leads back to them', () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final plan = SavedPlan.of('A', doc, costBreakdown(doc, derived));
+    final read = SavedPlan.fromJson(jsonDecode(jsonEncode(plan.toJson())))!;
+    expect(read.total, plan.total);
+    expect(read.choices, plan.choices);
+    expect(read.parts.keys, plan.parts.keys);
+    expect(read.commandsFor(doc), isEmpty);
+    var changed = run(doc, 'SetCost', {'outerUnit': MasonryUnit.brick});
+    changed = run(changed, 'SetExterior', {'roof': RoofCovering.clayTile});
+    final back = read.commandsFor(changed);
+    expect(back.length, 2);
+    for (final (kind, args) in back) {
+      changed = run(changed, kind, args);
+    }
+    expect(changed.extras.cost.outerUnit, doc.extras.cost.outerUnit);
+    expect(changed.extras.exterior.roof, doc.extras.exterior.roof);
+    expect(SavedPlan.fromJson('nonsense'), null);
+  });
+
+  test('the cost scene lifts by degrees, greys what is not looked at', () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final model = buildScene(doc, derived,
+        const SceneOptions(foundation: true), (r) => r.name);
+    double top(CostLook look) => costScene(model, doc, derived, look)
+        .faces
+        .expand((f) => f.points)
+        .fold(-1e9, (m, p) => p.y > m ? p.y : m);
+    final whole = top(const CostLook());
+    final half = top(const CostLook(lift: 0.5));
+    final full = top(const CostLook(lift: 1));
+    expect(half, greaterThan(whole));
+    expect(full, greaterThan(half));
+    expect(full - whole, closeTo(2 * (half - whole), 1e-6));
+    final focused =
+        costScene(model, doc, derived, const CostLook(focus: 'roof'));
+    final colours = {for (final f in focused.faces) f.color};
+    expect(colours, {costShell, costPartColors['roof']});
+    // A stage of the building: what is not built yet is a shell.
+    final early = costScene(
+        model, doc, derived, const CostLook(built: {'foundation'}));
+    expect({for (final f in early.faces) f.color},
+        {costShell, costPartColors['foundation']});
+    expect(const CostLook(built: {'a', 'b'}),
+        const CostLook(built: {'b', 'a'}));
+    final box = partBounds(model, doc, derived, 'roof')!;
+    final (lo, hi) = model.bounds;
+    expect(box.$1.y, greaterThan(lo.y));
+    expect(box.$2.y, lessThanOrEqualTo(hi.y + 1e-9));
+    expect(partBounds(model, doc, derived, 'balcony'), null);
+  });
+}

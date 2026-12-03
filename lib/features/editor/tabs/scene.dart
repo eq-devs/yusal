@@ -16,6 +16,7 @@ extension _SceneTab on _HouseEditorState {
             // looked at or the house is taken apart.
             foundation: sceneSettings.foundation ||
                 costExplode ||
+                costStage != null ||
                 scenePicked == const PartSource('foundation'),
             furniture: false,
             site: false,
@@ -23,10 +24,18 @@ extension _SceneTab on _HouseEditorState {
         : sceneSettings.copyWith(dark: t.dark);
     // The cost card sits under the house, not on it: the stage gives it
     // the bottom of its height and frames the house in the rest.
-    final costHeight =
-        costView && !walk ? MediaQuery.sizeOf(context).height * 0.3 : 0.0;
-    final stage = Sheet(
-        child: Stack(children: [
+    final screen = MediaQuery.sizeOf(context).height;
+    final stage = Sheet(child: LayoutBuilder(builder: (context, box) {
+      // Low, it is a third of the screen; pulled up, most of the stage,
+      // with the house still in sight above it.
+      final costHeight = costView && !walk
+          ? switch (costSheet.clamp(0, 2)) {
+              0 => math.min(screen * 0.34, box.maxHeight * 0.6),
+              1 => box.maxHeight * 0.7,
+              _ => box.maxHeight * 0.86,
+            }
+          : 0.0;
+      return Stack(children: [
       Positioned.fill(
           bottom: costHeight == 0 ? 0 : costHeight + 16,
           child: SceneView(
@@ -86,7 +95,8 @@ extension _SceneTab on _HouseEditorState {
                     tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран', 'Fit to screen', ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
                     onPressed: refitScene,
                     icon: const Icon(YIcons.fit, size: 22)))),
-    ]));
+    ]);
+    }));
     if (phoneTools) {
       return Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
@@ -249,7 +259,7 @@ extension _SceneTab on _HouseEditorState {
       };
 
   /// The 3D view as a large picture, to save or send.
-  Future<void> shareSceneImage() async {
+  Future<void> shareSceneImage({String? text, String suffix = '3D'}) async {
     showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -287,7 +297,7 @@ extension _SceneTab on _HouseEditorState {
         .trim();
     final base =
         cleaned.isEmpty ? tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi') : cleaned;
-    final filename = '$base 3D.png';
+    final filename = '$base $suffix.png';
     final file = XFile.fromData(bytes, mimeType: 'image/png', name: filename);
     if (kIsWeb) {
       await file.saveTo(filename);
@@ -295,6 +305,7 @@ extension _SceneTab on _HouseEditorState {
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
           files: [file],
+          text: text,
           sharePositionOrigin:
               box == null ? null : box.localToGlobal(Offset.zero) & box.size));
     }

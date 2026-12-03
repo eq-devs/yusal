@@ -1,4 +1,5 @@
 import 'dart:ui' show Color;
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:meta/meta.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -16,20 +17,36 @@ import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 /// How the cost view draws the house.
 @immutable
 class CostLook {
-  const CostLook({this.focus, this.explode = false});
+  const CostLook({this.focus, this.lift = 0, this.built});
 
-  /// The part looked at; the others are drawn faint.
+  /// The part looked at; the others are drawn as a faint grey shell.
   final String? focus;
 
-  /// Taken apart, on a dark ground, as a hologram.
-  final bool explode;
+  /// How far the house is taken apart, 0 (whole) to 1: above 0 it is
+  /// drawn on a dark ground, as a hologram.
+  final double lift;
+
+  /// The parts standing at a stage of the building; the rest are not
+  /// there yet and are drawn as a faint shell. Null for the whole house.
+  final Set<String>? built;
+
+  bool get explode => lift > 0;
+
+  CostLook withLift(double v) => CostLook(focus: focus, lift: v, built: built);
 
   @override
   bool operator ==(Object other) =>
-      other is CostLook && other.focus == focus && other.explode == explode;
+      other is CostLook &&
+      other.focus == focus &&
+      other.lift == lift &&
+      setEquals(other.built, built);
   @override
-  int get hashCode => Object.hash(focus, explode);
+  int get hashCode => Object.hash(
+      focus, lift, built == null ? null : Object.hashAllUnordered(built!));
 }
+
+/// The colour of what is not looked at or not built yet.
+const costShell = Color(0xff9AA0A6);
 
 /// The colour of each part, shared by the 3D view and the panel's list.
 const costPartColors = {
@@ -106,11 +123,16 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
   final outer = {for (final s in exteriorWallShares(doc, derived)) s.ref};
   final floors = model.elevations.length;
   final faces = <Face3>[];
+  // Nothing faint or lifted: the house keeps its inside and its cuts.
+  final whole = look.focus == null && !look.explode && look.built == null;
   for (final f in model.faces) {
     final part = facePart(f, outer);
     if (part == null) continue;
-    final dim = look.focus != null && look.focus != part;
-    final lift = look.explode ? explodeLift(part, f.floorIndex, floors) : 0.0;
+    final unbuilt = look.built != null && !look.built!.contains(part);
+    final dim = unbuilt || look.focus != null && look.focus != part;
+    final lift = look.explode
+        ? explodeLift(part, f.floorIndex, floors) * look.lift
+        : 0.0;
     final pts = lift == 0
         ? f.points
         : [for (final p in f.points) Vec3(p.x, p.y + lift, p.z)];
@@ -121,13 +143,13 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
             ? PartSource(part)
             : null);
     final alpha = dim
-        ? 0.16
+        ? (unbuilt ? 0.05 : 0.1)
         : look.explode
             ? 0.62
             : f.alpha < 1
                 ? f.alpha
                 : 1.0;
-    faces.add(Face3(pts, costPartColors[part]!,
+    faces.add(Face3(pts, dim ? costShell : costPartColors[part]!,
         alpha: alpha,
         layer: f.layer == Layer3.buried && look.explode ? Layer3.sorted : f.layer,
         source: source,
@@ -137,17 +159,53 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
         normal: f.normal,
         castsShadow: f.castsShadow && !dim,
         // Everything shows through a faint or see-through shell.
-        interior: look.focus == null && !look.explode && f.interior,
+        interior: whole && f.interior,
         covering: f.covering,
         capOnly: f.capOnly)
-      ..enclosed = look.focus == null && !look.explode && f.enclosed);
+      ..enclosed = whole && f.enclosed);
   }
   final out = SceneModel(faces, const [], const [], model.colliders,
       model.elevations, model.width, model.depth, model.height,
       model.groundLevel, model.frontZ);
-  if (look.focus == null && !look.explode) {
+  if (whole) {
     out.portals.addAll(model.portals);
     out.sections.addAll(model.sections);
   }
   return out;
+}
+
+/// The box around the body of [part] in [model], or null when it has
+/// none: where the camera turns to when the part is looked at. Faces far
+/// smaller than the part's biggest are left out, so the roof is its
+/// slopes and not also the downpipes that reach the ground.
+(Vec3, Vec3)? partBounds(SceneModel model, HouseDocument doc,
+    DerivedHouse derived, String part) {
+  final outer = {for (final s in exteriorWallShares(doc, derived)) s.ref};
+  double area(Face3 f) {
+    var sum = const Vec3(0, 0, 0);
+    for (var i = 1; i + 1 < f.points.length; i++) {
+      sum = sum +
+          (f.points[i] - f.points[0]).cross(f.points[i + 1] - f.points[0]);
+    }
+    return sum.length / 2;
+  }
+
+  final faces = [
+    for (final f in model.faces)
+      if (facePart(f, outer) == part) (f, area(f))
+  ];
+  if (faces.isEmpty) return null;
+  final least = faces.fold(0.0, (m, e) => e.$2 > m ? e.$2 : m) * 0.05;
+  var lo = const Vec3(1e9, 1e9, 1e9);
+  var hi = const Vec3(-1e9, -1e9, -1e9);
+  for (final (f, a) in faces) {
+    if (a < least) continue;
+    for (final p in f.points) {
+      lo = Vec3(p.x < lo.x ? p.x : lo.x, p.y < lo.y ? p.y : lo.y,
+          p.z < lo.z ? p.z : lo.z);
+      hi = Vec3(p.x > hi.x ? p.x : hi.x, p.y > hi.y ? p.y : hi.y,
+          p.z > hi.z ? p.z : hi.z);
+    }
+  }
+  return (lo, hi);
 }

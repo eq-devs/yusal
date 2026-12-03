@@ -295,10 +295,23 @@ SitePlan defaultSitePlan(int width, int depth) {
       if (args['ownedKey'] != null) {
         // A material the family has, or no longer has.
         final key = args['ownedKey'] as String;
+        // With a quantity the family has that much of it; without one,
+        // all the house needs.
+        final qty = i('ownedQty');
+        final part = qty != null && qty > 0 && args['owned'] != false;
         cost = cost.copyWith(owned: [
           ...cost.owned.where((k) => k != key),
-          if (args['owned'] != false) key
-        ]);
+          if (args['owned'] != false && !part) key
+        ], ownedQty: {
+          for (final e in cost.ownedQty.entries)
+            if (e.key != key) e.key: e.value,
+          if (part) key: qty
+        });
+      }
+      if (args.containsKey('target')) {
+        final target = i('target');
+        cost = cost.copyWith(
+            target: () => target == null || target <= 0 ? null : target);
       }
       if (args.containsKey('region')) {
         final region = (args['region'] as String?)?.trim();

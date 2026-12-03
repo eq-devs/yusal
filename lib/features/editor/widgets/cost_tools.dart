@@ -1,0 +1,660 @@
+part of '../page.dart';
+
+/// What the house would cost built other ways, kept while the design and
+/// the price list stay the same: each choice prices the house once.
+class CostChoicesCache {
+  CostChoicesCache(this.doc, this.book, this.choices);
+  final HouseDocument doc;
+  final PriceBook? book;
+  final List<CostChoice> choices;
+}
+
+/// What the cost view does beyond showing the split: a budget target with
+/// the places money can be saved, plans kept to compare with, the house
+/// built stage by stage with what has been paid by then, and sending the
+/// figures or a request for a quote to someone else.
+extension _CostTools on _HouseEditorState {
+  String get _cancel => tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
+      ky: 'Жокко чыгаруу', uz: 'Bekor qilish');
+  String get _ok => tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK');
+
+  /// The choices that move the budget, or the cached ones.
+  List<CostChoice> costChoiceList() {
+    final doc = history.present;
+    final c = costChoicesCache;
+    if (c != null && identical(c.doc, doc) && identical(c.book, priceBook)) {
+      return c.choices;
+    }
+    final e = estimate;
+    final list = costChoices(doc, derived,
+        currency: e.currency, book: priceBook, estimate: e);
+    costChoicesCache = CostChoicesCache(doc, priceBook, list);
+    return list;
+  }
+
+  String costGroupName(String group) => switch (group) {
+        'outerUnit' => tr3('外墙材料', 'Сыртқы қабырға материалы',
+            'Материал наружных стен', 'Outside wall material',
+            ky: 'Сырткы дубал материалы', uz: 'Tashqi devor materiali'),
+        'innerUnit' => tr3('内墙材料', 'Ішкі қабырға материалы',
+            'Материал внутренних стен', 'Inner wall material',
+            ky: 'Ички дубал материалы', uz: 'Ichki devor materiali'),
+        'facade' => tr3('外饰面', 'Қасбет әрлеуі', 'Отделка фасада',
+            'Facade finish',
+            ky: 'Фасад жасалгасы', uz: 'Fasad pardozi'),
+        _ => tr3('屋面', 'Шатыр жабыны', 'Кровельное покрытие',
+            'Roof covering',
+            ky: 'Чатыр жабуусу', uz: 'Tom qoplamasi'),
+      };
+
+  String costChoiceName(CostChoice c) => switch (c.value) {
+        final MasonryUnit u => masonryUnitName(u),
+        final FacadeFinish f => facadeFinishName(f),
+        final RoofCovering r => roofCoveringName(r),
+        _ => c.value.name,
+      };
+
+  String costSigned(double delta, Currency cur) =>
+      '${delta > 0 ? '+' : delta < 0 ? '−' : ''}${costCash(delta.abs().round(), cur)}';
+
+  void applyChoice(CostChoice c) {
+    final (kind, args) = c.command;
+    action(kind, args);
+  }
+
+  /// The name of each stage of the building.
+  String costStageName(String key) => switch (key) {
+        'prep' => tr3('准备与手续', 'Дайындық және құжаттар',
+            'Подготовка и документы', 'Preparation and papers',
+            ky: 'Даярдык жана документтер', uz: 'Tayyorgarlik va hujjatlar'),
+        'found' => tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+            ky: 'Пайдубал', uz: 'Poydevor'),
+        'walls' => tr3('墙体与楼板', 'Қабырға және плиталар',
+            'Стены и перекрытия', 'Walls and floors',
+            ky: 'Дубалдар жана жабуулар', uz: 'Devorlar va yopmalar'),
+        'roof' =>
+          tr3('屋顶', 'Шатыр', 'Кровля', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+        'openings' => tr3('门窗', 'Есік-терезе', 'Окна и двери',
+            'Windows and doors',
+            ky: 'Эшик-терезе', uz: 'Eshik-derazalar'),
+        'mep' => tr3('水电暖', 'Су, электр, жылу', 'Вода, свет, тепло',
+            'Water, power, heating',
+            ky: 'Суу, электр, жылуулук', uz: 'Suv, elektr, isitish'),
+        'finish' => tr3('地面与装修', 'Еден және әрлеу', 'Полы и отделка',
+            'Floors and finishing',
+            ky: 'Пол жана жасалга', uz: 'Pol va pardoz'),
+        _ => tr3('院子与附属', 'Аула және қосалқы құрылыс',
+            'Участок и постройки', 'Plot and outbuildings',
+            ky: 'Короо жана кошумча курулуштар',
+            uz: 'Hovli va yordamchi binolar'),
+      };
+
+  // ------------------------------------------------------------- target
+
+  Future<void> editCostTarget() async {
+    final e = estimate;
+    final now = history.present.extras.cost.target;
+    final text = await promptText(context,
+        title: tr3('你打算花多少钱盖这栋房子？', 'Үйге қанша жұмсамақсыз?',
+            'Сколько вы планируете потратить на дом?',
+            'How much do you mean to spend on the house?',
+            ky: 'Үйгө канча коротууну пландап жатасыз?',
+            uz: 'Uyga qancha sarflamoqchisiz?'),
+        initial: '${now ?? ''}',
+        cancel: _cancel,
+        ok: _ok,
+        number: true,
+        suffix: currencySymbol(e.currency));
+    if (text == null) return;
+    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '');
+    final v = double.tryParse(trimmed);
+    if (trimmed.isEmpty) {
+      action('SetCost', {'target': null});
+    } else if (v != null && v.isFinite && v > 0) {
+      action('SetCost', {'target': v.round()});
+    }
+  }
+
+  /// The target against the total: how much is left or how far over, and
+  /// under it the places the most can be saved.
+  List<Widget> costTargetRows(CostBreakdown split, Tokens t) {
+    final target = history.present.extras.cost.target;
+    if (target == null) return const [];
+    final cur = split.estimate.currency;
+    final total = split.estimate.total;
+    final over = total - target;
+    return [
+      Row(children: [
+        Expanded(
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                    over > 0.5
+                        ? '${tr3('超出目标', 'Мақсаттан асты', 'Сверх цели', 'Over the target', ky: 'Максаттан ашты', uz: 'Maqsaddan oshdi')} ${costCash(over.round(), cur)}'
+                        : '${tr3('离目标还剩', 'Мақсатқа дейін қалды', 'До цели осталось', 'Left under the target', ky: 'Максатка чейин калды', uz: 'Maqsadgacha qoldi')} ${costCash((-over).round(), cur)}',
+                    key: const ValueKey('cost-target-state'),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: over > 0.5 ? t.warn : t.ok)))),
+        TextButton(
+            key: const ValueKey('cost-target-edit'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: editCostTarget,
+            child: Text(
+                '${tr3('目标', 'Мақсат', 'Цель', 'Target', ky: 'Максат', uz: 'Maqsad')} ${costCash(target, cur)}')),
+      ]),
+      ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+              value: (total / target).clamp(0.0, 1.0),
+              minHeight: 4,
+              color: over > 0.5 ? t.warn : t.ok,
+              backgroundColor: t.line)),
+    ];
+  }
+
+  /// Where the house can be made cheaper, shown while it is over the
+  /// target.
+  List<Widget> costIdeaRows(CostBreakdown split, Tokens t) {
+    final target = history.present.extras.cost.target;
+    if (target == null) return const [];
+    final cur = split.estimate.currency;
+    final over = split.estimate.total - target;
+    if (over <= 0.5) return const [];
+    final ideas = savingIdeas(costChoiceList());
+    final muted = TextStyle(color: t.muted, fontSize: 13);
+    return [
+      if (ideas.isNotEmpty) ...[
+        Text(
+            tr3('能省钱的地方，省得多的在前', 'Үнемдеуге болатын жерлер',
+                'Где можно сэкономить, сначала самое крупное',
+                'Where money can be saved, the most first',
+                ky: 'Үнөмдөөгө боло турган жерлер',
+                uz: 'Tejash mumkin boʻlgan joylar'),
+            style: muted),
+        for (final c in ideas)
+          InkWell(
+              key: ValueKey('cost-idea-${c.group}'),
+              onTap: () => applyChoice(c),
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(children: [
+                    Container(
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.only(right: 8),
+                        decoration: BoxDecoration(
+                            color: costPartColors[c.part],
+                            borderRadius: BorderRadius.circular(3))),
+                    Expanded(
+                        child: Text(
+                            '${costGroupName(c.group)}: ${costChoiceName(c)}')),
+                    Text(costSigned(c.delta, cur),
+                        style: TextStyle(
+                            color: t.ok,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures()
+                            ])),
+                    const SizedBox(width: 6),
+                    Icon(YIcons.swap, size: 18, color: t.muted),
+                  ]))),
+      ] else
+        Text(
+            tr3('材料已经是最省的选择：要再省，得改房子的大小或做法。',
+                'Материалдар ең арзаны: одан әрі үнемдеу үшін үйдің өлшемін өзгертіңіз.',
+                'Материалы уже самые недорогие: дальше экономит только размер дома.',
+                'The materials are already the cheapest: to save more, change the size of the house.',
+                ky: 'Материалдар эң арзаны: дагы үнөмдөө үчүн үйдүн өлчөмүн өзгөртүңүз.',
+                uz: 'Materiallar eng arzoni: yana tejash uchun uy oʻlchamini oʻzgartiring.'),
+            style: muted),
+    ];
+  }
+
+  // -------------------------------------------------------------- plans
+
+  String get costPlansKey => 'cost_plans_${widget.entry.id}';
+
+  Future<void> loadCostPlans() async {
+    final prefs = await SharedPreferences.getInstance();
+    final plans = <SavedPlan>[];
+    try {
+      final raw = jsonDecode(prefs.getString(costPlansKey) ?? '[]');
+      if (raw is List) {
+        for (final v in raw) {
+          final p = SavedPlan.fromJson(v);
+          if (p != null) plans.add(p);
+        }
+      }
+    } on FormatException {
+      // A list that cannot be read is an empty one.
+    }
+    if (mounted) update(() => costPlans = plans);
+  }
+
+  void storeCostPlans(List<SavedPlan> plans) {
+    update(() => costPlans = plans);
+    SharedPreferences.getInstance().then((p) => p.setString(
+        costPlansKey, jsonEncode([for (final s in plans) s.toJson()])));
+  }
+
+  Future<void> saveCostPlan(CostBreakdown split) async {
+    final plans = costPlans ?? const <SavedPlan>[];
+    final word =
+        tr3('方案', 'Нұсқа', 'Вариант', 'Plan', ky: 'Вариант', uz: 'Variant');
+    var n = plans.length + 1;
+    while (plans.any((p) => p.name == '$word $n')) {
+      n++;
+    }
+    final name = await promptText(context,
+        title: tr3('把现在的做法存成一个方案', 'Қазіргі нұсқаны сақтау',
+            'Сохранить текущий вариант', 'Keep the house as it is now as a plan',
+            ky: 'Азыркы вариантты сактоо', uz: 'Hozirgi variantni saqlash'),
+        initial: '$word $n',
+        cancel: _cancel,
+        ok: _ok);
+    final trimmed = name?.trim() ?? '';
+    if (trimmed.isEmpty) return;
+    storeCostPlans([
+      ...plans.where((p) => p.name != trimmed),
+      SavedPlan.of(trimmed, history.present, split)
+    ]);
+  }
+
+  void restoreCostPlan(SavedPlan plan) {
+    final commands = plan.commandsFor(history.present);
+    if (commands.isEmpty) return;
+    beginUndoGroup();
+    for (final (kind, args) in commands) {
+      action(kind, args);
+    }
+    endUndoGroup();
+    update(() => costPlanOpen = null);
+  }
+
+  String costChoiceValueName(String group, String value) {
+    for (final Enum v in switch (group) {
+      'outerUnit' || 'innerUnit' => MasonryUnit.values,
+      'facade' => FacadeFinish.values,
+      _ => RoofCovering.values,
+    }) {
+      if (v.name == value) {
+        return costChoiceName(CostChoice(
+            group: group, value: v, current: false, houseTotal: 0, delta: 0));
+      }
+    }
+    return value;
+  }
+
+  /// The plans kept, each against the house as it is now.
+  List<Widget> costPlanRows(CostBreakdown split, Tokens t) {
+    final plans = costPlans ?? const <SavedPlan>[];
+    if (plans.isEmpty) return const [];
+    final cur = split.estimate.currency;
+    final total = split.estimate.total;
+    final muted = TextStyle(color: t.muted, fontSize: 13);
+    const figures = [FontFeature.tabularFigures()];
+    final rows = <Widget>[
+      const SizedBox(height: 8),
+      Text(
+          tr3('存下的方案，和现在比', 'Сақталған нұсқалар, қазіргімен салыстыру',
+              'Сохранённые варианты против текущего',
+              'Plans kept, against the house now',
+              ky: 'Сакталган варианттар, азыркы менен салыштыруу',
+              uz: 'Saqlangan variantlar, hozirgisi bilan'),
+          style: muted),
+    ];
+    for (final p in plans) {
+      final open = costPlanOpen == p.name;
+      final delta = p.total - total;
+      rows.add(InkWell(
+          key: ValueKey('cost-plan-${p.name}'),
+          onTap: () => update(() => costPlanOpen = open ? null : p.name),
+          child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Expanded(
+                    child: Text('${p.name} ${open ? '▾' : '▸'}',
+                        style: const TextStyle(fontWeight: FontWeight.w600))),
+                Text(costCash(p.total.round(), cur),
+                    style: const TextStyle(fontFeatures: figures)),
+                const SizedBox(width: 10),
+                SizedBox(
+                    width: 96,
+                    child: Text(
+                        delta.abs() < 0.5
+                            ? tr3('一样', 'бірдей', 'столько же', 'the same',
+                                ky: 'бирдей', uz: 'bir xil')
+                            : costSigned(delta, cur),
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                            color: delta.abs() < 0.5
+                                ? t.muted
+                                : delta < 0
+                                    ? t.ok
+                                    : t.warn,
+                            fontFeatures: figures))),
+              ]))));
+      if (!open) continue;
+      final doc = history.present;
+      for (final g in choiceGroups.keys) {
+        final was = p.choices[g];
+        final now = choiceNow(doc, g).name;
+        if (was == null || was == now) continue;
+        rows.add(Padding(
+            padding: const EdgeInsets.only(left: 12, bottom: 2),
+            child: Text(
+                '${costGroupName(g)}: ${costChoiceValueName(g, was)} → ${costChoiceValueName(g, now)}',
+                style: muted)));
+      }
+      for (final part in costParts) {
+        final was = p.parts[part] ?? 0;
+        final now = split.of(part)?.budget ?? 0;
+        if ((was - now).abs() < 0.5) continue;
+        rows.add(Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Row(children: [
+              Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.only(right: 8),
+                  decoration: BoxDecoration(
+                      color: costPartColors[part],
+                      borderRadius: BorderRadius.circular(2))),
+              Expanded(child: Text(costPartName(part), style: muted)),
+              Text(costSigned(was - now, cur),
+                  style: muted.copyWith(fontFeatures: figures)),
+            ])));
+      }
+      final changes = p.commandsFor(doc);
+      rows.add(Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: Wrap(spacing: 4, children: [
+            if (changes.isNotEmpty)
+              TextButton(
+                  key: const ValueKey('cost-plan-restore'),
+                  onPressed: () => restoreCostPlan(p),
+                  child: Text(tr3('换回这个方案', 'Осы нұсқаға оралу',
+                      'Вернуться к этому варианту', 'Go back to this plan',
+                      ky: 'Ушул вариантка кайтуу',
+                      uz: 'Shu variantga qaytish'))),
+            TextButton(
+                key: const ValueKey('cost-plan-delete'),
+                onPressed: () => storeCostPlans(
+                    [...plans.where((x) => x.name != p.name)]),
+                child: Text(tr3('删除', 'Жою', 'Удалить', 'Delete',
+                    ky: 'Өчүрүү', uz: 'Oʻchirish'))),
+          ])));
+    }
+    return rows;
+  }
+
+  // ----------------------------------------------------------- building
+
+  /// The house built stage by stage: a slider through the stages, and
+  /// what has been paid by the end of the one shown.
+  List<Widget> costStageRows(CostBreakdown split, Tokens t) {
+    final steps = buildSteps(split.estimate);
+    final i = (costStage ?? 0).clamp(0, steps.length - 1);
+    final step = steps[i];
+    final cur = split.estimate.currency;
+    final total = split.estimate.total;
+    final muted = TextStyle(color: t.muted, fontSize: 13);
+    const figures = [FontFeature.tabularFigures()];
+    return [
+      Row(children: [
+        Expanded(
+            child: Text(
+                '${i + 1}/${steps.length} · ${costStageName(step.stage)}',
+                key: const ValueKey('cost-stage-name'),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: 16))),
+        TextButton(
+            key: const ValueKey('cost-stage-close'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: () => update(() => costStage = null),
+            child: Text(tr3('完成', 'Дайын', 'Готово', 'Done',
+                ky: 'Даяр', uz: 'Tayyor'))),
+      ]),
+      Slider(
+          key: const ValueKey('cost-stage-slider'),
+          value: i.toDouble(),
+          max: (steps.length - 1).toDouble(),
+          divisions: steps.length - 1,
+          onChanged: (v) => update(() => costStage = v.round())),
+      Row(children: [
+        Expanded(
+            child: Text(
+                tr3('到这一步累计要付', 'Осы кезеңге дейін төленеді',
+                    'К концу этапа уплачено', 'Paid by the end of this stage',
+                    ky: 'Ушул этапка чейин төлөнөт',
+                    uz: 'Shu bosqichgacha toʻlanadi'),
+                style: muted)),
+        Text(costCash(step.paid.round(), cur),
+            key: const ValueKey('cost-stage-paid'),
+            style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+                fontFeatures: figures)),
+      ]),
+      Text(
+          '${tr3('占总额 {p}%', 'жалпының {p}%', '{p}% от итога', '{p}% of the total', ky: 'жалпынын {p}%', uz: 'jamining {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (step.paid / total * 100).round()}')} · ${tr3('这一阶段', 'осы кезең', 'этот этап', 'this stage', ky: 'бул этап', uz: 'shu bosqich')} ${costCash(step.amount.round(), cur)}',
+          style: muted),
+      const SizedBox(height: 6),
+      for (var k = 0; k < steps.length; k++)
+        InkWell(
+            key: ValueKey('cost-stage-${steps[k].stage}'),
+            onTap: () => update(() => costStage = k),
+            child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(children: [
+                  Icon(k <= i ? YIcons.checkCircle : YIcons.radioOff,
+                      size: 16, color: k <= i ? t.ok : t.muted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(costStageName(steps[k].stage),
+                          style: TextStyle(
+                              fontWeight:
+                                  k == i ? FontWeight.w600 : FontWeight.w400,
+                              color: k <= i ? null : t.muted))),
+                  Text(costCash(steps[k].amount.round(), cur),
+                      style: TextStyle(
+                          color: k <= i ? null : t.muted,
+                          fontFeatures: figures)),
+                ]))),
+      Text(
+          tr3('不可预见费已摊进各阶段，所以最后一步等于预算总额。',
+              'Күтпеген шығын кезеңдерге бөлінген, соңғы қадам жалпы сметаға тең.',
+              'Непредвиденные распределены по этапам: последний шаг равен итогу.',
+              'The contingency is spread over the stages, so the last step is the budget total.',
+              ky: 'Күтүлбөгөн чыгым этаптарга бөлүнгөн, акыркы кадам жалпы сметага барабар.',
+              uz: 'Kutilmagan xarajat bosqichlarga taqsimlangan, oxirgi qadam jami smetaga teng.'),
+          style: muted),
+    ];
+  }
+
+  // ------------------------------------------------------------- owned
+
+  /// Says how much of [m] the family has: all the house needs, or a
+  /// quantity of it.
+  Future<void> editOwned(WallMaterial m, double need) async {
+    final now = history.present.extras.cost.ownedQty[m.key];
+    final text = await promptText(context,
+        title:
+            '${costMaterialName(m.key)} · ${tr3('已经有多少？留空表示全部都有', 'Қаншасы бар? Бос қалдырсаңыз — бәрі бар', 'Сколько уже есть? Пусто: есть всё', 'How much do you have? Leave empty for all of it', ky: 'Канчасы бар? Бош калтырсаңыз — баары бар', uz: 'Qanchasi bor? Boʻsh qoldirsangiz — hammasi bor')} (${tr3('需要约', 'керегі шамамен', 'нужно около', 'needs about', ky: 'керектүүсү болжол менен', uz: 'kerak taxminan')} ${costQty(need, m.unit)})',
+        initial: now == null ? '' : dec((now / 100).toString()),
+        cancel: _cancel,
+        ok: _ok,
+        number: true,
+        suffix: unitName(m.unit));
+    if (text == null) return;
+    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
+    final v = double.tryParse(trimmed);
+    if (trimmed.isEmpty) {
+      action('SetCost', {'ownedKey': m.key, 'owned': true});
+    } else if (v != null && v.isFinite && v > 0) {
+      action('SetCost',
+          {'ownedKey': m.key, 'owned': true, 'ownedQty': (v * 100).round()});
+    }
+  }
+
+  /// The price of one of a part's products, as the estimate page's
+  /// shopping list sets it.
+  Future<void> editRowPrice(WallMaterial m, Currency currency) async {
+    final key = materialPriceKey(m.key);
+    final unit = m.priceUnit ?? m.unit;
+    final suffix = '${currencySymbol(currency)}/${unitName(unit)}';
+    final text = await promptText(context,
+        title:
+            '${costMaterialName(m.key)} · ${tr3('你问到的单价，留空回到示例价', 'Сіз білген баға, бос — үлгі баға', 'Ваша цена, пусто: примерная', 'The price you were quoted; empty goes back to the example', ky: 'Сиз билген баа, бош — үлгү баа', uz: 'Siz bilgan narx, boʻsh — namuna narx')} ($suffix)',
+        initial: '${m.price ?? ''}',
+        cancel: _cancel,
+        ok: _ok,
+        number: true,
+        suffix: suffix);
+    if (text == null) return;
+    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
+    final v = double.tryParse(trimmed);
+    if (trimmed.isEmpty) {
+      action('SetCost', {'priceKey': key, 'price': null});
+    } else if (v != null && v.isFinite && v >= 0) {
+      action('SetCost', {'priceKey': key, 'price': v.round()});
+    }
+  }
+
+  // -------------------------------------------------------------- share
+
+  /// The figures as text: the total, its range and each part.
+  String costSummaryText(CostBreakdown split) {
+    final e = split.estimate;
+    final cur = e.currency;
+    final name = history.present.meta.name.trim();
+    return [
+      if (name.isNotEmpty) name,
+      '${tr3('预算总额', 'Смета барлығы', 'Итого по смете', 'Budget total', ky: 'Сметанын жыйындысы', uz: 'Smeta jami')}: ${costCash(e.total.round(), cur)}',
+      costRangeText(split),
+      '',
+      for (final p in split.parts)
+        '${costPartName(p.part)}: ${costCash(p.budget.round(), cur)}',
+      if (e.contingency > 0)
+        '${tr3('不可预见费', 'Күтпеген шығын', 'Непредвиденные', 'Contingency', ky: 'Күтүлбөгөн чыгым', uz: 'Kutilmagan xarajat')} ${e.contingencyPct}%: ${costCash(e.contingency.round(), cur)}',
+    ].join('\n');
+  }
+
+  Future<void> shareCostSummary(CostBreakdown split) async {
+    // The picture is of the house as it shows: with the card pulled up
+    // there is only a strip of it, so the card goes down first.
+    if (costSheet != 0) {
+      update(() => costSheet = 0);
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
+    }
+    await shareSceneImage(
+        text: costSummaryText(split),
+        suffix:
+            tr3('成本', 'Құны', 'Стоимость', 'Cost', ky: 'Наркы', uz: 'Narxi'));
+  }
+
+  /// What to send a builder or a supplier to get a price for [p]: its
+  /// materials and how much of each.
+  String costQuoteText(CostBreakdown split, PartCost p) {
+    final name = history.present.meta.name.trim();
+    final e = split.estimate;
+    return [
+      '${tr3('询价', 'Баға сұрау', 'Запрос цены', 'Request for a quote', ky: 'Баа суроо', uz: 'Narx soʻrovi')}: ${costPartName(p.part)}${name.isEmpty ? '' : ' · $name'}',
+      '${tr3('建筑面积', 'Құрылыс ауданы', 'Площадь дома', 'Floor area', ky: 'Курулуш аянты', uz: 'Qurilish maydoni')}: ${dec(e.buildingArea.toStringAsFixed(1))} ${unitName('m2')}',
+      '',
+      tr3('需要的材料 (估算量)：', 'Керек материалдар (шамамен):',
+          'Нужные материалы (примерно):', 'Materials needed (estimated):',
+          ky: 'Керектүү материалдар (болжол менен):',
+          uz: 'Kerakli materiallar (taxminan):'),
+      for (final m in p.rows)
+        if (m.quantity > 0 && split.buyShare(m.key) > 0)
+          '- ${costMaterialName(m.key)}${m.detail.isEmpty ? '' : ' ${m.detail}'}: ${costQty(m.quantity * split.buyShare(m.key), m.unit)}',
+      '',
+      tr3('请分别报材料价和人工价，谢谢。', 'Материал мен жұмыс бағасын бөлек жазыңызшы, рақмет.',
+          'Пожалуйста, укажите отдельно цену материалов и работы. Спасибо.',
+          'Please quote the materials and the labour separately. Thank you.',
+          ky: 'Материал менен иштин баасын өзүнчө жазыңызчы, рахмат.',
+          uz: 'Material va ish narxini alohida yozing, rahmat.'),
+    ].join('\n');
+  }
+
+  Future<void> shareCostQuote(CostBreakdown split, PartCost p) async {
+    final text = costQuoteText(split, p);
+    if (kIsWeb) {
+      await Clipboard.setData(ClipboardData(text: text));
+      return;
+    }
+    final box = context.findRenderObject() as RenderBox?;
+    await SharePlus.instance.share(ShareParams(
+        text: text,
+        sharePositionOrigin:
+            box == null ? null : box.localToGlobal(Offset.zero) & box.size));
+  }
+
+  /// The range the total stands in: without and with the contingency,
+  /// and how many of its prices are only examples.
+  String costRangeText(CostBreakdown split) {
+    final e = split.estimate;
+    final cur = e.currency;
+    final examples = e.lines
+        .where((l) => !l.custom && l.source == PriceSource.example)
+        .length;
+    // A few figures are all an estimate is good for.
+    String round(double v) => v < 1e6
+        ? groupDigits((v / 1000).round() * 1000)
+        : isKk
+            ? '${dec((v / 1e6).toStringAsFixed(1))} млн'
+            : isUz
+                ? '${dec((v / 1e6).toStringAsFixed(1))} mln'
+                : isEn
+                    ? '${(v / 1e6).toStringAsFixed(1)}M'
+                    : '${(v / 1e4).round()} 万';
+
+    final low = e.total - e.contingency;
+    return [
+      '${tr3('大约', 'Шамамен', 'Примерно', 'About', ky: 'Болжол менен', uz: 'Taxminan')} ${currencySymbol(cur)} ${round(low)} – ${round(e.total)}',
+      if (examples > 0)
+        '$examples ${tr3('项示例价', 'үлгі баға', 'примерных цен', 'example prices', ky: 'үлгү баа', uz: 'namuna narx')}',
+    ].join(' · ');
+  }
+
+  // -------------------------------------------------------------- voice
+
+  /// Opens the cost view on [part] (the whole house when null) and says
+  /// what it comes to, for the assistant.
+  Map<String, Object?> voiceCost(String? part) {
+    final split = this.costParts();
+    final e = split.estimate;
+    final p = part == null ? null : split.of(part);
+    if (tab != 'ext') showTab('ext');
+    update(() {
+      costView = true;
+      costStage = null;
+      costPreview = null;
+      costMore = false;
+      scenePicked = p == null ? null : PartSource(p.part);
+    });
+    if (costHidden == null) loadCostHidden();
+    if (costPlans == null) loadCostPlans();
+    return {
+      'currency': e.currency.name,
+      'total': e.total.round(),
+      if (part != null && p == null) 'part': 'none in this house',
+      if (p != null) ...{
+        'part': p.part,
+        'amount': p.budget.round(),
+        'labour': p.labour.round(),
+        'materials_to_buy': split.toBuy(p).round(),
+        'share_percent':
+            e.total <= 0 ? 0 : (p.budget / e.total * 100).round(),
+      } else
+        'parts': {for (final x in split.parts) x.part: x.budget.round()},
+      if (history.present.extras.cost.target != null)
+        'target': history.present.extras.cost.target,
+    };
+  }
+}

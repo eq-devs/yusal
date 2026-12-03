@@ -34,10 +34,13 @@ extension _CostPanel on _HouseEditorState {
           costView = v;
           costPreview = null;
           costMore = false;
-          costExplode = false;
+          costLift = 0;
+          costStage = null;
+          costSheet = 0;
           scenePicked = null;
         });
         if (v && costHidden == null) loadCostHidden();
+        if (v && costPlans == null) loadCostPlans();
       });
 
   /// Rows folded away on this device, by project: display only, so the
@@ -72,7 +75,14 @@ extension _CostPanel on _HouseEditorState {
               : 'outerWalls',
       _ => null,
     };
-    return CostLook(focus: focus, explode: costExplode);
+    final stage = costStage;
+    return CostLook(
+        focus: stage == null ? focus : null,
+        lift: costLift,
+        built: stage == null
+            ? null
+            : buildSteps(estimate)[stage.clamp(0, stageCosts.length - 1)]
+                .parts);
   }
 
   String costPartName(String part) => switch (part) {
@@ -122,6 +132,17 @@ extension _CostPanel on _HouseEditorState {
     final e = estimate;
     final parts = costBreakdown(doc, derived,
         currency: e.currency, book: priceBook, estimate: e);
+    // What the change did to the total shows by it for a moment.
+    if (c != null && costView) {
+      final delta = e.total - c.parts.estimate.total;
+      if (delta.abs() >= 0.5 && c.parts.estimate.currency == e.currency) {
+        costDelta = delta;
+        costDeltaTimer?.cancel();
+        costDeltaTimer = Timer(const Duration(seconds: 4), () {
+          if (mounted) update(() => costDelta = null);
+        });
+      }
+    }
     costPartsCache = CostPartsCache(doc, priceBook, parts);
     return parts;
   }
@@ -188,107 +209,270 @@ extension _CostPanel on _HouseEditorState {
   Widget costPanel() {
     final t = Tokens.of(context);
     final picked = scenePicked;
-    final wall = picked is WallSource ? costFor(picked.wall) : null;
+    final staged = costStage != null;
+    final wall = picked is WallSource && !staged ? costFor(picked.wall) : null;
     final cost = wall?.cost;
     final split = costParts();
     final e = split.estimate;
     final currency = e.currency;
     final total = cost?.houseTotal ?? e.total;
     final muted = TextStyle(color: t.muted, fontSize: 13);
-    final part = switch (picked) {
-      PartSource(:final part) => split.of(part),
-      OpeningSource() => split.of('openings'),
-      _ => null,
-    };
-    Widget totalRow() => Row(children: [
-          Expanded(
-              child: Text(
-                  tr3('预算总额', 'Смета барлығы', 'Итого по смете', 'Budget total',
-                      ky: 'Сметанын жыйындысы', uz: 'Smeta jami'),
-                  style: muted)),
-          Text(costCash(total, currency),
-              key: const ValueKey('cost-total'),
-              style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: [FontFeature.tabularFigures()])),
-          const SizedBox(width: 8),
-          // Taking the house apart sits by the total: it is about the
-          // whole house.
-          OutlinedButton.icon(
-              key: const ValueKey('cost-explode'),
-              style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  foregroundColor: costExplode ? t.accentInk : null,
-                  backgroundColor: costExplode ? t.accent : null),
-              onPressed: () => update(() => costExplode = !costExplode),
-              icon: const Icon(YIcons.layers, size: 16),
-              label: Text(costExplode
-                  ? tr3('合上', 'Жинау', 'Собрать', 'Put back',
-                      ky: 'Чогултуу', uz: 'Yigʻish')
-                  : tr3('拆解', 'Бөлшектеу', 'Разобрать', 'Take apart',
-                      ky: 'Бөлүү', uz: 'Ajratish'))),
-        ]);
-    Widget ownedNote() {
-      final n = split.owned.length;
-      if (n == 0) return const SizedBox.shrink();
-      return Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(
-              key: const ValueKey('cost-owned-note'),
-              tr3('已有材料 {n} 项，少付 {x}', 'Бар материал: {n}, {x} аз төлейсіз',
-                      'Уже есть материалов: {n}, платить меньше на {x}',
-                      'Materials you have: {n}, paying {x} less',
-                      ky: 'Бар материал: {n}, {x} аз төлөйсүз',
-                      uz: 'Bor material: {n}, {x} kam toʻlaysiz')
-                  .replaceAll('{n}', '$n')
-                  .replaceAll('{x}', costCash(split.ownedAmount, currency)),
-              style: TextStyle(color: t.ok, fontSize: 13)));
-    }
+    final part = staged
+        ? null
+        : switch (picked) {
+            PartSource(:final part) => split.of(part),
+            OpeningSource() => split.of('openings'),
+            _ => null,
+          };
+    if (picked != null) costHintSeen = true;
+    final focus = costLook.focus;
+    final delta = costDelta;
+
+    // Always in sight: the total, what the last change did to it, the
+    // range it stands in, and the house as one bar split by part.
+    final header = <Widget>[
+      GestureDetector(
+          key: const ValueKey('cost-handle'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => update(() => costSheet = (costSheet + 1) % 3),
+          onVerticalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v.abs() < 80) return;
+            update(() => costSheet = (costSheet + (v < 0 ? 1 : -1)).clamp(0, 2));
+          },
+          child: SizedBox(
+              height: 18,
+              child: Center(
+                  child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: t.line,
+                          borderRadius: BorderRadius.circular(2)))))),
+      Row(children: [
+        Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+              Row(children: [
+                Text(
+                    tr3('预算总额', 'Смета барлығы', 'Итого по смете',
+                        'Budget total',
+                        ky: 'Сметанын жыйындысы', uz: 'Smeta jami'),
+                    style: muted),
+                if (delta != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                      key: const ValueKey('cost-delta'),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      decoration: BoxDecoration(
+                          color: (delta < 0 ? t.ok : t.warn)
+                              .withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10)),
+                      child: Text(costSigned(delta, currency),
+                          style: TextStyle(
+                              color: delta < 0 ? t.ok : t.warn,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600))),
+                ],
+              ]),
+              FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: total),
+                      duration: const Duration(milliseconds: 450),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, v, _) => Text(
+                          costCash(v.round(), currency),
+                          key: const ValueKey('cost-total'),
+                          maxLines: 1,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 22,
+                              fontFeatures: [FontFeature.tabularFigures()])))),
+            ])),
+        // Taking the house apart sits by the total: it is about the
+        // whole house.
+        OutlinedButton.icon(
+            key: const ValueKey('cost-explode'),
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size(44, 40),
+                foregroundColor: costExplode ? t.accentInk : null,
+                backgroundColor: costExplode ? t.accent : null),
+            onPressed: () => update(() => costLift = costExplode ? 0 : 1),
+            icon: const Icon(YIcons.layers, size: 16),
+            label: Text(costExplode
+                ? tr3('合上', 'Жинау', 'Собрать', 'Put back',
+                    ky: 'Чогултуу', uz: 'Yigʻish')
+                : tr3('拆解', 'Бөлшектеу', 'Разобрать', 'Take apart',
+                    ky: 'Бөлүү', uz: 'Ajratish'))),
+      ]),
+      Text(costRangeText(split), key: const ValueKey('cost-range'), style: muted),
+      if (costExplode)
+        SizedBox(
+            height: 32,
+            child: Slider(
+                key: const ValueKey('cost-lift'),
+                value: costLift.clamp(0.15, 1.0),
+                min: 0.15,
+                onChanged: (v) => update(() => costLift = v))),
+      const SizedBox(height: 6),
+      costBar(split, focus, t),
+      if (split.owned.isNotEmpty || split.ownedShare.isNotEmpty)
+        Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+                key: const ValueKey('cost-owned-note'),
+                tr3('已有材料 {n} 项，少付 {x}', 'Бар материал: {n}, {x} аз төлейсіз',
+                        'Уже есть материалов: {n}, платить меньше на {x}',
+                        'Materials you have: {n}, paying {x} less',
+                        ky: 'Бар материал: {n}, {x} аз төлөйсүз',
+                        uz: 'Bor material: {n}, {x} kam toʻlaysiz')
+                    .replaceAll('{n}', '${split.ownedShare.length}')
+                    .replaceAll(
+                        '{x}', costCash(split.ownedAmount.round(), currency)),
+                style: TextStyle(color: t.ok, fontSize: 13))),
+      if (!staged) ...costTargetRows(split, t),
+      Divider(height: 12, color: t.line),
+    ];
+
     final body = <Widget>[];
     void put(Widget w) => body.add(w);
     void putAll(Iterable<Widget> w) => body.addAll(w);
-    if (cost != null) {
+    if (staged) {
+      putAll(costStageRows(split, t));
+    } else if (cost != null) {
       put(costBack(t));
       putAll(wallCostRows(cost, wall!.swaps, t));
-      put(Divider(height: 14, color: t.line));
-      put(totalRow());
-      put(ownedNote());
     } else if (part != null) {
       put(costBack(t));
       putAll(partCostRows(split, part, t));
-      put(Divider(height: 14, color: t.line));
-      put(totalRow());
-      put(ownedNote());
     } else {
-      put(Text(
-          tr3(
-              '点房子的任何部分，或下面的一行，看它要多少材料、多少钱',
-              'Үйдің кез келген бөлігін не төмендегі жолды басыңыз',
-              'Нажмите на любую часть дома или строку ниже',
-              'Tap any part of the house, or a line below, to see what it takes and costs',
-              ky: 'Үйдүн каалаган бөлүгүн же төмөнкү сапты басыңыз',
-              uz: 'Uyning istalgan qismini yoki quyidagi qatorni bosing'),
-          key: const ValueKey('cost-hint'),
-          style: muted));
-      put(const SizedBox(height: 4));
+      if (!costHintSeen) {
+        put(Text(
+            tr3(
+                '点房子的任何部分，或下面的一行，看它要多少材料、多少钱',
+                'Үйдің кез келген бөлігін не төмендегі жолды басыңыз',
+                'Нажмите на любую часть дома или строку ниже',
+                'Tap any part of the house, or a line below, to see what it takes and costs',
+                ky: 'Үйдүн каалаган бөлүгүн же төмөнкү сапты басыңыз',
+                uz: 'Uyning istalgan qismini yoki quyidagi qatorni bosing'),
+            key: const ValueKey('cost-hint'),
+            style: muted));
+      }
+      putAll(costIdeaRows(split, t));
       putAll(housePartRows(split, t));
-      put(Divider(height: 14, color: t.line));
-      put(totalRow());
-      put(ownedNote());
+      putAll(costPlanRows(split, t));
+      put(const SizedBox(height: 8));
+      put(Wrap(spacing: 6, runSpacing: 6, children: [
+        ActionChip(
+            key: const ValueKey('cost-stages'),
+            avatar: const Icon(YIcons.progress, size: 16),
+            label: Text(tr3('按施工顺序看', 'Құрылыс ретімен', 'По ходу стройки',
+                'As it is built',
+                ky: 'Курулуш тартиби менен', uz: 'Qurilish tartibida')),
+            onPressed: () => update(() {
+                  costStage = 0;
+                  scenePicked = null;
+                  if (costSheet == 0) costSheet = 1;
+                })),
+        if (history.present.extras.cost.target == null)
+          ActionChip(
+              key: const ValueKey('cost-target'),
+              avatar: const Icon(YIcons.flag, size: 16),
+              label: Text(tr3('定个预算目标', 'Бюджет мақсаты', 'Задать бюджет',
+                  'Set a budget target',
+                  ky: 'Бюджет максаты', uz: 'Byudjet maqsadi')),
+              onPressed: editCostTarget),
+        ActionChip(
+            key: const ValueKey('cost-plan-save'),
+            avatar: const Icon(YIcons.save, size: 16),
+            label: Text(tr3('存为方案', 'Нұсқа ретінде сақтау',
+                'Сохранить вариант', 'Keep as a plan',
+                ky: 'Вариант катары сактоо', uz: 'Variant sifatida saqlash')),
+            onPressed: () => saveCostPlan(split)),
+        ActionChip(
+            key: const ValueKey('cost-share'),
+            avatar: const Icon(YIcons.share, size: 16),
+            label: Text(tr3('分享', 'Бөлісу', 'Поделиться', 'Share',
+                ky: 'Бөлүшүү', uz: 'Ulashish')),
+            onPressed: () => shareCostSummary(split)),
+      ]));
     }
     return Container(
         key: const ValueKey('cost-panel'),
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        padding: const EdgeInsets.fromLTRB(14, 0, 8, 8),
         decoration: BoxDecoration(
             color: t.panel.withValues(alpha: 0.96),
             border: Border.all(color: t.line),
             borderRadius: BorderRadius.circular(14)),
-        child: SingleChildScrollView(
-            padding: const EdgeInsets.only(right: 6),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: body)));
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: header)),
+              Expanded(
+                  // Each thing looked at starts from its top.
+                  child: SingleChildScrollView(
+                      key: ValueKey(
+                          'cost-body-$staged-${cost?.wall.ref}-${part?.part}'),
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: body))),
+            ]));
+  }
+
+  /// The house as one bar, each part as wide as its share of the budget;
+  /// a tap on a piece looks at that part.
+  Widget costBar(CostBreakdown split, String? focus, Tokens t) {
+    final parts = [
+      for (final p in split.parts)
+        if (p.budget > 0) p
+    ];
+    final sum = parts.fold(0.0, (s, p) => s + p.budget);
+    if (sum <= 0) return const SizedBox.shrink();
+    return SizedBox(
+        key: const ValueKey('cost-bar'),
+        height: 22,
+        child: LayoutBuilder(builder: (context, box) {
+          // Every piece stays wide enough to be seen and touched.
+          const least = 6.0;
+          final free = math.max(0.0, box.maxWidth - least * parts.length);
+          return Row(children: [
+            for (final p in parts)
+              GestureDetector(
+                  key: ValueKey('cost-bar-${p.part}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => update(() {
+                        costStage = null;
+                        scenePicked = focus == p.part ? null : PartSource(p.part);
+                        costMore = false;
+                      }),
+                  child: Semantics(
+                      label: costPartName(p.part),
+                      button: true,
+                      child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          width: least + free * p.budget / sum,
+                          height: focus == p.part ? 22 : 12,
+                          decoration: BoxDecoration(
+                              color: focus == null || focus == p.part
+                                  ? costPartColors[p.part]
+                                  : costPartColors[p.part]!
+                                      .withValues(alpha: 0.35),
+                              border: Border(
+                                  right:
+                                      BorderSide(color: t.panel)))))),
+          ]);
+        }));
   }
 
   List<Widget> wallCostRows(WallCost c, List<UnitSwap> swaps, Tokens t) {
@@ -512,12 +696,15 @@ extension _CostPanel on _HouseEditorState {
   Widget costLine(Tokens t,
       {required String name,
       String qty = '',
+      String note = '',
+      bool below = false,
       required String amount,
       Color? dot,
       bool strong = false,
       bool struck = false,
       Key? key,
       VoidCallback? onTap,
+      VoidCallback? onAmount,
       List<(String, VoidCallback)> menu = const []}) {
     const figures = [FontFeature.tabularFigures()];
     final weight = strong ? FontWeight.w600 : FontWeight.w400;
@@ -525,7 +712,7 @@ extension _CostPanel on _HouseEditorState {
         key: key,
         onTap: onTap,
         child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(children: [
               if (dot != null)
                 Container(
@@ -536,7 +723,31 @@ extension _CostPanel on _HouseEditorState {
                         color: dot, borderRadius: BorderRadius.circular(3))),
               Expanded(
                   flex: 5,
-                  child: Text(name, style: TextStyle(fontWeight: weight))),
+                  child: note.isEmpty
+                      ? Text(name, style: TextStyle(fontWeight: weight))
+                      : below
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                  Text(name,
+                                      style: TextStyle(fontWeight: weight)),
+                                  Text(note,
+                                      style: TextStyle(
+                                          color: t.muted,
+                                          fontSize: 13,
+                                          fontFeatures: figures)),
+                                ])
+                          : Text.rich(TextSpan(children: [
+                          TextSpan(
+                              text: name,
+                              style: TextStyle(fontWeight: weight)),
+                          TextSpan(
+                              text: '  $note',
+                              style: TextStyle(
+                                  color: t.muted,
+                                  fontSize: 13,
+                                  fontFeatures: figures)),
+                        ]))),
               if (qty.isNotEmpty)
                 Expanded(
                     flex: 4,
@@ -549,21 +760,33 @@ extension _CostPanel on _HouseEditorState {
                                 fontWeight: weight, fontFeatures: figures)))),
               Expanded(
                   flex: 4,
-                  child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(amount,
-                          maxLines: 1,
-                          style: TextStyle(
-                              fontWeight: weight,
-                              fontFeatures: figures,
-                              color: struck ? t.muted : null,
-                              decoration: struck
-                                  ? TextDecoration.lineThrough
-                                  : null)))),
+                  child: InkWell(
+                      key: onAmount != null && key is ValueKey<String>
+                          ? ValueKey('${key.value}-price')
+                          : null,
+                      onTap: onAmount,
+                      child: Padding(
+                          padding: EdgeInsets.symmetric(
+                              vertical: onAmount == null ? 0 : 8),
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(amount,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      fontWeight: weight,
+                                      fontFeatures: figures,
+                                      color: struck ? t.muted : null,
+                                      decoration: onAmount != null && !struck
+                                          ? TextDecoration.underline
+                                          : struck
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                      decorationStyle:
+                                          TextDecorationStyle.dotted)))))),
               SizedBox(
-                  width: 32,
-                  height: 26,
+                  width: 44,
+                  height: 36,
                   child: menu.isEmpty
                       ? null
                       : PopupMenuButton<int>(
@@ -572,8 +795,7 @@ extension _CostPanel on _HouseEditorState {
                               : null,
                           padding: EdgeInsets.zero,
                           style: const ButtonStyle(
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              minimumSize: WidgetStatePropertyAll(Size(26, 26))),
+                              minimumSize: WidgetStatePropertyAll(Size(44, 36))),
                           iconSize: 18,
                           icon: Icon(YIcons.more, size: 18, color: t.muted),
                           onSelected: (i) => menu[i].$2(),
@@ -601,7 +823,10 @@ extension _CostPanel on _HouseEditorState {
           key: ValueKey('cost-part-${p.part}'),
           dot: costPartColors[p.part],
           name: costPartName(p.part),
-          amount: costCash(p.budget, cur),
+          note: split.estimate.total <= 0
+              ? ''
+              : '${(p.budget / split.estimate.total * 100).round()}%',
+          amount: costCash(p.budget.round(), cur),
           onTap: () => update(() {
                 scenePicked = PartSource(p.part);
                 costMore = false;
@@ -672,47 +897,92 @@ extension _CostPanel on _HouseEditorState {
         _ => null,
       };
 
-  /// One part of the house: its materials with the main one first, the
-  /// next three, the rest folded; what buying them comes to; its budget
-  /// and labour.
+  /// One part of the house: what it comes to as one figure, its materials
+  /// with the main one first, the next three and the rest folded, other
+  /// ways of building it, and the sums behind the figure for whoever asks.
   List<Widget> partCostRows(CostBreakdown split, PartCost p, Tokens t) {
     final cur = split.estimate.currency;
+    final total = split.estimate.total;
     final muted = TextStyle(color: t.muted, fontSize: 13);
     final hidden = costHidden ?? const <String>{};
     final about = tr3('约', 'шамамен', 'около', 'about',
         ky: 'болжол менен', uz: 'taxminan');
     final have = tr3('已有', 'бар', 'есть', 'have', ky: 'бар', uz: 'bor');
-    String amountOf(WallMaterial m) => split.owned.contains(m.key)
-        ? costCash(m.amount, cur)
+    final spec = history.present.extras.cost;
+    bool all(WallMaterial m) => split.owned.contains(m.key);
+    bool some(WallMaterial m) => (split.ownedShare[m.key] ?? 0) > 0;
+    String amountOf(WallMaterial m) => all(m)
+        ? costCash(m.amount.round(), cur)
         : m.awaitingQuote && m.amount <= 0
             ? awaitingQuoteLabel
-            : costCash(m.amount, cur);
+            : costCash((m.amount * split.buyShare(m.key)).round(), cur);
     String nameOf(WallMaterial m) =>
-        '${costMaterialName(m.key)}${m.detail.isEmpty ? '' : ' ${m.detail}'}${split.owned.contains(m.key) ? ' · $have' : ''}';
+        '${costMaterialName(m.key)}${m.detail.isEmpty ? '' : ' ${m.detail}'}';
+    String markOf(WallMaterial m) {
+      final qty = spec.ownedQty[m.key];
+      return all(m)
+          ? have
+          : some(m) && qty != null
+              ? '$have ${costQty(qty / 100, m.unit)}'
+              : '';
+    }
+
+    // What the whole house needs of a product: what "have some" is of.
+    double needOf(WallMaterial m) => split.parts
+        .expand((x) => x.rows)
+        .where((r) => r.key == m.key)
+        .fold(0.0, (s, r) => s + r.quantity);
     List<(String, VoidCallback)> menuOf(WallMaterial m, {bool main = false}) {
-      final owned = split.owned.contains(m.key);
       return [
         if (!main)
           (costHideLabel, () => setCostHidden('m:${p.part}:${m.key}', true)),
+        if (some(m))
+          (
+            tr3('取消“材料已有”', '«Бар» белгісін алу', 'Снять «уже есть»',
+                'Not had after all',
+                ky: '«Бар» белгисин алуу', uz: '«Bor» belgisini olib tashlash'),
+            () => action('SetCost', {'ownedKey': m.key, 'owned': false})
+          )
+        else
+          (
+            tr3('材料已有 (全部)', 'Материал бар (түгел)',
+                'Материал уже есть (весь)', 'Already have it (all)',
+                ky: 'Материал бар (баары)', uz: 'Material bor (hammasi)'),
+            () => action('SetCost', {'ownedKey': m.key, 'owned': true})
+          ),
         (
-          owned
-              ? tr3('取消“材料已有”', '«Бар» белгісін алу', 'Снять «уже есть»',
-                  'Not had after all',
-                  ky: '«Бар» белгисин алуу', uz: '«Bor» belgisini olib tashlash')
-              : tr3('材料已有', 'Материал бар', 'Материал уже есть',
-                  'Already have it',
-                  ky: 'Материал бар', uz: 'Material bor'),
-          () => action('SetCost', {'ownedKey': m.key, 'owned': !owned})
+          tr3('已有一部分…', 'Бір бөлігі бар…', 'Есть часть…', 'Have some of it…',
+              ky: 'Бир бөлүгү бар…', uz: 'Bir qismi bor…'),
+          () => editOwned(m, needOf(m))
+        ),
+        (
+          tr3('改单价…', 'Бағасын өзгерту…', 'Изменить цену…', 'Change the price…',
+              ky: 'Баасын өзгөртүү…', uz: 'Narxini oʻzgartirish…'),
+          () => editRowPrice(m, cur)
         ),
       ];
     }
 
+    Widget line(WallMaterial m, String key, {bool main = false}) => costLine(t,
+        key: ValueKey(key),
+        name: nameOf(m),
+        note: [
+          '$about ${costQty(m.quantity, m.unit)}',
+          if (markOf(m).isNotEmpty) markOf(m),
+        ].join(' · '),
+        below: true,
+        amount: amountOf(m),
+        strong: main,
+        struck: all(m),
+        onAmount: all(m) ? null : () => editRowPrice(m, cur),
+        menu: menuOf(m, main: main));
+
     final rows = <Widget>[
-      Row(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Container(
             width: 12,
             height: 12,
-            margin: const EdgeInsets.only(right: 8),
+            margin: const EdgeInsets.only(right: 8, bottom: 6),
             decoration: BoxDecoration(
                 color: costPartColors[p.part],
                 borderRadius: BorderRadius.circular(3))),
@@ -721,7 +991,17 @@ extension _CostPanel on _HouseEditorState {
                 key: const ValueKey('cost-part-title'),
                 style: const TextStyle(
                     fontWeight: FontWeight.w600, fontSize: 16))),
+        Text(costCash(p.budget.round(), cur),
+            key: const ValueKey('cost-part-amount'),
+            style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 20,
+                fontFeatures: [FontFeature.tabularFigures()])),
+        const SizedBox(width: 6),
       ]),
+      Text(
+          '${tr3('占全屋 {p}%', 'бүкіл үйдің {p}%', '{p}% от всего дома', '{p}% of the whole house', ky: 'бүт үйдүн {p}%', uz: 'butun uyning {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (p.budget / total * 100).round()}')} · ${tr3('材料和人工都算在内', 'материал мен жұмыс кіреді', 'материалы и работа', 'materials and labour', ky: 'материал жана иш кирет', uz: 'material va ish haqi')}',
+          style: muted),
       const SizedBox(height: 4),
     ];
     final visible = [
@@ -748,102 +1028,130 @@ extension _CostPanel on _HouseEditorState {
     }
     for (var i = 0; i < visible.length && i < 4; i++) {
       final m = visible[i];
-      rows.add(costLine(t,
-          key: ValueKey(i == 0 ? 'cost-main' : 'cost-${m.key}'),
-          name: nameOf(m),
-          qty: '$about ${costQty(m.quantity, m.unit)}',
-          amount: amountOf(m),
-          strong: i == 0,
-          struck: split.owned.contains(m.key),
-          menu: menuOf(m, main: i == 0)));
+      rows.add(line(m, i == 0 ? 'cost-main' : 'cost-${m.key}', main: i == 0));
     }
     final rest = visible.skip(4).toList();
     if (rest.isNotEmpty) {
       final open = costMore;
-      final sum = rest
-          .where((m) => !split.owned.contains(m.key))
-          .fold(0.0, (s, m) => s + m.amount);
+      final sum =
+          rest.fold(0.0, (s, m) => s + m.amount * split.buyShare(m.key));
       rows.add(costLine(t,
           key: const ValueKey('cost-other'),
           name:
               '${costMaterialName('other')} (${rest.length}) ${open ? '▾' : '▸'}',
-          amount: costCash(sum, cur),
+          amount: costCash(sum.round(), cur),
           onTap: () => update(() => costMore = !costMore)));
       if (open) {
         for (final m in rest) {
           rows.add(Padding(
               padding: const EdgeInsets.only(left: 14),
               child: DefaultTextStyle.merge(
-                  style: muted,
-                  child: costLine(t,
-                      key: ValueKey('cost-${m.key}'),
-                      name: nameOf(m),
-                      qty: '$about ${costQty(m.quantity, m.unit)}',
-                      amount: amountOf(m),
-                      struck: split.owned.contains(m.key),
-                      menu: menuOf(m)))));
+                  style: muted, child: line(m, 'cost-${m.key}'))));
         }
       }
     }
-    // The shopping list's priced products, less what the family has, and
-    // the estimate's lines for this part: two sums, named apart.
-    rows
-      ..addAll(foldedRows(t, [
-        for (final m in folded)
-          ('m:${p.part}:${m.key}', nameOf(m), amountOf(m), null)
-      ]))
-      ..add(Divider(height: 14, color: t.line));
+    rows.addAll(foldedRows(t, [
+      for (final m in folded)
+        ('m:${p.part}:${m.key}', nameOf(m), amountOf(m), null)
+    ]));
+
+    // Other ways of building this part, each with what it does to the
+    // whole budget; a tap builds it that way (and can be undone).
+    final choices = [
+      for (final c in costChoiceList())
+        if (c.part == p.part) c
+    ];
+    for (final g in {for (final c in choices) c.group}) {
+      rows
+        ..add(const SizedBox(height: 8))
+        ..add(Text(
+            '${tr3('换一种', 'Басқасы', 'Другой вариант', 'Another', ky: 'Башкасы', uz: 'Boshqasi')} · ${costGroupName(g)}',
+            style: muted))
+        ..add(const SizedBox(height: 4))
+        ..add(Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final c in choices)
+            if (c.group == g)
+              ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  key: ValueKey('cost-choice-$g-${c.value.name}'),
+                  selected: c.current,
+                  label: Text(c.current
+                      ? costChoiceName(c)
+                      : '${costChoiceName(c)} ${costSigned(c.delta, cur)}'),
+                  onSelected: c.current ? null : (_) => applyChoice(c)),
+        ]));
+    }
+
+    // The sums behind the figure: the shopping list's priced products,
+    // less what the family has, and the estimate's lines for this part.
     final awaiting = split.awaiting(p);
-    rows.add(costLine(t,
-        key: const ValueKey('cost-purchase'),
-        name: awaiting > 0
-            ? tr3(
-                '预计材料采购费 (已报价部分)',
-                'Материал сатып алу (бағасы барлары)',
-                'Закупка материалов (с ценой)',
-                'Expected material spend (priced part)',
-                ky: 'Материал сатып алуу (баасы барлары)',
-                uz: 'Material xaridi (narxi borlari)')
-            : tr3('预计材料采购费', 'Материал сатып алу', 'Закупка материалов',
-                'Expected material spend',
-                ky: 'Материал сатып алуу', uz: 'Material xaridi'),
-        amount: costCash(split.toBuy(p), cur)));
+    rows
+      ..add(const SizedBox(height: 4))
+      ..add(InkWell(
+          key: const ValueKey('cost-how'),
+          onTap: () => update(() => costHow = !costHow),
+          child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                  '${tr3('这个数怎么算的', 'Бұл сан қалай шықты', 'Как получена сумма', 'How this figure is worked out', ky: 'Бул сан кантип чыкты', uz: 'Bu son qanday chiqdi')} ${costHow ? '▾' : '▸'}',
+                  style: muted))));
+    if (costHow) {
+      rows.add(costLine(t,
+          key: const ValueKey('cost-part-budget'),
+          name: tr3('预算里的材料和工程', 'Сметадағы материал мен жұмыс',
+              'Материалы и работы по смете', 'Materials and works in the budget',
+              ky: 'Сметадагы материал жана иш', uz: 'Smetadagi material va ishlar'),
+          amount: costCash(p.materials.round(), cur)));
+      if (p.labour > 0) {
+        rows.add(costLine(t,
+            key: const ValueKey('cost-part-labour'),
+            name: tr3('人工', 'Жұмыс ақысы', 'Работа', 'Labour',
+                ky: 'Иш акысы', uz: 'Ish haqi'),
+            amount: costCash(p.labour.round(), cur)));
+      }
+      rows.add(costLine(t,
+          key: const ValueKey('cost-purchase'),
+          name: awaiting > 0
+              ? tr3(
+                  '其中要买的材料 (已报价部分)',
+                  'Оның ішінде сатып алатын материал (бағасы барлары)',
+                  'Из них закупка материалов (с ценой)',
+                  'Of which materials to buy (priced part)',
+                  ky: 'Анын ичинде сатып алуучу материал (баасы барлары)',
+                  uz: 'Shundan xarid qilinadigan material (narxi borlari)')
+              : tr3('其中要买的材料', 'Оның ішінде сатып алатын материал',
+                  'Из них закупка материалов', 'Of which materials to buy',
+                  ky: 'Анын ичинде сатып алуучу материал',
+                  uz: 'Shundan xarid qilinadigan material'),
+          amount: costCash(split.toBuy(p).round(), cur)));
+    }
     if (awaiting > 0) {
       rows.add(Text(
           '$awaiting ${tr3('项待报价', 'бағасы жоқ', 'без цены', 'awaiting a quote', ky: 'баасы жок', uz: 'narxsiz')}',
           style: TextStyle(color: t.warn, fontSize: 13)));
     }
-    rows.add(costLine(t,
-        key: const ValueKey('cost-part-budget'),
-        name: tr3('预算 (材料和工程)', 'Смета (материал мен жұмыс)',
-            'По смете (материалы и работы)', 'Budget (materials and works)',
-            ky: 'Смета (материал жана иш)', uz: 'Smeta (material va ishlar)'),
-        amount: costCash(p.materials, cur)));
-    if (p.labour > 0) {
-      rows.add(costLine(t,
-          key: const ValueKey('cost-part-labour'),
-          name: tr3('人工', 'Жұмыс ақысы', 'Работа', 'Labour',
-              ky: 'Иш акысы', uz: 'Ish haqi'),
-          amount: costCash(p.labour, cur)));
-    }
     final link = costDesignLink(p.part);
-    if (link != null) {
-      rows.add(Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-              key: const ValueKey('cost-design-link'),
-              style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero),
-              onPressed: link,
-              child: Text(tr3(
-                  '真的不做这一项？到设计里改',
-                  'Мүлде салмайсыз ба? Жобада өзгертіңіз',
-                  'Совсем не делать? Измените в проекте',
-                  'Not building it at all? Change the design',
-                  ky: 'Таптакыр курбайсызбы? Долбоордо өзгөртүңүз',
-                  uz: 'Umuman qurmaysizmi? Loyihada oʻzgartiring')))));
-    }
+    rows.add(Wrap(spacing: 4, children: [
+      if (p.rows.any((m) => m.quantity > 0))
+        TextButton.icon(
+            key: const ValueKey('cost-quote'),
+            onPressed: () => shareCostQuote(split, p),
+            icon: const Icon(YIcons.send, size: 16),
+            label: Text(tr3('找人报价', 'Баға сұрау', 'Запросить цену',
+                'Ask for a quote',
+                ky: 'Баа суроо', uz: 'Narx soʻrash'))),
+      if (link != null)
+        TextButton(
+            key: const ValueKey('cost-design-link'),
+            onPressed: link,
+            child: Text(tr3(
+                '真的不做这一项？到设计里改',
+                'Мүлде салмайсыз ба? Жобада өзгертіңіз',
+                'Совсем не делать? Измените в проекте',
+                'Not building it at all? Change the design',
+                ky: 'Таптакыр курбайсызбы? Долбоордо өзгөртүңүз',
+                uz: 'Umuman qurmaysizmi? Loyihada oʻzgartiring'))),
+    ]));
     return rows;
   }
 }

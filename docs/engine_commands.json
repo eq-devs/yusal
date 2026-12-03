@@ -2327,6 +2327,20 @@
           "type": "boolean",
           "description": "False takes ownedKey back."
         },
+        "ownedQty": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "How much of ownedKey the family has, in hundredths of its unit; all the house needs when left out."
+        },
+        "target": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "What the family means to spend; null takes the target away."
+        },
         "region": {
           "type": [
             "string",

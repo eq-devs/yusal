@@ -900,6 +900,13 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     _may('ownedKey', text,
         'A material the family already has, by its shopping-list key.'),
     _may('owned', flag, 'False takes ownedKey back.'),
+    CommandArgument('ownedQty', number,
+        nullable: true,
+        note: 'How much of ownedKey the family has, in hundredths of its '
+            'unit; all the house needs when left out.'),
+    CommandArgument('target', number,
+        nullable: true,
+        note: 'What the family means to spend; null takes the target away.'),
     const CommandArgument('region', text,
         nullable: true, note: 'Where the house is built, for local prices.'),
   ]),

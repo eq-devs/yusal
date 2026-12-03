@@ -54,6 +54,7 @@ import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
@@ -105,6 +106,7 @@ part 'tools/stair.dart';
 part 'tools/picking.dart';
 part 'tools/pointer.dart';
 part 'widgets/cost_panel.dart';
+part 'widgets/cost_tools.dart';
 part 'widgets/plan_canvas.dart';
 
 class HouseEditor extends ConsumerStatefulWidget {
@@ -350,6 +352,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   }
 
   @override
+  Map<String, Object?> showCost(String? part) => voiceCost(part);
+
+  @override
   void showSharedWall(WallSegment wall) {
     showTab('plan');
     setState(() {
@@ -517,9 +522,31 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   /// The house taken apart in the cost view; the lines folded away on
   /// this device (null until loaded) and whether they are listed.
-  bool costExplode = false;
+  double costLift = 0;
+  bool get costExplode => costLift > 0;
   Set<String>? costHidden;
   bool costShowHidden = false;
+
+  /// How tall the cost panel stands (0 low, 1 half, 2 nearly full), the
+  /// sums behind a part's amount shown, and the hint gone once a part
+  /// has been looked at.
+  int costSheet = 0;
+  bool costHow = false;
+  bool costHintSeen = false;
+
+  /// The building stage the cost view plays up to, or null for the
+  /// finished house.
+  int? costStage;
+
+  /// What the house would cost built other ways, the plans kept on this
+  /// device (null until loaded) and the one open.
+  CostChoicesCache? costChoicesCache;
+  List<SavedPlan>? costPlans;
+  String? costPlanOpen;
+
+  /// What the last change did to the total, shown for a moment.
+  double? costDelta;
+  Timer? costDeltaTimer;
 
   /// Where the walk-through starts; a new token moves the walker there.
   ({int floorIndex, double x, double y, double yaw, int token})? walkStart;
@@ -1214,6 +1241,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     LastOpenProject.write(null);
     wallHoldTimer?.cancel();
     previewTimer?.cancel();
+    costDeltaTimer?.cancel();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();

@@ -161,6 +161,19 @@ class Camera {
   final pitch = math.asin(dir.y.clamp(-1.0, 1.0));
   final (lo, hi) = model.bounds;
   final target = Vec3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2);
+  return (
+    target: target,
+    distance: fitDistance(lo, hi, yaw, pitch, aspect: aspect),
+    yaw: yaw,
+    pitch: pitch
+  );
+}
+
+/// The closest a camera looking at the middle of the box [lo]..[hi] from
+/// [yaw] and [pitch] may stand and still show all of it.
+double fitDistance(Vec3 lo, Vec3 hi, double yaw, double pitch,
+    {double aspect = 1.5}) {
+  final target = Vec3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2);
   // The camera basis for this direction, as orbitCamera builds it.
   final cam = orbitCamera(target, yaw, pitch, 1);
   const fov = 42 * math.pi / 180;
@@ -180,7 +193,7 @@ class Camera {
       }
     }
   }
-  return (target: target, distance: distance, yaw: yaw, pitch: pitch);
+  return distance;
 }
 
 /// Camera looking at [target] from [distance] at [yaw] and [pitch].
@@ -1273,7 +1286,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
 
   /// A finger is on the view, it is still spinning, or the page around it
   /// is changing what it shows (the section slider): frames are drawn fast.
-  bool get interacting => touching > 0 || spin.isActive || widget.adjusting;
+  bool get interacting =>
+      touching > 0 || spin.isActive || motion.isActive || widget.adjusting;
   Duration spinLast = Duration.zero;
 
   // Walk state: world position, look angles.
@@ -1315,6 +1329,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   void dispose() {
     ticker.dispose();
     spin.dispose();
+    motion.dispose();
     focusNode.dispose();
     super.dispose();
   }
@@ -1347,37 +1362,155 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     );
     final cost = widget.walk ? null : widget.cost;
     if (key == modelKey && cost == costKey) return;
-    // A new look on the same house only recolours it.
     final lookOnly = key == modelKey;
-    final wasExploded = costKey?.explode ?? false;
+    final old = costKey;
     costKey = cost;
-    if (lookOnly) {
-      model = cost == null
-          ? baseModel
-          : costScene(baseModel, widget.doc, widget.derived, cost);
-      if ((cost?.explode ?? false) != wasExploded && mounted) {
-        applyView(widget.view);
+    if (!lookOnly) {
+      modelKey = key;
+      baseModel = buildScene(
+          widget.doc,
+          widget.derived,
+          SceneOptions(
+              roof: widget.settings.roof,
+              furniture: widget.settings.furniture,
+              foundation: widget.settings.foundation,
+              site: widget.settings.site,
+              walk: widget.walk),
+          widget.roomName,
+          areaUnit: widget.areaUnit);
+    }
+    // The house opens and closes over a moment; a view that starts taken
+    // apart starts that way.
+    if (cost == null || old == null || !mounted) shownLift = cost?.lift ?? 0;
+    recolour();
+    if (!mounted) return;
+    if (cost != null && cost.lift != shownLift) startMotion();
+    if (cost?.focus != old?.focus && (cost != null || old != null)) {
+      lookAtFocus(cost?.focus);
+    } else if (!lookOnly && framed && !widget.walk) {
+      // A house that grew or shrank (a floor added, walls moved) is framed
+      // again while the view is still the untouched preset.
+      applyView(widget.view);
+    }
+  }
+
+  /// How far the house is taken apart right now, on its way to the look
+  /// asked for.
+  double shownLift = 0;
+
+  void recolour() {
+    final cost = costKey;
+    model = cost == null
+        ? baseModel
+        : costScene(
+            baseModel, widget.doc, widget.derived, cost.withLift(shownLift));
+  }
+
+  /// The camera's way from one pose to another, and how far along it is.
+  ({Vec3 target, double distance, double yaw, double pitch})? flyFrom;
+  ({Vec3 target, double distance, double yaw, double pitch})? flyTo;
+  double flyAt = 1;
+
+  /// The camera was turned to a part by [lookAtFocus], not by hand.
+  bool focusFramed = false;
+  late final Ticker motion = createTicker(animate);
+  Duration motionLast = Duration.zero;
+
+  void startMotion() {
+    if (motion.isActive) return;
+    motionLast = Duration.zero;
+    motion.start();
+  }
+
+  void flyToPose(
+      ({Vec3 target, double distance, double yaw, double pitch}) pose) {
+    if (spin.isActive) stopSpin();
+    flyFrom = (target: target, distance: distance, yaw: yaw, pitch: pitch);
+    // The short way round.
+    var dy = (pose.yaw - yaw) % (2 * math.pi);
+    if (dy > math.pi) dy -= 2 * math.pi;
+    flyTo = (
+      target: pose.target,
+      distance: pose.distance,
+      yaw: yaw + dy,
+      pitch: pose.pitch
+    );
+    flyAt = 0;
+    startMotion();
+  }
+
+  /// Turns the camera to [part], or back to the whole house.
+  void lookAtFocus(String? part) {
+    final aspect = viewSize.isEmpty ? 1.5 : viewSize.width / viewSize.height;
+    final house = viewPose(model, widget.view, aspect: aspect);
+    final box = part == null
+        ? null
+        : partBounds(model, widget.doc, widget.derived, part);
+    if (box == null) {
+      if (part == null && (focusFramed || framed)) {
+        focusFramed = false;
+        framed = true;
+        flyToPose(house);
       }
       return;
     }
-    modelKey = key;
-    model = baseModel = buildScene(
-        widget.doc,
-        widget.derived,
-        SceneOptions(
-            roof: widget.settings.roof,
-            furniture: widget.settings.furniture,
-            foundation: widget.settings.foundation,
-            site: widget.settings.site,
-            walk: widget.walk),
-        widget.roomName,
-        areaUnit: widget.areaUnit);
-    if (cost != null) {
-      model = costScene(baseModel, widget.doc, widget.derived, cost);
+    final (lo, hi) = box;
+    final (hlo, hhi) = model.bounds;
+    // A part as big as the house (the outside walls) is shown by showing
+    // the house.
+    if ((hi - lo).length > 0.8 * (hhi - hlo).length) {
+      if (focusFramed) {
+        focusFramed = false;
+        framed = true;
+        flyToPose(house);
+      }
+      return;
     }
-    // A house that grew or shrank (a floor added, walls moved) is framed
-    // again while the view is still the untouched preset.
-    if (framed && !widget.walk && mounted) applyView(widget.view);
+    // From where the camera is, a little from above for what lies flat.
+    final flat = (hi.y - lo.y) < 0.35 * math.max(hi.x - lo.x, hi.z - lo.z);
+    final p = flat ? math.max(pitch, 0.6) : pitch.clamp(0.2, 1.1);
+    final fit = fitDistance(lo, hi, yaw, p, aspect: aspect) * 1.35;
+    framed = false;
+    focusFramed = true;
+    flyToPose((
+      target: Vec3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2),
+      distance: math.min(fit, house.distance),
+      yaw: yaw,
+      pitch: p
+    ));
+  }
+
+  void animate(Duration now) {
+    final dt = motionLast == Duration.zero
+        ? 1 / 60
+        : math.min(0.05, (now - motionLast).inMicroseconds / 1e6);
+    motionLast = now;
+    final want = costKey?.lift ?? 0;
+    var busy = false;
+    setState(() {
+      if (shownLift != want) {
+        final step = dt / 0.45;
+        shownLift = shownLift < want
+            ? math.min(want, shownLift + step)
+            : math.max(want, shownLift - step);
+        recolour();
+        // The house grows as it opens: an untouched view keeps all of it.
+        if (framed && flyAt >= 1) applyView(widget.view);
+        busy = shownLift != want;
+      }
+      final from = flyFrom;
+      final to = flyTo;
+      if (flyAt < 1 && from != null && to != null) {
+        flyAt = math.min(1, flyAt + dt / 0.42);
+        final t = Curves.easeInOutCubic.transform(flyAt);
+        target = from.target + (to.target - from.target) * t;
+        distance = from.distance + (to.distance - from.distance) * t;
+        yaw = from.yaw + (to.yaw - from.yaw) * t;
+        pitch = from.pitch + (to.pitch - from.pitch) * t;
+        busy = busy || flyAt < 1;
+      }
+    });
+    if (!busy) motion.stop();
   }
 
   /// Closest the orbit camera may come to its target along the current
@@ -1645,6 +1778,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         onPointerDown: (_) {
           touching++;
           framed = false;
+          focusFramed = false;
+          flyAt = 1;
           stopSpin();
           if (widget.walk && !focusNode.hasFocus) focusNode.requestFocus();
         },
@@ -1653,6 +1788,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         onPointerSignal: (e) {
           if (e is PointerScrollEvent && !widget.walk) {
             framed = false;
+            focusFramed = false;
+            flyAt = 1;
             stopSpin();
             setState(() => zoomAt(e.localPosition,
                 distance * (e.scrollDelta.dy > 0 ? 1.12 : 1 / 1.12)));

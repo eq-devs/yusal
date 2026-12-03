@@ -519,6 +519,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   bool costMore = false;
   CostPanelCache? costCache;
   CostPartsCache? costPartsCache;
+  (HouseDocument, PriceBook?, Currency, CostEstimate)? estimateCache;
 
   /// The house taken apart in the cost view; the lines folded away on
   /// this device (null until loaded) and whether they are listed.

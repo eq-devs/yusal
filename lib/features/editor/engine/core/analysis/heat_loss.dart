@@ -168,11 +168,30 @@ Map<String, double> _ownerAreas(FloorBase base) {
   return out;
 }
 
+/// Thermal conductivity of masonry of each unit, thousandths of W/(m·K):
+/// solid ceramic brick and hollow cinder block on cement mortar. Aerated
+/// block keeps the figure of the wall's own block layer.
+const unitLambda = {MasonryUnit.brick: 700, MasonryUnit.cinder: 500};
+
+/// U of the outside wall of [doc], W/(m²·K), laid from [unit] (what the
+/// estimate says it is laid from when null): the block layer of the
+/// build-up conducts as that unit does. A conductivity the user typed in
+/// for the layer is theirs and stays.
+double outerWallU(HouseDocument doc, [MasonryUnit? unit]) {
+  final lambda = unitLambda[unit ?? doc.extras.cost.outerUnit];
+  return wallU([
+    for (final l in doc.extras.wallLayers)
+      l.material == LayerMaterial.block && l.lambda == null && lambda != null
+          ? Layer(l.name, l.nameKk, l.thickness, l.material, lambda: lambda)
+          : l
+  ]);
+}
+
 HeatLoss heatLoss(HouseDocument doc, DerivedHouse derived) {
   final x = doc.extras;
   final spec = x.heat;
   final dT = (spec.indoor - spec.outdoor).toDouble();
-  final uw = wallU(x.wallLayers);
+  final uw = outerWallU(doc);
   final ur = roofU(x.roofLayers);
   final ground = derived.floors.first.base;
   var groundArea = 0.0;

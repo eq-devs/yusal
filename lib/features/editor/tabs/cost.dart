@@ -6,8 +6,20 @@ part of '../page.dart';
 extension _CostTab on _HouseEditorState {
   CostEstimate get estimate {
     syncPrices();
-    return estimateCost(history.present, derived,
+    // One estimate for one design, price list and currency: every page
+    // and panel reads the same figures, worked out once.
+    final doc = history.present;
+    final c = estimateCache;
+    if (c != null &&
+        identical(c.$1, doc) &&
+        identical(c.$2, priceBook) &&
+        c.$3 == languageCurrency) {
+      return c.$4;
+    }
+    final e = estimateCost(doc, derived,
         currency: languageCurrency, book: priceBook);
+    estimateCache = (doc, priceBook, languageCurrency, e);
+    return e;
   }
 
   /// Reads the price list of the design's region when the region or the

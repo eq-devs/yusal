@@ -155,11 +155,6 @@ class ChoiceCaution {
   final int extra;
 }
 
-/// Thermal conductivity of masonry of each unit, thousandths of W/(m·K):
-/// solid ceramic brick and hollow cinder block on cement mortar. Aerated
-/// block keeps the figure of the wall's own block layer.
-const unitLambda = {MasonryUnit.brick: 700, MasonryUnit.cinder: 500};
-
 /// The least pitch each covering is laid at, degrees.
 const coveringMinPitch = {
   RoofCovering.metalTile: 14,
@@ -169,15 +164,6 @@ const coveringMinPitch = {
   RoofCovering.seam: 7,
 };
 
-/// U of the outside wall of [doc] laid from [unit], W/(m²·K).
-double wallUWith(HouseDocument doc, MasonryUnit unit) => wallU([
-      for (final l in doc.extras.wallLayers)
-        l.material == LayerMaterial.block && unitLambda[unit] != null
-            ? Layer(l.name, l.nameKk, l.thickness, l.material,
-                lambda: unitLambda[unit])
-            : l
-    ]);
-
 /// What to know before building [group] of [doc] as [value]; empty when
 /// nothing speaks against it, and for what the house is built from now.
 List<ChoiceCaution> choiceCautions(
@@ -186,8 +172,8 @@ List<ChoiceCaution> choiceCautions(
   final out = <ChoiceCaution>[];
   if (value is MasonryUnit) {
     if (group == 'outerUnit') {
-      final now = wallUWith(doc, doc.extras.cost.outerUnit);
-      final then = wallUWith(doc, value);
+      final now = outerWallU(doc);
+      final then = outerWallU(doc, value);
       if (then > now + 0.02) {
         // The insulation that makes up the resistance lost, to the next
         // 10 mm.

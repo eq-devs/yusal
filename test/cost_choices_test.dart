@@ -255,6 +255,32 @@ void main() {
     expect(savingIdeas(list, doc: from).single.value, MasonryUnit.brick);
   });
 
+  test('the heat the walls lose follows what they are laid from', () {
+    final doc = kz();
+    final aerated = run(doc, 'SetCost', {'outerUnit': MasonryUnit.aerated});
+    final brick = run(doc, 'SetCost', {'outerUnit': MasonryUnit.brick});
+    // Aerated block is the build-up's own figure: nothing changes.
+    expect(outerWallU(aerated), wallU(aerated.extras.wallLayers));
+    expect(heatLoss(aerated, deriveHouse(aerated)).wallU,
+        wallU(aerated.extras.wallLayers));
+    // Brick lets more heat through, and the heat page says so too.
+    final a = heatLoss(aerated, deriveHouse(aerated));
+    final b = heatLoss(brick, deriveHouse(brick));
+    expect(b.wallU, greaterThan(a.wallU));
+    expect(b.wallU, outerWallU(aerated, MasonryUnit.brick));
+    expect(b.walls, greaterThan(a.walls));
+    // A conductivity typed in for the block layer is kept.
+    final typed = withExtras(
+        brick,
+        brick.extras.copyWith(wallLayers: [
+          for (final l in brick.extras.wallLayers)
+            l.material == LayerMaterial.block
+                ? Layer(l.name, l.nameKk, l.thickness, l.material, lambda: 180)
+                : l
+        ]));
+    expect(outerWallU(typed), wallU(typed.extras.wallLayers));
+  });
+
   test('a target does not outlive the money it was set in', () {
     const cur = Currency.kzt;
     final doc = run(

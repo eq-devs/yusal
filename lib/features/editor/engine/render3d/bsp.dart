@@ -1,14 +1,11 @@
-import 'dart:ui' show Offset;
 import 'package:yusal/features/editor/engine/core/perf/engine_perf.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 
-/// A piece of a [Face3] after the BSP tree split it; [uv] follows the
-/// split so textile patterns stay in place.
+/// A piece of a [Face3] after the BSP tree split it.
 class Fragment {
-  Fragment(this.face, this.points, this.uv);
+  Fragment(this.face, this.points);
   final Face3 face;
   final List<Vec3> points;
-  final List<Offset>? uv;
 
   /// True when the face was not split.
   bool get whole => identical(points, face.points);
@@ -55,7 +52,7 @@ class BspTree {
     final list = <Fragment>[
       for (final f in faces)
         if (f.points.length >= 3 && f.normal.length > 0.5)
-          Fragment(f, f.points, f.uv)
+          Fragment(f, f.points)
     ];
     var count = 0;
     _Node? build(List<Fragment> frags) {
@@ -162,39 +159,25 @@ class BspTree {
       back.add(f);
       return;
     }
-    final uv = f.uv;
     final fp = <Vec3>[];
     final bp = <Vec3>[];
-    final fu = <Offset>[];
-    final bu = <Offset>[];
     for (var i = 0; i < pts.length; i++) {
       final j = (i + 1) % pts.length;
       final a = pts[i];
       final b = pts[j];
       final da = dist[i];
       final db = dist[j];
-      if (da >= -eps) {
-        fp.add(a);
-        if (uv != null) fu.add(uv[i]);
-      }
-      if (da <= eps) {
-        bp.add(a);
-        if (uv != null) bu.add(uv[i]);
-      }
+      if (da >= -eps) fp.add(a);
+      if (da <= eps) bp.add(a);
       if ((da > eps && db < -eps) || (da < -eps && db > eps)) {
         final t = da / (da - db);
         final m = Vec3.lerp(a, b, t);
         fp.add(m);
         bp.add(m);
-        if (uv != null) {
-          final mu = Offset.lerp(uv[i], uv[j], t)!;
-          fu.add(mu);
-          bu.add(mu);
-        }
       }
     }
-    if (fp.length >= 3) front.add(Fragment(f.face, fp, uv == null ? null : fu));
-    if (bp.length >= 3) back.add(Fragment(f.face, bp, uv == null ? null : bu));
+    if (fp.length >= 3) front.add(Fragment(f.face, fp));
+    if (bp.length >= 3) back.add(Fragment(f.face, bp));
   }
 
   /// Visit every fragment from farthest to nearest as seen from [eye].

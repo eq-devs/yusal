@@ -46,7 +46,7 @@ class _Rect {
   static int vAxis(int a) => a == 2 ? 1 : 2;
 
   static _Rect? of(Face3 f) {
-    if (f.points.length != 4 || f.textile != null) return null;
+    if (f.points.length != 4) return null;
     final n = f.normal;
     final axis = n.x.abs() > 0.9999
         ? 0

@@ -97,7 +97,11 @@ extension _PhoneLayout on _HouseEditorState {
                   offset: const Offset(0, -2))
             ]),
         child: DockSheet(
-            contentKey: selected ? 'sel:$selectionIdentity' : 'bar:$tab',
+            // The furniture page starts at its top even when the tools were
+            // scrolled down to reach it.
+            contentKey: selected
+                ? 'sel:$selectionIdentity'
+                : 'bar:$tab:${tab == 'plan' ? dockPage : ''}',
             gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
             detent: detent,
             maxHeight: math.max(200, room),
@@ -656,14 +660,14 @@ extension _PhoneLayout on _HouseEditorState {
                 on: tool == EditorTool.placeOpening &&
                     placingOpening == OpeningKind.window,
                 width: w),
-            (w) => addTile('furniture', YIcons.chair, '家具',
-                on: tool == EditorTool.placeFurniture, width: w),
             (w) => addTile(
                 'stair',
                 YIcons.stairs,
                 tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs', ky: 'Тепкич', uz: 'Zinapoya'),
                 on: stairStamping,
                 width: w),
+            (w) => addTile('measure', YIcons.ruler, measureLabel,
+                on: tool == EditorTool.measure, width: w),
           ]),
           label(tr3('更多工具', 'Басқа құралдар', 'Другие инструменты', 'More tools', ky: 'Дагы аспаптар', uz: 'Boshqa asboblar')),
           grid([
@@ -680,8 +684,10 @@ extension _PhoneLayout on _HouseEditorState {
                 width: w),
             (w) => addTile('resize', YIcons.expand, '房屋尺寸',
                 on: tool == EditorTool.resize, width: w),
-            (w) => addTile('measure', YIcons.ruler, measureLabel,
-                on: tool == EditorTool.measure, width: w),
+            // Furniture is a finishing touch, not part of designing the
+            // house itself, so it waits among the secondary tools.
+            (w) => addTile('furniture', YIcons.chair, '家具',
+                on: tool == EditorTool.placeFurniture, width: w),
           ]),
           const SizedBox(height: 8),
           for (final entry in addChoices.entries)

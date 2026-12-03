@@ -942,3 +942,81 @@ List<(Balcony, PlanRect)> balconiesOn(HouseDocument doc, String floorId) => [
         if (b.floorId == floorId)
           if (balconyRect(doc, b) case final r?) (b, r)
     ];
+
+/// Where a pitched roof starts, mm over the top of the ground floor slab:
+/// the top of the walls, or of the knee walls of a lived-in attic.
+double roofSpring(HouseDocument doc) {
+  final total = doc.floors.fold(0.0, (s, f) => s + f.height);
+  return doc.roof.attic && doc.floors.length > 1
+      ? total - doc.floors.last.height + doc.roof.knee!
+      : total;
+}
+
+/// How high a chimney at plan point ([x], [y]) must reach, mm over the top
+/// of the ground floor slab, by the usual rule for pitched roofs: 0.5 m
+/// over the ridge within 1.5 m of it, up to the ridge within 3 m, and no
+/// lower than a line 10° down from the ridge further out; never less than
+/// 0.5 m over the roof it comes through. Over a flat roof, 1 m over the
+/// roof and 0.3 m over the parapet.
+double chimneyTop(HouseDocument doc, double x, double y) {
+  final roof = doc.roof;
+  final base = roofSpring(doc);
+  if (!roof.pitched) {
+    return base + math.max(1000.0, (roof.parapetHeight ?? 0) + 300.0);
+  }
+  final slope = math.tan(roof.pitchDeg! * math.pi / 180);
+  final here = roofRise(doc, x, y);
+  double ridge;
+  if (roof.type == RoofType.gable) {
+    final span = roof.ridgeDir == AxisDir.V
+        ? doc.footprint.width.toDouble()
+        : doc.footprint.depth.toDouble();
+    ridge = span / 2 * slope;
+  } else {
+    ridge = here;
+    for (final w in roofWings(doc)) {
+      if (x < w.left || x > w.right || y < w.bottom || y > w.top) continue;
+      ridge = math.max(
+          ridge, math.min(w.right - w.left, w.top - w.bottom) / 2 * slope);
+    }
+  }
+  final away = slope <= 0 ? 0.0 : (ridge - here) / slope;
+  final ridgeTop = base + ridge;
+  final rule = away <= 1500
+      ? ridgeTop + 500
+      : away <= 3000
+          ? ridgeTop
+          : ridgeTop - away * math.tan(10 * math.pi / 180);
+  return math.max(rule, base + here + 500);
+}
+
+/// Bricks in a metre of a 510 × 510 brick chimney stack and its mortar,
+/// m³; the bricks, fire bricks and the cast iron kit (doors, grate,
+/// plate) of a brick stove and of a fireplace.
+const chimneyBricksPerM = 67.0;
+const chimneyMortarPerM = 0.03;
+const stoveBricks = {StoveKind.stove: 650, StoveKind.fireplace: 420};
+const stoveFireBricks = {StoveKind.stove: 110, StoveKind.fireplace: 150};
+
+/// Chimney lengths of each kind (mm, from the ground floor up), and the
+/// stoves and fireplaces at their feet.
+({double brick, double steel, int stoves, int fireplaces, int count})
+    chimneyTakeoff(HouseDocument doc) {
+  var brick = 0.0;
+  var steel = 0.0;
+  var stoves = 0;
+  var fireplaces = 0;
+  for (final c in doc.extras.chimneys) {
+    final h = chimneyTop(doc, c.x.toDouble(), c.y.toDouble());
+    c.kind == ChimneyKind.brick ? brick += h : steel += h;
+    if (c.stove == StoveKind.stove) stoves++;
+    if (c.stove == StoveKind.fireplace) fireplaces++;
+  }
+  return (
+    brick: brick,
+    steel: steel,
+    stoves: stoves,
+    fireplaces: fireplaces,
+    count: doc.extras.chimneys.length
+  );
+}

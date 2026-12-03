@@ -891,6 +891,7 @@ extension _SelectionCards on _HouseEditorState {
               }
             }),
             balconyKv(doc.floors.indexOf(floor)),
+            chimneyKv(),
             Kv(roofStyleName(roofStyle), tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
                 onTap: chooseRoof),
             Kv(exteriorLabel,

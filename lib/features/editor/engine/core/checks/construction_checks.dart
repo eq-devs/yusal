@@ -494,5 +494,26 @@ List<ConstructionIssue> constructionChecks(
           areas: [r]));
     }
   }
+
+  // Coal or wood heating with nowhere for the smoke to go.
+  final fuel = doc.extras.heat.fuel;
+  if ((fuel == FuelKind.coal || fuel == FuelKind.wood) &&
+      doc.extras.chimneys.isEmpty) {
+    out.add(const ConstructionIssue('C14', IssueLevel.chk, (
+      '烧煤烧柴需要烟囱',
+      'Көмір мен отынға мұржа керек',
+      'Для угля и дров нужен дымоход',
+      'Coal or wood heating needs a chimney',
+      'Көмүр менен отунга мор керек',
+      'Koʻmir va oʻtinga moʻri kerak'
+    ), (
+      '采暖燃料是煤或柴，但房子里还没有烟囱。在锅炉房或火炉的位置加一个烟囱，高度会按屋脊自动算。',
+      'Жылыту отыны көмір не отын, бірақ үйде әлі мұржа жоқ. Қазандық не пеш тұрған жерге мұржа қосыңыз, биіктігі шатыр қырына қарай өзі есептеледі.',
+      'Отопление на угле или дровах, но дымохода в доме пока нет. Добавьте дымоход там, где стоит котёл или печь; высоту рассчитаем по коньку.',
+      "The heating burns coal or wood, but the house has no chimney yet. Add one where the boiler or stove stands; its height is worked out from the ridge.",
+      'Жылытуу көмүр же отун менен, бирок үйдө азырынча мор жок. Казан же меш турган жерге мор кошуңуз, бийиктиги чатыр кырына карап өзү эсептелет.',
+      'Isitish koʻmir yoki oʻtinda, lekin uyda hali moʻri yoʻq. Qozon yoki pech turgan joyga moʻri qoʻshing, balandligi tom qirrasiga qarab oʻzi hisoblanadi.'
+    )));
+  }
   return out;
 }

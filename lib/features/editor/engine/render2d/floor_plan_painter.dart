@@ -113,6 +113,8 @@ class FloorPlanPainter extends CustomPainter {
       this.basement,
       this.basementLabel,
       this.balconies = const [],
+      this.chimneys = const [],
+      this.stoves = false,
       this.pulse,
       this.measure = const [],
       this.furnitureDraft,
@@ -206,6 +208,11 @@ class FloorPlanPainter extends CustomPainter {
   /// Balconies of this floor, or the canopies over the ground floor, with
   /// where they lie on the plan.
   final List<(Balcony, PlanRect)> balconies;
+
+  /// Chimneys that pass through this floor, and whether the stoves and
+  /// fireplaces at their feet stand on it (the ground floor).
+  final List<Chimney> chimneys;
+  final bool stoves;
   final Animation<double>? pulse;
 
   /// Measuring tape: zero, one or two plan points.
@@ -674,6 +681,43 @@ class FloorPlanPainter extends CustomPainter {
         label(canvas, balconyKindName(b.kind), r.center,
             font: 11, color: t.muted, weight: FontWeight.w500);
       }
+    }
+
+    for (final c in chimneys) {
+      final stove = Chimney.stoveSize[c.stove];
+      if (stoves && stove != null) {
+        final (sw, sd, _) = stove;
+        final r = rectangle(
+            PlanRect(c.x - sw / 2, c.y - sd / 2, c.x + sw / 2, c.y + sd / 2),
+            size);
+        canvas
+          ..drawRect(r, Paint()..color = t.panel)
+          ..drawRect(
+              r,
+              Paint()
+                ..color = t.ink
+                ..style = PaintingStyle.stroke
+                ..strokeWidth = px(1.4));
+        if (r.width > 36) {
+          label(canvas, stoveKindName(c.stove),
+              Offset(r.center.dx, r.bottom - math.min(10, r.height / 5)),
+              font: 10, color: t.muted, weight: FontWeight.w500);
+        }
+      }
+      // The stack: solid, with a cross through its flue.
+      final half = c.size / 2;
+      final r = rectangle(
+          PlanRect(c.x - half, c.y - half, c.x + half, c.y + half), size);
+      final flue = r.deflate(math.min(r.width / 4, px(6)));
+      canvas
+        ..drawRect(r, Paint()..color = t.wall)
+        ..drawRect(flue, Paint()..color = t.panel);
+      final cross = Paint()
+        ..color = t.wall
+        ..strokeWidth = px(1);
+      canvas
+        ..drawLine(flue.topLeft, flue.bottomRight, cross)
+        ..drawLine(flue.topRight, flue.bottomLeft, cross);
     }
 
     if (basement != null) {
@@ -1816,7 +1860,9 @@ class FloorPlanPainter extends CustomPainter {
       basement?.top != o.basement?.top ||
       basementLabel != o.basementLabel ||
       !listEquals([for (final (b, _) in balconies) b],
-          [for (final (b, _) in o.balconies) b]);
+          [for (final (b, _) in o.balconies) b]) ||
+      !listEquals(chimneys, o.chimneys) ||
+      stoves != o.stoves;
 }
 
 /// The drafts, handles, guides, measurements and highlights over a

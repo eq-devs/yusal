@@ -2789,6 +2789,106 @@
     }
   },
   {
+    "name": "AddChimney",
+    "group": "house",
+    "summary": "Add a chimney rising from the ground floor through the roof, with a brick stove or fireplace at its foot if wanted. Its height follows the roof. In the middle of the house unless x and y are given.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "description": "Centre on the plan, mm."
+        },
+        "y": {
+          "type": "integer",
+          "description": "Centre on the plan, mm."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "brick",
+            "steel"
+          ],
+          "description": "brick unless given."
+        },
+        "stove": {
+          "type": "string",
+          "enum": [
+            "none",
+            "stove",
+            "fireplace"
+          ],
+          "description": "none unless given."
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "UpdateChimney",
+    "group": "house",
+    "summary": "Move a chimney or change what it is built of or what burns at it.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "chimneyId": {
+          "type": "string",
+          "description": "id of a chimney"
+        },
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "brick",
+            "steel"
+          ]
+        },
+        "stove": {
+          "type": "string",
+          "enum": [
+            "none",
+            "stove",
+            "fireplace"
+          ]
+        }
+      },
+      "required": [
+        "chimneyId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "DeleteChimney",
+    "group": "house",
+    "summary": "Remove a chimney and its stove.",
+    "risk": "remove",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "chimneyId": {
+          "type": "string",
+          "description": "id of a chimney"
+        }
+      },
+      "required": [
+        "chimneyId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "SetSite",
     "group": "site",
     "summary": "Set the plot and where the house stands on it.",

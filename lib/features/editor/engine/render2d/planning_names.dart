@@ -216,6 +216,16 @@ String costLineName(String key) => switch (key) {
       'roofFrame' => tr3('屋架与挂瓦条', 'Шатыр қаңқасы және тақтайлар',
           'Стропила и обрешётка', 'Rafters and battens',
           ky: 'Стропила жана рейкалар', uz: 'Stropila va reykalar'),
+      'chimney' => tr3(
+          '砖砌烟囱', 'Кірпіш мұржа', 'Кирпичный дымоход', 'Brick chimney',
+          ky: 'Кыш мору', uz: 'Gʻisht moʻri'),
+      'chimney_steel' => tr3('不锈钢保温烟囱', 'Болат сэндвич-мұржа',
+          'Дымоход-сэндвич из нержавейки', 'Insulated steel chimney',
+          ky: 'Болот сэндвич-мору', uz: 'Poʻlat sendvich-moʻri'),
+      'stove' => tr3('砖砌火炉', 'Кірпіш пеш', 'Кирпичная печь', 'Brick stove',
+          ky: 'Кыш меш', uz: 'Gʻisht pech'),
+      'fireplace' =>
+        tr3('壁炉', 'Камин', 'Камин', 'Fireplace', ky: 'Камин', uz: 'Kamin'),
       'railing' => tr3(
           '阳台栏杆', 'Балкон қоршауы', 'Ограждение балкона', 'Balcony railing',
           ky: 'Балкон тосмосу', uz: 'Balkon panjarasi'),
@@ -482,6 +492,22 @@ String buyName(String key) => switch (key) {
       'vaporBarrier' => tr3(
           '隔汽膜', 'Бу оқшаулағыш', 'Пароизоляция', 'Vapour barrier',
           ky: 'Буу изоляциясы', uz: 'Bugʻ izolyatsiyasi'),
+      'fireBrick' => tr3(
+          '耐火砖', 'Отқа төзімді кірпіш', 'Шамотный кирпич', 'Fire brick',
+          ky: 'Отко чыдамдуу кыш', uz: 'Olovbardosh gʻisht'),
+      'stoveKit' => tr3(
+          '炉门炉箅铸铁件',
+          'Пеш құймалары (есік, тор, плита)',
+          'Печное литьё (дверцы, колосник, плита)',
+          'Stove castings (doors, grate, plate)',
+          ky: 'Меш куймалары (эшик, тор, плита)',
+          uz: 'Pech quymalari (eshik, panjara, plita)'),
+      'sandwichPipe' => tr3(
+          '不锈钢保温烟管', 'Сэндвич құбыр', 'Сэндвич-труба', 'Insulated chimney pipe',
+          ky: 'Сэндвич түтүк', uz: 'Sendvich quvur'),
+      'chimneyCap' => tr3(
+          '烟囱帽', 'Мұржа қалпағы', 'Колпак на трубу', 'Chimney cap',
+          ky: 'Мор калпагы', uz: 'Moʻri qalpogʻi'),
       'gypsumBoard' => tr3('石膏板', 'Гипсокартон', 'Гипсокартон', 'Plasterboard',
           ky: 'Гипсокартон', uz: 'Gipsokarton'),
       'drywallProfile' => tr3('轻钢龙骨', 'Гипсокартон профилі',
@@ -631,4 +657,23 @@ String houseSideName(HouseSide s) => switch (s) {
           ky: 'Сол жак', uz: 'Chap'),
       HouseSide.right => tr3('右侧', 'Оң жақ', 'Правая сторона', 'Right',
           ky: 'Оң жак', uz: 'Oʻng'),
+    };
+
+String chimneyKindName(ChimneyKind k) => switch (k) {
+      ChimneyKind.brick =>
+        tr3('砖砌', 'Кірпіш', 'Кирпич', 'Brick', ky: 'Кыш', uz: 'Gʻisht'),
+      ChimneyKind.steel => tr3(
+          '不锈钢保温管', 'Болат сэндвич', 'Сэндвич из стали', 'Insulated steel',
+          ky: 'Болот сэндвич', uz: 'Poʻlat sendvich'),
+    };
+
+String stoveKindName(StoveKind k) => switch (k) {
+      StoveKind.none => tr3('接锅炉 (无炉子)', 'Қазандыққа (пешсіз)',
+          'К котлу (без печи)', 'For a boiler (no stove)',
+          ky: 'Казанга (мешсиз)', uz: 'Qozonga (pechsiz)'),
+      StoveKind.stove => tr3(
+          '砖砌火炉', 'Кірпіш пеш', 'Кирпичная печь', 'Brick stove',
+          ky: 'Кыш меш', uz: 'Gʻisht pech'),
+      StoveKind.fireplace =>
+        tr3('壁炉', 'Камин', 'Камин', 'Fireplace', ky: 'Камин', uz: 'Kamin'),
     };

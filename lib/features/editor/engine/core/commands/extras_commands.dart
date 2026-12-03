@@ -535,6 +535,43 @@ SitePlan defaultSitePlan(int width, int depth) {
       list[index] = b;
       return ok(x.copyWith(balconies: list));
 
+    // --------------------------------------------------------- chimneys
+    case 'AddChimney' || 'UpdateChimney' || 'DeleteChimney':
+      final list = [...x.chimneys];
+      int index;
+      if (kind == 'AddChimney') {
+        final id = args['id'] as String? ?? newId();
+        if (list.any((e) => e.id == id)) return fail('烟囱 id 重复');
+        list.add(Chimney(
+            id: id,
+            x: i('x') ?? (state.footprint.width / 2).round(),
+            y: i('y') ?? (state.footprint.depth / 2).round(),
+            kind: args['kind'] as ChimneyKind? ?? ChimneyKind.brick,
+            stove: args['stove'] as StoveKind? ?? StoveKind.none));
+        index = list.length - 1;
+      } else {
+        index = list.indexWhere((e) => e.id == args['chimneyId']);
+        if (index < 0) return fail('找不到要编辑的对象');
+        if (kind == 'DeleteChimney') {
+          list.removeAt(index);
+          return ok(x.copyWith(chimneys: list));
+        }
+        list[index] = list[index].copyWith(
+            x: i('x'),
+            y: i('y'),
+            kind: args['kind'] as ChimneyKind?,
+            stove: args['stove'] as StoveKind?);
+      }
+      final c = list[index];
+      final half = c.size / 2;
+      if (c.x - half < 0 ||
+          c.y - half < 0 ||
+          c.x + half > state.footprint.width ||
+          c.y + half > state.footprint.depth) {
+        return fail('烟囱要在房子里面');
+      }
+      return ok(x.copyWith(chimneys: list));
+
     // ------------------------------------------------------------ site
     case 'SetSite':
       final current = x.site ??

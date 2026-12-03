@@ -627,6 +627,7 @@ class HouseExtras {
     this.exterior = const ExteriorSpec(),
     this.basement,
     List<Balcony> balconies = const [],
+    List<Chimney> chimneys = const [],
   })  : cost = cost ?? CostSpec(),
         utilities = List.unmodifiable(utilities),
         schedule = List.unmodifiable(schedule),
@@ -639,7 +640,8 @@ class HouseExtras {
         issues = List.unmodifiable(issues),
         sleeves = List.unmodifiable(sleeves),
         notes = Map.unmodifiable(notes),
-        balconies = List.unmodifiable(balconies);
+        balconies = List.unmodifiable(balconies),
+        chimneys = List.unmodifiable(chimneys);
 
   static final empty = HouseExtras();
 
@@ -678,6 +680,9 @@ class HouseExtras {
   /// Balconies of the upper floors and canopies over ground floor doors.
   final List<Balcony> balconies;
 
+  /// Chimneys, each with the stove or fireplace at its foot.
+  final List<Chimney> chimneys;
+
   /// The stages shown and edited: the saved ones or the defaults.
   List<BuildStage> get stages =>
       schedule.isEmpty ? defaultSchedule() : schedule;
@@ -704,6 +709,7 @@ class HouseExtras {
     BasementSpec? basement,
     bool clearBasement = false,
     List<Balcony>? balconies,
+    List<Chimney>? chimneys,
   }) =>
       HouseExtras(
           furniture: furniture ?? this.furniture,
@@ -724,7 +730,8 @@ class HouseExtras {
           areaBasis: areaBasis ?? this.areaBasis,
           exterior: exterior ?? this.exterior,
           basement: clearBasement ? null : basement ?? this.basement,
-          balconies: balconies ?? this.balconies);
+          balconies: balconies ?? this.balconies,
+          chimneys: chimneys ?? this.chimneys);
 
   /// Drop references to floors, rooms and openings that no longer exist.
   HouseExtras pruned(
@@ -808,6 +815,8 @@ class HouseExtras {
       if (basement != null) 'basement': basement!.toJson(),
       if (balconies.isNotEmpty)
         'balconies': [for (final b in balconies) b.toJson()],
+      if (chimneys.isNotEmpty)
+        'chimneys': [for (final c in chimneys) c.toJson()],
     };
   }
 
@@ -835,7 +844,8 @@ class HouseExtras {
       'areaBasis',
       'exterior',
       'basement',
-      'balconies'
+      'balconies',
+      'chimneys'
     };
     for (final k in m.keys) {
       if (!known.contains(k)) r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
@@ -891,7 +901,8 @@ class HouseExtras {
         basement: m['basement'] == null
             ? null
             : BasementSpec.fromJson(m['basement'], '$p/basement', r),
-        balconies: items('balconies', Balcony.fromJson));
+        balconies: items('balconies', Balcony.fromJson),
+        chimneys: items('chimneys', Chimney.fromJson));
   }
 
   /// Structural problems; references to missing objects are pruned instead.
@@ -932,6 +943,16 @@ class HouseExtras {
           b.depth < Balcony.minDepth ||
           b.depth > Balcony.maxDepth[b.kind]!) {
         out.add(('/extras/balconies/$i', '阳台尺寸超出范围'));
+      }
+    }
+    final chimneyIds = <String>{};
+    for (var i = 0; i < chimneys.length; i++) {
+      final c = chimneys[i];
+      if (c.id.isEmpty || !chimneyIds.add(c.id)) {
+        out.add(('/extras/chimneys/$i/id', '烟囱 id 无效或重复'));
+      }
+      if (c.x.abs() > 200000 || c.y.abs() > 200000) {
+        out.add(('/extras/chimneys/$i', '烟囱位置超出范围'));
       }
     }
     final f = foundation;

@@ -18,7 +18,12 @@ import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 /// How the cost view draws the house.
 @immutable
 class CostLook {
-  const CostLook({this.focus, this.lift = 0, this.built});
+  const CostLook({this.focus, this.lift = 0, this.built, this.marked});
+
+  /// The parts a comparison is about (those a kept plan built another
+  /// way); the rest are drawn as a faint shell. Null when nothing is
+  /// compared.
+  final Set<String>? marked;
 
   /// The part looked at; the others are drawn as a faint grey shell.
   final String? focus;
@@ -33,17 +38,22 @@ class CostLook {
 
   bool get explode => lift > 0;
 
-  CostLook withLift(double v) => CostLook(focus: focus, lift: v, built: built);
+  CostLook withLift(double v) =>
+      CostLook(focus: focus, lift: v, built: built, marked: marked);
 
   @override
   bool operator ==(Object other) =>
       other is CostLook &&
       other.focus == focus &&
       other.lift == lift &&
-      setEquals(other.built, built);
+      setEquals(other.built, built) &&
+      setEquals(other.marked, marked);
   @override
   int get hashCode => Object.hash(
-      focus, lift, built == null ? null : Object.hashAllUnordered(built!));
+      focus,
+      lift,
+      built == null ? null : Object.hashAllUnordered(built!),
+      marked == null ? null : Object.hashAllUnordered(marked!));
 }
 
 /// The colour of what is not looked at or not built yet.
@@ -144,13 +154,20 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
   final floors = model.elevations.length;
   final faces = <Face3>[];
   // Nothing faint or lifted: the house keeps its inside and its cuts.
-  final whole = look.focus == null && !look.explode && look.built == null;
+  final whole = look.focus == null &&
+      !look.explode &&
+      look.built == null &&
+      look.marked == null;
   for (var i = 0; i < model.faces.length; i++) {
     final f = model.faces[i];
     final part = parts[i];
     if (part == null) continue;
     final unbuilt = look.built != null && !look.built!.contains(part);
-    final dim = unbuilt || look.focus != null && look.focus != part;
+    final dim = unbuilt ||
+        look.focus != null && look.focus != part ||
+        look.focus == null &&
+            look.marked != null &&
+            !look.marked!.contains(part);
     final lift = look.explode
         ? explodeLift(part, f.floorIndex, floors) * look.lift
         : 0.0;

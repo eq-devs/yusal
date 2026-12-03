@@ -413,6 +413,17 @@ void main() {
         {costShell, costPartColors['foundation']});
     expect(const CostLook(built: {'a', 'b'}),
         const CostLook(built: {'b', 'a'}));
+    // A plan compared: the parts it differs in keep their colour, and a
+    // part looked at still comes first.
+    final compared = costScene(model, doc, derived,
+        const CostLook(marked: {'roof', 'outerWalls'}));
+    expect({for (final f in compared.faces) f.color},
+        {costShell, costPartColors['roof'], costPartColors['outerWalls']});
+    final looked = costScene(model, doc, derived,
+        const CostLook(focus: 'foundation', marked: {'roof'}));
+    expect({for (final f in looked.faces) f.color},
+        {costShell, costPartColors['foundation']});
+    expect(const CostLook(marked: {'a'}) == const CostLook(), isFalse);
     // Which part a face is of is worked out once for a model and a
     // design, and again when the design changes.
     final again = costScene(model, doc, derived, const CostLook(focus: 'roof'));

@@ -1906,11 +1906,13 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// a low view has room for fewer.
   /// None in a view so low that they would stand on the house itself:
   /// then the sheet under it is what is being read.
-  static int tagLimit(Size view) => view.height < 240
+  static int tagLimit(Size view) => view.height < 190
       ? 0
-      : view.height < 360
-          ? 3
-          : 4;
+      : view.height < 260
+          ? 2
+          : view.height < 360
+              ? 3
+              : 4;
 
   (Vec3, Vec3)? tagBoundsOf(String part) {
     if (!identical(tagModel, baseModel)) {

@@ -114,13 +114,35 @@ extension _CostPanel on _HouseEditorState {
       _ => null,
     };
     final stage = costStage;
+    final differs = costPlanDiff();
     return CostLook(
         focus: stage == null ? focus : null,
         lift: costLift,
+        marked: differs.isEmpty ? null : differs.keys.toSet(),
         built: stage == null
             ? null
             : buildSteps(estimate)[stage.clamp(0, stageCosts.length - 1)]
                 .parts);
+  }
+
+  /// Where the plan opened among those kept differs from the house now:
+  /// what each part came to in it, less what it comes to now. Empty when
+  /// no plan is open, it is in other money, or nothing differs.
+  Map<String, double> costPlanDiff() {
+    final name = costPlanOpen;
+    if (name == null || costMode != 3) return const {};
+    final plan =
+        (costPlans ?? const <SavedPlan>[]).where((p) => p.name == name);
+    if (plan.isEmpty) return const {};
+    final split = costParts();
+    if (!plan.first.comparable(split.estimate)) return const {};
+    final was = plan.first.parts;
+    double off(String part) =>
+        (was[part] ?? 0) - (split.of(part)?.budget ?? 0);
+    return {
+      for (final part in {...was.keys, for (final p in split.parts) p.part})
+        if (off(part).abs() >= 0.5) part: off(part)
+    };
   }
 
   /// The labels by the house: what each part comes to, dearest first.
@@ -130,6 +152,18 @@ extension _CostPanel on _HouseEditorState {
     if (costStage != null) return const [];
     final split = costParts();
     final cur = split.estimate.currency;
+    // A plan compared: the labels say how far it is from the house now,
+    // at the parts where it is.
+    final differs = costPlanDiff();
+    if (differs.isNotEmpty) {
+      final keys = differs.keys.toList()
+        ..sort((a, b) => differs[b]!.abs().compareTo(differs[a]!.abs()));
+      return [
+        for (final k in keys)
+          SceneTag(k, costPartName(k), costSigned(differs[k]!, cur),
+              costPartColors[k]!)
+      ];
+    }
     final focus = costLook.focus;
     final parts = [
       for (final p in split.parts)
@@ -722,7 +756,8 @@ extension _CostPanel on _HouseEditorState {
         label: Text(tr3('分享', 'Бөлісу', 'Поделиться', 'Share',
             ky: 'Бөлүшүү', uz: 'Ulashish')),
         onPressed: () => shareCostSummary(split));
-    if (!staged) putAll(costChangeRows(split.estimate.currency, t));
+    // Where the cost is read, not over the build order or the plans.
+    if (mode < 2) putAll(costChangeRows(split.estimate.currency, t));
     if (staged) {
       putAll(costStageRows(split, t));
     } else if (cost != null) {

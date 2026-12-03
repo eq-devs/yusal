@@ -188,6 +188,100 @@ const masonryPrices = <Currency, Map<MasonryUnit, int>>{
   Currency.kzt: {MasonryUnit.brick: 44000, MasonryUnit.cinder: 25000},
 };
 
+/// Example price of a square metre of each facade finish other than
+/// render, and of each roof covering other than metal tiles, which the
+/// `facade` and `roofCover` lines above price. A region's list keeps them
+/// under `facade_<finish>` and `roofCover_<covering>`.
+const facadePrices = <Currency, Map<FacadeFinish, int>>{
+  Currency.cny: {
+    FacadeFinish.brickTile: 170,
+    FacadeFinish.stone: 230,
+    FacadeFinish.wood: 190,
+    FacadeFinish.siding: 110,
+  },
+  Currency.kzt: {
+    FacadeFinish.brickTile: 12500,
+    FacadeFinish.stone: 17000,
+    FacadeFinish.wood: 14000,
+    FacadeFinish.siding: 8000,
+  },
+};
+const roofCoverPrices = <Currency, Map<RoofCovering, int>>{
+  Currency.cny: {
+    RoofCovering.profiled: 85,
+    RoofCovering.shingle: 160,
+    RoofCovering.clayTile: 280,
+    RoofCovering.seam: 210,
+  },
+  Currency.kzt: {
+    RoofCovering.profiled: 6500,
+    RoofCovering.shingle: 12500,
+    RoofCovering.clayTile: 21000,
+    RoofCovering.seam: 16000,
+  },
+};
+
+/// Labour per square metre of the same, priced by the work done.
+const facadeLabour = <Currency, Map<FacadeFinish, int>>{
+  Currency.cny: {
+    FacadeFinish.brickTile: 90,
+    FacadeFinish.stone: 110,
+    FacadeFinish.wood: 60,
+    FacadeFinish.siding: 40,
+  },
+  Currency.kzt: {
+    FacadeFinish.brickTile: 7000,
+    FacadeFinish.stone: 8500,
+    FacadeFinish.wood: 4500,
+    FacadeFinish.siding: 3000,
+  },
+};
+const roofCoverLabour = <Currency, Map<RoofCovering, int>>{
+  Currency.cny: {
+    RoofCovering.profiled: 35,
+    RoofCovering.shingle: 70,
+    RoofCovering.clayTile: 90,
+    RoofCovering.seam: 80,
+  },
+  Currency.kzt: {
+    RoofCovering.profiled: 2800,
+    RoofCovering.shingle: 5500,
+    RoofCovering.clayTile: 7000,
+    RoofCovering.seam: 6000,
+  },
+};
+
+/// The price key of the facade line for [f]: `facade` for render.
+String facadeKey(FacadeFinish f) =>
+    f == FacadeFinish.render ? 'facade' : 'facade_${f.name}';
+
+/// The price key of the roof covering line for [c]: `roofCover` for
+/// metal tiles.
+String roofCoverKey(RoofCovering c) =>
+    c == RoofCovering.metalTile ? 'roofCover' : 'roofCover_${c.name}';
+
+/// Every example price of [cur]: the lines and the facade and roof
+/// materials other than the usual ones.
+Map<String, int> examplePrices(Currency cur) => {
+      ...defaultPrices[cur]!,
+      for (final e in facadePrices[cur]!.entries) facadeKey(e.key): e.value,
+      for (final e in roofCoverPrices[cur]!.entries)
+        roofCoverKey(e.key): e.value,
+    };
+
+/// Every example labour rate of [cur], as [examplePrices].
+Map<String, int> exampleLabour(Currency cur) => {
+      ...defaultLabour[cur]!,
+      for (final e in facadeLabour[cur]!.entries) facadeKey(e.key): e.value,
+      for (final e in roofCoverLabour[cur]!.entries)
+        roofCoverKey(e.key): e.value,
+    };
+
+/// The unit of a line, the facade and roof materials included.
+String costUnit(String key) =>
+    costUnits[key] ??
+    (key.startsWith('facade_') || key.startsWith('roofCover_') ? 'm2' : 'pcs');
+
 /// Example labour rates per unit of each line, for pricing labour by the
 /// work done. Lines left out are bought with their labour.
 const defaultLabour = <Currency, Map<String, int>>{
@@ -435,8 +529,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final x = doc.extras;
   final spec = x.cost;
   final cur = spec.currency ?? currency;
-  final prices = defaultPrices[cur]!;
-  final labour = defaultLabour[cur]!;
+  final prices = examplePrices(cur);
+  final labour = exampleLabour(cur);
   final regional = book != null && book.currency == cur ? book : null;
   final lines = <CostLine>[];
   void line(String key, String stage, double quantity,
@@ -454,7 +548,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         key: key,
         stage: stage,
         quantity: quantity,
-        unit: costUnits[key]!,
+        unit: costUnit(key),
         price: own ?? quote?.price ?? example,
         source: own != null
             ? PriceSource.own
@@ -503,7 +597,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   if (x.wallLayers.any((l) => l.material == LayerMaterial.ins)) {
     line('wallIns', 'walls', net);
   }
-  line('facade', 'walls', net);
+  // The facade and the roof covering are priced as the material chosen.
+  line(facadeKey(x.exterior.facade), 'walls', net);
 
   final ground = derived.floors.first.base;
   final top = derived.floors.last.base;
@@ -540,7 +635,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     final o = roof.overhang! / 1000;
     final area =
         (w + 2 * o) * (d + 2 * o) / math.cos(roof.pitchDeg! * math.pi / 180);
-    line('roofCover', 'roof', area);
+    line(roofCoverKey(x.exterior.roof), 'roof', area);
     line('roofFrame', 'roof', area);
     line('atticIns', 'roof', innerTop);
     line('gutter', 'roof', roofTakeoff(doc)!.eaves);

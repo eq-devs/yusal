@@ -77,6 +77,26 @@ class Face3 {
       textileVariant: textileVariant,
       capOnly: capOnly)
     ..enclosed = enclosed;
+
+  /// The same face in another colour.
+  Face3 withColor(Color c) => Face3(points, c,
+      alpha: alpha,
+      layer: layer,
+      source: source,
+      doubleSided: doubleSided,
+      glow: glow,
+      roof: roof,
+      furniture: furniture,
+      floorIndex: floorIndex,
+      normal: normal,
+      castsShadow: castsShadow,
+      interior: interior,
+      covering: covering,
+      textile: textile,
+      textileVariant: textileVariant,
+      uv: uv,
+      capOnly: capOnly)
+    ..enclosed = enclosed;
   final List<Vec3> points;
   final Vec3 normal;
   final Color color;
@@ -327,6 +347,12 @@ class Mat {
 List<Face3> Function(List<Face3> faces, List<SolidBox> solids) sceneCleanup =
     cleanFaces;
 
+/// The facade and roof colours of [e] as drawn.
+Color facadeColorOf(ExteriorSpec e) =>
+    Color(0xff000000 | (e.facadeColor ?? facadeColors[e.facade]!));
+Color roofColorOf(ExteriorSpec e) =>
+    Color(0xff000000 | (e.roofColor ?? roofColors[e.roof]!));
+
 SceneModel buildScene(HouseDocument doc, DerivedHouse derived,
     SceneOptions options, String Function(Room) roomName,
     {String areaUnit = 'm²'}) {
@@ -357,6 +383,8 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
   final gl = -spec.plinth / 1000;
   double px(num v) => v / 1000;
   double pz(num v) => d - v / 1000;
+  final facade = facadeColorOf(doc.extras.exterior);
+  final roofColor = roofColorOf(doc.extras.exterior);
 
   void box(double x0, double y0, double z0, double x1, double y1, double z1,
       Color color,
@@ -596,12 +624,23 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
               layer: Layer3.sorted,
               source: source));
         }
+        final first = faces.length;
         planBox(r, z0, z1, color,
             alpha: e.materialRole == 'wallTemporary' ? 0.45 : 1,
             source: source,
             floor: f,
             capTop: covered,
             interior: info?.role != WallRole.exterior);
+        // The facade finish shows on the outside faces only; inside, the
+        // wall stays plastered.
+        if (info?.role == WallRole.exterior &&
+            e.materialRole != 'wallTemporary') {
+          for (var i = first; i < faces.length; i++) {
+            if (_facesOut(faces[i], insides[f] ?? const [])) {
+              faces[i] = faces[i].withColor(facade);
+            }
+          }
+        }
         if (z0 - elevation < 0.3 && z1 - elevation > 0.3) {
           colliders.add(
               Collider(px(r.left), pz(r.top), px(r.right), pz(r.bottom), f));
@@ -813,7 +852,7 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
         // long face sorts against the membrane as a whole.
         if (parH > slab) {
           for (final r in _joinRuns(outer)) {
-            planBox(r, rs, top + parH, Mat.bear,
+            planBox(r, rs, top + parH, facade,
                 roof: true, floor: -1, covering: true);
             planBox(
                 PlanRect(r.left - 40, r.bottom - 40, r.right + 40, r.top + 40),
@@ -843,7 +882,7 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
             (0.0, parT, parT, d - parT),
             (w - parT, parT, w, d - parT)
           ]) {
-            box(x0, rs, z0, x1, top + parH, z1, Mat.bear,
+            box(x0, rs, z0, x1, top + parH, z1, facade,
                 roof: true, floor: -1, covering: true);
             box(x0 - 0.04, top + parH, z0 - 0.04, x1 + 0.04, top + parH + 0.05,
                 z1 + 0.04, Mat.coping,
@@ -868,7 +907,7 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
         ];
         for (final face in e.faces) {
           faces.add(Face3([for (final i in face) pts[i]],
-              e.kind == 'RoofPlane' ? Mat.roof : Mat.bear,
+              e.kind == 'RoofPlane' ? roofColor : facade,
               roof: true,
               floorIndex: -1,
               doubleSided: e.kind == 'RoofPlane',
@@ -1085,6 +1124,22 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
       math.max(top, 1), gl, frontZ)
     ..portals.addAll(portals)
     ..sections.addAll(sections);
+}
+
+/// Whether [face] is an upright face looking out of the building: a step
+/// out from its middle lands outside every rectangle of [inside].
+bool _facesOut(Face3 face, List<(double, double, double, double)> inside) {
+  final n = face.normal;
+  if (n.y.abs() > 0.5 || inside.isEmpty) return false;
+  var cx = 0.0;
+  var cz = 0.0;
+  for (final p in face.points) {
+    cx += p.x;
+    cz += p.z;
+  }
+  cx = cx / face.points.length + n.x * 0.05;
+  cz = cz / face.points.length + n.z * 0.05;
+  return !inside.any((r) => cx > r.$1 && cx < r.$3 && cz > r.$2 && cz < r.$4);
 }
 
 /// Rectangles on the same line that touch or overlap, joined into runs.

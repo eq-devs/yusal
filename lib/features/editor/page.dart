@@ -68,6 +68,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/widgets.dart' show Frost;
 
 part 'widgets/roof_picker.dart';
+part 'widgets/exterior_picker.dart';
 part 'widgets/header.dart';
 part 'widgets/phone_layout.dart';
 part 'tabs/plan.dart';

@@ -65,6 +65,14 @@
     "gutter",
     "scaffold",
     "delivery",
-    "connection"
+    "connection",
+    "facade_brickTile",
+    "facade_stone",
+    "facade_wood",
+    "facade_siding",
+    "roofCover_profiled",
+    "roofCover_shingle",
+    "roofCover_clayTile",
+    "roofCover_seam"
   ]
 }

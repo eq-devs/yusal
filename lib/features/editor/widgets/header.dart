@@ -118,6 +118,9 @@ extension _EditorHeader on _HouseEditorState {
                   value: 'roof',
                   child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
               PopupMenuItem(
+                  value: 'exterior',
+                  child: Text(tr3('外观和材料', 'Сыртқы көрінісі мен материалы', 'Внешний вид и материалы', 'Exterior and materials', ky: 'Сырткы көрүнүшү жана материалдары', uz: 'Tashqi koʻrinish va materiallar'))),
+              PopupMenuItem(
                   value: 'checks',
                   child:
                       Text(tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
@@ -376,6 +379,9 @@ extension _EditorHeader on _HouseEditorState {
                         value: 'roof',
                         child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
                     PopupMenuItem(
+                              value: 'exterior',
+                              child: Text(tr3('外观和材料', 'Сыртқы көрінісі мен материалы', 'Внешний вид и материалы', 'Exterior and materials', ky: 'Сырткы көрүнүшү жана материалдары', uz: 'Tashqi koʻrinish va materiallar'))),
+                    PopupMenuItem(
                         value: 'checks',
                         child: Text(
                             tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
@@ -427,6 +433,7 @@ extension _EditorHeader on _HouseEditorState {
     if (value.startsWith('tab:')) showTab(value.substring(4));
     if (value == 'checks') showTab('iss');
     if (value == 'roof') chooseRoof();
+    if (value == 'exterior') chooseExterior();
     if (value == 'settings') settings();
     if (value == 'export') export();
     if (value == 'pdf') exportDrawings();

@@ -624,6 +624,7 @@ class HouseExtras {
     this.site,
     List<BuildStage> schedule = const [],
     this.areaBasis = AreaBasis.clear,
+    this.exterior = const ExteriorSpec(),
   })  : cost = cost ?? CostSpec(),
         utilities = List.unmodifiable(utilities),
         schedule = List.unmodifiable(schedule),
@@ -665,6 +666,9 @@ class HouseExtras {
   /// How room areas are shown on the plan, in lists and on drawings.
   final AreaBasis areaBasis;
 
+  /// Facade and roof materials and colours.
+  final ExteriorSpec exterior;
+
   /// The stages shown and edited: the saved ones or the defaults.
   List<BuildStage> get stages =>
       schedule.isEmpty ? defaultSchedule() : schedule;
@@ -687,6 +691,7 @@ class HouseExtras {
     bool clearSite = false,
     List<BuildStage>? schedule,
     AreaBasis? areaBasis,
+    ExteriorSpec? exterior,
   }) =>
       HouseExtras(
           furniture: furniture ?? this.furniture,
@@ -704,7 +709,8 @@ class HouseExtras {
           utilities: utilities ?? this.utilities,
           site: clearSite ? null : site ?? this.site,
           schedule: schedule ?? this.schedule,
-          areaBasis: areaBasis ?? this.areaBasis);
+          areaBasis: areaBasis ?? this.areaBasis,
+          exterior: exterior ?? this.exterior);
 
   /// Drop references to floors, rooms and openings that no longer exist.
   HouseExtras pruned(
@@ -777,6 +783,7 @@ class HouseExtras {
       if (schedule.isNotEmpty)
         'schedule': [for (final s in schedule) s.toJson()],
       if (areaBasis != AreaBasis.clear) 'areaBasis': areaBasis.name,
+      if (!exterior.isDefault) 'exterior': exterior.toJson(),
     };
   }
 
@@ -801,7 +808,8 @@ class HouseExtras {
       'utilities',
       'site',
       'schedule',
-      'areaBasis'
+      'areaBasis',
+      'exterior'
     };
     for (final k in m.keys) {
       if (!known.contains(k)) r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
@@ -850,7 +858,10 @@ class HouseExtras {
             : SitePlan.fromJson(m['site'], '$p/site', r),
         schedule: items('schedule', BuildStage.fromJson),
         areaBasis: r.en(
-            m['areaBasis'], '$p/areaBasis', AreaBasis.values, AreaBasis.clear));
+            m['areaBasis'], '$p/areaBasis', AreaBasis.values, AreaBasis.clear),
+        exterior: m['exterior'] == null
+            ? const ExteriorSpec()
+            : ExteriorSpec.fromJson(m['exterior'], '$p/exterior', r));
   }
 
   /// Structural problems; references to missing objects are pruned instead.

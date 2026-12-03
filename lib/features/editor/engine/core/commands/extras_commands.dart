@@ -347,6 +347,31 @@ SitePlan defaultSitePlan(int width, int depth) {
       if (basis is! AreaBasis) return fail('操作参数无效');
       return ok(x.copyWith(areaBasis: basis));
 
+    case 'SetExterior':
+      var e = x.exterior;
+      if (args['facade'] != null) {
+        final v = args['facade'];
+        if (v is! FacadeFinish) return fail('操作参数无效');
+        e = e.copyWith(facade: v);
+      }
+      if (args['roof'] != null) {
+        final v = args['roof'];
+        if (v is! RoofCovering) return fail('操作参数无效');
+        e = e.copyWith(roof: v);
+      }
+      for (final key in const ['facadeColor', 'roofColor']) {
+        if (!args.containsKey(key)) continue;
+        final v = args[key];
+        if (v != null && (v is! num || v < 0 || v > 0xffffff)) {
+          return fail('颜色无效');
+        }
+        final c = (v as num?)?.round();
+        e = key == 'facadeColor'
+            ? e.copyWith(facadeColor: () => c)
+            : e.copyWith(roofColor: () => c);
+      }
+      return ok(x.copyWith(exterior: e));
+
     // ------------------------------------------------------- utilities
     case 'AddUtility' || 'AddUtilities':
       final raw = kind == 'AddUtility'

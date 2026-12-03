@@ -1574,6 +1574,7 @@
             "SetFootprintSize",
             "SetNorthAngle",
             "SetRoof",
+            "SetExterior",
             "SetDefault",
             "MirrorPlan",
             "CutOutline",

@@ -13,6 +13,118 @@ enum Currency { cny, kzt }
 /// bricks or cinder blocks on mortar.
 enum MasonryUnit { aerated, brick, cinder }
 
+/// What the outside walls are finished with: render, clinker facing
+/// tiles, stone-look panels, wooden boards or metal siding.
+enum FacadeFinish { render, brickTile, stone, wood, siding }
+
+/// What a pitched roof is covered with: metal tiles, profiled sheet,
+/// bitumen shingles, clay tiles or standing-seam metal.
+enum RoofCovering { metalTile, profiled, shingle, clayTile, seam }
+
+/// The look of the house from outside: the facade finish and the roof
+/// covering, each in a colour (0xRRGGBB; null is the material's own).
+/// The choices also price the facade and roof lines of the estimate.
+@immutable
+class ExteriorSpec {
+  const ExteriorSpec(
+      {this.facade = FacadeFinish.render,
+      this.facadeColor,
+      this.roof = RoofCovering.metalTile,
+      this.roofColor});
+  final FacadeFinish facade;
+  final int? facadeColor;
+  final RoofCovering roof;
+  final int? roofColor;
+
+  ExteriorSpec copyWith(
+          {FacadeFinish? facade,
+          int? Function()? facadeColor,
+          RoofCovering? roof,
+          int? Function()? roofColor}) =>
+      ExteriorSpec(
+          facade: facade ?? this.facade,
+          facadeColor: facadeColor != null ? facadeColor() : this.facadeColor,
+          roof: roof ?? this.roof,
+          roofColor: roofColor != null ? roofColor() : this.roofColor);
+
+  Json toJson() => {
+        if (facade != FacadeFinish.render) 'facade': facade.name,
+        if (facadeColor != null) 'facadeColor': facadeColor,
+        if (roof != RoofCovering.metalTile) 'roof': roof.name,
+        if (roofColor != null) 'roofColor': roofColor,
+      };
+
+  bool get isDefault => toJson().isEmpty;
+
+  static ExteriorSpec fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    for (final k in m.keys) {
+      if (!const {'facade', 'facadeColor', 'roof', 'roofColor'}.contains(k)) {
+        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+      }
+    }
+    int? colour(String k) =>
+        m[k] == null ? null : r.integer(m[k], '$p/$k', 0) & 0xffffff;
+    return ExteriorSpec(
+        facade: r.en(
+            m['facade'], '$p/facade', FacadeFinish.values, FacadeFinish.render),
+        facadeColor: colour('facadeColor'),
+        roof: r.en(
+            m['roof'], '$p/roof', RoofCovering.values, RoofCovering.metalTile),
+        roofColor: colour('roofColor'));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExteriorSpec &&
+      facade == other.facade &&
+      facadeColor == other.facadeColor &&
+      roof == other.roof &&
+      roofColor == other.roofColor;
+  @override
+  int get hashCode => Object.hash(facade, facadeColor, roof, roofColor);
+}
+
+/// The colour of each facade finish and roof covering as it comes.
+const facadeColors = {
+  FacadeFinish.render: 0xEAE6DF,
+  FacadeFinish.brickTile: 0xA4553A,
+  FacadeFinish.stone: 0xB9AE9A,
+  FacadeFinish.wood: 0x9A6B43,
+  FacadeFinish.siding: 0xD5DAD9,
+};
+const roofColors = {
+  RoofCovering.metalTile: 0x394247,
+  RoofCovering.profiled: 0x4E5A61,
+  RoofCovering.shingle: 0x5A3E36,
+  RoofCovering.clayTile: 0xB4553A,
+  RoofCovering.seam: 0x5B6468,
+};
+
+/// The colours offered for the facade and the roof, besides the
+/// material's own.
+const facadePalette = [
+  0xF4F1EA,
+  0xE8DCC4,
+  0xD9C2A0,
+  0xC9A27E,
+  0xA4553A,
+  0x8A8F8C,
+  0x5E6B73,
+  0x3E4A3D,
+  0x2F3437,
+];
+const roofPalette = [
+  0x2F3437,
+  0x394247,
+  0x5A3E36,
+  0x7A2E26,
+  0xB4553A,
+  0x3E5A47,
+  0x2E4A6B,
+  0x8A8F8C,
+];
+
 /// How the house stands on the ground: strips under the walls, one slab
 /// under the whole house, or bored piles under a ring of beams.
 enum FoundationType { strip, slab, pile }

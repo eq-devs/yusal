@@ -8,7 +8,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/features/admin/state/admin.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart'
-    show costUnits, defaultLabour, defaultPrices;
+    show costUnit, exampleLabour, examplePrices;
 import 'package:yusal/features/editor/engine/core/document/house_document.dart'
     show Currency, MasonryUnit;
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart'

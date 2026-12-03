@@ -48,6 +48,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'roofCover': 120,
     'roofFrame': 160,
     'atticIns': 70,
+    'atticLining': 75,
     'windows': 650,
     'doorEntry': 3000,
     'doorsInt': 900,
@@ -94,6 +95,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'roofCover': 9000,
     'roofFrame': 12000,
     'atticIns': 5000,
+    'atticLining': 5500,
     'windows': 45000,
     'doorEntry': 200000,
     'doorsInt': 60000,
@@ -146,6 +148,7 @@ const costUnits = {
   'roofCover': 'm2',
   'roofFrame': 'm2',
   'atticIns': 'm2',
+  'atticLining': 'm2',
   'windows': 'm2',
   'doorEntry': 'pcs',
   'doorsInt': 'pcs',
@@ -314,6 +317,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'roofCover': 45,
     'roofFrame': 40,
     'atticIns': 12,
+    'atticLining': 45,
     'gutter': 20,
     'windows': 80,
     'doorEntry': 250,
@@ -354,6 +358,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'roofCover': 3500,
     'roofFrame': 3000,
     'atticIns': 1000,
+    'atticLining': 3500,
     'gutter': 1500,
     'windows': 6000,
     'doorEntry': 20000,
@@ -657,7 +662,14 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         (w + 2 * o) * (d + 2 * o) / math.cos(roof.pitchDeg! * math.pi / 180);
     line(roofCoverKey(x.exterior.roof), 'roof', area);
     line('roofFrame', 'roof', area);
-    line('atticIns', 'roof', innerTop);
+    if (roof.attic) {
+      // A lived-in attic is insulated and lined along the slopes.
+      final slopes = innerTop / math.cos(roof.pitchDeg! * math.pi / 180);
+      line('atticIns', 'roof', slopes);
+      line('atticLining', 'roof', slopes);
+    } else {
+      line('atticIns', 'roof', innerTop);
+    }
     line('gutter', 'roof', roofTakeoff(doc)!.eaves);
   }
 

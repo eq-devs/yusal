@@ -544,6 +544,45 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
       final source = e.source as WallSource?;
       final info =
           walls.where((w) => w.segment.ref == source?.wall).firstOrNull;
+      if (e.vertices.length != 8) {
+        // A wall of an attic, its top cut along the roof: drawn as the
+        // core shaped it.
+        final pts = [
+          for (final v in e.vertices) Vec3(px(v.x), v.z / 1000, pz(v.y))
+        ];
+        final exterior = info?.role == WallRole.exterior;
+        final color = switch (info?.role) {
+          WallRole.bearing => Mat.bear,
+          WallRole.partition => Mat.part,
+          _ => Mat.wall
+        };
+        for (final face in e.faces) {
+          // Where the roof comes down to a piece's foot, corners meet.
+          final ring = <Vec3>[];
+          for (final i in face) {
+            final p = pts[i];
+            if (ring.isEmpty || (ring.last - p).length > 1e-4) ring.add(p);
+          }
+          while (ring.length > 1 && (ring.first - ring.last).length <= 1e-4) {
+            ring.removeLast();
+          }
+          if (ring.length < 3) continue;
+          var f3 = Face3(ring, color,
+              source: source, floorIndex: f, interior: !exterior);
+          if (f3.normal.length < 0.5) continue;
+          if (exterior && _facesOut(f3, insides[f] ?? const [])) {
+            f3 = f3.withColor(facade);
+          }
+          faces.add(f3);
+        }
+        final z0 = zs.reduce(math.min) / 1000;
+        if (z0 - elevation < 0.3 &&
+            zs.reduce(math.max) / 1000 - elevation > 1.6) {
+          colliders.add(Collider(px(whole.left), pz(whole.top), px(whole.right),
+              pz(whole.bottom), f));
+        }
+        continue;
+      }
       // An inner wall runs on through the outer wall it meets, to the
       // outside face; that end would show on the facade as a strip of
       // another colour fighting with the outer wall. Stop it at the

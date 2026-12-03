@@ -216,6 +216,13 @@ String costLineName(String key) => switch (key) {
       'roofFrame' => tr3('屋架与挂瓦条', 'Шатыр қаңқасы және тақтайлар',
           'Стропила и обрешётка', 'Rafters and battens',
           ky: 'Стропила жана рейкалар', uz: 'Stropila va reykalar'),
+      'atticLining' => tr3(
+          '阁楼斜顶封板 (隔汽膜+石膏板)',
+          'Мансарда қаптамасы',
+          'Обшивка мансарды (пароизоляция и ГКЛ)',
+          'Attic lining (vapour barrier and plasterboard)',
+          ky: 'Мансарданы каптоо',
+          uz: 'Mansarda qoplamasi'),
       'atticIns' => tr3(
           '顶棚保温', 'Төбе жылытқышы', 'Утеплитель потолка', 'Ceiling insulation',
           ky: 'Шыпты жылуулоо', uz: 'Shiftni issiqlik izolyatsiyalash'),
@@ -465,6 +472,14 @@ String buyName(String key) => switch (key) {
           ky: 'Фальц табагы', uz: 'Falsli list'),
       'seamClip' => tr3('锁边固定夹', 'Қысқыштар', 'Кляммеры', 'Seam clips',
           ky: 'Кыскычтар', uz: 'Qisqichlar'),
+      'vaporBarrier' => tr3(
+          '隔汽膜', 'Бу оқшаулағыш', 'Пароизоляция', 'Vapour barrier',
+          ky: 'Буу изоляциясы', uz: 'Bugʻ izolyatsiyasi'),
+      'gypsumBoard' => tr3('石膏板', 'Гипсокартон', 'Гипсокартон', 'Plasterboard',
+          ky: 'Гипсокартон', uz: 'Gipsokarton'),
+      'drywallProfile' => tr3('轻钢龙骨', 'Гипсокартон профилі',
+          'Профиль для гипсокартона', 'Plasterboard profile',
+          ky: 'Гипсокартон профили', uz: 'Gipsokarton profili'),
       'ridgeCap' => tr3('屋脊瓦', 'Шатыр қыры', 'Конёк', 'Ridge cap',
           ky: 'Чатыр кыры', uz: 'Tom qirrasi'),
       'gutter' => tr3('檐沟', 'Науа', 'Водосточный жёлоб', 'Gutter',

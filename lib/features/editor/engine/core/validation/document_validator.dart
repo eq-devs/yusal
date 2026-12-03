@@ -196,6 +196,12 @@ List<ValidationError> validateHouse(HouseDocument d) {
     if (d.roof.overhang! < 0 || d.roof.overhang! > 1500) {
       add(21, '/roof/overhang', '挑檐必须在 0 到 1500 毫米之间');
     }
+    if (d.roof.attic && (d.roof.knee! < 0 || d.roof.knee! > 2000)) {
+      add(21, '/roof/knee', '阁楼矮墙高度必须在 0 到 2000 毫米之间');
+    }
+    if (d.roof.attic && d.floors.length < 2) {
+      add(21, '/roof/knee', '阁楼层要建在另一层上面，请先加一层');
+    }
   } else if (d.roof.parapetHeight! < 0 || d.roof.parapetHeight! > 1500) {
     add(21, '/roof/parapetHeight', '女儿墙高度必须在 0 到 1500 毫米之间');
   }

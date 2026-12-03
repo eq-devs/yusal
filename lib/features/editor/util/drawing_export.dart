@@ -318,6 +318,8 @@ FloorPlanPainter _plan(DrawingInput input, int f,
       g.base, {for (final r in floor.rooms) r.id: input.roomName(r)}, const {},
       openings: g.openings,
       stairs: g.stairs,
+      lowCeiling:
+          f == doc.floors.length - 1 ? atticLowZones(doc) : const [],
       areaBasis: doc.extras.areaBasis,
       northAngleDeg: doc.footprint.northAngleDeg,
       viewportInsets: const EdgeInsets.fromLTRB(70, 70, 80, 70),

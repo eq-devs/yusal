@@ -180,3 +180,62 @@ extension _RoofPicker on _HouseEditorState {
     }
   }
 }
+
+/// A lived-in attic under the pitched roof: whether the top floor is one,
+/// and how high its knee walls stand.
+extension _AtticControls on _HouseEditorState {
+  String get atticTitle => tr3('阁楼层', 'Мансарда', 'Мансарда', 'Attic floor',
+      ky: 'Мансарда', uz: 'Mansarda');
+
+  Future<void> setAttic() async {
+    final roof = history.present.roof;
+    final v = await askMm(
+        tr3('阁楼外墙 (矮墙) 高度 mm', 'Мансарданың тік қабырғасы, мм',
+            'Высота стенки мансарды, мм', 'Attic knee wall height, mm',
+            ky: 'Мансарданын тик дубалы, мм', uz: 'Mansarda devorchasi, mm'),
+        roof.knee ?? 1200);
+    if (v != null) action('SetAttic', {'knee': v});
+  }
+
+  /// The row of the roof details that shows and changes the attic.
+  Kv atticKv() {
+    final roof = history.present.roof;
+    return Kv(
+        roof.attic
+            ? '${roof.knee}'
+            : tr3('不住人', 'Жоқ', 'Нет', 'None', ky: 'Жок', uz: 'Yoʻq'),
+        roof.attic
+            ? tr3('阁楼矮墙 mm', 'Мансарда қабырғасы, мм', 'Стенка мансарды, мм',
+                'Attic knee wall, mm',
+                ky: 'Мансарда дубалы, мм', uz: 'Mansarda devorchasi, mm')
+            : atticTitle,
+        onTap: history.present.floors.length < 2 ? null : setAttic);
+  }
+
+  /// Make the top floor an attic, or an ordinary floor again.
+  Widget atticButton() {
+    final doc = history.present;
+    if (doc.roof.attic) {
+      return Btn(
+          label: tr3('顶层改回普通楼层', 'Жоғарғы қабатты қалыпты ету',
+              'Сделать верхний этаж обычным', 'Make the top floor ordinary',
+              ky: 'Үстүңкү кабатты кадимки кылуу',
+              uz: 'Yuqori qavatni oddiy qilish'),
+          icon: YIcons.roof,
+          onPressed: () => action('SetAttic', {'knee': null}));
+    }
+    return Btn(
+        label: doc.floors.length < 2
+            ? tr3('先加一层再做阁楼', 'Мансарда үшін алдымен қабат қосыңыз',
+                'Для мансарды сначала добавьте этаж',
+                'Add a floor first for an attic',
+                ky: 'Мансарда үчүн адегенде кабат кошуңуз',
+                uz: 'Mansarda uchun avval qavat qoʻshing')
+            : tr3('顶层做成阁楼', 'Жоғарғы қабатты мансарда ету',
+                'Сделать верхний этаж мансардой', 'Make the top floor an attic',
+                ky: 'Үстүңкү кабатты мансарда кылуу',
+                uz: 'Yuqori qavatni mansarda qilish'),
+        icon: YIcons.roof,
+        onPressed: doc.floors.length < 2 ? null : setAttic);
+  }
+}

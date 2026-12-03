@@ -63,6 +63,10 @@ const materialPriceUnits = <String, String>{
   'clayTile': 'pcs',
   'seamSheet': 'm2',
   'seamClip': 'pcs',
+  // A lived-in attic's lining.
+  'vaporBarrier': 'm2',
+  'gypsumBoard': 'm2',
+  'drywallProfile': 'm',
 };
 
 /// Example prices of the products, retail, late 2026: in tenge from
@@ -117,6 +121,9 @@ const defaultMaterialPrices = <Currency, Map<String, int>>{
     'clayTile': 1100,
     'seamSheet': 6500,
     'seamClip': 120,
+    'vaporBarrier': 350,
+    'gypsumBoard': 1600,
+    'drywallProfile': 600,
   },
   Currency.cny: {
     'cement': 500,
@@ -166,6 +173,9 @@ const defaultMaterialPrices = <Currency, Map<String, int>>{
     'clayTile': 12,
     'seamSheet': 85,
     'seamClip': 1,
+    'vaporBarrier': 5,
+    'gypsumBoard': 20,
+    'drywallProfile': 7,
   },
 };
 

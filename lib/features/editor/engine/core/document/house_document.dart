@@ -507,16 +507,18 @@ class Roof {
       : type = RoofType.flat,
         ridgeDir = null,
         pitchDeg = null,
-        overhang = null;
+        overhang = null,
+        knee = null;
   const Roof.gable({
     required this.ridgeDir,
     required this.pitchDeg,
     required this.overhang,
+    this.knee,
   })  : type = RoofType.gable,
         parapetHeight = null;
 
   /// Four slopes; the ridge runs along the longer side (version 4).
-  const Roof.hip({required this.pitchDeg, required this.overhang})
+  const Roof.hip({required this.pitchDeg, required this.overhang, this.knee})
       : type = RoofType.hip,
         parapetHeight = null,
         ridgeDir = null;
@@ -526,6 +528,26 @@ class Roof {
   final AxisDir? ridgeDir;
   final int? pitchDeg;
   final int? overhang;
+
+  /// A pitched roof over a lived-in attic: the top floor is under the
+  /// slopes, its outside walls stand [knee] mm above its floor and the
+  /// roof springs from their top. Null when the roof sits on the top
+  /// floor's ceiling as usual.
+  final int? knee;
+  bool get attic => knee != null;
+
+  /// The same pitched roof over a lived-in attic with [value] mm knee
+  /// walls, or over a plain ceiling when null. A flat roof stays as it is.
+  Roof withKnee(int? value) => switch (type) {
+        RoofType.flat => this,
+        RoofType.gable => Roof.gable(
+            ridgeDir: ridgeDir,
+            pitchDeg: pitchDeg,
+            overhang: overhang,
+            knee: value),
+        RoofType.hip =>
+          Roof.hip(pitchDeg: pitchDeg, overhang: overhang, knee: value),
+      };
   @override
   bool operator ==(Object other) =>
       other is Roof &&
@@ -533,10 +555,11 @@ class Roof {
       parapetHeight == other.parapetHeight &&
       ridgeDir == other.ridgeDir &&
       pitchDeg == other.pitchDeg &&
-      overhang == other.overhang;
+      overhang == other.overhang &&
+      knee == other.knee;
   @override
   int get hashCode =>
-      Object.hash(type, parapetHeight, ridgeDir, pitchDeg, overhang);
+      Object.hash(type, parapetHeight, ridgeDir, pitchDeg, overhang, knee);
 }
 
 @immutable

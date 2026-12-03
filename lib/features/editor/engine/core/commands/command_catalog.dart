@@ -213,7 +213,9 @@ final position = ArgType(const {
 final roof = ArgType(const {
   'type': 'object',
   'description': 'flat with parapetHeight; gable with ridgeDir (V or H), '
-      'pitchDeg and overhang; hip with pitchDeg and overhang.',
+      'pitchDeg and overhang; hip with pitchDeg and overhang. A gable or '
+      'hip roof with knee (mm) makes the top floor a lived-in attic under '
+      'the slopes, its outside walls knee high.',
   'properties': {
     'type': {
       'type': 'string',
@@ -226,6 +228,7 @@ final roof = ArgType(const {
     },
     'pitchDeg': {'type': 'integer'},
     'overhang': {'type': 'integer'},
+    'knee': {'type': 'integer'},
   },
   'required': ['type'],
   'additionalProperties': false,
@@ -238,9 +241,11 @@ final roof = ArgType(const {
     'hip' => const ['pitchDeg', 'overhang'],
     _ => _bad('$at.type', 'expected flat, gable or hip'),
   };
-  _only(m, {'type', ...fields}, at);
+  _only(m, {'type', ...fields, if (type != 'flat') 'knee'}, at);
   return <String, dynamic>{
     'type': type,
+    if (type != 'flat' && m['knee'] != null)
+      'knee': _integer(m['knee'], '$at.knee'),
     for (final f in fields)
       f: f == 'ridgeDir'
           ? word(const ['V', 'H']).decode(m[f], '$at.$f')
@@ -467,6 +472,16 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     _need('value', word(const [0, 90, 180, 270]), 'Degrees.')
   ]),
   CommandSpec('SetRoof', 'house', 'Replace the roof.', [_need('roof', roof)]),
+  const CommandSpec(
+      'SetAttic',
+      'house',
+      'Make the top floor a lived-in attic under the pitched roof, its '
+          'outside walls knee mm high and the roof springing from them; '
+          'null makes it an ordinary floor again.',
+      [
+        CommandArgument('knee', integer,
+            required: true, nullable: true, note: 'Usually 1000 to 1500 mm.'),
+      ]),
   CommandSpec(
       'SetExterior',
       'house',

@@ -135,7 +135,24 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
               depth: doc.footprint.depth,
               northAngleDeg: value));
     case 'SetRoof':
-      return _document(doc, roof: roofFromJson(args['roof'] as Map));
+      final raw = args['roof'] as Map;
+      var roof = roofFromJson(raw);
+      // A new pitch or style keeps the attic under it unless told.
+      if (roof.pitched && doc.roof.attic && !raw.containsKey('knee')) {
+        roof = roof.withKnee(doc.roof.knee);
+      }
+      return _document(doc, roof: roof);
+    case 'SetAttic':
+      final knee = args['knee'] as int?;
+      if (knee != null) {
+        if (!doc.roof.pitched) {
+          throw const _Refusal('平屋顶下面不能住人，先换成坡屋顶');
+        }
+        if (doc.floors.length < 2) {
+          throw const _Refusal('阁楼层要建在另一层上面，请先加一层');
+        }
+      }
+      return _document(doc, roof: doc.roof.withKnee(knee));
     case 'SetDefault':
       return _document(doc,
           defaults: _setDefault(
@@ -336,9 +353,12 @@ Roof roofFromJson(Map<dynamic, dynamic> m) => switch (m['type']) {
       'gable' => Roof.gable(
           ridgeDir: AxisDir.values.byName(m['ridgeDir'] as String),
           pitchDeg: m['pitchDeg'] as int,
-          overhang: m['overhang'] as int),
+          overhang: m['overhang'] as int,
+          knee: m['knee'] as int?),
       'hip' => Roof.hip(
-          pitchDeg: m['pitchDeg'] as int, overhang: m['overhang'] as int),
+          pitchDeg: m['pitchDeg'] as int,
+          overhang: m['overhang'] as int,
+          knee: m['knee'] as int?),
       _ => throw const _Refusal('未知屋顶类型'),
     };
 

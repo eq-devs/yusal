@@ -480,18 +480,22 @@ class _Decoder {
       return Roof.flat(integer(m['parapetHeight'], '$p/parapetHeight'));
     }
     if (raw == 'gable') {
-      _shape(m, p, ['type', 'ridgeDir', 'pitchDeg', 'overhang']);
+      _shape(m, p, ['type', 'ridgeDir', 'pitchDeg', 'overhang'],
+          allowed: ['type', 'ridgeDir', 'pitchDeg', 'overhang', 'knee']);
       return Roof.gable(
         ridgeDir: en(m['ridgeDir'], '$p/ridgeDir', AxisDir.values),
         pitchDeg: integer(m['pitchDeg'], '$p/pitchDeg'),
         overhang: integer(m['overhang'], '$p/overhang'),
+        knee: m['knee'] == null ? null : integer(m['knee'], '$p/knee'),
       );
     }
     if (raw == 'hip') {
-      _shape(m, p, ['type', 'pitchDeg', 'overhang']);
+      _shape(m, p, ['type', 'pitchDeg', 'overhang'],
+          allowed: ['type', 'pitchDeg', 'overhang', 'knee']);
       return Roof.hip(
         pitchDeg: integer(m['pitchDeg'], '$p/pitchDeg'),
         overhang: integer(m['overhang'], '$p/overhang'),
+        knee: m['knee'] == null ? null : integer(m['knee'], '$p/knee'),
       );
     }
     err('UNKNOWN_DISCRIMINATOR', '$p/type', '未知屋顶 type');
@@ -912,11 +916,13 @@ String encodeHouse(HouseDocument d) {
           'ridgeDir': d.roof.ridgeDir!.name,
           'pitchDeg': d.roof.pitchDeg,
           'overhang': d.roof.overhang,
+          if (d.roof.attic) 'knee': d.roof.knee,
         },
       RoofType.hip => {
           'type': 'hip',
           'pitchDeg': d.roof.pitchDeg,
           'overhang': d.roof.overhang,
+          if (d.roof.attic) 'knee': d.roof.knee,
         },
     },
     if (!d.extras.isEmpty) 'extras': d.extras.toJson(),

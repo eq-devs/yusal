@@ -222,6 +222,7 @@ extension _OtherTabs on _HouseEditorState {
         ]),
         Wrap(spacing: 8, runSpacing: 8, children: [
         roofStyleButton(),
+        if (roof.pitched) atticButton(),
         Btn(
             label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
                 'Внешний вид и материалы', 'Exterior and materials',
@@ -258,9 +259,11 @@ extension _OtherTabs on _HouseEditorState {
                   tr3('挑檐', 'Карниз', 'Свес карниза', 'Eaves overhang', ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'), roof.overhang!)),
           Kv('${dec((math.min(history.present.footprint.width, history.present.footprint.depth) / 2 * math.tan(roof.pitchDeg! * math.pi / 180) / 1000).toStringAsFixed(2))} $unitM',
               tr3('屋脊高出墙顶', 'Жота қабырғадан биік', 'Высота конька над стеной', 'Ridge height above the wall', ky: 'Кырчанын дубалдан бийиктиги', uz: 'Tizmaning devordan balandligi')),
+          atticKv(),
         ]),
         Wrap(spacing: 8, runSpacing: 8, children: [
         roofStyleButton(),
+        if (roof.pitched) atticButton(),
         Btn(
             label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
                 'Внешний вид и материалы', 'Exterior and materials',
@@ -295,9 +298,11 @@ extension _OtherTabs on _HouseEditorState {
                     'overhang': roof.overhang,
                   }
                 })),
+        atticKv(),
       ]),
       Wrap(spacing: 8, runSpacing: 8, children: [
         roofStyleButton(),
+        if (roof.pitched) atticButton(),
         Btn(
             label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
                 'Внешний вид и материалы', 'Exterior and materials',

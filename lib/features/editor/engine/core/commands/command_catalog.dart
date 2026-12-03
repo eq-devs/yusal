@@ -907,6 +907,10 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     CommandArgument('target', number,
         nullable: true,
         note: 'What the family means to spend; null takes the target away.'),
+    CommandArgument('funds', number,
+        nullable: true,
+        note: 'The money the family has for the house now; null when it '
+            'has not said.'),
     const CommandArgument('region', text,
         nullable: true, note: 'Where the house is built, for local prices.'),
   ]),

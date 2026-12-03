@@ -467,7 +467,8 @@ class CostSpec {
       this.concreteOnSite = false,
       List<String> owned = const [],
       Map<String, int> ownedQty = const {},
-      this.target})
+      this.target,
+      this.funds})
       : prices = Map.unmodifiable(prices),
         ownedQty = Map.unmodifiable(ownedQty),
         items = List.unmodifiable(items),
@@ -511,6 +512,10 @@ class CostSpec {
   /// estimate; null when no target is set.
   final int? target;
 
+  /// The money the family has for the house now, in the currency of the
+  /// estimate; null when it has not said.
+  final int? funds;
+
   CostSpec copyWith(
           {Currency? currency,
           Map<String, int>? prices,
@@ -526,7 +531,8 @@ class CostSpec {
           bool? concreteOnSite,
           List<String>? owned,
           Map<String, int>? ownedQty,
-          int? Function()? target}) =>
+          int? Function()? target,
+          int? Function()? funds}) =>
       CostSpec(
           currency: currency ?? this.currency,
           prices: prices ?? this.prices,
@@ -542,7 +548,8 @@ class CostSpec {
           concreteOnSite: concreteOnSite ?? this.concreteOnSite,
           owned: owned ?? this.owned,
           ownedQty: ownedQty ?? this.ownedQty,
-          target: target == null ? this.target : target());
+          target: target == null ? this.target : target(),
+          funds: funds == null ? this.funds : funds());
 
   Json toJson() => {
         if (currency != null) 'currency': currency!.name,
@@ -570,6 +577,7 @@ class CostSpec {
             for (final k in (ownedQty.keys.toList()..sort())) k: ownedQty[k]
           },
         if (target != null) 'target': target,
+        if (funds != null) 'funds': funds,
       };
   bool get isDefault => toJson().isEmpty;
 
@@ -621,7 +629,9 @@ class CostSpec {
         ],
         ownedQty: ints('ownedQty'),
         target:
-            m['target'] == null ? null : r.integer(m['target'], '$p/target', 0));
+            m['target'] == null ? null : r.integer(m['target'], '$p/target', 0),
+        funds:
+            m['funds'] == null ? null : r.integer(m['funds'], '$p/funds', 0));
   }
 }
 

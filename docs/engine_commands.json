@@ -2341,6 +2341,13 @@
           ],
           "description": "What the family means to spend; null takes the target away."
         },
+        "funds": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The money the family has for the house now; null when it has not said."
+        },
         "region": {
           "type": [
             "string",

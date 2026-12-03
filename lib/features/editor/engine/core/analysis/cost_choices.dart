@@ -220,6 +220,96 @@ List<CostChoice> savingIdeas(List<CostChoice> choices, {HouseDocument? doc}) {
   return best.values.toList()..sort((a, b) => a.delta.compareTo(b.delta));
 }
 
+/// Several choices made together to bring the house under a target.
+class Combination {
+  const Combination(
+      {required this.changes,
+      required this.delta,
+      required this.reaches,
+      required this.cautioned});
+
+  /// One choice from each group that changes, the biggest saving first.
+  final List<CostChoice> changes;
+
+  /// What they do to the budget together: the sum of what each does
+  /// alone, which is what they do together since each prices its own
+  /// lines of the estimate.
+  final double delta;
+
+  /// Whether that is enough to be inside the target.
+  final bool reaches;
+
+  /// Whether any of them has something against it ([choiceCautions]).
+  final bool cautioned;
+}
+
+/// The choices that together save at least [over], or come nearest to it:
+/// first a set with nothing against it, then the fewest changes, then the
+/// most saved. Null when nothing saves anything.
+Combination? bestCombination(List<CostChoice> choices, double over,
+    {HouseDocument? doc}) {
+  final groups = <String, List<CostChoice>>{};
+  for (final c in choices) {
+    if (!c.current && c.delta < -0.5) (groups[c.group] ??= []).add(c);
+  }
+  if (groups.isEmpty) return null;
+  bool risky(CostChoice c) =>
+      doc != null && choiceCautions(doc, c.group, c.value).isNotEmpty;
+  // Every way of taking one saving, or none, from each group.
+  var sets = <List<CostChoice>>[[]];
+  for (final list in groups.values) {
+    sets = [
+      for (final s in sets) ...[
+        s,
+        for (final c in list) [...s, c]
+      ]
+    ];
+  }
+  Combination of(List<CostChoice> s) {
+    final delta = s.fold(0.0, (v, c) => v + c.delta);
+    return Combination(
+        changes: [...s]..sort((a, b) => a.delta.compareTo(b.delta)),
+        delta: delta,
+        reaches: delta <= -over + 0.5,
+        cautioned: s.any(risky));
+  }
+
+  Combination? best;
+  for (final s in sets) {
+    if (s.isEmpty) continue;
+    final c = of(s);
+    final b = best;
+    if (b == null) {
+      best = c;
+      continue;
+    }
+    // Reaching the target comes first; among those that do, nothing
+    // against it, then the fewest changes, then the most saved. Among
+    // those that do not, nothing against it, then the most saved.
+    int rank(Combination x) => (x.reaches ? 0 : 2) + (x.cautioned ? 1 : 0);
+    final r = rank(c).compareTo(rank(b));
+    final better = r != 0
+        ? r < 0
+        : c.reaches && c.changes.length != b.changes.length
+            ? c.changes.length < b.changes.length
+            : c.delta < b.delta;
+    if (better) best = c;
+  }
+  return best;
+}
+
+/// How far the money in hand builds the house: the last of [steps] it
+/// pays for in full (-1 when not even the first), and what the next one
+/// still wants (0 when the house is paid for).
+(int, double) fundedStep(List<BuildStep> steps, num funds) {
+  var last = -1;
+  for (var i = 0; i < steps.length; i++) {
+    if (steps[i].due <= funds + 0.5) last = i;
+  }
+  final next = last + 1 < steps.length ? steps[last + 1].due - funds : 0.0;
+  return (last, next < 0 ? 0 : next);
+}
+
 /// The house as it is built, stage by stage.
 class BuildStep {
   const BuildStep(

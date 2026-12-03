@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -279,6 +280,75 @@ void main() {
                 : l
         ]));
     expect(outerWallU(typed), wallU(typed.extras.wallLayers));
+  });
+
+  test('several savings together: what they say they save is what is saved',
+      () {
+    // Brick walls, clinker facade and clay tiles: something to save in
+    // every group.
+    var doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
+    doc = run(doc, 'SetCost', {'outerUnit': MasonryUnit.brick});
+    doc = run(doc, 'SetCost', {'innerUnit': MasonryUnit.brick});
+    doc = run(doc, 'SetExterior', {'facade': FacadeFinish.brickTile});
+    final derived = deriveHouse(doc);
+    final now = estimateCost(doc, derived).total;
+    final choices = costChoices(doc, derived);
+    // Everything that can be saved, taken together.
+    final all = bestCombination(choices, 1e12)!;
+    expect(all.reaches, false);
+    expect(all.changes.length, greaterThan(1));
+    var next = doc;
+    for (final c in all.changes) {
+      next = run(next, c.command.$1, c.command.$2);
+    }
+    expect(estimateCost(next, deriveHouse(next)).total,
+        closeTo(now + all.delta, 1));
+    // A small overrun takes one change, not all of them.
+    final one = bestCombination(choices, 1000)!;
+    expect(one.reaches, true);
+    expect(one.changes.length, 1);
+    // With the house known, a set with nothing against it is chosen over
+    // a cheaper one that has.
+    final safe = bestCombination(choices, 1000, doc: doc)!;
+    expect(safe.reaches, true);
+    expect(safe.cautioned, false);
+    // Nothing to save: nothing to offer.
+    expect(bestCombination(const [], 1000), null);
+  });
+
+  test('the money in hand: how far it builds, and what the next stage wants',
+      () {
+    final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
+    final e = estimateCost(doc, deriveHouse(doc));
+    final steps = buildSteps(e);
+    expect(fundedStep(steps, 0).$1, lessThan(1));
+    expect(fundedStep(steps, e.total + 1), (steps.length - 1, 0.0));
+    final k = steps.indexWhere((s) => s.amount > 0 && s != steps.last);
+    final (last, short) = fundedStep(steps, steps[k].due + 1);
+    expect(last, greaterThanOrEqualTo(k));
+    expect(short, closeTo(steps[last + 1].due - steps[k].due - 1, 1e-6));
+    // Kept with the design, and not carried into other money.
+    final kept = run(doc, 'SetCost', {'funds': 5000000});
+    expect(kept.extras.cost.funds, 5000000);
+    expect(loadHouse(utf8.encode(encodeHouse(kept))).document!.extras.cost.funds,
+        5000000);
+    expect(run(kept, 'SetCost', {'funds': null}).extras.cost.funds, null);
+    final other = Currency.values.firstWhere((c) => c != Currency.kzt);
+    expect(run(kept, 'SetCost', {'currency': other}).extras.cost.funds, null);
+  });
+
+  test('what to buy for each stage adds up to the shopping list', () {
+    final doc = kz();
+    final b = costBreakdown(doc, deriveHouse(doc));
+    expect(b.stages, isNotEmpty);
+    final byStage = b.stages.values
+        .expand((l) => l)
+        .fold(0.0, (s, m) => s + m.amount * b.buyShare(m.key));
+    expect(byStage, closeTo(b.purchase, 1));
+    // Every stage's products are bought in a stage the house is built in.
+    final known = {for (final l in stageCosts.values) ...l};
+    expect(b.stages.keys.every(known.contains), true,
+        reason: '${b.stages.keys}');
   });
 
   test('a target does not outlive the money it was set in', () {

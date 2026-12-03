@@ -206,6 +206,255 @@ extension _CostTools on _HouseEditorState {
     ];
   }
 
+  /// The choices that together bring the house inside the target, as one
+  /// tap; or, when no set of them does, how far the materials can take it.
+  List<Widget> costCombinationRows(double over, Currency cur, Tokens t) {
+    final combo =
+        bestCombination(costChoiceList(), over, doc: history.present);
+    if (combo == null) return const [];
+    final muted = TextStyle(color: t.muted, fontSize: 13);
+    if (!combo.reaches) {
+      return [
+        Text(
+            tr3('材料全换成最省的，最多省 {a}，离目标还差 {b}：要再省，得改房子的大小。',
+                    'Материалдарды түгел ауыстырса да ең көбі {a} үнемделеді, мақсатқа {b} жетпейді: үйдің өлшемін өзгерту керек.',
+                    'Даже при замене всех материалов экономия не больше {a}, до цели не хватает {b}: нужно менять размер дома.',
+                    'Changing every material saves {a} at most, {b} short of the target: to save more, change the size of the house.',
+                    ky: 'Бардык материалдарды алмаштырса да эң көбү {a} үнөмдөлөт, максатка {b} жетпейт: үйдүн өлчөмүн өзгөртүү керек.',
+                    uz: 'Barcha materiallar almashtirilsa ham koʻpi bilan {a} tejaladi, maqsadga {b} yetmaydi: uy oʻlchamini oʻzgartirish kerak.')
+                .replaceAll('{a}', costCash((-combo.delta).round(), cur))
+                .replaceAll(
+                    '{b}', costCash((over + combo.delta).round(), cur)),
+            key: const ValueKey('cost-combo-short'),
+            style: muted)
+      ];
+    }
+    // One change that does it is already a line above.
+    if (combo.changes.length < 2) return const [];
+    return [
+      const SizedBox(height: 4),
+      FilledButton.tonal(
+          key: const ValueKey('cost-combo-apply'),
+          onPressed: () {
+            beginUndoGroup();
+            for (final c in combo.changes) {
+              applyChoice(c);
+            }
+            endUndoGroup();
+          },
+          child: Text(
+              tr3('一起换这 {n} 处，进目标（共省 {a}）', 'Осы {n} жерді бірге ауыстыру (барлығы {a} үнем)',
+                      'Заменить эти {n} вместе и уложиться (экономия {a})',
+                      'Change these {n} together to fit the target (saves {a})',
+                      ky: 'Ушул {n} жерди чогуу алмаштыруу (жалпы {a} үнөм)',
+                      uz: 'Shu {n} joyni birga almashtirish (jami {a} tejam)')
+                  .replaceAll('{n}', '${combo.changes.length}')
+                  .replaceAll('{a}', costCash((-combo.delta).round(), cur)))),
+      Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 4),
+          child: Text(
+              [
+                for (final c in combo.changes)
+                  '${costGroupName(c.group)}: ${costChoiceName(c)}'
+              ].join(' · '),
+              style: muted)),
+      if (combo.cautioned)
+        for (final c in combo.changes)
+          ...costCautionRows(c.group, c.value, t, name: costChoiceName(c)),
+    ];
+  }
+
+  // -------------------------------------------------------------- funds
+
+  Future<void> editCostFunds() async {
+    final e = estimate;
+    final now = history.present.extras.cost.funds;
+    final text = await promptText(context,
+        title: tr3('现在手头有多少钱可以盖房？', 'Қазір үйге қанша ақшаңыз бар?',
+            'Сколько денег на дом есть сейчас?',
+            'How much money do you have for the house now?',
+            ky: 'Азыр үйгө канча акчаңыз бар?',
+            uz: 'Hozir uy uchun qancha pulingiz bor?'),
+        initial: '${now ?? ''}',
+        cancel: _cancel,
+        ok: _ok,
+        number: true,
+        suffix: currencySymbol(e.currency));
+    if (text == null) return;
+    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '');
+    final v = double.tryParse(trimmed);
+    if (trimmed.isEmpty) {
+      action('SetCost', {'funds': null});
+    } else if (v != null && v.isFinite && v > 0) {
+      action('SetCost', {'funds': v.round()});
+    }
+  }
+
+  /// How far the money in hand builds the house, over the list of stages.
+  List<Widget> costFundsRows(List<BuildStep> steps, Currency cur, Tokens t) {
+    final funds = history.present.extras.cost.funds;
+    final muted = TextStyle(color: t.muted, fontSize: 13);
+    if (funds == null) {
+      return [
+        Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+                key: const ValueKey('cost-funds-edit'),
+                style:
+                    TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: editCostFunds,
+                child: Text(tr3('填手头的钱，看能盖到哪一步', 'Қолдағы ақшаны жазып, қай кезеңге жететінін көру',
+                    'Указать деньги на руках и увидеть, до какого этапа хватит',
+                    'Say what money you have, and see how far it builds',
+                    ky: 'Колдогу акчаны жазып, кайсы этапка жетерин көрүү',
+                    uz: 'Qoʻldagi pulni yozib, qaysi bosqichgacha yetishini koʻrish'))))
+      ];
+    }
+    final (last, short) = fundedStep(steps, funds);
+    final String state;
+    if (last == steps.length - 1) {
+      state = tr3('够把整栋房子盖完', 'Үйді түгел салуға жетеді',
+          'Хватает на весь дом', 'Enough to build the whole house',
+          ky: 'Үйдү толук курууга жетет', uz: 'Uyni toʻliq qurishga yetadi');
+    } else if (last < 0) {
+      state = tr3('第一步“{s}”还差 {a}', 'Бірінші кезең «{s}» үшін {a} жетпейді',
+              'На первый этап «{s}» не хватает {a}',
+              'The first stage, {s}, is {a} short',
+              ky: 'Биринчи этап «{s}» үчүн {a} жетпейт',
+              uz: 'Birinchi bosqich «{s}» uchun {a} yetmaydi')
+          .replaceAll('{s}', costStageName(steps.first.stage))
+          .replaceAll('{a}', costCash(short.round(), cur));
+    } else {
+      state = tr3('够盖到“{s}”；下一步“{n}”还差 {a}', '«{s}» кезеңіне дейін жетеді; келесі «{n}» үшін {a} жетпейді',
+              'Хватает до этапа «{s}»; на следующий, «{n}», не хватает {a}',
+              'Enough to build through {s}; the next stage, {n}, is {a} short',
+              ky: '«{s}» этабына чейин жетет; кийинки «{n}» үчүн {a} жетпейт',
+              uz: '«{s}» bosqichigacha yetadi; keyingi «{n}» uchun {a} yetmaydi')
+          .replaceAll('{s}', costStageName(steps[last].stage))
+          .replaceAll('{n}', costStageName(steps[last + 1].stage))
+          .replaceAll('{a}', costCash(short.round(), cur));
+    }
+    return [
+      Text(state,
+          key: const ValueKey('cost-funds-state'),
+          style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+              color: last == steps.length - 1 ? t.ok : t.warn)),
+      Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+              key: const ValueKey('cost-funds-edit'),
+              style:
+                  TextButton.styleFrom(visualDensity: VisualDensity.compact),
+              onPressed: editCostFunds,
+              child: Text(
+                  '${tr3('手头', 'Қолда', 'На руках', 'In hand', ky: 'Колдо', uz: 'Qoʻlda')} ${costCash(funds, cur)}'))),
+      Text(
+          tr3('按估价算，不含你已经付出去的钱。', 'Сметаға сүйенген, төленген ақша есепке алынбаған.',
+              'По смете; уже выплаченное не учитывается.',
+              'By the estimate; money already paid out is not counted.',
+              ky: 'Смета боюнча; төлөнгөн акча эсепке алынган эмес.',
+              uz: 'Smeta boʻyicha; toʻlangan pul hisobga olinmagan.'),
+          style: muted),
+    ];
+  }
+
+  // ---------------------------------------------------------- shopping
+
+  /// The products bought for the stage of [step], with what is still to
+  /// buy of each.
+  List<WallMaterial> stageShopping(CostBreakdown split, BuildStep step) => [
+        for (final k in stageCosts[step.stage] ?? const <String>[])
+          ...?split.stages[k]
+      ];
+
+  String stageShoppingText(CostBreakdown split, BuildStep step) {
+    final cur = split.estimate.currency;
+    final list = stageShopping(split, step);
+    var sum = 0.0;
+    final lines = <String>[];
+    for (final m in list) {
+      final share = split.buyShare(m.key);
+      if (share <= 0) continue;
+      sum += m.amount * share;
+      lines.add(
+          '- ${costMaterialName(m.key)}${m.detail.isEmpty ? '' : ' ${m.detail}'}: ${costQty(m.quantity * share, m.unit)}${m.price == null ? '' : ' ≈ ${costCash((m.amount * share).round(), cur)}'}');
+    }
+    return [
+      '${history.present.meta.name.trim()} · ${costStageName(step.stage)} · ${tr3('采购清单', 'сатып алу тізімі', 'список закупки', 'shopping list', ky: 'сатып алуу тизмеси', uz: 'xarid roʻyxati')}',
+      ...lines,
+      '${tr3('材料合计约', 'Материалдар шамамен', 'Материалы примерно', 'Materials, about', ky: 'Материалдар болжол менен', uz: 'Materiallar taxminan')} ${costCash(sum.round(), cur)}',
+    ].join('\n');
+  }
+
+  /// What to buy for the stage shown, the dearest first.
+  List<Widget> costShoppingRows(CostBreakdown split, BuildStep step, Tokens t) {
+    final cur = split.estimate.currency;
+    final list = stageShopping(split, step);
+    if (list.isEmpty) return const [];
+    final muted = TextStyle(color: t.muted, fontSize: 13);
+    const figures = [FontFeature.tabularFigures()];
+    const most = 8;
+    return [
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(
+            child: Text(
+                '${costStageName(step.stage)} · ${tr3('这一步要买的', 'осы кезеңге сатып алатындар', 'что купить на этот этап', 'what to buy for this stage', ky: 'бул этапка сатып алынуучулар', uz: 'shu bosqich uchun xaridlar')}',
+                style: muted)),
+        TextButton(
+            key: const ValueKey('cost-shopping-share'),
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            onPressed: () async {
+              final text = stageShoppingText(split, step);
+              if (kIsWeb) {
+                await Clipboard.setData(ClipboardData(text: text));
+              } else {
+                await SharePlus.instance.share(ShareParams(text: text));
+              }
+            },
+            child: Text(tr3('发清单', 'Тізімді жіберу', 'Отправить список',
+                'Send the list',
+                ky: 'Тизмени жөнөтүү', uz: 'Roʻyxatni yuborish'))),
+      ]),
+      for (final m in list.take(most))
+        Padding(
+            key: ValueKey('cost-shopping-${m.key}-${m.detail}'),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Expanded(
+                  child: Text(
+                      '${costMaterialName(m.key)}${m.detail.isEmpty ? '' : ' ${m.detail}'}')),
+              Text(
+                  split.buyShare(m.key) <= 0
+                      ? tr3('已有', 'бар', 'есть', 'have it',
+                          ky: 'бар', uz: 'bor')
+                      : costQty(m.quantity * split.buyShare(m.key), m.unit),
+                  style: muted),
+              const SizedBox(width: 10),
+              SizedBox(
+                  width: 104,
+                  child: Text(
+                      m.price == null
+                          ? awaitingQuoteLabel
+                          : costCash(
+                              (m.amount * split.buyShare(m.key)).round(), cur),
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(fontFeatures: figures))),
+            ])),
+      if (list.length > most)
+        Text(
+            tr3('还有 {n} 项，在发出的清单里', 'тағы {n} жол жіберілетін тізімде',
+                    'ещё {n} поз. в отправляемом списке',
+                    '{n} more, in the list you send',
+                    ky: 'дагы {n} сап жөнөтүлүүчү тизмеде',
+                    uz: 'yana {n} qator yuboriladigan roʻyxatda')
+                .replaceAll('{n}', '${list.length - most}'),
+            style: muted),
+    ];
+  }
+
   /// Where the house can be made cheaper, shown while it is over the
   /// target.
   List<Widget> costIdeaRows(CostBreakdown split, Tokens t) {
@@ -254,6 +503,7 @@ extension _CostTools on _HouseEditorState {
                   ]))),
           ...costCautionRows(c.group, c.value, t),
         ],
+        ...costCombinationRows(over, cur, t),
         Text(
             tr3('提醒按常用数值粗算，不是结构和热工计算；动工前请施工方确认。',
                 'Ескертулер әдеттегі мәндермен шамаланған, есеп емес; бастар алдында құрылысшыдан нақтылаңыз.',
@@ -581,6 +831,7 @@ extension _CostTools on _HouseEditorState {
       Text(
           '${tr3('占总额 {p}%', 'жалпының {p}%', '{p}% от итога', '{p}% of the total', ky: 'жалпынын {p}%', uz: 'jamining {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (step.due / total * 100).round()}')} · ${tr3('这一阶段', 'осы кезең', 'этот этап', 'this stage', ky: 'бул этап', uz: 'shu bosqich')} ${costCash(step.amount.round(), cur)}',
           style: muted),
+      ...costFundsRows(steps, cur, t),
       const SizedBox(height: 6),
       for (var k = 0; k < steps.length; k++)
         InkWell(
@@ -611,6 +862,7 @@ extension _CostTools on _HouseEditorState {
               ky: 'Күтүлбөгөн чыгым этаптарга бөлүнгөн, акыркы кадам жалпы сметага барабар.',
               uz: 'Kutilmagan xarajat bosqichlarga taqsimlangan, oxirgi qadam jami smetaga teng.'),
           style: muted),
+      ...costShoppingRows(split, step, t),
     ];
   }
 

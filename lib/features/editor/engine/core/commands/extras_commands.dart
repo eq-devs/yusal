@@ -248,12 +248,13 @@ SitePlan defaultSitePlan(int width, int depth) {
     case 'SetCost':
       var cost = x.cost;
       if (args['currency'] != null && args['currency'] != cost.currency) {
-        // Prices and the target are in the old currency; start from the
-        // new examples and with no target.
+        // Prices, the target and the money in hand are in the old
+        // currency; start from the new examples and without them.
         cost = cost.copyWith(
             currency: args['currency'] as Currency,
             prices: const {},
-            target: () => null);
+            target: () => null,
+            funds: () => null);
       }
       if (args.containsKey('labourPct')) {
         cost = cost.copyWith(labourPct: i('labourPct'));
@@ -315,6 +316,11 @@ SitePlan defaultSitePlan(int width, int depth) {
         final target = i('target');
         cost = cost.copyWith(
             target: () => target == null || target <= 0 ? null : target);
+      }
+      if (args.containsKey('funds')) {
+        final funds = i('funds');
+        cost = cost.copyWith(
+            funds: () => funds == null || funds <= 0 ? null : funds);
       }
       if (args.containsKey('region')) {
         final region = (args['region'] as String?)?.trim();

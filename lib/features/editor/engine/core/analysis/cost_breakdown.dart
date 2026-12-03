@@ -91,8 +91,13 @@ class CostBreakdown {
       required this.owned,
       this.ownedShare = const {},
       required this.ownedAmount,
-      required this.purchase});
+      required this.purchase,
+      this.stages = const {}});
   final CostEstimate estimate;
+
+  /// The priced shopping list by the estimate stage each product is
+  /// bought for, the dearest first: what to buy when.
+  final Map<String, List<WallMaterial>> stages;
 
   /// Parts with something in them, in [costParts] order.
   final List<PartCost> parts;
@@ -236,8 +241,44 @@ CostBreakdown costBreakdown(HouseDocument doc, DerivedHouse derived,
     ownedAmount += m.total * f;
     purchase += m.total * (1 - f);
   }
+  final stages = <String, List<WallMaterial>>{};
+  for (final m in priced) {
+    final l = m.line;
+    final list = stages[l.stage] ??= [];
+    final i = list.indexWhere((r) =>
+        r.key == l.key &&
+        r.unit == l.unit &&
+        r.price == m.price &&
+        r.priceUnit == m.unit);
+    if (i < 0) {
+      list.add(WallMaterial(
+          key: l.key,
+          quantity: l.quantity,
+          unit: l.unit,
+          detail: l.detail,
+          price: m.price,
+          priceUnit: m.unit,
+          priced: m.quantity,
+          source: m.source));
+    } else {
+      final r = list[i];
+      list[i] = WallMaterial(
+          key: r.key,
+          quantity: r.quantity + l.quantity,
+          unit: r.unit,
+          detail: r.detail == l.detail ? r.detail : '',
+          price: r.price,
+          priceUnit: r.priceUnit,
+          priced: r.priced + m.quantity,
+          source: r.source);
+    }
+  }
+  for (final list in stages.values) {
+    list.sort((a, b) => b.amount.compareTo(a.amount));
+  }
   return CostBreakdown(
       estimate: e,
+      stages: Map.unmodifiable(stages),
       parts: List.unmodifiable(parts),
       owned: owned,
       ownedShare: Map.unmodifiable(share),

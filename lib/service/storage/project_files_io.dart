@@ -102,6 +102,32 @@ class ProjectFiles implements ProjectFileSystem {
   }
 
   @override
+  Future<List<int>?> readSide(String id, String name) async {
+    final file = File('${(await root()).path}/$id/side/$name');
+    if (!file.existsSync() || file.lengthSync() > 8388608) return null;
+    return file.readAsBytes();
+  }
+
+  @override
+  Future<void> writeSide(String id, String name, List<int>? bytes) async {
+    final directory = Directory('${(await root()).path}/$id/side');
+    final file = File('${directory.path}/$name');
+    if (bytes == null) {
+      if (file.existsSync()) await file.delete();
+      return;
+    }
+    await directory.create(recursive: true);
+    final temp = File('${file.path}.tmp');
+    try {
+      await temp.writeAsBytes(bytes, flush: true);
+      await temp.rename(file.path);
+    } catch (_) {
+      if (temp.existsSync()) await temp.delete();
+      rethrow;
+    }
+  }
+
+  @override
   Future<void> delete(String id) async {
     final dir = Directory('${(await root()).path}/$id');
     if (dir.existsSync()) await dir.delete(recursive: true);

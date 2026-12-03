@@ -485,6 +485,7 @@ extension _PlanTab on _HouseEditorState {
             checkbox: false,
             selected: tool == EditorTool.measure,
             onChanged: toggleMeasure),
+        traceChip(),
       ];
 
   Widget hintRow() {
@@ -600,6 +601,7 @@ extension _PlanTab on _HouseEditorState {
           tool == EditorTool.placeFurniture ||
           tool == EditorTool.placeUtility ||
           tool == EditorTool.measure ||
+          tool == EditorTool.trace ||
           // No tool row on a phone to go back to browsing with.
           (phone && !browse && !stamping))
         TextButton(
@@ -617,6 +619,7 @@ extension _PlanTab on _HouseEditorState {
                   placingFurniture = null;
                   placingUtility = null;
                   measurePoints = [];
+                  if (tool == EditorTool.browse) endTrace();
                 }),
             child: Text(tr3('结束', 'Аяқтау', 'Завершить', 'Finish', ky: 'Бүтүрүү', uz: 'Tugatish'))),
       // While just looking at the plan: how much the checks found,

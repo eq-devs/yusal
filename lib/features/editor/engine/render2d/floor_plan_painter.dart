@@ -12,6 +12,8 @@ import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
 
 /// Kept for previews and older callers; the drafting plan fills every room
 /// with the sheet colour and marks the selected one.
@@ -115,6 +117,8 @@ class FloorPlanPainter extends CustomPainter {
       this.balconies = const [],
       this.chimneys = const [],
       this.stoves = false,
+      this.underlay,
+      this.underlaySetup,
       this.pulse,
       this.measure = const [],
       this.furnitureDraft,
@@ -213,6 +217,29 @@ class FloorPlanPainter extends CustomPainter {
   /// fireplaces at their feet stand on it (the ground floor).
   final List<Chimney> chimneys;
   final bool stoves;
+
+  /// A photo to trace over, laid under the walls as [underlaySetup] says.
+  final ui.Image? underlay;
+  final TraceSetup? underlaySetup;
+
+  void drawUnderlay(Canvas canvas, Size size) {
+    final image = underlay;
+    final setup = underlaySetup;
+    if (image == null || setup == null || !setup.visible) return;
+    canvas
+      ..save()
+      ..translate(point(setup.cx, setup.cy, size).dx,
+          point(setup.cx, setup.cy, size).dy)
+      ..rotate(setup.turns * math.pi / 2)
+      ..scale(setup.mmPerPx * scale(size))
+      ..drawImage(
+          image,
+          Offset(-image.width / 2, -image.height / 2),
+          Paint()
+            ..color = Color.fromRGBO(0, 0, 0, setup.opacity)
+            ..filterQuality = FilterQuality.medium)
+      ..restore();
+  }
   final Animation<double>? pulse;
 
   /// Measuring tape: zero, one or two plan points.
@@ -413,6 +440,7 @@ class FloorPlanPainter extends CustomPainter {
       canvas.drawPath(entry.value, paint);
     }
     drawBelow(canvas, size);
+    drawUnderlay(canvas, size);
     if (lowCeiling.isNotEmpty) {
       final zone = Path();
       for (final r in lowCeiling) {
@@ -1862,7 +1890,9 @@ class FloorPlanPainter extends CustomPainter {
       !listEquals([for (final (b, _) in balconies) b],
           [for (final (b, _) in o.balconies) b]) ||
       !listEquals(chimneys, o.chimneys) ||
-      stoves != o.stoves;
+      stoves != o.stoves ||
+      underlay != o.underlay ||
+      underlaySetup != o.underlaySetup;
 }
 
 /// The drafts, handles, guides, measurements and highlights over a

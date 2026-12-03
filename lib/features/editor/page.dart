@@ -2,6 +2,9 @@ import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,6 +76,7 @@ part 'widgets/exterior_picker.dart';
 part 'widgets/basement_card.dart';
 part 'widgets/balcony_sheet.dart';
 part 'widgets/chimney_sheet.dart';
+part 'widgets/trace_sheet.dart';
 part 'widgets/header.dart';
 part 'widgets/phone_layout.dart';
 part 'tabs/plan.dart';
@@ -123,6 +127,9 @@ class HouseEditor extends ConsumerStatefulWidget {
 enum EditorTool {
   /// Pan, zoom and tap to pick.
   browse,
+
+  /// Scale the traced photo by two taps, or drag it into place.
+  trace,
 
   /// Draw walls from point to point; a wall tapped while drawing is edited.
   drawWall,
@@ -454,6 +461,15 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// Short-screen layout, decided by the last build.
   bool compact = false;
   List<Offset> measurePoints = [];
+
+  /// The photo traced under each floor's plan (by floor id), kept beside
+  /// the design on this device; the two points tapped to scale it; whether
+  /// a drag moves it, and where the last drag point was (plan mm).
+  final traces = <String, TraceSetup>{};
+  final traceImages = <String, ui.Image>{};
+  List<Offset> tracePoints = [];
+  bool traceMoving = false;
+  Offset? traceDragLast;
   String? selectedRoomId;
   String? selectedOpeningId;
   String? selectedFurnitureId;
@@ -1121,6 +1137,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     history = DesignHistory(widget.entry.document);
     LastOpenProject.write(widget.entry.id);
     derive();
+    loadTraces();
     if (widget.initialTool == 'drawWall') startWallDrawing();
     if (widget.initialTool == 'wallContext') {
       final wall =

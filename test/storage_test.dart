@@ -35,6 +35,15 @@ class MemoryFiles implements ProjectFileSystem {
     previews[id] = bytes;
   }
 
+  final sides = <String, List<int>>{};
+  @override
+  Future<List<int>?> readSide(String id, String name) async =>
+      sides['$id/$name'];
+  @override
+  Future<void> writeSide(String id, String name, List<int>? bytes) async {
+    bytes == null ? sides.remove('$id/$name') : sides['$id/$name'] = bytes;
+  }
+
   @override
   Future<String?> readIndex() async => index;
   @override

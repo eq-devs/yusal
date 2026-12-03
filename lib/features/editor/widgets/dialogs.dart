@@ -565,6 +565,10 @@ extension _EditorDialogs on _HouseEditorState {
       final key = choice.substring(5);
       if (key == 'stair') return startStairStamp();
       if (key == 'measure') return toggleMeasure(true);
+      if (key == 'trace') {
+        chooseTrace();
+        return;
+      }
       return pickTool(() => toolBody(key));
     }
     if (choice == 'fit') {

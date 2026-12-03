@@ -52,9 +52,29 @@ class ProjectFiles implements ProjectFileSystem {
   }
 
   @override
+  Future<List<int>?> readSide(String id, String name) async {
+    final text =
+        (await SharedPreferences.getInstance()).getString('side:$id:$name');
+    return text == null ? null : base64Decode(text);
+  }
+
+  @override
+  Future<void> writeSide(String id, String name, List<int>? bytes) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (bytes == null) {
+      await prefs.remove('side:$id:$name');
+    } else if (!await prefs.setString('side:$id:$name', base64Encode(bytes))) {
+      throw const StorageFailure('IO_ERROR', 'Side file write failed');
+    }
+  }
+
+  @override
   Future<void> delete(String id) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('house:$id');
     await prefs.remove('preview:$id');
+    for (final k in prefs.getKeys().where((k) => k.startsWith('side:$id:'))) {
+      await prefs.remove(k);
+    }
   }
 }

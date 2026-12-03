@@ -910,16 +910,29 @@ extension _CostPanel on _HouseEditorState {
     final summary = Padding(
         padding: const EdgeInsets.fromLTRB(0, 8, 6, 0),
         child: costSummaryRow(split, t));
-    // Each thing looked at starts from its top.
-    late final list = SingleChildScrollView(
+    double sheetAt() => costDrag.value ?? snaps[costSheet.clamp(0, 2)];
+    void sheetRest(double upVelocity) {
+      final rest = costSnap(snaps, sheetAt(), -upVelocity);
+      costDrag.value = null;
+      update(() => costSheet = rest);
+    }
+
+    // Each thing looked at starts from its top. A drag on the list moves
+    // the sheet first, as on any iOS sheet, and scrolls once the sheet is
+    // all the way up or the list is back at its top.
+    late final list = SheetScrollView(
         key: ValueKey('cost-body-$mode-${cost?.wall.ref}-${part?.part}'),
+        atMin: () => sheetAt() <= low + 0.5,
+        atMax: () => sheetAt() >= snaps.last - 0.5,
+        onStart: () => costDrag.value = sheetAt(),
+        onMove: (dy) => costDrag.value = (sheetAt() - dy).clamp(low, snaps.last),
+        onEnd: sheetRest,
         padding: const EdgeInsets.only(right: 6, top: 6),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: detailRows()));
-    // The handle and the row of modes are what the sheet is held by: a
-    // drag there moves it, so the list under them scrolls freely.
+    // The handle and the row of modes always move the sheet.
     final grip = GestureDetector(
         key: const ValueKey('cost-handle'),
         behavior: HitTestBehavior.opaque,
@@ -980,7 +993,11 @@ extension _CostPanel on _HouseEditorState {
                       Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: costLiftSlider()),
-                    Expanded(child: height > low + 28 ? list : summary),
+                    // Kept while a drag lowers the sheet, so the drag holds.
+                    Expanded(
+                        child: height > low + 28 || drag != null
+                            ? list
+                            : summary),
                   ]));
         });
   }

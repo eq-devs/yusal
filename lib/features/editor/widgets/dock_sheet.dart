@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 
+import 'package:yusal/features/shared/motion/sheet_scroll.dart';
+
 /// The three heights a [DockSheet] rests at, as on a map's sheet: just its
 /// header, about half the page, and nearly all of it.
 enum DockDetent { small, medium, large }
@@ -18,7 +20,9 @@ enum DockDetent { small, medium, large }
 /// new height.
 ///
 /// The [header] always shows; the [body] is revealed as the sheet rises and
-/// scrolls when it is taller than the room it has. At [DockDetent.small]
+/// scrolls when it is taller than the room it has. A drag anywhere on the
+/// sheet moves it: on the body, the sheet goes first and the body scrolls
+/// once the sheet is at its top stop, or back to its own top. At [DockDetent.small]
 /// the body is offstage, so nothing in it can be tapped or found.
 class DockSheet extends StatefulWidget {
   const DockSheet({
@@ -165,18 +169,26 @@ class _DockSheetState extends State<DockSheet>
     setState(() => _dragging = true);
   }
 
-  void _dragUpdate(DragUpdateDetails d) {
+  void _dragUpdate(DragUpdateDetails d) => _moveBy(d.delta.dy);
+
+  /// [dy] is the finger's movement: down is positive.
+  void _moveBy(double dy) {
     final lo = _heightOf(DockDetent.small);
     final hi = _heightOf(DockDetent.large);
-    var next = _c.value - d.delta.dy;
+    var next = _c.value - dy;
     // Past either end the sheet gives a little, like rubber.
-    if (next < lo) next = _c.value - d.delta.dy * 0.3;
-    if (next > hi) next = _c.value - d.delta.dy * 0.3;
+    if (next < lo) next = _c.value - dy * 0.3;
+    if (next > hi) next = _c.value - dy * 0.3;
     _c.value = next.clamp(lo - 40, hi + 40);
   }
 
-  void _dragEnd(DragEndDetails d) {
-    final v = -(d.primaryVelocity ?? 0); // up is positive
+  bool _atMin() => _c.value <= _heightOf(DockDetent.small) + 0.5;
+  bool _atMax() => _c.value >= _heightOf(DockDetent.large) - 0.5;
+
+  void _dragEnd(DragEndDetails d) => _release(-(d.primaryVelocity ?? 0));
+
+  /// [v] is the speed the sheet was let go at: up is positive.
+  void _release(double v) {
     final here = _c.value;
     const stops = DockDetent.values;
     DockDetent pick;
@@ -262,7 +274,12 @@ class _DockSheetState extends State<DockSheet>
         onContent: _measuredContent,
         onDragStart: _dragStart,
         onDragUpdate: _dragUpdate,
-        onDragEnd: _dragEnd);
+        onDragEnd: _dragEnd,
+        bodyAtMin: _atMin,
+        bodyAtMax: _atMax,
+        onBodyDragStart: () => _dragStart(DragStartDetails()),
+        onBodyDragMove: _moveBy,
+        onBodyDragEnd: _release);
     final switcher = AnimatedSwitcher(
         duration: const Duration(milliseconds: 180),
         switchInCurve: Curves.easeOut,
@@ -306,7 +323,12 @@ class _DockContent extends StatelessWidget {
       required this.onContent,
       required this.onDragStart,
       required this.onDragUpdate,
-      required this.onDragEnd});
+      required this.onDragEnd,
+      required this.bodyAtMin,
+      required this.bodyAtMax,
+      required this.onBodyDragStart,
+      required this.onBodyDragMove,
+      required this.onBodyDragEnd});
   final Object? contentKey;
   final Widget header;
   final Widget? body;
@@ -316,10 +338,16 @@ class _DockContent extends StatelessWidget {
   final GestureDragStartCallback onDragStart;
   final GestureDragUpdateCallback onDragUpdate;
   final GestureDragEndCallback onDragEnd;
+  final bool Function() bodyAtMin;
+  final bool Function() bodyAtMax;
+  final VoidCallback onBodyDragStart;
+  final ValueChanged<double> onBodyDragMove;
+  final ValueChanged<double> onBodyDragEnd;
 
   @override
   Widget build(BuildContext context) {
-    // A drag on the header moves the sheet; the body keeps its scroll.
+    // A drag on the header moves the sheet; on the body it moves the sheet
+    // until the sheet is at its top stop, then scrolls.
     final head = GestureDetector(
         behavior: HitTestBehavior.translucent,
         onVerticalDragStart: onDragStart,
@@ -346,8 +374,13 @@ class _DockContent extends StatelessWidget {
                       }
                       return false;
                     },
-                    child: SingleChildScrollView(
-                        physics: const ClampingScrollPhysics(), child: b)))),
+                    child: SheetScrollView(
+                        atMin: bodyAtMin,
+                        atMax: bodyAtMax,
+                        onStart: onBodyDragStart,
+                        onMove: onBodyDragMove,
+                        onEnd: onBodyDragEnd,
+                        child: b)))),
     ]);
   }
 }

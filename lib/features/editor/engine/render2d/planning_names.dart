@@ -276,6 +276,7 @@ String unitName(String unit) => switch (unit) {
       'kg' => tr3('公斤', 'кг', 'кг', 'kg', ky: 'кг', uz: 'kg'),
       'l' => tr3('升', 'л', 'л', 'l', ky: 'л', uz: 'l'),
       'pcs' => unitPcs,
+      'bag' => tr3('袋', 'қап', 'мешок', 'bag', ky: 'кап', uz: 'qop'),
       _ => unit,
     };
 
@@ -356,6 +357,8 @@ String buyName(String key) => switch (key) {
       'cement' =>
         tr3('水泥', 'Цемент', 'Цемент', 'Cement', ky: 'Цемент', uz: 'Sement'),
       'sand' => tr3('砂', 'Құм', 'Песок', 'Sand', ky: 'Кум', uz: 'Qum'),
+      'crushedStone' => tr3('碎石', 'Қиыршық тас', 'Щебень', 'Crushed stone',
+          ky: 'Шагыл таш', uz: 'Chaqiq tosh'),
       'insulation' => tr3(
           '保温板', 'Жылытқыш плита', 'Утеплитель', 'Insulation boards',
           ky: 'Жылуулагыч', uz: 'Issiqlik izolyatsiyasi'),

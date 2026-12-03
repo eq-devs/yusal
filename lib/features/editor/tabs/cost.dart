@@ -202,7 +202,8 @@ extension _CostTab on _HouseEditorState {
         initial: value == value.roundToDouble()
             ? '${value.round()}'
             : value.toStringAsFixed(2),
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
+            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
         number: true,
         suffix: suffix);
@@ -216,7 +217,8 @@ extension _CostTab on _HouseEditorState {
         title:
             '${costLineName(line.key)} · ${tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price', ky: 'Бирдиктин баасы', uz: 'Birlik narxi')} (${currencySymbol(currency)}/${unitName(line.unit)})',
         initial: '${line.price}',
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
+            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
         number: true,
         suffix: '${currencySymbol(currency)}/${unitName(line.unit)}');
@@ -232,15 +234,44 @@ extension _CostTab on _HouseEditorState {
     }
   }
 
+  /// The price of a product of the shopping list, in the unit it is sold
+  /// by; the user's price is kept under the product's key and also prices
+  /// the estimate's lines made of it.
+  Future<void> editMaterialPrice(MaterialCost c, Currency currency) async {
+    final suffix = '${currencySymbol(currency)}/${unitName(c.unit)}';
+    final text = await promptText(context,
+        title:
+            '${buyName(c.line.key)} · ${tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price', ky: 'Бирдиктин баасы', uz: 'Birlik narxi')} ($suffix)',
+        initial: '${c.price ?? ''}',
+        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
+            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        number: true,
+        suffix: suffix);
+    if (text == null) return;
+    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
+    final v = double.tryParse(trimmed);
+    if (trimmed.isEmpty) {
+      action('SetCost', {'priceKey': c.key, 'price': null});
+    } else if (v != null && v.isFinite) {
+      action('SetCost', {'priceKey': c.key, 'price': v.round()});
+    }
+  }
+
   Future<void> editCostItem(CostItem? item) async {
-    final name =
-        await askText(tr3('名称', 'Атауы', 'Наименование', 'Name', ky: 'Аталышы', uz: 'Nomi'), item?.name ?? '');
+    final name = await askText(
+        tr3('名称', 'Атауы', 'Наименование', 'Name', ky: 'Аталышы', uz: 'Nomi'),
+        item?.name ?? '');
     if (name == null || name.trim().isEmpty || !mounted) return;
-    final unit = await askText(tr3('单位', 'Өлшем бірлігі', 'Единица измерения', 'Unit', ky: 'Бирдик', uz: 'Birlik'),
+    final unit = await askText(
+        tr3('单位', 'Өлшем бірлігі', 'Единица измерения', 'Unit',
+            ky: 'Бирдик', uz: 'Birlik'),
         item?.unit ?? tr3('项', 'дана', 'шт.', 'pcs', ky: 'даана', uz: 'dona'));
     if (unit == null || !mounted) return;
     final quantity = await askNumber(
-        tr3('数量', 'Мөлшері', 'Количество', 'Quantity', ky: 'Саны', uz: 'Miqdori'), (item?.quantity ?? 100) / 100);
+        tr3('数量', 'Мөлшері', 'Количество', 'Quantity',
+            ky: 'Саны', uz: 'Miqdori'),
+        (item?.quantity ?? 100) / 100);
     if (quantity == null || !mounted) return;
     final c = history.present.extras.cost.currency ?? languageCurrency;
     final price = await askNumber(
@@ -282,7 +313,8 @@ extension _CostTab on _HouseEditorState {
         if (e.stageMaterials(s) > 0) s
     ];
     final currency = Seg<Currency>(
-        label: tr3('货币', 'Валюта', 'Валюта', 'Currency', ky: 'Валюта', uz: 'Valyuta'),
+        label: tr3('货币', 'Валюта', 'Валюта', 'Currency',
+            ky: 'Валюта', uz: 'Valyuta'),
         value: e.currency,
         items: [for (final c in Currency.values) (c, currencyName(c))],
         onChanged: (c) {
@@ -292,7 +324,9 @@ extension _CostTab on _HouseEditorState {
               '已换成${currencyName(c)}，单价改用该货币的示例价格',
               '${currencyName(c)} таңдалды, бағалар осы валютадағы мысалға ауысты',
               'Выбрано: ${currencyName(c)}, цены заменены примерными в этой валюте',
-              'Selected: ${currencyName(c)}; prices replaced with approximate ones in this currency', ky: 'Тандалды: ${currencyName(c)}; баалар ушул валютадагы болжолдуу бааларга алмаштырылды', uz: 'Tanlandi: ${currencyName(c)}; narxlar shu valyutadagi taxminiy narxlarga almashtirildi'));
+              'Selected: ${currencyName(c)}; prices replaced with approximate ones in this currency',
+              ky: 'Тандалды: ${currencyName(c)}; баалар ушул валютадагы болжолдуу бааларга алмаштырылды',
+              uz: 'Tanlandi: ${currencyName(c)}; narxlar shu valyutadagi taxminiy narxlarga almashtirildi'));
         });
     final summary = InfoCard(
         title:
@@ -301,7 +335,9 @@ extension _CostTab on _HouseEditorState {
             '按模型算出的工程量 × 单价。单价是 2026 年乡村自建房的大致示例，请换成当地报价。',
             'Модельден есептелген көлем × бірлік баға. Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.',
             'Объёмы, рассчитанные по модели, × цена за единицу. Цены — примерные для сельского дома в 2026 году, замените их местными.',
-            'Quantities from the model × unit price. Prices are approximate for a rural house in 2026; replace them with local ones.', ky: 'Моделдеги көлөм × бирдиктин баасы. Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.', uz: 'Modeldagi miqdor × birlik narxi. Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.'),
+            'Quantities from the model × unit price. Prices are approximate for a rural house in 2026; replace them with local ones.',
+            ky: 'Моделдеги көлөм × бирдиктин баасы. Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.',
+            uz: 'Modeldagi miqdor × birlik narxi. Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.'),
         trailing: wide ? currency : null,
         children: [
           if (!wide)
@@ -311,7 +347,9 @@ extension _CostTab on _HouseEditorState {
           KvGrid([
             Kv(
                 cash(e.total),
-                tr3('合计 (含人工和预备费)', 'Барлығы (жұмыс пен резервпен)',
+                tr3(
+                    '合计 (含人工和预备费)',
+                    'Барлығы (жұмыс пен резервпен)',
                     'Итого (с работой и резервом)',
                     'Total (with labour and contingency)',
                     ky: 'Бардыгы (жумуш жана күтүлбөгөн чыгымдар менен)',
@@ -360,18 +398,23 @@ extension _CostTab on _HouseEditorState {
             Kv(
                 '${cash(e.contingency)} · ${e.contingencyPct}%',
                 tr3('预备费', 'Күтпеген шығын резерві',
-                    'Резерв на непредвиденные расходы',
-                    'Contingency', ky: 'Күтүлбөгөн чыгымдар', uz: 'Kutilmagan xarajatlar'), onTap: () async {
+                    'Резерв на непредвиденные расходы', 'Contingency',
+                    ky: 'Күтүлбөгөн чыгымдар',
+                    uz: 'Kutilmagan xarajatlar'), onTap: () async {
               final v = await askNumber(
-                  tr3('预备费百分比', 'Резерв, %', 'Резерв, %', 'Contingency, %', ky: 'Күтүлбөгөн чыгымдар, %', uz: 'Kutilmagan xarajatlar, %'), e.contingencyPct,
+                  tr3('预备费百分比', 'Резерв, %', 'Резерв, %', 'Contingency, %',
+                      ky: 'Күтүлбөгөн чыгымдар, %',
+                      uz: 'Kutilmagan xarajatlar, %'),
+                  e.contingencyPct,
                   suffix: '%');
               if (v != null) action('SetCost', {'contingencyPct': v.round()});
             }),
             Kv(
                 '${dec(e.buildingArea.toStringAsFixed(1))} $unitM2',
                 tr3('建筑面积 (各层合计)', 'Құрылыс ауданы (барлық қабат)',
-                    'Общая площадь (все этажи)',
-                    'Total area (all floors)', ky: 'Жалпы аянт (бардык кабаттар)', uz: 'Umumiy maydon (barcha qavatlar)')),
+                    'Общая площадь (все этажи)', 'Total area (all floors)',
+                    ky: 'Жалпы аянт (бардык кабаттар)',
+                    uz: 'Umumiy maydon (barcha qavatlar)')),
           ], minWidth: 150),
           Wrap(
               spacing: 12,
@@ -449,6 +492,32 @@ extension _CostTab on _HouseEditorState {
                             action('SetCost', {'innerUnit': u});
                           }
                         })),
+                setting(
+                    tr3('混凝土怎么来', 'Бетон қайдан', 'Откуда бетон',
+                        'Where the concrete comes from',
+                        ky: 'Бетон кайдан', uz: 'Beton qayerdan'),
+                    Seg<bool>(
+                        value: spec.concreteOnSite,
+                        items: [
+                          (
+                            false,
+                            tr3('买商品混凝土', 'Дайын бетон', 'Готовый бетон',
+                                'Ready-mix',
+                                ky: 'Даяр бетон', uz: 'Tayyor beton')
+                          ),
+                          (
+                            true,
+                            tr3('现场搅拌', 'Орнында араластыру', 'Мешать на месте',
+                                'Mixed on site',
+                                ky: 'Ордунда аралаштыруу',
+                                uz: 'Joyida aralashtirish')
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != spec.concreteOnSite) {
+                            action('SetCost', {'concreteOnSite': v});
+                          }
+                        })),
               ]),
           if (e.examplePrices > 0)
             Note(tr3(
@@ -461,8 +530,9 @@ extension _CostTab on _HouseEditorState {
           const SizedBox(height: 10),
           Text(
               tr3('各阶段花费 (含人工)', 'Кезеңдер бойынша (жұмыспен)',
-                  'По этапам (с работой)',
-                  'By stage (with labour)', ky: 'Этаптар боюнча (жумуш менен)', uz: 'Bosqichlar boʻyicha (ish haqi bilan)'),
+                  'По этапам (с работой)', 'By stage (with labour)',
+                  ky: 'Этаптар боюнча (жумуш менен)',
+                  uz: 'Bosqichlar boʻyicha (ish haqi bilan)'),
               style:
                   const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           ShareBars([
@@ -475,14 +545,20 @@ extension _CostTab on _HouseEditorState {
           ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             Btn(
-                label: tr3('施工进度', 'Құрылыс кестесі', 'График строительства', 'Build schedule', ky: 'Курулуш графиги', uz: 'Qurilish jadvali'),
+                label: tr3('施工进度', 'Құрылыс кестесі', 'График строительства',
+                    'Build schedule',
+                    ky: 'Курулуш графиги', uz: 'Qurilish jadvali'),
                 icon: YIcons.calendar,
                 onPressed: () => showTab('build')),
             if (spec.prices.isNotEmpty)
               Btn(
-                  label: tr3('全部恢复示例单价', 'Барлық мысал бағаны қайтару',
+                  label: tr3(
+                      '全部恢复示例单价',
+                      'Барлық мысал бағаны қайтару',
                       'Вернуть все примерные цены',
-                      'Restore all approximate prices', ky: 'Бардык болжолдуу бааларды калыбына келтирүү', uz: 'Barcha taxminiy narxlarni tiklash'),
+                      'Restore all approximate prices',
+                      ky: 'Бардык болжолдуу бааларды калыбына келтирүү',
+                      uz: 'Barcha taxminiy narxlarni tiklash'),
                   icon: YIcons.refresh,
                   onPressed: () => action('SetCost', {'resetPrices': true})),
             if (spec.region != null &&
@@ -529,8 +605,10 @@ extension _CostTab on _HouseEditorState {
           children: [
             const SizedBox(height: 6),
             PlainTable(header: [
-              tr3('项目', 'Атауы', 'Наименование', 'Item', ky: 'Аталышы', uz: 'Nomi'),
-              tr3('数量', 'Мөлшері', 'Количество', 'Quantity', ky: 'Саны', uz: 'Miqdori'),
+              tr3('项目', 'Атауы', 'Наименование', 'Item',
+                  ky: 'Аталышы', uz: 'Nomi'),
+              tr3('数量', 'Мөлшері', 'Количество', 'Quantity',
+                  ky: 'Саны', uz: 'Miqdori'),
               tr3('单价', 'Бағасы', 'Цена', 'Price', ky: 'Баасы', uz: 'Narxi'),
               if (e.labourByWork && !self)
                 tr3('人工单价', 'Жұмыс', 'Работа', 'Labour',
@@ -573,15 +651,20 @@ extension _CostTab on _HouseEditorState {
             '设计费、运输、手续费、家电等自己添加；不另加人工。',
             'Жобалау, тасымал, құжат, тұрмыстық техника т.б. өзіңіз қосасыз; жұмыс ақысы қосылмайды.',
             'Проектирование, доставку, оформление документов, бытовую технику и т. п. добавьте сами; работа на них не начисляется.',
-            'Add design, delivery, paperwork, appliances and the like yourself; no labour is charged on them.', ky: 'Долбоорлоо, жеткирүү, документтер, техника сыяктууларды өзүңүз кошуңуз; аларга жумуш акысы кошулбайт.', uz: 'Loyihalash, yetkazib berish, hujjatlar, texnika kabilarni oʻzingiz qoʻshing; ularga ish haqi qoʻshilmaydi.'),
+            'Add design, delivery, paperwork, appliances and the like yourself; no labour is charged on them.',
+            ky: 'Долбоорлоо, жеткирүү, документтер, техника сыяктууларды өзүңүз кошуңуз; аларга жумуш акысы кошулбайт.',
+            uz: 'Loyihalash, yetkazib berish, hujjatlar, texnika kabilarni oʻzingiz qoʻshing; ularga ish haqi qoʻshilmaydi.'),
         children: [
           if (spec.items.isNotEmpty) ...[
             const SizedBox(height: 6),
             PlainTable(header: [
-              tr3('项目', 'Атауы', 'Наименование', 'Item', ky: 'Аталышы', uz: 'Nomi'),
-              tr3('数量', 'Мөлшері', 'Количество', 'Quantity', ky: 'Саны', uz: 'Miqdori'),
+              tr3('项目', 'Атауы', 'Наименование', 'Item',
+                  ky: 'Аталышы', uz: 'Nomi'),
+              tr3('数量', 'Мөлшері', 'Количество', 'Quantity',
+                  ky: 'Саны', uz: 'Miqdori'),
               tr3('单价', 'Бағасы', 'Цена', 'Price', ky: 'Баасы', uz: 'Narxi'),
-              tr3('金额', 'Сомасы', 'Сумма', 'Amount', ky: 'Суммасы', uz: 'Summa'),
+              tr3('金额', 'Сомасы', 'Сумма', 'Amount',
+                  ky: 'Суммасы', uz: 'Summa'),
               '',
             ], rows: [
               for (final item in spec.items)
@@ -604,31 +687,38 @@ extension _CostTab on _HouseEditorState {
           Align(
               alignment: Alignment.centerLeft,
               child: Btn(
-                  label: tr3('添加费用', 'Шығын қосу', 'Добавить расход', 'Add a cost', ky: 'Чыгым кошуу', uz: 'Xarajat qoʻshish'),
+                  label: tr3(
+                      '添加费用', 'Шығын қосу', 'Добавить расход', 'Add a cost',
+                      ky: 'Чыгым кошуу', uz: 'Xarajat qoʻshish'),
                   icon: YIcons.add,
                   onPressed: () => editCostItem(null))),
         ]);
     final list = materialList(history.present, derived, estimate: e);
+    final priced = priceMaterials(list, e.currency, spec,
+        book: priceBook?.currency == e.currency ? priceBook : null);
+    final listTotal = priced.fold(0.0, (s, c) => s + c.total);
     final listStages = [
       for (final st in costStages)
         if (list.any((l) => l.stage == st)) st
     ];
-    final regional = e.lines
-        .where((l) => l.source == PriceSource.region)
-        .map((l) => l.quote)
-        .whereType<PriceQuote>()
-        .toList();
+    final regional = [
+      ...e.lines
+          .where((l) => l.source == PriceSource.region)
+          .map((l) => l.quote),
+      ...priced
+          .where((c) => c.source == PriceSource.region)
+          .map((c) => c.quote),
+    ].whereType<PriceQuote>().toList();
     final materials = InfoCard(
-        title: tr3(
-            '材料清单', 'Материалдар тізімі', 'Список материалов', 'Materials list',
-            ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati'),
+        title:
+            '${tr3('材料清单', 'Материалдар тізімі', 'Список материалов', 'Materials list', ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati')} · ${cash(listTotal)}',
         subtitle: tr3(
-            '要买什么、买多少：已加损耗，并按整袋、整根、整卷取整。可以直接发给建材店报价。',
-            'Не және қанша сатып алу керек: ысырап қосылған, тұтас қап, шыбық, орамға дейін дөңгелектелген. Құрылыс дүкеніне жіберіп, баға сұрауға болады.',
-            'Что и сколько купить: с запасом на потери и с округлением до целых мешков, прутков и рулонов. Список можно отправить в магазин стройматериалов.',
-            'What to buy and how much: waste included, rounded up to whole bags, bars and rolls. Send it to a builders’ merchant for a quote.',
-            ky: 'Эмнени жана канча сатып алуу керек: ысырап кошулган, бүтүн кап, чыбык, түрмөккө чейин тегеректелген. Курулуш дүкөнүнө жөнөтсөңүз болот.',
-            uz: 'Nima va qancha sotib olish kerak: isrof qoʻshilgan, butun qop, sterjen, oʻramgacha yaxlitlangan. Qurilish doʻkoniga yuborishingiz mumkin.'),
+            '要买什么、买多少、要花多少：已加损耗，并按整袋、整根、整卷取整；每项按它的卖法计价（水泥按吨、砖按块、加气块按方）。点单价填入你拿到的报价，用到这种材料的预算行会一起更新。不含人工。',
+            'Не, қанша және қаншаға сатып алу керек: ысырап қосылған, тұтас қап, шыбық, орамға дейін дөңгелектелген; әр зат сатылу бірлігімен бағаланады (цемент тоннамен, кірпіш данамен, газоблок текше метрмен). Бағаны басып, алған бағаңызды енгізіңіз — сол материал кіретін смета жолдары да жаңарады. Жұмыс ақысы кірмейді.',
+            'Что, сколько и почём купить: с запасом на потери и с округлением до целых мешков, прутков и рулонов; каждая позиция в своей единице продажи (цемент за тонну, кирпич за штуку, газоблок за куб). Нажмите на цену и введите полученную — строки сметы из этого материала обновятся. Без работы.',
+            'What to buy, how much and for how much: waste included, rounded up to whole bags, bars and rolls; each item is priced the way it is sold (cement by the tonne, brick by the piece, aerated block by the cubic metre). Tap a price to enter a quote you got; the estimate lines made of it update too. Labour not included.',
+            ky: 'Эмнени, канча жана канчага сатып алуу керек: ысырап кошулган, бүтүн кап, чыбык, түрмөккө чейин тегеректелген; ар бир буюм сатылган бирдиги менен бааланат (цемент тонна менен, кирпич даана менен, газоблок куб менен). Бааны басып, алган бааңызды киргизиңиз — ошол материал кирген смета саптары да жаңыланат. Жумуш акысы кирбейт.',
+            uz: 'Nima, qancha va qanchaga sotib olish kerak: isrof qoʻshilgan, butun qop, sterjen, oʻramgacha yaxlitlangan; har bir mahsulot sotilish birligida narxlanadi (sement tonnada, gʻisht donada, gazoblok kubda). Narxni bosib, olgan narxingizni kiriting — shu material kirgan smeta qatorlari ham yangilanadi. Ish haqi kirmaydi.'),
         children: [
           const SizedBox(height: 8),
           Align(
@@ -652,23 +742,32 @@ extension _CostTab on _HouseEditorState {
             PlainTable(header: [
               tr3('材料', 'Материал', 'Материал', 'Material',
                   ky: 'Материал', uz: 'Material'),
-              tr3('规格', 'Өлшемі', 'Размер', 'Size',
-                  ky: 'Өлчөмү', uz: 'Oʻlchami'),
               tr3('要买', 'Сатып алу', 'Купить', 'To buy',
                   ky: 'Сатып алуу', uz: 'Sotib olish'),
-              tr3('整包', 'Тұтас қаптама', 'Упаковок', 'Packs',
-                  ky: 'Таңгак', uz: 'Qadoq'),
+              tr3('单价', 'Бағасы', 'Цена', 'Price', ky: 'Баасы', uz: 'Narxi'),
+              tr3('金额', 'Сомасы', 'Сумма', 'Amount',
+                  ky: 'Суммасы', uz: 'Summa'),
             ], rows: [
-              for (final l in list.where((l) => l.stage == st))
+              for (final c in priced.where((c) => c.line.stage == st))
                 [
                   TableCellData(
-                      '${buyName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}',
-                      muted: l.estimated),
-                  TableCellData(l.detail, muted: true),
+                      '${buyName(c.line.key)}${c.line.detail.isEmpty ? '' : ' ${c.line.detail}'}${c.line.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}',
+                      muted: c.line.estimated),
                   TableCellData(
-                      '${materialQuantity(l)}${l.waste > 0 ? ' (+${l.waste}%)' : ''}',
+                      [
+                        '${materialQuantity(c.line)}${c.line.waste > 0 ? ' (+${c.line.waste}%)' : ''}',
+                        if (materialPacks(c.line).isNotEmpty)
+                          materialPacks(c.line),
+                      ].join(' · '),
                       numeric: true),
-                  TableCellData(materialPacks(l), numeric: true),
+                  c.price == null
+                      ? const TableCellData('—', numeric: true, muted: true)
+                      : TableCellData(
+                          '${groupDigits(c.price!)}/${unitName(c.unit)}${c.source == PriceSource.region ? ' ◆' : ''}',
+                          numeric: true,
+                          highlight: c.source == PriceSource.own,
+                          onTap: () => editMaterialPrice(c, e.currency)),
+                  TableCellData(groupDigits(c.total), numeric: true),
                 ]
             ]),
           ],
@@ -699,7 +798,9 @@ extension _CostTab on _HouseEditorState {
           '数量来自当前设计：改墙、门窗、基础或屋顶后会自动更新。标“估”的行还没有画水电点位，按面积粗估；在 2D 平面“水电”里布置点位后改为实算。点单价可修改，清空恢复示例价。高亮的是你改过的单价。',
           'Көлемдер қазіргі жобадан алынады: қабырға, есік-терезе, іргетас не шатыр өзгерсе, жаңарады. «Шамамен» жолдарда су-электр нүктелері әлі сызылмаған, ауданмен бағаланған; 2D жоспардағы «Су-электр» құралымен нүкте қойсаңыз, нақты есептеледі. Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады. Түсі ерекшеленгені — сіз өзгерткен бағалар.',
           'Объёмы берутся из текущего проекта: при изменении стен, окон и дверей, фундамента или крыши они обновляются. В строках с пометкой «оценка» точки электрики и воды ещё не расставлены, расчёт сделан по площади; расставьте точки инструментом «Электрика и вода» на 2D-плане — и расчёт станет точным. Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена. Цветом выделены цены, которые вы изменили.',
-          "Quantities come from the current design and update when you change walls, windows and doors, the foundation or the roof. In rows marked “estimate”, electrical and water points aren't placed yet and the figure is based on area; place points with the “Electrical and water” tool on the 2D plan and the figure becomes exact. Tap a price to change it; clear the field to get the approximate price back. Prices you changed are highlighted.", ky: 'Көлөмдөр учурдагы долбоордон алынат жана дубалдарды, терезе-эшиктерди, пайдубалды же чатырды өзгөрткөндө жаңыланат. «Болжолдуу» деп белгиленген саптарда электр жана суу чекиттери али коюлган эмес, сан аянттан эсептелет; 2D планда «Электр жана суу» аспабы менен чекиттерди койсоңуз, сан так болот. Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз. Сиз өзгөрткөн баалар белгиленет.', uz: 'Miqdorlar joriy loyihadan olinadi va devorlar, deraza-eshiklar, poydevor yoki tomni oʻzgartirganda yangilanadi. “Taxminiy” deb belgilangan qatorlarda elektr va suv nuqtalari hali qoʻyilmagan, son maydondan hisoblanadi; 2D rejada “Elektr va suv” asbobi bilan nuqtalarni qoʻysangiz, son aniq boʻladi. Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang. Siz oʻzgartirgan narxlar ajratib koʻrsatiladi.')),
+          "Quantities come from the current design and update when you change walls, windows and doors, the foundation or the roof. In rows marked “estimate”, electrical and water points aren't placed yet and the figure is based on area; place points with the “Electrical and water” tool on the 2D plan and the figure becomes exact. Tap a price to change it; clear the field to get the approximate price back. Prices you changed are highlighted.",
+          ky: 'Көлөмдөр учурдагы долбоордон алынат жана дубалдарды, терезе-эшиктерди, пайдубалды же чатырды өзгөрткөндө жаңыланат. «Болжолдуу» деп белгиленген саптарда электр жана суу чекиттери али коюлган эмес, сан аянттан эсептелет; 2D планда «Электр жана суу» аспабы менен чекиттерди койсоңуз, сан так болот. Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз. Сиз өзгөрткөн баалар белгиленет.',
+          uz: 'Miqdorlar joriy loyihadan olinadi va devorlar, deraza-eshiklar, poydevor yoki tomni oʻzgartirganda yangilanadi. “Taxminiy” deb belgilangan qatorlarda elektr va suv nuqtalari hali qoʻyilmagan, son maydondan hisoblanadi; 2D rejada “Elektr va suv” asbobi bilan nuqtalarni qoʻysangiz, son aniq boʻladi. Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang. Siz oʻzgartirgan narxlar ajratib koʻrsatiladi.')),
     ]);
   }
 }

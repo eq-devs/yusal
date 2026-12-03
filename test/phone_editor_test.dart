@@ -215,4 +215,35 @@ void main() {
     expect(find.byTooltip('拖动划房'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+      'on a wide screen the professional pages wait behind one switch',
+      (t) async {
+    await mount(t, house(), size: const Size(1280, 900));
+    await t.tap(find.byKey(const ValueKey('group-build')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tab-cost')), findsOneWidget);
+    for (final key in ['qty', 'build', 'det', 'heat']) {
+      expect(find.byKey(ValueKey('tab-$key')), findsNothing, reason: key);
+    }
+    // The issue list is not a page in the rows.
+    await t.tap(find.byKey(const ValueKey('group-draw')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tab-site')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-iss')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('group-build')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('pro-pages')));
+    await t.pumpAndSettle();
+    for (final key in ['qty', 'build', 'det', 'heat']) {
+      expect(find.byKey(ValueKey('tab-$key')), findsOneWidget, reason: key);
+    }
+    await t.tap(find.byKey(const ValueKey('tab-heat')));
+    await t.pumpAndSettle();
+    // Turning them off from one of them returns to the estimate.
+    await t.tap(find.byKey(const ValueKey('pro-pages')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tab-heat')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
 }

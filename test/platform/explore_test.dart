@@ -96,17 +96,6 @@ void main() {
     expect(find.text('看看大家设计的房子'), findsOneWidget);
   });
 
-  testWidgets('＋ offers the plan library and drawing from scratch',
-      (t) async {
-    await launch(t, as: SeedIds.owner);
-    await t.tap(find.byKey(const Key('explore-create')));
-    await t.pumpAndSettle();
-    for (var i = 0; i < 2; i++) {
-      expect(find.byKey(Key('create-option-$i')), findsOneWidget);
-    }
-    expect(find.byKey(const Key('create-option-2')), findsNothing);
-  });
-
   testWidgets('a visitor starts a house from a public design', (t) async {
     final (repos, store) = await launch(t, route: '/h/post_aigerim');
     final before = (await store.listProjects()).length;

@@ -22,19 +22,35 @@ const languageNames = [
 
 enum ThemeChoice { auto, day, night }
 
-/// Interface language and colour theme, kept across launches.
+/// Interface language, colour theme and whether the editor shows its
+/// professional pages, kept across launches.
 @immutable
 class Settings {
-  const Settings({this.lang = AppLang.zh, this.theme = ThemeChoice.auto});
+  const Settings(
+      {this.lang = AppLang.zh, this.theme = ThemeChoice.auto, this.pro = false});
   final AppLang lang;
   final ThemeChoice theme;
 
-  @override
-  bool operator ==(Object other) =>
-      other is Settings && other.lang == lang && other.theme == theme;
+  /// The editor's professional pages (openings and quantities, build
+  /// schedule, construction details, heating) are listed. Off by default:
+  /// most people only draw, look in 3D and read the estimate.
+  final bool pro;
+
+  Settings copyWith({AppLang? lang, ThemeChoice? theme, bool? pro}) =>
+      Settings(
+          lang: lang ?? this.lang,
+          theme: theme ?? this.theme,
+          pro: pro ?? this.pro);
 
   @override
-  int get hashCode => Object.hash(lang, theme);
+  bool operator ==(Object other) =>
+      other is Settings &&
+      other.lang == lang &&
+      other.theme == theme &&
+      other.pro == pro;
+
+  @override
+  int get hashCode => Object.hash(lang, theme, pro);
 }
 
 /// The language [tr] and [tr3] answer in: plain functions called from
@@ -44,6 +60,10 @@ AppLang appLang = AppLang.zh;
 
 /// The theme choice the app starts with; [loadSettings] reads the saved one.
 ThemeChoice appTheme = ThemeChoice.auto;
+
+/// Whether the editor starts with its professional pages listed;
+/// [loadSettings] reads the saved choice.
+bool appPro = false;
 
 /// Reads the saved choices, before the first frame.
 Future<void> loadSettings() async {
@@ -63,6 +83,7 @@ Future<void> loadSettings() async {
     appTheme =
         ThemeChoice.values.where((t) => t.name == savedTheme).firstOrNull ??
             ThemeChoice.auto;
+    appPro = prefs.getBool('house-pro') ?? false;
   } catch (_) {
     /* Storage unavailable: keep the defaults. */
   }
@@ -73,20 +94,29 @@ final settingsProvider =
 
 class SettingsNotifier extends Notifier<Settings> {
   @override
-  Settings build() => Settings(lang: appLang, theme: appTheme);
+  Settings build() => Settings(lang: appLang, theme: appTheme, pro: appPro);
 
   void setLang(AppLang value) {
     if (value == state.lang) return;
     appLang = value;
-    state = Settings(lang: value, theme: state.theme);
+    state = state.copyWith(lang: value);
     _save('house-lang', value.name);
   }
 
   void setTheme(ThemeChoice value) {
     if (value == state.theme) return;
     appTheme = value;
-    state = Settings(lang: state.lang, theme: value);
+    state = state.copyWith(theme: value);
     _save('house-theme', value.name);
+  }
+
+  void setPro(bool value) {
+    if (value == state.pro) return;
+    appPro = value;
+    state = state.copyWith(pro: value);
+    SharedPreferences.getInstance()
+        .then((p) => p.setBool('house-pro', value))
+        .catchError((_) => false);
   }
 
   static void _save(String key, String value) => SharedPreferences.getInstance()

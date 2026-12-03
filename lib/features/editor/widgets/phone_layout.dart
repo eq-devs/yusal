@@ -497,7 +497,6 @@ extension _PhoneLayout on _HouseEditorState {
     final labels = {for (final (key, label) in editorTabs) key: label};
     const pageIcons = {
       'site': YIcons.terrain,
-      'iss': YIcons.contract,
       'walk': YIcons.walk,
       'cost': YIcons.budget,
       'qty': YIcons.list,
@@ -508,7 +507,8 @@ extension _PhoneLayout on _HouseEditorState {
     final choice = await showMotionSheet<String>(
         context: context,
         isScrollControlled: true,
-        builder: (context) {
+        // The professional switch lists its pages in place.
+        builder: (context) => StatefulBuilder(builder: (context, setSheet) {
           Widget group(String name) => Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
               child: Text(name,
@@ -538,10 +538,27 @@ extension _PhoneLayout on _HouseEditorState {
                           children: [
                     group(tr3('页面', 'Беттер', 'Страницы', 'Pages', ky: 'Барактар', uz: 'Sahifalar')),
                     for (final key in pageIcons.keys)
-                      row('tab:$key', pageIcons[key]!, labels[key]!),
+                      if (listedTab(key))
+                        row('tab:$key', pageIcons[key]!, labels[key]!),
+                    SwitchListTile.adaptive(
+                        key: const ValueKey('pro-pages'),
+                        contentPadding: tilePad,
+                        dense: true,
+                        visualDensity: VisualDensity.compact,
+                        title: Text(proPagesLabel,
+                            style: const TextStyle(fontSize: 15)),
+                        subtitle: Text(proPagesHint),
+                        value: proPages,
+                        onChanged: (on) {
+                          setProPages(on);
+                          setSheet(() {});
+                        }),
                     group(tr3('房屋', 'Үй', 'Дом', 'House', ky: 'Үй', uz: 'Uy')),
                     row('roof', YIcons.roof,
                         tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi')),
+                    // The issue list, also opened from the hint on the plan.
+                    row('checks', YIcons.contract,
+                        tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish')),
                     row('size', YIcons.fit,
                         tr3('房屋长宽', 'Үйдің ені мен ұзындығы', 'Ширина и длина дома', 'House width and length', ky: 'Үйдүн туурасы жана узундугу', uz: 'Uy eni va uzunligi')),
                     row('settings', YIcons.filter,
@@ -569,7 +586,7 @@ extension _PhoneLayout on _HouseEditorState {
                         }),
                     const SizedBox(height: 8),
                   ]))));
-        });
+        }));
     if (choice == null || !mounted) return;
     menuAction(choice);
   }

@@ -332,11 +332,21 @@ void main() {
     expect(find.byKey(const ValueKey('group-build')), findsNothing);
     await t.tap(find.byKey(const Key('editor-more')));
     await t.pumpAndSettle();
-    for (final key in [
-      'site', 'iss', 'walk', 'cost', 'qty', 'build', 'det', 'heat' //
-    ]) {
+    for (final key in ['site', 'walk', 'cost']) {
       expect(find.byKey(ValueKey('tab-$key')), findsOneWidget, reason: key);
     }
+    // The professional pages wait behind one switch; the issue list is
+    // reached from the plan and "design check", not listed as a page.
+    for (final key in ['iss', 'qty', 'build', 'det', 'heat']) {
+      expect(find.byKey(ValueKey('tab-$key')), findsNothing, reason: key);
+    }
+    await t.tap(find.byKey(const ValueKey('pro-pages')));
+    await t.pumpAndSettle();
+    for (final key in ['qty', 'build', 'det', 'heat']) {
+      expect(find.byKey(ValueKey('tab-$key')), findsOneWidget, reason: key);
+    }
+    await t.ensureVisible(find.byKey(const ValueKey('tab-qty')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('tab-qty')));
     await t.pumpAndSettle();
     expect(canvas, findsNothing);

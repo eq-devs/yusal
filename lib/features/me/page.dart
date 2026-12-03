@@ -20,7 +20,6 @@ import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/trust/repository/trust_repository.dart';
 import 'package:yusal/features/trust/state/trust.dart';
 import 'package:yusal/features/me/state/me.dart';
-import 'package:yusal/features/auth/widgets/edit_phone.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
 /// Last tab: who I am, what I published, what is coming next (Vision),
@@ -90,18 +89,6 @@ class MePage extends ConsumerWidget {
                                         onTap: () => pushPage<void>(context,
                                             (_) => pageFor(const ToBackup()))),
                                     SettingsRow(
-                                        key: const Key('me-phone'),
-                                        icon: YIcons.phone,
-                                        title: tr3('手机号', 'Телефон нөмірі',
-                                            'Номер телефона',
-                                            'Phone number', ky: 'Телефон номери', uz: 'Telefon raqami'),
-                                        subtitle: tr3(
-                                            '只有你自己能看到',
-                                            'Оны тек сіз көресіз',
-                                            'Виден только вам',
-                                            'Only you can see it', ky: 'Аны сиз гана көрөсүз', uz: 'Uni faqat siz koʻrasiz'),
-                                        onTap: () => editPhone(context)),
-                                    SettingsRow(
                                         icon: YIcons.block,
                                         title: tr3('隐私与拉黑', 'Құпиялық',
                                             'Приватность и блокировки',
@@ -119,7 +106,7 @@ class MePage extends ConsumerWidget {
                                               (_) => pageFor(const ToAdmin()))),
                                   ]),
                                 ],
-                                const _VisionEntry(),
+                                if (showVision) const _VisionEntry(),
                                 SettingsGroup(
                                     title: tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'),
                                     children: [
@@ -315,11 +302,12 @@ class _AccountHeader extends StatelessWidget {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(account.displayName,
             maxLines: 1, overflow: TextOverflow.ellipsis, style: YText.title),
-        Text(
-            account.phone.isEmpty
-                ? tr3('未填写手机号', 'Телефон көрсетілмеген', 'Телефон не указан', 'No phone number', ky: 'Телефон номери жок', uz: 'Telefon raqami yoʻq')
-                : maskPhone(account.phone),
-            style: YText.label.copyWith(color: t.muted)),
+        // The sign-in it was made with; no phone number is asked for.
+        if (account.email.isNotEmpty)
+          Text(account.email,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: YText.label.copyWith(color: t.muted)),
       ])),
       IconButton(
           tooltip: tr3('改称呼', 'Атын өзгерту', 'Изменить имя', 'Change the name', ky: 'Атын өзгөртүү', uz: 'Ismni oʻzgartirish'),
@@ -381,10 +369,6 @@ class _MyPosts extends StatelessWidget {
   }
 }
 
-String maskPhone(String phone) => phone.length < 8
-    ? phone
-    : '${phone.substring(0, phone.length - 7)}***${phone.substring(phone.length - 4)}';
-
 /// The houses I hearted, on the feed or on a house page.
 class FavouritesPage extends StatelessWidget {
   const FavouritesPage({super.key});
@@ -432,10 +416,10 @@ class PrivacyPage extends StatelessWidget {
     return PageScaffold(
         title: tr3('隐私与拉黑', 'Құпиялық', 'Приватность', 'Privacy', ky: 'Купуялык', uz: 'Maxfiylik'),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Hint(tr3('你的手机号不会给任何人看。拉黑的人看不到你的房子和评论，你也看不到他们的。',
-              'Телефоныңыз ешкімге көрсетілмейді. Бұғатталғандар сіздің үйлеріңіз бен пікірлеріңізді көрмейді.',
-              'Ваш номер никому не показывается. Заблокированные не видят ваши дома и комментарии, а вы — их.',
-              "Your number is never shown to anyone. People you block don't see your houses or comments, and you don't see theirs.", ky: 'Номериңиз эч кимге көрсөтүлбөйт. Бөгөттөлгөндөр сиздин үйлөрүңүздү жана комментарийлериңизди көрбөйт.', uz: 'Raqamingiz hech kimga koʻrsatilmaydi. Bloklanganlar sizning uylaringiz va izohlaringizni koʻrmaydi.')),
+          Hint(tr3('拉黑的人看不到你的房子和评论，你也看不到他们的。',
+              'Бұғатталғандар сіздің үйлеріңіз бен пікірлеріңізді көрмейді.',
+              'Заблокированные не видят ваши дома и комментарии, а вы — их.',
+              "People you block don't see your houses or comments, and you don't see theirs.", ky: 'Бөгөттөлгөндөр сиздин үйлөрүңүздү жана комментарийлериңизди көрбөйт.', uz: 'Bloklanganlar sizning uylaringiz va izohlaringizni koʻrmaydi.')),
           SectionTitle(tr3('已拉黑', 'Бұғатталғандар', 'Заблокированные', 'Blocked', ky: 'Бөгөттөлгөндөр', uz: 'Bloklanganlar')),
           Live<List<Account?>>(
               provider: blockedAccountsProvider,
@@ -462,6 +446,11 @@ class PrivacyPage extends StatelessWidget {
 
 /// "愿景": what Yusal will add next, each as a coming-soon concept people
 /// can vote for.
+/// The page of features still to come. Hidden for the first store
+/// review, where a reviewer may read concepts as unfinished features;
+/// `--dart-define=YUSAL_VISION=true` shows it.
+const showVision = bool.fromEnvironment('YUSAL_VISION');
+
 class _VisionEntry extends StatelessWidget {
   const _VisionEntry();
   @override

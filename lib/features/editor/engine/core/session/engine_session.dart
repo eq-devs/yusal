@@ -280,7 +280,7 @@ class EngineSession {
   }
 
   /// The estimate of the house as it stands, by stage and in total.
-  Map<String, Object?> cost({Currency currency = Currency.cny}) {
+  Map<String, Object?> cost({Currency currency = Currency.kzt}) {
     final doc = document;
     final e = estimateCost(doc, deriveHouse(doc), currency: currency);
     return {

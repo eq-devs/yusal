@@ -81,13 +81,14 @@ void main() {
     final s = await mount(t, village());
     await page(t, 'cost');
     expect(find.textContaining('造价预算'), findsOneWidget);
-    // Concrete: 480 ¥/m³ → 600.
-    await t.tap(find.text('480'));
+    // Concrete: 35 000 ₸/m³ → 40 000 (tenge in every language).
+    await t.tap(find.text(groupDigits(35000)).first);
     await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField), '600');
+    await t.enterText(find.byType(TextField), '40000');
     await t.tap(find.text('确定'));
     await t.pumpAndSettle();
-    expect((await saved(t, s.store, s.id)).extras.cost.prices['concrete'], 600);
+    expect(
+        (await saved(t, s.store, s.id)).extras.cost.prices['concrete'], 40000);
     await page(t, 'build');
     await t.tap(find.text('基础'));
     await t.pumpAndSettle();

@@ -1,5 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/service/settings/settings.dart';
+
+const _pro = {'qty', 'build', 'det', 'heat'};
+
+/// Turns on the editor's professional pages, as its switch does.
+Future<void> showProPages(WidgetTester t) async {
+  final editor = find.byType(HouseEditor);
+  ProviderScope.containerOf(t.element(editor.first))
+      .read(settingsProvider.notifier)
+      .setPro(true);
+  await t.pumpAndSettle();
+}
+
+/// Opens the issue list: from the hint on the plan when it shows, else
+/// from "design check" in the editor's menu.
+Future<void> openIssues(WidgetTester t) async {
+  final hint = find.byKey(const Key('plan-issues'));
+  if (hint.evaluate().isNotEmpty) {
+    await t.tap(hint.first);
+    return;
+  }
+  final phoneMore = find.byKey(const Key('editor-more'));
+  if (phoneMore.evaluate().isNotEmpty) {
+    await t.tap(phoneMore);
+  } else {
+    await t.tap(find.byType(PopupMenuButton<String>).first);
+  }
+  await t.pumpAndSettle();
+  final checks = find.byKey(const ValueKey('more-checks'));
+  await t.ensureVisible(checks);
+  await t.pumpAndSettle();
+  await t.tap(checks);
+}
 
 const _groups = {
   'draw': ['plan', 'site', 'iss'],
@@ -12,6 +47,8 @@ const _groups = {
 /// screens open the page's group first when its button is not on screen
 /// (the short-screen bar keeps all ten in one row).
 Future<void> openTab(WidgetTester t, String key) async {
+  if (key == 'iss') return openIssues(t);
+  if (_pro.contains(key)) await showProPages(t);
   final page = find.byKey(ValueKey('tab-$key'));
   if (page.evaluate().isNotEmpty) {
     await t.ensureVisible(page);

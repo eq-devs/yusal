@@ -32,7 +32,7 @@ void main() {
   test('every line the app estimates can be priced on the server', () {
     // Masonry other than aerated blocks is priced under masonry_<unit>.
     final lines = {
-      for (final c in Currency.values) ...defaultPrices[c]!.keys,
+      for (final c in Currency.values) ...examplePrices(c).keys,
       for (final u in MasonryUnit.values)
         if (u != MasonryUnit.aerated) 'masonry_${u.name}',
       // The products of the shopping list, priced by their own unit.

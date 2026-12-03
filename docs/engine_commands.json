@@ -93,6 +93,54 @@
     }
   },
   {
+    "name": "SetExterior",
+    "group": "house",
+    "summary": "Choose what the facade and the roof are finished with, and their colours. The choices price the facade and roof lines.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "facade": {
+          "type": "string",
+          "enum": [
+            "render",
+            "brickTile",
+            "stone",
+            "wood",
+            "siding"
+          ]
+        },
+        "facadeColor": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "0xRRGGBB as a number; null goes back to the material's own colour."
+        },
+        "roof": {
+          "type": "string",
+          "enum": [
+            "metalTile",
+            "profiled",
+            "shingle",
+            "clayTile",
+            "seam"
+          ],
+          "description": "Covering of a pitched roof."
+        },
+        "roofColor": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "0xRRGGBB as a number; null goes back to the material's own colour."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "SetDefault",
     "group": "house",
     "summary": "Set one of the default sizes new walls, floors, doors and windows take.",

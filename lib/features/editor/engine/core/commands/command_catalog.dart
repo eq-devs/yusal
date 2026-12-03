@@ -468,6 +468,24 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
   ]),
   CommandSpec('SetRoof', 'house', 'Replace the roof.', [_need('roof', roof)]),
   CommandSpec(
+      'SetExterior',
+      'house',
+      'Choose what the facade and the roof are finished with, and their '
+          'colours. The choices price the facade and roof lines.',
+      [
+        _may('facade', choice(FacadeFinish.values)),
+        const CommandArgument('facadeColor', integer,
+            nullable: true,
+            note: '0xRRGGBB as a number; null goes back to the '
+                "material's own colour."),
+        _may(
+            'roof', choice(RoofCovering.values), 'Covering of a pitched roof.'),
+        const CommandArgument('roofColor', integer,
+            nullable: true,
+            note: '0xRRGGBB as a number; null goes back to the '
+                "material's own colour."),
+      ]),
+  CommandSpec(
       'SetDefault',
       'house',
       'Set one of the default sizes new walls, floors, doors and windows take.',

@@ -220,7 +220,16 @@ extension _OtherTabs on _HouseEditorState {
             }
           }),
         ]),
-        Wrap(spacing: 8, runSpacing: 8, children: [roofStyleButton()]),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+        roofStyleButton(),
+        Btn(
+            label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
+                'Внешний вид и материалы', 'Exterior and materials',
+                ky: 'Сырткы көрүнүшү жана материалдары',
+                uz: 'Tashqi koʻrinish va materiallar'),
+            icon: YIcons.palette,
+            onPressed: chooseExterior),
+      ]),
       ];
     }
     Future<void> gable(String field, String title, int value) async {
@@ -250,7 +259,16 @@ extension _OtherTabs on _HouseEditorState {
           Kv('${dec((math.min(history.present.footprint.width, history.present.footprint.depth) / 2 * math.tan(roof.pitchDeg! * math.pi / 180) / 1000).toStringAsFixed(2))} $unitM',
               tr3('屋脊高出墙顶', 'Жота қабырғадан биік', 'Высота конька над стеной', 'Ridge height above the wall', ky: 'Кырчанын дубалдан бийиктиги', uz: 'Tizmaning devordan balandligi')),
         ]),
-        Wrap(spacing: 8, runSpacing: 8, children: [roofStyleButton()]),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+        roofStyleButton(),
+        Btn(
+            label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
+                'Внешний вид и материалы', 'Exterior and materials',
+                ky: 'Сырткы көрүнүшү жана материалдары',
+                uz: 'Tashqi koʻrinish va materiallar'),
+            icon: YIcons.palette,
+            onPressed: chooseExterior),
+      ]),
       ];
     }
 
@@ -278,7 +296,16 @@ extension _OtherTabs on _HouseEditorState {
                   }
                 })),
       ]),
-      Wrap(spacing: 8, runSpacing: 8, children: [roofStyleButton()]),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        roofStyleButton(),
+        Btn(
+            label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
+                'Внешний вид и материалы', 'Exterior and materials',
+                ky: 'Сырткы көрүнүшү жана материалдары',
+                uz: 'Tashqi koʻrinish va materiallar'),
+            icon: YIcons.palette,
+            onPressed: chooseExterior),
+      ]),
     ];
   }
 

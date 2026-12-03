@@ -337,9 +337,9 @@ class _PricesPageState extends State<PricesPage> {
     final canOperate = _may(context, AdminPerms.operate);
     final t = YTokens.of(context);
     final keys = _labour
-        ? defaultLabour[Currency.kzt]!.keys.toList()
+        ? exampleLabour(Currency.kzt).keys.toList()
         : [
-            ...defaultPrices[Currency.kzt]!.keys,
+            ...examplePrices(Currency.kzt).keys,
             'masonry_brick',
             'masonry_cinder'
           ];
@@ -400,11 +400,10 @@ class _PricesPageState extends State<PricesPage> {
                           Builder(builder: (context) {
                             final entry = of(p.entries, key);
                             final market = of(p.reports, key);
-                            final unit = unitName(costUnits[
-                                    key.startsWith('masonry_')
-                                        ? 'masonryExt'
-                                        : key] ??
-                                '');
+                            final unit = unitName(costUnit(
+                                key.startsWith('masonry_')
+                                    ? 'masonryExt'
+                                    : key));
                             return ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 title: Text('${_name(key)} · ₸/$unit'),

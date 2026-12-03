@@ -4,7 +4,6 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
-import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -177,7 +176,7 @@ void main() {
     expect(old.resized(e), false);
   });
 
-  test('going back to a plan brings the whole house back, keeping today\'s prices',
+  test("going back to a plan brings the whole house back, keeping today's prices",
       () {
     final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
     final b = costBreakdown(doc, deriveHouse(doc));

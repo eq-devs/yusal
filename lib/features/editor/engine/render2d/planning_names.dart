@@ -273,38 +273,38 @@ String costLineName(String key) => switch (key) {
     };
 
 String facadeFinishName(FacadeFinish f) => switch (f) {
-      FacadeFinish.render => tr3('涂料', 'Сылақ және бояу',
-          'Штукатурка и краска', 'Render and paint',
+      FacadeFinish.render => tr3(
+          '涂料', 'Сылақ және бояу', 'Штукатурка и краска', 'Render and paint',
           ky: 'Шыбак жана боёк', uz: 'Suvoq va boʻyoq'),
-      FacadeFinish.brickTile => tr3('仿砖面砖', 'Клинкер плитка',
-          'Клинкерная плитка', 'Clinker brick tiles',
+      FacadeFinish.brickTile => tr3(
+          '仿砖面砖', 'Клинкер плитка', 'Клинкерная плитка', 'Clinker brick tiles',
           ky: 'Клинкер плиткасы', uz: 'Klinker plitka'),
-      FacadeFinish.stone => tr3('仿石材', 'Жасанды тас', 'Искусственный камень',
-          'Stone-look panels',
+      FacadeFinish.stone => tr3(
+          '仿石材', 'Жасанды тас', 'Искусственный камень', 'Stone-look panels',
           ky: 'Жасалма таш', uz: 'Sunʼiy tosh'),
-      FacadeFinish.wood => tr3('木饰面', 'Ағаш қаптама', 'Деревянная обшивка',
-          'Wooden boards',
+      FacadeFinish.wood => tr3(
+          '木饰面', 'Ағаш қаптама', 'Деревянная обшивка', 'Wooden boards',
           ky: 'Жыгач каптоо', uz: 'Yogʻoch qoplama'),
-      FacadeFinish.siding => tr3('金属挂板', 'Металл сайдинг',
-          'Металлический сайдинг', 'Metal siding',
+      FacadeFinish.siding => tr3(
+          '金属挂板', 'Металл сайдинг', 'Металлический сайдинг', 'Metal siding',
           ky: 'Металл сайдинг', uz: 'Metall sayding'),
     };
 
 String roofCoveringName(RoofCovering c) => switch (c) {
-      RoofCovering.metalTile => tr3('金属瓦', 'Металл черепица',
-          'Металлочерепица', 'Metal tiles',
+      RoofCovering.metalTile => tr3(
+          '金属瓦', 'Металл черепица', 'Металлочерепица', 'Metal tiles',
           ky: 'Металл черепица', uz: 'Metall cherepitsa'),
-      RoofCovering.profiled => tr3('彩钢板', 'Профнастил', 'Профнастил',
-          'Profiled sheet',
+      RoofCovering.profiled => tr3(
+          '彩钢板', 'Профнастил', 'Профнастил', 'Profiled sheet',
           ky: 'Профнастил', uz: 'Profnastil'),
-      RoofCovering.shingle => tr3('沥青瓦', 'Жұмсақ черепица', 'Мягкая черепица',
-          'Bitumen shingles',
+      RoofCovering.shingle => tr3(
+          '沥青瓦', 'Жұмсақ черепица', 'Мягкая черепица', 'Bitumen shingles',
           ky: 'Жумшак черепица', uz: 'Yumshoq cherepitsa'),
-      RoofCovering.clayTile => tr3('陶土瓦', 'Керамикалық черепица',
-          'Керамическая черепица', 'Clay tiles',
+      RoofCovering.clayTile => tr3(
+          '陶土瓦', 'Керамикалық черепица', 'Керамическая черепица', 'Clay tiles',
           ky: 'Керамикалык черепица', uz: 'Keramik cherepitsa'),
-      RoofCovering.seam => tr3('直立锁边金属板', 'Қатпарлы шатыр', 'Фальцевая кровля',
-          'Standing seam',
+      RoofCovering.seam => tr3(
+          '直立锁边金属板', 'Қатпарлы шатыр', 'Фальцевая кровля', 'Standing seam',
           ky: 'Фальц чатыр', uz: 'Falsli tom'),
     };
 
@@ -419,40 +419,40 @@ String buyName(String key) => switch (key) {
       'roofSheet' => tr3(
           '屋面板 (金属瓦)', 'Металл жабын', 'Металлочерепица', 'Metal roofing',
           ky: 'Металл чатыр', uz: 'Metall cherepitsa'),
-      'facadePaint' => tr3('外墙涂料', 'Қасбет бояуы', 'Фасадная краска',
-          'Facade paint',
+      'facadePaint' => tr3(
+          '外墙涂料', 'Қасбет бояуы', 'Фасадная краска', 'Facade paint',
           ky: 'Фасад боёгу', uz: 'Fasad boʻyogʻi'),
       'facadeTile' => tr3('外墙仿砖面砖', 'Клинкер плитка', 'Клинкерная плитка',
           'Clinker facing tiles',
           ky: 'Клинкер плиткасы', uz: 'Klinker plitka'),
-      'groutMix' => tr3('勾缝剂', 'Тігіс қоспасы', 'Затирка для швов',
-          'Joint grout',
+      'groutMix' => tr3(
+          '勾缝剂', 'Тігіс қоспасы', 'Затирка для швов', 'Joint grout',
           ky: 'Тигиш аралашмасы', uz: 'Choklar uchun aralashma'),
-      'facadeStone' => tr3('仿石材挂板', 'Жасанды тас', 'Искусственный камень',
-          'Stone-look panels',
+      'facadeStone' => tr3(
+          '仿石材挂板', 'Жасанды тас', 'Искусственный камень', 'Stone-look panels',
           ky: 'Жасалма таш', uz: 'Sunʼiy tosh'),
-      'woodCladding' => tr3('外墙木板', 'Ағаш қаптама тақтайы', 'Планкен',
-          'Wooden cladding boards',
+      'woodCladding' => tr3(
+          '外墙木板', 'Ағаш қаптама тақтайы', 'Планкен', 'Wooden cladding boards',
           ky: 'Жыгач каптоо тактайы', uz: 'Yogʻoch qoplama taxtasi'),
-      'woodStain' => tr3('木器防护漆', 'Ағаш қорғау майы', 'Масло-антисептик для дерева',
-          'Wood stain',
+      'woodStain' => tr3('木器防护漆', 'Ағаш қорғау майы',
+          'Масло-антисептик для дерева', 'Wood stain',
           ky: 'Жыгач коргоочу май', uz: 'Yogʻoch himoya moyi'),
-      'siding' => tr3('金属挂板', 'Металл сайдинг', 'Металлический сайдинг',
-          'Metal siding',
+      'siding' => tr3(
+          '金属挂板', 'Металл сайдинг', 'Металлический сайдинг', 'Metal siding',
           ky: 'Металл сайдинг', uz: 'Metall sayding'),
-      'subframe' => tr3('挂板龙骨', 'Сайдинг профилі', 'Профиль подсистемы',
-          'Siding subframe',
+      'subframe' => tr3(
+          '挂板龙骨', 'Сайдинг профилі', 'Профиль подсистемы', 'Siding subframe',
           ky: 'Сайдинг профили', uz: 'Sayding profili'),
-      'profiledSheet' => tr3('彩钢板', 'Профнастил', 'Профнастил',
-          'Profiled sheet',
+      'profiledSheet' => tr3(
+          '彩钢板', 'Профнастил', 'Профнастил', 'Profiled sheet',
           ky: 'Профнастил', uz: 'Profnastil'),
       'osb' => tr3('OSB 板', 'OSB тақтасы', 'Плита OSB', 'OSB board',
           ky: 'OSB плитасы', uz: 'OSB plitasi'),
-      'shingle' => tr3('沥青瓦', 'Жұмсақ черепица', 'Мягкая черепица',
-          'Bitumen shingles',
+      'shingle' => tr3(
+          '沥青瓦', 'Жұмсақ черепица', 'Мягкая черепица', 'Bitumen shingles',
           ky: 'Жумшак черепица', uz: 'Yumshoq cherepitsa'),
-      'roofNails' => tr3('屋面钉', 'Шатыр шегесі', 'Кровельные гвозди',
-          'Roofing nails',
+      'roofNails' => tr3(
+          '屋面钉', 'Шатыр шегесі', 'Кровельные гвозди', 'Roofing nails',
           ky: 'Чатыр мыхы', uz: 'Tom mixi'),
       'clayTile' => tr3('陶土瓦', 'Керамикалық черепица', 'Керамическая черепица',
           'Clay roof tiles',

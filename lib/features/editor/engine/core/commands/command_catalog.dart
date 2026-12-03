@@ -478,8 +478,8 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
             nullable: true,
             note: '0xRRGGBB as a number; null goes back to the '
                 "material's own colour."),
-        _may('roof', choice(RoofCovering.values),
-            'Covering of a pitched roof.'),
+        _may(
+            'roof', choice(RoofCovering.values), 'Covering of a pitched roof.'),
         const CommandArgument('roofColor', integer,
             nullable: true,
             note: '0xRRGGBB as a number; null goes back to the '

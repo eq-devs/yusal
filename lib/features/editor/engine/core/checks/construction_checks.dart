@@ -443,5 +443,56 @@ List<ConstructionIssue> constructionChecks(
           floorId: top.base.axes.floorId));
     }
   }
+
+  // A balcony no door opens onto.
+  for (final b in doc.extras.balconies) {
+    if (b.kind != BalconyKind.balcony) continue;
+    final f = doc.floors.indexWhere((x) => x.id == b.floorId);
+    final r = balconyRect(doc, b);
+    if (f < 0 || r == null) continue;
+    final g = derived.floors[f];
+    final front = b.side == HouseSide.front || b.side == HouseSide.back;
+    final edge = switch (b.side) {
+      HouseSide.front || HouseSide.left => 0.0,
+      HouseSide.back => doc.footprint.depth.toDouble(),
+      HouseSide.right => doc.footprint.width.toDouble(),
+    };
+    final a0 = front ? r.left : r.bottom;
+    final a1 = front ? r.right : r.top;
+    final reached = g.openings.any((p) {
+      if (p.status != 'ok' || p.opening.kind != OpeningKind.door) return false;
+      final k = g.base.wallSegments.indexWhere((s) => s.ref == p.host?.ref);
+      if (k < 0) return false;
+      final w = g.base.wallRects[k];
+      final near = front
+          ? (w.bottom - edge).abs() < 1000 || (w.top - edge).abs() < 1000
+          : (w.left - edge).abs() < 1000 || (w.right - edge).abs() < 1000;
+      final horizontal = g.base.wallSegments[k].axis.dir == AxisDir.H;
+      return near && horizontal == front && p.end > a0 && p.start < a1;
+    });
+    if (!reached) {
+      out.add(ConstructionIssue(
+          'C13',
+          IssueLevel.warn,
+          (
+            '阳台没有门',
+            'Балконға есік жоқ',
+            'На балкон нет двери',
+            'No door onto the balcony',
+            'Балконго эшик жок',
+            'Balkonga eshik yoʻq'
+          ),
+          (
+            '这个阳台后面的墙上没有门，人出不去。在阳台那段墙上加一扇门（阳台门一般宽 800–900 mm）。',
+            'Балкон тұрған қабырғада есік жоқ, оған шығу мүмкін емес. Сол қабырғаға есік қойыңыз (балкон есігі әдетте 800–900 мм).',
+            'В стене за балконом нет двери, выйти на него нельзя. Добавьте дверь в этот участок стены (балконная дверь обычно 800–900 мм).',
+            "There's no door in the wall behind this balcony, so nobody can get out onto it. Add a door in that stretch of wall (balcony doors are usually 800–900 mm wide).",
+            'Балкон турган дубалда эшик жок, ага чыгууга болбойт. Ошол дубалга эшик коюңуз (балкон эшиги адатта 800–900 мм).',
+            'Balkon turgan devorda eshik yoʻq, unga chiqib boʻlmaydi. Oʻsha devorga eshik qoʻying (balkon eshigi odatda 800–900 mm).'
+          ),
+          floorId: g.base.axes.floorId,
+          areas: [r]));
+    }
+  }
   return out;
 }

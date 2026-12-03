@@ -2682,6 +2682,113 @@
     }
   },
   {
+    "name": "AddBalcony",
+    "group": "house",
+    "summary": "Add a balcony to an upper floor, or a canopy over a ground floor door, along one side of the footprint. It is centred on the side unless offset is given.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "balcony",
+            "canopy"
+          ]
+        },
+        "floorId": {
+          "type": "string",
+          "description": "id of a floor A balcony goes on the first floor up, a canopy on the ground floor, unless given."
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "front",
+            "back",
+            "left",
+            "right"
+          ],
+          "description": "front is the bottom of the plan; front unless given."
+        },
+        "offset": {
+          "type": "integer",
+          "description": "From the left or bottom end of the side, mm."
+        },
+        "length": {
+          "type": "integer",
+          "description": "Along the wall, mm."
+        },
+        "depth": {
+          "type": "integer",
+          "description": "Out from the wall, mm: 600 to 2000 for a balcony, 3000 for a canopy."
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "UpdateBalcony",
+    "group": "house",
+    "summary": "Move or resize a balcony or canopy.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "balconyId": {
+          "type": "string",
+          "description": "id of a balcony"
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "front",
+            "back",
+            "left",
+            "right"
+          ]
+        },
+        "offset": {
+          "type": "integer"
+        },
+        "length": {
+          "type": "integer"
+        },
+        "depth": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "balconyId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "DeleteBalcony",
+    "group": "house",
+    "summary": "Remove a balcony or canopy.",
+    "risk": "remove",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "balconyId": {
+          "type": "string",
+          "description": "id of a balcony"
+        }
+      },
+      "required": [
+        "balconyId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "SetSite",
     "group": "site",
     "summary": "Set the plot and where the house stands on it.",

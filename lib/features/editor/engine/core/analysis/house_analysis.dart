@@ -851,3 +851,94 @@ BasementTakeoff? basementTakeoff(HouseDocument doc) {
       waterproofing: outside + outerA,
       floorArea: innerA);
 }
+
+/// Length of [side] of the footprint, mm.
+int sideLength(HouseDocument doc, HouseSide side) =>
+    side == HouseSide.front || side == HouseSide.back
+        ? doc.footprint.width
+        : doc.footprint.depth;
+
+/// Where [b] lies on the plan, kept to the length of its side; null when
+/// nothing of it is left there.
+PlanRect? balconyRect(HouseDocument doc, Balcony b) {
+  final w = doc.footprint.width.toDouble();
+  final d = doc.footprint.depth.toDouble();
+  final a0 = math.max(0, b.offset).toDouble();
+  final a1 = math.min(sideLength(doc, b.side), b.offset + b.length).toDouble();
+  if (a1 - a0 < Balcony.minLength / 2) return null;
+  final t = b.depth.toDouble();
+  return switch (b.side) {
+    HouseSide.front => PlanRect(a0, -t, a1, 0),
+    HouseSide.back => PlanRect(a0, d, a1, d + t),
+    HouseSide.left => PlanRect(-t, a0, 0, a1),
+    HouseSide.right => PlanRect(w, a0, w + t, a1),
+  };
+}
+
+/// The level of the floor [floorId] over the top of the ground floor slab,
+/// mm; null for a floor that is not there.
+double? floorLevel(HouseDocument doc, String floorId) {
+  var z = 0.0;
+  for (final f in doc.floors) {
+    if (f.id == floorId) return z;
+    z += f.height;
+  }
+  return null;
+}
+
+/// The three open edges of a balcony, as (x0, y0, x1, y1) in mm.
+List<(double, double, double, double)> balconyEdges(Balcony b, PlanRect r) =>
+    switch (b.side) {
+      HouseSide.front => [
+          (r.left, r.bottom, r.right, r.bottom),
+          (r.left, r.bottom, r.left, r.top),
+          (r.right, r.bottom, r.right, r.top),
+        ],
+      HouseSide.back => [
+          (r.left, r.top, r.right, r.top),
+          (r.left, r.bottom, r.left, r.top),
+          (r.right, r.bottom, r.right, r.top),
+        ],
+      HouseSide.left => [
+          (r.left, r.bottom, r.left, r.top),
+          (r.left, r.bottom, r.right, r.bottom),
+          (r.left, r.top, r.right, r.top),
+        ],
+      HouseSide.right => [
+          (r.right, r.bottom, r.right, r.top),
+          (r.left, r.bottom, r.right, r.bottom),
+          (r.left, r.top, r.right, r.top),
+        ],
+    };
+
+/// Balconies and canopies of a design: slab area of the balconies (mm²),
+/// railing along their open edges (mm), canopy roof area (mm²) and the
+/// posts that carry the canopies.
+({double slab, double railing, double canopy, int posts}) balconyTakeoff(
+    HouseDocument doc) {
+  var slab = 0.0;
+  var railing = 0.0;
+  var canopy = 0.0;
+  var posts = 0;
+  for (final b in doc.extras.balconies) {
+    final r = balconyRect(doc, b);
+    if (r == null || floorLevel(doc, b.floorId) == null) continue;
+    if (b.kind == BalconyKind.balcony) {
+      slab += r.area;
+      for (final (x0, y0, x1, y1) in balconyEdges(b, r)) {
+        railing += (x1 - x0).abs() + (y1 - y0).abs();
+      }
+    } else {
+      canopy += r.area;
+      posts += 2;
+    }
+  }
+  return (slab: slab, railing: railing, canopy: canopy, posts: posts);
+}
+
+/// The balconies (or canopies) of the floor [floorId] with where they lie.
+List<(Balcony, PlanRect)> balconiesOn(HouseDocument doc, String floorId) => [
+      for (final b in doc.extras.balconies)
+        if (b.floorId == floorId)
+          if (balconyRect(doc, b) case final r?) (b, r)
+    ];

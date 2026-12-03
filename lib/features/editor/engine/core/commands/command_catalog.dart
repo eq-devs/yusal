@@ -982,6 +982,42 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       ],
       removes: true),
 
+  // -------------------------------------------------------- balconies
+  CommandSpec(
+      'AddBalcony',
+      'house',
+      'Add a balcony to an upper floor, or a canopy over a ground floor '
+          'door, along one side of the footprint. It is centred on the side '
+          'unless offset is given.',
+      [
+        _need('kind', choice(BalconyKind.values)),
+        _may(
+            'floorId',
+            _floor,
+            'A balcony goes on the first floor up, a canopy on the ground '
+                'floor, unless given.'),
+        _may('side', choice(HouseSide.values),
+            'front is the bottom of the plan; front unless given.'),
+        _may('offset', integer, 'From the left or bottom end of the side, mm.'),
+        _may('length', integer, 'Along the wall, mm.'),
+        _may(
+            'depth',
+            integer,
+            'Out from the wall, mm: 600 to 2000 for a balcony, 3000 for a '
+                'canopy.'),
+        _may('id', text),
+      ]),
+  CommandSpec('UpdateBalcony', 'house', 'Move or resize a balcony or canopy.', [
+    _need('balconyId', reference('balcony')),
+    _may('side', choice(HouseSide.values)),
+    _may('offset', integer),
+    _may('length', integer),
+    _may('depth', integer),
+  ]),
+  CommandSpec('DeleteBalcony', 'house', 'Remove a balcony or canopy.',
+      [_need('balconyId', reference('balcony'))],
+      removes: true),
+
   // ------------------------------------------------------------- site
   CommandSpec(
       'SetSite', 'site', 'Set the plot and where the house stands on it.', [

@@ -10,6 +10,7 @@ import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/axis/axis_resolver.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'dart:math' as math;
 
 /// Kept for previews and older callers; the drafting plan fills every room
@@ -111,6 +112,7 @@ class FloorPlanPainter extends CustomPainter {
       this.lowCeiling = const [],
       this.basement,
       this.basementLabel,
+      this.balconies = const [],
       this.pulse,
       this.measure = const [],
       this.furnitureDraft,
@@ -200,6 +202,10 @@ class FloorPlanPainter extends CustomPainter {
   /// lines along the inside of its walls, with [basementLabel].
   final PlanRect? basement;
   final String? basementLabel;
+
+  /// Balconies of this floor, or the canopies over the ground floor, with
+  /// where they lie on the plan.
+  final List<(Balcony, PlanRect)> balconies;
   final Animation<double>? pulse;
 
   /// Measuring tape: zero, one or two plan points.
@@ -613,6 +619,63 @@ class FloorPlanPainter extends CustomPainter {
       }
     }
 
+    for (final (b, area) in balconies) {
+      final r = rectangle(area, size);
+      final canopy = b.kind == BalconyKind.canopy;
+      final ink = Paint()
+        ..color = t.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = px(1.2);
+      if (canopy) {
+        // Overhead: dashed outline and its two posts.
+        dashedRect(
+            canvas,
+            r,
+            Paint()
+              ..color = t.muted
+              ..strokeWidth = px(1.2),
+            dash: 8);
+        final (x0, y0, x1, y1) = balconyEdges(b, area).first;
+        final dx = (x1 - x0).sign * 100;
+        final dy = (y1 - y0).sign * 100;
+        final inward = switch (b.side) {
+          HouseSide.front => (0.0, 100.0),
+          HouseSide.back => (0.0, -100.0),
+          HouseSide.left => (100.0, 0.0),
+          HouseSide.right => (-100.0, 0.0),
+        };
+        for (final (x, y) in [(x0 + dx, y0 + dy), (x1 - dx, y1 - dy)]) {
+          final c = point(x + inward.$1, y + inward.$2, size);
+          final half = math.max(px(2.5), 50 * s);
+          canvas.drawRect(
+              Rect.fromCenter(center: c, width: 2 * half, height: 2 * half),
+              Paint()..color = t.ink);
+        }
+      } else {
+        canvas
+          ..drawRect(r, Paint()..color = t.room)
+          ..drawRect(r, ink);
+        // The railing: a double line along the open sides.
+        for (final (x0, y0, x1, y1) in balconyEdges(b, area)) {
+          final a = point(x0, y0, size);
+          final c = point(x1, y1, size);
+          final dir = c - a;
+          final n = dir.distance == 0
+              ? Offset.zero
+              : Offset(-dir.dy, dir.dx) / dir.distance * px(2.5);
+          final into = r.center - (a + c) / 2;
+          final side = (n.dx * into.dx + n.dy * into.dy) >= 0 ? n : -n;
+          canvas
+            ..drawLine(a, c, ink..strokeWidth = px(1.6))
+            ..drawLine(a + side, c + side, ink..strokeWidth = px(0.8));
+        }
+      }
+      if (r.width > 40 && r.height > 14) {
+        label(canvas, balconyKindName(b.kind), r.center,
+            font: 11, color: t.muted, weight: FontWeight.w500);
+      }
+    }
+
     if (basement != null) {
       const t0 = BasementSpec.wall * 1.0;
       final b = basement!;
@@ -622,8 +685,8 @@ class FloorPlanPainter extends CustomPainter {
           canvas,
           r,
           Paint()
-            ..color = t.muted
-            ..strokeWidth = px(1.3),
+            ..color = t.ink.withValues(alpha: 0.6)
+            ..strokeWidth = px(1.4),
           dash: 9,
           gap: 5);
       if (basementLabel != null && r.width > 60) {
@@ -1751,7 +1814,9 @@ class FloorPlanPainter extends CustomPainter {
       basement?.bottom != o.basement?.bottom ||
       basement?.right != o.basement?.right ||
       basement?.top != o.basement?.top ||
-      basementLabel != o.basementLabel;
+      basementLabel != o.basementLabel ||
+      !listEquals([for (final (b, _) in balconies) b],
+          [for (final (b, _) in o.balconies) b]);
 }
 
 /// The drafts, handles, guides, measurements and highlights over a

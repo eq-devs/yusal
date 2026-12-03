@@ -124,7 +124,9 @@
     "atticLining",
     "vaporBarrier",
     "gypsumBoard",
-    "drywallProfile"
+    "drywallProfile",
+    "railing",
+    "canopy"
   ],
   "units": {
     "adhesive": "bag",
@@ -137,6 +139,7 @@
     "boiler": "pcs",
     "brick": "pcs",
     "cable": "m",
+    "canopy": "m2",
     "cement": "t",
     "clayTile": "pcs",
     "concrete": "m3",
@@ -192,6 +195,7 @@
     "profiledSheet": "m2",
     "putty": "bag",
     "radiator": "pcs",
+    "railing": "m",
     "rebar": "t",
     "render": "bag",
     "ridgeCap": "m",

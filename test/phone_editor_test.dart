@@ -127,7 +127,10 @@ void main() {
     expect(find.byTooltip('拖动划房'), findsOneWidget);
     final open = t.getRect(grip).top;
     expect(open, lessThan(rest - 100));
-    // Furniture is a page inside the sheet, with a way back.
+    // Furniture, among the secondary tools further down the sheet, is a
+    // page inside it, with a way back.
+    await t.ensureVisible(find.byTooltip('家具'));
+    await t.pumpAndSettle();
     await t.tap(find.byTooltip('家具'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('dock-back')), findsOneWidget);

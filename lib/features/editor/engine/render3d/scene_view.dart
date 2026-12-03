@@ -12,7 +12,6 @@ import 'package:yusal/features/editor/engine/render3d/scene_edges.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu_frame.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
-import 'package:yusal/features/editor/engine/render3d/textures.dart';
 
 /// What the 3D page shows; kept by the editor so it survives page changes.
 /// How the 3D view draws the model, as the visual styles of a CAD
@@ -35,7 +34,7 @@ enum SceneStyle {
 
   bool get edges => this != plain;
 
-  /// Whether materials show: colours, textile patterns, night.
+  /// Whether materials show: colours, night.
   bool get materials => this == shaded || this == plain;
 }
 
@@ -189,11 +188,7 @@ Camera orbitCamera(Vec3 target, double yaw, double pitch, double distance) {
 
 class _Item {
   _Item(Path? path, this.color, this.depth, this.layer, this.source,
-      {this.stroke = 0,
-      this.vertices,
-      this.image,
-      this.tiled = false,
-      this.points})
+      {this.stroke = 0, this.points})
       : _path = path;
   Path? _path;
 
@@ -209,11 +204,6 @@ class _Item {
   final int layer;
   final SourceRef? source;
   final double stroke;
-
-  /// Textured faces: projected triangles with the pattern image.
-  final ui.Vertices? vertices;
-  final ui.Image? image;
-  final bool tiled;
 }
 
 class ScenePainter extends CustomPainter {
@@ -275,8 +265,8 @@ class ScenePainter extends CustomPainter {
   final bool labels;
   final SourceRef? selected;
 
-  /// While a finger turns or zooms the view: skip sun shadows and draw
-  /// textile patterns as plain colour, then draw everything when it rests
+  /// While a finger turns or zooms the view: skip sun shadows and batch
+  /// the plain faces into one draw, then draw everything when it rests
   /// (the "interactive quality" switch of CAD and map viewers).
   final bool fast;
 
@@ -866,12 +856,10 @@ class ScenePainter extends CustomPainter {
         if (f.layer == Layer3.buried && !foundation) return;
         if (f.layer == Layer3.ceiling && !walk) return;
         var pts = frag.points;
-        var clipped = false;
         if (cutY.isFinite && f.floorIndex >= 0) {
           if (pts.every((p) => p.y > cutY)) return;
           if (pts.any((p) => p.y > cutY)) {
             pts = clip(pts, (p) => cutY - p.y);
-            clipped = true;
           }
           if (pts.length < 3) return;
         } else if (cutY.isFinite && f.floorIndex < 0) {
@@ -913,24 +901,9 @@ class ScenePainter extends CustomPainter {
         final alpha = faceAlpha(f);
         final before = _items.length;
         final enclosed = f.enclosed && shell;
-        if (f.textile != null &&
-            frag.uv != null &&
-            !clipped &&
-            !fast &&
-            settings.style.materials) {
-          final outline = [
-            for (final p in clipNear([for (final p in pts) camera.toCamera(p)]))
-              project(p, size, focal)!
-          ];
-          if (outline.length >= 3 && shows(outline, enclosed)) {
-            addTextured(f, pts, frag.uv!, n, (centre - camera.eye).length,
-                light, layer, size, focal);
-          }
-        } else {
-          addPoly(pts, shade(f, n, (centre - camera.eye).length, light), alpha,
-              layer, f.source,
-              enclosed: enclosed);
-        }
+        addPoly(pts, shade(f, n, (centre - camera.eye).length, light), alpha,
+            layer, f.source,
+            enclosed: enclosed);
         if (_items.length > before) addEdges(pts, layer);
         for (var i = before; i < _items.length; i++) {
           _items[i].order = order++;
@@ -1031,7 +1004,7 @@ class ScenePainter extends CustomPainter {
     }
 
     for (final i in _items) {
-      if (fast && i.points != null && i.stroke == 0 && i.vertices == null) {
+      if (fast && i.points != null && i.stroke == 0) {
         if (i.layer >= 1 && !groundDrawn) {
           flush();
           drawGround();
@@ -1058,18 +1031,6 @@ class ScenePainter extends CustomPainter {
               ..style = PaintingStyle.stroke
               ..strokeWidth = i.stroke
               ..color = i.color);
-        continue;
-      }
-      if (i.vertices != null) {
-        canvas.drawVertices(
-            i.vertices!,
-            BlendMode.modulate,
-            Paint()
-              ..shader = ImageShader(
-                  i.image!,
-                  i.tiled ? TileMode.repeated : TileMode.clamp,
-                  i.tiled ? TileMode.repeated : TileMode.clamp,
-                  Matrix4.identity().storage));
         continue;
       }
       fill.color = i.color;
@@ -1128,95 +1089,6 @@ class ScenePainter extends CustomPainter {
         }
       }
     }
-  }
-
-  /// A face with a textile pattern, split into a small grid so the
-  /// per-triangle (affine) texture mapping stays close to perspective;
-  /// each cell is clipped with its texture coordinates and tinted by light.
-  void addTextured(Face3 f, List<Vec3> pts, List<Offset> uv, Vec3 n,
-      double distance, Vec3 light, int layer, Size size, double focal) {
-    final image = textileImage(f.textile!, f.textileVariant);
-    final quad = pts.length == 4;
-    final longest = quad
-        ? math.max((pts[1] - pts[0]).length, (pts[3] - pts[0]).length)
-        : 0.0;
-    final cells = quad ? (longest / 0.5).ceil().clamp(1, 8) : 1;
-    final tint = shade(
-        Face3(f.points, const Color(0xffffffff),
-            source: f.source, normal: f.normal),
-        n,
-        distance,
-        light);
-    final positions = <Offset>[];
-    final coords = <Offset>[];
-    final outline = <Offset>[];
-    var depth = 0.0;
-    var count = 0;
-    (Vec3, Offset) at(double s, double t) {
-      // Bilinear over the quad: s along p0→p3, t along p0→p1.
-      final a = Vec3.lerp(pts[0], pts[3], s);
-      final b = Vec3.lerp(pts[1], pts[2], s);
-      final ua = Offset.lerp(uv[0], uv[3], s)!;
-      final ub = Offset.lerp(uv[1], uv[2], s)!;
-      return (camera.toCamera(Vec3.lerp(a, b, t)), Offset.lerp(ua, ub, t)!);
-    }
-
-    void cell(List<(Vec3, Offset)> poly) {
-      final out = <(Vec3, Offset)>[];
-      for (var i = 0; i < poly.length; i++) {
-        final a = poly[i];
-        final b = poly[(i + 1) % poly.length];
-        final da = a.$1.z - near;
-        final db = b.$1.z - near;
-        if (da >= 0) out.add(a);
-        if ((da >= 0) != (db >= 0)) {
-          final t = da / (da - db);
-          out.add((Vec3.lerp(a.$1, b.$1, t), Offset.lerp(a.$2, b.$2, t)!));
-        }
-      }
-      if (out.length < 3) return;
-      final screen = [for (final p in out) project(p.$1, size, focal)!];
-      for (var i = 1; i < out.length - 1; i++) {
-        for (final k in [0, i, i + 1]) {
-          positions.add(screen[k]);
-          coords.add(
-              Offset(out[k].$2.dx * image.width, out[k].$2.dy * image.height));
-        }
-      }
-      for (final p in out) {
-        depth += p.$1.z;
-      }
-      count += out.length;
-    }
-
-    if (quad) {
-      for (var i = 0; i < cells; i++) {
-        for (var j = 0; j < cells; j++) {
-          final s0 = i / cells;
-          final s1 = (i + 1) / cells;
-          final t0 = j / cells;
-          final t1 = (j + 1) / cells;
-          cell([at(s0, t0), at(s0, t1), at(s1, t1), at(s1, t0)]);
-        }
-      }
-    } else {
-      cell([
-        for (var i = 0; i < pts.length; i++) (camera.toCamera(pts[i]), uv[i])
-      ]);
-    }
-    if (positions.isEmpty) return;
-    // Outline for picking: the clipped face as a whole.
-    for (final p in clipNear([for (final p in pts) camera.toCamera(p)])) {
-      outline.add(project(p, size, focal)!);
-    }
-    final path = Path();
-    if (outline.length >= 3) path.addPolygon(outline, true);
-    _items.add(_Item(path, tint, depth / count, layer, f.source,
-        vertices: ui.Vertices(ui.VertexMode.triangles, positions,
-            textureCoordinates: coords,
-            colors: List.filled(positions.length, tint)),
-        image: image,
-        tiled: f.textile == Textile.kurak || f.textile == Textile.alasha));
   }
 
   static Color _lit(Color c, bool night) => night

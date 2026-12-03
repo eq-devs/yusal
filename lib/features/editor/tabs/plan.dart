@@ -295,6 +295,7 @@ extension _PlanTab on _HouseEditorState {
     'utility': [EditorTool.placeUtility],
     'selectWall': [EditorTool.selectWall, EditorTool.editWall],
     'resize': [EditorTool.resize],
+    'furniture': [EditorTool.placeFurniture],
   };
 
   List<Widget> toolButtons() => [
@@ -365,11 +366,6 @@ extension _PlanTab on _HouseEditorState {
       ),
       ('window', openingTool(OpeningKind.window, YIcons.window, '拖入窗')),
       (
-        'furniture',
-        basicTool(YIcons.chair, '家具', tool == EditorTool.placeFurniture,
-            chooseFurniture)
-      ),
-      (
         'utility',
         basicTool(YIcons.bolt, '水电',
             tool == EditorTool.placeUtility, chooseUtility)
@@ -382,6 +378,12 @@ extension _PlanTab on _HouseEditorState {
       (
         'resize',
         basicTool(YIcons.expand, '房屋尺寸', tool == EditorTool.resize, () => toolBody('resize'))
+      ),
+      // Furniture comes last: a finishing touch after the house itself.
+      (
+        'furniture',
+        basicTool(YIcons.chair, '家具', tool == EditorTool.placeFurniture,
+            chooseFurniture)
       ),
       ('more', basicTool(YIcons.more, '更多工具', false, moreTools)),
     ];

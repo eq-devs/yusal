@@ -33,7 +33,7 @@ void main() {
     expect(kitchen, contains('| outer east |'));
     expect(kitchen, contains('| doors o14>r3 w800 |'));
     expect(kitchen, contains('| windows o4 east w1800 |'));
-    expect(kitchen, contains('counter u27 u28, stove u29'));
+    expect(kitchen, contains('counter u21 u22, stove u23'));
     // The front door is told apart, and which rooms touch.
     expect(lines.join(), contains('o9 south w1000 main'));
     final beside = lines.singleWhere((l) => l.startsWith('beside: '));

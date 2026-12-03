@@ -48,6 +48,7 @@ import 'package:yusal/features/editor/engine/core/checks/construction_checks.dar
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/document/extras_planning.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 
@@ -21,12 +22,21 @@ void main() {
         {for (final c in Currency.values) c.name});
   });
 
+  test('the server prices each product by the unit the app does', () {
+    final units = doc['units'] as Map<String, dynamic>;
+    for (final key in doc['keys'] as List) {
+      expect(units[key], priceUnitOf(key as String), reason: key);
+    }
+  });
+
   test('every line the app estimates can be priced on the server', () {
     // Masonry other than aerated blocks is priced under masonry_<unit>.
     final lines = {
       for (final c in Currency.values) ...examplePrices(c).keys,
       for (final u in MasonryUnit.values)
         if (u != MasonryUnit.aerated) 'masonry_${u.name}',
+      // The products of the shopping list, priced by their own unit.
+      ...materialPriceUnits.keys,
     };
     expect((doc['keys'] as List).toSet(), lines);
   });

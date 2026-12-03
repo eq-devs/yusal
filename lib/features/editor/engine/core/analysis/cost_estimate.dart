@@ -3,6 +3,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
 
@@ -169,6 +170,14 @@ const costUnits = {
   'scaffold': 'm2',
   'delivery': 'pcs',
   'connection': 'pcs',
+  'facade_brickTile': 'm2',
+  'facade_stone': 'm2',
+  'facade_wood': 'm2',
+  'facade_siding': 'm2',
+  'roofCover_profiled': 'm2',
+  'roofCover_shingle': 'm2',
+  'roofCover_clayTile': 'm2',
+  'roofCover_seam': 'm2',
 };
 
 /// Lines that are bought as a service: no labour is added to them.
@@ -277,10 +286,8 @@ Map<String, int> exampleLabour(Currency cur) => {
         roofCoverKey(e.key): e.value,
     };
 
-/// The unit of a line, the facade and roof materials included.
-String costUnit(String key) =>
-    costUnits[key] ??
-    (key.startsWith('facade_') || key.startsWith('roofCover_') ? 'm2' : 'pcs');
+/// The unit of a line.
+String costUnit(String key) => costUnits[key] ?? 'pcs';
 
 /// Example labour rates per unit of each line, for pricing labour by the
 /// work done. Lines left out are bought with their labour.
@@ -413,7 +420,8 @@ class CostLine {
       this.quote,
       this.labourRate = 0,
       this.ownLabour = false,
-      this.service = false});
+      this.service = false,
+      this.recipe = false});
 
   /// Price key, or the item id for the user's own lines.
   final String key;
@@ -440,6 +448,9 @@ class CostLine {
 
   /// Bought as a service or a fee: no labour is added.
   final bool service;
+
+  /// The price is worked out from the prices of what the line is made of.
+  final bool recipe;
   double get total => quantity * price;
 
   /// How far the line may be off, as a share of its amount: a quote is
@@ -540,8 +551,16 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     final inherited = key == 'finishTileArea' ? 'finishArea' : key;
     final own = spec.prices[key] ?? spec.prices[inherited];
     final bookKey = unit == MasonryUnit.aerated ? key : 'masonry_${unit.name}';
-    final quote = regional?.prices[bookKey] ??
-        (key == 'finishTileArea' ? regional?.prices[inherited] : null);
+    // Concrete mixed on site is not the ready-mix the list prices.
+    final quote = key == 'concrete' && spec.concreteOnSite
+        ? null
+        : regional?.prices[bookKey] ??
+            (key == 'finishTileArea' ? regional?.prices[inherited] : null);
+    // Lines the shopping list covers are priced from what they are made
+    // of, so a region's price of cement or brick reaches them.
+    final recipe = own != null || quote != null
+        ? null
+        : recipePrice(key, doc, cur, book: regional, unit: unit);
     final example =
         unit == MasonryUnit.aerated ? prices[key]! : masonryPrices[cur]![unit]!;
     lines.add(CostLine(
@@ -549,13 +568,14 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         stage: stage,
         quantity: quantity,
         unit: costUnit(key),
-        price: own ?? quote?.price ?? example,
+        price: own ?? quote?.price ?? recipe?.price ?? example,
         source: own != null
             ? PriceSource.own
             : quote != null
                 ? PriceSource.region
-                : PriceSource.example,
-        quote: own == null ? quote : null,
+                : recipe?.source ?? PriceSource.example,
+        quote: own == null ? quote ?? recipe?.quote : null,
+        recipe: recipe != null,
         labourRate: spec.labourPrices[key] ??
             spec.labourPrices[inherited] ??
             regional?.labour[key]?.price ??

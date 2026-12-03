@@ -4,6 +4,7 @@ import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 
 /// The shopping list of a house: the quantities of the model turned into
 /// what is bought, by a recipe for each part (a cubic metre of block wall
@@ -22,7 +23,8 @@ class MaterialLine {
       this.packs,
       this.pack = '',
       this.weight,
-      this.estimated = false});
+      this.estimated = false,
+      this.priceFactor = 1});
 
   /// What it is, a key of the material names; a line copied from the
   /// estimate keeps the estimate's key.
@@ -50,20 +52,22 @@ class MaterialLine {
 
   /// From a rule of thumb rather than measured from the model.
   final bool estimated;
+
+  /// How much of the unit the product is priced by one of [unit] is: a
+  /// kilogram of cement is 0.001 t, an aerated block so many m³, a window
+  /// its area.
+  final double priceFactor;
 }
 
 /// Bars come 11.7 m long.
 const barLength = 11.7;
 
-/// What a cubic metre of wall takes of each unit: its size (mm, the block
-/// as thick as the wall when zero), how many with their joints, and the
-/// glue (kg) or mortar (m³) between them.
-const _unitsPerM3 = {MasonryUnit.brick: 394.0, MasonryUnit.cinder: 63.0};
+/// Size of each masonry unit, mm; an aerated block is as thick as the
+/// wall. How many go to a cubic metre is in material_prices.dart.
 const _unitSize = {
   MasonryUnit.brick: '250×120×65',
   MasonryUnit.cinder: '390×190×188'
 };
-const _mortarPerM3 = {MasonryUnit.brick: 0.24, MasonryUnit.cinder: 0.12};
 const _unitKey = {
   MasonryUnit.aerated: 'blockAerated',
   MasonryUnit.brick: 'brick',
@@ -72,12 +76,13 @@ const _unitKey = {
 
 class _Raw {
   _Raw(this.unit, this.waste, this.packSize, this.pack, this.weightPer,
-      this.estimated);
+      this.estimated, this.priceFactor);
   final String unit;
   final int waste;
   final double? packSize;
   final String pack;
   final double? weightPer;
+  final double priceFactor;
   bool estimated;
   double net = 0;
 }
@@ -95,10 +100,13 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
       double? packSize,
       String pack = '',
       double? weightPer,
-      bool estimated = false}) {
+      bool estimated = false,
+      double priceFactor = 1}) {
     if (net <= 0) return;
-    final r = raw.putIfAbsent((stage, key, detail),
-        () => _Raw(unit, waste, packSize, pack, weightPer, estimated));
+    final r = raw.putIfAbsent(
+        (stage, key, detail),
+        () => _Raw(
+            unit, waste, packSize, pack, weightPer, estimated, priceFactor));
     r
       ..net += net
       ..estimated = r.estimated && estimated;
@@ -112,8 +120,19 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
           pack: 'bar',
           weightPer: barKgPerM(dia),
           estimated: estimated);
-  void concrete(String stage, double mm3, [String grade = '']) =>
+  void cement(String stage, double kg) => add('cement', stage, kg, 'kg',
+      packSize: 50, pack: 'bag', priceFactor: 0.001);
+  // Bought ready-mixed, or mixed on site from cement, sand and stone.
+  void concrete(String stage, double mm3, [String grade = '']) {
+    final m3 = mm3 / 1e9 * 1.03;
+    if (!spec.concreteOnSite) {
       add('concrete', stage, mm3 / 1e9, 'm3', waste: 3, detail: grade);
+      return;
+    }
+    cement(stage, m3 * cementPerM3(grade));
+    add('sand', stage, m3 * sandPerM3Concrete, 'm3', waste: 10);
+    add('crushedStone', stage, m3 * stonePerM3Concrete, 'm3', waste: 10);
+  }
 
   // Foundation.
   final fd = foundationTakeoff(doc, derived);
@@ -139,17 +158,19 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
     if (m3 <= 0) return;
     if (unit == MasonryUnit.aerated) {
       final t = thickness.round();
-      add(_unitKey[unit]!, 'walls', m3 / (0.6 * 0.2 * t / 1000), 'pcs',
-          waste: 5, detail: '600×200×$t');
-      add('glue', 'walls', m3 * 25, 'kg', packSize: 25, pack: 'bag');
+      final block = 0.6 * 0.2 * t / 1000;
+      add(_unitKey[unit]!, 'walls', m3 / block, 'pcs',
+          waste: 5, detail: '600×200×$t', priceFactor: block);
+      add('glue', 'walls', m3 * gluePerM3Aerated, 'kg',
+          packSize: 25, pack: 'bag');
       // Two bars in grooves every fourth course.
-      bar('walls', 8, m3 * 1e9 / thickness / 1000 * 2.5);
+      bar('walls', 8, m3 * 1e9 / thickness / 1000 * grooveBarPerM2);
     } else {
-      add(_unitKey[unit]!, 'walls', m3 * _unitsPerM3[unit]!, 'pcs',
+      add(_unitKey[unit]!, 'walls', m3 * unitsPerM3[unit]!, 'pcs',
           waste: 5, detail: _unitSize[unit]!);
-      final mortar = m3 * _mortarPerM3[unit]!;
-      add('cement', 'walls', mortar * 300, 'kg', packSize: 50, pack: 'bag');
-      add('sand', 'walls', mortar * 1.1, 'm3', waste: 10);
+      final mortar = m3 * mortarPerM3[unit]!;
+      cement('walls', mortar * cementPerM3Mortar);
+      add('sand', 'walls', mortar * sandPerM3Mortar, 'm3', waste: 10);
     }
   }
 
@@ -205,7 +226,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   void slabOf(String stage, double mm2) {
     if (mm2 <= 0) return;
     concrete(stage, mm2 * slab);
-    bar(stage, 12, mm2 * slab / 1e9 * 100 / barKgPerM(12) * 1000,
+    bar(stage, 12, mm2 * slab / 1e9 * slabBarPerM3 / barKgPerM(12) * 1000,
         estimated: true);
     add('formBoard', stage, mm2 / 1e6, 'm2');
   }
@@ -318,7 +339,9 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
           'openings',
           1,
           'pcs',
-          detail: '${o.width}×${o.height}');
+          detail: '${o.width}×${o.height}',
+          priceFactor:
+              o.kind != OpeningKind.door ? o.width * o.height / 1e6 : 1);
       around += 2 * (o.width + o.height) / 1000;
     }
   }
@@ -390,7 +413,8 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
         packs: packs,
         pack: r.pack,
         weight: weight,
-        estimated: r.estimated));
+        estimated: r.estimated,
+        priceFactor: r.priceFactor));
   }
   // Tying wire: about ten kilograms to a tonne of bar.
   for (final w in wire.entries) {

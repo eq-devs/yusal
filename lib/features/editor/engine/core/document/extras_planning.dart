@@ -212,7 +212,8 @@ class CostSpec {
       this.labourByWork = false,
       Map<String, int> labourPrices = const {},
       List<String> selfBuild = const [],
-      this.region})
+      this.region,
+      this.concreteOnSite = false})
       : prices = Map.unmodifiable(prices),
         items = List.unmodifiable(items),
         labourPrices = Map.unmodifiable(labourPrices),
@@ -238,6 +239,10 @@ class CostSpec {
   /// Where the house is built, a key of the price regions.
   final String? region;
 
+  /// Concrete is mixed on site from cement, sand and crushed stone rather
+  /// than bought ready-mixed.
+  final bool concreteOnSite;
+
   CostSpec copyWith(
           {Currency? currency,
           Map<String, int>? prices,
@@ -249,7 +254,8 @@ class CostSpec {
           bool? labourByWork,
           Map<String, int>? labourPrices,
           List<String>? selfBuild,
-          String? Function()? region}) =>
+          String? Function()? region,
+          bool? concreteOnSite}) =>
       CostSpec(
           currency: currency ?? this.currency,
           prices: prices ?? this.prices,
@@ -261,7 +267,8 @@ class CostSpec {
           labourByWork: labourByWork ?? this.labourByWork,
           labourPrices: labourPrices ?? this.labourPrices,
           selfBuild: selfBuild ?? this.selfBuild,
-          region: region == null ? this.region : region());
+          region: region == null ? this.region : region(),
+          concreteOnSite: concreteOnSite ?? this.concreteOnSite);
 
   Json toJson() => {
         if (currency != null) 'currency': currency!.name,
@@ -282,6 +289,7 @@ class CostSpec {
           },
         if (selfBuild.isNotEmpty) 'selfBuild': [...selfBuild]..sort(),
         if (region != null) 'region': region,
+        if (concreteOnSite) 'concreteOnSite': true,
       };
   bool get isDefault => toJson().isEmpty;
 
@@ -324,7 +332,8 @@ class CostSpec {
           for (var i = 0; i < self.length; i++)
             r.text(self[i], '$p/selfBuild/$i')
         ],
-        region: m['region'] == null ? null : r.text(m['region'], '$p/region'));
+        region: m['region'] == null ? null : r.text(m['region'], '$p/region'),
+        concreteOnSite: m['concreteOnSite'] == true);
   }
 }
 

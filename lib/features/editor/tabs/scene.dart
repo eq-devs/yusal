@@ -22,19 +22,21 @@ extension _SceneTab on _HouseEditorState {
             site: false,
             hologram: costExplode)
         : sceneSettings.copyWith(dark: t.dark);
-    // The cost card sits under the house, not on it: the stage gives it
-    // the bottom of its height and frames the house in the rest.
-    final screen = MediaQuery.sizeOf(context).height;
-    final stage = Sheet(child: LayoutBuilder(builder: (context, box) {
-      // Low, it is a third of the screen; pulled up, most of the stage,
-      // with the house still in sight above it.
-      final costHeight = costView && !walk
-          ? switch (costSheet.clamp(0, 2)) {
-              0 => math.min(screen * 0.34, box.maxHeight * 0.6),
-              1 => box.maxHeight * 0.7,
-              _ => box.maxHeight * 0.86,
-            }
-          : 0.0;
+    // The cost sheet sits under the house, not on it: the stage gives
+    // it the bottom of its height and frames the house in the rest.
+    final scene = LayoutBuilder(builder: (context, box) {
+      // One line, half the stage, or all of it with the total still in
+      // sight above.
+      final low = math.min(126.0, box.maxHeight * 0.5);
+      final costSnaps = [
+        low,
+        math.max(low, box.maxHeight * 0.52),
+        math.max(low, box.maxHeight - 16),
+      ];
+      // The house keeps the room the half sheet leaves: pulled up all
+      // the way the sheet covers it instead of squeezing it to nothing.
+      final costHeight =
+          cost ? math.min(costSnaps[costSheet.clamp(0, 2)], costSnaps[1]) : 0.0;
       return Stack(children: [
       Positioned.fill(
           bottom: costHeight == 0 ? 0 : costHeight + 16,
@@ -58,16 +60,30 @@ extension _SceneTab on _HouseEditorState {
               cost: cost ? costLook : null,
               onPick: walk
                   ? null
-                  : (source) => update(() => scenePicked = source))),
+                  : (source) => update(() {
+                        scenePicked = source;
+                        // A part looked at is a matter of cost again.
+                        if (source != null) costPlanMode = false;
+                      }))),
       if (scenePicked != null && !walk && !costView)
         Positioned(left: 10, top: 10, right: 10, child: pickedChip()),
-      if (costView && !walk)
+      // Turned or zoomed away, the house comes back with one press.
+      if (cost)
         Positioned(
-            left: 8,
             right: 8,
-            bottom: 8,
-            height: costHeight,
-            child: costPanel()),
+            top: 8,
+            child: Material(
+                color: t.panel.withValues(alpha: 0.92),
+                shape: CircleBorder(side: BorderSide(color: t.line)),
+                child: IconButton(
+                    key: const ValueKey('scene-fit'),
+                    tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран', 'Fit to screen', ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
+                    onPressed: refitScene,
+                    icon: const Icon(YIcons.fit, size: 22)))),
+      // Over the stage's own buttons: pulled up, the sheet covers them.
+      if (cost)
+        Positioned(
+            left: 8, right: 8, bottom: 8, child: costPanel(costSnaps)),
       if (!walk && !costView)
         Positioned(
             right: 8,
@@ -96,15 +112,25 @@ extension _SceneTab on _HouseEditorState {
                     onPressed: refitScene,
                     icon: const Icon(YIcons.fit, size: 22)))),
     ]);
-    }));
+    });
+    // In the cost view the total stands over the house, whatever the
+    // sheet under it shows.
+    final stage = Sheet(
+        child: cost
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [costHud(), Expanded(child: scene)])
+            : scene);
     if (phoneTools) {
       return Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(child: stage),
-            const SizedBox(height: 6),
-            ...(walk ? phoneWalkControls() : phoneOrbitControls()),
+            // The cost view has the stage to itself: its own sheet
+            // holds what it needs, and its total has the way out.
+            if (!cost) const SizedBox(height: 6),
+            if (!cost) ...(walk ? phoneWalkControls() : phoneOrbitControls()),
           ]));
     }
     final controls = walk ? walkControls() : orbitControls();

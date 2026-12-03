@@ -1031,6 +1031,7 @@ extension _CostTools on _HouseEditorState {
     update(() {
       costView = true;
       costStage = null;
+      costPlanMode = false;
       costPreview = null;
       costMore = false;
       scenePicked = p == null ? null : PartSource(p.part);

@@ -532,6 +532,11 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// sums behind a part's amount shown, and the hint gone once a part
   /// has been looked at.
   int costSheet = 0;
+
+  /// The sheet's height while a finger holds it (null at rest), and
+  /// whether the plans kept are what it shows.
+  final costDrag = ValueNotifier<double?>(null);
+  bool costPlanMode = false;
   bool costHow = false;
   bool costHintSeen = false;
 
@@ -1241,6 +1246,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();
+    costDrag.dispose();
     pulse.dispose();
     timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);

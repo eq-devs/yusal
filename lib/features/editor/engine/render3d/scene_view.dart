@@ -10,6 +10,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_edges.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu_frame.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 
@@ -50,7 +51,8 @@ class SceneSettings {
       this.hour = 11,
       this.maxFloor = 999,
       this.dark = false,
-      this.site = true});
+      this.site = true,
+      this.hologram = false});
   final bool roof;
   final SceneStyle style;
   final bool furniture;
@@ -60,6 +62,10 @@ class SceneSettings {
 
   /// Outbuildings, fence and garden from the plot.
   final bool site;
+
+  /// The cost view's house taken apart: glowing see-through parts on a
+  /// dark ground, with no ground, sun or shadows.
+  final bool hologram;
   final double cutHeight;
   final double hour;
   final int maxFloor;
@@ -73,7 +79,8 @@ class SceneSettings {
           double? hour,
           int? maxFloor,
           bool? dark,
-          bool? site}) =>
+          bool? site,
+          bool? hologram}) =>
       SceneSettings(
           roof: roof ?? this.roof,
           style: style ?? this.style,
@@ -84,10 +91,12 @@ class SceneSettings {
           hour: hour ?? this.hour,
           maxFloor: maxFloor ?? this.maxFloor,
           dark: dark ?? this.dark,
-          site: site ?? this.site);
+          site: site ?? this.site,
+          hologram: hologram ?? this.hologram);
 
   /// The white model and the line drawing are always shown by day.
-  bool get night => style.materials && (dark || hour < 6 || hour > 20.5);
+  bool get night =>
+      hologram || style.materials && (dark || hour < 6 || hour > 20.5);
 
   @override
   bool operator ==(Object other) =>
@@ -99,13 +108,14 @@ class SceneSettings {
       cut == other.cut &&
       dark == other.dark &&
       site == other.site &&
+      hologram == other.hologram &&
       cutHeight == other.cutHeight &&
       hour == other.hour &&
       maxFloor == other.maxFloor;
 
   @override
   int get hashCode => Object.hash(roof, style, furniture, foundation, cut, dark,
-      site, cutHeight, hour, maxFloor);
+      site, cutHeight, hour, maxFloor, hologram);
 }
 
 class Camera {
@@ -308,14 +318,16 @@ class ScenePainter extends CustomPainter {
   static const ink = Color(0xff26241F);
 
   /// The background behind the house.
-  Color get sky => switch (settings.style) {
+  Color get sky => settings.hologram ? skyHologram : switch (settings.style) {
         SceneStyle.lines => paper,
         SceneStyle.white => const Color(0xffECEDED),
         _ => settings.night ? skyNight : skyDay,
       };
 
   /// Colour and width (in logical pixels) of the form's edges.
-  Color get edgeColor => switch (settings.style) {
+  Color get edgeColor => settings.hologram
+      ? const Color(0xff8FE6FF).withValues(alpha: 0.55)
+      : switch (settings.style) {
         SceneStyle.lines => ink,
         SceneStyle.white => ink.withValues(alpha: 0.72),
         _ => settings.night
@@ -407,6 +419,7 @@ class ScenePainter extends CustomPainter {
 
   static const skyDay = Color(0xffDCE5E8);
   static const skyNight = Color(0xff0C1420);
+  static const skyHologram = Color(0xff060A12);
   static const sectionFill = Color(0xff4E4A45);
   static const sectionSelected = Color(0xffB8742A);
   static const near = 0.05;
@@ -516,6 +529,13 @@ class ScenePainter extends CustomPainter {
     if (style == SceneStyle.lines) {
       // Paper: nothing is lit, the edges carry the drawing.
       return picked ? Color.lerp(paper, const Color(0xffE5952F), 0.45)! : paper;
+    }
+    if (settings.hologram) {
+      // Glowing glass: the part's colour, brighter on faces turned up,
+      // the picked part toward white.
+      final up = n.y.abs() * 0.25;
+      final k = picked ? 0.55 : 0.18 + up;
+      return Color.lerp(f.color, const Color(0xffFFFFFF), k)!;
     }
     if (f.glow && night) return const Color(0xffFFC46B);
     // A white model keeps only glass apart from the card.
@@ -764,7 +784,7 @@ class ScenePainter extends CustomPainter {
       ])
         camera.toCamera(p)
     ]);
-    if (groundPoly.length >= 3) {
+    if (groundPoly.length >= 3 && !settings.hologram) {
       final path = Path();
       for (var i = 0; i < groundPoly.length; i++) {
         final p = project(groundPoly[i], size, focal)!;
@@ -1186,7 +1206,11 @@ class SceneView extends StatefulWidget {
       this.inWallLabel = 'wall',
       this.areaUnit = 'm²',
       this.adjusting = false,
-      this.still});
+      this.still,
+      this.cost});
+
+  /// The cost view's look: the house coloured by part, or taken apart.
+  final CostLook? cost;
 
   /// Whether the page is moving a setting continuously, such as the
   /// section height; frames are drawn as while orbiting.
@@ -1224,6 +1248,10 @@ class SceneView extends StatefulWidget {
 
 class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   late SceneModel model;
+
+  /// The house as built, before the cost view colours it.
+  late SceneModel baseModel;
+  CostLook? costKey;
   Object? modelKey;
   double yaw = 0;
   double pitch = 0;
@@ -1317,9 +1345,23 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       widget.areaUnit,
       widget.outsideLabel
     );
-    if (key == modelKey) return;
+    final cost = widget.walk ? null : widget.cost;
+    if (key == modelKey && cost == costKey) return;
+    // A new look on the same house only recolours it.
+    final lookOnly = key == modelKey;
+    final wasExploded = costKey?.explode ?? false;
+    costKey = cost;
+    if (lookOnly) {
+      model = cost == null
+          ? baseModel
+          : costScene(baseModel, widget.doc, widget.derived, cost);
+      if ((cost?.explode ?? false) != wasExploded && mounted) {
+        applyView(widget.view);
+      }
+      return;
+    }
     modelKey = key;
-    model = buildScene(
+    model = baseModel = buildScene(
         widget.doc,
         widget.derived,
         SceneOptions(
@@ -1330,6 +1372,9 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
             walk: widget.walk),
         widget.roomName,
         areaUnit: widget.areaUnit);
+    if (cost != null) {
+      model = costScene(baseModel, widget.doc, widget.derived, cost);
+    }
     // A house that grew or shrank (a floor added, walls moved) is framed
     // again while the view is still the untouched preset.
     if (framed && !widget.walk && mounted) applyView(widget.view);

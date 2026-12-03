@@ -2319,6 +2319,14 @@
           "type": "boolean",
           "description": "False takes selfStage back."
         },
+        "ownedKey": {
+          "type": "string",
+          "description": "A material the family already has, by its shopping-list key."
+        },
+        "owned": {
+          "type": "boolean",
+          "description": "False takes ownedKey back."
+        },
         "region": {
           "type": [
             "string",

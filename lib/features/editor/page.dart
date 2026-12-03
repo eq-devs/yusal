@@ -53,6 +53,9 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
@@ -510,6 +513,13 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   MasonryUnit? costPreview;
   bool costMore = false;
   CostPanelCache? costCache;
+  CostPartsCache? costPartsCache;
+
+  /// The house taken apart in the cost view; the lines folded away on
+  /// this device (null until loaded) and whether they are listed.
+  bool costExplode = false;
+  Set<String>? costHidden;
+  bool costShowHidden = false;
 
   /// Where the walk-through starts; a new token moves the walker there.
   ({int floorIndex, double x, double y, double yaw, int token})? walkStart;

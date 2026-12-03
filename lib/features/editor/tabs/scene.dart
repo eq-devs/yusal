@@ -6,10 +6,29 @@ extension _SceneTab on _HouseEditorState {
   Widget sceneTab(bool wide) {
     final t = Tokens.of(context);
     final walk = tab == 'walk';
-    final settings = sceneSettings.copyWith(dark: t.dark);
+    final cost = costView && !walk;
+    // The cost view leaves the furniture and the plot out: they are not
+    // what the budget is about. Taken apart, the house glows on dark.
+    final settings = cost
+        ? sceneSettings.copyWith(
+            dark: t.dark || costExplode,
+            // The foundation is under ground: it shows whenever it is
+            // looked at or the house is taken apart.
+            foundation: sceneSettings.foundation ||
+                costExplode ||
+                scenePicked == const PartSource('foundation'),
+            furniture: false,
+            site: false,
+            hologram: costExplode)
+        : sceneSettings.copyWith(dark: t.dark);
+    // The cost card sits under the house, not on it: the stage gives it
+    // the bottom of its height and frames the house in the rest.
+    final costHeight =
+        costView && !walk ? MediaQuery.sizeOf(context).height * 0.3 : 0.0;
     final stage = Sheet(
         child: Stack(children: [
       Positioned.fill(
+          bottom: costHeight == 0 ? 0 : costHeight + 16,
           child: SceneView(
               key: ValueKey(walk),
               doc: history.present,
@@ -27,13 +46,19 @@ extension _SceneTab on _HouseEditorState {
               areaUnit: unitM2,
               adjusting: sceneAdjusting,
               still: sceneStill,
+              cost: cost ? costLook : null,
               onPick: walk
                   ? null
                   : (source) => update(() => scenePicked = source))),
       if (scenePicked != null && !walk && !costView)
         Positioned(left: 10, top: 10, right: 10, child: pickedChip()),
       if (costView && !walk)
-        Positioned(left: 8, right: 8, bottom: 8, child: costPanel()),
+        Positioned(
+            left: 8,
+            right: 8,
+            bottom: 8,
+            height: costHeight,
+            child: costPanel()),
       if (!walk && !costView)
         Positioned(
             right: 8,
@@ -128,6 +153,8 @@ extension _SceneTab on _HouseEditorState {
         return tr3('墙体', 'Қабырға', 'Стена', 'Wall', ky: 'Дубал', uz: 'Devor');
       case StairSource():
         return tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs', ky: 'Тепкич', uz: 'Zinapoya');
+      case PartSource(:final part):
+        return costPartName(part);
     }
   }
 

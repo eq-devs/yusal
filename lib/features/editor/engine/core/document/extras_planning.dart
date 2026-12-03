@@ -464,11 +464,13 @@ class CostSpec {
       Map<String, int> labourPrices = const {},
       List<String> selfBuild = const [],
       this.region,
-      this.concreteOnSite = false})
+      this.concreteOnSite = false,
+      List<String> owned = const []})
       : prices = Map.unmodifiable(prices),
         items = List.unmodifiable(items),
         labourPrices = Map.unmodifiable(labourPrices),
-        selfBuild = List.unmodifiable(selfBuild);
+        selfBuild = List.unmodifiable(selfBuild),
+        owned = List.unmodifiable(owned);
   final Currency? currency;
   final Map<String, int> prices;
   final int labourPct;
@@ -494,6 +496,10 @@ class CostSpec {
   /// than bought ready-mixed.
   final bool concreteOnSite;
 
+  /// Materials the family already has, by their shopping-list key: the
+  /// house still needs them, but they are not paid for again.
+  final List<String> owned;
+
   CostSpec copyWith(
           {Currency? currency,
           Map<String, int>? prices,
@@ -506,7 +512,8 @@ class CostSpec {
           Map<String, int>? labourPrices,
           List<String>? selfBuild,
           String? Function()? region,
-          bool? concreteOnSite}) =>
+          bool? concreteOnSite,
+          List<String>? owned}) =>
       CostSpec(
           currency: currency ?? this.currency,
           prices: prices ?? this.prices,
@@ -519,7 +526,8 @@ class CostSpec {
           labourPrices: labourPrices ?? this.labourPrices,
           selfBuild: selfBuild ?? this.selfBuild,
           region: region == null ? this.region : region(),
-          concreteOnSite: concreteOnSite ?? this.concreteOnSite);
+          concreteOnSite: concreteOnSite ?? this.concreteOnSite,
+          owned: owned ?? this.owned);
 
   Json toJson() => {
         if (currency != null) 'currency': currency!.name,
@@ -541,6 +549,7 @@ class CostSpec {
         if (selfBuild.isNotEmpty) 'selfBuild': [...selfBuild]..sort(),
         if (region != null) 'region': region,
         if (concreteOnSite) 'concreteOnSite': true,
+        if (owned.isNotEmpty) 'owned': [...owned]..sort(),
       };
   bool get isDefault => toJson().isEmpty;
 
@@ -558,6 +567,7 @@ class CostSpec {
 
     final raw = r.list(m['items'], '$p/items');
     final self = r.list(m['selfBuild'], '$p/selfBuild');
+    final owned = r.list(m['owned'], '$p/owned');
     return CostSpec(
         currency: m['currency'] == null
             ? null
@@ -584,7 +594,11 @@ class CostSpec {
             r.text(self[i], '$p/selfBuild/$i')
         ],
         region: m['region'] == null ? null : r.text(m['region'], '$p/region'),
-        concreteOnSite: m['concreteOnSite'] == true);
+        concreteOnSite: m['concreteOnSite'] == true,
+        owned: [
+          for (var i = 0; i < owned.length; i++)
+            r.text(owned[i], '$p/owned/$i')
+        ]);
   }
 }
 

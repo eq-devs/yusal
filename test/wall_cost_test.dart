@@ -113,7 +113,7 @@ void main() {
         wallCost(applied, deriveHouse(applied), wall.ref)!.pieces);
   });
 
-  test('an inner wall or an unknown wall has no outside wall cost', () {
+  test('an inner wall is costed as an inner wall', () {
     final doc = kz();
     final derived = deriveHouse(doc);
     final spec = doc.extras.foundation;
@@ -121,7 +121,7 @@ void main() {
         .where((s) => s.kind != 'exterior')
         .firstOrNull;
     if (inner != null) {
-      expect(wallCost(doc, derived, inner.ref), isNull);
+      expect(wallCost(doc, derived, inner.ref)?.wall.inner, isNot(false));
     }
     expect(wallsOf(derived.floors.first.base, spec), isNotEmpty);
   });

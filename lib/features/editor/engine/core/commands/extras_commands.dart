@@ -292,6 +292,14 @@ SitePlan defaultSitePlan(int width, int depth) {
           if (args['self'] != false) stage
         ]);
       }
+      if (args['ownedKey'] != null) {
+        // A material the family has, or no longer has.
+        final key = args['ownedKey'] as String;
+        cost = cost.copyWith(owned: [
+          ...cost.owned.where((k) => k != key),
+          if (args['owned'] != false) key
+        ]);
+      }
       if (args.containsKey('region')) {
         final region = (args['region'] as String?)?.trim();
         cost = cost.copyWith(

@@ -58,3 +58,15 @@ class FurnitureSource extends SourceRef {
   @override
   int get hashCode => Object.hash(FurnitureSource, furnitureId);
 }
+
+/// A whole part of the house (the roof, the foundation, the floors), as
+/// the cost view picks it: these faces stand for no single object.
+@immutable
+class PartSource extends SourceRef {
+  const PartSource(this.part);
+  final String part;
+  @override
+  bool operator ==(Object other) => other is PartSource && other.part == part;
+  @override
+  int get hashCode => Object.hash(PartSource, part);
+}

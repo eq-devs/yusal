@@ -52,6 +52,7 @@ import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
@@ -100,6 +101,7 @@ part 'tools/drag.dart';
 part 'tools/stair.dart';
 part 'tools/picking.dart';
 part 'tools/pointer.dart';
+part 'widgets/cost_panel.dart';
 part 'widgets/plan_canvas.dart';
 
 class HouseEditor extends ConsumerStatefulWidget {
@@ -499,6 +501,15 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// Takes the 3D view's picture for sharing.
   final sceneStill = SceneStill();
   SourceRef? scenePicked;
+
+  /// The 3D page shows what the house and a tapped outside wall cost.
+  bool costView = false;
+
+  /// The unit the cost panel shows instead of the walls' own, before it
+  /// is applied; whether its small items are opened.
+  MasonryUnit? costPreview;
+  bool costMore = false;
+  CostPanelCache? costCache;
 
   /// Where the walk-through starts; a new token moves the walker there.
   ({int floorIndex, double x, double y, double yaw, int token})? walkStart;

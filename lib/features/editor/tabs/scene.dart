@@ -30,9 +30,11 @@ extension _SceneTab on _HouseEditorState {
               onPick: walk
                   ? null
                   : (source) => update(() => scenePicked = source))),
-      if (scenePicked != null && !walk)
+      if (scenePicked != null && !walk && !costView)
         Positioned(left: 10, top: 10, right: 10, child: pickedChip()),
-      if (!walk)
+      if (costView && !walk)
+        Positioned(left: 8, right: 8, bottom: 8, child: costPanel()),
+      if (!walk && !costView)
         Positioned(
             right: 8,
             bottom: 62,
@@ -47,7 +49,7 @@ extension _SceneTab on _HouseEditorState {
                     icon: const Icon(YIcons.camera, size: 22)))),
       // Within thumb reach on the stage itself: frame the house again
       // after turning or zooming away (CAD viewers' "zoom to fit").
-      if (!walk)
+      if (!walk && !costView)
         Positioned(
             right: 8,
             bottom: 8,
@@ -275,6 +277,7 @@ extension _SceneTab on _HouseEditorState {
     final s = sceneSettings;
     final set = setScene;
     return [
+      costToggle(),
       PillToggle(
           label: tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
           selected: s.roof,

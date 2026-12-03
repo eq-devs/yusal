@@ -140,8 +140,9 @@ void main() {
     final cost = s.cost();
     jsonEncode(cost);
     expect(cost['total'], greaterThan(0));
-    expect(cost['currency'], 'cny');
-    expect(s.cost(currency: Currency.kzt)['currency'], 'kzt');
+    // Tenge unless a design chose yuan before.
+    expect(cost['currency'], 'kzt');
+    expect(s.cost(currency: Currency.cny)['currency'], 'cny');
   });
 
   test('every command sent is in the log', () {

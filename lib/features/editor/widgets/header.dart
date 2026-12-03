@@ -118,9 +118,15 @@ extension _EditorHeader on _HouseEditorState {
                   value: 'roof',
                   child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
               PopupMenuItem(
+                  key: const ValueKey('more-checks'),
                   value: 'checks',
                   child:
                       Text(tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
+              CheckedPopupMenuItem(
+                  key: const ValueKey('more-pro'),
+                  value: 'pro',
+                  checked: app.pro,
+                  child: Text(proPagesLabel)),
               PopupMenuItem(
                   value: 'variant',
                   child: Text(tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру',
@@ -221,6 +227,7 @@ extension _EditorHeader on _HouseEditorState {
     final t = Tokens.of(context);
     final labels = {for (final (key, label) in editorTabs) key: label};
     final group = tabGroup;
+    final now = listedTabNow;
     Widget segment(String key, String label) => Expanded(
         child: Semantics(
             button: true,
@@ -250,9 +257,9 @@ extension _EditorHeader on _HouseEditorState {
         padding: const EdgeInsets.only(right: 6),
         child: Semantics(
             button: true,
-            selected: key == tab,
+            selected: key == now,
             child: Material(
-                color: key == tab ? t.ink : softFill(t),
+                color: key == now ? t.ink : softFill(t),
                 shape: const StadiumBorder(),
                 child: InkWell(
                     key: ValueKey('tab-$key'),
@@ -264,8 +271,8 @@ extension _EditorHeader on _HouseEditorState {
                         child: Text(labels[key]!,
                             style: TextStyle(
                                 fontSize: 13,
-                                color: key == tab ? t.panel : t.ink,
-                                fontWeight: key == tab
+                                color: key == now ? t.panel : t.ink,
+                                fontWeight: key == now
                                     ? FontWeight.w700
                                     : FontWeight.w500)))))));
     final flat = tab == 'plan';
@@ -313,8 +320,21 @@ extension _EditorHeader on _HouseEditorState {
                 child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(children: [
-                      for (final key in _HouseEditorState.tabGroups[group]!)
-                        page(key)
+                      for (final key in tabsOf(group)) page(key),
+                      // The one switch for the professional pages, beside
+                      // the estimate they belong with.
+                      if (group == 'build')
+                        TextButton.icon(
+                            key: const ValueKey('pro-pages'),
+                            style: TextButton.styleFrom(
+                                foregroundColor: t.muted,
+                                visualDensity: VisualDensity.compact),
+                            onPressed: () => setProPages(!proPages),
+                            icon: Icon(
+                                proPages ? YIcons.check : YIcons.add,
+                                size: 16),
+                            label: Text(proPagesLabel,
+                                style: const TextStyle(fontSize: 13))),
                     ]))),
             // Drawing and looking are one tap apart, either way.
             if (group != 'build')
@@ -376,9 +396,15 @@ extension _EditorHeader on _HouseEditorState {
                         value: 'roof',
                         child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
                     PopupMenuItem(
+                        key: const ValueKey('more-checks'),
                         value: 'checks',
                         child: Text(
                             tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
+                    CheckedPopupMenuItem(
+                        key: const ValueKey('more-pro'),
+                        value: 'pro',
+                        checked: app.pro,
+                        child: Text(proPagesLabel)),
                     PopupMenuItem(
                         value: 'variant',
                         child: Text(tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру',
@@ -426,6 +452,7 @@ extension _EditorHeader on _HouseEditorState {
     final choose = ref.read(settingsProvider.notifier);
     if (value.startsWith('tab:')) showTab(value.substring(4));
     if (value == 'checks') showTab('iss');
+    if (value == 'pro') setProPages(!app.pro);
     if (value == 'roof') chooseRoof();
     if (value == 'settings') settings();
     if (value == 'export') export();

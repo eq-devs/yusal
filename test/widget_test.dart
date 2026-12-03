@@ -77,7 +77,8 @@ void main() {
     expect(find.byKey(const Key('feedback-ask')), findsOneWidget);
     expect(find.byKey(const Key('post-main-action')), findsOneWidget);
     expect(find.text('这是你的设计'), findsOneWidget);
-    expect(find.text('作者觉得有用'), findsOneWidget);
+    // Comments are plain: no "useful" marks.
+    expect(find.text('作者觉得有用'), findsNothing);
   });
 
   testWidgets('the design tab keeps the design home', (t) async {

@@ -556,6 +556,49 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     'view': ['ext', 'walk'],
     'build': ['cost', 'qty', 'build', 'det', 'heat'],
   };
+
+  /// Pages for builders and engineers, listed only once the professional
+  /// switch is on. Nothing in them is lost while they are hidden.
+  static const proTabs = {'qty', 'build', 'det', 'heat'};
+
+  String get proPagesLabel => tr3('专业页面', 'Кәсіби беттер',
+      'Профессиональные страницы', 'Professional pages',
+      ky: 'Кесипкөй барактар', uz: 'Professional sahifalar');
+
+  String get proPagesHint => tr3(
+      '门窗与工程量、施工进度、构造细节、保温采暖',
+      'Есік-терезе мен көлем, кесте, құрылым, жылу',
+      'Проёмы и объёмы, график, конструкция, тепло',
+      'Openings and quantities, schedule, construction, heating',
+      ky: 'Эшик-терезе жана көлөм, график, конструкция, жылуулук',
+      uz: 'Eshik-deraza va hajm, jadval, konstruksiya, issiqlik');
+
+  /// Whether the professional pages are listed.
+  bool get proPages => ref.read(settingsProvider).pro;
+
+  /// The pages a row or a list offers. The issue list is not one of them:
+  /// it is reached from the hint on the plan and from "design check".
+  bool listedTab(String key) =>
+      key != 'iss' && (proPages || !proTabs.contains(key));
+
+  /// The listed pages of [group].
+  List<String> tabsOf(String group) =>
+      [for (final key in tabGroups[group]!) if (listedTab(key)) key];
+
+  /// The listed page that stands for the open one: the plan while its
+  /// issue list is open.
+  String get listedTabNow => tab == 'iss' ? 'plan' : tab;
+
+  /// Turn the professional pages on or off. Turning them off while one is
+  /// open returns to the estimate, the page they sit beside.
+  void setProPages(bool on) {
+    ref.read(settingsProvider.notifier).setPro(on);
+    if (!on && proTabs.contains(tab)) {
+      lastInGroup.remove('build');
+      showTab('cost');
+    }
+  }
+
   String get tabGroup =>
       tabGroups.entries.firstWhere((e) => e.value.contains(tab)).key;
 
@@ -565,6 +608,11 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   @override
   void showTab(String value) {
     if (value == tab) return;
+    // Asked for by name (a link on another page, the voice): the
+    // professional pages are listed from then on.
+    if (proTabs.contains(value) && !ref.read(settingsProvider).pro) {
+      ref.read(settingsProvider.notifier).setPro(true);
+    }
     _wallTrial = null;
     HapticFeedback.selectionClick();
     setState(() {
@@ -3082,6 +3130,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   Widget buildPage(BuildContext context) {
     watchLang(context);
+    // The professional switch changes which pages are listed.
+    ref.watch(settingsProvider.select((s) => s.pro));
     final t = Tokens.of(context);
     safeInsets = MediaQuery.paddingOf(context);
     return PopScope(

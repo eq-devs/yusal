@@ -312,11 +312,17 @@ extension _CostTab on _HouseEditorState {
       for (final s in costStages)
         if (e.stageMaterials(s) > 0) s
     ];
-    final currency = Seg<Currency>(
+    // Tenge is the one currency offered. A design that chose yuan before
+    // keeps it until it is switched back, so only then is there a choice.
+    final currency = e.currency == Currency.kzt
+        ? null
+        : Seg<Currency>(
         label: tr3('货币', 'Валюта', 'Валюта', 'Currency',
             ky: 'Валюта', uz: 'Valyuta'),
         value: e.currency,
-        items: [for (final c in Currency.values) (c, currencyName(c))],
+        items: [
+          for (final c in [Currency.kzt, e.currency]) (c, currencyName(c))
+        ],
         onChanged: (c) {
           if (c == e.currency) return;
           if (action('SetCost', {'currency': c}) is! Applied) return;
@@ -340,7 +346,7 @@ extension _CostTab on _HouseEditorState {
             uz: 'Modeldagi miqdor × birlik narxi. Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.'),
         trailing: wide ? currency : null,
         children: [
-          if (!wide)
+          if (!wide && currency != null)
             Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Align(alignment: Alignment.centerLeft, child: currency)),
@@ -544,7 +550,8 @@ extension _CostTab on _HouseEditorState {
               )
           ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            Btn(
+            if (proPages)
+              Btn(
                 label: tr3('施工进度', 'Құрылыс кестесі', 'График строительства',
                     'Build schedule',
                     ky: 'Курулуш графиги', uz: 'Qurilish jadvali'),

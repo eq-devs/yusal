@@ -158,19 +158,6 @@ class MyAppealsPage extends StatelessWidget {
 class NotificationSettingsPage extends StatelessWidget {
   const NotificationSettingsPage({super.key});
 
-  static const _quiet = [
-    ('', ''),
-    ('22:00', '08:00'),
-    ('23:00', '07:00'),
-    ('21:00', '09:00'),
-  ];
-
-  String _quietLabel(String start, String end) => start.isEmpty
-      ? tr3('只用平台默认（22:00–08:00）', 'Әдепкі (22:00–08:00)',
-          'По умолчанию (22:00–08:00)',
-          'Default (22:00–08:00)', ky: 'Демейки (22:00–08:00)', uz: 'Standart (22:00–08:00)')
-      : '$start–$end';
-
   Future<void> _save(BuildContext context, NotificationSettings s) => attempt(
       context,
       () => context.read(trustRepositoryProvider).saveNotificationSettings(s));
@@ -207,30 +194,6 @@ class NotificationSettingsPage extends StatelessWidget {
                                   onChanged: (v) => _save(context,
                                       toggled(PushCategory.community, v)))),
                         ]),
-                    SettingsGroup(children: [
-                      SettingsRow(
-                          icon: YIcons.moon,
-                          title: tr3('免打扰时段', 'Мазаламау', 'Не беспокоить', 'Do not disturb', ky: 'Тынчымды албаңыз', uz: 'Bezovta qilmang'),
-                          value: _quietLabel(s.quietStart, s.quietEnd),
-                          onTap: () async {
-                            final v = await pickOne<(String, String)>(context,
-                                tr3('免打扰时段', 'Мазаламау', 'Не беспокоить', 'Do not disturb', ky: 'Тынчымды албаңыз', uz: 'Bezovta qilmang'), [
-                              for (final q in _quiet)
-                                (q, _quietLabel(q.$1, q.$2))
-                            ], selected: (
-                              s.quietStart,
-                              s.quietEnd
-                            ));
-                            if (v != null && context.mounted) {
-                              await _save(
-                                  context,
-                                  NotificationSettings(
-                                      muted: s.muted,
-                                      quietStart: v.$1,
-                                      quietEnd: v.$2));
-                            }
-                          }),
-                    ]),
                     Padding(
                         padding: const EdgeInsets.all(YSpace.sm),
                         child: Text(

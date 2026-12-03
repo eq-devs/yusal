@@ -164,6 +164,100 @@ class BasementSpec {
   int get hashCode => Object.hash(x0, y0, x1, y1, height, insulated);
 }
 
+/// A balcony hung off an upper floor, or a canopy over a ground floor
+/// door.
+enum BalconyKind { balcony, canopy }
+
+/// The side of the footprint a balcony or canopy stands out from: front is
+/// the bottom of the plan (y < 0), back the top, left and right x < 0 and
+/// x > width.
+enum HouseSide { front, back, left, right }
+
+/// A balcony or canopy along one side of the footprint: [offset] and
+/// [length] along that side (from its left or bottom end, mm), [depth] out
+/// from the wall. A balcony is a cantilevered slab at its floor's level
+/// with a railing on its three open sides; a canopy is a light roof on two
+/// posts over the ground floor.
+@immutable
+class Balcony {
+  const Balcony(
+      {required this.id,
+      required this.kind,
+      required this.floorId,
+      required this.side,
+      required this.offset,
+      required this.length,
+      required this.depth});
+  final String id;
+  final BalconyKind kind;
+  final String floorId;
+  final HouseSide side;
+  final int offset;
+  final int length;
+  final int depth;
+
+  static const minLength = 1000;
+  static const minDepth = 600;
+  static const maxDepth = {BalconyKind.balcony: 2000, BalconyKind.canopy: 3000};
+  static const railing = 1100;
+
+  /// Height of a canopy's underside at the wall, above the ground floor.
+  static const canopyHeight = 2600;
+
+  Balcony copyWith({HouseSide? side, int? offset, int? length, int? depth}) =>
+      Balcony(
+          id: id,
+          kind: kind,
+          floorId: floorId,
+          side: side ?? this.side,
+          offset: offset ?? this.offset,
+          length: length ?? this.length,
+          depth: depth ?? this.depth);
+
+  Json toJson() => {
+        'id': id,
+        'kind': kind.name,
+        'floorId': floorId,
+        'side': side.name,
+        'offset': offset,
+        'length': length,
+        'depth': depth,
+      };
+
+  static Balcony fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    for (final k in m.keys) {
+      if (!const {'id', 'kind', 'floorId', 'side', 'offset', 'length', 'depth'}
+          .contains(k)) {
+        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+      }
+    }
+    return Balcony(
+        id: r.text(m['id'], '$p/id'),
+        kind:
+            r.en(m['kind'], '$p/kind', BalconyKind.values, BalconyKind.balcony),
+        floorId: r.text(m['floorId'], '$p/floorId'),
+        side: r.en(m['side'], '$p/side', HouseSide.values, HouseSide.front),
+        offset: r.integer(m['offset'], '$p/offset', 0),
+        length: r.integer(m['length'], '$p/length', 0),
+        depth: r.integer(m['depth'], '$p/depth', 0));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Balcony &&
+      id == other.id &&
+      kind == other.kind &&
+      floorId == other.floorId &&
+      side == other.side &&
+      offset == other.offset &&
+      length == other.length &&
+      depth == other.depth;
+  @override
+  int get hashCode =>
+      Object.hash(id, kind, floorId, side, offset, length, depth);
+}
+
 /// The colour of each facade finish and roof covering as it comes.
 const facadeColors = {
   FacadeFinish.render: 0xEAE6DF,

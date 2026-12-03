@@ -6,8 +6,8 @@ extension _BasementCard on _HouseEditorState {
     final doc = history.present;
     final b = doc.extras.basement;
     final q = basementTakeoff(doc);
-    final title =
-        tr3('地下室', 'Жертөле', 'Подвал', 'Basement', ky: 'Жертөлө', uz: 'Yertoʻla');
+    final title = tr3('地下室', 'Жертөле', 'Подвал', 'Basement',
+        ky: 'Жертөлө', uz: 'Yertoʻla');
     String n1(double v) => dec(v.toStringAsFixed(1));
     if (b == null) {
       return InfoCard(title: title, children: [
@@ -22,8 +22,8 @@ extension _BasementCard on _HouseEditorState {
             style: TextStyle(fontSize: 13, color: Tokens.of(context).muted)),
         Wrap(spacing: 8, runSpacing: 8, children: [
           Btn(
-              label: tr3('加地下室', 'Жертөле қосу', 'Добавить подвал',
-                  'Add a basement',
+              label: tr3(
+                  '加地下室', 'Жертөле қосу', 'Добавить подвал', 'Add a basement',
                   ky: 'Жертөлө кошуу', uz: 'Yertoʻla qoʻshish'),
               icon: YIcons.stairs,
               onPressed: () => action('SetBasement', {})),
@@ -32,8 +32,8 @@ extension _BasementCard on _HouseEditorState {
     }
     Future<void> size() async {
       final w = await askMm(
-          tr3('地下室宽度 (东西)', 'Жертөле ені', 'Ширина подвала',
-              'Basement width', ky: 'Жертөлөнүн туурасы', uz: 'Yertoʻla eni'),
+          tr3('地下室宽度 (东西)', 'Жертөле ені', 'Ширина подвала', 'Basement width',
+              ky: 'Жертөлөнүн туурасы', uz: 'Yertoʻla eni'),
           b.x1 - b.x0);
       if (w == null) return;
       final d = await askMm(
@@ -51,8 +51,8 @@ extension _BasementCard on _HouseEditorState {
             '${b.height}',
             tr3('净高 mm', 'Биіктігі, мм', 'Высота в чистоте, мм',
                 'Clear height, mm',
-                ky: 'Таза бийиктиги, мм', uz: 'Toza balandligi, mm'),
-            onTap: () async {
+                ky: 'Таза бийиктиги, мм',
+                uz: 'Toza balandligi, mm'), onTap: () async {
           final v = await askMm(
               tr3('地下室净高', 'Жертөле биіктігі', 'Высота подвала',
                   'Basement clear height',

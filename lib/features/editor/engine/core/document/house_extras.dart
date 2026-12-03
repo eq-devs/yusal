@@ -626,6 +626,7 @@ class HouseExtras {
     this.areaBasis = AreaBasis.clear,
     this.exterior = const ExteriorSpec(),
     this.basement,
+    List<Balcony> balconies = const [],
   })  : cost = cost ?? CostSpec(),
         utilities = List.unmodifiable(utilities),
         schedule = List.unmodifiable(schedule),
@@ -637,7 +638,8 @@ class HouseExtras {
         floorLayers = List.unmodifiable(floorLayers),
         issues = List.unmodifiable(issues),
         sleeves = List.unmodifiable(sleeves),
-        notes = Map.unmodifiable(notes);
+        notes = Map.unmodifiable(notes),
+        balconies = List.unmodifiable(balconies);
 
   static final empty = HouseExtras();
 
@@ -673,6 +675,9 @@ class HouseExtras {
   /// The basement under the ground floor, if there is one.
   final BasementSpec? basement;
 
+  /// Balconies of the upper floors and canopies over ground floor doors.
+  final List<Balcony> balconies;
+
   /// The stages shown and edited: the saved ones or the defaults.
   List<BuildStage> get stages =>
       schedule.isEmpty ? defaultSchedule() : schedule;
@@ -698,6 +703,7 @@ class HouseExtras {
     ExteriorSpec? exterior,
     BasementSpec? basement,
     bool clearBasement = false,
+    List<Balcony>? balconies,
   }) =>
       HouseExtras(
           furniture: furniture ?? this.furniture,
@@ -717,13 +723,15 @@ class HouseExtras {
           schedule: schedule ?? this.schedule,
           areaBasis: areaBasis ?? this.areaBasis,
           exterior: exterior ?? this.exterior,
-          basement: clearBasement ? null : basement ?? this.basement);
+          basement: clearBasement ? null : basement ?? this.basement,
+          balconies: balconies ?? this.balconies);
 
   /// Drop references to floors, rooms and openings that no longer exist.
   HouseExtras pruned(
       Set<String> floorIds, Set<String> roomIds, Set<String> openingIds) {
     final f = furniture.where((i) => floorIds.contains(i.floorId)).toList();
     final u = utilities.where((i) => floorIds.contains(i.floorId)).toList();
+    final b = balconies.where((i) => floorIds.contains(i.floorId)).toList();
     final r = {
       for (final e in rooms.entries)
         if (roomIds.contains(e.key) && !e.value.isEmpty) e.key: e.value
@@ -745,6 +753,7 @@ class HouseExtras {
     ];
     if (f.length == furniture.length &&
         u.length == utilities.length &&
+        b.length == balconies.length &&
         r.length == rooms.length &&
         o.length == openingLabels.length &&
         !issues
@@ -752,7 +761,12 @@ class HouseExtras {
       return this;
     }
     return copyWith(
-        furniture: f, utilities: u, rooms: r, openingLabels: o, issues: i);
+        furniture: f,
+        utilities: u,
+        balconies: b,
+        rooms: r,
+        openingLabels: o,
+        issues: i);
   }
 
   Json toJson() {
@@ -792,6 +806,8 @@ class HouseExtras {
       if (areaBasis != AreaBasis.clear) 'areaBasis': areaBasis.name,
       if (!exterior.isDefault) 'exterior': exterior.toJson(),
       if (basement != null) 'basement': basement!.toJson(),
+      if (balconies.isNotEmpty)
+        'balconies': [for (final b in balconies) b.toJson()],
     };
   }
 
@@ -818,7 +834,8 @@ class HouseExtras {
       'schedule',
       'areaBasis',
       'exterior',
-      'basement'
+      'basement',
+      'balconies'
     };
     for (final k in m.keys) {
       if (!known.contains(k)) r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
@@ -873,7 +890,8 @@ class HouseExtras {
             : ExteriorSpec.fromJson(m['exterior'], '$p/exterior', r),
         basement: m['basement'] == null
             ? null
-            : BasementSpec.fromJson(m['basement'], '$p/basement', r));
+            : BasementSpec.fromJson(m['basement'], '$p/basement', r),
+        balconies: items('balconies', Balcony.fromJson));
   }
 
   /// Structural problems; references to missing objects are pruned instead.
@@ -901,6 +919,19 @@ class HouseExtras {
     for (final e in rooms.entries) {
       if ((e.value.labelArea ?? 0) < 0) {
         out.add(('/extras/rooms/${e.key}/labelArea', '标注面积不得为负'));
+      }
+    }
+    final balconyIds = <String>{};
+    for (var i = 0; i < balconies.length; i++) {
+      final b = balconies[i];
+      if (b.id.isEmpty || !balconyIds.add(b.id)) {
+        out.add(('/extras/balconies/$i/id', '阳台 id 无效或重复'));
+      }
+      if (b.offset < 0 ||
+          b.length < Balcony.minLength ||
+          b.depth < Balcony.minDepth ||
+          b.depth > Balcony.maxDepth[b.kind]!) {
+        out.add(('/extras/balconies/$i', '阳台尺寸超出范围'));
       }
     }
     final f = foundation;

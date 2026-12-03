@@ -119,6 +119,9 @@ extension _PlanCanvas on _HouseEditorState {
                                       ky: 'Тепкич оюгу',
                                       uz: 'Zinapoya teshigi'),
                                   stairs: derived.floors[floorIndex].stairs,
+                                  balconies: balconiesOn(
+                                      history.present,
+                                      history.present.floors[floorIndex].id),
                                   basement: floorIndex == 0
                                       ? basementRect(history.present)
                                       : null,

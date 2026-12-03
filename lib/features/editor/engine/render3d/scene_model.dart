@@ -920,6 +920,63 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
     }
   }
 
+  // Balconies: a slab at their floor's level with a glass railing on
+  // posts; canopies: a light roof on two posts over a ground floor door.
+  final slabT = doc.defaults.slabThickness / 1000;
+  for (final b in doc.extras.balconies) {
+    final f = doc.floors.indexWhere((x) => x.id == b.floorId);
+    final r = balconyRect(doc, b);
+    if (f < 0 || f > visibleFloors || r == null || f >= elevations.length) {
+      continue;
+    }
+    final z = elevations[f];
+    PlanRect along((double, double, double, double) e, double half) {
+      final (x0, y0, x1, y1) = e;
+      return y0 == y1
+          ? PlanRect(math.min(x0, x1), y0 - half, math.max(x0, x1), y0 + half)
+          : PlanRect(x0 - half, math.min(y0, y1), x0 + half, math.max(y0, y1));
+    }
+
+    if (b.kind == BalconyKind.balcony) {
+      planBox(r, z - slabT, z, Mat.slab, floor: f, bottom: true);
+      const rail = Balcony.railing / 1000;
+      for (final e in balconyEdges(b, r)) {
+        planBox(along(e, 30), z + rail - 0.05, z + rail, Mat.coping, floor: f);
+        planBox(along(e, 8), z + 0.08, z + rail - 0.05, Mat.glass,
+            alpha: 0.35, floor: f, shadow: false);
+        final (x0, y0, x1, y1) = e;
+        final len = (x1 - x0).abs() + (y1 - y0).abs();
+        final n = math.max(1, (len / 1200).ceil());
+        for (var k = 0; k <= n; k++) {
+          final x = x0 + (x1 - x0) * k / n;
+          final y = y0 + (y1 - y0) * k / n;
+          planBox(
+              PlanRect(x - 25, y - 25, x + 25, y + 25), z, z + rail, Mat.coping,
+              floor: f);
+        }
+      }
+    } else {
+      const h = Balcony.canopyHeight / 1000;
+      planBox(r, h, h + 0.12, roofColor, floor: f, bottom: true);
+      final (x0, y0, x1, y1) = balconyEdges(b, r).first;
+      final dx = (x1 - x0).sign * 100;
+      final dy = (y1 - y0).sign * 100;
+      // Posts stand just inside the outer corners.
+      final inward = switch (b.side) {
+        HouseSide.front => (0.0, 100.0),
+        HouseSide.back => (0.0, -100.0),
+        HouseSide.left => (100.0, 0.0),
+        HouseSide.right => (-100.0, 0.0),
+      };
+      for (final (x, y) in [(x0 + dx, y0 + dy), (x1 - dx, y1 - dy)]) {
+        final cx = x + inward.$1;
+        final cy = y + inward.$2;
+        planBox(PlanRect(cx - 50, cy - 50, cx + 50, cy + 50), 0, h, Mat.deck,
+            floor: f);
+      }
+    }
+  }
+
   // Site furniture (terrace, porch) sits outside the plan already.
   // Foundation strips with cushion and reinforcement.
   if (options.foundation && !options.walk) {

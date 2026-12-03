@@ -240,7 +240,19 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
     add('formBoard', stage, mm2 / 1e6, 'm2');
   }
 
-  slabOf('walls', upper);
+  // Balconies: a slab cast with the floor, a railing round the open sides.
+  // Canopies: a timber frame on two 100 × 100 posts under profiled sheet.
+  final bt = balconyTakeoff(doc);
+  slabOf('walls', upper + bt.slab);
+  add('railing', 'finish', bt.railing / 1000, 'm');
+  if (bt.canopy > 0) {
+    add('profiledSheet', 'roof', bt.canopy / 1e6, 'm2', waste: 10);
+    add('timber', 'roof', bt.canopy / 1e6 * 0.02 + bt.posts * 0.1 * 0.1 * 2.8,
+        'm3',
+        waste: 10);
+    add('screw', 'roof', bt.canopy / 1e6 * 8, 'pcs',
+        packSize: 250, pack: 'pack');
+  }
 
   // The outside face: insulation when the build-up has it, then render.
   final net = math.max(0.0, wt.exteriorGross - wt.exteriorOpenings) / 1e6;

@@ -71,6 +71,7 @@ import 'package:yusal/features/shared/ui/widgets.dart' show Frost;
 part 'widgets/roof_picker.dart';
 part 'widgets/exterior_picker.dart';
 part 'widgets/basement_card.dart';
+part 'widgets/balcony_sheet.dart';
 part 'widgets/header.dart';
 part 'widgets/phone_layout.dart';
 part 'tabs/plan.dart';

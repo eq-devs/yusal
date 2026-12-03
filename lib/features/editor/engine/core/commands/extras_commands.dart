@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 
 /// Default plan size, height and elevation of each furniture kind (mm).
@@ -466,6 +467,73 @@ SitePlan defaultSitePlan(int width, int depth) {
       ];
       if (list.length == x.utilities.length) return fail('没有可以清除的点位');
       return ok(x.copyWith(utilities: list));
+
+    // -------------------------------------------------------- balconies
+    case 'AddBalcony' || 'UpdateBalcony' || 'DeleteBalcony':
+      final list = [...x.balconies];
+      Balcony b;
+      int index;
+      if (kind == 'AddBalcony') {
+        final k = args['kind'];
+        if (k is! BalconyKind) return fail('操作参数无效');
+        final canopy = k == BalconyKind.canopy;
+        final floorId = args['floorId'] as String? ??
+            (canopy || state.floors.length < 2
+                ? state.floors.first.id
+                : state.floors[1].id);
+        final side = args['side'] as HouseSide? ?? HouseSide.front;
+        final along = side == HouseSide.front || side == HouseSide.back
+            ? state.footprint.width
+            : state.footprint.depth;
+        final length = i('length') ?? math.min(along, canopy ? 2000 : 3000);
+        final id = args['id'] as String? ?? newId();
+        if (list.any((e) => e.id == id)) return fail('阳台 id 重复');
+        b = Balcony(
+            id: id,
+            kind: k,
+            floorId: floorId,
+            side: side,
+            offset: i('offset') ?? ((along - length) / 2).round(),
+            length: length,
+            depth: i('depth') ?? (canopy ? 1500 : 1200));
+        index = list.length;
+        list.add(b);
+      } else {
+        index = list.indexWhere((e) => e.id == args['balconyId']);
+        if (index < 0) return fail('找不到要编辑的对象');
+        if (kind == 'DeleteBalcony') {
+          list.removeAt(index);
+          return ok(x.copyWith(balconies: list));
+        }
+        b = list[index] = list[index].copyWith(
+            side: args['side'] as HouseSide?,
+            offset: i('offset'),
+            length: i('length'),
+            depth: i('depth'));
+      }
+      final floor = state.floors.indexWhere((f) => f.id == b.floorId);
+      if (floor < 0) return fail('找不到要编辑的对象');
+      if (b.kind == BalconyKind.balcony && floor == 0) {
+        return fail('阳台要挑在二层或更高的楼层；一层门口请用雨棚');
+      }
+      if (b.kind == BalconyKind.canopy && floor != 0) {
+        return fail('雨棚只能加在一层门口');
+      }
+      final along = b.side == HouseSide.front || b.side == HouseSide.back
+          ? state.footprint.width
+          : state.footprint.depth;
+      if (b.length < Balcony.minLength) {
+        return fail('长度至少 ${Balcony.minLength} 毫米');
+      }
+      if (b.offset < 0 || b.offset + b.length > along) {
+        return fail('超出了这面墙的长度 ($along 毫米)');
+      }
+      final most = Balcony.maxDepth[b.kind]!;
+      if (b.depth < Balcony.minDepth || b.depth > most) {
+        return fail('挑出深度要在 ${Balcony.minDepth} 到 $most 毫米之间');
+      }
+      list[index] = b;
+      return ok(x.copyWith(balconies: list));
 
     // ------------------------------------------------------------ site
     case 'SetSite':

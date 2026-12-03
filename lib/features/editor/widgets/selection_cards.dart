@@ -890,6 +890,7 @@ extension _SelectionCards on _HouseEditorState {
                     'SetDefault', {'field': 'outerWallThickness', 'value': v});
               }
             }),
+            balconyKv(doc.floors.indexOf(floor)),
             Kv(roofStyleName(roofStyle), tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
                 onTap: chooseRoof),
             Kv(exteriorLabel,

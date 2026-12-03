@@ -216,6 +216,12 @@ String costLineName(String key) => switch (key) {
       'roofFrame' => tr3('屋架与挂瓦条', 'Шатыр қаңқасы және тақтайлар',
           'Стропила и обрешётка', 'Rafters and battens',
           ky: 'Стропила жана рейкалар', uz: 'Stropila va reykalar'),
+      'railing' => tr3(
+          '阳台栏杆', 'Балкон қоршауы', 'Ограждение балкона', 'Balcony railing',
+          ky: 'Балкон тосмосу', uz: 'Balkon panjarasi'),
+      'canopy' => tr3('门口雨棚', 'Кіреберіс күнқағары', 'Козырёк над входом',
+          'Entrance canopy',
+          ky: 'Кире бериш күнкалкасы', uz: 'Kirish soyaboni'),
       'atticLining' => tr3(
           '阁楼斜顶封板 (隔汽膜+石膏板)',
           'Мансарда қаптамасы',
@@ -608,3 +614,21 @@ String basementLabel(BasementSpec b) {
       'Подвал · высота $hc м', 'Basement · $h m clear',
       ky: 'Жертөлө · бийиктиги $hc м', uz: 'Yertoʻla · balandligi $hc m');
 }
+
+String balconyKindName(BalconyKind k) => switch (k) {
+      BalconyKind.balcony =>
+        tr3('阳台', 'Балкон', 'Балкон', 'Balcony', ky: 'Балкон', uz: 'Balkon'),
+      BalconyKind.canopy => tr3('雨棚', 'Күнқағар', 'Козырёк', 'Canopy',
+          ky: 'Күнкалка', uz: 'Soyabon'),
+    };
+
+String houseSideName(HouseSide s) => switch (s) {
+      HouseSide.front =>
+        tr3('正面', 'Алды', 'Фасад', 'Front', ky: 'Алды', uz: 'Old tomoni'),
+      HouseSide.back =>
+        tr3('背面', 'Арты', 'Задняя сторона', 'Back', ky: 'Арты', uz: 'Orqa'),
+      HouseSide.left => tr3('左侧', 'Сол жақ', 'Левая сторона', 'Left',
+          ky: 'Сол жак', uz: 'Chap'),
+      HouseSide.right => tr3('右侧', 'Оң жақ', 'Правая сторона', 'Right',
+          ky: 'Оң жак', uz: 'Oʻng'),
+    };

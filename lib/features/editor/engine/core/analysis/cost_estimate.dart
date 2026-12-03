@@ -49,6 +49,8 @@ const defaultPrices = <Currency, Map<String, int>>{
     'roofFrame': 160,
     'atticIns': 70,
     'atticLining': 75,
+    'railing': 450,
+    'canopy': 350,
     'windows': 650,
     'doorEntry': 3000,
     'doorsInt': 900,
@@ -96,6 +98,8 @@ const defaultPrices = <Currency, Map<String, int>>{
     'roofFrame': 12000,
     'atticIns': 5000,
     'atticLining': 5500,
+    'railing': 30000,
+    'canopy': 25000,
     'windows': 45000,
     'doorEntry': 200000,
     'doorsInt': 60000,
@@ -149,6 +153,8 @@ const costUnits = {
   'roofFrame': 'm2',
   'atticIns': 'm2',
   'atticLining': 'm2',
+  'railing': 'm',
+  'canopy': 'm2',
   'windows': 'm2',
   'doorEntry': 'pcs',
   'doorsInt': 'pcs',
@@ -318,6 +324,8 @@ const defaultLabour = <Currency, Map<String, int>>{
     'roofFrame': 40,
     'atticIns': 12,
     'atticLining': 45,
+    'railing': 80,
+    'canopy': 120,
     'gutter': 20,
     'windows': 80,
     'doorEntry': 250,
@@ -359,6 +367,8 @@ const defaultLabour = <Currency, Map<String, int>>{
     'roofFrame': 3000,
     'atticIns': 1000,
     'atticLining': 3500,
+    'railing': 6000,
+    'canopy': 9000,
     'gutter': 1500,
     'windows': 6000,
     'doorEntry': 20000,
@@ -638,7 +648,11 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   for (var i = 1; i < derived.floors.length; i++) {
     upperArea += cellArea(derived.floors[i].base);
   }
-  line('floorSlab', 'walls', upperArea * slab);
+  // Balconies are cast with the floor they open from.
+  final bt = balconyTakeoff(doc);
+  line('floorSlab', 'walls', (upperArea + bt.slab / 1e6) * slab);
+  line('railing', 'finish', bt.railing / 1000);
+  line('canopy', 'roof', bt.canopy / 1e6);
 
   // Roof.
   final roof = doc.roof;

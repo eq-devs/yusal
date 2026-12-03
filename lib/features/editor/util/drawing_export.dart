@@ -791,6 +791,14 @@ List<_Sheet> _sheets(DrawingInput input) {
       ]);
     }
   }
+  if (x.cost.marketSnapshot != null) {
+    costRows.add([
+      _Cell(tr3('已定价钢筋与商品混凝土', 'Бағаланған арматура мен бетон', 'Оценённые арматура и бетон', 'Priced rebar and concrete', ky: 'Бааланган арматура жана бетон', uz: "Narxlangan armatura va beton"), bold: true),
+      _Cell('${x.cost.marketSnapshot!['as_of']}'),
+      _Cell('${tr3('待询价', 'Баға қажет', 'Нужна цена', 'Needs a quote', ky: 'Баа керек', uz: "Narx kerak")}: ${cost.marketMissingCount}'),
+      _Cell(groupDigits(cost.marketSubtotal ?? 0), numeric: true),
+    ]);
+  }
   costRows.addAll([
     [
       _Cell(tr3('材料合计', 'Материалдар', 'Материалы', 'Materials', ky: 'Материалдар', uz: 'Materiallar'), bold: true),

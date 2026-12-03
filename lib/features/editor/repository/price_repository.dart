@@ -105,3 +105,124 @@ final class HttpPriceRepository implements PriceRepository {
 
 final priceRepositoryProvider =
     Provider<PriceRepository>((ref) => HttpPriceRepository(ApiClient.app));
+
+/// Resolve the complete batch together so every row refers to one publication.
+final marketPriceResolverProvider =
+    Provider<MarketPriceResolver>((ref) => MarketPriceResolver(ApiClient.app));
+
+class MarketPriceResolver {
+  MarketPriceResolver(this.api);
+  final ApiClient api;
+
+  Future<Map<String, dynamic>> resolve({
+    required String region,
+    required String asOf,
+    required List<Map<String, dynamic>> lines,
+    String? projectId,
+  }) async {
+    // Signed in, the answer also holds the account's own confirmed quotes
+    // for this project; signed out it holds public prices only.
+    final data = await api.request('POST', '/client/prices/resolve', body: {
+      'region': region,
+      'currency': 'kzt',
+      'as_of': asOf,
+      'lines': lines,
+      if (projectId != null) 'project_id': projectId,
+    });
+    return validateMarketResponse(data, lines);
+  }
+}
+
+/// What an owner paid, one row per product, kept private to the account
+/// unless [shared]; shared rows are only ever shown as a median of several
+/// accounts. Signed in only.
+extension PaidPrices on MarketPriceResolver {
+  Future<Map<String, dynamic>> submitInvoice({
+    required String region,
+    required String projectId,
+    required String vendor,
+    required String documentNo,
+    required String date,
+    required bool shared,
+    required List<Map<String, dynamic>> rows,
+  }) async {
+    String cell(Object? v) => v == null ? '' : '$v'.replaceAll(',', ' ');
+    const cols = [
+      'material', 'grade', 'diameter_mm', 'unit', 'price', 'quantity', //
+      'vat', 'delivery',
+    ];
+    final csv = StringBuffer('${cols.join(',')}\n');
+    for (final r in rows) {
+      csv.writeln(cols.map((c) => cell(r[c])).join(','));
+    }
+    return await api.request('POST', '/client/prices/invoices', body: {
+      'vendor': vendor,
+      'region': region,
+      'date': date,
+      'document_no': documentNo,
+      'project_id': projectId,
+      'shared': shared,
+      'csv': csv.toString(),
+    }) as Map<String, dynamic>;
+  }
+
+  /// Budget unit prices against what this project paid, per line.
+  Future<List<Map<String, dynamic>>> comparePaid(
+      String projectId, List<Map<String, dynamic>> lines) async {
+    final data = await api.request('POST', '/client/prices/compare',
+        body: {'project_id': projectId, 'lines': lines});
+    return [
+      for (final r in (data as List)) Map<String, dynamic>.from(r as Map)
+    ];
+  }
+}
+
+Map<String, dynamic> validateMarketResponse(
+    Object? data, List<Map<String, dynamic>> requests) {
+  if (data is! Map<String, dynamic> ||
+      data['version'] is! String ||
+      (data['version'] as String).isEmpty ||
+      data['lines'] is! List) {
+    throw const FormatException('Incomplete publication');
+  }
+  final expected = {for (final request in requests) request['id']: request};
+  for (final row in data['lines'] as List) {
+    if (row is! Map<String, dynamic>) {
+      throw const FormatException('Invalid price line');
+    }
+    final request = expected.remove(row['id']);
+    if (request == null ||
+        !{'project', 'supplier', 'official', 'missing'}
+            .contains(row['status'])) {
+      throw const FormatException('Unexpected price line');
+    }
+    if (row['status'] != 'missing' &&
+        (row['unit'] != request['unit'] ||
+            row['price'] is! num ||
+            !(row['price'] as num).isFinite ||
+            (row['price'] as num) <= 0 ||
+            row['date'] is! String ||
+            row['source'] is! String)) {
+      throw const FormatException('Invalid price or source');
+    }
+  }
+  if (expected.isNotEmpty) throw const FormatException('Missing price lines');
+  return data;
+}
+
+Map<String, dynamic> freezePriceBook(PriceBook book) {
+  Map<String, dynamic> quotes(Map<String, PriceQuote> items) => {
+        for (final e in items.entries)
+          e.key: {
+            'price': e.value.price,
+            'source': e.value.source,
+            'date': e.value.date,
+          }
+      };
+  return {
+    'region': book.region,
+    'currency': book.currency.name,
+    'prices': quotes(book.prices),
+    'labour': quotes(book.labour)
+  };
+}

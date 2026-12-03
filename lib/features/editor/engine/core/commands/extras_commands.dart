@@ -253,6 +253,7 @@ SitePlan defaultSitePlan(int width, int depth) {
         // them.
         cost = cost.copyWith(
             currency: args['currency'] as Currency,
+            marketSnapshot: () => null,
             prices: const {},
             target: () => null,
             funds: () => null,
@@ -337,7 +338,13 @@ SitePlan defaultSitePlan(int width, int depth) {
       if (args.containsKey('region')) {
         final region = (args['region'] as String?)?.trim();
         cost = cost.copyWith(
-            region: () => region == null || region.isEmpty ? null : region);
+            region: () => region == null || region.isEmpty ? null : region,
+            marketSnapshot: region == cost.region ? null : () => null);
+      }
+      // Set last: a change of currency or region above clears it.
+      if (args.containsKey('marketSnapshot')) {
+        final snapshot = args['marketSnapshot'] as Map<String, dynamic>?;
+        cost = cost.copyWith(marketSnapshot: () => snapshot);
       }
       return ok(x.copyWith(cost: cost));
     case 'AddCostItem':

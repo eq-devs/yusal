@@ -456,7 +456,8 @@ class CostLine {
       this.labourRate = 0,
       this.ownLabour = false,
       this.service = false,
-      this.recipe = false});
+      this.recipe = false,
+      this.fixedTotal});
 
   /// Price key, or the item id for the user's own lines.
   final String key;
@@ -486,7 +487,11 @@ class CostLine {
 
   /// The price is worked out from the prices of what the line is made of.
   final bool recipe;
-  double get total => quantity * price;
+
+  /// The amount when it was added up from parts each rounded on its own
+  /// (rebar of several diameters), so every view shows the same sum.
+  final double? fixedTotal;
+  double get total => fixedTotal ?? quantity * price;
 
   /// How far the line may be off, as a share of its amount: a quote is
   /// close, a regional price less so, an example least; a quantity that is
@@ -509,7 +514,10 @@ class CostEstimate {
       required this.buildingArea,
       this.labourByWork = false,
       this.selfBuild = const {},
-      this.region});
+      this.region,
+      this.marketSubtotal,
+      this.marketMissingCount,
+      this.marketLines = const []});
   final Currency currency;
   final List<CostLine> lines;
   final int labourPct;
@@ -523,6 +531,17 @@ class CostEstimate {
   final bool labourByWork;
   final Set<String> selfBuild;
   final String? region;
+
+  /// Verified supplier/official/project quote subtotal for supported bulk
+  /// materials. Null when market quotes were not explicitly requested.
+  final double? marketSubtotal;
+
+  /// Requested quote components without a usable, current price, counting
+  /// a delivery still to be quoted as one.
+  final int? marketMissingCount;
+
+  /// Each priced or pending part of the saved market pricing, by stable id.
+  final List<MarketLine> marketLines;
 
   double stageMaterials(String stage) =>
       lines.where((l) => l.stage == stage).fold(0.0, (s, l) => s + l.total);
@@ -567,21 +586,399 @@ class CostEstimate {
       lines.where((l) => !l.custom && l.source == PriceSource.example).length;
 }
 
+/// Lines priced from supplier files once a vendor sends them, in the order
+/// the plan's second phase names: blocks, insulation, waterproofing,
+/// roofing, cable and pipe.
+const marketExtraKeys = [
+  'masonryExt',
+  'masonryInt',
+  'wallIns',
+  'xps',
+  'roofIns',
+  'atticIns',
+  'dampproof',
+  'roofMembrane',
+  'roofCover',
+  'cable',
+  'pipe',
+];
+
+/// An exact, quantity-bearing request for a regional quote resolver. Steel
+/// is kept split by diameter so one house can contain several bar sizes.
+List<Map<String, dynamic>> buildMarketRequestLines(
+    HouseDocument doc, DerivedHouse derived,
+    {required String rebarGrade, required String concreteGrade}) {
+  final fd = foundationTakeoff(doc, derived);
+  final f = doc.extras.foundation;
+  final bs = basementTakeoff(doc);
+  final rebar = <(String, int?, double)>[
+    (
+      'rebar_main',
+      f.barDia,
+      fd.mainBarLength / 1000 * barKgPerM(f.barDia) / 1000
+    ),
+    (
+      'rebar_partition',
+      f.partitionBarDia,
+      fd.partitionBarLength / 1000 * barKgPerM(f.partitionBarDia) / 1000
+    ),
+    (
+      'rebar_stirrups',
+      f.stirrupDia,
+      fd.stirrupLength / 1000 * barKgPerM(f.stirrupDia) / 1000
+    ),
+    (
+      'rebar_partition_stirrups',
+      f.partitionStirrupDia,
+      fd.partitionStirrupLength / 1000 * barKgPerM(f.partitionStirrupDia) / 1000
+    ),
+    // Basement reinforcement has a reliable mass estimate, but no specified
+    // grade or diameter. Keep it visible as missing instead of claiming a
+    // comparable supplier quote.
+    ('rebar_basement', null, (bs?.rebarKg ?? 0) / 1000),
+  ];
+  final out = <Map<String, dynamic>>[
+    for (final (id, diameter, quantity) in rebar)
+      if (quantity > 0)
+        {
+          'id': id,
+          'material': 'rebar',
+          'grade': rebarGrade,
+          'diameter_mm': diameter,
+          'quantity': quantity,
+          'unit': 't',
+          'delivery_required': false,
+        },
+  ];
+  if (!doc.extras.cost.concreteOnSite) {
+    final volume = (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9;
+    if (volume > 0) {
+      out
+        ..add({
+          'id': 'concrete',
+          'material': 'concrete',
+          'grade': concreteGrade,
+          'diameter_mm': null,
+          'quantity': volume,
+          'unit': 'm3',
+          'delivery_required': true,
+        })
+        // Pumping is quoted apart from the mix; no public source prices it,
+        // so it stays pending until a project quote names it.
+        ..add({
+          'id': 'concrete_pump',
+          'material': 'concrete_pump',
+          'grade': 'standard',
+          'diameter_mm': null,
+          'quantity': volume,
+          'unit': 'm3',
+          'delivery_required': false,
+        });
+    }
+  }
+  // Phase 2 materials: one line each, priced only from supplier files or
+  // shared invoices with the same material key, grade word and unit (see
+  // docs/price-spec-dictionary.md). Quantities are the estimate's own.
+  final x = doc.extras;
+  final plain = estimateCost(
+      withExtras(
+          doc, x.copyWith(cost: x.cost.copyWith(marketSnapshot: () => null))),
+      derived);
+  for (final key in marketExtraKeys) {
+    final l = plain.lines.where((l) => l.key == key && !l.custom).firstOrNull;
+    if (l == null || l.quantity <= 0) continue;
+    out.add({
+      'id': key,
+      'material': key,
+      'grade': switch (key) {
+        'masonryExt' => x.cost.outerUnit.name,
+        'masonryInt' => x.cost.innerUnit.name,
+        _ => 'standard',
+      },
+      'diameter_mm': null,
+      'quantity': l.quantity,
+      'unit': l.unit,
+      'delivery_required': false,
+    });
+  }
+  return List.unmodifiable(out);
+}
+
+/// One part of the saved market pricing: what was asked, what price was
+/// taken and why, and its amount rounded to whole tenge.
+class MarketLine {
+  const MarketLine(
+      {required this.id,
+      required this.material,
+      required this.quantity,
+      required this.unit,
+      this.grade,
+      this.diameter,
+      this.status = 'missing',
+      this.price,
+      this.amount,
+      this.source,
+      this.date,
+      this.geography,
+      this.vendor,
+      this.reason,
+      this.deliveryPending = false,
+      this.includesLabour = false,
+      this.validUntil});
+  final String id;
+  final String material;
+  final String unit;
+  final String? grade;
+  final int? diameter;
+  final double quantity;
+
+  /// 'project', 'supplier', 'official' or 'missing'.
+  final String status;
+  final int? price;
+  final int? amount;
+  final String? source;
+  final String? date;
+  final String? geography;
+  final String? vendor;
+  final String? reason;
+  final String? validUntil;
+
+  /// The material is priced but its delivery is still to be quoted.
+  final bool deliveryPending;
+
+  /// A supply-and-install price: the work is in it, so no labour is added
+  /// on top. Only one way of pricing a line is ever used.
+  final bool includesLabour;
+  bool get priced => amount != null;
+}
+
+class _MarketSnapshot {
+  const _MarketSnapshot(this.lines);
+  final List<MarketLine> lines;
+  int get subtotal => lines.fold(0, (a, l) => a + (l.amount ?? 0));
+  int get missing => lines.where((l) => !l.priced || l.deliveryPending).length;
+  Iterable<MarketLine> of(String material) =>
+      lines.where((l) => l.material == material);
+}
+
+Map<String, dynamic>? _asMap(Object? value) =>
+    value is Map ? value.map((k, v) => MapEntry(k.toString(), v)) : null;
+
+String? _text(Object? value) =>
+    value is String && value.trim().isNotEmpty ? value.trim() : null;
+
+double? _number(Object? value) =>
+    value is num && value.isFinite ? value.toDouble() : null;
+
+bool _sameNumber(Object? a, Object? b) {
+  final x = _number(a);
+  final y = _number(b);
+  return x != null &&
+      y != null &&
+      (x - y).abs() <= math.max(1e-8, x.abs() * 1e-8);
+}
+
+/// Prices the current takeoff from the saved result. A saved line counts
+/// only while its request is unchanged; when the house changed, the line is
+/// pending again and the old result stays stored for comparison.
+_MarketSnapshot? _marketSnapshot(Map<String, dynamic> root, String? region,
+    Currency currency, List<Map<String, dynamic>> requests) {
+  final asOf = _text(root['as_of']);
+  final valid = asOf != null &&
+      _text(root['region']) == region &&
+      root['currency'] == currency.name;
+  final saved = <String, Map<String, dynamic>>{};
+  for (final raw
+      in root['requests'] is List ? root['requests'] as List : const []) {
+    final row = _asMap(raw);
+    final id = _text(row?['id']);
+    if (row != null && id != null) saved[id] = row;
+  }
+  final results = <String, Map<String, dynamic>>{};
+  for (final raw in root['lines'] is List ? root['lines'] as List : const []) {
+    final row = _asMap(raw);
+    final id = _text(row?['id']);
+    if (row != null && id != null) results[id] = row;
+  }
+  final out = <MarketLine>[];
+  for (final req in requests) {
+    final id = req['id'] as String;
+    final old = saved[id];
+    final same = valid &&
+        old != null &&
+        old['material'] == req['material'] &&
+        old['grade'] == req['grade'] &&
+        old['diameter_mm'] == req['diameter_mm'] &&
+        old['unit'] == req['unit'] &&
+        old['delivery_required'] == req['delivery_required'] &&
+        _sameNumber(old['quantity'], req['quantity']);
+    final row = same ? results[id] : null;
+    final quantity = req['quantity'] as double;
+    final price = row == null ? null : _usableMarketPrice(row, req, asOf!);
+    out.add(MarketLine(
+        id: id,
+        material: req['material'] as String,
+        grade: _text(req['grade']),
+        diameter: req['diameter_mm'] as int?,
+        quantity: quantity,
+        unit: req['unit'] as String,
+        status: price == null ? 'missing' : row!['status'] as String,
+        price: price,
+        // Each line is rounded to whole tenge before lines are added up.
+        amount: price == null ? null : (price * quantity).round(),
+        source: _text(row?['source']),
+        date: _text(row?['date']),
+        geography: _text(row?['geography']),
+        vendor: _text(row?['vendor']),
+        validUntil: _text(row?['valid_until']),
+        deliveryPending: price != null && row!['delivery_pending'] == true,
+        includesLabour: price != null && row!['includes_labour'] == true,
+        reason: !same
+            ? (old == null ? 'not priced yet' : 'quantity or spec changed')
+            : _text(row?['reason'])));
+  }
+  return _MarketSnapshot(List.unmodifiable(out));
+}
+
+/// Prices [requests] from a saved market result the way the estimate does.
+List<MarketLine> priceMarketRequests(Map<String, dynamic> saved, String? region,
+        Currency currency, List<Map<String, dynamic>> requests) =>
+    _marketSnapshot(saved, region, currency, requests)!.lines;
+
+int? _usableMarketPrice(
+    Map<String, dynamic> row, Map<String, dynamic> request, String asOf) {
+  if (!{'supplier', 'official', 'project'}.contains(row['status'])) return null;
+  final price = _number(row['price']);
+  final date = _text(row['date']);
+  if (price == null ||
+      price <= 0 ||
+      price > 0x7fffffff ||
+      row['unit'] != request['unit'] ||
+      date == null ||
+      date.compareTo(asOf) > 0) {
+    return null;
+  }
+  if (request['material'] == 'rebar' && request['diameter_mm'] == null) {
+    return null;
+  }
+  if (request['delivery_required'] == true &&
+      row['delivery_included'] != true &&
+      row['delivery_pending'] != true) {
+    return null;
+  }
+  if (row['status'] == 'project') {
+    final validUntil = _text(row['valid_until']);
+    if (validUntil == null || validUntil.compareTo(asOf) < 0) return null;
+  }
+  return price.round();
+}
+
+PriceBook? _readFrozenBook(
+    Map<String, dynamic>? raw, String region, Currency currency) {
+  if (raw == null) return null;
+  final prices = <String, PriceQuote>{};
+  final labour = <String, PriceQuote>{};
+  void read(Object? value, Map<String, PriceQuote> into) {
+    final map = _asMap(value);
+    if (map == null) return;
+    for (final entry in map.entries) {
+      final v = entry.value;
+      if (v is num) {
+        into[entry.key] = PriceQuote(v.round(), source: 'snapshot');
+      } else {
+        final m = _asMap(v);
+        final p = _number(m?['price']);
+        if (p != null && p > 0 && p <= 0x7fffffff) {
+          into[entry.key] = PriceQuote(p.round(),
+              source: _text(m?['source']) ?? 'snapshot',
+              date: _text(m?['date']) ?? '');
+        }
+      }
+    }
+  }
+
+  read(raw['prices'], prices);
+  read(raw['labour'], labour);
+  return PriceBook(
+      region: region,
+      currency: currency,
+      prices: Map.unmodifiable(prices),
+      labour: Map.unmodifiable(labour));
+}
+
 /// [currency] decides when the design has not chosen one. [book] is the
 /// price list of the design's region; it is used when it is in the
 /// estimate's currency.
 CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
-    {Currency currency = Currency.cny, PriceBook? book}) {
+    {Currency currency = Currency.cny,
+    PriceBook? book,
+    String? rebarGrade,
+    String? concreteGrade}) {
   final x = doc.extras;
   final spec = x.cost;
   final cur = spec.currency ?? currency;
   final prices = examplePrices(cur);
   final labour = exampleLabour(cur);
-  final regional = book != null && book.currency == cur ? book : null;
+  final storedSnapshot = _asMap(spec.toJson()['marketSnapshot']);
+  final frozenBook = _readFrozenBook(_asMap(storedSnapshot?['book']),
+      _text(storedSnapshot?['region']) ?? '', cur);
+  final regional = storedSnapshot != null
+      ? (frozenBook != null && frozenBook.currency == cur ? frozenBook : null)
+      : book != null && book.currency == cur
+          ? book
+          : null;
+  final requests = storedSnapshot == null
+      ? const <Map<String, dynamic>>[]
+      : buildMarketRequestLines(doc, derived,
+          rebarGrade:
+              rebarGrade ?? _text(storedSnapshot['rebar_grade']) ?? 'A500C',
+          concreteGrade: concreteGrade ??
+              _text(storedSnapshot['concrete_grade']) ??
+              x.foundation.concrete);
+  final market = storedSnapshot == null
+      ? null
+      : _marketSnapshot(storedSnapshot, spec.region, cur, requests);
+  // A line is priced from the market only when every part of it is: rebar
+  // of all its diameters, or the whole volume of ready-mix.
+  CostLine? marketLine(String key, String stage, double quantity) {
+    if (market == null || spec.prices.containsKey(key)) return null;
+    if (key == 'concrete' && spec.concreteOnSite) return null;
+    final parts = market.of(key).toList();
+    if (parts.isEmpty || parts.any((p) => !p.priced)) return null;
+    final qty = parts.fold(0.0, (a, p) => a + p.quantity);
+    if ((qty - quantity).abs() > math.max(1e-6, quantity * 1e-6)) return null;
+    final total = parts.fold(0, (a, p) => a + p.amount!);
+    final dates = parts.map((p) => p.date ?? '').toList()..sort();
+    final price = (total / quantity).round();
+    return CostLine(
+        key: key,
+        stage: stage,
+        quantity: quantity,
+        unit: costUnit(key),
+        price: price,
+        fixedTotal: total.toDouble(),
+        source: PriceSource.region,
+        quote: PriceQuote(price,
+            source: parts.map((p) => p.status).toSet().join('+'),
+            date: dates.first),
+        labourRate: spec.labourPrices[key] ??
+            regional?.labour[key]?.price ??
+            labour[key] ??
+            0,
+        ownLabour: spec.labourPrices.containsKey(key),
+        service: serviceLines.contains(key) ||
+            parts.every((p) => p.includesLabour));
+  }
+
   final lines = <CostLine>[];
   void line(String key, String stage, double quantity,
       {bool estimated = false, MasonryUnit unit = MasonryUnit.aerated}) {
     if (quantity <= 0) return;
+    final fromMarket = marketLine(key, stage, quantity);
+    if (fromMarket != null) {
+      lines.add(fromMarket);
+      return;
+    }
     // Existing all-room finish quotes also cover tiles until priced separately.
     final inherited = key == 'finishTileArea' ? 'finishArea' : key;
     final own = spec.prices[key] ?? spec.prices[inherited];
@@ -635,7 +1032,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final bs = basementTakeoff(doc);
   line('excavation', 'found', (fd.excavation + (bs?.excavation ?? 0)) / 1e9);
   line('cushion', 'found', (fd.cushion + (bs?.cushion ?? 0)) / 1e9);
-  line('concrete', 'found', (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9);
+  final concreteQuantity = (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9;
+  line('concrete', 'found', concreteQuantity);
   line('rebar', 'found', rebar + (bs?.rebarKg ?? 0) / 1000);
   line('formwork', 'found', (fd.formwork + (bs?.formwork ?? 0)) / 1e6);
   line('xps', 'found', (fd.xps + (bs?.xps ?? 0)) / 1e6);
@@ -839,6 +1237,27 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         custom: true));
   }
 
+  double? marketSubtotal;
+  int? marketMissingCount;
+  if (market != null) {
+    // The user's own price of a line is kept over any quote and counts as
+    // priced; it is not mixed with market parts of the same line.
+    var subtotal = 0;
+    var missing = 0;
+    for (final key in {for (final p in market.lines) p.material}) {
+      final parts = market.of(key).toList();
+      final own = spec.prices[key];
+      if (own != null) {
+        subtotal += (own * parts.fold(0.0, (a, p) => a + p.quantity)).round();
+      } else {
+        subtotal += parts.fold(0, (a, p) => a + (p.amount ?? 0));
+        missing += parts.where((p) => !p.priced || p.deliveryPending).length;
+      }
+    }
+    marketSubtotal = subtotal.toDouble();
+    marketMissingCount = missing;
+  }
+
   var area = 0.0;
   for (final g in derived.floors) {
     area += cellArea(g.base);
@@ -851,5 +1270,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       buildingArea: area,
       labourByWork: spec.labourByWork,
       selfBuild: spec.selfBuild.toSet(),
-      region: spec.region);
+      region: regional?.region ?? spec.region,
+      marketSubtotal: marketSubtotal,
+      marketMissingCount: marketMissingCount,
+      marketLines: market?.lines ?? const []);
 }

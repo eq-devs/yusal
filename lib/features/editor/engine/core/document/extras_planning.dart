@@ -454,6 +454,7 @@ class CostItem {
 class CostSpec {
   CostSpec(
       {this.currency,
+      this.marketSnapshot,
       Map<String, int> prices = const {},
       this.labourPct = 35,
       this.contingencyPct = 10,
@@ -478,6 +479,9 @@ class CostSpec {
         selfBuild = List.unmodifiable(selfBuild),
         owned = List.unmodifiable(owned);
   final Currency? currency;
+
+  /// Confirmed project pricing, including the quantities and evidence used.
+  final Map<String, dynamic>? marketSnapshot;
   final Map<String, int> prices;
   final int labourPct;
   final int contingencyPct;
@@ -525,6 +529,7 @@ class CostSpec {
 
   CostSpec copyWith(
           {Currency? currency,
+          Map<String, dynamic>? Function()? marketSnapshot,
           Map<String, int>? prices,
           int? labourPct,
           int? contingencyPct,
@@ -543,6 +548,7 @@ class CostSpec {
           Map<String, int>? paid}) =>
       CostSpec(
           currency: currency ?? this.currency,
+          marketSnapshot: marketSnapshot == null ? this.marketSnapshot : marketSnapshot(),
           prices: prices ?? this.prices,
           labourPct: labourPct ?? this.labourPct,
           contingencyPct: contingencyPct ?? this.contingencyPct,
@@ -562,6 +568,7 @@ class CostSpec {
 
   Json toJson() => {
         if (currency != null) 'currency': currency!.name,
+        if (marketSnapshot != null) 'marketSnapshot': marketSnapshot,
         if (prices.isNotEmpty)
           'prices': {
             for (final k in (prices.keys.toList()..sort())) k: prices[k]
@@ -608,6 +615,7 @@ class CostSpec {
     final self = r.list(m['selfBuild'], '$p/selfBuild');
     final owned = r.list(m['owned'], '$p/owned');
     return CostSpec(
+        marketSnapshot: m['marketSnapshot'] == null ? null : r.obj(m['marketSnapshot'], '$p/marketSnapshot'),
         currency: m['currency'] == null
             ? null
             : r.en(m['currency'], '$p/currency', Currency.values, Currency.cny),

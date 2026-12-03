@@ -29,6 +29,16 @@ extension _CostTab on _HouseEditorState {
     final spec = history.present.extras.cost;
     final region = spec.region;
     final currency = spec.currency ?? languageCurrency;
+    final snapshot = spec.marketSnapshot;
+    if (snapshot != null) {
+      final key = 'snapshot/${identityHashCode(snapshot)}';
+      if (priceBookKey != key) {
+        priceBookKey = key;
+        final book = snapshot['book'];
+        priceBook = book is Map<String, dynamic> ? priceBookFromJson(book) : null;
+      }
+      return;
+    }
     final key = region == null ? null : '${currency.name}/$region';
     if (key == priceBookKey) return;
     priceBookKey = key;
@@ -349,7 +359,9 @@ extension _CostTab on _HouseEditorState {
     final summary = InfoCard(
         title:
             '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства', 'Construction estimate', ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
-        subtitle: tr3(
+        subtitle: spec.marketSnapshot != null
+            ? '${tr3('整屋估算仍含示例价。已定价的钢筋与商品混凝土', 'Үй сметасына үлгі бағалар кіреді. Бағаланған арматура мен бетон', 'Смета дома включает примерные цены. Оценённые арматура и бетон', 'House estimate includes indicative prices. Priced rebar and concrete', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган арматура жана бетон', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan armatura va beton")}: ${cash(e.marketSubtotal ?? 0)} · $_pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
+            : tr3(
             '按模型算出的工程量 × 单价。单价是 2026 年乡村自建房的大致示例，请换成当地报价。',
             'Модельден есептелген көлем × бірлік баға. Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.',
             'Объёмы, рассчитанные по модели, × цена за единицу. Цены — примерные для сельского дома в 2026 году, замените их местными.',
@@ -457,6 +469,10 @@ extension _CostTab on _HouseEditorState {
                           : '${tr3('地区', 'Аймақ', 'Регион', 'Region', ky: 'Аймак', uz: 'Hudud')}: ${priceRegionName(spec.region!)}',
                       icon: YIcons.location,
                       onPressed: pickRegion),
+                if (e.currency == Currency.kzt)
+                  Btn(key: const Key('budget-market-prices'),
+                      label: '${priceRegionName(spec.region ?? 'almaty')} · $_marketTitle',
+                      icon: YIcons.layers, onPressed: reviewMarketPrices),
                 setting(
                     tr3('人工怎么算', 'Жұмыс ақысы қалай есептеледі',
                         'Как считать работу', 'How labour is priced',

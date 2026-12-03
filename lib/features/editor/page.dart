@@ -530,7 +530,10 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   /// The house taken apart in the cost view; the lines folded away on
   /// this device (null until loaded) and whether they are listed.
-  CostRender costRender = CostRender.solid;
+  bool costHudExpanded = false;
+  bool budgetDetailsOpen = false;
+  bool modelFromBudget = false;
+  CostRender costRender = CostRender.hologram;
   double costLift = 1;
   bool get costExplode => costRender == CostRender.exploded;
   Set<String>? costHidden;
@@ -695,6 +698,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   @override
   void showTab(String value) {
     if (value == tab) return;
+    budgetDetailsOpen = false;
+    modelFromBudget = false;
     // Asked for by name (a link on another page, the voice): the
     // professional pages are listed from then on.
     if (proTabs.contains(value) && !ref.read(settingsProvider).pro) {
@@ -3223,11 +3228,16 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     ref.watch(settingsProvider.select((s) => s.pro));
     final t = Tokens.of(context);
     safeInsets = MediaQuery.paddingOf(context);
+    final spatial = costView && tab == 'ext';
     return PopScope(
         // On a phone the other pages open over the drawing; back returns
         // to it before it leaves the design.
-        canPop: !dirty && !phonePage,
+        canPop: !spatial && !dirty && !phonePage,
         onPopInvokedWithResult: (didPop, result) async {
+          if (!didPop && spatial) {
+            backFromCost();
+            return;
+          }
           if (!didPop && phonePage) {
             showTab('plan');
             return;
@@ -3247,7 +3257,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
               },
               const SingleActivator(LogicalKeyboardKey.keyY, control: true):
                   redo,
-              const SingleActivator(LogicalKeyboardKey.escape): escape,
+              const SingleActivator(LogicalKeyboardKey.escape): spatial ? backFromCost : escape,
               const SingleActivator(LogicalKeyboardKey.delete): deleteSelection,
               const SingleActivator(LogicalKeyboardKey.backspace):
                   deleteSelection,
@@ -3266,6 +3276,21 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                           constraints.maxWidth > constraints.maxHeight;
                       final wide = !compact && constraints.maxWidth >= 1000;
                       phone = !compact && !wide;
+                      if (spatial) {
+                        return Stack(fit: StackFit.expand, children: [
+                          Offstage(offstage: budgetDetailsOpen,
+                              child: TickerMode(enabled: !budgetDetailsOpen, child: sceneTab(wide))),
+                          if (budgetDetailsOpen)
+                            Material(color: t.bg, child: Column(children: [
+                              Row(children: [
+                                BackButton(key: const Key('budget-back-to-model'), onPressed: backFromCost),
+                                Expanded(child: Text(budgetDetailsLabel, style: Theme.of(context).textTheme.titleMedium)),
+                                const VoiceSlot(),
+                              ]),
+                              Expanded(child: costTab(wide)),
+                            ])),
+                        ]);
+                      }
                       if (phone) return phoneBody();
                       return Center(
                           child: ConstrainedBox(

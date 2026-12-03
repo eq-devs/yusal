@@ -294,7 +294,7 @@ String deletedName(Account? a) => a == null || a.deleted
 String feedbackTopicName(String k) => switch (k) {
       'layout' => tr3('布局', 'Жоспар', 'Планировка', 'Layout', ky: 'Пландоо', uz: 'Rejalashtirish'),
       'light' => tr3('采光朝向', 'Жарық', 'Свет и ориентация', 'Light and orientation', ky: 'Жарык жана багыт', uz: 'Yorugʻlik va yoʻnalish'),
-      'cost' => tr3('造价', 'Құны', 'Стоимость', 'Cost', ky: 'Баасы', uz: 'Narxi'),
+      'cost' => tr3('项目预算', 'Жоба сметасы', 'Смета проекта', 'Project budget', ky: 'Долбоор сметасы', uz: 'Loyiha smetasi'),
       'structure' => tr3('结构', 'Құрылым', 'Конструкция', 'Structure', ky: 'Конструкция', uz: 'Konstruksiya'),
       'look' => tr3('外观', 'Сыртқы түрі', 'Внешний вид', 'Appearance', ky: 'Сырткы көрүнүш', uz: 'Tashqi koʻrinish'),
       'warmth' => tr3('保暖', 'Жылу', 'Утепление', 'Insulation', ky: 'Жылуулоо', uz: 'Issiqlik izolyatsiyasi'),

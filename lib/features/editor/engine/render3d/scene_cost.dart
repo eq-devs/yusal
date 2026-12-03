@@ -229,12 +229,17 @@ SceneModel costScene(
         : look.render == CostRender.xray
             ? (shell ? 0.12 : 0.72)
             : look.explode || look.render == CostRender.hologram
-                ? 0.62
+                ? 0.34
                 : f.alpha < 1
                     ? f.alpha
                     : 1.0;
+    final partColor = costPartColors[part]!;
+    final tint = look.colors?[part] ??
+        (look.render == CostRender.hologram && look.focus == null
+            ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
+            : partColor);
     faces.add(Face3(
-        pts, dim ? costShell : look.colors?[part] ?? costPartColors[part]!,
+        pts, dim ? costShell : tint,
         alpha: alpha,
         layer: f.layer == Layer3.buried && !whole ? Layer3.sorted : f.layer,
         source: shell && look.focus != part ? null : source,

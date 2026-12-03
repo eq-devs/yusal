@@ -358,6 +358,11 @@ extension _CostTab on _HouseEditorState {
             uz: 'Modeldagi miqdor × birlik narxi. Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.'),
         trailing: wide ? currency : null,
         children: [
+          if (!budgetDetailsOpen)
+            Align(alignment: Alignment.centerLeft, child: Btn(
+                key: const Key('budget-view-model'),
+                label: modelCostsLabel, icon: YIcons.layers,
+                onPressed: () => inspectBudgetPart(null))),
           if (!wide && currency != null)
             Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -594,9 +599,15 @@ extension _CostTab on _HouseEditorState {
                   onPressed: sharePrices),
           ]),
         ]);
+    final attic = history.present.roof.attic;
+    const modeled = {'outerWalls', 'innerWalls', 'floors', 'foundation', 'roof', 'openings'};
+    final locateLabel = tr3('在模型中查看', 'Модельде көру', 'Показать в модели',
+        'Show in model', ky: 'Моделден көрүү', uz: 'Modelda koʻrish');
     Widget stageCard(String stage) {
       final lines = e.lines.where((l) => l.stage == stage && !l.custom);
       final self = e.selfBuild.contains(stage);
+      final parts = {for (final line in lines) partOfLine(line, attic: attic)}
+          .where(modeled.contains);
       final hasLabour = lines.any((l) => !l.service);
       return InfoCard(
           title: '${costStageName(stage)} · ${cash(e.stageMaterials(stage))}',
@@ -622,6 +633,14 @@ extension _CostTab on _HouseEditorState {
                   onPressed: () =>
                       action('SetCost', {'selfStage': stage, 'self': !self})),
           children: [
+            if (parts.isNotEmpty)
+              Wrap(spacing: 6, runSpacing: 4, children: [
+                for (final part in parts)
+                  Btn(key: ValueKey('budget-locate-$stage-$part'),
+                      icon: YIcons.layers,
+                      label: '$locateLabel · ${costPartName(part)}',
+                      onPressed: () => inspectBudgetPart(part)),
+              ]),
             const SizedBox(height: 6),
             PlainTable(header: [
               tr3('项目', 'Атауы', 'Наименование', 'Item',
@@ -798,7 +817,25 @@ extension _CostTab on _HouseEditorState {
               ky: 'Чыгым кадимки ыкма боюнча эсептелген: газоблок жука желимге тизилип, ар бир төртүнчү катарга эки Ø8 чыбык коюлат; ар бир кабаттын дубалынын үстүндө 200 мм кур (4Ø12); тешик үстүндөгү устун ар тараптан 250 мм таянат; стропила кадамы 600 мм. Арматураны инженердин долбоору аныктайт; буйрутма алдында бригада менен текшериңиз.',
               uz: 'Sarf odatiy amaliyot boʻyicha hisoblangan: gazoblok yupqa yelimga terilib, har toʻrtinchi qatorga ikkita Ø8 sterjen qoʻyiladi; har qavat devori ustida 200 mm belbogʻ (4Ø12); teshik ustidagi toʻsin har tomondan 250 mm tayanadi; stropila qadami 600 mm. Armaturani muhandis loyihasi belgilaydi; buyurtmadan oldin brigada bilan tekshiring.')),
         ]);
-    return page([
+    final focus = budgetDetailsOpen && costStage == null ? costFocus : null;
+    final selected = focus == null ? null : this.costParts().of(focus);
+    return KeyedSubtree(key: PageStorageKey('budget-${budgetDetailsOpen ? focus ?? 'all' : 'project'}'), child: page([
+      if (selected != null && selected.lines.any((line) => !line.custom))
+        InfoCard(
+          key: const Key('budget-related-lines'),
+          title: costPartName(selected.part),
+          subtitle: tr3('以下是整屋同类项目的用量和单价。修改单价会更新整份预算。',
+              'Көлем мен баға бүкіл үйге қатысты. Бағаны өзгерту бүкіл сметаны жаңартады.',
+              'Объёмы и цены по всему дому. Изменение цены обновляет всю смету.',
+              'Quantities and rates cover the whole house. Changing a rate updates the project estimate.',
+              ky: 'Көлөм менен баа бүт үйгө тиешелүү. Бааны өзгөртүү бүт сметаны жаңыртат.',
+              uz: 'Miqdor va narxlar butun uy uchun. Narx oʻzgarsa, loyiha smetasi yangilanadi.'),
+          children: [Material(type: MaterialType.transparency, child: Column(children: [
+            for (final line in selected.lines.where((l) => !l.custom))
+            ListTile(title: Text(costLineName(line.key)),
+                subtitle: Text('${qty(line.quantity)} ${unitName(line.unit)} × ${cash(line.price)}/${unitName(line.unit)}'),
+                trailing: const Icon(YIcons.edit, size: 16),
+                onTap: () => editPrice(line, e.currency))]))]),
       summary,
       grid2([
         for (final s in stages.where((s) => s != 'other')) stageCard(s),
@@ -820,6 +857,6 @@ extension _CostTab on _HouseEditorState {
           "Quantities come from the current design and update when you change walls, windows and doors, the foundation or the roof. In rows marked “estimate”, electrical and water points aren't placed yet and the figure is based on area; place points with the “Electrical and water” tool on the 2D plan and the figure becomes exact. Tap a price to change it; clear the field to get the approximate price back. Prices you changed are highlighted.",
           ky: 'Көлөмдөр учурдагы долбоордон алынат жана дубалдарды, терезе-эшиктерди, пайдубалды же чатырды өзгөрткөндө жаңыланат. «Болжолдуу» деп белгиленген саптарда электр жана суу чекиттери али коюлган эмес, сан аянттан эсептелет; 2D планда «Электр жана суу» аспабы менен чекиттерди койсоңуз, сан так болот. Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз. Сиз өзгөрткөн баалар белгиленет.',
           uz: 'Miqdorlar joriy loyihadan olinadi va devorlar, deraza-eshiklar, poydevor yoki tomni oʻzgartirganda yangilanadi. “Taxminiy” deb belgilangan qatorlarda elektr va suv nuqtalari hali qoʻyilmagan, son maydondan hisoblanadi; 2D rejada “Elektr va suv” asbobi bilan nuqtalarni qoʻysangiz, son aniq boʻladi. Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang. Siz oʻzgartirgan narxlar ajratib koʻrsatiladi.')),
-    ]);
+    ]));
   }
 }

@@ -1033,7 +1033,7 @@ extension _CostTools on _HouseEditorState {
     final suffix = '${currencySymbol(currency)}/${unitName(unit)}';
     final text = await promptText(context,
         title:
-            '${costMaterialName(m.key)} · ${tr3('你问到的单价，留空回到示例价', 'Сіз білген баға, бос — үлгі баға', 'Ваша цена, пусто: примерная', 'The price you were quoted; empty goes back to the example', ky: 'Сиз билген баа, бош — үлгү баа', uz: 'Siz bilgan narx, boʻsh — namuna narx')} ($suffix)',
+            '${costMaterialName(m.key)} · ${tr3('整屋共用的材料单价，留空恢复示例价', 'Бүкіл үйге ортақ баға. Бос қалса, үлгі баға қолданылады', 'Цена материала для всего дома. Пусто — примерная цена', 'Material rate for the whole house. Leave empty to use the example rate', ky: 'Бүт үйгө бирдей баа. Бош калса, үлгү баа колдонулат', uz: 'Butun uy uchun material narxi. Namuna narxiga qaytish uchun boʻsh qoldiring')} ($suffix)',
         initial: '${m.price ?? ''}',
         cancel: _cancel,
         ok: _ok,
@@ -1148,6 +1148,7 @@ extension _CostTools on _HouseEditorState {
     if (tab != 'ext') showTab('ext');
     update(() {
       costView = true;
+      budgetDetailsOpen = false;
       costStage = null;
       costPlanMode = false;
       costPreview = null;

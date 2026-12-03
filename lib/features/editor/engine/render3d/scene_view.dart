@@ -784,6 +784,34 @@ class ScenePainter extends CustomPainter {
     // (a screen-space gradient stands in for fog).
     final c = model.center;
     final g = model.groundLevel;
+    if (settings.hologram) {
+      // A two-metre drafting grid lies in model space, so it follows
+      // orbit and zoom without relayout or extra scene faces.
+      final extent = (math.max(model.width, model.depth) / 2).ceil() + 6;
+      final grid = Path();
+      void line(double x1, double z1, double x2, double z2) {
+        final a = camera.toCamera(Vec3(c.x + x1, g - 0.1, c.z + z1));
+        final b = camera.toCamera(Vec3(c.x + x2, g - 0.1, c.z + z2));
+        if (a.z < near && b.z < near) return;
+        final start = project(a.z < near ? Vec3.lerp(a,b,(near + .001-a.z)/(b.z-a.z)) : a, size, focal);
+        final end = project(b.z < near ? Vec3.lerp(b,a,(near + .001-b.z)/(a.z-b.z)) : b, size, focal);
+        if (start == null || end == null) return;
+        grid
+          ..moveTo(start.dx, start.dy)
+          ..lineTo(end.dx, end.dy);
+      }
+      final bound = extent.clamp(4, 50).toDouble();
+      for (double i = 0; i <= bound; i += 2) {
+        line(-bound,i,bound,i);
+        line(i,-bound,i,bound);
+        if (i > 0) {
+          line(-bound,-i,bound,-i);
+          line(-i,-bound,-i,bound);
+        }
+      }
+      canvas.drawPath(grid, Paint()..color = const Color(0x3163B8DA)
+        ..style = PaintingStyle.stroke..strokeWidth = 0.7);
+    }
     const span = 70.0;
     final ground = lineDrawing
         ? paper

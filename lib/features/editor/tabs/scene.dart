@@ -30,7 +30,7 @@ extension _SceneTab on _HouseEditorState {
           final low = math.min(126.0, box.maxHeight * 0.5);
           final costSnaps = [
             low,
-            math.max(low, box.maxHeight * 0.52),
+            math.max(low, box.maxHeight * 0.39),
             math.max(low, box.maxHeight - 16),
           ];
           final differences = cost ? costPlanDiff() : const <String, double>{};
@@ -71,7 +71,7 @@ extension _SceneTab on _HouseEditorState {
                         Rect.fromLTWH(0, 0, side + 8, box.maxHeight),
                       if (cost && !docked) ...[
                         Rect.fromLTWH(
-                            0, 0, math.min(368.0, box.maxWidth - 68), 128),
+                            0, 0, math.min(368.0, box.maxWidth - 68), costHudExpanded ? 132 : 74),
                         Rect.fromLTWH(
                             0,
                             box.maxHeight - costSnaps[costSheet] - 8,
@@ -84,7 +84,10 @@ extension _SceneTab on _HouseEditorState {
                         : (source) => update(() {
                               scenePicked = source;
                               // A part looked at is a matter of cost again.
-                              if (source != null) costPlanMode = false;
+                              if (source != null && cost && costStage == null) {
+                                costPlanMode = false;
+                                if (!docked && costSheet == 0) costSheet = 1;
+                              }
                             }))),
             if (cost)
               Positioned(

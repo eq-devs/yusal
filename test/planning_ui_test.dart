@@ -82,7 +82,10 @@ void main() {
     await page(t, 'cost');
     expect(find.textContaining('造价预算'), findsOneWidget);
     // Concrete: 35 000 ₸/m³ → 40 000 (tenge in every language).
-    await t.tap(find.text(groupDigits(35000)).first);
+    final concretePrice = find.text(groupDigits(35000)).first;
+    await t.ensureVisible(concretePrice);
+    await t.pumpAndSettle();
+    await t.tap(concretePrice);
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField), '40000');
     await t.tap(find.text('确定'));

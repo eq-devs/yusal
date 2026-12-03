@@ -66,14 +66,15 @@ int costSnap(List<double> snaps, double at, double velocity) {
 extension _CostPanel on _HouseEditorState {
   Widget costToggle() => PillToggle(
       key: const ValueKey('scene-cost'),
-      label: tr3('成本', 'Құны', 'Стоимость', 'Cost', ky: 'Наркы', uz: 'Narxi'),
+      label: modelCostsLabel,
       selected: costView,
       onChanged: (v) {
         update(() {
           costView = v;
           costPreview = null;
           costMore = false;
-          costRender = CostRender.solid;
+          costHudExpanded = false;
+        costRender = CostRender.hologram;
           costStage = null;
           costPlanMode = false;
           costSheet = 0;
@@ -348,11 +349,54 @@ extension _CostPanel on _HouseEditorState {
         }
       });
 
+  String get modelCostsLabel => tr3('构件造价', 'Бөліктер құны', 'Стоимость элементов',
+      'Part costs', ky: 'Бөлүктөрдүн наркы', uz: 'Qismlar narxi');
+
+  String get budgetDetailsLabel => tr3('预算明细', 'Смета жолдары', 'Детали сметы',
+      'Estimate details', ky: 'Смета саптары', uz: 'Smeta tafsilotlari');
+
+  void inspectBudgetPart(String? part) {
+    if (budgetDetailsOpen) {
+      update(() {
+        budgetDetailsOpen = false;
+        if (part != null) {
+          scenePicked = PartSource(part);
+          costStage = null;
+          costPlanMode = false;
+          costSheet = 1;
+        }
+      });
+      return;
+    }
+    voiceCost(part);
+    update(() {
+      modelFromBudget = true;
+      costSheet = part == null ? 0 : 1;
+    });
+  }
+
+  void backFromCost() {
+    if (budgetDetailsOpen) {
+      update(() => budgetDetailsOpen = false);
+      return;
+    }
+    final returnToBudget = modelFromBudget;
+    leaveCostView();
+    if (returnToBudget) showTab('cost');
+  }
+
+  Widget budgetDetailsButton() => Btn(
+      key: const Key('open-budget-details'),
+      label: budgetDetailsLabel,
+      icon: YIcons.budget,
+      onPressed: () => update(() => budgetDetailsOpen = true));
+
   void leaveCostView() => update(() {
         costView = false;
         costPreview = null;
         costMore = false;
-        costRender = CostRender.solid;
+        costHudExpanded = false;
+        costRender = CostRender.hologram;
         costStage = null;
         costPlanMode = false;
         costSheet = 0;
@@ -394,7 +438,7 @@ extension _CostPanel on _HouseEditorState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                      Row(children: [
+                      Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                         Text(
                             tr3('预算总额', 'Смета барлығы', 'Итого по смете',
                                 'Budget total',
@@ -444,15 +488,22 @@ extension _CostPanel on _HouseEditorState {
                                       ])))),
                     ])),
                 IconButton(
+                    key: const ValueKey('cost-hud-details'),
+                    tooltip: costHudExpanded
+                        ? MaterialLocalizations.of(context).expandedIconTapHint
+                        : MaterialLocalizations.of(context).collapsedIconTapHint,
+                    onPressed: () => update(() => costHudExpanded = !costHudExpanded),
+                    icon: Icon(costHudExpanded ? YIcons.chevronUp : YIcons.chevronDown)),
+                IconButton(
                     key: const ValueKey('cost-close'),
                     tooltip: tr3('离开成本视图', 'Құн көрінісінен шығу',
                         'Выйти из просмотра стоимости', 'Leave the cost view',
                         ky: 'Нарк көрүнүшүнөн чыгуу',
                         uz: 'Narx koʻrinishidan chiqish'),
-                    onPressed: leaveCostView,
+                    onPressed: backFromCost,
                     icon: const Icon(YIcons.close, size: 22)),
               ]),
-              Padding(
+              if (costHudExpanded) Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -482,6 +533,7 @@ extension _CostPanel on _HouseEditorState {
                                               currency)),
                                   style: TextStyle(color: t.ok, fontSize: 13))),
                         ...costTargetRows(split, t),
+                        Align(alignment: Alignment.centerLeft, child: budgetDetailsButton()),
                       ])),
             ]));
   }
@@ -573,13 +625,13 @@ extension _CostPanel on _HouseEditorState {
   Widget costModeRow(Tokens t) {
     final mode = costMode;
     final names = [
-      tr3('成本', 'Құны', 'Стоимость', 'Cost', ky: 'Наркы', uz: 'Narxi'),
+      tr3('构件', 'Бөліктер', 'Элементы', 'Parts', ky: 'Бөлүктөр', uz: 'Qismlar'),
       tr3('施工', 'Құрылыс', 'Стройка', 'Build', ky: 'Курулуш', uz: 'Qurilish'),
       tr3('方案', 'Нұсқалар', 'Варианты', 'Plans',
           ky: 'Варианттар', uz: 'Variantlar'),
     ];
     const icons = [YIcons.flag, YIcons.progress, YIcons.save];
-    return Container(
+    final modes = Container(
         key: const ValueKey('cost-modes'),
         height: 40,
         padding: const EdgeInsets.all(3),
@@ -625,6 +677,7 @@ extension _CostPanel on _HouseEditorState {
                                                   : null)),
                                     ])))))),
         ]));
+    return Row(children: [Expanded(child: modes), const VoiceSlot()]);
   }
 
   Widget costLiftSlider() => SizedBox(
@@ -797,9 +850,11 @@ extension _CostPanel on _HouseEditorState {
         putAll(costStageRows(split, t));
       } else if (cost != null) {
         put(costBack(t));
+        put(Align(alignment: Alignment.centerLeft, child: budgetDetailsButton()));
         putAll(wallCostRows(cost, wall!.swaps, t));
       } else if (part != null) {
         put(costBack(t));
+        put(Align(alignment: Alignment.centerLeft, child: budgetDetailsButton()));
         putAll(partCostRows(split, part, t));
       } else if (mode == _CostWorkspace.plans) {
         if ((costPlans ?? const <SavedPlan>[]).isEmpty) {

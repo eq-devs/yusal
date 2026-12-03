@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import 'storage_test.dart' show MemoryFiles;
+import 'tabs.dart' show openTab;
 
 void main() {
   for (final size in [const Size(390, 844), const Size(844, 390), const Size(1280, 800)]) {
@@ -35,6 +36,23 @@ void main() {
       final scene = find.byType(SceneView);
       final state = tester.state(scene);
       final viewport = tester.getRect(scene);
+      expect(viewport.size, size);
+      expect(tester.widget<SceneView>(scene).cost!.render, CostRender.hologram);
+      expect(find.byKey(const Key('cost-range')), findsNothing);
+      await tester.tap(find.byKey(const Key('cost-hud-details')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('cost-range')), findsOneWidget);
+      final details = find.byKey(const Key('open-budget-details')).first;
+      await tester.ensureVisible(details);
+      await tester.tap(details);
+      await tester.pumpAndSettle();
+      expect(scene, findsNothing);
+      await tester.tap(find.byKey(const Key('budget-back-to-model')));
+      await tester.pumpAndSettle();
+      expect(tester.state(scene), same(state));
+      await tester.ensureVisible(find.byKey(const Key('cost-hud-details')));
+      await tester.tap(find.byKey(const Key('cost-hud-details')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('cost-render')));
       await tester.pumpAndSettle();
       await tester.tap(find.byWidgetPredicate(
@@ -53,6 +71,39 @@ void main() {
       expect(tester.widget<SceneView>(scene).cost!.built, isNull);
       expect(tester.getRect(scene), viewport);
       expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const Key('cost-close')));
+      await tester.pumpAndSettle();
+      await openTab(tester, 'cost');
+      await tester.pumpAndSettle();
+      final projectModel = find.byKey(const Key('budget-view-model'));
+      await tester.ensureVisible(projectModel);
+      await tester.tap(projectModel);
+      await tester.pumpAndSettle();
+      expect(scene, findsOneWidget);
+      await tester.tap(find.byKey(const Key('cost-close')));
+      await tester.pumpAndSettle();
+      expect(projectModel, findsOneWidget);
+      if (size.width == 390) {
+        final locate = find.byKey(const Key('budget-locate-walls-outerWalls'));
+        for (var drag = 0; drag < 25 && locate.hitTestable().evaluate().isEmpty; drag++) {
+          await tester.dragFrom(const Offset(190, 620), const Offset(0, -340));
+          await tester.pumpAndSettle();
+        }
+        expect(locate.hitTestable(), findsOneWidget);
+        await tester.tap(locate);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SceneView>(scene).cost!.focus, 'outerWalls');
+        final stateBeforeDetails = tester.state(scene);
+        final link = find.byKey(const Key('open-budget-details')).last;
+        await tester.ensureVisible(link);
+        await tester.tap(link);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('budget-related-lines')), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(tester.state(scene), same(stateBeforeDetails));
+        expect(tester.widget<SceneView>(scene).cost!.focus, 'outerWalls');
+      }
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     });

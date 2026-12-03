@@ -288,6 +288,46 @@ void main() {
     expect((full.say['cost']! as Map)['total'], greaterThan(0));
   });
 
+  testWidgets('the assistant says where to save and how far the money builds',
+      (t) async {
+    final host = await open(t);
+    final whole = await say('cost.show');
+    final total = whole.say['total']! as int;
+    final savings = await say('cost.savings');
+    expect(savings.ok, isTrue);
+    final ideas = (savings.say['ideas']! as List).cast<Map>();
+    expect(ideas, isNotEmpty);
+    expect(ideas.first['saves'], greaterThan(0));
+    // The command it names does what it says.
+    final command = ideas.first['command'] as Map;
+    final done = await say('design.command',
+        {'kind': command['kind'], 'arguments': command['arguments']});
+    expect(done.ok, isTrue);
+    await t.pumpAndSettle();
+    final after = (await say('cost.show')).say['total']! as int;
+    expect(total - after, closeTo(ideas.first['saves'] as int, 2));
+    expect((await say('editor.undo')).ok, isTrue);
+    await t.pumpAndSettle();
+
+    final none = await say('cost.funds');
+    expect(none.say['funds'], 'not told yet');
+    final stages = (none.say['stages']! as List).cast<Map>();
+    expect(stages.last['by_its_end'], closeTo(total, 2));
+    final some = await say(
+        'cost.funds', {'funds': (stages.first['by_its_end'] as int) + 10});
+    expect(some.say['builds_through'], stages.first['stage']);
+    expect(some.say['next_stage'], stages[1]['stage']);
+    expect(some.say['next_stage_short_by'],
+        closeTo((stages[1]['by_its_end'] as int) -
+            (stages.first['by_its_end'] as int) - 10, 2));
+    final all = await say('cost.funds', {'funds': total + 1000});
+    expect(all.say['builds_through'], stages.last['stage']);
+    expect(all.say['left_over'], closeTo(1000, 2));
+    // Asking changed nothing in the design.
+    expect(host.document.extras.cost.funds, isNull);
+    await t.pumpAndSettle();
+  });
+
   test('outside the editor neither is offered', () async {
     expect(VoiceScreens.current, isNull);
     expect((await say('design.describe')).code, ActionCodes.notAvailable);

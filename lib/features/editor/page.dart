@@ -356,6 +356,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   Map<String, Object?> showCost(String? part) => voiceCost(part);
 
   @override
+  Map<String, Object?> showSavings() => voiceSavings();
+
+  @override
+  Map<String, Object?> showFunds(num? funds) => voiceFunds(funds);
+
+  @override
   void showSharedWall(WallSegment wall) {
     showTab('plan');
     setState(() {

@@ -24,7 +24,8 @@ extension _SceneTab on _HouseEditorState {
         : sceneSettings.copyWith(dark: t.dark);
     // The cost sheet sits under the house, not on it: the stage gives
     // it the bottom of its height and frames the house in the rest.
-    final scene = LayoutBuilder(builder: (context, box) {
+    // [docked]: the sheet stands beside the house instead (see below).
+    Widget sceneOf(bool docked) => LayoutBuilder(builder: (context, box) {
       // One line, half the stage, or all of it with the total still in
       // sight above.
       final low = math.min(126.0, box.maxHeight * 0.5);
@@ -36,7 +37,9 @@ extension _SceneTab on _HouseEditorState {
       // The house keeps the room the half sheet leaves: pulled up all
       // the way the sheet covers it instead of squeezing it to nothing.
       final costHeight =
-          cost ? math.min(costSnaps[costSheet.clamp(0, 2)], costSnaps[1]) : 0.0;
+          cost && !docked
+              ? math.min(costSnaps[costSheet.clamp(0, 2)], costSnaps[1])
+              : 0.0;
       return Stack(children: [
       Positioned.fill(
           bottom: costHeight == 0 ? 0 : costHeight + 16,
@@ -104,7 +107,7 @@ extension _SceneTab on _HouseEditorState {
                         size: 22,
                         color: costHeatOn ? t.accentInk : null)))),
       // Over the stage's own buttons: pulled up, the sheet covers them.
-      if (cost)
+      if (cost && !docked)
         Positioned(
             left: 8, right: 8, bottom: 8, child: costPanel(costSnaps)),
       if (!walk && !costView)
@@ -140,10 +143,37 @@ extension _SceneTab on _HouseEditorState {
     // sheet under it shows.
     final stage = Sheet(
         child: cost
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [costHud(), Expanded(child: scene)])
-            : scene);
+            ? LayoutBuilder(builder: (context, box) {
+                // A phone held sideways has no height for the total over
+                // the house and a sheet under it: they stand beside it.
+                if (box.maxHeight >= 430 || box.maxWidth <= box.maxHeight) {
+                  return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [costHud(), Expanded(child: sceneOf(false))]);
+                }
+                return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                          width: math.min(300.0, box.maxWidth * 0.5),
+                          decoration: BoxDecoration(
+                              color: t.panel,
+                              border:
+                                  Border(right: BorderSide(color: t.line))),
+                          child: SingleChildScrollView(
+                              child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                costHud(),
+                                costPanel(const [0, 0, 0], docked: true),
+                              ]))),
+                      // The ground is drawn past the view's own edges.
+                      Expanded(child: ClipRect(child: sceneOf(true))),
+                    ]);
+              })
+            : sceneOf(false));
     if (phoneTools) {
       return Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),

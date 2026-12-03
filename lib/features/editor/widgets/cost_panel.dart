@@ -628,11 +628,15 @@ extension _CostPanel on _HouseEditorState {
     final cur = split.estimate.currency;
     final mode = costMode;
     final muted = TextStyle(color: t.muted, fontSize: 13);
-    Widget line(String name, String amount, {Color? dot, String note = ''}) =>
+    Widget line(String name, String amount,
+            {Color? dot, String note = ''}) =>
         InkWell(
             key: const ValueKey('cost-summary'),
             onTap: () => update(() => costSheet = 1),
-            child: Row(children: [
+            // On a phone held sideways there is room for the name alone.
+            child: LayoutBuilder(builder: (context, box) {
+              final said = box.maxHeight < 40 ? '' : note;
+              return Row(children: [
               if (dot != null) ...[
                 Container(
                     width: 12,
@@ -651,8 +655,8 @@ extension _CostPanel on _HouseEditorState {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                             fontWeight: FontWeight.w600, fontSize: 16)),
-                    if (note.isNotEmpty)
-                      Text(note,
+                    if (said.isNotEmpty)
+                      Text(said,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: muted),
@@ -664,7 +668,8 @@ extension _CostPanel on _HouseEditorState {
                       fontFeatures: [FontFeature.tabularFigures()])),
               const SizedBox(width: 2),
               Icon(YIcons.chevronUp, size: 18, color: t.muted),
-            ]));
+            ]);
+            }));
     String share(double v) {
       final total = split.estimate.total;
       return tr3('占总额 {p}%', 'жалпының {p}%', '{p}% от итога',
@@ -736,7 +741,7 @@ extension _CostPanel on _HouseEditorState {
 
   /// The sheet under the house. It follows the finger and comes to rest
   /// at one of [snaps]: one line, half the stage, or all of it.
-  Widget costPanel(List<double> snaps) {
+  Widget costPanel(List<double> snaps, {bool docked = false}) {
     final t = Tokens.of(context);
     final picked = scenePicked;
     final mode = costMode;
@@ -813,6 +818,22 @@ extension _CostPanel on _HouseEditorState {
       ]));
     }
 
+    // Beside the house there is nothing to pull: the modes and what
+    // they list, as long as it is, in the column's own scroll.
+    if (docked) {
+      return Padding(
+          key: const ValueKey('cost-panel'),
+          padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                costModeRow(t),
+                if (mode == 1) costLiftSlider(),
+                const SizedBox(height: 6),
+                ...body,
+              ]));
+    }
     final low = snaps.first;
     final summary = Padding(
         padding: const EdgeInsets.fromLTRB(0, 8, 6, 0),

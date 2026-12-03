@@ -125,6 +125,14 @@ abstract interface class DesignHost {
   /// Opens the 3D cost view on a part of the house (the whole house when
   /// null) and returns what it comes to.
   Map<String, Object?> showCost(String? part);
+
+  /// Opens the cost view and returns where the house could be built for
+  /// less: each way with what it saves and what speaks against it.
+  Map<String, Object?> showSavings();
+
+  /// Opens the house as it is built and returns how far [funds] builds
+  /// it; the money kept with the design when null.
+  Map<String, Object?> showFunds(num? funds);
   void showRoomWalk(String roomId);
   void showSharedWall(WallSegment wall);
   ActionResult previewWallMove(String grow, String shrink, int? distance,

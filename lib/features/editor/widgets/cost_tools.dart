@@ -175,12 +175,12 @@ extension _CostTools on _HouseEditorState {
     final total = split.estimate.total;
     final over = total - target;
     return [
-      Row(children: [
-        Expanded(
-            child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
+      // Side by side where there is room, one under the other where not.
+      Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+        Text(
                     over > 0.5
                         ? '${tr3('超出目标', 'Мақсаттан асты', 'Сверх цели', 'Over the target', ky: 'Максаттан ашты', uz: 'Maqsaddan oshdi')} ${costCash(over.round(), cur)}'
                         : '${tr3('离目标还剩', 'Мақсатқа дейін қалды', 'До цели осталось', 'Left under the target', ky: 'Максатка чейин калды', uz: 'Maqsadgacha qoldi')} ${costCash((-over).round(), cur)}',
@@ -188,7 +188,7 @@ extension _CostTools on _HouseEditorState {
                     style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
-                        color: over > 0.5 ? t.warn : t.ok)))),
+                        color: over > 0.5 ? t.warn : t.ok)),
         TextButton(
             key: const ValueKey('cost-target-edit'),
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -1091,6 +1091,88 @@ extension _CostTools on _HouseEditorState {
         'parts': {for (final x in split.parts) x.part: x.budget.round()},
       if (history.present.extras.cost.target != null)
         'target': history.present.extras.cost.target,
+    };
+  }
+
+  /// Opens the cost view and says where the house could be built for
+  /// less, for the assistant: the biggest saving first, each with what
+  /// speaks against it and the command that makes the change.
+  Map<String, Object?> voiceSavings() {
+    final said = voiceCost(null);
+    final doc = history.present;
+    final target = doc.extras.cost.target;
+    final total = said['total']! as int;
+    return {
+      'currency': said['currency'],
+      'total': total,
+      if (target != null && total > target) 'over_target': total - target,
+      'ideas': [
+        for (final c in savingIdeas(costChoiceList(), doc: doc))
+          {
+            'part': c.part,
+            'now': choiceNow(doc, c.group).name,
+            'instead': c.value.name,
+            'saves': (-c.delta).round(),
+            'cautions': [
+              for (final k in choiceCautions(doc, c.group, c.value))
+                switch (k.risk) {
+                  ChoiceRisk.colder => {
+                      'risk': k.risk.name,
+                      'wall_u_now': (k.from * 100).round() / 100,
+                      'wall_u_then': (k.to * 100).round() / 100,
+                      'insulation_to_add_mm': k.extra,
+                    },
+                  _ => {'risk': k.risk.name},
+                }
+            ],
+            // Runs through design.command; it can be undone.
+            'command': {
+              'kind': c.command.$1,
+              'arguments': {c.group: c.value.name},
+            },
+          }
+      ],
+    };
+  }
+
+  /// Shows the house built as far as [funds] pays for (the money kept
+  /// with the design when null) and says how far that is, for the
+  /// assistant. Nothing is saved: the money is kept with SetCost.
+  Map<String, Object?> voiceFunds(num? funds) {
+    final said = voiceCost(null);
+    final steps = buildSteps(estimate);
+    final have = funds ?? history.present.extras.cost.funds;
+    final stages = [
+      for (final s in steps)
+        {'stage': s.stage, 'costs': s.amount.round(), 'by_its_end': s.due.round()}
+    ];
+    if (have == null || steps.isEmpty) {
+      return {
+        'currency': said['currency'],
+        'total': said['total'],
+        'funds': 'not told yet',
+        'stages': stages,
+      };
+    }
+    final (last, short) = fundedStep(steps, have);
+    update(() {
+      costStage = last < 0 ? 0 : last;
+      costPlanMode = false;
+      costLift = 0;
+      scenePicked = null;
+    });
+    return {
+      'currency': said['currency'],
+      'total': said['total'],
+      'funds': have.round(),
+      'builds_through': last < 0 ? 'no stage in full' : steps[last].stage,
+      if (last + 1 < steps.length) ...{
+        'next_stage': steps[last + 1].stage,
+        'next_stage_short_by': short.round(),
+        'whole_house_short_by': (steps.last.due - have).round(),
+      } else
+        'left_over': (have - steps.last.due).round(),
+      'stages': stages,
     };
   }
 }

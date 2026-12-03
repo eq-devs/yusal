@@ -271,6 +271,9 @@ SitePlan defaultSitePlan(int width, int depth) {
       if (args['innerUnit'] != null) {
         cost = cost.copyWith(innerUnit: args['innerUnit'] as MasonryUnit);
       }
+      if (args['concreteOnSite'] != null) {
+        cost = cost.copyWith(concreteOnSite: args['concreteOnSite'] as bool);
+      }
       if (args['labourByWork'] != null) {
         cost = cost.copyWith(labourByWork: args['labourByWork'] as bool);
       }

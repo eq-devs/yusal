@@ -2182,6 +2182,10 @@
           "type": "boolean",
           "description": "Price labour per unit of work instead of as a share of materials."
         },
+        "concreteOnSite": {
+          "type": "boolean",
+          "description": "Mix concrete on site from cement, sand and crushed stone."
+        },
         "labourKey": {
           "type": "string",
           "description": "The labour rate to set with labourPrice."

@@ -841,6 +841,8 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
         'What the inside walls are laid from.'),
     _may('labourByWork', flag,
         'Price labour per unit of work instead of as a share of materials.'),
+    _may('concreteOnSite', flag,
+        'Mix concrete on site from cement, sand and crushed stone.'),
     _may('labourKey', text, 'The labour rate to set with labourPrice.'),
     CommandArgument('labourPrice', number,
         nullable: true, note: 'Null goes back to the example rate.'),

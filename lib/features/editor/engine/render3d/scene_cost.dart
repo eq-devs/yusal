@@ -12,7 +12,8 @@ import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 /// rest faint, and, taken apart, the parts lifted away from each other
 /// (the foundation down, the roof up, each floor above the one under it).
 /// Furniture and the plot are left out: they are not what the budget is
-/// about. The numbers stay in the panel, never in the 3D space.
+/// about. The numbers are the page's: the view only stands labels by
+/// the parts (see scene_tags.dart).
 
 /// How the cost view draws the house.
 @immutable

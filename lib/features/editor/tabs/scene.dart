@@ -58,6 +58,11 @@ extension _SceneTab on _HouseEditorState {
               adjusting: sceneAdjusting,
               still: sceneStill,
               cost: cost ? costLook : null,
+              tags: cost ? costTags() : const [],
+              tagStyle: SceneTagStyle(
+                  panel: t.panel, ink: t.ink, muted: t.muted, line: t.line),
+              // The corner the "fit" button stands in.
+              tagCorner: const Size(64, 64),
               onPick: walk
                   ? null
                   : (source) => update(() {

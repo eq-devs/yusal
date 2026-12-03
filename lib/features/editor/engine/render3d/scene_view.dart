@@ -13,6 +13,7 @@ import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu_frame.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
 
 /// What the 3D page shows; kept by the editor so it survives page changes.
 /// How the 3D view draws the model, as the visual styles of a CAD
@@ -1220,7 +1221,17 @@ class SceneView extends StatefulWidget {
       this.areaUnit = 'm²',
       this.adjusting = false,
       this.still,
-      this.cost});
+      this.cost,
+      this.tags = const [],
+      this.tagStyle,
+      this.tagCorner = Size.zero});
+
+  /// Labels to stand by parts of the house, dearest first, in the
+  /// colours of [tagStyle]; the view's top right corner of [tagCorner]
+  /// is kept free of them, for a button the page puts there.
+  final List<SceneTag> tags;
+  final SceneTagStyle? tagStyle;
+  final Size tagCorner;
 
   /// The cost view's look: the house coloured by part, or taken apart.
   final CostLook? cost;
@@ -1854,6 +1865,13 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         },
         child: Stack(children: [
           Positioned.fill(child: view),
+          // Laid out after the view, so the labels stand by the house as
+          // this frame draws it, in the room it has now.
+          if (!widget.walk && widget.tags.isNotEmpty)
+            Positioned.fill(
+                child: LayoutBuilder(
+                    builder: (context, c) =>
+                        Stack(children: tagWidgets(context, c.biggest)))),
           if (widget.walk) ...[
             Positioned(
                 right: 10,
@@ -1875,6 +1893,182 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
             Positioned(left: 18, bottom: 18, child: joystick()),
           ],
         ]));
+  }
+
+  /// Whether the labels are there: they come when the house is near
+  /// enough and go when it is small again.
+  bool tagsShown = false;
+  SceneModel? tagModel;
+  final tagBounds = <String, (Vec3, Vec3)?>{};
+  final tagSizes = <String, Size>{};
+
+  /// How many labels stand in a view at once: more hide the house, and
+  /// a low view has room for fewer.
+  /// None in a view so low that they would stand on the house itself:
+  /// then the sheet under it is what is being read.
+  static int tagLimit(Size view) => view.height < 240
+      ? 0
+      : view.height < 360
+          ? 3
+          : 4;
+
+  (Vec3, Vec3)? tagBoundsOf(String part) {
+    if (!identical(tagModel, baseModel)) {
+      tagModel = baseModel;
+      tagBounds.clear();
+    }
+    return tagBounds.putIfAbsent(part,
+        () => partBounds(baseModel, widget.doc, widget.derived, part));
+  }
+
+  /// The point of a part its label is tied to: the top of what is on
+  /// top, and for the rest the middle of the side nearest the eye.
+  Vec3 tagAnchor(String part, Vec3 lo, Vec3 hi, Vec3 eye) {
+    final cx = (lo.x + hi.x) / 2;
+    final cz = (lo.z + hi.z) / 2;
+    final lift = Vec3(
+        0, explodeLift(part, 0, baseModel.elevations.length) * shownLift, 0);
+    if (part == 'roof' || part == 'attic' || part == 'chimney') {
+      return Vec3(cx, hi.y, cz) + lift;
+    }
+    final y = part == 'foundation' ? hi.y : (lo.y + hi.y) / 2;
+    var best = Vec3(cx, y, lo.z);
+    for (final p in [Vec3(cx, y, hi.z), Vec3(lo.x, y, cz), Vec3(hi.x, y, cz)]) {
+      if ((p - eye).length < (best - eye).length) best = p;
+    }
+    return best + lift;
+  }
+
+  List<Widget> tagWidgets(BuildContext context, Size size) {
+    final style = widget.tagStyle;
+    final shown = painter;
+    if (style == null ||
+        shown == null ||
+        widget.tags.isEmpty ||
+        size.isEmpty ||
+        tagLimit(size) == 0) {
+      return const [];
+    }
+    final cam = camera;
+    final focal = size.height / 2 / math.tan(cam.fov / 2);
+    final (lo, hi) = baseModel.bounds;
+    final radius =
+        math.max(hi.x - lo.x, math.max(hi.y - lo.y, hi.z - lo.z)) / 2;
+    tagsShown =
+        tagsFit(radius * focal / distance / size.shortestSide, tagsShown);
+    if (!tagsShown) return const [];
+    final base = DefaultTextStyle.of(context).style;
+    final titleStyle = base.copyWith(
+        fontSize: 11, height: 1.2, color: style.muted, letterSpacing: 0);
+    final amountStyle = base.copyWith(
+        fontSize: 13,
+        height: 1.2,
+        color: style.ink,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0,
+        fontFeatures: const [FontFeature.tabularFigures()]);
+    final scaler = MediaQuery.textScalerOf(context);
+    Size measure(SceneTag t) =>
+        tagSizes.putIfAbsent('${t.title}\n${t.amount}\n$scaler', () {
+          Size of(String text, TextStyle s) {
+            final p = TextPainter(
+                text: TextSpan(text: text, style: s),
+                textDirection: TextDirection.ltr,
+                textScaler: scaler,
+                maxLines: 1)
+              ..layout();
+            final size = p.size;
+            p.dispose();
+            return size;
+          }
+
+          final a = of(t.title, titleStyle);
+          final b = of(t.amount, amountStyle);
+          return Size(math.max(a.width, b.width).ceilToDouble() + 32,
+              (a.height + b.height).ceilToDouble() + 10);
+        });
+    if (tagSizes.length > 64) tagSizes.clear();
+    final tags = <SceneTag>[];
+    final anchors = <Offset>[];
+    for (final t in widget.tags) {
+      if (tags.length == tagLimit(size)) break;
+      final b = tagBoundsOf(t.part);
+      if (b == null) continue;
+      final at = shown.project(
+          cam.toCamera(tagAnchor(t.part, b.$1, b.$2, cam.eye)), size, focal);
+      if (at == null || !(Offset.zero & size).contains(at)) continue;
+      tags.add(t);
+      anchors.add(at);
+    }
+    final corner = widget.tagCorner;
+    final boxes = placeTags(anchors, [for (final t in tags) measure(t)], size,
+        avoid: [
+          if (!corner.isEmpty)
+            Rect.fromLTWH(
+                size.width - corner.width, 0, corner.width, corner.height)
+        ]);
+    final leaders = <(Offset, Offset, Color)>[];
+    final out = <Widget>[];
+    for (var i = 0; i < tags.length; i++) {
+      final box = boxes[i];
+      if (box == null) continue;
+      final t = tags[i];
+      final a = anchors[i];
+      leaders.add((
+        a,
+        Offset(a.dx.clamp(box.left, box.right), a.dy.clamp(box.top, box.bottom)),
+        t.color
+      ));
+      out.add(Positioned.fromRect(
+          rect: box,
+          child: Semantics(
+              button: true,
+              label: '${t.title} ${t.amount}',
+              excludeSemantics: true,
+              child: GestureDetector(
+                  key: ValueKey('scene-tag-${t.part}'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => widget.onPick?.call(PartSource(t.part)),
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          color: style.panel.withValues(alpha: 0.94),
+                          border: Border.all(color: style.line),
+                          borderRadius: BorderRadius.circular(9)),
+                      child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+                          child: Row(children: [
+                            Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                    color: t.color,
+                                    borderRadius: BorderRadius.circular(2))),
+                            const SizedBox(width: 6),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                  Text(t.title,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.clip,
+                                      style: titleStyle),
+                                  Text(t.amount,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      overflow: TextOverflow.clip,
+                                      style: amountStyle),
+                                ])),
+                          ])))))));
+    }
+    return [
+      Positioned.fill(
+          child: IgnorePointer(
+              child: CustomPaint(painter: _LeaderPainter(leaders, style.panel)))),
+      ...out,
+    ];
   }
 
   Widget joystick() {
@@ -1921,5 +2115,40 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                             shape: BoxShape.circle,
                             color: const Color(0xffC2771A)
                                 .withValues(alpha: 0.9)))))));
+  }
+}
+
+/// The lines from the labels to the parts they are about.
+class _LeaderPainter extends CustomPainter {
+  _LeaderPainter(this.lines, this.halo);
+  final List<(Offset, Offset, Color)> lines;
+  final Color halo;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final under = Paint()
+      ..color = halo.withValues(alpha: 0.8)
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    final over = Paint()
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    for (final (from, to, color) in lines) {
+      over.color = color;
+      canvas
+        ..drawLine(from, to, under)
+        ..drawCircle(from, 4.5, under)
+        ..drawLine(from, to, over)
+        ..drawCircle(from, 3, over);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LeaderPainter old) {
+    if (old.lines.length != lines.length || old.halo != halo) return true;
+    for (var i = 0; i < lines.length; i++) {
+      if (old.lines[i] != lines[i]) return true;
+    }
+    return false;
   }
 }

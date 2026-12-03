@@ -285,3 +285,46 @@ CostBreakdown costBreakdown(HouseDocument doc, DerivedHouse derived,
       ownedAmount: math.max(0.0, ownedAmount),
       purchase: purchase);
 }
+
+/// The part of a change that is the contingency moving with the rest.
+const contingencyChange = 'contingency';
+
+/// What a change did to one part of the house.
+class CostChange {
+  const CostChange(this.part, this.delta);
+
+  /// A key of [costParts], or [contingencyChange].
+  final String part;
+  final double delta;
+}
+
+/// What turned [before] into [after], part by part, the biggest first:
+/// each part's budget and the contingency on top, so that the lines add
+/// up to what the total moved by. Empty when the two are not in the same
+/// money, or nothing moved.
+List<CostChange> costChanges(CostBreakdown before, CostBreakdown after) {
+  if (before.estimate.currency != after.estimate.currency) return const [];
+  final out = <CostChange>[];
+  final seen = <String>{};
+  for (final p in [...after.parts, ...before.parts]) {
+    if (!seen.add(p.part)) continue;
+    final d =
+        (after.of(p.part)?.budget ?? 0) - (before.of(p.part)?.budget ?? 0);
+    if (d.abs() >= 0.5) out.add(CostChange(p.part, d));
+  }
+  final reserve = after.estimate.contingency - before.estimate.contingency;
+  if (reserve.abs() >= 0.5) out.add(CostChange(contingencyChange, reserve));
+  // Whatever of the total the parts do not hold moves with the reserve
+  // line, so that the list never says less than the total did.
+  final total = after.estimate.total - before.estimate.total;
+  final rest = total - out.fold(0.0, (s, c) => s + c.delta);
+  if (rest.abs() >= 0.5) {
+    final i = out.indexWhere((c) => c.part == contingencyChange);
+    if (i < 0) {
+      out.add(CostChange(contingencyChange, rest));
+    } else {
+      out[i] = CostChange(contingencyChange, out[i].delta + rest);
+    }
+  }
+  return out..sort((a, b) => b.delta.abs().compareTo(a.delta.abs()));
+}

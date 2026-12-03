@@ -430,4 +430,37 @@ void main() {
     expect(box.$2.y, lessThanOrEqualTo(hi.y + 1e-9));
     expect(partBounds(model, doc, derived, 'balcony'), null);
   });
+
+  test('a change is told part by part, and the parts add up to it', () {
+    final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
+    final derived = deriveHouse(doc);
+    final before = costBreakdown(doc, derived);
+    expect(costChanges(before, before), isEmpty);
+    var told = 0;
+    for (final c in costChoices(doc, derived).where((c) => !c.current)) {
+      final (kind, args) = c.command;
+      final changed = run(doc, kind, args);
+      final after = costBreakdown(changed, deriveHouse(changed));
+      final total = after.estimate.total - before.estimate.total;
+      final changes = costChanges(before, after);
+      expect(changes.fold(0.0, (s, x) => s + x.delta), closeTo(total, 1),
+          reason: '${c.group} ${c.value.name}');
+      if (total.abs() < 1) continue;
+      told++;
+      // The part the choice is about is where most of it comes from.
+      expect(changes.first.part, c.part, reason: '${c.group} ${c.value.name}');
+      for (var i = 1; i < changes.length; i++) {
+        expect(changes[i - 1].delta.abs() >= changes[i].delta.abs(), isTrue);
+      }
+    }
+    expect(told, greaterThan(3));
+  });
+
+  test('a change in another money is not told as a change', () {
+    final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
+    final derived = deriveHouse(doc);
+    final a = costBreakdown(doc, derived);
+    final b = costBreakdown(doc, derived, currency: Currency.cny);
+    expect(costChanges(a, b), isEmpty);
+  });
 }

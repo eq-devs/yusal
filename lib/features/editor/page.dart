@@ -56,6 +56,7 @@ import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';

@@ -15,8 +15,12 @@ class CostPanelCache {
 /// The house split by part, kept while the design and the price list
 /// stay the same.
 class CostPartsCache {
-  CostPartsCache(this.doc, this.book, this.parts, {this.delta})
+  CostPartsCache(this.doc, this.book, this.parts,
+      {this.delta, this.changes = const []})
       : at = DateTime.now();
+
+  /// The same change part by part, the biggest first.
+  final List<CostChange> changes;
   final HouseDocument doc;
   final PriceBook? book;
   final CostBreakdown parts;
@@ -119,6 +123,25 @@ extension _CostPanel on _HouseEditorState {
                 .parts);
   }
 
+  /// The labels by the house: what each part comes to, dearest first.
+  /// With a part looked at only its own stands, and none while the house
+  /// is shown as it is built, when most of it is not there yet.
+  List<SceneTag> costTags() {
+    if (costStage != null) return const [];
+    final split = costParts();
+    final cur = split.estimate.currency;
+    final focus = costLook.focus;
+    final parts = [
+      for (final p in split.parts)
+        if (p.budget > 0 && (focus == null || focus == p.part)) p
+    ]..sort((a, b) => b.budget.compareTo(a.budget));
+    return [
+      for (final p in parts)
+        SceneTag(p.part, costPartName(p.part),
+            costCash(p.budget.round(), cur), costPartColors[p.part]!)
+    ];
+  }
+
   String costPartName(String part) => switch (part) {
         'foundation' => tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
             ky: 'Пайдубал', uz: 'Poydevor'),
@@ -174,7 +197,9 @@ extension _CostPanel on _HouseEditorState {
       final d = e.total - c.parts.estimate.total;
       if (d.abs() >= 0.5) delta = d;
     }
-    costPartsCache = CostPartsCache(doc, priceBook, parts, delta: delta);
+    costPartsCache = CostPartsCache(doc, priceBook, parts,
+        delta: delta,
+        changes: delta == null ? const [] : costChanges(c!.parts, parts));
     return parts;
   }
 
@@ -397,6 +422,89 @@ extension _CostPanel on _HouseEditorState {
             ]));
   }
 
+  /// What the last change did, part by part, with the way back: the
+  /// total says how much, this says where it came from.
+  List<Widget> costChangeRows(Currency cur, Tokens t) {
+    final made = costPartsCache;
+    final delta = made?.delta;
+    if (made == null || delta == null || made.changes.isEmpty) return const [];
+    const figures = [FontFeature.tabularFigures()];
+    const most = 4;
+    final shown = made.changes.take(most).toList();
+    final rest = made.changes.skip(most).fold(0.0, (s, c) => s + c.delta);
+    Widget row(String name, double d, {Color? dot}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(children: [
+          Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                  color: dot ?? t.line,
+                  borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13))),
+          Text(costSigned(d, cur),
+              style: TextStyle(
+                  fontSize: 13,
+                  color: d < 0 ? t.ok : t.warn,
+                  fontFeatures: figures)),
+        ]));
+    return [
+      Container(
+          key: const ValueKey('cost-change'),
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.fromLTRB(10, 4, 4, 8),
+          decoration: BoxDecoration(
+              color: t.bg, borderRadius: BorderRadius.circular(10)),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(children: [
+                  Expanded(
+                      child: Text(
+                          '${tr3('上一次改动', 'Соңғы өзгеріс', 'Последнее изменение', 'The last change', ky: 'Акыркы өзгөртүү', uz: 'Oxirgi oʻzgarish')}  ${costSigned(delta, cur)}',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13,
+                              color: delta < 0 ? t.ok : t.warn,
+                              fontFeatures: figures))),
+                  if (history.canUndo)
+                    TextButton(
+                        key: const ValueKey('cost-change-undo'),
+                        style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact),
+                        onPressed: undo,
+                        child: Text(tr3('撤销', 'Қайтару', 'Отменить', 'Undo',
+                            ky: 'Артка кайтаруу', uz: 'Bekor qilish'))),
+                ]),
+                Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      for (final c in shown)
+                        c.part == contingencyChange
+                            ? row(
+                                tr3('不可预见费', 'Күтпеген шығын',
+                                    'Непредвиденные', 'Contingency',
+                                    ky: 'Күтүлбөгөн чыгым',
+                                    uz: 'Kutilmagan xarajat'),
+                                c.delta)
+                            : row(costPartName(c.part), c.delta,
+                                dot: costPartColors[c.part]),
+                      if (rest.abs() >= 0.5)
+                        row(
+                            tr3('其余', 'Қалғаны', 'Остальное', 'The rest',
+                                ky: 'Калганы', uz: 'Qolgani'),
+                            rest),
+                    ])),
+              ]))
+    ];
+  }
+
   /// The four things the sheet can be about, always in the same place.
   Widget costModeRow(Tokens t) {
     final mode = costMode;
@@ -614,6 +722,7 @@ extension _CostPanel on _HouseEditorState {
         label: Text(tr3('分享', 'Бөлісу', 'Поделиться', 'Share',
             ky: 'Бөлүшүү', uz: 'Ulashish')),
         onPressed: () => shareCostSummary(split));
+    if (!staged) putAll(costChangeRows(split.estimate.currency, t));
     if (staged) {
       putAll(costStageRows(split, t));
     } else if (cost != null) {

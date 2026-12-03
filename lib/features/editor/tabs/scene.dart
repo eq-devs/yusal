@@ -11,169 +11,209 @@ extension _SceneTab on _HouseEditorState {
     // what the budget is about. Taken apart, the house glows on dark.
     final settings = cost
         ? sceneSettings.copyWith(
-            dark: t.dark || costExplode,
+            dark: t.dark || costRender != CostRender.solid,
             // The foundation is under ground: it shows whenever it is
             // looked at or the house is taken apart.
             foundation: sceneSettings.foundation ||
-                costExplode ||
+                costRender != CostRender.solid ||
                 costStage != null ||
                 scenePicked == const PartSource('foundation'),
             furniture: false,
             site: false,
-            hologram: costExplode)
+            style: SceneStyle.shaded,
+            hologram: costRender != CostRender.solid)
         : sceneSettings.copyWith(dark: t.dark);
-    // The cost sheet sits under the house, not on it: the stage gives
-    // it the bottom of its height and frames the house in the rest.
-    // [docked]: the sheet stands beside the house instead (see below).
-    Widget sceneOf(bool docked) => LayoutBuilder(builder: (context, box) {
-      // One line, half the stage, or all of it with the total still in
-      // sight above.
-      final low = math.min(126.0, box.maxHeight * 0.5);
-      final costSnaps = [
-        low,
-        math.max(low, box.maxHeight * 0.52),
-        math.max(low, box.maxHeight - 16),
-      ];
-      // The house keeps the room the half sheet leaves: pulled up all
-      // the way the sheet covers it instead of squeezing it to nothing.
-      final costHeight =
-          cost && !docked
-              ? math.min(costSnaps[costSheet.clamp(0, 2)], costSnaps[1])
-              : 0.0;
-      return Stack(children: [
-      Positioned.fill(
-          bottom: costHeight == 0 ? 0 : costHeight + 16,
-          child: SceneView(
-              key: ValueKey(walk),
-              doc: history.present,
-              derived: derived,
-              roomName: displayRoomName,
-              settings: settings,
-              walk: walk,
-              view: sceneView,
-              viewToken: sceneViewToken,
-              walkStart: walkStart,
-              walkFloor: floorIndex,
-              selected: scenePicked,
-              outsideLabel: tr3('室外', 'Сыртта', 'Снаружи', 'Outside', ky: 'Сырты', uz: 'Tashqari'),
-              inWallLabel: tr3('墙内', 'Қабырға ішінде', 'Внутри стены', 'Inside the wall', ky: 'Дубалдын ичи', uz: 'Devor ichi'),
-              areaUnit: unitM2,
-              adjusting: sceneAdjusting,
-              still: sceneStill,
-              cost: cost ? costLook : null,
-              tags: cost ? costTags() : const [],
-              tagStyle: SceneTagStyle(
-                  panel: t.panel, ink: t.ink, muted: t.muted, line: t.line),
-              // The corner the "fit" button stands in.
-              tagCorner: const Size(64, 116),
-              onPick: walk
-                  ? null
-                  : (source) => update(() {
-                        scenePicked = source;
-                        // A part looked at is a matter of cost again.
-                        if (source != null) costPlanMode = false;
-                      }))),
-      if (scenePicked != null && !walk && !costView)
-        Positioned(left: 10, top: 10, right: 10, child: pickedChip()),
-      // Turned or zoomed away, the house comes back with one press.
-      if (cost)
-        Positioned(
-            right: 8,
-            top: 8,
-            child: Material(
-                color: t.panel.withValues(alpha: 0.92),
-                shape: CircleBorder(side: BorderSide(color: t.line)),
-                child: IconButton(
-                    key: const ValueKey('scene-fit'),
-                    tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран', 'Fit to screen', ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
-                    onPressed: refitScene,
-                    icon: const Icon(YIcons.fit, size: 22)))),
-      // Where the money is, at a glance: the dearer the part, the deeper.
-      if (cost)
-        Positioned(
-            right: 8,
-            top: 60,
-            child: Material(
-                color: costHeatOn
-                    ? t.accent
-                    : t.panel.withValues(alpha: 0.92),
-                shape: CircleBorder(side: BorderSide(color: t.line)),
-                child: IconButton(
-                    key: const ValueKey('cost-heat'),
-                    isSelected: costHeatOn,
-                    tooltip: tr3('按花费深浅上色', 'Шығынға қарай бояу', 'Окрасить по затратам', 'Colour by cost', ky: 'Чыгымга жараша боёо', uz: 'Xarajatga qarab boʻyash'),
-                    onPressed: () => update(() => costHeatOn = !costHeatOn),
-                    icon: Icon(YIcons.palette,
-                        size: 22,
-                        color: costHeatOn ? t.accentInk : null)))),
-      // Over the stage's own buttons: pulled up, the sheet covers them.
-      if (cost && !docked)
-        Positioned(
-            left: 8, right: 8, bottom: 8, child: costPanel(costSnaps)),
-      if (!walk && !costView)
-        Positioned(
-            right: 8,
-            bottom: 62,
-            child: Material(
-                color: t.panel.withValues(alpha: 0.92),
-                shape: CircleBorder(side: BorderSide(color: t.line)),
-                child: IconButton(
-                    key: const ValueKey('scene-still'),
-                    tooltip:
-                        tr3('导出图片', 'Суретті сақтау', 'Сохранить картинку', 'Save picture', ky: 'Сүрөттү сактоо', uz: 'Rasmni saqlash'),
-                    onPressed: shareSceneImage,
-                    icon: const Icon(YIcons.camera, size: 22)))),
-      // Within thumb reach on the stage itself: frame the house again
-      // after turning or zooming away (CAD viewers' "zoom to fit").
-      if (!walk && !costView)
-        Positioned(
-            right: 8,
-            bottom: 8,
-            child: Material(
-                color: t.panel.withValues(alpha: 0.92),
-                shape: CircleBorder(side: BorderSide(color: t.line)),
-                child: IconButton(
-                    key: const ValueKey('scene-fit'),
-                    tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран', 'Fit to screen', ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
-                    onPressed: refitScene,
-                    icon: const Icon(YIcons.fit, size: 22)))),
-    ]);
-    });
-    // In the cost view the total stands over the house, whatever the
-    // sheet under it shows.
-    final stage = Sheet(
-        child: cost
-            ? LayoutBuilder(builder: (context, box) {
-                // A phone held sideways has no height for the total over
-                // the house and a sheet under it: they stand beside it.
-                if (box.maxHeight >= 430 || box.maxWidth <= box.maxHeight) {
-                  return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [costHud(), Expanded(child: sceneOf(false))]);
-                }
-                return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Container(
-                          width: math.min(300.0, box.maxWidth * 0.5),
-                          decoration: BoxDecoration(
-                              color: t.panel,
-                              border:
-                                  Border(right: BorderSide(color: t.line))),
-                          child: SingleChildScrollView(
-                              child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                costHud(),
-                                costPanel(const [0, 0, 0], docked: true),
-                              ]))),
-                      // The ground is drawn past the view's own edges.
-                      Expanded(child: ClipRect(child: sceneOf(true))),
-                    ]);
-              })
-            : sceneOf(false));
+    Widget sceneOf() => LayoutBuilder(builder: (context, box) {
+          final docked = box.maxWidth >= 820 ||
+              (box.maxHeight < 430 && box.maxWidth > box.maxHeight);
+          final side = math.min(320.0, box.maxWidth * 0.38);
+          final low = math.min(126.0, box.maxHeight * 0.5);
+          final costSnaps = [
+            low,
+            math.max(low, box.maxHeight * 0.52),
+            math.max(low, box.maxHeight - 16),
+          ];
+          final differences = cost ? costPlanDiff() : const <String, double>{};
+          final look = cost ? costLook(differences) : null;
+          return Stack(children: [
+            Positioned.fill(
+                child: SceneView(
+                    key: ValueKey(walk),
+                    doc: history.present,
+                    derived: derived,
+                    roomName: displayRoomName,
+                    settings: settings,
+                    walk: walk,
+                    view: sceneView,
+                    viewToken: sceneViewToken,
+                    walkStart: walkStart,
+                    walkFloor: floorIndex,
+                    selected: scenePicked,
+                    outsideLabel: tr3('室外', 'Сыртта', 'Снаружи', 'Outside',
+                        ky: 'Сырты', uz: 'Tashqari'),
+                    inWallLabel: tr3('墙内', 'Қабырға ішінде', 'Внутри стены',
+                        'Inside the wall',
+                        ky: 'Дубалдын ичи', uz: 'Devor ichi'),
+                    areaUnit: unitM2,
+                    adjusting: sceneAdjusting,
+                    still: sceneStill,
+                    cost: look,
+                    tags: look == null ? const [] : costTags(look, differences),
+                    tagStyle: SceneTagStyle(
+                        panel: t.panel,
+                        ink: t.ink,
+                        muted: t.muted,
+                        line: t.line),
+                    // The corner the "fit" button stands in.
+                    tagCorner: const Size(64, 164),
+                    tagObstacles: [
+                      if (cost && docked)
+                        Rect.fromLTWH(0, 0, side + 8, box.maxHeight),
+                      if (cost && !docked) ...[
+                        Rect.fromLTWH(
+                            0, 0, math.min(368.0, box.maxWidth - 68), 128),
+                        Rect.fromLTWH(
+                            0,
+                            box.maxHeight - costSnaps[costSheet] - 8,
+                            box.maxWidth,
+                            costSnaps[costSheet] + 8),
+                      ],
+                    ],
+                    onPick: walk
+                        ? null
+                        : (source) => update(() {
+                              scenePicked = source;
+                              // A part looked at is a matter of cost again.
+                              if (source != null) costPlanMode = false;
+                            }))),
+            if (cost)
+              Positioned(
+                  left: 8,
+                  top: 8,
+                  width: docked ? side : math.min(360.0, box.maxWidth - 76),
+                  bottom: docked ? 8 : null,
+                  child: SingleChildScrollView(
+                      child: Column(children: [
+                    costHud(),
+                    if (docked) ...[
+                      const SizedBox(height: 8),
+                      Material(
+                          color: t.panel,
+                          borderRadius: BorderRadius.circular(14),
+                          child: costPanel(const [0, 0, 0], docked: true)),
+                    ],
+                  ]))),
+            if (cost)
+              Positioned(
+                  right: 8,
+                  top: 112,
+                  child: Material(
+                      color: t.panel,
+                      shape: CircleBorder(side: BorderSide(color: t.line)),
+                      child: PopupMenuButton<CostRender>(
+                        key: const ValueKey('cost-render'),
+                        tooltip: tr3(
+                            '显示方式', 'Көрініс', 'Вид модели', 'Model appearance',
+                            ky: 'Көрүнүш', uz: 'Koʻrinish'),
+                        icon: const Icon(YIcons.layers),
+                        initialValue: costRender,
+                        onSelected: (value) => update(() => costRender = value),
+                        itemBuilder: (_) => [
+                          for (final entry in {
+                            CostRender.solid: tr3(
+                                '实体', 'Тұтас', 'Сплошной', 'Solid',
+                                ky: 'Туташ', uz: 'Yaxlit'),
+                            CostRender.hologram: tr3(
+                                '全息', 'Голограмма', 'Голограмма', 'Hologram',
+                                ky: 'Голограмма', uz: 'Gologramma'),
+                            CostRender.xray: tr3(
+                                '透视', 'Рентген', 'Рентген', 'X-Ray',
+                                ky: 'Рентген', uz: 'Rentgen'),
+                            CostRender.exploded: tr3(
+                                '拆解', 'Бөлшектеу', 'Разбор', 'Apart',
+                                ky: 'Бөлүү', uz: 'Ajratish'),
+                          }.entries)
+                            PopupMenuItem(
+                                value: entry.key, child: Text(entry.value)),
+                        ],
+                      ))),
+            if (scenePicked != null && !walk && !costView)
+              Positioned(left: 10, top: 10, right: 10, child: pickedChip()),
+            // Turned or zoomed away, the house comes back with one press.
+            if (cost)
+              Positioned(
+                  right: 8,
+                  top: 8,
+                  child: Material(
+                      color: t.panel.withValues(alpha: 0.92),
+                      shape: CircleBorder(side: BorderSide(color: t.line)),
+                      child: IconButton(
+                          key: const ValueKey('scene-fit'),
+                          tooltip: tr3('适配画面', 'Экранға сыйғызу',
+                              'Вписать в экран', 'Fit to screen',
+                              ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
+                          onPressed: refitScene,
+                          icon: const Icon(YIcons.fit, size: 22)))),
+            // Where the money is, at a glance: the dearer the part, the deeper.
+            if (cost)
+              Positioned(
+                  right: 8,
+                  top: 60,
+                  child: Material(
+                      color: costHeatOn
+                          ? t.accent
+                          : t.panel.withValues(alpha: 0.92),
+                      shape: CircleBorder(side: BorderSide(color: t.line)),
+                      child: IconButton(
+                          key: const ValueKey('cost-heat'),
+                          isSelected: costHeatOn,
+                          tooltip: tr3('按花费深浅上色', 'Шығынға қарай бояу',
+                              'Окрасить по затратам', 'Colour by cost',
+                              ky: 'Чыгымга жараша боёо',
+                              uz: 'Xarajatga qarab boʻyash'),
+                          onPressed: () =>
+                              update(() => costHeatOn = !costHeatOn),
+                          icon: Icon(YIcons.palette,
+                              size: 22,
+                              color: costHeatOn ? t.accentInk : null)))),
+            // Over the stage's own buttons: pulled up, the sheet covers them.
+            if (cost && !docked)
+              Positioned(
+                  left: 8, right: 8, bottom: 8, child: costPanel(costSnaps)),
+            if (!walk && !costView)
+              Positioned(
+                  right: 8,
+                  bottom: 62,
+                  child: Material(
+                      color: t.panel.withValues(alpha: 0.92),
+                      shape: CircleBorder(side: BorderSide(color: t.line)),
+                      child: IconButton(
+                          key: const ValueKey('scene-still'),
+                          tooltip: tr3('导出图片', 'Суретті сақтау',
+                              'Сохранить картинку', 'Save picture',
+                              ky: 'Сүрөттү сактоо', uz: 'Rasmni saqlash'),
+                          onPressed: shareSceneImage,
+                          icon: const Icon(YIcons.camera, size: 22)))),
+            // Within thumb reach on the stage itself: frame the house again
+            // after turning or zooming away (CAD viewers' "zoom to fit").
+            if (!walk && !costView)
+              Positioned(
+                  right: 8,
+                  bottom: 8,
+                  child: Material(
+                      color: t.panel.withValues(alpha: 0.92),
+                      shape: CircleBorder(side: BorderSide(color: t.line)),
+                      child: IconButton(
+                          key: const ValueKey('scene-fit'),
+                          tooltip: tr3('适配画面', 'Экранға сыйғызу',
+                              'Вписать в экран', 'Fit to screen',
+                              ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
+                          onPressed: refitScene,
+                          icon: const Icon(YIcons.fit, size: 22)))),
+          ]);
+        });
+    if (cost) return sceneOf();
+    final stage = Sheet(child: sceneOf());
     if (phoneTools) {
       return Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
@@ -182,8 +222,8 @@ extension _SceneTab on _HouseEditorState {
             Expanded(child: stage),
             // The cost view has the stage to itself: its own sheet
             // holds what it needs, and its total has the way out.
-            if (!cost) const SizedBox(height: 6),
-            if (!cost) ...(walk ? phoneWalkControls() : phoneOrbitControls()),
+            const SizedBox(height: 6),
+            ...(walk ? phoneWalkControls() : phoneOrbitControls()),
           ]));
     }
     final controls = walk ? walkControls() : orbitControls();

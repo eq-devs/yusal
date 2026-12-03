@@ -502,6 +502,40 @@ void main() {
     expect(partBounds(model, doc, derived, 'balcony'), null);
   });
 
+  test('X-Ray exposes interiors and focus distinguishes individual openings',
+      () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final model = buildScene(doc, derived, const SceneOptions(), (r) => r.name);
+    final look =
+        costScene(model, doc, derived, const CostLook(render: CostRender.xray));
+    final roof =
+        look.faces.where((face) => face.color == costPartColors['roof']);
+    expect(roof, isNotEmpty);
+    expect(
+        roof.every((face) => face.alpha < 0.2 && face.source == null), isTrue);
+    final ids =
+        model.faces.map((f) => f.source).whereType<OpeningSource>().toSet();
+    expect(ids.length, greaterThan(1));
+    final source = ids.first;
+    final focused = costScene(
+        model, doc, derived, CostLook(focus: 'openings', source: source));
+    expect(
+        focused.faces
+            .where((f) => f.source == source)
+            .every((f) => f.color == costPartColors['openings']),
+        isTrue);
+    expect(
+        focused.faces
+            .where((f) => f.source != source)
+            .every((f) => f.color == costShell),
+        isTrue);
+    final single = partBounds(model, doc, derived, 'openings', source: source)!;
+    final group = partBounds(model, doc, derived, 'openings')!;
+    expect(
+        (single.$2 - single.$1).length, lessThan((group.$2 - group.$1).length));
+  });
+
   test('a change is told part by part, and the parts add up to it', () {
     final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
     final derived = deriveHouse(doc);

@@ -15,11 +15,22 @@ import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 /// about. The numbers are the page's: the view only stands labels by
 /// the parts (see scene_tags.dart).
 
+enum CostRender { solid, hologram, xray, exploded }
+
 /// How the cost view draws the house.
 @immutable
 class CostLook {
   const CostLook(
-      {this.focus, this.lift = 0, this.built, this.marked, this.colors});
+      {this.render = CostRender.solid,
+      this.source,
+      this.focus,
+      this.lift = 0,
+      this.built,
+      this.marked,
+      this.colors});
+
+  final CostRender render;
+  final SourceRef? source;
 
   /// The colour of each part when it is not its own ([costPartColors]):
   /// by how much of the money it takes (see [costHeat]).
@@ -43,13 +54,20 @@ class CostLook {
 
   bool get explode => lift > 0;
 
-  CostLook withLift(double v) =>
-      CostLook(
-          focus: focus, lift: v, built: built, marked: marked, colors: colors);
+  CostLook withLift(double v) => CostLook(
+      render: render,
+      source: source,
+      focus: focus,
+      lift: v,
+      built: built,
+      marked: marked,
+      colors: colors);
 
   @override
   bool operator ==(Object other) =>
       other is CostLook &&
+      other.source == source &&
+      other.render == render &&
       other.focus == focus &&
       other.lift == lift &&
       setEquals(other.built, built) &&
@@ -57,6 +75,8 @@ class CostLook {
       mapEquals(other.colors, colors);
   @override
   int get hashCode => Object.hash(
+      render,
+      source,
       focus,
       lift,
       built == null ? null : Object.hashAllUnordered(built!),
@@ -168,13 +188,14 @@ List<String?> _faceParts(
 }
 
 /// [model] coloured by part for the cost view.
-SceneModel costScene(SceneModel model, HouseDocument doc,
-    DerivedHouse derived, CostLook look) {
+SceneModel costScene(
+    SceneModel model, HouseDocument doc, DerivedHouse derived, CostLook look) {
   final parts = _faceParts(model, doc, derived);
   final floors = model.elevations.length;
   final faces = <Face3>[];
   // Nothing faint or lifted: the house keeps its inside and its cuts.
-  final whole = look.focus == null &&
+  final whole = look.render == CostRender.solid &&
+      look.focus == null &&
       !look.explode &&
       look.built == null &&
       look.marked == null;
@@ -184,6 +205,7 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
     if (part == null) continue;
     final unbuilt = look.built != null && !look.built!.contains(part);
     final dim = unbuilt ||
+        look.source != null && f.source != look.source ||
         look.focus != null && look.focus != part ||
         look.focus == null &&
             look.marked != null &&
@@ -200,18 +222,22 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
         (part == 'roof' || part == 'foundation' || part == 'floors'
             ? PartSource(part)
             : null);
+    final shell = look.render == CostRender.xray &&
+        (part == 'outerWalls' || part == 'roof');
     final alpha = dim
         ? (unbuilt ? 0.05 : 0.1)
-        : look.explode
-            ? 0.62
-            : f.alpha < 1
-                ? f.alpha
-                : 1.0;
+        : look.render == CostRender.xray
+            ? (shell ? 0.12 : 0.72)
+            : look.explode || look.render == CostRender.hologram
+                ? 0.62
+                : f.alpha < 1
+                    ? f.alpha
+                    : 1.0;
     faces.add(Face3(
         pts, dim ? costShell : look.colors?[part] ?? costPartColors[part]!,
         alpha: alpha,
-        layer: f.layer == Layer3.buried && look.explode ? Layer3.sorted : f.layer,
-        source: source,
+        layer: f.layer == Layer3.buried && !whole ? Layer3.sorted : f.layer,
+        source: shell && look.focus != part ? null : source,
         doubleSided: f.doubleSided || alpha < 1,
         roof: f.roof,
         floorIndex: f.floorIndex,
@@ -223,9 +249,17 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
         capOnly: f.capOnly)
       ..enclosed = whole && f.enclosed);
   }
-  final out = SceneModel(faces, const [], const [], model.colliders,
-      model.elevations, model.width, model.depth, model.height,
-      model.groundLevel, model.frontZ);
+  final out = SceneModel(
+      faces,
+      const [],
+      const [],
+      model.colliders,
+      model.elevations,
+      model.width,
+      model.depth,
+      model.height,
+      model.groundLevel,
+      model.frontZ);
   if (whole) {
     out.portals.addAll(model.portals);
     out.sections.addAll(model.sections);
@@ -237,8 +271,9 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
 /// none: where the camera turns to when the part is looked at. Faces far
 /// smaller than the part's biggest are left out, so the roof is its
 /// slopes and not also the downpipes that reach the ground.
-(Vec3, Vec3)? partBounds(SceneModel model, HouseDocument doc,
-    DerivedHouse derived, String part) {
+(Vec3, Vec3)? partBounds(
+    SceneModel model, HouseDocument doc, DerivedHouse derived, String part,
+    {SourceRef? source, double lift = 0}) {
   final parts = _faceParts(model, doc, derived);
   double area(Face3 f) {
     var sum = const Vec3(0, 0, 0);
@@ -251,7 +286,9 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
 
   final faces = [
     for (var i = 0; i < model.faces.length; i++)
-      if (parts[i] == part) (model.faces[i], area(model.faces[i]))
+      if (parts[i] == part &&
+          (source == null || model.faces[i].source == source))
+        (model.faces[i], area(model.faces[i]))
   ];
   if (faces.isEmpty) return null;
   final least = faces.fold(0.0, (m, e) => e.$2 > m ? e.$2 : m) * 0.05;
@@ -259,10 +296,11 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
   var hi = const Vec3(-1e9, -1e9, -1e9);
   for (final (f, a) in faces) {
     if (a < least) continue;
+    final dy = explodeLift(part, f.floorIndex, model.elevations.length) * lift;
     for (final p in f.points) {
-      lo = Vec3(p.x < lo.x ? p.x : lo.x, p.y < lo.y ? p.y : lo.y,
+      lo = Vec3(p.x < lo.x ? p.x : lo.x, p.y + dy < lo.y ? p.y + dy : lo.y,
           p.z < lo.z ? p.z : lo.z);
-      hi = Vec3(p.x > hi.x ? p.x : hi.x, p.y > hi.y ? p.y : hi.y,
+      hi = Vec3(p.x > hi.x ? p.x : hi.x, p.y + dy > hi.y ? p.y + dy : hi.y,
           p.z > hi.z ? p.z : hi.z);
     }
   }

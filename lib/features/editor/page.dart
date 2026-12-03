@@ -530,8 +530,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   /// The house taken apart in the cost view; the lines folded away on
   /// this device (null until loaded) and whether they are listed.
-  double costLift = 0;
-  bool get costExplode => costLift > 0;
+  CostRender costRender = CostRender.solid;
+  double costLift = 1;
+  bool get costExplode => costRender == CostRender.exploded;
   Set<String>? costHidden;
   bool costShowHidden = false;
 

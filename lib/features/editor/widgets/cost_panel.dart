@@ -1,5 +1,7 @@
 part of '../page.dart';
 
+enum _CostWorkspace { estimate, build, plans }
+
 /// What the cost panel last worked out, kept while the design, the wall
 /// and the price list stay the same: the swaps price the house three
 /// times over.
@@ -71,7 +73,7 @@ extension _CostPanel on _HouseEditorState {
           costView = v;
           costPreview = null;
           costMore = false;
-          costLift = 0;
+          costRender = CostRender.solid;
           costStage = null;
           costPlanMode = false;
           costSheet = 0;
@@ -101,25 +103,40 @@ extension _CostPanel on _HouseEditorState {
 
   /// The 3D view's look in the cost view: the part looked at, and the
   /// house taken apart.
-  CostLook get costLook {
+  String? get costFocus => switch (scenePicked) {
+        PartSource(:final part) => part,
+        OpeningSource() => 'openings',
+        WallSource(:final wall) => costFor(wall).cost?.wall.inner == true
+            ? 'innerWalls'
+            : costFor(wall).cost == null
+                ? null
+                : 'outerWalls',
+        _ => null,
+      };
+  CostLook costLook(Map<String, double> differs) {
+    final focus = costFocus;
     final picked = scenePicked;
-    final focus = switch (picked) {
-      PartSource(:final part) => part,
-      OpeningSource() => 'openings',
-      WallSource(:final wall) => costFor(wall).cost?.wall.inner == true
-          ? 'innerWalls'
-          : costFor(wall).cost == null
-              ? null
-              : 'outerWalls',
-      _ => null,
-    };
     final stage = costStage;
-    final differs = costPlanDiff();
     return CostLook(
         focus: stage == null ? focus : null,
-        lift: costLift,
+        render: costRender,
+        source: stage == null &&
+                focus != null &&
+                (picked is WallSource || picked is OpeningSource)
+            ? picked
+            : null,
+        lift: costExplode ? costLift : 0,
         marked: differs.isEmpty ? null : differs.keys.toSet(),
-        colors: costHeatOn ? costHeatColors() : null,
+        colors: differs.isNotEmpty
+            ? {
+                for (final entry in differs.entries)
+                  entry.key: entry.value > 0
+                      ? Tokens.of(context).warn
+                      : Tokens.of(context).ok,
+              }
+            : costHeatOn
+                ? costHeatColors()
+                : null,
         built: stage == null
             ? null
             : buildSteps(estimate)[stage.clamp(0, stageCosts.length - 1)]
@@ -145,7 +162,7 @@ extension _CostPanel on _HouseEditorState {
   /// no plan is open, it is in other money, or nothing differs.
   Map<String, double> costPlanDiff() {
     final name = costPlanOpen;
-    if (name == null || costMode != 3) return const {};
+    if (name == null || costMode != _CostWorkspace.plans) return const {};
     final plan =
         (costPlans ?? const <SavedPlan>[]).where((p) => p.name == name);
     if (plan.isEmpty) return const {};
@@ -164,31 +181,35 @@ extension _CostPanel on _HouseEditorState {
   /// The labels by the house: what each part comes to, dearest first.
   /// With a part looked at only its own stands, and none while the house
   /// is shown as it is built, when most of it is not there yet.
-  List<SceneTag> costTags() {
-    if (costStage != null) return const [];
+  List<SceneTag> costTags(CostLook look, Map<String, double> differs) {
+    if (costStage != null || look.source != null) return const [];
     final split = costParts();
     final cur = split.estimate.currency;
     // A plan compared: the labels say how far it is from the house now,
     // at the parts where it is.
-    final differs = costPlanDiff();
     if (differs.isNotEmpty) {
       final keys = differs.keys.toList()
         ..sort((a, b) => differs[b]!.abs().compareTo(differs[a]!.abs()));
       return [
         for (final k in keys)
           SceneTag(k, costPartName(k), costSigned(differs[k]!, cur),
-              costColor(k)!)
+              look.colors![k]!)
       ];
     }
-    final focus = costLook.focus;
+    final focus = look.focus;
     final parts = [
       for (final p in split.parts)
         if (p.budget > 0 && (focus == null || focus == p.part)) p
     ]..sort((a, b) => b.budget.compareTo(a.budget));
+    String? material(PartCost part) {
+      final row = part.rows.where((row) => row.quantity > 0).firstOrNull;
+      return row == null ? null :
+          '${costMaterialName(row.key)} ${costQty(row.quantity, row.unit)}';
+    }
     return [
       for (final p in parts)
         SceneTag(p.part, costPartName(p.part),
-            costCash(p.budget.round(), cur), costColor(p.part)!)
+            costCash(p.budget.round(), cur), look.colors?[p.part] ?? costPartColors[p.part]!, material: material(p))
     ];
   }
 
@@ -312,21 +333,14 @@ extension _CostPanel on _HouseEditorState {
         unitSwaps(doc, derived, ref, currency: e.currency, book: priceBook));
   }
 
-  /// What the cost sheet is about: 0 the house by part, 1 the house
-  /// taken apart, 2 the house as it is built, 3 the plans kept.
-  int get costMode => costStage != null
-      ? 2
-      : costPlanMode && scenePicked == null
-          ? 3
-          : costExplode
-              ? 1
-              : 0;
+  _CostWorkspace get costMode => costStage != null
+      ? _CostWorkspace.build
+      : costPlanMode ? _CostWorkspace.plans : _CostWorkspace.estimate;
 
-  void setCostMode(int mode) => update(() {
-        costStage = mode == 2 ? 0 : null;
-        costPlanMode = mode == 3;
-        costLift = mode == 1 ? 1 : 0;
-        if (mode >= 2) {
+  void setCostMode(_CostWorkspace mode) => update(() {
+        costStage = mode == _CostWorkspace.build ? costStage ?? 0 : null;
+        costPlanMode = mode == _CostWorkspace.plans;
+        if (mode != _CostWorkspace.estimate) {
           scenePicked = null;
           costPreview = null;
           costMore = false;
@@ -338,7 +352,7 @@ extension _CostPanel on _HouseEditorState {
         costView = false;
         costPreview = null;
         costMore = false;
-        costLift = 0;
+        costRender = CostRender.solid;
         costStage = null;
         costPlanMode = false;
         costSheet = 0;
@@ -369,7 +383,7 @@ extension _CostPanel on _HouseEditorState {
         key: const ValueKey('cost-hud'),
         padding: const EdgeInsets.fromLTRB(14, 6, 6, 8),
         decoration: BoxDecoration(
-            color: t.panel, border: Border(bottom: BorderSide(color: t.line))),
+            color: t.panel.withValues(alpha: 0.96), border: Border.all(color: t.line), borderRadius: BorderRadius.circular(14)),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -447,7 +461,7 @@ extension _CostPanel on _HouseEditorState {
                         Text(costRangeText(split),
                             key: const ValueKey('cost-range'), style: muted),
                         const SizedBox(height: 6),
-                        costBar(split, costLook.focus, t),
+                        costBar(split, staged ? null : costFocus, t),
                         if (split.owned.isNotEmpty ||
                             split.ownedShare.isNotEmpty)
                           Padding(
@@ -555,17 +569,16 @@ extension _CostPanel on _HouseEditorState {
     ];
   }
 
-  /// The four things the sheet can be about, always in the same place.
+  /// The workspaces the sheet can be about, always in the same place.
   Widget costModeRow(Tokens t) {
     final mode = costMode;
     final names = [
       tr3('成本', 'Құны', 'Стоимость', 'Cost', ky: 'Наркы', uz: 'Narxi'),
-      tr3('拆解', 'Бөлшектеу', 'Разбор', 'Apart', ky: 'Бөлүү', uz: 'Ajratish'),
       tr3('施工', 'Құрылыс', 'Стройка', 'Build', ky: 'Курулуш', uz: 'Qurilish'),
       tr3('方案', 'Нұсқалар', 'Варианты', 'Plans',
           ky: 'Варианттар', uz: 'Variantlar'),
     ];
-    const icons = [YIcons.flag, YIcons.layers, YIcons.progress, YIcons.save];
+    const icons = [YIcons.flag, YIcons.progress, YIcons.save];
     return Container(
         key: const ValueKey('cost-modes'),
         height: 40,
@@ -573,41 +586,41 @@ extension _CostPanel on _HouseEditorState {
         decoration: BoxDecoration(
             color: t.bg, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          for (var i = 0; i < names.length; i++)
+          for (final workspace in _CostWorkspace.values)
             Expanded(
                 child: Semantics(
                     button: true,
-                    selected: mode == i,
+                    selected: mode == workspace,
                     child: GestureDetector(
-                        key: ValueKey('cost-mode-$i'),
+                        key: ValueKey('cost-mode-${workspace.name}'),
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => setCostMode(i),
+                        onTap: () => setCostMode(workspace),
                         child: AnimatedContainer(
                             duration: CostMotion.quick,
                             alignment: Alignment.center,
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 4),
                             decoration: BoxDecoration(
-                                color: mode == i ? t.accent : null,
+                                color: mode == workspace ? t.accent : null,
                                 borderRadius: BorderRadius.circular(9)),
                             child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(icons[i],
+                                      Icon(icons[workspace.index],
                                           size: 15,
-                                          color: mode == i
+                                          color: mode == workspace
                                               ? t.accentInk
                                               : t.muted),
                                       const SizedBox(width: 5),
-                                      Text(names[i],
+                                      Text(names[workspace.index],
                                           style: TextStyle(
                                               fontSize: 14,
-                                              fontWeight: mode == i
+                                              fontWeight: mode == workspace
                                                   ? FontWeight.w600
                                                   : FontWeight.w400,
-                                              color: mode == i
+                                              color: mode == workspace
                                                   ? t.accentInk
                                                   : null)),
                                     ])))))),
@@ -678,14 +691,14 @@ extension _CostPanel on _HouseEditorState {
           .replaceAll('{p}', '${total <= 0 ? 0 : (v / total * 100).round()}');
     }
 
-    if (mode == 2) {
+    if (mode == _CostWorkspace.build) {
       final steps = buildSteps(split.estimate);
       final i = (costStage ?? 0).clamp(0, steps.length - 1);
       return line('${i + 1}/${steps.length} · ${costStageName(steps[i].stage)}',
           costCash(steps[i].due.round(), cur),
           note: share(steps[i].due));
     }
-    if (mode == 3) {
+    if (mode == _CostWorkspace.plans) {
       final n = (costPlans ?? const <SavedPlan>[]).length;
       return line(
           tr3('存下的方案', 'Сақталған нұсқалар', 'Сохранённые варианты',
@@ -718,7 +731,7 @@ extension _CostPanel on _HouseEditorState {
       return line(costPartName(part.part), costCash(part.budget.round(), cur),
           dot: costColor(part.part), note: share(part.budget));
     }
-    if (mode == 1) return costLiftSlider();
+    if (costExplode) return costLiftSlider();
     return InkWell(
         key: const ValueKey('cost-hint'),
         onTap: () => update(() => costSheet = 1),
@@ -745,7 +758,7 @@ extension _CostPanel on _HouseEditorState {
     final t = Tokens.of(context);
     final picked = scenePicked;
     final mode = costMode;
-    final staged = mode == 2;
+    final staged = mode == _CostWorkspace.build;
     final wall = picked is WallSource && !staged ? costFor(picked.wall) : null;
     final cost = wall?.cost;
     final split = costParts();
@@ -758,64 +771,68 @@ extension _CostPanel on _HouseEditorState {
           };
     if (picked != null) costHintSeen = true;
 
-    final body = <Widget>[];
-    void put(Widget w) => body.add(w);
-    void putAll(Iterable<Widget> w) => body.addAll(w);
-    Widget chips(List<Widget> children) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Wrap(spacing: 6, runSpacing: 6, children: children));
-    final save = ActionChip(
-        key: const ValueKey('cost-plan-save'),
-        avatar: const Icon(YIcons.save, size: 16),
-        label: Text(tr3('存为方案', 'Нұсқа ретінде сақтау', 'Сохранить вариант',
-            'Keep as a plan',
-            ky: 'Вариант катары сактоо', uz: 'Variant sifatida saqlash')),
-        onPressed: () => saveCostPlan(split));
-    final share = ActionChip(
-        key: const ValueKey('cost-share'),
-        avatar: const Icon(YIcons.share, size: 16),
-        label: Text(tr3('分享', 'Бөлісу', 'Поделиться', 'Share',
-            ky: 'Бөлүшүү', uz: 'Ulashish')),
-        onPressed: () => shareCostSummary(split));
-    // Where the cost is read, not over the build order or the plans.
-    if (mode < 2) putAll(costChangeRows(split.estimate.currency, t));
-    if (staged) {
-      putAll(costStageRows(split, t));
-    } else if (cost != null) {
-      put(costBack(t));
-      putAll(wallCostRows(cost, wall!.swaps, t));
-    } else if (part != null) {
-      put(costBack(t));
-      putAll(partCostRows(split, part, t));
-    } else if (mode == 3) {
-      if ((costPlans ?? const <SavedPlan>[]).isEmpty) {
-        put(Text(
-            tr3(
-                '把现在的房子存成一个方案，换了材料或改了设计后可以和它比，也可以回到它。',
-                'Қазіргі үйді нұсқа ретінде сақтаңыз: кейін салыстыруға не оған қайтуға болады.',
-                'Сохраните дом как вариант: потом можно сравнить с ним или вернуться к нему.',
-                'Keep the house as it is now as a plan: later you can compare with it or come back to it.',
-                ky: 'Азыркы үйдү вариант катары сактаңыз: кийин салыштырууга же ага кайтууга болот.',
-                uz: 'Hozirgi uyni variant sifatida saqlang: keyin solishtirish yoki unga qaytish mumkin.'),
-            key: const ValueKey('cost-plans-empty'),
-            style: TextStyle(color: t.muted, fontSize: 13)));
+    List<Widget> detailRows() {
+      final body = <Widget>[];
+      void put(Widget w) => body.add(w);
+      void putAll(Iterable<Widget> w) => body.addAll(w);
+      Widget chips(List<Widget> children) => Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 6, runSpacing: 6, children: children));
+      final save = ActionChip(
+          key: const ValueKey('cost-plan-save'),
+          avatar: const Icon(YIcons.save, size: 16),
+          label: Text(tr3('存为方案', 'Нұсқа ретінде сақтау', 'Сохранить вариант',
+              'Keep as a plan',
+              ky: 'Вариант катары сактоо', uz: 'Variant sifatida saqlash')),
+          onPressed: () => saveCostPlan(split));
+      final share = ActionChip(
+          key: const ValueKey('cost-share'),
+          avatar: const Icon(YIcons.share, size: 16),
+          label: Text(tr3('分享', 'Бөлісу', 'Поделиться', 'Share',
+              ky: 'Бөлүшүү', uz: 'Ulashish')),
+          onPressed: () => shareCostSummary(split));
+      // Where the cost is read, not over the build order or the plans.
+      if (mode == _CostWorkspace.estimate) putAll(costChangeRows(split.estimate.currency, t));
+      if (staged) {
+        putAll(costStageRows(split, t));
+      } else if (cost != null) {
+        put(costBack(t));
+        putAll(wallCostRows(cost, wall!.swaps, t));
+      } else if (part != null) {
+        put(costBack(t));
+        putAll(partCostRows(split, part, t));
+      } else if (mode == _CostWorkspace.plans) {
+        if ((costPlans ?? const <SavedPlan>[]).isEmpty) {
+          put(Text(
+              tr3(
+                  '把现在的房子存成一个方案，换了材料或改了设计后可以和它比，也可以回到它。',
+                  'Қазіргі үйді нұсқа ретінде сақтаңыз: кейін салыстыруға не оған қайтуға болады.',
+                  'Сохраните дом как вариант: потом можно сравнить с ним или вернуться к нему.',
+                  'Keep the house as it is now as a plan: later you can compare with it or come back to it.',
+                  ky: 'Азыркы үйдү вариант катары сактаңыз: кийин салыштырууга же ага кайтууга болот.',
+                  uz: 'Hozirgi uyni variant sifatida saqlang: keyin solishtirish yoki unga qaytish mumkin.'),
+              key: const ValueKey('cost-plans-empty'),
+              style: TextStyle(color: t.muted, fontSize: 13)));
+        }
+        putAll(costPlanRows(split, t));
+        put(chips([save, share]));
+      } else {
+        putAll(costIdeaRows(split, t));
+        putAll(housePartRows(split, t));
+        put(chips([
+          if (history.present.extras.cost.target == null)
+            ActionChip(
+                key: const ValueKey('cost-target'),
+                avatar: const Icon(YIcons.flag, size: 16),
+                label: Text(tr3('定个预算目标', 'Бюджет мақсаты', 'Задать бюджет',
+                    'Set a budget target',
+                    ky: 'Бюджет максаты', uz: 'Byudjet maqsadi')),
+                onPressed: editCostTarget),
+          share,
+        ]));
       }
-      putAll(costPlanRows(split, t));
-      put(chips([save, share]));
-    } else {
-      putAll(costIdeaRows(split, t));
-      putAll(housePartRows(split, t));
-      put(chips([
-        if (history.present.extras.cost.target == null)
-          ActionChip(
-              key: const ValueKey('cost-target'),
-              avatar: const Icon(YIcons.flag, size: 16),
-              label: Text(tr3('定个预算目标', 'Бюджет мақсаты', 'Задать бюджет',
-                  'Set a budget target',
-                  ky: 'Бюджет максаты', uz: 'Byudjet maqsadi')),
-              onPressed: editCostTarget),
-        share,
-      ]));
+
+      return body;
     }
 
     // Beside the house there is nothing to pull: the modes and what
@@ -829,9 +846,9 @@ extension _CostPanel on _HouseEditorState {
               mainAxisSize: MainAxisSize.min,
               children: [
                 costModeRow(t),
-                if (mode == 1) costLiftSlider(),
+                if (costExplode) costLiftSlider(),
                 const SizedBox(height: 6),
-                ...body,
+                ...detailRows(),
               ]));
     }
     final low = snaps.first;
@@ -839,13 +856,13 @@ extension _CostPanel on _HouseEditorState {
         padding: const EdgeInsets.fromLTRB(0, 8, 6, 0),
         child: costSummaryRow(split, t));
     // Each thing looked at starts from its top.
-    final list = SingleChildScrollView(
+    late final list = SingleChildScrollView(
         key: ValueKey('cost-body-$mode-${cost?.wall.ref}-${part?.part}'),
         padding: const EdgeInsets.only(right: 6, top: 6),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
-            children: body));
+            children: detailRows()));
     // The handle and the row of modes are what the sheet is held by: a
     // drag there moves it, so the list under them scrolls freely.
     final grip = GestureDetector(
@@ -904,7 +921,7 @@ extension _CostPanel on _HouseEditorState {
                   children: [
                     grip,
                     // How far apart stays at hand whatever is listed.
-                    if (mode == 1 && height > low + 28)
+                    if (costExplode && height > low + 28)
                       Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: costLiftSlider()),

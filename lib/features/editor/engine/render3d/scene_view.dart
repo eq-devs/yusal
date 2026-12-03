@@ -352,7 +352,8 @@ class ScenePainter extends CustomPainter {
 
   /// Whether this frame draws the form's edges. On the canvas they are
   /// left out while a finger turns the view.
-  bool get drawsEdges => settings.style.edges && !walk && !settings.foundation;
+  bool get drawsEdges => settings.style.edges &&
+      !walk && (!settings.foundation || settings.hologram);
 
   static final _edgeCache = Expando<(String, List<SceneEdge>, EdgeIndex?)>();
 
@@ -387,7 +388,7 @@ class ScenePainter extends CustomPainter {
     final shell = roofOn && !cutY.isFinite;
     final faces = <EdgeFace>[];
     for (final f in model.faces) {
-      if (!visible(f)) continue;
+      if (!visible(f) || settings.hologram && f.alpha < 0.2) continue;
       if (f.layer == Layer3.buried || f.layer == Layer3.ceiling) continue;
       var pts = f.points;
       if (cutY.isFinite) {
@@ -1224,6 +1225,7 @@ class SceneView extends StatefulWidget {
       this.cost,
       this.tags = const [],
       this.tagStyle,
+      this.tagObstacles = const [],
       this.tagCorner = Size.zero});
 
   /// Labels to stand by parts of the house, dearest first, in the
@@ -1232,6 +1234,7 @@ class SceneView extends StatefulWidget {
   final List<SceneTag> tags;
   final SceneTagStyle? tagStyle;
   final Size tagCorner;
+  final List<Rect> tagObstacles;
 
   /// The cost view's look: the house coloured by part, or taken apart.
   final CostLook? cost;
@@ -1396,7 +1399,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     recolour();
     if (!mounted) return;
     if (cost != null && cost.lift != shownLift) startMotion();
-    if (cost?.focus != old?.focus && (cost != null || old != null)) {
+    if (cost?.focus != old?.focus || cost?.source != old?.source) {
       lookAtFocus(cost?.focus);
     } else if (!lookOnly && framed && !widget.walk) {
       // A house that grew or shrank (a floor added, walls moved) is framed
@@ -1456,7 +1459,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     final house = viewPose(model, widget.view, aspect: aspect);
     final box = part == null
         ? null
-        : partBounds(model, widget.doc, widget.derived, part);
+        : partBounds(baseModel, widget.doc, widget.derived, part, source: costKey?.source, lift: costKey?.lift ?? 0);
     if (box == null) {
       if (part == null && (focusFramed || framed)) {
         focusFramed = false;
@@ -1529,6 +1532,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// house is cut open), so zooming or panning never puts it inside a
   /// wall, where the exterior view shows only wall faces from up close.
   double get minDistance {
+    if (costKey?.source != null || costKey?.render == CostRender.xray) return 0.8;
     var (lo, hi) = model.bounds;
     final s = widget.settings;
     if (s.cut) hi = Vec3(hi.x, math.min(hi.y, s.cutHeight), hi.z);
@@ -1759,7 +1763,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         settings: widget.settings.copyWith(
             // Walking through the house and looking under it are shown
             // in colour, whatever the style of the outside view.
-            style: widget.walk || widget.settings.foundation
+            style: widget.walk || (widget.settings.foundation && widget.cost == null)
                 ? SceneStyle.plain
                 : null,
             // Inside, the floors above are hidden (the ceiling closes
@@ -1771,7 +1775,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         walk: widget.walk,
         labels: true,
         selected: widget.selected,
-        fast: !widget.walk && interacting,
+        fast: !widget.walk && (interacting || shownLift != (costKey?.lift ?? 0)),
         gpu: SceneGpu.instance,
         pixelRatio: MediaQuery.devicePixelRatioOf(context));
     widget.still?._take = (longSide) async {
@@ -1956,9 +1960,11 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     final (lo, hi) = baseModel.bounds;
     final radius =
         math.max(hi.x - lo.x, math.max(hi.y - lo.y, hi.z - lo.z)) / 2;
-    tagsShown =
-        tagsFit(radius * focal / distance / size.shortestSide, tagsShown);
+    final coverage = radius * focal / distance / size.shortestSide;
+    tagsShown = tagsFit(coverage, tagsShown);
+    final limit = coverage < 0.38 ? 1 : coverage < 0.55 ? math.min(2, tagLimit(size)) : tagLimit(size);
     if (!tagsShown) return const [];
+    final detailed = coverage >= 0.7;
     final base = DefaultTextStyle.of(context).style;
     final titleStyle = base.copyWith(
         fontSize: 11, height: 1.2, color: style.muted, letterSpacing: 0);
@@ -1971,7 +1977,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         fontFeatures: const [FontFeature.tabularFigures()]);
     final scaler = MediaQuery.textScalerOf(context);
     Size measure(SceneTag t) =>
-        tagSizes.putIfAbsent('${t.title}\n${t.amount}\n$scaler', () {
+        tagSizes.putIfAbsent('${t.label(detailed)}\n${t.amount}\n$scaler', () {
           Size of(String text, TextStyle s) {
             final p = TextPainter(
                 text: TextSpan(text: text, style: s),
@@ -1984,7 +1990,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
             return size;
           }
 
-          final a = of(t.title, titleStyle);
+          final a = of(t.label(detailed), titleStyle);
           final b = of(t.amount, amountStyle);
           return Size(math.max(a.width, b.width).ceilToDouble() + 32,
               (a.height + b.height).ceilToDouble() + 10);
@@ -1993,7 +1999,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     final tags = <SceneTag>[];
     final anchors = <Offset>[];
     for (final t in widget.tags) {
-      if (tags.length == tagLimit(size)) break;
+      if (tags.length == limit) break;
       final b = tagBoundsOf(t.part);
       if (b == null) continue;
       final at = shown.project(
@@ -2005,6 +2011,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     final corner = widget.tagCorner;
     final boxes = placeTags(anchors, [for (final t in tags) measure(t)], size,
         avoid: [
+          ...widget.tagObstacles,
           if (!corner.isEmpty)
             Rect.fromLTWH(
                 size.width - corner.width, 0, corner.width, corner.height)
@@ -2025,7 +2032,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
           rect: box,
           child: Semantics(
               button: true,
-              label: '${t.title} ${t.amount}',
+              label: '${t.label(detailed)} ${t.amount}',
               excludeSemantics: true,
               child: GestureDetector(
                   key: ValueKey('scene-tag-${t.part}'),
@@ -2052,7 +2059,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                                         CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                  Text(t.title,
+                                  Text(t.label(detailed),
                                       maxLines: 1,
                                       softWrap: false,
                                       overflow: TextOverflow.clip,

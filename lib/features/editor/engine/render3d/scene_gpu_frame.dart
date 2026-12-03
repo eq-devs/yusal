@@ -222,7 +222,10 @@ class _Writer {
 /// Whether the GPU draws this view. It draws the house seen from outside;
 /// walking through it and the see-through ground of the foundation view
 /// stay with the canvas painter.
-bool gpuDraws(ScenePainter p) => !p.walk && !p.settings.foundation;
+// Holographic cost views omit the ground and sort the foundation with
+// the other translucent geometry.
+bool gpuDraws(ScenePainter p) =>
+    !p.walk && (!p.settings.foundation || p.settings.hologram);
 
 /// The frame [p] would paint on a canvas of [size], for the GPU. The faces
 /// shown, their cut at the section height and their colours are the canvas
@@ -257,7 +260,7 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
       '$cutY';
   // A fast frame (a finger or the section slider moving) keeps the
   // shadows it has but does not gather new ones for every cut it passes.
-  final shaded = SceneGpu.effects &&
+  final shaded = !settings.hologram && SceneGpu.effects &&
       (p.gpu?.shades ?? false) &&
       settings.style != SceneStyle.lines &&
       !(p.fast && _solids[model]?.key != solidsKey);

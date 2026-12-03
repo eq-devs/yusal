@@ -6,11 +6,16 @@ import 'package:meta/meta.dart';
 /// page's; the view only finds where each label can stand.
 @immutable
 class SceneTag {
-  const SceneTag(this.part, this.title, this.amount, this.color);
+  const SceneTag(this.part, this.title, this.amount, this.color, {this.material});
   final String part;
   final String title;
   final String amount;
   final Color color;
+  final String? material;
+
+  String label(bool detailed) => detailed && material != null
+      ? '$title · $material'
+      : title;
 }
 
 /// How the labels are drawn, in the page's own colours.

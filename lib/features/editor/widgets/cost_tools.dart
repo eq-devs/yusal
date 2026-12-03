@@ -1069,16 +1069,6 @@ extension _CostTools on _HouseEditorState {
   }
 
   Future<void> shareCostSummary(CostBreakdown split) async {
-    // The picture is of the house as it shows: with the card pulled up
-    // there is only a strip of it, so the card goes down first.
-    if (costSheet != 0) {
-      update(() => costSheet = 0);
-      // The card moves in one frame; the house is framed again in the
-      // next.
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-    }
     await shareSceneImage(
         text: costSummaryText(split),
         suffix:
@@ -1116,12 +1106,6 @@ extension _CostTools on _HouseEditorState {
     if (kIsWeb) {
       await Clipboard.setData(ClipboardData(text: text));
       return;
-    }
-    if (costSheet != 0) {
-      update(() => costSheet = 0);
-      await WidgetsBinding.instance.endOfFrame;
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
     }
     await shareSceneImage(text: text, suffix: costPartName(p.part));
   }
@@ -1271,7 +1255,6 @@ extension _CostTools on _HouseEditorState {
     update(() {
       costStage = last < 0 ? 0 : last;
       costPlanMode = false;
-      costLift = 0;
       scenePicked = null;
     });
     return {

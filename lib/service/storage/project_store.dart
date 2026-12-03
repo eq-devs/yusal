@@ -201,6 +201,26 @@ class ProjectStore {
     }
   }
 
+  /// A file kept beside design [id] (see [ProjectFileSystem.readSide]);
+  /// null when there is none or it cannot be read.
+  Future<List<int>?> readSide(String id, String name) async {
+    try {
+      return await files.readSide(id, name);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Writes it, or removes it when [bytes] is null; false when that failed.
+  Future<bool> writeSide(String id, String name, List<int>? bytes) async {
+    try {
+      await files.writeSide(id, name, bytes);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> deleteProject(String id) async {
     await files.delete(id);
     _entries.removeWhere((e) => e.id == id);

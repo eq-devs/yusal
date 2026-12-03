@@ -8,6 +8,13 @@ abstract interface class ProjectFileSystem {
   Future<void> writePreview(String id, List<int> bytes);
   Future<String?> readIndex();
   Future<void> writeIndex(String text);
+
+  /// A file kept beside design [id] that is not part of it, such as the
+  /// photo traced under a floor plan; null when there is none.
+  Future<List<int>?> readSide(String id, String name);
+
+  /// Writes it, or removes it when [bytes] is null.
+  Future<void> writeSide(String id, String name, List<int>? bytes);
 }
 
 class StorageFailure implements Exception {

@@ -124,6 +124,10 @@ extension _PlanCanvas on _HouseEditorState {
                                       history.present.floors[floorIndex].id),
                                   chimneys:
                                       history.present.extras.chimneys,
+                                  underlay: traceImages[history
+                                      .present.floors[floorIndex].id],
+                                  underlaySetup: traces[history
+                                      .present.floors[floorIndex].id],
                                   stoves: floorIndex == 0,
                                   basement: floorIndex == 0
                                       ? basementRect(history.present)
@@ -214,7 +218,9 @@ extension _PlanCanvas on _HouseEditorState {
                                   sleeves: history.present.extras.sleeves,
                                   highlights: highlights,
                                   pulse: pulse,
-                                  measure: measurePoints,
+                                  measure: tool == EditorTool.trace
+                                      ? tracePoints
+                                      : measurePoints,
                                   preview: List.of(stroke));
                               return Stack(children: [
                                 RepaintBoundary(

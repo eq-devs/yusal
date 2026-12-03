@@ -705,6 +705,8 @@ extension _PhoneLayout on _HouseEditorState {
             // house itself, so it waits among the secondary tools.
             (w) => addTile('furniture', YIcons.chair, '家具',
                 on: tool == EditorTool.placeFurniture, width: w),
+            (w) => addTile('trace', YIcons.image, traceTitle,
+                on: tool == EditorTool.trace, width: w),
           ]),
           const SizedBox(height: 8),
           for (final entry in addChoices.entries)

@@ -44,6 +44,8 @@ extension _PlanPointer on _HouseEditorState {
           // a door sits on them.
           wallGesture = WallGesture.tap;
         }
+      } else if (tool == EditorTool.trace) {
+        traceDown(e.localPosition, size);
       } else if (tool == EditorTool.drawWall) {
         update(() => beginWallTool(e.localPosition, size));
       } else if (tool == EditorTool.editWall) {
@@ -104,6 +106,7 @@ extension _PlanPointer on _HouseEditorState {
         tool != EditorTool.opening &&
         tool != EditorTool.grid &&
         tool != EditorTool.measure &&
+        tool != EditorTool.trace &&
         tool != EditorTool.placeFurniture &&
         tool != EditorTool.placeUtility) {
       update(() => record(e.localPosition, size));
@@ -121,6 +124,10 @@ extension _PlanPointer on _HouseEditorState {
       wallHoldTimer?.cancel();
     }
     final single = !cancelledStroke && pointers.length == 1;
+    if (single && tool == EditorTool.trace && traceMoving) {
+      traceMove(e.localPosition, size);
+      return;
+    }
     if (single && utilityDown != null) {
       update(() => previewUtility(e.localPosition, size));
       return;
@@ -181,6 +188,7 @@ extension _PlanPointer on _HouseEditorState {
         tool != EditorTool.opening &&
         tool != EditorTool.grid &&
         tool != EditorTool.measure &&
+        tool != EditorTool.trace &&
         tool != EditorTool.placeFurniture &&
         tool != EditorTool.placeUtility &&
         !cancelledStroke &&
@@ -257,6 +265,13 @@ extension _PlanPointer on _HouseEditorState {
     }
     if (tapped && tool == EditorTool.placeUtility) {
       placeUtilityAt(e.localPosition, size);
+      pointers.remove(e.pointer);
+      downPoint = null;
+      return;
+    }
+    if (tool == EditorTool.trace && single) {
+      if (tapped && !traceMoving) addTracePoint(e.localPosition, size);
+      traceUp();
       pointers.remove(e.pointer);
       downPoint = null;
       return;

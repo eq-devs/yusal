@@ -2348,6 +2348,17 @@
           ],
           "description": "The money the family has for the house now; null when it has not said."
         },
+        "paidStage": {
+          "type": "string",
+          "description": "A stage of the building, by its key, that money was paid for."
+        },
+        "paid": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "All that has been paid for paidStage so far; null takes the record away."
+        },
         "region": {
           "type": [
             "string",

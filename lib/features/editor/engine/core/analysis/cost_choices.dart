@@ -310,6 +310,60 @@ Combination? bestCombination(List<CostChoice> choices, double over,
   return (last, next < 0 ? 0 : next);
 }
 
+/// What has been paid against what the house is estimated to cost.
+class Spent {
+  const Spent({required this.paid, required this.left, required this.over});
+
+  /// All that was written down as paid.
+  final double paid;
+
+  /// What the stages are still estimated to want: for each, its estimate
+  /// less what was paid for it, never less than nothing.
+  final double left;
+
+  /// How far the stages that cost more than estimated ran over. A stage
+  /// paid less than its estimate is not counted as a saving: the design
+  /// does not know whether it is finished.
+  final double over;
+
+  /// What the house comes to if the rest costs what it is estimated at.
+  double get forecast => paid + left;
+}
+
+/// [paid], by stage, against [steps].
+Spent spentSoFar(List<BuildStep> steps, Map<String, int> paid) {
+  var sum = 0.0;
+  var left = 0.0;
+  var over = 0.0;
+  for (final s in steps) {
+    final p = (paid[s.stage] ?? 0) + 0.0;
+    sum += p;
+    if (p < s.amount) {
+      left += s.amount - p;
+    } else {
+      over += p - s.amount;
+    }
+  }
+  return Spent(paid: sum, left: left, over: over);
+}
+
+/// [steps] with what was paid taken off each: what is still to pay, so
+/// the money in hand is set against the rest of the building and not
+/// against stages already paid for ([fundedStep]).
+List<BuildStep> stepsLeft(List<BuildStep> steps, Map<String, int> paid) {
+  if (paid.isEmpty) return steps;
+  final out = <BuildStep>[];
+  var due = 0.0;
+  for (final s in steps) {
+    final rest = s.amount - (paid[s.stage] ?? 0);
+    final amount = rest < 0 ? 0.0 : rest;
+    due += amount;
+    out.add(BuildStep(
+        stage: s.stage, parts: s.parts, amount: amount, due: due));
+  }
+  return out;
+}
+
 /// The house as it is built, stage by stage.
 class BuildStep {
   const BuildStep(

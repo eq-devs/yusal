@@ -337,6 +337,53 @@ void main() {
     expect(run(kept, 'SetCost', {'currency': other}).extras.cost.funds, null);
   });
 
+  test('what was paid: kept by stage, set against the estimate and the money',
+      () {
+    final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
+    final e = estimateCost(doc, deriveHouse(doc));
+    final steps = buildSteps(e);
+    // Nothing written down: all of it is still to pay.
+    final none = spentSoFar(steps, const {});
+    expect(none.paid, 0);
+    expect(none.left, closeTo(e.total, 1));
+    expect(identical(stepsLeft(steps, const {}), steps), isTrue);
+    final a = steps.firstWhere((s) => s.amount > 1000);
+    final b = steps.lastWhere((s) => s.amount > 1000);
+    // One stage paid in part, another over its estimate.
+    var kept = run(doc, 'SetCost',
+        {'paidStage': a.stage, 'paid': (a.amount / 2).round()});
+    kept = run(kept, 'SetCost',
+        {'paidStage': b.stage, 'paid': b.amount.round() + 700});
+    final paid = kept.extras.cost.paid;
+    expect(paid, hasLength(2));
+    // Writing it down changes no estimate.
+    expect(estimateCost(kept, deriveHouse(kept)).total, closeTo(e.total, 1e-6));
+    final spent = spentSoFar(steps, paid);
+    expect(spent.paid, closeTo(a.amount / 2 + b.amount + 700, 2));
+    expect(spent.over, closeTo(700, 1));
+    expect(spent.left, closeTo(e.total - a.amount / 2 - b.amount, 2));
+    expect(spent.forecast, closeTo(e.total + 700, 2));
+    // The money in hand is set against what is left: with exactly that
+    // much the whole house is paid for.
+    final left = stepsLeft(steps, paid);
+    expect(left.last.due, closeTo(spent.left, 1e-6));
+    expect(fundedStep(left, spent.left + 1).$1, steps.length - 1);
+    expect(fundedStep(steps, spent.left + 1).$1, lessThan(steps.length - 1));
+    // Kept with the design; taken away again; not carried into other
+    // money.
+    expect(loadHouse(utf8.encode(encodeHouse(kept))).document!.extras.cost.paid,
+        paid);
+    expect(
+        run(kept, 'SetCost', {'paidStage': a.stage, 'paid': null})
+            .extras
+            .cost
+            .paid
+            .keys,
+        [b.stage]);
+    final other = Currency.values.firstWhere((c) => c != Currency.kzt);
+    expect(run(kept, 'SetCost', {'currency': other}).extras.cost.paid, isEmpty);
+  });
+
   test('what to buy for each stage adds up to the shopping list', () {
     final doc = kz();
     final b = costBreakdown(doc, deriveHouse(doc));

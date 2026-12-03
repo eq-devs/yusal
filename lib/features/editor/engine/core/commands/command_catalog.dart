@@ -911,6 +911,12 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
         nullable: true,
         note: 'The money the family has for the house now; null when it '
             'has not said.'),
+    _may('paidStage', text,
+        'A stage of the building, by its key, that money was paid for.'),
+    CommandArgument('paid', number,
+        nullable: true,
+        note: 'All that has been paid for paidStage so far; null takes the '
+            'record away.'),
     const CommandArgument('region', text,
         nullable: true, note: 'Where the house is built, for local prices.'),
   ]),

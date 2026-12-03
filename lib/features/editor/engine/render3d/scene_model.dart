@@ -932,6 +932,28 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
       planBox(r, -slabT - spec.cushion / 1000, -slabT, Mat.cushion,
           layer: Layer3.buried, bottom: true, shadow: false);
     }
+    final bs = basementTakeoff(doc);
+    if (bs != null) {
+      // Basement: concrete walls and floor on a gravel bed.
+      final r = bs.rect;
+      const t = BasementSpec.wall * 1.0;
+      final top = bs.top / 1000;
+      final fl = bs.floorTop / 1000;
+      const slabB = BasementSpec.floor / 1000;
+      for (final w in [
+        PlanRect(r.left, r.bottom, r.right, r.bottom + t),
+        PlanRect(r.left, r.top - t, r.right, r.top),
+        PlanRect(r.left, r.bottom + t, r.left + t, r.top - t),
+        PlanRect(r.right - t, r.bottom + t, r.right, r.top - t),
+      ]) {
+        planBox(w, fl, top, Mat.found,
+            alpha: 0.5, layer: Layer3.buried, bottom: true, shadow: false);
+      }
+      planBox(r, fl - slabB, fl, Mat.found,
+          alpha: 0.5, layer: Layer3.buried, bottom: true, shadow: false);
+      planBox(r, fl - slabB - BasementSpec.bed / 1000, fl - slabB, Mat.cushion,
+          layer: Layer3.buried, bottom: true, shadow: false);
+    }
     final beam = spec.height / 1000;
     final pr = spec.pileDia / 2.0;
     for (final p in takeoff.piles) {

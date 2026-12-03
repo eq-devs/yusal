@@ -109,6 +109,8 @@ class FloorPlanPainter extends CustomPainter {
       this.sleeves = const [],
       this.highlights = const [],
       this.lowCeiling = const [],
+      this.basement,
+      this.basementLabel,
       this.pulse,
       this.measure = const [],
       this.furnitureDraft,
@@ -193,6 +195,11 @@ class FloorPlanPainter extends CustomPainter {
   /// Strips of a lived-in attic where the roof comes down below a clear
   /// height people stand in: hatched, as such areas are on drawings.
   final List<PlanRect> lowCeiling;
+
+  /// The basement under this floor (the ground floor), drawn as hidden
+  /// lines along the inside of its walls, with [basementLabel].
+  final PlanRect? basement;
+  final String? basementLabel;
   final Animation<double>? pulse;
 
   /// Measuring tape: zero, one or two plan points.
@@ -603,6 +610,26 @@ class FloorPlanPainter extends CustomPainter {
               ..color = t.furnLine
               ..style = PaintingStyle.stroke
               ..strokeWidth = px(1));
+      }
+    }
+
+    if (basement != null) {
+      const t0 = BasementSpec.wall * 1.0;
+      final b = basement!;
+      final r = rectangle(
+          PlanRect(b.left + t0, b.bottom + t0, b.right - t0, b.top - t0), size);
+      dashedRect(
+          canvas,
+          r,
+          Paint()
+            ..color = t.muted
+            ..strokeWidth = px(1.3),
+          dash: 9,
+          gap: 5);
+      if (basementLabel != null && r.width > 60) {
+        label(canvas, basementLabel!,
+            Offset(r.center.dx, r.bottom - math.min(12, r.height / 6)),
+            font: 11, color: t.muted, weight: FontWeight.w500, halo: t.room);
       }
     }
 
@@ -1719,7 +1746,12 @@ class FloorPlanPainter extends CustomPainter {
       viewportInsets != o.viewportInsets ||
       northAngleDeg != o.northAngleDeg ||
       bearingMin != o.bearingMin ||
-      !listEquals(lowCeiling, o.lowCeiling);
+      !listEquals(lowCeiling, o.lowCeiling) ||
+      basement?.left != o.basement?.left ||
+      basement?.bottom != o.basement?.bottom ||
+      basement?.right != o.basement?.right ||
+      basement?.top != o.basement?.top ||
+      basementLabel != o.basementLabel;
 }
 
 /// The drafts, handles, guides, measurements and highlights over a

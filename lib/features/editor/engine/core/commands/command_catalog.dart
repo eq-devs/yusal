@@ -501,6 +501,21 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
                 "material's own colour."),
       ]),
   CommandSpec(
+      'SetBasement',
+      'house',
+      'Add a basement or cellar under the ground floor, change it, or '
+          'remove it. Its edges are plan coordinates inside the footprint; '
+          'a new one takes the whole footprint unless given.',
+      [
+        _may('x0', integer, 'Left edge, mm.'),
+        _may('y0', integer, 'Bottom edge, mm.'),
+        _may('x1', integer, 'Right edge, mm.'),
+        _may('y1', integer, 'Top edge, mm.'),
+        _may('height', integer, 'Clear height, 1600 to 3000 mm; 2200 usual.'),
+        _may('insulated', flag, 'Insulate the walls outside.'),
+        _may('remove', flag, 'Remove the basement.'),
+      ]),
+  CommandSpec(
       'SetDefault',
       'house',
       'Set one of the default sizes new walls, floors, doors and windows take.',

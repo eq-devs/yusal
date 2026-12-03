@@ -119,6 +119,14 @@ extension _PlanCanvas on _HouseEditorState {
                                       ky: 'Тепкич оюгу',
                                       uz: 'Zinapoya teshigi'),
                                   stairs: derived.floors[floorIndex].stairs,
+                                  basement: floorIndex == 0
+                                      ? basementRect(history.present)
+                                      : null,
+                                  basementLabel:
+                                      history.present.extras.basement == null
+                                          ? null
+                                          : basementLabel(history
+                                              .present.extras.basement!),
                                   lowCeiling: floorIndex ==
                                           history.present.floors.length - 1
                                       ? atticLowZones(history.present)

@@ -601,13 +601,16 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
           fd.stirrupLength / 1000 * barKgPerM(f.stirrupDia) +
           fd.partitionStirrupLength / 1000 * barKgPerM(f.partitionStirrupDia)) /
       1000;
-  line('excavation', 'found', fd.excavation / 1e9);
-  line('cushion', 'found', fd.cushion / 1e9);
-  line('concrete', 'found', fd.concrete * 1.03 / 1e9);
-  line('rebar', 'found', rebar);
-  line('formwork', 'found', fd.formwork / 1e6);
-  line('xps', 'found', fd.xps / 1e6);
-  line('dampproof', 'found', fd.waterproofing / 1e6);
+  // A basement is dug, cast and waterproofed with the foundation.
+  final bs = basementTakeoff(doc);
+  line('excavation', 'found', (fd.excavation + (bs?.excavation ?? 0)) / 1e9);
+  line('cushion', 'found', (fd.cushion + (bs?.cushion ?? 0)) / 1e9);
+  line('concrete', 'found', (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9);
+  line('rebar', 'found', rebar + (bs?.rebarKg ?? 0) / 1000);
+  line('formwork', 'found', (fd.formwork + (bs?.formwork ?? 0)) / 1e6);
+  line('xps', 'found', (fd.xps + (bs?.xps ?? 0)) / 1e6);
+  line('dampproof', 'found',
+      (fd.waterproofing + (bs?.waterproofing ?? 0)) / 1e6);
   line('blind', 'found', fd.blinding / 1e6);
 
   // Walls: the structural layers of the outside wall with the gables, then

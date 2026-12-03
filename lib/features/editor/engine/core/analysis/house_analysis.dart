@@ -751,3 +751,103 @@ double atticWallFace(HouseDocument doc, bool horizontal, double c, double u0,
   }
   return area;
 }
+
+/// The basement's outer edge clipped to the footprint, or null when there
+/// is none or what is left is too small to be one.
+PlanRect? basementRect(HouseDocument doc) {
+  final b = doc.extras.basement;
+  if (b == null) return null;
+  final r = PlanRect(
+      math.max(0, b.x0).toDouble(),
+      math.max(0, b.y0).toDouble(),
+      math.min(doc.footprint.width, b.x1).toDouble(),
+      math.min(doc.footprint.depth, b.y1).toDouble());
+  if (r.right - r.left < BasementSpec.minSide ||
+      r.top - r.bottom < BasementSpec.minSide) {
+    return null;
+  }
+  return r;
+}
+
+/// Quantities of a basement: monolithic concrete walls and floor on a
+/// gravel bed, waterproofed (and insulated if chosen) outside, in a pit
+/// with [working] room around it. Lengths in mm, areas mm², volumes mm³.
+class BasementTakeoff {
+  const BasementTakeoff({
+    required this.rect,
+    required this.top,
+    required this.floorTop,
+    required this.digDepth,
+    required this.excavation,
+    required this.cushion,
+    required this.concrete,
+    required this.rebarKg,
+    required this.formwork,
+    required this.xps,
+    required this.waterproofing,
+    required this.floorArea,
+  });
+  static const working = 600;
+  static const rebarPerM3 = 80.0;
+
+  final PlanRect rect;
+
+  /// Heights of its ceiling (the ground floor slab's underside) and of its
+  /// finished floor, mm from the top of the ground floor slab.
+  final double top;
+  final double floorTop;
+
+  /// How deep the pit goes below the ground.
+  final double digDepth;
+  final double excavation;
+  final double cushion;
+  final double concrete;
+  final double rebarKg;
+  final double formwork;
+  final double xps;
+  final double waterproofing;
+
+  /// Clear floor area inside its walls.
+  final double floorArea;
+}
+
+BasementTakeoff? basementTakeoff(HouseDocument doc) {
+  final r = basementRect(doc);
+  if (r == null) return null;
+  final b = doc.extras.basement!;
+  const t = BasementSpec.wall;
+  const fl = BasementSpec.floor;
+  final h = b.height.toDouble();
+  final w = r.right - r.left;
+  final d = r.top - r.bottom;
+  final outerA = w * d;
+  final innerA = (w - 2 * t) * (d - 2 * t);
+  final outerP = 2 * (w + d);
+  final innerP = 2 * (w + d - 4 * t);
+  final top = -doc.defaults.slabThickness.toDouble();
+  final floorTop = top - h;
+  final dig = math.max(
+      0.0,
+      h +
+          doc.defaults.slabThickness +
+          fl +
+          BasementSpec.bed -
+          doc.extras.foundation.plinth);
+  final concrete = (outerA - innerA) * h + outerA * fl;
+  final outside = outerP * (h + fl);
+  return BasementTakeoff(
+      rect: r,
+      top: top,
+      floorTop: floorTop,
+      digDepth: dig,
+      excavation: (w + 2 * BasementTakeoff.working) *
+          (d + 2 * BasementTakeoff.working) *
+          dig,
+      cushion: outerA * BasementSpec.bed,
+      concrete: concrete,
+      rebarKg: concrete / 1e9 * BasementTakeoff.rebarPerM3,
+      formwork: (outerP + innerP) * h + outerP * fl,
+      xps: b.insulated ? outside : 0,
+      waterproofing: outside + outerA,
+      floorArea: innerA);
+}

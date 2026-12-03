@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
+import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -173,6 +175,85 @@ void main() {
     expect(old.currency, null);
     expect(old.comparable(e), true);
     expect(old.resized(e), false);
+  });
+
+  test('going back to a plan brings the whole house back, keeping today\'s prices',
+      () {
+    final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
+    final b = costBreakdown(doc, deriveHouse(doc));
+    final plan = SavedPlan.fromJson(jsonDecode(jsonEncode(
+        SavedPlan.of('A', doc, b, design: encodeHouse(doc)).toJson())))!;
+    // Since then: another roof, another wall material, a price typed in
+    // and a target set.
+    var now = HouseDocument(
+        meta: doc.meta,
+        mainEntranceOpeningId: doc.mainEntranceOpeningId,
+        defaults: doc.defaults,
+        footprint: doc.footprint,
+        axes: doc.axes,
+        floors: doc.floors,
+        roof: const Roof.flat(400),
+        extras: doc.extras);
+    now = run(now, 'SetCost', {'outerUnit': MasonryUnit.brick});
+    now = run(now, 'SetCost', {'target': 20000000});
+    final was = loadHouse(utf8.encode(plan.design!)).document!;
+    final back = SavedPlan.restored(was, now);
+    expect(back.roof.type, doc.roof.type);
+    expect(back.extras.cost.outerUnit, doc.extras.cost.outerUnit);
+    expect(back.extras.cost.target, 20000000);
+    expect(back.extras.cost.currency, Currency.kzt);
+    // With the same prices the house costs what the plan said.
+    final again = SavedPlan.restored(was, doc);
+    expect(costBreakdown(again, deriveHouse(again)).estimate.total,
+        closeTo(plan.total, 0.5));
+    // An older plan has no house in it.
+    expect(SavedPlan.fromJson(jsonDecode(jsonEncode(
+            SavedPlan.of('B', doc, b).toJson())))!
+        .design, null);
+  });
+
+  test('a cheaper material that is colder or weaker says so', () {
+    final doc = kz();
+    // What the house is built from now has nothing against it.
+    expect(choiceCautions(doc, 'outerUnit', doc.extras.cost.outerUnit), isEmpty);
+    // Cinder block for aerated: colder, with the insulation to make up.
+    final cinder = choiceCautions(doc, 'outerUnit', MasonryUnit.cinder);
+    final cold = cinder.firstWhere((c) => c.risk == ChoiceRisk.colder);
+    expect(cold.to, greaterThan(cold.from));
+    expect(cold.extra, greaterThan(0));
+    expect(cold.extra % 10, 0);
+    // That much insulation does bring the wall back.
+    final thicker = [
+      for (final l in doc.extras.wallLayers)
+        l.material == LayerMaterial.ins
+            ? Layer(l.name, l.nameKk, l.thickness + cold.extra, l.material)
+            : l.material == LayerMaterial.block
+                ? Layer(l.name, l.nameKk, l.thickness, l.material,
+                    lambda: unitLambda[MasonryUnit.cinder])
+                : l
+    ];
+    expect(wallU(thicker), lessThanOrEqualTo(cold.from + 1e-9));
+    // Inside walls lose no heat to the street.
+    expect(
+        choiceCautions(doc, 'innerUnit', MasonryUnit.brick)
+            .any((c) => c.risk == ChoiceRisk.colder),
+        false);
+    // Clay tiles are heavy, and every covering has a least pitch.
+    if (doc.roof.pitched) {
+      final clay = choiceCautions(doc, 'roof', RoofCovering.clayTile);
+      expect(clay.any((c) => c.risk == ChoiceRisk.roofWeight), true);
+      expect(clay.any((c) => c.risk == ChoiceRisk.roofPitch),
+          doc.roof.pitchDeg! < coveringMinPitch[RoofCovering.clayTile]!);
+    }
+    // Of two savings in a group, the one with nothing against it leads.
+    CostChoice c(Enum v, double d) => CostChoice(
+        group: 'outerUnit', value: v, current: false, houseTotal: 0, delta: d);
+    final from = run(doc, 'SetCost', {'outerUnit': MasonryUnit.aerated});
+    final list = [c(MasonryUnit.cinder, -900), c(MasonryUnit.brick, -100)];
+    expect(savingIdeas(list).single.value, MasonryUnit.cinder);
+    final safe = choiceCautions(from, 'outerUnit', MasonryUnit.brick).isEmpty;
+    if (!safe) return;
+    expect(savingIdeas(list, doc: from).single.value, MasonryUnit.brick);
   });
 
   test('a target does not outlive the money it was set in', () {

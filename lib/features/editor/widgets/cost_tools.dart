@@ -57,6 +57,57 @@ extension _CostTools on _HouseEditorState {
   String costSigned(double delta, Currency cur) =>
       '${delta > 0 ? '+' : delta < 0 ? '−' : ''}${costCash(delta.abs().round(), cur)}';
 
+  /// What speaks against building [group] as [value], in words.
+  List<String> costCautionTexts(String group, Enum value) => [
+        for (final c in choiceCautions(history.present, group, value))
+          switch (c.risk) {
+            ChoiceRisk.colder => tr3(
+                    '比现在更不保温（墙体 U {a} → {b}）。要保持现在的保暖，保温层约需加厚 {mm} mm。',
+                    'Қазіргіден суығырақ (қабырға U {a} → {b}). Жылуды сақтау үшін жылытқышты шамамен {mm} мм қалыңдату керек.',
+                    'Холоднее, чем сейчас (U стены {a} → {b}). Чтобы сохранить тепло, утеплитель нужно утолстить примерно на {mm} мм.',
+                    'Colder than now (wall U {a} → {b}). To stay as warm, the insulation needs about {mm} mm more.',
+                    ky: 'Азыркыдан суугураак (дубал U {a} → {b}). Жылуулукту сактоо үчүн жылуулоочуну болжол менен {mm} мм калыңдатуу керек.',
+                    uz: 'Hozirgidan sovuqroq (devor U {a} → {b}). Issiqlikni saqlash uchun izolyatsiyani taxminan {mm} mm qalinlashtirish kerak.')
+                .replaceAll('{a}', dec(c.from.toStringAsFixed(2)))
+                .replaceAll('{b}', dec(c.to.toStringAsFixed(2)))
+                .replaceAll('{mm}', '${c.extra}'),
+            ChoiceRisk.storeys => tr3('{n} 层的房子用这种砌块承重，需要结构师核算。',
+                    '{n} қабатты үйге бұл блоктан көтергіш қабырғаны конструктор есептеуі керек.',
+                    'Для дома в {n} эт. несущие стены из этого блока должен рассчитать конструктор.',
+                    'For a house of {n} storeys, have an engineer check walls of this block for the load.',
+                    ky: '{n} кабаттуу үйгө бул блоктон көтөрүүчү дубалды инженер эсептеши керек.',
+                    uz: '{n} qavatli uy uchun bu blokdan yuk koʻtaruvchi devorni muhandis hisoblashi kerak.')
+                .replaceAll('{n}', '${c.from.round()}'),
+            ChoiceRisk.roofPitch => tr3('屋面坡度 {a}°，这种屋面一般要 {b}° 以上，否则容易漏水。',
+                    'Шатыр еңісі {a}°, бұл жабынға әдетте {b}° және одан жоғары керек, әйтпесе су өтуі мүмкін.',
+                    'Уклон крыши {a}°, для этого покрытия обычно нужно от {b}°, иначе возможны протечки.',
+                    'The roof slopes {a}°; this covering usually needs {b}° or more, or it may leak.',
+                    ky: 'Чатырдын эңкейиши {a}°, бул жабууга адатта {b}° жана андан жогору керек, болбосо суу өтүшү мүмкүн.',
+                    uz: 'Tom qiyaligi {a}°, bu qoplamaga odatda {b}° va undan yuqori kerak, aks holda suv oʻtishi mumkin.')
+                .replaceAll('{a}', '${c.from.round()}')
+                .replaceAll('{b}', '${c.to.round()}'),
+            ChoiceRisk.roofWeight => tr3('比金属屋面重得多（约 45 kg/m²），椽子和墙要按这个重量核算。',
+                'Металл жабыннан әлдеқайда ауыр (шамамен 45 кг/м²): итарқа мен қабырғаны осы салмаққа есептеу керек.',
+                'Намного тяжелее металла (около 45 кг/м²): стропила и стены нужно рассчитать на этот вес.',
+                'Much heavier than metal (about 45 kg/m²): the rafters and walls must be sized for it.',
+                ky: 'Металлдан алда канча оор (болжол менен 45 кг/м²): чатыр устундарын жана дубалдарды ушул салмакка эсептөө керек.',
+                uz: 'Metalldan ancha ogʻir (taxminan 45 kg/m²): stropila va devorlarni shu ogʻirlikka hisoblash kerak.'),
+          }
+      ];
+
+  /// The same as lines under a choice; [name] goes before each when the
+  /// choice is not named beside them.
+  List<Widget> costCautionRows(String group, Enum value, Tokens t,
+          {String? name}) =>
+      [
+        for (final (i, text) in costCautionTexts(group, value).indexed)
+          Padding(
+              key: ValueKey('cost-caution-$group-${value.name}-$i'),
+              padding: const EdgeInsets.only(left: 18, bottom: 4),
+              child: Text(name == null ? text : '$name: $text',
+                  style: TextStyle(color: t.warn, fontSize: 13)))
+      ];
+
   void applyChoice(CostChoice c) {
     final (kind, args) = c.command;
     action(kind, args);
@@ -163,7 +214,7 @@ extension _CostTools on _HouseEditorState {
     final cur = split.estimate.currency;
     final over = split.estimate.total - target;
     if (over <= 0.5) return const [];
-    final ideas = savingIdeas(costChoiceList());
+    final ideas = savingIdeas(costChoiceList(), doc: history.present);
     final muted = TextStyle(color: t.muted, fontSize: 13);
     return [
       if (ideas.isNotEmpty) ...[
@@ -174,7 +225,7 @@ extension _CostTools on _HouseEditorState {
                 ky: 'Үнөмдөөгө боло турган жерлер',
                 uz: 'Tejash mumkin boʻlgan joylar'),
             style: muted),
-        for (final c in ideas)
+        for (final c in ideas) ...[
           InkWell(
               key: ValueKey('cost-idea-${c.group}'),
               onTap: () => applyChoice(c),
@@ -201,13 +252,15 @@ extension _CostTools on _HouseEditorState {
                     const SizedBox(width: 6),
                     Icon(YIcons.swap, size: 18, color: t.muted),
                   ]))),
+          ...costCautionRows(c.group, c.value, t),
+        ],
         Text(
-            tr3('这里只比了价格；承重和保温合不合适，请向施工方确认。',
-                'Мұнда тек баға салыстырылды; беріктігі мен жылу сақтауын құрылысшыдан сұраңыз.',
-                'Здесь сравнивается только цена; несущую способность и теплозащиту уточните у строителя.',
-                'Only the price is compared here; ask your builder whether it suits the load and the cold.',
-                ky: 'Бул жерде баа гана салыштырылды; бекемдигин жана жылуулугун куруучудан сураңыз.',
-                uz: 'Bu yerda faqat narx solishtirildi; mustahkamligi va issiqligini quruvchidan soʻrang.'),
+            tr3('提醒按常用数值粗算，不是结构和热工计算；动工前请施工方确认。',
+                'Ескертулер әдеттегі мәндермен шамаланған, есеп емес; бастар алдында құрылысшыдан нақтылаңыз.',
+                'Предупреждения оценены по типовым значениям, это не расчёт; перед стройкой уточните у строителя.',
+                'The cautions are rough, from the usual figures, not a calculation; check with your builder before building.',
+                ky: 'Эскертүүлөр адаттагы маанилер менен болжолдонгон, эсеп эмес; курулуш алдында куруучудан тактаңыз.',
+                uz: 'Ogohlantirishlar odatdagi qiymatlar boʻyicha taxminiy, hisob emas; qurilishdan oldin quruvchidan aniqlang.'),
             key: const ValueKey('cost-idea-caution'),
             style: muted),
       ] else
@@ -275,11 +328,11 @@ extension _CostTools on _HouseEditorState {
       n++;
     }
     final name = await promptText(context,
-        title: tr3('把现在选的材料和总价存成方案', 'Қазіргі материалдар мен бағаны сақтау',
-            'Сохранить выбранные материалы и итог',
-            'Keep the materials chosen now, and the total, as a plan',
-            ky: 'Азыркы материалдарды жана жыйынтыкты сактоо',
-            uz: 'Hozirgi materiallar va jamini saqlash'),
+        title: tr3('把现在的房子和总价存成方案', 'Қазіргі үй мен бағаны нұсқа етіп сақтау',
+            'Сохранить нынешний дом и итог как вариант',
+            'Keep the house as it is now, and the total, as a plan',
+            ky: 'Азыркы үйдү жана жыйынтыкты вариант катары сактоо',
+            uz: 'Hozirgi uy va jamini variant sifatida saqlash'),
         initial: '$word $n',
         cancel: _cancel,
         ok: _ok);
@@ -287,11 +340,29 @@ extension _CostTools on _HouseEditorState {
     if (trimmed.isEmpty) return;
     await storeCostPlans([
       ...plans.where((p) => p.name != trimmed),
-      SavedPlan.of(trimmed, history.present, split)
+      SavedPlan.of(trimmed, history.present, split,
+          design: encodeHouse(history.present))
     ]);
   }
 
   void restoreCostPlan(SavedPlan plan) {
+    final design = plan.design;
+    if (design != null) {
+      // The whole house of then, as one step that can be undone.
+      final was = loadHouse(utf8.encode(design)).document;
+      if (was != null) {
+        replaceDesign(SavedPlan.restored(was, history.present));
+        update(() => costPlanOpen = null);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr3('已回到“{n}”的房子，可以撤销', '«{n}» үйіне оралдық, қайтаруға болады',
+                    'Дом возвращён к «{n}»; это можно отменить',
+                    'The house is back to "{n}"; this can be undone',
+                    ky: 'Үй «{n}» вариантына кайтты; артка кайтарса болот',
+                    uz: 'Uy «{n}» variantiga qaytdi; bekor qilish mumkin')
+                .replaceAll('{n}', plan.name))));
+        return;
+      }
+    }
     final commands = plan.commandsFor(history.present);
     if (commands.isEmpty) return;
     beginUndoGroup();
@@ -379,12 +450,19 @@ extension _CostTools on _HouseEditorState {
             key: const ValueKey('cost-plan-resized'),
             padding: const EdgeInsets.only(left: 12, bottom: 2),
             child: Text(
-                tr3('存方案时房子是 {a}，之后改过大小：差价里也有这部分。方案只记材料，不记房型。',
-                        'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Нұсқа тек материалдарды сақтайды.',
-                        'При сохранении дом был {a}, потом размер менялся. Вариант хранит только материалы, не планировку.',
-                        'The house was {a} when this was kept and has changed size since. A plan keeps the materials, not the layout.',
-                        ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Вариант материалдарды гана сактайт.',
-                        uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Variant faqat materiallarni saqlaydi.')
+                (p.design != null
+                        ? tr3('存方案时房子是 {a}，之后改过大小：差价里也有这部分。回到这个方案会把房型也换回去。',
+                            'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Нұсқаға оралсаңыз, жоспар да қайтады.',
+                            'При сохранении дом был {a}, потом размер менялся. Возврат к варианту вернёт и планировку.',
+                            'The house was {a} when this was kept and has changed size since. Going back to the plan brings its layout back too.',
+                            ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Вариантка кайтсаңыз, план да кайтат.',
+                            uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Variantga qaytsangiz, reja ham qaytadi.')
+                        : tr3('存方案时房子是 {a}，之后改过大小：差价里也有这部分。这个旧方案只记了材料，没记房型。',
+                            'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Бұл ескі нұсқа тек материалдарды сақтаған.',
+                            'При сохранении дом был {a}, потом размер менялся. Этот старый вариант хранит только материалы, не планировку.',
+                            'The house was {a} when this was kept and has changed size since. This older plan kept the materials only, not the layout.',
+                            ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Бул эски вариант материалдарды гана сактаган.',
+                            uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Bu eski variant faqat materiallarni saqlagan.'))
                     .replaceAll('{a}',
                         '${dec(p.area!.toStringAsFixed(1))} ${unitName('m2')}'),
                 style: TextStyle(color: t.warn, fontSize: 13))));
@@ -422,7 +500,16 @@ extension _CostTools on _HouseEditorState {
       rows.add(Padding(
           padding: const EdgeInsets.only(left: 4),
           child: Wrap(spacing: 4, children: [
-            if (changes.isNotEmpty)
+            if (p.design != null)
+              TextButton(
+                  key: const ValueKey('cost-plan-restore'),
+                  onPressed: () => restoreCostPlan(p),
+                  child: Text(tr3('回到这个方案的房子', 'Осы нұсқаның үйіне оралу',
+                      'Вернуть дом этого варианта',
+                      "Go back to this plan's house",
+                      ky: 'Ушул варианттын үйүнө кайтуу',
+                      uz: 'Shu variantning uyiga qaytish')))
+            else if (changes.isNotEmpty)
               TextButton(
                   key: const ValueKey('cost-plan-restore'),
                   onPressed: () => restoreCostPlan(p),

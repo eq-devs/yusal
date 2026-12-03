@@ -1106,7 +1106,12 @@ extension _CostPanel on _HouseEditorState {
                       ? costChoiceName(c)
                       : '${costChoiceName(c)} ${costSigned(c.delta, cur)}'),
                   onSelected: c.current ? null : (_) => applyChoice(c)),
-        ]));
+        ]))
+        ..addAll([
+          for (final c in choices)
+            if (c.group == g && !c.current)
+              ...costCautionRows(g, c.value, t, name: costChoiceName(c))
+        ]);
     }
 
     // The sums behind the figure: the shopping list's priced products,

@@ -1,6 +1,7 @@
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -122,14 +123,113 @@ List<CostChoice> costChoices(HouseDocument doc, DerivedHouse derived,
   return out;
 }
 
+/// What can go wrong with building something another way.
+enum ChoiceRisk {
+  /// The outside wall keeps less heat in.
+  colder,
+
+  /// The block carries a house of this many storeys only if an engineer
+  /// says so.
+  storeys,
+
+  /// The roof is too shallow for the covering.
+  roofPitch,
+
+  /// The covering is far heavier than sheet metal.
+  roofWeight,
+}
+
+/// One thing to know before making a choice. Rules of thumb from the
+/// usual figures for each material, to send the family to their builder
+/// with the right question; not a structural or thermal calculation.
+class ChoiceCaution {
+  const ChoiceCaution(this.risk, {this.from = 0, this.to = 0, this.extra = 0});
+  final ChoiceRisk risk;
+
+  /// [ChoiceRisk.colder]: the wall's U now and with the choice, W/(m²·K),
+  /// and the insulation to add to stay as warm, mm ([extra]).
+  /// [ChoiceRisk.roofPitch]: the roof's pitch and the least the covering
+  /// takes, degrees. [ChoiceRisk.storeys]: [from] is the storeys.
+  final double from;
+  final double to;
+  final int extra;
+}
+
+/// Thermal conductivity of masonry of each unit, thousandths of W/(m·K):
+/// solid ceramic brick and hollow cinder block on cement mortar. Aerated
+/// block keeps the figure of the wall's own block layer.
+const unitLambda = {MasonryUnit.brick: 700, MasonryUnit.cinder: 500};
+
+/// The least pitch each covering is laid at, degrees.
+const coveringMinPitch = {
+  RoofCovering.metalTile: 14,
+  RoofCovering.profiled: 8,
+  RoofCovering.shingle: 12,
+  RoofCovering.clayTile: 22,
+  RoofCovering.seam: 7,
+};
+
+/// U of the outside wall of [doc] laid from [unit], W/(m²·K).
+double wallUWith(HouseDocument doc, MasonryUnit unit) => wallU([
+      for (final l in doc.extras.wallLayers)
+        l.material == LayerMaterial.block && unitLambda[unit] != null
+            ? Layer(l.name, l.nameKk, l.thickness, l.material,
+                lambda: unitLambda[unit])
+            : l
+    ]);
+
+/// What to know before building [group] of [doc] as [value]; empty when
+/// nothing speaks against it, and for what the house is built from now.
+List<ChoiceCaution> choiceCautions(
+    HouseDocument doc, String group, Enum value) {
+  if (value == choiceNow(doc, group)) return const [];
+  final out = <ChoiceCaution>[];
+  if (value is MasonryUnit) {
+    if (group == 'outerUnit') {
+      final now = wallUWith(doc, doc.extras.cost.outerUnit);
+      final then = wallUWith(doc, value);
+      if (then > now + 0.02) {
+        // The insulation that makes up the resistance lost, to the next
+        // 10 mm.
+        final mm = (1 / now - 1 / then) * materialLambda[LayerMaterial.ins]!;
+        out.add(ChoiceCaution(ChoiceRisk.colder,
+            from: now, to: then, extra: (mm / 10).ceil() * 10));
+      }
+    }
+    final storeys = doc.floors.length;
+    if (value == MasonryUnit.cinder && storeys >= 2 ||
+        value == MasonryUnit.aerated && storeys >= 3) {
+      out.add(ChoiceCaution(ChoiceRisk.storeys, from: storeys + 0.0));
+    }
+  } else if (value is RoofCovering && doc.roof.pitched) {
+    final pitch = doc.roof.pitchDeg ?? 0;
+    final least = coveringMinPitch[value]!;
+    if (pitch < least) {
+      out.add(ChoiceCaution(ChoiceRisk.roofPitch,
+          from: pitch + 0.0, to: least + 0.0));
+    }
+    if (value == RoofCovering.clayTile) {
+      out.add(const ChoiceCaution(ChoiceRisk.roofWeight));
+    }
+  }
+  return out;
+}
+
 /// The choices that would save money, the biggest saving first: one per
-/// group, its cheapest.
-List<CostChoice> savingIdeas(List<CostChoice> choices) {
+/// group, its cheapest. With [doc], a choice nothing speaks against comes
+/// before a cheaper one that has a caution ([choiceCautions]).
+List<CostChoice> savingIdeas(List<CostChoice> choices, {HouseDocument? doc}) {
   final best = <String, CostChoice>{};
+  final safe = <String, bool>{};
   for (final c in choices) {
     if (c.current || c.delta >= -0.5) continue;
+    final ok = doc == null || choiceCautions(doc, c.group, c.value).isEmpty;
     final b = best[c.group];
-    if (b == null || c.delta < b.delta) best[c.group] = c;
+    final wasOk = safe[c.group] ?? false;
+    if (b == null || ok && !wasOk || ok == wasOk && c.delta < b.delta) {
+      best[c.group] = c;
+      safe[c.group] = ok;
+    }
   }
   return best.values.toList()..sort((a, b) => a.delta.compareTo(b.delta));
 }
@@ -192,12 +292,12 @@ List<BuildStep> buildSteps(CostEstimate estimate) {
   return out;
 }
 
-/// The materials chosen at one moment and what the house came to with
-/// them, kept to compare with. It is not a copy of the house: its rooms
-/// and sizes are not in it, so going back to a plan brings back the
-/// materials only. [area] and [currency] say what its figures were of, so
-/// they are not set against a house that has since changed size or is
-/// counted in other money.
+/// The house at one moment and what it came to, kept to compare with
+/// and to go back to. [design] is the whole house as saved text; a plan
+/// kept before that was recorded has only the materials chosen, and going
+/// back to it brings back the materials only. [area] and [currency] say
+/// what its figures were of, so they are not set against a house that
+/// has since changed size or is counted in other money.
 class SavedPlan {
   const SavedPlan(
       {required this.name,
@@ -205,7 +305,8 @@ class SavedPlan {
       required this.parts,
       required this.choices,
       this.currency,
-      this.area});
+      this.area,
+      this.design});
   final String name;
   final double total;
 
@@ -222,9 +323,15 @@ class SavedPlan {
   /// The floor area of the house the figures were of, m².
   final double? area;
 
-  static SavedPlan of(String name, HouseDocument doc, CostBreakdown b) =>
+  /// The house as it was, in the text designs are saved as; null in
+  /// plans kept before it was recorded.
+  final String? design;
+
+  static SavedPlan of(String name, HouseDocument doc, CostBreakdown b,
+          {String? design}) =>
       SavedPlan(
           name: name,
+          design: design,
           total: b.estimate.total,
           currency: b.estimate.currency,
           area: b.estimate.buildingArea,
@@ -247,6 +354,7 @@ class SavedPlan {
         'choices': choices,
         if (currency != null) 'currency': currency!.name,
         if (area != null) 'area': area,
+        if (design != null) 'design': design,
       };
 
   static SavedPlan? fromJson(Object? v) {
@@ -261,6 +369,7 @@ class SavedPlan {
             .where((c) => c.name == v['currency'])
             .firstOrNull,
         area: v['area'] is num ? (v['area'] as num) + 0.0 : null,
+        design: v['design'] is String ? v['design'] as String : null,
         parts: {
           if (parts is Map)
             for (final e in parts.entries)
@@ -270,6 +379,19 @@ class SavedPlan {
           if (choices is Map)
             for (final e in choices.entries) '${e.key}': '${e.value}'
         });
+  }
+
+  /// [was], the house of a plan, as the house to go back to from [now]:
+  /// the design of then with what is known today, the prices typed in,
+  /// the materials the family has, the money and the target. Those are
+  /// facts about the world, not about the plan.
+  static HouseDocument restored(HouseDocument was, HouseDocument now) {
+    final then = was.extras.cost;
+    return _with(
+        was,
+        was.extras.copyWith(
+            cost: now.extras.cost.copyWith(
+                outerUnit: then.outerUnit, innerUnit: then.innerUnit)));
   }
 
   /// The commands that build the house this plan's way again, for the

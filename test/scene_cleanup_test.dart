@@ -27,9 +27,6 @@ String describe(Face3 f) => [
       f.castsShadow,
       f.interior,
       f.covering,
-      f.textile,
-      f.textileVariant,
-      f.uv,
       f.capOnly,
       f.enclosed,
     ].join(' | ');

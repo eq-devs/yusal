@@ -7,7 +7,6 @@ import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu_frame.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart'
     show Vec3;
-import 'package:yusal/features/editor/engine/render3d/textures.dart';
 
 const _bundle = 'build/shaderbundles/scene.shaderbundle';
 
@@ -32,18 +31,6 @@ Future<SceneGpu?> createSceneGpu() async {
       depthVertex == null || depthFragment == null
           ? null
           : context.createRenderPipeline(depthVertex, depthFragment));
-  // The textiles, copied to the GPU once: there are few and they are small.
-  for (final textile in Textile.values) {
-    for (var variant = 0; variant < 3; variant++) {
-      final image = textileImage(textile, variant);
-      final bytes = await image.toByteData();
-      if (bytes == null) continue;
-      renderer.textiles[image] = context.createTexture(
-          gpu.StorageMode.hostVisible, image.width, image.height,
-          enableRenderTargetUsage: false)
-        ..overwrite(bytes);
-    }
-  }
   // A first, tiny frame: a device that cannot draw says so here rather
   // than in front of the user.
   renderer
@@ -227,13 +214,6 @@ class _ImpellerScene extends SceneGpu {
   gpu.Texture? depth;
   gpu.Texture? multisample;
 
-  /// The textiles on the GPU, by the image they were copied from.
-  final textiles = Expando<gpu.Texture>('textile');
-
-  /// A textile that was not copied is drawn as its plain tint.
-  gpu.Texture textureOf(ui.Image? image) =>
-      image == null ? white : textiles[image] ?? white;
-
   void resize(int width, int height) {
     final s = surface;
     if (s != null && s.width == width && s.height == height) return;
@@ -320,16 +300,8 @@ class _ImpellerScene extends SceneGpu {
             ..bindUniform(lightInfo, lightView)
             ..bindTexture(shadowMap, sun, sampler: _nearest)
             ..bindTexture(depthMap, corners, sampler: _nearest)
-            ..bindTexture(textile, textureOf(b.image),
-                sampler: gpu.SamplerOptions(
-                    minFilter: gpu.MinMagFilter.linear,
-                    magFilter: gpu.MinMagFilter.linear,
-                    widthAddressMode: b.tiled
-                        ? gpu.SamplerAddressMode.repeat
-                        : gpu.SamplerAddressMode.clampToEdge,
-                    heightAddressMode: b.tiled
-                        ? gpu.SamplerAddressMode.repeat
-                        : gpu.SamplerAddressMode.clampToEdge))
+            // Faces are plain colour: the shader's texture slot gets white.
+            ..bindTexture(textile, white, sampler: _nearest)
             ..draw(b.count);
         }
       }

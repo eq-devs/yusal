@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show Color, Offset;
+import 'dart:ui' show Color;
 import 'package:meta/meta.dart';
 import 'package:yusal/features/editor/engine/core/perf/engine_perf.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
@@ -9,7 +9,6 @@ import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/render3d/bsp.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cleanup.dart';
-import 'package:yusal/features/editor/engine/render3d/textures.dart';
 
 /// World space for the 3D views, in metres: x to the right of the plan,
 /// y up (0 = top of the ground-floor slab), z toward the bottom of the plan
@@ -53,9 +52,6 @@ class Face3 {
       this.castsShadow = true,
       this.interior = false,
       this.covering = false,
-      this.textile,
-      this.textileVariant = 0,
-      this.uv,
       this.capOnly = false})
       : normal = normal ?? _normal(points);
 
@@ -73,8 +69,6 @@ class Face3 {
       castsShadow: castsShadow,
       interior: interior,
       covering: covering,
-      textile: textile,
-      textileVariant: textileVariant,
       capOnly: capOnly)
     ..enclosed = enclosed;
 
@@ -116,11 +110,6 @@ class Face3 {
   /// A pitched roof covering: it rests on the walls, so it is drawn after
   /// them whenever the shell is shown.
   final bool covering;
-
-  /// Kazakh textile pattern, mapped with [uv] (0–1 per point).
-  final Textile? textile;
-  final int textileVariant;
-  final List<Offset>? uv;
 
   /// Floor the face belongs to; −1 for the roof above the top floor.
   final int floorIndex;
@@ -400,28 +389,9 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
       bool glow = false,
       bool interior = false,
       bool covering = false,
-      bool capTop = false,
-      Textile? textile,
-      int variant = 0}) {
+      bool capTop = false}) {
     if (x1 - x0 <= 1e-4 || y1 - y0 <= 1e-4 || z1 - z0 <= 1e-4) return;
     Vec3 p(double x, double y, double z) => Vec3(x, y, z);
-    // Patchwork and runner stripes repeat at their real size; rugs, wall
-    // hangings and chests show the whole pattern once per face.
-    final tile = switch (textile) {
-      Textile.kurak => 0.6,
-      Textile.alasha => 1.0,
-      _ => null
-    };
-    List<Offset>? uvFor(List<Vec3> pts) {
-      if (textile == null) return null;
-      if (tile == null) {
-        return const [Offset.zero, Offset(0, 1), Offset(1, 1), Offset(1, 0)];
-      }
-      final v = (pts[1] - pts[0]).length / tile;
-      final u = (pts[3] - pts[0]).length / tile;
-      return [Offset.zero, Offset(0, v), Offset(u, v), Offset(u, 0)];
-    }
-
     if (alpha >= 1 && !glow) {
       solids.add(SolidBox(Vec3(x0, y0, z0), Vec3(x1, y1, z1),
           floor: floor, roof: roof, furniture: furniture, layer: layer));
@@ -429,9 +399,6 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
     void f(List<Vec3> pts, {Layer3? l, bool cap = false}) =>
         faces.add(Face3(pts, color,
             capOnly: cap,
-            textile: textile,
-            textileVariant: variant,
-            uv: uvFor(pts),
             alpha: alpha,
             layer: l ?? layer,
             source: source,
@@ -1228,12 +1195,11 @@ typedef BoxFaceFn = void Function(double x0, double y0, double z0, double x1,
     bool top,
     bool bottom,
     bool glow,
-    bool interior,
-    Textile? textile,
-    int variant});
+    bool interior});
 
-/// Simple shapes for each piece of furniture, coloured like the drafting
-/// page (Kazakh textiles keep their reds, blues and golds).
+/// Simple, plain-coloured shapes for each piece of furniture: few faces
+/// and no patterns, so furniture stays cheap to draw (Kazakh textiles
+/// keep their reds and blues as flat colour).
 void furnitureFaces(FurnitureItem item, double elevation, int floor,
     BoxFaceFn box, List<Face3> faces, double planDepth) {
   final w = item.width / 1000;
@@ -1249,32 +1215,25 @@ void furnitureFaces(FurnitureItem item, double elevation, int floor,
   final source = FurnitureSource(item.id);
   void b(double ax0, double ay0, double az0, double ax1, double ay1, double az1,
           Color c,
-          {bool shadow = true,
-          Textile? textile,
-          int variant = 0,
-          bool covering = false}) =>
+          {bool shadow = true, bool covering = false}) =>
       box(ax0, ay0, az0, ax1, ay1, az1, c,
           source: source,
           furniture: true,
           floor: floor,
           shadow: shadow,
-          textile: textile,
-          variant: variant,
           // Rugs on the ground floor lie under everything else.
           layer: covering && floor == 0 ? Layer3.covering : Layer3.sorted);
   switch (item.kind) {
     case FurnitureKind.rug:
       b(x0, y0, z0, x1, y0 + 0.015, z1, Mat.rugs[v],
-          shadow: false, textile: Textile.kilem, variant: v, covering: true);
+          shadow: false, covering: true);
     case FurnitureKind.alasha:
       b(x0, y0, z0, x1, y0 + 0.012, z1, const Color(0xff7E1E1E),
-          shadow: false, textile: Textile.alasha, covering: true);
+          shadow: false, covering: true);
     case FurnitureKind.wallRug:
-      b(x0, y0, z0, x1, y0 + h, z1, Mat.wallRugs[v],
-          textile: Textile.tus, variant: v);
+      b(x0, y0, z0, x1, y0 + h, z1, Mat.wallRugs[v]);
     case FurnitureKind.korpe || FurnitureKind.cushion:
-      b(x0, y0, z0, x1, y0 + h, z1, Mat.korpe[v],
-          textile: Textile.kurak, variant: v);
+      b(x0, y0, z0, x1, y0 + h, z1, Mat.korpe[v]);
     case FurnitureKind.dastarkhan:
       final cx = (x0 + x1) / 2;
       final cz = (z0 + z1) / 2;
@@ -1302,29 +1261,22 @@ void furnitureFaces(FurnitureItem item, double elevation, int floor,
               source: source, furniture: true, floorIndex: floor));
       }
     case FurnitureKind.sandyq:
-      b(x0, y0, z0, x1, y0 + h, z1, Mat.sandyq[v],
-          textile: Textile.sandyq, variant: v);
-      // Folded quilts stacked on the chest (жүк).
-      for (var k = 0; k < 5; k++) {
-        final ins = 0.03 + (k % 2) * 0.03;
-        b(x0 + ins, y0 + h + k * 0.1, z0 + ins * 0.6, x1 - ins,
-            y0 + h + k * 0.1 + 0.1, z1 - ins * 0.4, Mat.korpe[(k + v) % 3],
-            textile: Textile.kurak, variant: k + v);
-      }
+      b(x0, y0, z0, x1, y0 + h, z1, Mat.sandyq[v]);
+      // Folded quilts stacked on the chest (жүк), as one block.
+      b(x0 + 0.03, y0 + h, z0 + 0.02, x1 - 0.03, y0 + h + 0.5, z1 - 0.01,
+          Mat.korpe[v]);
     case FurnitureKind.bed || FurnitureKind.singleBed:
       b(x0, y0, z0, x1, y0 + h, z1, Mat.bed);
       final long = w >= dp;
-      // Patchwork quilt and a pillow.
+      // Quilt and a pillow.
       if (long) {
         b(x0 + 0.04, y0 + h, z0 + 0.04, x1 - 0.42, y0 + h + 0.06, z1 - 0.04,
-            Mat.korpe[2],
-            textile: Textile.kurak, variant: 2);
+            Mat.korpe[2]);
         b(x1 - 0.38, y0 + h, z0 + 0.12, x1 - 0.06, y0 + h + 0.14, z1 - 0.12,
             Mat.korpe[1]);
       } else {
         b(x0 + 0.04, y0 + h, z0 + 0.42, x1 - 0.04, y0 + h + 0.06, z1 - 0.04,
-            Mat.korpe[2],
-            textile: Textile.kurak, variant: 2);
+            Mat.korpe[2]);
         b(x0 + 0.12, y0 + h, z0 + 0.06, x1 - 0.12, y0 + h + 0.14, z0 + 0.38,
             Mat.korpe[1]);
       }

@@ -6,24 +6,19 @@ import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
-import 'package:yusal/features/editor/engine/render3d/textures.dart';
 
 /// Floats to a vertex: position, colour (alpha multiplied in), texture
 /// coordinate, the face's normal toward the eye, the share of its light it
 /// loses in shadow, and where it truly is when it is drawn nearer the eye.
 const gpuVertexFloats = 16;
 
-/// Triangles that share a texture, to be drawn in one call.
+/// Triangles to be drawn in one call.
 class GpuBatch {
-  GpuBatch(this.vertices, this.count, {this.image, this.tiled = false});
+  GpuBatch(this.vertices, this.count);
 
   /// [count] vertices of [gpuVertexFloats] each, three to a triangle.
   final Float32List vertices;
   final int count;
-
-  /// The textile these triangles show; null for plain faces.
-  final ui.Image? image;
-  final bool tiled;
 }
 
 /// One frame of the 3D view as the GPU draws it: the faces as triangles in
@@ -220,9 +215,8 @@ class _Writer {
     count++;
   }
 
-  GpuBatch batch({ui.Image? image, bool tiled = false}) =>
-      GpuBatch(Float32List.sublistView(data, 0, count * gpuVertexFloats), count,
-          image: image, tiled: tiled);
+  GpuBatch batch() =>
+      GpuBatch(Float32List.sublistView(data, 0, count * gpuVertexFloats), count);
 }
 
 /// Whether the GPU draws this view. It draws the house seen from outside;
@@ -242,7 +236,6 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
   final cutY = settings.cut ? settings.cutHeight : double.infinity;
   final shell = p.roofOn && !cutY.isFinite;
   final plain = _Writer();
-  final textured = <(Textile, int), _Writer>{};
   // See-through faces, drawn farthest first. They all go into one buffer
   // and one draw call: triangles blend in the order they are sent.
   final see = <(double, List<Vec3>, ui.Color, double)>[];
@@ -286,13 +279,11 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
     if (!p.visible(f)) continue;
     if (f.layer == Layer3.buried || f.layer == Layer3.ceiling) continue;
     var pts = f.points;
-    var clipped = false;
     if (cutY.isFinite) {
       if (f.floorIndex < 0) continue;
       if (pts.every((q) => q.y > cutY)) continue;
       if (pts.any((q) => q.y > cutY)) {
         pts = ScenePainter.clip(pts, (q) => cutY - q.y);
-        clipped = true;
         if (pts.length < 3) continue;
       }
     }
@@ -332,23 +323,6 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
     // Faces that belong to nothing (roof, slabs) still hide what is behind
     // them from a tap; glass only when it is a window that can be picked.
     if (f.source != null || f.alpha >= 1) picks.add((pts, f.source));
-    if (f.textile != null &&
-        f.uv != null &&
-        !clipped &&
-        alpha >= 1 &&
-        settings.style.materials) {
-      final tint = p.shade(
-          Face3(f.points, const ui.Color(0xffffffff),
-              source: f.source, normal: f.normal),
-          n,
-          distance,
-          light);
-      // Texture coordinates run 0 to 1 across the pattern, and past 1
-      // where it repeats.
-      fan(textured[(f.textile!, f.textileVariant)] ??= _Writer(), pts, tint, 1,
-          f.uv, n, share, unlifted);
-      continue;
-    }
     final color = p.shade(f, n, distance, light);
     if (alpha >= 1) {
       fan(plain, pts, color, 1, null, n, share, unlifted);
@@ -504,13 +478,7 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
   }
   return GpuFrame(
       mvp,
-      [
-        plain.batch(),
-        for (final e in textured.entries)
-          e.value.batch(
-              image: textileImage(e.key.$1, e.key.$2),
-              tiled: e.key.$1 == Textile.kurak || e.key.$1 == Textile.alasha)
-      ],
+      [plain.batch()],
       [if (glass.count > 0) glass.batch()],
       faces,
       picks,

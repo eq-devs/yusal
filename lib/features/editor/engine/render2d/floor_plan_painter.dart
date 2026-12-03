@@ -1456,19 +1456,24 @@ class FloorPlanPainter extends CustomPainter {
             f.top.toDouble()),
         size);
     final selected = f.id == selectedFurniture;
+    // Furniture stays quiet behind the walls, rooms and dimensions: its
+    // colours are pulled toward the room floor.
+    final furn = Tokens.mix(t.furn, 0.6, t.room);
+    final furnLine = Tokens.mix(t.furnLine, 0.6, t.room);
+    final rug = Tokens.mix(t.rug, 0.55, t.room);
     final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..color = selected || ghost ? t.accent : t.furnLine
+      ..color = selected || ghost ? t.accent : furnLine
       ..strokeWidth = px(selected ? 2 : 1);
     final fill = Paint();
-    final kz = Tokens.mix(t.rug, 0.30, t.furn);
+    final kz = Tokens.mix(rug, 0.30, furn);
     double alpha(double a) => ghost ? a * 0.6 : a;
     switch (f.kind) {
       case FurnitureKind.terrace || FurnitureKind.porch:
-        fill.color = t.furn.withValues(alpha: alpha(0.45));
+        fill.color = furn.withValues(alpha: alpha(0.45));
         canvas.drawRect(r, fill);
         final planks = Paint()
-          ..color = t.furnLine.withValues(alpha: 0.5)
+          ..color = furnLine.withValues(alpha: 0.5)
           ..strokeWidth = px(0.8);
         final vertical = r.height > r.width;
         for (var d = px(12); d < (vertical ? r.width : r.height); d += px(12)) {
@@ -1481,49 +1486,26 @@ class FloorPlanPainter extends CustomPainter {
         if (selected || ghost) canvas.drawRect(r, stroke);
       case FurnitureKind.rug:
         fill.color =
-            Tokens.mix(t.rug, 0.16, t.room).withValues(alpha: alpha(1));
+            Tokens.mix(rug, 0.16, t.room).withValues(alpha: alpha(1));
         canvas
           ..drawRect(r, fill)
           ..drawRect(
               r,
               Paint()
                 ..style = PaintingStyle.stroke
-                ..color = selected ? t.accent : t.rug
+                ..color = selected ? t.accent : rug
                 ..strokeWidth = px(selected ? 2 : 1.4));
-        final inner = r.deflate(math.min(px(7), r.shortestSide / 6));
-        dashedRect(
-            canvas,
-            inner,
-            Paint()
-              ..color = t.rug
-              ..strokeWidth = px(0.9),
-            dash: 4,
-            gap: 3);
-        final d = r.shortestSide * 0.22;
-        final c = r.center;
-        canvas.drawPath(
-            Path()
-              ..moveTo(c.dx, c.dy - d)
-              ..lineTo(c.dx + d, c.dy)
-              ..lineTo(c.dx, c.dy + d)
-              ..lineTo(c.dx - d, c.dy)
-              ..close(),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..color = t.rug
-              ..strokeWidth = px(0.9));
       case FurnitureKind.alasha:
         fill.color =
-            Tokens.mix(t.rug, 0.16, t.room).withValues(alpha: alpha(1));
-        canvas.drawRect(r, fill);
-        dashedRect(
-            canvas,
-            r,
-            Paint()
-              ..color = selected ? t.accent : t.rug
-              ..strokeWidth = px(1.2),
-            dash: 4,
-            gap: 3);
+            Tokens.mix(rug, 0.16, t.room).withValues(alpha: alpha(1));
+        canvas
+          ..drawRect(r, fill)
+          ..drawRect(
+              r,
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..color = selected ? t.accent : rug
+                ..strokeWidth = px(selected ? 2 : 1.2));
       case FurnitureKind.wallRug:
         canvas.drawRect(
             r.width < r.height
@@ -1531,10 +1513,10 @@ class FloorPlanPainter extends CustomPainter {
                     r.left - px(1.5), r.top, r.right + px(1.5), r.bottom)
                 : Rect.fromLTRB(
                     r.left, r.top - px(1.5), r.right, r.bottom + px(1.5)),
-            Paint()..color = t.rug.withValues(alpha: alpha(1)));
+            Paint()..color = rug.withValues(alpha: alpha(1)));
         if (selected) canvas.drawRect(r.inflate(px(3)), stroke);
       case FurnitureKind.dastarkhan:
-        fill.color = t.furn.withValues(alpha: alpha(1));
+        fill.color = furn.withValues(alpha: alpha(1));
         canvas
           ..drawOval(r, fill)
           ..drawOval(r, stroke);
@@ -1546,16 +1528,16 @@ class FloorPlanPainter extends CustomPainter {
               r,
               Paint()
                 ..style = PaintingStyle.stroke
-                ..color = selected ? t.accent : t.rug
+                ..color = selected ? t.accent : rug
                 ..strokeWidth = px(selected ? 2 : 1));
       default:
-        fill.color = t.furn.withValues(alpha: alpha(1));
+        fill.color = furn.withValues(alpha: alpha(1));
         canvas
           ..drawRect(r, fill)
           ..drawRect(r, stroke);
         final detail = Paint()
           ..style = PaintingStyle.stroke
-          ..color = t.furnLine
+          ..color = furnLine
           ..strokeWidth = px(0.8);
         switch (f.kind) {
           case FurnitureKind.bed || FurnitureKind.singleBed:
@@ -1622,7 +1604,7 @@ class FloorPlanPainter extends CustomPainter {
       // Rug names sit along the lower edge, clear of what stands on them.
       if (captionedRug(f) && w > px(name.length * 7.0 + 16) && h > px(40)) {
         label(canvas, name, Offset(r.center.dx, r.bottom - px(11)),
-            font: 10.5, color: t.rug);
+            font: 10.5, color: rug);
       }
     } else if (f.kind == FurnitureKind.terrace ||
         f.kind == FurnitureKind.porch) {

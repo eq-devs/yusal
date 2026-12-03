@@ -174,16 +174,8 @@ HouseDocument createKazakhTemplate(String timestamp, String Function() newId,
   item(f('korpe'), 5.2, 1.4, 5.85, 4.2, 0.08);
   item(f('korpe'), 8.35, 1.4, 9.0, 4.2, 0.08, v: 1);
   item(f('korpe'), 6.0, 1.05, 8.2, 1.65, 0.08, v: 2);
-  for (final (x, z, v) in [
-    (5.2, 1.5, 1),
-    (5.2, 2.6, 2),
-    (5.2, 3.6, 0),
-    (8.75, 1.5, 2),
-    (8.75, 2.6, 0),
-    (8.75, 3.6, 1),
-  ]) {
-    item(f('cushion'), x, z, x + 0.25, z + 0.5, 0.3, y0: 0.08, v: v);
-  }
+  // No loose cushions on the quilts: furniture stays light, and the
+  // rugs, wall hangings and chests already carry the room's style.
   item(f('wallRug'), 9.56, 1.3, 9.6, 4.3, 1.8, y0: 0.5);
   item(f('sandyq'), 8.3, 4.6, 9.5, 5.18, 0.55);
   item(f('rug'), 0.8, 0.9, 3.6, 4.0, 0.015, v: 1);

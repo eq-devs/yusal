@@ -1,10 +1,10 @@
-import 'dart:ui' show Color, Offset;
+import 'dart:ui' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/render3d/bsp.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 
-Face3 quad(List<Vec3> p, {List<Offset>? uv}) =>
-    Face3(p, const Color(0xffffffff), doubleSided: true, uv: uv);
+Face3 quad(List<Vec3> p) =>
+    Face3(p, const Color(0xffffffff), doubleSided: true);
 
 double area(List<Vec3> p) {
   var n = const Vec3(0, 0, 0);
@@ -44,17 +44,12 @@ void main() {
     expect(order(tree, const Vec3(-40, 1.5, -4)), [panel, wall]);
   });
 
-  test('splits a face crossing another plane, keeping area and texture', () {
+  test('splits a face crossing another plane, keeping its area', () {
     final cross = quad(const [
       Vec3(0, 0, -1),
       Vec3(0, 0, 1),
       Vec3(0, 2, 1),
       Vec3(0, 2, -1),
-    ], uv: const [
-      Offset.zero,
-      Offset(1, 0),
-      Offset(1, 1),
-      Offset(0, 1),
     ]);
     final tree = BspTree.build([wall, cross]);
     final pieces = <Fragment>[];
@@ -63,12 +58,6 @@ void main() {
     });
     expect(pieces, hasLength(2));
     expect(pieces.fold(0.0, (s, f) => s + area(f.points)), closeTo(4, 1e-9));
-    for (final f in pieces) {
-      for (var i = 0; i < f.points.length; i++) {
-        // u runs along z from −1 to 1 on this face.
-        expect(f.uv![i].dx, closeTo((f.points[i].z + 1) / 2, 1e-9));
-      }
-    }
     expect(tree.fragmentCount, 3);
   });
 }

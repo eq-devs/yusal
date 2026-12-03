@@ -1576,6 +1576,7 @@
             "SetRoof",
             "SetAttic",
             "SetExterior",
+            "SetBasement",
             "SetDefault",
             "MirrorPlan",
             "CutOutline",

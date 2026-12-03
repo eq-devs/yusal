@@ -599,3 +599,12 @@ String priceSourceName(String source) => switch (source) {
           'entered by the team',
           ky: 'команда киргизген', uz: 'jamoa kiritgan'),
     };
+
+/// "Basement, 2.2 m clear" for the plan and the basement card.
+String basementLabel(BasementSpec b) {
+  final h = (b.height / 1000).toStringAsFixed(1);
+  final hc = h.replaceAll('.', ',');
+  return tr3('地下室 · 净高 $h m', 'Жертөле · биіктігі $hc м',
+      'Подвал · высота $hc м', 'Basement · $h m clear',
+      ky: 'Жертөлө · бийиктиги $hc м', uz: 'Yertoʻla · balandligi $hc m');
+}

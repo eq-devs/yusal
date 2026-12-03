@@ -625,6 +625,7 @@ class HouseExtras {
     List<BuildStage> schedule = const [],
     this.areaBasis = AreaBasis.clear,
     this.exterior = const ExteriorSpec(),
+    this.basement,
   })  : cost = cost ?? CostSpec(),
         utilities = List.unmodifiable(utilities),
         schedule = List.unmodifiable(schedule),
@@ -669,6 +670,9 @@ class HouseExtras {
   /// Facade and roof materials and colours.
   final ExteriorSpec exterior;
 
+  /// The basement under the ground floor, if there is one.
+  final BasementSpec? basement;
+
   /// The stages shown and edited: the saved ones or the defaults.
   List<BuildStage> get stages =>
       schedule.isEmpty ? defaultSchedule() : schedule;
@@ -692,6 +696,8 @@ class HouseExtras {
     List<BuildStage>? schedule,
     AreaBasis? areaBasis,
     ExteriorSpec? exterior,
+    BasementSpec? basement,
+    bool clearBasement = false,
   }) =>
       HouseExtras(
           furniture: furniture ?? this.furniture,
@@ -710,7 +716,8 @@ class HouseExtras {
           site: clearSite ? null : site ?? this.site,
           schedule: schedule ?? this.schedule,
           areaBasis: areaBasis ?? this.areaBasis,
-          exterior: exterior ?? this.exterior);
+          exterior: exterior ?? this.exterior,
+          basement: clearBasement ? null : basement ?? this.basement);
 
   /// Drop references to floors, rooms and openings that no longer exist.
   HouseExtras pruned(
@@ -784,6 +791,7 @@ class HouseExtras {
         'schedule': [for (final s in schedule) s.toJson()],
       if (areaBasis != AreaBasis.clear) 'areaBasis': areaBasis.name,
       if (!exterior.isDefault) 'exterior': exterior.toJson(),
+      if (basement != null) 'basement': basement!.toJson(),
     };
   }
 
@@ -809,7 +817,8 @@ class HouseExtras {
       'site',
       'schedule',
       'areaBasis',
-      'exterior'
+      'exterior',
+      'basement'
     };
     for (final k in m.keys) {
       if (!known.contains(k)) r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
@@ -861,7 +870,10 @@ class HouseExtras {
             m['areaBasis'], '$p/areaBasis', AreaBasis.values, AreaBasis.clear),
         exterior: m['exterior'] == null
             ? const ExteriorSpec()
-            : ExteriorSpec.fromJson(m['exterior'], '$p/exterior', r));
+            : ExteriorSpec.fromJson(m['exterior'], '$p/exterior', r),
+        basement: m['basement'] == null
+            ? null
+            : BasementSpec.fromJson(m['basement'], '$p/basement', r));
   }
 
   /// Structural problems; references to missing objects are pruned instead.

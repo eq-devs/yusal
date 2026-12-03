@@ -141,11 +141,20 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   bar('found', f.partitionBarDia, fd.partitionBarLength);
   bar('found', f.stirrupDia, fd.stirrupLength);
   bar('found', f.partitionStirrupDia, fd.partitionStirrupLength);
-  add('gravel', 'found', fd.cushion / 1e9, 'm3', waste: 15);
-  add('formBoard', 'found', fd.formwork / 1e6, 'm2');
-  add('xps', 'found', fd.xps / 1e6, 'm2',
+  // A basement: walls and floor cast with the foundation's concrete,
+  // 12 mm bars both ways in both faces.
+  final bs = basementTakeoff(doc);
+  if (bs != null) {
+    concrete('found', bs.concrete, f.concrete);
+    bar('found', 12, bs.rebarKg / barKgPerM(12) * 1000);
+  }
+  add('gravel', 'found', (fd.cushion + (bs?.cushion ?? 0)) / 1e9, 'm3',
+      waste: 15);
+  add('formBoard', 'found', (fd.formwork + (bs?.formwork ?? 0)) / 1e6, 'm2');
+  add('xps', 'found', (fd.xps + (bs?.xps ?? 0)) / 1e6, 'm2',
       waste: 5, packSize: 0.72, pack: 'sheet');
-  add('bitumenRoll', 'found', fd.waterproofing / 1e6, 'm2',
+  add('bitumenRoll', 'found',
+      (fd.waterproofing + (bs?.waterproofing ?? 0)) / 1e6, 'm2',
       waste: 10, packSize: 10, pack: 'roll');
 
   // Walls: the outside wall at its structural thickness, inner walls by

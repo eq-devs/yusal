@@ -152,6 +152,7 @@ extension _OtherTabs on _HouseEditorState {
             group: 'floor',
             layers: x.floorLayers,
             note: 'floor'),
+        basementCard(),
         InfoCard(
             title: tr3('室内风格 · 哈萨克乡村', 'Интерьер · қазақ ауылы стилі',
                 'Интерьер · стиль казахского аула',

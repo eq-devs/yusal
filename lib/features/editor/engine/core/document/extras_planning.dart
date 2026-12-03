@@ -85,6 +85,85 @@ class ExteriorSpec {
   int get hashCode => Object.hash(facade, facadeColor, roof, roofColor);
 }
 
+/// A basement or cellar under the ground floor: its outer edge on the
+/// plan (mm, in footprint coordinates; clipped to the footprint where it
+/// is used), its clear height and whether its walls are insulated outside.
+/// Monolithic concrete walls and floor, waterproofed outside.
+@immutable
+class BasementSpec {
+  const BasementSpec(
+      {required this.x0,
+      required this.y0,
+      required this.x1,
+      required this.y1,
+      this.height = 2200,
+      this.insulated = true});
+  final int x0;
+  final int y0;
+  final int x1;
+  final int y1;
+  final int height;
+  final bool insulated;
+
+  static const minSide = 1500;
+  static const minHeight = 1600;
+  static const maxHeight = 3000;
+
+  /// Thickness of its walls and of its floor, and of the bed under it.
+  static const wall = 200;
+  static const floor = 150;
+  static const bed = 200;
+
+  BasementSpec copyWith(
+          {int? x0, int? y0, int? x1, int? y1, int? height, bool? insulated}) =>
+      BasementSpec(
+          x0: x0 ?? this.x0,
+          y0: y0 ?? this.y0,
+          x1: x1 ?? this.x1,
+          y1: y1 ?? this.y1,
+          height: height ?? this.height,
+          insulated: insulated ?? this.insulated);
+
+  Json toJson() => {
+        'x0': x0,
+        'y0': y0,
+        'x1': x1,
+        'y1': y1,
+        if (height != 2200) 'height': height,
+        if (!insulated) 'insulated': false,
+      };
+
+  static BasementSpec fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    for (final k in m.keys) {
+      if (!const {'x0', 'y0', 'x1', 'y1', 'height', 'insulated'}.contains(k)) {
+        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+      }
+    }
+    return BasementSpec(
+        x0: r.integer(m['x0'], '$p/x0', 0),
+        y0: r.integer(m['y0'], '$p/y0', 0),
+        x1: r.integer(m['x1'], '$p/x1', 0),
+        y1: r.integer(m['y1'], '$p/y1', 0),
+        height: m['height'] == null
+            ? 2200
+            : r.integer(m['height'], '$p/height', 2200),
+        insulated: m['insulated'] != false);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BasementSpec &&
+      x0 == other.x0 &&
+      y0 == other.y0 &&
+      x1 == other.x1 &&
+      y1 == other.y1 &&
+      height == other.height &&
+      insulated == other.insulated;
+  @override
+  int get hashCode => Object.hash(x0, y0, x1, y1, height, insulated);
+}
+
 /// The colour of each facade finish and roof covering as it comes.
 const facadeColors = {
   FacadeFinish.render: 0xEAE6DF,

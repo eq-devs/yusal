@@ -166,6 +166,47 @@
     }
   },
   {
+    "name": "SetBasement",
+    "group": "house",
+    "summary": "Add a basement or cellar under the ground floor, change it, or remove it. Its edges are plan coordinates inside the footprint; a new one takes the whole footprint unless given.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "x0": {
+          "type": "integer",
+          "description": "Left edge, mm."
+        },
+        "y0": {
+          "type": "integer",
+          "description": "Bottom edge, mm."
+        },
+        "x1": {
+          "type": "integer",
+          "description": "Right edge, mm."
+        },
+        "y1": {
+          "type": "integer",
+          "description": "Top edge, mm."
+        },
+        "height": {
+          "type": "integer",
+          "description": "Clear height, 1600 to 3000 mm; 2200 usual."
+        },
+        "insulated": {
+          "type": "boolean",
+          "description": "Insulate the walls outside."
+        },
+        "remove": {
+          "type": "boolean",
+          "description": "Remove the basement."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "SetDefault",
     "group": "house",
     "summary": "Set one of the default sizes new walls, floors, doors and windows take.",

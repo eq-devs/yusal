@@ -320,6 +320,10 @@ FloorPlanPainter _plan(DrawingInput input, int f,
       stairs: g.stairs,
       lowCeiling:
           f == doc.floors.length - 1 ? atticLowZones(doc) : const [],
+      basement: f == 0 ? basementRect(doc) : null,
+      basementLabel: doc.extras.basement == null
+          ? null
+          : basementLabel(doc.extras.basement!),
       areaBasis: doc.extras.areaBasis,
       northAngleDeg: doc.footprint.northAngleDeg,
       viewportInsets: const EdgeInsets.fromLTRB(70, 70, 80, 70),

@@ -375,6 +375,45 @@ SitePlan defaultSitePlan(int width, int depth) {
       }
       return ok(x.copyWith(exterior: e));
 
+    case 'SetBasement':
+      if (args['remove'] == true) {
+        return ok(x.copyWith(clearBasement: true));
+      }
+      final fw = state.footprint.width;
+      final fd = state.footprint.depth;
+      var b = x.basement ?? BasementSpec(x0: 0, y0: 0, x1: fw, y1: fd);
+      for (final key in const ['x0', 'y0', 'x1', 'y1', 'height']) {
+        final v = args[key];
+        if (v == null) continue;
+        if (v is! num) return fail('操作参数无效');
+        final n = v.round();
+        b = switch (key) {
+          'x0' => b.copyWith(x0: n),
+          'y0' => b.copyWith(y0: n),
+          'x1' => b.copyWith(x1: n),
+          'y1' => b.copyWith(y1: n),
+          _ => b.copyWith(height: n),
+        };
+      }
+      if (args['insulated'] != null) {
+        final v = args['insulated'];
+        if (v is! bool) return fail('操作参数无效');
+        b = b.copyWith(insulated: v);
+      }
+      if (b.x0 < 0 || b.y0 < 0 || b.x1 > fw || b.y1 > fd) {
+        return fail('地下室要在房子下面，不能超出外墙');
+      }
+      if (b.x1 - b.x0 < BasementSpec.minSide ||
+          b.y1 - b.y0 < BasementSpec.minSide) {
+        return fail('地下室每边至少 ${BasementSpec.minSide} 毫米');
+      }
+      if (b.height < BasementSpec.minHeight ||
+          b.height > BasementSpec.maxHeight) {
+        return fail('地下室净高要在 ${BasementSpec.minHeight} 到 '
+            '${BasementSpec.maxHeight} 毫米之间');
+      }
+      return ok(x.copyWith(basement: b));
+
     // ------------------------------------------------------- utilities
     case 'AddUtility' || 'AddUtilities':
       final raw = kind == 'AddUtility'

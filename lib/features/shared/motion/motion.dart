@@ -13,6 +13,7 @@ import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
+import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 
 export 'motion_stack.dart';
 export 'motion_tokens.dart';
@@ -172,7 +173,8 @@ class _StaggerScopeMarker extends InheritedWidget {
 /// The app's bottom sheet, with ANT's account-switcher feel: it settles up
 /// on [Motion.settle], its content fades in behind it, list rows inside
 /// rise in one by one, and opening it gives a light tap (pass
-/// `haptic: false` for a sheet that opens on its own).
+/// `haptic: false` for a sheet that opens on its own). It can be pulled
+/// down by any part of it, its list included ([SheetDragToDismiss]).
 Future<T?> showMotionSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -198,15 +200,27 @@ Future<T?> showMotionSheet<T>({
   bool haptic = true,
 }) {
   final reduced = Motion.reduced(context);
+  final style = sheetAnimationStyle ??
+      (reduced ? AnimationStyle.noAnimation : Motion.sheetStyle);
   if (haptic) HapticFeedback.lightImpact();
   // The assistant's orb steps aside: a sheet's own buttons are under it.
   VoiceSlot.hidden.value++;
   return showModalBottomSheet<T>(
           context: context,
-          builder: (context) => StaggerScope(
-              enabled: !reduced,
-              child: Stagger(
-                  index: 0, rise: false, child: Builder(builder: builder))),
+          builder: (context) {
+            final content = StaggerScope(
+                enabled: !reduced,
+                child: Stagger(
+                    index: 0, rise: false, child: Builder(builder: builder)));
+            // A drag on the sheet's list moves the sheet too, not just a
+            // drag on its handle.
+            return enableDrag
+                ? SheetDragToDismiss(
+                    // Material's own curve when the style names none.
+                    curve: style.curve ?? Easing.legacyDecelerate,
+                    child: content)
+                : content;
+          },
           backgroundColor: backgroundColor,
           barrierLabel: barrierLabel,
           elevation: elevation,
@@ -226,8 +240,7 @@ Future<T?> showMotionSheet<T>({
           transitionAnimationController: transitionAnimationController,
           anchorPoint: anchorPoint,
           // Reduce motion: no slide, the sheet is simply there.
-          sheetAnimationStyle: sheetAnimationStyle ??
-              (reduced ? AnimationStyle.noAnimation : Motion.sheetStyle),
+          sheetAnimationStyle: style,
           requestFocus: requestFocus)
       .whenComplete(() => VoiceSlot.hidden.value--);
 }

@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-import 'package:yusal/features/editor/widgets/sheet_scroll.dart';
+import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 
 /// The three heights a [DockSheet] rests at, as on a map's sheet: just its
 /// header, about half the page, and nearly all of it.

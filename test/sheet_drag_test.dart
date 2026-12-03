@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 
 /// A sheet is held by any part of it, not just its grip and header: a drag
 /// on the body moves the sheet until it is all the way up, then scrolls.
@@ -92,5 +93,43 @@ void main() {
         const Offset(0, 200), const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(detent.value, DockDetent.small);
+  });
+
+  testWidgets('a modal sheet closes when its list is pulled down',
+      (tester) async {
+    late BuildContext page;
+    await tester.pumpWidget(MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Builder(builder: (c) {
+          page = c;
+          return const Scaffold();
+        })));
+    var closed = false;
+    showMotionSheet<void>(
+            context: page,
+            haptic: false,
+            builder: (_) => ListView(shrinkWrap: true, children: [
+                  for (var i = 0; i < 6; i++)
+                    SizedBox(height: 50, child: Text('item $i')),
+                ])).then((_) => closed = true);
+    await tester.pumpAndSettle();
+    expect(find.text('item 2'), findsOneWidget);
+    final top = tester.getTopLeft(find.text('item 0')).dy;
+
+    // A short pull follows the finger and springs back.
+    final g = await tester.startGesture(tester.getCenter(find.text('item 2')));
+    await g.moveBy(const Offset(0, 20));
+    await g.moveBy(const Offset(0, 40));
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('item 0')).dy, greaterThan(top + 30));
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(closed, isFalse);
+    expect(tester.getTopLeft(find.text('item 0')).dy, closeTo(top, 1));
+
+    // A flick down closes it.
+    await tester.fling(find.text('item 2'), const Offset(0, 200), 1500);
+    await tester.pumpAndSettle();
+    expect(closed, isTrue);
   });
 }

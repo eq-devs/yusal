@@ -34,7 +34,7 @@ import 'package:yusal/features/editor/widgets/footprint_sketch.dart';
 import 'package:yusal/features/editor/widgets/wall_length_dialog.dart';
 import 'package:yusal/features/editor/widgets/perf_meter.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
-import 'package:yusal/features/editor/widgets/sheet_scroll.dart';
+import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 import 'package:yusal/features/editor/util/wall_attachment_points.dart';
 import 'package:yusal/features/editor/util/wall_snap.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';

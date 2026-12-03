@@ -119,6 +119,10 @@ extension _PlanCanvas on _HouseEditorState {
                                       ky: 'Тепкич оюгу',
                                       uz: 'Zinapoya teshigi'),
                                   stairs: derived.floors[floorIndex].stairs,
+                                  lowCeiling: floorIndex ==
+                                          history.present.floors.length - 1
+                                      ? atticLowZones(history.present)
+                                      : const [],
                                   northAngleDeg:
                                       history.present.footprint.northAngleDeg,
                                   focus: focus,

@@ -374,5 +374,74 @@ List<ConstructionIssue> constructionChecks(
         ),
         floorId: ground.base.axes.floorId));
   }
+
+  // A lived-in attic: windows the roof comes down across, and a pitch
+  // too low to stand under.
+  if (doc.roof.attic && doc.floors.length > 1) {
+    final top = derived.floors.last;
+    final cut = <PlanRect>[];
+    for (final p in top.openings.where((p) => p.status == 'ok')) {
+      final host = p.host;
+      if (host == null || host.kind != 'exterior') continue;
+      final horizontal = p.axis.dir == AxisDir.H;
+      final c = p.axis.pos.toDouble();
+      final head = p.opening.sill + p.opening.height.toDouble();
+      final lowest = [p.start, p.end, (p.start + p.end) / 2]
+          .map((u) =>
+              doc.roof.knee! +
+              roofRise(doc, horizontal ? u : c, horizontal ? c : u))
+          .reduce((a, b) => a < b ? a : b);
+      if (head > lowest) {
+        cut.add(horizontal
+            ? PlanRect(p.start, c - 300, p.end, c + 300)
+            : PlanRect(c - 300, p.start, c + 300, p.end));
+      }
+    }
+    if (cut.isNotEmpty) {
+      out.add(ConstructionIssue(
+          'C11',
+          IssueLevel.warn,
+          (
+            '阁楼窗户顶到了屋面',
+            'Мансарда терезесі шатырға тіреледі',
+            'Окно мансарды упирается в крышу',
+            'Attic window runs into the roof',
+            'Мансарда терезеси чатырга тирелет',
+            'Mansarda derazasi tomga tegadi'
+          ),
+          (
+            '阁楼层有 ${cut.length} 个窗户比矮墙加屋面坡度允许的高度还高，屋面会把它切掉。把窗户放到山墙上、降低窗高，或改用屋面天窗。',
+            'Мансардада ${cut.length} терезе тік қабырға мен шатыр еңісі жеткізетін биіктіктен жоғары: шатыр оны кесіп өтеді. Терезені қасбеттің үшбұрыш бөлігіне қойыңыз, биіктігін азайтыңыз не шатыр терезесін қолданыңыз.',
+            'В мансарде ${cut.length} окон выше, чем позволяют стенка и уклон крыши: крыша их перерезает. Перенесите окно во фронтон, уменьшите его высоту или поставьте мансардное окно в скат.',
+            'In the attic ${cut.length} windows are taller than the knee wall and the roof pitch allow, so the roof cuts across them. Move the window into a gable, make it lower, or use a roof window in the slope.',
+            'Мансардада ${cut.length} терезе тик дубал жана чатыр жантаюусу жеткизген бийиктиктен жогору: чатыр аны кесип өтөт. Терезени фронтонго коюңуз, бийиктигин азайтыңыз же чатыр терезесин колдонуңуз.',
+            'Mansardada ${cut.length} ta deraza devorcha va tom nishabi imkon bergan balandlikdan baland, tom ularni kesib oʻtadi. Derazani frontonga koʻchiring, balandligini kamaytiring yoki tom derazasidan foydalaning.'
+          ),
+          floorId: top.base.axes.floorId,
+          areas: cut));
+    }
+    if (doc.roof.pitchDeg! < 30) {
+      out.add(ConstructionIssue(
+          'C12',
+          IssueLevel.chk,
+          (
+            '阁楼坡度偏小',
+            'Мансарда еңісі аз',
+            'Малый уклон над мансардой',
+            'Low pitch over the attic',
+            'Мансарданын жантаюусу аз',
+            'Mansarda nishabi kichik'
+          ),
+          (
+            '屋面坡度 ${doc.roof.pitchDeg}°，阁楼能站直的部分很窄。阁楼一般做 35–45°，或把矮墙加高到 1.2–1.5 m。',
+            'Шатыр еңісі ${doc.roof.pitchDeg}°, мансардада тік тұруға болатын бөлік тар. Әдетте 35–45° жасайды не тік қабырғаны 1,2–1,5 м-ге дейін көтереді.',
+            'Уклон крыши ${doc.roof.pitchDeg}°, в мансарде мало места, где можно стоять. Обычно делают 35–45° или поднимают стенку до 1,2–1,5 м.',
+            'The roof pitch is ${doc.roof.pitchDeg}°, so little of the attic has standing height. Attics are usually 35–45°, or raise the knee walls to 1.2–1.5 m.',
+            'Чатырдын жантаюусу ${doc.roof.pitchDeg}°, мансардада тик турууга боло турган бөлүк тар. Адатта 35–45° жасашат же тик дубалды 1,2–1,5 мге чейин көтөрүшөт.',
+            'Tom nishabi ${doc.roof.pitchDeg}°, mansardada tik turish mumkin boʻlgan joy tor. Odatda 35–45° qilinadi yoki devorcha 1,2–1,5 m gacha koʻtariladi.'
+          ),
+          floorId: top.base.axes.floorId));
+    }
+  }
   return out;
 }

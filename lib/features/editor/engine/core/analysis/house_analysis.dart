@@ -424,9 +424,15 @@ WallTakeoff wallTakeoff(HouseDocument doc, DerivedHouse derived) {
   var gross = 0.0;
   for (var f = 0; f < doc.floors.length; f++) {
     final h = doc.floors[f].height.toDouble();
-    height += h;
+    // Under an attic's slopes the outside walls stand knee high (the
+    // gables above are counted with the roof) and inside walls follow
+    // the roof.
+    final attic =
+        doc.roof.attic && doc.floors.length > 1 && f == doc.floors.length - 1;
+    final outerH = attic ? doc.roof.knee!.toDouble() : h;
+    height += outerH;
     final g = derived.floors[f];
-    gross += outlineLength(g.base) * h;
+    gross += outlineLength(g.base) * outerH;
     for (final wall in wallsOf(g.base, spec)) {
       if (wall.role == WallRole.temporary) continue;
       final openings = g.openings
@@ -435,7 +441,19 @@ WallTakeoff wallTakeoff(HouseDocument doc, DerivedHouse derived) {
               0.0, (s, p) => s + p.opening.width * p.opening.height.toDouble());
       // Centreline length: the rect runs to the outer faces of cross walls.
       final along = wall.segment.end.pos - wall.segment.start.pos.toDouble();
-      final volume = (along * h - openings) * wall.thickness;
+      final horizontal = wall.segment.axis.dir == AxisDir.H;
+      final face = !attic
+          ? along * h
+          : wall.role == WallRole.exterior
+              ? along * outerH
+              : atticWallFace(
+                  doc,
+                  horizontal,
+                  wall.segment.axis.pos.toDouble(),
+                  wall.segment.start.pos.toDouble(),
+                  wall.segment.end.pos.toDouble(),
+                  h);
+      final volume = math.max(0.0, face - openings) * wall.thickness;
       switch (wall.role) {
         case WallRole.exterior:
           el += along;
@@ -641,4 +659,95 @@ RoofTakeoff? roofTakeoff(HouseDocument doc) {
     interior: math.max(0.0,
         (wt.bearingVolume + wt.partitionVolume - st.beltBearingVolume) / 1e9)
   );
+}
+
+/// Clear height counted in a lived-in attic, mm: floor area under a lower
+/// slope is shown apart, as building norms leave it out of the living area.
+const atticLowHeight = 1500;
+
+/// Clear height under the roof of a lived-in attic at plan point ([x],
+/// [y]), mm: the knee wall, the rise of the slope, less the roof's own
+/// depth. Null when the top floor is not an attic.
+double? atticClearHeight(HouseDocument doc, double x, double y) {
+  if (!doc.roof.attic || doc.floors.length < 2) return null;
+  return doc.roof.knee! +
+      roofRise(doc, x, y) -
+      doc.defaults.slabThickness.toDouble();
+}
+
+/// How far in from the eaves the attic's clear height reaches
+/// [atticLowHeight], mm; zero when the knee walls are tall enough.
+double atticLowDepth(HouseDocument doc) {
+  if (!doc.roof.attic) return 0;
+  final slope = math.tan(doc.roof.pitchDeg! * math.pi / 180);
+  final need =
+      atticLowHeight + doc.defaults.slabThickness - doc.roof.knee!.toDouble();
+  return need <= 0 || slope <= 0 ? 0 : need / slope;
+}
+
+/// The strips of the attic's floor where the clear height is under
+/// [atticLowHeight]: along both eaves of a gable roof, all round each wing
+/// of a hip roof. Empty when the top floor is not an attic.
+List<PlanRect> atticLowZones(HouseDocument doc) {
+  final u = atticLowDepth(doc);
+  if (u <= 0 || doc.floors.length < 2) return const [];
+  final w = doc.footprint.width.toDouble();
+  final d = doc.footprint.depth.toDouble();
+  List<PlanRect> frame(PlanRect r, {bool across = true, bool along = true}) {
+    final a = math.min(u, (r.right - r.left) / 2);
+    final b = math.min(u, (r.top - r.bottom) / 2);
+    return [
+      if (along) ...[
+        PlanRect(r.left, r.bottom, r.left + a, r.top),
+        PlanRect(r.right - a, r.bottom, r.right, r.top),
+      ],
+      if (across) ...[
+        PlanRect(r.left, r.bottom, r.right, r.bottom + b),
+        PlanRect(r.left, r.top - b, r.right, r.top),
+      ],
+    ];
+  }
+
+  if (doc.roof.type == RoofType.gable) {
+    final v = doc.roof.ridgeDir == AxisDir.V;
+    return frame(PlanRect(0, 0, w, d), across: !v, along: v);
+  }
+  return [for (final wing in roofWings(doc)) ...frame(wing)];
+}
+
+/// Floor area of [rects] (a room's clear rectangles) where the attic's
+/// clear height is under [atticLowHeight], mm²; zero off an attic.
+double atticLowArea(HouseDocument doc, List<PlanRect> rects) {
+  if (!doc.roof.attic) return 0;
+  const step = 100.0;
+  var low = 0.0;
+  for (final r in rects) {
+    for (var x = r.left + step / 2; x < r.right; x += step) {
+      final dx = math.min(step, r.right - (x - step / 2));
+      for (var y = r.bottom + step / 2; y < r.top; y += step) {
+        final dy = math.min(step, r.top - (y - step / 2));
+        if ((atticClearHeight(doc, x, y) ?? double.infinity) < atticLowHeight) {
+          low += dx * dy;
+        }
+      }
+    }
+  }
+  return low;
+}
+
+/// Area of a wall's face in a lived-in attic from [z0] up, mm²: the run
+/// [u0]–[u1] along the wall at [c] across it, its top following the roof
+/// and stopping at [cap] (the attic's height for an inside wall).
+double atticWallFace(HouseDocument doc, bool horizontal, double c, double u0,
+    double u1, double cap) {
+  const n = 32;
+  final step = (u1 - u0) / n;
+  var area = 0.0;
+  for (var k = 0; k < n; k++) {
+    final u = u0 + (k + 0.5) * step;
+    final h =
+        doc.roof.knee! + roofRise(doc, horizontal ? u : c, horizontal ? c : u);
+    area += math.min(cap, h) * step;
+  }
+  return area;
 }

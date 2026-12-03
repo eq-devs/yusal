@@ -53,7 +53,7 @@
       "properties": {
         "roof": {
           "type": "object",
-          "description": "flat with parapetHeight; gable with ridgeDir (V or H), pitchDeg and overhang; hip with pitchDeg and overhang.",
+          "description": "flat with parapetHeight; gable with ridgeDir (V or H), pitchDeg and overhang; hip with pitchDeg and overhang. A gable or hip roof with knee (mm) makes the top floor a lived-in attic under the slopes, its outside walls knee high.",
           "properties": {
             "type": {
               "type": "string",
@@ -78,6 +78,9 @@
             },
             "overhang": {
               "type": "integer"
+            },
+            "knee": {
+              "type": "integer"
             }
           },
           "required": [
@@ -88,6 +91,28 @@
       },
       "required": [
         "roof"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "SetAttic",
+    "group": "house",
+    "summary": "Make the top floor a lived-in attic under the pitched roof, its outside walls knee mm high and the roof springing from them; null makes it an ordinary floor again.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "knee": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "Usually 1000 to 1500 mm."
+        }
+      },
+      "required": [
+        "knee"
       ],
       "additionalProperties": false
     }

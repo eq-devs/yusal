@@ -190,6 +190,69 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
     ]);
   }
 
+  // A lived-in attic: the roof springs from the top of the top floor's
+  // knee walls, and walls under the slopes follow them.
+  final attic = doc.roof.attic && doc.floors.length > 1;
+  var roofBase = 0.0;
+  void atticPiece(int f, SourceRef source, String material, PlanRect r,
+      bool horizontal, double z0, double z1,
+      {required double cap}) {
+    final u0 = horizontal ? r.left : r.bottom;
+    final u1 = horizontal ? r.right : r.top;
+    final c0 = horizontal ? r.bottom : r.left;
+    final c1 = horizontal ? r.top : r.right;
+    final mid = (c0 + c1) / 2;
+    // The lower of the two faces, so no edge of the wall shows through
+    // the roof.
+    double topAt(double u) {
+      double rise(double c) =>
+          roofRise(doc, horizontal ? u : c, horizontal ? c : u);
+      return math.min(cap, roofBase + math.min(rise(c0), rise(c1)));
+    }
+
+    final samples = <double>{
+      u0,
+      u1,
+      for (var k = 1; k < 8; k++) u0 + (u1 - u0) * k / 8,
+      for (final b in _roofBreaks(doc, horizontal, mid))
+        if (b > u0 && b < u1) b,
+    }.toList()
+      ..sort();
+    final tops = [for (final u in samples) topAt(u).clamp(z0, z1)];
+    if (tops.every((t) => t >= z1 - 0.5)) {
+      box('WallPiece', f, source, material, r, z0, z1);
+      return;
+    }
+    if (tops.every((t) => t <= z0 + 0.5)) return;
+    // A prism: the run along the wall with a sloping top, both faces of
+    // the wall, the bottom, the top strips and the two ends, wound as the
+    // faces of a box.
+    final n = samples.length;
+    Point3 at(double u, double c, double z) =>
+        horizontal ? (x: u, y: c, z: z) : (x: c, y: u, z: z);
+    final points = <Point3>[
+      for (final u in samples) at(u, c0, z0), // 0..n-1
+      for (var k = 0; k < n; k++) at(samples[k], c0, tops[k]), // n..2n-1
+      for (final u in samples) at(u, c1, z0), // 2n..3n-1
+      for (var k = 0; k < n; k++) at(samples[k], c1, tops[k]), // 3n..4n-1
+    ];
+    final faces = <List<int>>[
+      [for (var k = 0; k < n; k++) k, for (var k = n - 1; k >= 0; k--) n + k],
+      [
+        for (var k = n - 1; k >= 0; k--) 2 * n + k,
+        for (var k = 0; k < n; k++) 3 * n + k
+      ],
+      [0, 2 * n, 3 * n - 1, n - 1],
+      for (var k = 0; k < n - 1; k++)
+        [n + k, n + k + 1, 3 * n + k + 1, 3 * n + k],
+      [2 * n, 0, n, 3 * n],
+      [n - 1, 3 * n - 1, 4 * n - 1, 2 * n - 1],
+    ];
+    mesh('WallPiece', f, source, material, points, [
+      for (final face in faces) horizontal ? face : face.reversed.toList(),
+    ]);
+  }
+
   final groundBase = deriveFloorBase(doc, doc.floors.first.id);
   for (final r in groundBase.outside.isEmpty
       ? [PlanRect(0, 0, width, depth)]
@@ -200,6 +263,9 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
   for (var f = 0; f < doc.floors.length; f++) {
     final floor = doc.floors[f];
     final height = floor.height.toDouble();
+    if (attic && f == doc.floors.length - 1) {
+      roofBase = elevation + doc.roof.knee!;
+    }
     final base = deriveFloorBase(doc, floor.id);
     final openings = deriveOpenings(doc, base, floor.id);
     for (var k = 0; k < base.wallSegments.length; k++) {
@@ -239,16 +305,22 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
               z < h.opening.sill + h.opening.height)) {
             continue;
           }
-          box(
-              'WallPiece',
-              f,
-              WallSource(wall.ref),
-              wall.kind == 'temporary' ? 'wallTemporary' : 'wall',
-              horizontal
-                  ? PlanRect(us[i], r.bottom, us[i + 1], r.top)
-                  : PlanRect(r.left, us[i], r.right, us[i + 1]),
-              elevation + zs[j],
-              elevation + zs[j + 1]);
+          final piece = horizontal
+              ? PlanRect(us[i], r.bottom, us[i + 1], r.top)
+              : PlanRect(r.left, us[i], r.right, us[i + 1]);
+          final material = wall.kind == 'temporary' ? 'wallTemporary' : 'wall';
+          if (attic && f == doc.floors.length - 1) {
+            // Under the slopes: the piece stops at the roof, an inside
+            // wall also at the attic's own ceiling height.
+            atticPiece(f, WallSource(wall.ref), material, piece, horizontal,
+                elevation + zs[j], elevation + zs[j + 1],
+                cap: wall.kind == 'exterior'
+                    ? double.infinity
+                    : elevation + height);
+            continue;
+          }
+          box('WallPiece', f, WallSource(wall.ref), material, piece,
+              elevation + zs[j], elevation + zs[j + 1]);
         }
       }
     }
@@ -434,7 +506,9 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
       }
     }.first.toList()
       ..sort();
-    for (var j = 0; j < ys.length - 1; j++) {
+    // An attic's ceiling is the roof.
+    final ceiling = !(attic && f == doc.floors.length - 1);
+    for (var j = 0; j < ys.length - 1 && ceiling; j++) {
       for (var i = 0; i < xs.length - 1; i++) {
         final x = (xs[i] + xs[i + 1]) / 2;
         final y = (ys[j] + ys[j + 1]) / 2;
@@ -500,7 +574,7 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
               c.top.toDouble())
     ];
     for (final wing in outlineRectangles(width, depth, cuts)) {
-      _hipRoof(wing, o, slope, elevation, slab, mesh);
+      _hipRoof(wing, o, slope, attic ? roofBase : elevation, slab, mesh);
     }
   } else {
     final overhang = roof.overhang!.toDouble();
@@ -510,7 +584,8 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
     final slope = math.tan(roof.pitchDeg! * math.pi / 180);
     Point3 point(double u, double v, double z) =>
         vertical ? (x: u, y: v, z: z) : (x: v, y: u, z: z);
-    double z(double u) => elevation + (span / 2 - (u - span / 2).abs()) * slope;
+    final springs = attic ? roofBase : elevation;
+    double z(double u) => springs + (span / 2 - (u - span / 2).abs()) * slope;
     for (final (u0, u1) in [
       (-overhang, span / 2),
       (span / 2, span + overhang)
@@ -535,7 +610,11 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
       ]);
     }
     final thickness = doc.defaults.outerWallThickness.toDouble();
-    for (final (v0, v1) in [(0.0, thickness), (run - thickness, run)]) {
+    // Under an attic the end walls of the top floor rise to the roof
+    // themselves, with their windows.
+    for (final (v0, v1) in attic
+        ? const <(double, double)>[]
+        : [(0.0, thickness), (run - thickness, run)]) {
       mesh('GableWall', -1, null, 'wall', [
         point(0, v0, elevation),
         point(span, v0, elevation),
@@ -574,6 +653,65 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
       .fold(elevation, (double top, p) => math.max(top, p.z));
   return DerivedHouse(List.unmodifiable(floors), List.unmodifiable(elements),
       width, depth, height);
+}
+
+/// How far the top of a pitched roof rises above its base at plan point
+/// ([x], [y]) mm: the pitch times the distance in from the eaves (the two
+/// long sides of a gable, every side of a hip roof's wings). Zero outside
+/// the footprint and for a flat roof.
+double roofRise(HouseDocument doc, double x, double y) {
+  final roof = doc.roof;
+  if (!roof.pitched) return 0;
+  final width = doc.footprint.width.toDouble();
+  final depth = doc.footprint.depth.toDouble();
+  final slope = math.tan(roof.pitchDeg! * math.pi / 180);
+  if (roof.type == RoofType.gable) {
+    final u = roof.ridgeDir == AxisDir.V ? x : y;
+    final span = roof.ridgeDir == AxisDir.V ? width : depth;
+    return math.max(0.0, math.min(u, span - u)) * slope;
+  }
+  var best = 0.0;
+  for (final w in roofWings(doc)) {
+    if (x < w.left || x > w.right || y < w.bottom || y > w.top) continue;
+    final d =
+        [x - w.left, w.right - x, y - w.bottom, w.top - y].reduce(math.min);
+    best = math.max(best, d * slope);
+  }
+  return best;
+}
+
+final _wings = Expando<List<PlanRect>>();
+
+/// The largest rectangles of the top floor's outline: the wings a hip
+/// roof is built over.
+List<PlanRect> roofWings(HouseDocument doc) {
+  final width = doc.footprint.width.toDouble();
+  final depth = doc.footprint.depth.toDouble();
+  return _wings[doc] ??= () {
+    final top = doc.floors.last;
+    final base = deriveFloorBase(doc, top.id);
+    return outlineRectangles(width, depth, [
+      for (final r in top.outside)
+        if (resolveRect(base.axes, r).rect case final c?)
+          PlanRect(c.left.toDouble(), c.bottom.toDouble(), c.right.toDouble(),
+              c.top.toDouble())
+    ]);
+  }();
+}
+
+/// Where the clear height under the roof of an attic changes its rule
+/// over a wall's run: the ridge of a gable, the hip lines of a hip roof.
+List<double> _roofBreaks(HouseDocument doc, bool horizontal, double c) {
+  final width = doc.footprint.width.toDouble();
+  final depth = doc.footprint.depth.toDouble();
+  return [
+    horizontal ? width / 2 : depth / 2,
+    // Hip lines meet a wall where its distance to the two nearest edges
+    // is the same.
+    c, (horizontal ? width : depth) - c,
+    (horizontal ? depth : width) - c,
+    (horizontal ? width : depth) - ((horizontal ? depth : width) - c),
+  ];
 }
 
 /// The largest rectangles inside the outline of a [width] × [depth]

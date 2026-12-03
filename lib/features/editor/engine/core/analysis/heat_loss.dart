@@ -194,10 +194,15 @@ HeatLoss heatLoss(HouseDocument doc, DerivedHouse derived) {
   var doorArea = 0.0;
   var volume = 0.0;
   final top = doc.floors.length - 1;
+  // Under a lived-in attic the outer wall is the knee wall and the roof
+  // loses heat through its slopes.
+  final attic = doc.roof.attic && doc.floors.length > 1;
+  final slope = attic ? 1 / math.cos(doc.roof.pitchDeg! * math.pi / 180) : 1.0;
   for (var f = 0; f < doc.floors.length; f++) {
     final g = derived.floors[f];
     final base = g.base;
-    final h = doc.floors[f].height / 1000;
+    final h =
+        (attic && f == top ? doc.roof.knee! : doc.floors[f].height) / 1000;
     final clear = (doc.floors[f].height - doc.defaults.slabThickness) / 1000;
     final areas = _ownerAreas(base);
     final outside = <String, double>{};
@@ -238,7 +243,7 @@ HeatLoss heatLoss(HouseDocument doc, DerivedHouse derived) {
           walls: uw * wall * dT,
           windows: uWin * win * dT,
           doors: uDoor * door * dT,
-          roof: f == top ? ur * area * dT : 0,
+          roof: f == top ? ur * area * slope * dT : 0,
           floor: f == 0 ? uf * area * dT : 0,
           air: airFactor * area * clear * dT));
     }
@@ -254,7 +259,7 @@ HeatLoss heatLoss(HouseDocument doc, DerivedHouse derived) {
       wallArea: wallArea,
       windowArea: windowArea,
       doorArea: doorArea,
-      roofArea: topArea,
+      roofArea: topArea * slope,
       floorArea: groundArea,
       volume: volume);
 }

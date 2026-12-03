@@ -1574,6 +1574,7 @@
             "SetFootprintSize",
             "SetNorthAngle",
             "SetRoof",
+            "SetAttic",
             "SetExterior",
             "SetDefault",
             "MirrorPlan",

@@ -320,8 +320,21 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
         x.exterior.roof == RoofCovering.profiled) {
       add('screw', 'roof', rt.area * 8, 'pcs', packSize: 250, pack: 'pack');
     }
-    add('wool', 'roof', innerTop * (roofIns > 0 ? roofIns : 200) / 1000, 'm3',
+    // A lived-in attic is insulated along the slopes, behind a vapour
+    // barrier and plasterboard; a cold one on the ceiling.
+    final insulated = doc.roof.attic
+        ? innerTop / math.cos(doc.roof.pitchDeg! * math.pi / 180)
+        : innerTop;
+    add('wool', 'roof', insulated * (roofIns > 0 ? roofIns : 200) / 1000, 'm3',
         waste: 5);
+    if (doc.roof.attic) {
+      add('vaporBarrier', 'roof', insulated, 'm2',
+          waste: 10, packSize: 75, pack: 'roll');
+      add('gypsumBoard', 'roof', insulated, 'm2',
+          waste: 10, packSize: 3, pack: 'sheet', detail: '12.5 mm');
+      add('drywallProfile', 'roof', insulated * 3, 'm',
+          packSize: 3, pack: 'piece');
+    }
   }
 
   // Windows and doors, one line per size.

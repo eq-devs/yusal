@@ -864,6 +864,19 @@ extension _SelectionCards on _HouseEditorState {
                 action('SetFloorHeight', {'floorId': floor.id, 'value': v});
               }
             }),
+            // The top floor under a pitched roof can be a lived-in attic;
+            // its low strip along the eaves is counted apart.
+            if (doc.roof.pitched &&
+                doc.floors.length > 1 &&
+                floor.id == doc.floors.last.id)
+              atticKv(),
+            if (doc.roof.attic && floor.id == doc.floors.last.id)
+              Kv(
+                  '${dec((atticLowArea(doc, [for (final r in g.base.roomGeometry) ...r.clearRects]) / 1e6).toStringAsFixed(1))} $unitM2',
+                  tr3('净高不足 1.5 m', 'Биіктігі 1,5 м-ден төмен',
+                      'Высота ниже 1,5 м', 'Under 1.5 m clear height',
+                      ky: 'Бийиктиги 1,5 мден төмөн',
+                      uz: 'Balandligi 1,5 m dan past')),
             Kv('${doc.defaults.outerWallThickness}',
                 tr3('外墙厚 mm', 'Сыртқы қабырға, мм', 'Наружная стена, мм', 'Outer wall, mm', ky: 'Сырткы дубал, мм', uz: 'Tashqi devor, mm'),
                 onTap: () async {

@@ -108,6 +108,7 @@ class FloorPlanPainter extends CustomPainter {
       this.foundation,
       this.sleeves = const [],
       this.highlights = const [],
+      this.lowCeiling = const [],
       this.pulse,
       this.measure = const [],
       this.furnitureDraft,
@@ -188,6 +189,10 @@ class FloorPlanPainter extends CustomPainter {
 
   /// Plan areas to flash (issue locations), with [pulse] 0–1 for the beat.
   final List<PlanRect> highlights;
+
+  /// Strips of a lived-in attic where the roof comes down below a clear
+  /// height people stand in: hatched, as such areas are on drawings.
+  final List<PlanRect> lowCeiling;
   final Animation<double>? pulse;
 
   /// Measuring tape: zero, one or two plan points.
@@ -388,6 +393,25 @@ class FloorPlanPainter extends CustomPainter {
       canvas.drawPath(entry.value, paint);
     }
     drawBelow(canvas, size);
+    if (lowCeiling.isNotEmpty) {
+      final zone = Path();
+      for (final r in lowCeiling) {
+        zone.addRect(rectangle(r, size));
+      }
+      canvas
+        ..save()
+        ..clipPath(zone)
+        ..drawPath(zone, Paint()..color = t.ink.withValues(alpha: 0.05));
+      final hatch = Paint()
+        ..color = t.muted.withValues(alpha: 0.45)
+        ..strokeWidth = 0.8;
+      final b = zone.getBounds();
+      for (var x = b.left - b.height; x < b.right; x += 9) {
+        canvas.drawLine(
+            Offset(x, b.bottom), Offset(x + b.height, b.top), hatch);
+      }
+      canvas.restore();
+    }
     if (showGridDimensions) {
       for (final entry in base.owners.entries) {
         final c = entry.key;
@@ -1694,7 +1718,8 @@ class FloorPlanPainter extends CustomPainter {
       viewport != o.viewport ||
       viewportInsets != o.viewportInsets ||
       northAngleDeg != o.northAngleDeg ||
-      bearingMin != o.bearingMin;
+      bearingMin != o.bearingMin ||
+      !listEquals(lowCeiling, o.lowCeiling);
 }
 
 /// The drafts, handles, guides, measurements and highlights over a

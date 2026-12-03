@@ -1,5 +1,5 @@
 import 'dart:ui' show Color;
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show mapEquals, setEquals;
 import 'package:meta/meta.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -18,7 +18,12 @@ import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 /// How the cost view draws the house.
 @immutable
 class CostLook {
-  const CostLook({this.focus, this.lift = 0, this.built, this.marked});
+  const CostLook(
+      {this.focus, this.lift = 0, this.built, this.marked, this.colors});
+
+  /// The colour of each part when it is not its own ([costPartColors]):
+  /// by how much of the money it takes (see [costHeat]).
+  final Map<String, Color>? colors;
 
   /// The parts a comparison is about (those a kept plan built another
   /// way); the rest are drawn as a faint shell. Null when nothing is
@@ -39,7 +44,8 @@ class CostLook {
   bool get explode => lift > 0;
 
   CostLook withLift(double v) =>
-      CostLook(focus: focus, lift: v, built: built, marked: marked);
+      CostLook(
+          focus: focus, lift: v, built: built, marked: marked, colors: colors);
 
   @override
   bool operator ==(Object other) =>
@@ -47,13 +53,15 @@ class CostLook {
       other.focus == focus &&
       other.lift == lift &&
       setEquals(other.built, built) &&
-      setEquals(other.marked, marked);
+      setEquals(other.marked, marked) &&
+      mapEquals(other.colors, colors);
   @override
   int get hashCode => Object.hash(
       focus,
       lift,
       built == null ? null : Object.hashAllUnordered(built!),
-      marked == null ? null : Object.hashAllUnordered(marked!));
+      marked == null ? null : Object.hashAllUnordered(marked!),
+      colors == null ? null : Object.hashAllUnordered(colors!.values));
 }
 
 /// The colour of what is not looked at or not built yet.
@@ -76,6 +84,18 @@ const costPartColors = {
   'general': Color(0xffB5B8BC),
   'other': Color(0xffBDBDB8),
 };
+
+/// The colour of a part by the money it takes: [share] is its budget
+/// over that of the dearest part, 0 to 1, pale to deep red.
+Color costHeat(double share) {
+  const pale = Color(0xffF4E6BE);
+  const mid = Color(0xffE4923F);
+  const deep = Color(0xffA32E26);
+  final v = share.clamp(0.0, 1.0);
+  return v < 0.5
+      ? Color.lerp(pale, mid, v * 2)!
+      : Color.lerp(mid, deep, v * 2 - 1)!;
+}
 
 /// The part of the house [f] belongs to, or null for what the cost view
 /// leaves out. [outer] are the outside walls.
@@ -187,7 +207,8 @@ SceneModel costScene(SceneModel model, HouseDocument doc,
             : f.alpha < 1
                 ? f.alpha
                 : 1.0;
-    faces.add(Face3(pts, dim ? costShell : costPartColors[part]!,
+    faces.add(Face3(
+        pts, dim ? costShell : look.colors?[part] ?? costPartColors[part]!,
         alpha: alpha,
         layer: f.layer == Layer3.buried && look.explode ? Layer3.sorted : f.layer,
         source: source,

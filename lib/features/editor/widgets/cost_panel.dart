@@ -119,10 +119,25 @@ extension _CostPanel on _HouseEditorState {
         focus: stage == null ? focus : null,
         lift: costLift,
         marked: differs.isEmpty ? null : differs.keys.toSet(),
+        colors: costHeatOn ? costHeatColors() : null,
         built: stage == null
             ? null
             : buildSteps(estimate)[stage.clamp(0, stageCosts.length - 1)]
                 .parts);
+  }
+
+  /// The colour a part is shown in, in the house and in the lists: its
+  /// own, or, coloured by money, the deeper the more it takes.
+  Color? costColor(String part) => costHeatOn
+      ? costHeatColors()[part] ?? costHeat(0)
+      : costPartColors[part];
+
+  Map<String, Color> costHeatColors() {
+    final parts = costParts().parts;
+    final top = parts.fold(0.0, (m, p) => p.budget > m ? p.budget : m);
+    return {
+      for (final p in parts) p.part: costHeat(top <= 0 ? 0 : p.budget / top)
+    };
   }
 
   /// Where the plan opened among those kept differs from the house now:
@@ -136,7 +151,8 @@ extension _CostPanel on _HouseEditorState {
     if (plan.isEmpty) return const {};
     final split = costParts();
     if (!plan.first.comparable(split.estimate)) return const {};
-    final was = plan.first.parts;
+    // At today's prices, as the list of plans shows it.
+    final was = costPlanToday(plan.first).parts;
     double off(String part) =>
         (was[part] ?? 0) - (split.of(part)?.budget ?? 0);
     return {
@@ -161,7 +177,7 @@ extension _CostPanel on _HouseEditorState {
       return [
         for (final k in keys)
           SceneTag(k, costPartName(k), costSigned(differs[k]!, cur),
-              costPartColors[k]!)
+              costColor(k)!)
       ];
     }
     final focus = costLook.focus;
@@ -172,7 +188,7 @@ extension _CostPanel on _HouseEditorState {
     return [
       for (final p in parts)
         SceneTag(p.part, costPartName(p.part),
-            costCash(p.budget.round(), cur), costPartColors[p.part]!)
+            costCash(p.budget.round(), cur), costColor(p.part)!)
     ];
   }
 
@@ -528,7 +544,7 @@ extension _CostPanel on _HouseEditorState {
                                     uz: 'Kutilmagan xarajat'),
                                 c.delta)
                             : row(costPartName(c.part), c.delta,
-                                dot: costPartColors[c.part]),
+                                dot: costColor(c.part)),
                       if (rest.abs() >= 0.5)
                         row(
                             tr3('其余', 'Қалғаны', 'Остальное', 'The rest',
@@ -684,7 +700,7 @@ extension _CostPanel on _HouseEditorState {
                     'Outside wall',
                     ky: 'Сырткы дубал', uz: 'Tashqi devor'),
             costCash(amount.round(), cur),
-            dot: costPartColors[c.wall.inner ? 'innerWalls' : 'outerWalls'],
+            dot: costColor(c.wall.inner ? 'innerWalls' : 'outerWalls'),
             note: share(amount));
       }
     }
@@ -695,7 +711,7 @@ extension _CostPanel on _HouseEditorState {
     };
     if (part != null) {
       return line(costPartName(part.part), costCash(part.budget.round(), cur),
-          dot: costPartColors[part.part], note: share(part.budget));
+          dot: costColor(part.part), note: share(part.budget));
     }
     if (mode == 1) return costLiftSlider();
     return InkWell(
@@ -920,8 +936,8 @@ extension _CostPanel on _HouseEditorState {
                           height: focus == p.part ? 22 : 12,
                           decoration: BoxDecoration(
                               color: focus == null || focus == p.part
-                                  ? costPartColors[p.part]
-                                  : costPartColors[p.part]!
+                                  ? costColor(p.part)
+                                  : costColor(p.part)!
                                       .withValues(alpha: 0.35),
                               border: Border(
                                   right:
@@ -1276,7 +1292,7 @@ extension _CostPanel on _HouseEditorState {
       }
       rows.add(costLine(t,
           key: ValueKey('cost-part-${p.part}'),
-          dot: costPartColors[p.part],
+          dot: costColor(p.part),
           name: costPartName(p.part),
           note: split.estimate.total <= 0
               ? ''
@@ -1304,7 +1320,7 @@ extension _CostPanel on _HouseEditorState {
               'p:${p.part}',
               costPartName(p.part),
               costCash(p.budget, cur),
-              costPartColors[p.part]
+              costColor(p.part)
             )
         ]));
     return rows;
@@ -1439,7 +1455,7 @@ extension _CostPanel on _HouseEditorState {
             height: 12,
             margin: const EdgeInsets.only(right: 8, bottom: 6),
             decoration: BoxDecoration(
-                color: costPartColors[p.part],
+                color: costColor(p.part),
                 borderRadius: BorderRadius.circular(3))),
         Expanded(
             child: Text(costPartName(p.part),

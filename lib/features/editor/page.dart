@@ -538,6 +538,15 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// whether the plans kept are what it shows.
   final costDrag = ValueNotifier<double?>(null);
   bool costPlanMode = false;
+
+  /// The parts coloured by how much of the money each takes, not each
+  /// in its own colour.
+  bool costHeatOn = false;
+
+  /// Each kept plan costed at today's prices, for the house and the
+  /// price book it was worked out with (see [_CostTools.costPlanToday]).
+  final costPlanNow =
+      <String, (HouseDocument, PriceBook?, SavedPlan, SavedPlan)>{};
   bool costHow = false;
   bool costHintSeen = false;
 

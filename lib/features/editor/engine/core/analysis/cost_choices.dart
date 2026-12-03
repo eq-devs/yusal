@@ -470,6 +470,18 @@ class SavedPlan {
                 outerUnit: then.outerUnit, innerUnit: then.innerUnit)));
   }
 
+  /// This plan as [was], its house, comes to with what is known in
+  /// [now]: the figures kept are of the prices of the day, and set
+  /// against the house now they would count a price that moved as a
+  /// difference between the two houses.
+  SavedPlan repriced(HouseDocument was, HouseDocument now,
+      {Currency currency = Currency.kzt, PriceBook? book}) {
+    final doc = restored(was, now);
+    final b = costBreakdown(doc, deriveHouse(doc),
+        currency: currency, book: book);
+    return SavedPlan.of(name, doc, b, design: design);
+  }
+
   /// The commands that build the house this plan's way again, for the
   /// choices that differ from [doc].
   List<(String, Map<String, dynamic>)> commandsFor(HouseDocument doc) => [

@@ -486,7 +486,7 @@ extension _CostTools on _HouseEditorState {
                         height: 10,
                         margin: const EdgeInsets.only(right: 8),
                         decoration: BoxDecoration(
-                            color: costPartColors[c.part],
+                            color: costColor(c.part),
                             borderRadius: BorderRadius.circular(3))),
                     Expanded(
                         child: Text(
@@ -623,6 +623,29 @@ extension _CostTools on _HouseEditorState {
     update(() => costPlanOpen = null);
   }
 
+  /// [p] as its house comes to at today's prices, which is what it is
+  /// set against the house now with; [p] itself when it kept no house
+  /// or is in other money.
+  SavedPlan costPlanToday(SavedPlan p) {
+    final design = p.design;
+    final e = estimate;
+    if (design == null || !p.comparable(e)) return p;
+    final doc = history.present;
+    final kept = costPlanNow[p.name];
+    if (kept != null &&
+        identical(kept.$1, doc) &&
+        identical(kept.$2, priceBook) &&
+        identical(kept.$3, p)) {
+      return kept.$4;
+    }
+    final was = loadHouse(utf8.encode(design)).document;
+    final out = was == null
+        ? p
+        : p.repriced(was, doc, currency: e.currency, book: priceBook);
+    costPlanNow[p.name] = (doc, priceBook, p, out);
+    return out;
+  }
+
   String costChoiceValueName(String group, String value) {
     for (final Enum v in switch (group) {
       'outerUnit' || 'innerUnit' => MasonryUnit.values,
@@ -655,7 +678,8 @@ extension _CostTools on _HouseEditorState {
               uz: 'Saqlangan variantlar, hozirgisi bilan'),
           style: muted),
     ];
-    for (final p in plans) {
+    for (final saved in plans) {
+      final p = costPlanToday(saved);
       final open = costPlanOpen == p.name;
       final delta = p.total - total;
       // A plan in other money is shown in its own and not compared.
@@ -695,6 +719,20 @@ extension _CostTools on _HouseEditorState {
               ]))));
       if (!open) continue;
       final doc = history.present;
+      if ((p.total - saved.total).abs() >= 0.5) {
+        rows.add(Padding(
+            key: const ValueKey('cost-plan-repriced'),
+            padding: const EdgeInsets.only(left: 12, bottom: 2),
+            child: Text(
+                tr3('存的时候是 {a}，价格变了：这里按今天的价格算。',
+                        'Сақталғанда {a} болған, бағалар өзгерді: мұнда бүгінгі бағамен есептелген.',
+                        'При сохранении было {a}, цены изменились: здесь посчитано по сегодняшним.',
+                        "It came to {a} when kept and prices have changed since: here it is at today's prices.",
+                        ky: 'Сакталганда {a} болгон, баалар өзгөрдү: бул жерде бүгүнкү баа менен эсептелген.',
+                        uz: 'Saqlanganda {a} edi, narxlar oʻzgardi: bu yerda bugungi narxda hisoblangan.')
+                    .replaceAll('{a}', costCash(saved.total.round(), cur)),
+                style: muted)));
+      }
       if (p.resized(split.estimate)) {
         rows.add(Padding(
             key: const ValueKey('cost-plan-resized'),
@@ -739,7 +777,7 @@ extension _CostTools on _HouseEditorState {
                   height: 8,
                   margin: const EdgeInsets.only(right: 8),
                   decoration: BoxDecoration(
-                      color: costPartColors[part],
+                      color: costColor(part),
                       borderRadius: BorderRadius.circular(2))),
               Expanded(child: Text(costPartName(part), style: muted)),
               Text(costSigned(was - now, cur),

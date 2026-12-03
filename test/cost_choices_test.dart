@@ -424,6 +424,19 @@ void main() {
     expect({for (final f in looked.faces) f.color},
         {costShell, costPartColors['foundation']});
     expect(const CostLook(marked: {'a'}) == const CostLook(), isFalse);
+    // Coloured by money: the parts take the colours given, the dearest
+    // the deepest.
+    final hot = costScene(model, doc, derived,
+        CostLook(focus: 'roof', colors: {'roof': costHeat(1)}));
+    expect({for (final f in hot.faces) f.color}, {costShell, costHeat(1)});
+    expect(costHeat(1).computeLuminance(),
+        lessThan(costHeat(0.5).computeLuminance()));
+    expect(costHeat(0.5).computeLuminance(),
+        lessThan(costHeat(0).computeLuminance()));
+    expect(CostLook(colors: {'roof': costHeat(1)}),
+        CostLook(colors: {'roof': costHeat(1)}));
+    expect(CostLook(colors: {'roof': costHeat(1)}) == const CostLook(),
+        isFalse);
     // Which part a face is of is worked out once for a model and a
     // design, and again when the design changes.
     final again = costScene(model, doc, derived, const CostLook(focus: 'roof'));
@@ -473,5 +486,30 @@ void main() {
     final a = costBreakdown(doc, derived);
     final b = costBreakdown(doc, derived, currency: Currency.cny);
     expect(costChanges(a, b), isEmpty);
+  });
+
+  test("a kept plan is set against the house at today's prices", () {
+    final doc = run(kz(), 'SetCost', {'currency': Currency.kzt});
+    final b = costBreakdown(doc, deriveHouse(doc));
+    final plan = SavedPlan.of('A', doc, b, design: encodeHouse(doc));
+    final was = loadHouse(utf8.encode(plan.design!)).document!;
+    // Nothing moved: the plan comes to what it was kept at.
+    expect(plan.repriced(was, doc).total, closeTo(plan.total, 0.5));
+    // Labour got dearer and the walls changed: the plan's house at the
+    // new rate differs from the house now by the walls alone.
+    var now = run(doc, 'SetCost', {'labourPct': 50});
+    final dearer = costBreakdown(now, deriveHouse(now));
+    final same = plan.repriced(was, now);
+    expect(same.total, closeTo(dearer.estimate.total, 0.5));
+    expect(same.total, greaterThan(plan.total));
+    now = run(now, 'SetCost', {'outerUnit': MasonryUnit.brick});
+    final walls = costBreakdown(now, deriveHouse(now));
+    final then = plan.repriced(was, now);
+    final off = {
+      for (final p in walls.parts)
+        if (((then.parts[p.part] ?? 0) - p.budget).abs() >= 0.5) p.part
+    };
+    expect(off, {'outerWalls'});
+    expect(then.choices['outerUnit'], plan.choices['outerUnit']);
   });
 }

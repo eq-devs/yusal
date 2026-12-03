@@ -62,7 +62,7 @@ extension _SceneTab on _HouseEditorState {
               tagStyle: SceneTagStyle(
                   panel: t.panel, ink: t.ink, muted: t.muted, line: t.line),
               // The corner the "fit" button stands in.
-              tagCorner: const Size(64, 64),
+              tagCorner: const Size(64, 116),
               onPick: walk
                   ? null
                   : (source) => update(() {
@@ -85,6 +85,24 @@ extension _SceneTab on _HouseEditorState {
                     tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран', 'Fit to screen', ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
                     onPressed: refitScene,
                     icon: const Icon(YIcons.fit, size: 22)))),
+      // Where the money is, at a glance: the dearer the part, the deeper.
+      if (cost)
+        Positioned(
+            right: 8,
+            top: 60,
+            child: Material(
+                color: costHeatOn
+                    ? t.accent
+                    : t.panel.withValues(alpha: 0.92),
+                shape: CircleBorder(side: BorderSide(color: t.line)),
+                child: IconButton(
+                    key: const ValueKey('cost-heat'),
+                    isSelected: costHeatOn,
+                    tooltip: tr3('按花费深浅上色', 'Шығынға қарай бояу', 'Окрасить по затратам', 'Colour by cost', ky: 'Чыгымга жараша боёо', uz: 'Xarajatga qarab boʻyash'),
+                    onPressed: () => update(() => costHeatOn = !costHeatOn),
+                    icon: Icon(YIcons.palette,
+                        size: 22,
+                        color: costHeatOn ? t.accentInk : null)))),
       // Over the stage's own buttons: pulled up, the sheet covers them.
       if (cost)
         Positioned(

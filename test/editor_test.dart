@@ -39,11 +39,11 @@ void main() {
       }
       await tester.tap(find.byTooltip('更多操作'));
       await tester.pumpAndSettle();
-      // On a phone the checks are the issue list among the pages.
-      final checks = find.text('设计检查');
-      await tester.tap(checks.evaluate().isEmpty
-          ? find.byKey(const ValueKey('tab-iss'))
-          : checks);
+      // The issue list is not a page of its own: "design check" opens it.
+      final checks = find.byKey(const ValueKey('more-checks'));
+      await tester.ensureVisible(checks);
+      await tester.pumpAndSettle();
+      await tester.tap(checks);
       await tester.pumpAndSettle();
       expect(find.textContaining('没有划分成房间'), findsOneWidget);
       expect(tester.takeException(), isNull);

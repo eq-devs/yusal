@@ -2,10 +2,10 @@ import 'dart:async';
 import 'package:yusal/features/home/state/feed.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/notices/page.dart';
-import 'package:yusal/features/home/widgets/create_sheet.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
@@ -21,18 +21,10 @@ import 'package:yusal/features/shared/brand/brand.dart';
 /// First tab: houses people designed, newest first. Look, like, rate,
 /// comment, or start your own from one.
 class HomePage extends StatefulWidget {
-  const HomePage(
-      {super.key, this.onDesign, this.embedded = false, this.onPick});
+  const HomePage({super.key, this.onDesign});
 
   /// Jumps to the design tab (the "design your own" call to action).
   final VoidCallback? onDesign;
-
-  /// Shown inside another page (the plan library), which owns the header.
-  final bool embedded;
-
-  /// The plan library picker: "start from this one" hands the house back
-  /// instead of copying it here.
-  final ValueChanged<HousePost>? onPick;
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -79,15 +71,14 @@ class _HomePageState extends State<HomePage> {
     watchLang(context);
     return Scaffold(
         body: SafeArea(
-            top: !widget.embedded,
             child: Center(
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
                     child: BrandRefresh(
                         onRefresh: _refresh.call,
                         edgeOffset: ExploreInset.of(context),
-                        semanticsLabel: tr3('正在刷新', 'Жаңартылуда',
-                            'Обновление', 'Refreshing',
+                        semanticsLabel: tr3(
+                            '正在刷新', 'Жаңартылуда', 'Обновление', 'Refreshing',
                             ky: 'Жаңыланууда', uz: 'Yangilanmoqda'),
                         child: CustomScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
@@ -104,7 +95,7 @@ class _HomePageState extends State<HomePage> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            if (!widget.embedded) ...[
+                                            ...[
                                               Row(children: [
                                                 const Expanded(
                                                     child: Align(
@@ -125,25 +116,25 @@ class _HomePageState extends State<HomePage> {
                                                     icon: const YusalIcon(
                                                         YIcon.add,
                                                         size: 26),
+                                                    // Starting from someone's
+                                                    // house is "use this one"
+                                                    // on its card, right here.
                                                     onPressed: () =>
-                                                        showCreateSheet(
-                                                            context)),
+                                                        ShellNav.maybeOf(
+                                                                context)
+                                                            ?.newDesign()),
                                                 const NoticesButton(),
                                               ]),
                                               const SizedBox(height: 4),
                                             ],
                                             Text(
-                                                widget.embedded
-                                                    ? tr3(
-                                                        '挑一套，用它开始你的房子',
-                                                        'Үлгі таңдап, өз үйіңізді бастаңыз',
-                                                        'Выберите дом и начните свой с него',
-                                                        'Pick a house and start yours from it', ky: 'Үй тандап, өзүңүздүкүн андан баштаңыз', uz: 'Uy tanlang va oʻzingiznikini undan boshlang')
-                                                    : tr3(
-                                                        '看看大家设计的房子',
-                                                        'Адамдар жобалаған үйлер',
-                                                        'Дома, которые спроектировали люди',
-                                                        'Houses people designed', ky: 'Адамдар долбоорлогон үйлөр', uz: 'Odamlar loyihalagan uylar'),
+                                                tr3(
+                                                    '看看大家设计的房子',
+                                                    'Адамдар жобалаған үйлер',
+                                                    'Дома, которые спроектировали люди',
+                                                    'Houses people designed',
+                                                    ky: 'Адамдар долбоорлогон үйлөр',
+                                                    uz: 'Odamlar loyihalagan uylar'),
                                                 style: display()),
                                             const SizedBox(height: 12),
                                             SearchField(
@@ -153,7 +144,9 @@ class _HomePageState extends State<HomePage> {
                                                     '搜索房子、地区',
                                                     'Үй не аймақ іздеу',
                                                     'Дом или район',
-                                                    'House or district', ky: 'Үй же район', uz: 'Uy yoki tuman')),
+                                                    'House or district',
+                                                    ky: 'Үй же район',
+                                                    uz: 'Uy yoki tuman')),
                                             const SizedBox(height: 12),
                                             SingleChildScrollView(
                                                 scrollDirection:
@@ -179,7 +172,11 @@ class _HomePageState extends State<HomePage> {
                                                                     '排序',
                                                                     'Сұрыптау',
                                                                     'Сортировка',
-                                                                    'Sort', ky: 'Иреттөө', uz: 'Saralash'),
+                                                                    'Sort',
+                                                                    ky:
+                                                                        'Иреттөө',
+                                                                    uz:
+                                                                        'Saralash'),
                                                                 [
                                                                   for (final s
                                                                       in FeedSort
@@ -210,43 +207,45 @@ class _HomePageState extends State<HomePage> {
                                                   FilterPill(
                                                       label: filter.region ==
                                                               null
-                                                          ? tr3('地区', 'Аймақ',
+                                                          ? tr3(
+                                                              '地区',
+                                                              'Аймақ',
                                                               'Район',
-                                                              'District', ky: 'Район', uz: 'Tuman')
+                                                              'District',
+                                                              ky: 'Район',
+                                                              uz: 'Tuman')
                                                           : regionName(
                                                               filter.region!),
                                                       selected:
                                                           filter.region != null,
-                                                      icon:
-                                                          YIcons.location,
+                                                      icon: YIcons.location,
                                                       yicon: YIcon.location,
                                                       menu: true,
                                                       onTap: () async {
-                                                        final r =
-                                                            await pickFilter<
-                                                                    String>(
-                                                                context,
-                                                                tr3(
-                                                                    '地区',
-                                                                    'Аймақ',
-                                                                    'Район',
-                                                                    'District', ky: 'Район', uz: 'Tuman'),
-                                                                tr3(
-                                                                    '全部',
-                                                                    'Барлығы',
-                                                                    'Все',
-                                                                    'All', ky: 'Баары', uz: 'Hammasi'),
-                                                                [
-                                                                  for (final c
-                                                                      in regionCodes)
-                                                                    (
-                                                                      c,
-                                                                      regionName(
-                                                                          c)
-                                                                    ),
-                                                                ],
-                                                                selected: filter
-                                                                    .region);
+                                                        final r = await pickFilter<
+                                                                String>(
+                                                            context,
+                                                            tr3(
+                                                                '地区',
+                                                                'Аймақ',
+                                                                'Район',
+                                                                'District',
+                                                                ky: 'Район',
+                                                                uz: 'Tuman'),
+                                                            tr3('全部', 'Барлығы',
+                                                                'Все', 'All',
+                                                                ky: 'Баары',
+                                                                uz: 'Hammasi'),
+                                                            [
+                                                              for (final c
+                                                                  in regionCodes)
+                                                                (
+                                                                  c,
+                                                                  regionName(c)
+                                                                ),
+                                                            ],
+                                                            selected:
+                                                                filter.region);
                                                         if (r != null &&
                                                             context.mounted) {
                                                           set(FeedFilter(
@@ -282,16 +281,20 @@ class _HomePageState extends State<HomePage> {
                                                   '暂时无法加载房子',
                                                   'Үйлерді жүктеу мүмкін болмады',
                                                   'Не удалось загрузить дома',
-                                                  "Couldn't load houses", ky: 'Үйлөрдү жүктөө мүмкүн болбоду', uz: 'Uylarni yuklab boʻlmadi'),
+                                                  "Couldn't load houses",
+                                                  ky:
+                                                      'Үйлөрдү жүктөө мүмкүн болбоду',
+                                                  uz:
+                                                      'Uylarni yuklab boʻlmadi'),
                                               action: OutlinedButton(
                                                   onPressed: () =>
                                                       setState(() => _retry++),
                                                   child: Text(tr3(
-                                                      '重试', 'Қайталау', 'Повторить', 'Retry', ky: 'Кайталоо', uz: 'Qayta urinish')))))),
+                                                      '重试', 'Қайталау', 'Повторить', 'Retry',
+                                                      ky: 'Кайталоо',
+                                                      uz: 'Qayta urinish')))))),
                                   loading: const SliverToBoxAdapter(
-                                      child: SkeletonList(
-                                          cover: 230,
-                                          padding: EdgeInsets.fromLTRB(20, 16, 20, 0))),
+                                      child: SkeletonList(cover: 230, padding: EdgeInsets.fromLTRB(20, 16, 20, 0))),
                                   refreshError: (context, data, error, retry) => SliverMainAxisGroup(slivers: [
                                         SliverToBoxAdapter(
                                             child: Padding(
@@ -307,26 +310,29 @@ class _HomePageState extends State<HomePage> {
                                                           '刷新失败，正在显示上次结果',
                                                           'Жаңарту сәтсіз, алдыңғы нәтиже көрсетілді',
                                                           'Не удалось обновить. Показаны прошлые результаты.',
-                                                          "Couldn't refresh. Showing the previous results.", ky: 'Жаңылоо мүмкүн болбоду. Мурунку жыйынтыктар көрсөтүлүүдө.', uz: 'Yangilab boʻlmadi. Oldingi natijalar koʻrsatilmoqda.')),
+                                                          "Couldn't refresh. Showing the previous results.",
+                                                          ky: 'Жаңылоо мүмкүн болбоду. Мурунку жыйынтыктар көрсөтүлүүдө.',
+                                                          uz: 'Yangilab boʻlmadi. Oldingi natijalar koʻrsatilmoqda.')),
                                                       OutlinedButton(
                                                           onPressed: retry,
                                                           child: Text(tr3(
                                                               '重试',
                                                               'Қайталау',
                                                               'Повторить',
-                                                              'Retry', ky: 'Кайталоо', uz: 'Qayta urinish')))
+                                                              'Retry',
+                                                              ky: 'Кайталоо',
+                                                              uz: 'Qayta urinish')))
                                                     ]))),
                                         feed(context, data),
                                       ]),
                                   builder: feed),
                             ]))))),
-        floatingActionButton: widget.embedded
-            ? null
-            : FloatingActionButton.extended(
-                onPressed: widget.onDesign,
-                icon: const YusalIcon(YIcon.design, mono: true),
-                label: Text(
-                    tr3('设计我的房子', 'Үйімді жобалау', 'Спроектировать дом', 'Design my house', ky: 'Менин үйүмдү долбоорлоо', uz: 'Uyimni loyihalash'))));
+        floatingActionButton: FloatingActionButton.extended(
+            onPressed: widget.onDesign,
+            icon: const YusalIcon(YIcon.design, mono: true),
+            label: Text(tr3('设计我的房子', 'Үйімді жобалау', 'Спроектировать дом',
+                'Design my house',
+                ky: 'Менин үйүмдү долбоорлоо', uz: 'Uyimni loyihalash'))));
   }
 
   Widget feed(BuildContext context, (List<HousePost>, Set<String>) data) {
@@ -338,19 +344,23 @@ class _HomePageState extends State<HomePage> {
           child: EmptyState(
               icon: YIcons.home,
               yicon: YIcon.home,
-              title: tr3('还没有符合条件的房子', 'Үй табылмады', 'Домов не найдено', 'No houses found', ky: 'Үйлөр табылган жок', uz: 'Uylar topilmadi'),
-              body: tr3('换个筛选，或者发布你自己的设计。', 'Сүзгіні өзгертіңіз.',
+              title: tr3('还没有符合条件的房子', 'Үй табылмады', 'Домов не найдено',
+                  'No houses found',
+                  ky: 'Үйлөр табылган жок', uz: 'Uylar topilmadi'),
+              body: tr3(
+                  '换个筛选，或者发布你自己的设计。',
+                  'Сүзгіні өзгертіңіз.',
                   'Измените фильтр или опубликуйте свой проект.',
-                  'Change the filter or publish your own design.', ky: 'Чыпканы өзгөртүңүз же өз долбооруңузду жарыялаңыз.', uz: 'Filtrni oʻzgartiring yoki oʻz loyihangizni eʼlon qiling.')));
+                  'Change the filter or publish your own design.',
+                  ky: 'Чыпканы өзгөртүңүз же өз долбооруңузду жарыялаңыз.',
+                  uz: 'Filtrni oʻzgartiring yoki oʻz loyihangizni eʼlon qiling.')));
     }
     Widget card(HousePost p) => HouseCard(
         post: p,
         liked: liked.contains(p.id),
         onLike: () => attempt(context,
             () => context.read(postRepositoryProvider).toggleLike(p.id)),
-        onReuse: widget.onPick == null
-            ? () => startFromPost(context, p)
-            : () => widget.onPick!(p),
+        onReuse: () => startFromPost(context, p),
         onTap: () =>
             pushPage<void>(context, (_) => PostPage(postId: p.id, preview: p)));
     if (wide) {
@@ -373,7 +383,7 @@ class _HomePageState extends State<HomePage> {
     }
     return SliverPadding(
         padding: EdgeInsets.fromLTRB(
-              20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom),
+            20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom),
         sliver: SliverList.separated(
             itemCount: posts.length,
             separatorBuilder: (_, __) => const SizedBox(height: 28),

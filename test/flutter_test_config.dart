@@ -7,6 +7,7 @@ import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:yusal/app.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/service/api/session_store.dart';
+import 'package:yusal/service/settings/settings.dart';
 
 /// Pages open other features' pages through [appPage]. Every test starts
 /// signed out: an empty keystore and an empty session box
@@ -19,6 +20,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
     await box.clear();
+    // The editor starts with only its everyday pages listed.
+    appPro = false;
   });
   await testMain();
 }

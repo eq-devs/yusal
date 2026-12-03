@@ -327,8 +327,9 @@ String currencyName(Currency c) => c == Currency.cny
     : tr3('坚戈 ₸', 'Теңге ₸', 'Тенге ₸', 'Tenge ₸',
         ky: 'Теңге ₸', uz: 'Tenge ₸');
 
-/// The currency used when the design has not chosen one.
-Currency get languageCurrency => isWestern ? Currency.kzt : Currency.cny;
+/// The currency used when the design has not chosen one: tenge, in every
+/// language. Yuan is only kept for designs that chose it before.
+Currency get languageCurrency => Currency.kzt;
 
 String fuelName(FuelKind f) => switch (f) {
       FuelKind.coal =>

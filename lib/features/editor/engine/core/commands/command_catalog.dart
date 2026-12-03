@@ -1018,6 +1018,32 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       [_need('balconyId', reference('balcony'))],
       removes: true),
 
+  // --------------------------------------------------------- chimneys
+  CommandSpec(
+      'AddChimney',
+      'house',
+      'Add a chimney rising from the ground floor through the roof, with a '
+          'brick stove or fireplace at its foot if wanted. Its height follows '
+          'the roof. In the middle of the house unless x and y are given.',
+      [
+        _may('x', integer, 'Centre on the plan, mm.'),
+        _may('y', integer, 'Centre on the plan, mm.'),
+        _may('kind', choice(ChimneyKind.values), 'brick unless given.'),
+        _may('stove', choice(StoveKind.values), 'none unless given.'),
+        _may('id', text),
+      ]),
+  CommandSpec('UpdateChimney', 'house',
+      'Move a chimney or change what it is built of or what burns at it.', [
+    _need('chimneyId', reference('chimney')),
+    _may('x', integer),
+    _may('y', integer),
+    _may('kind', choice(ChimneyKind.values)),
+    _may('stove', choice(StoveKind.values)),
+  ]),
+  CommandSpec('DeleteChimney', 'house', 'Remove a chimney and its stove.',
+      [_need('chimneyId', reference('chimney'))],
+      removes: true),
+
   // ------------------------------------------------------------- site
   CommandSpec(
       'SetSite', 'site', 'Set the plot and where the house stands on it.', [

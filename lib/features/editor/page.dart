@@ -72,6 +72,7 @@ part 'widgets/roof_picker.dart';
 part 'widgets/exterior_picker.dart';
 part 'widgets/basement_card.dart';
 part 'widgets/balcony_sheet.dart';
+part 'widgets/chimney_sheet.dart';
 part 'widgets/header.dart';
 part 'widgets/phone_layout.dart';
 part 'tabs/plan.dart';

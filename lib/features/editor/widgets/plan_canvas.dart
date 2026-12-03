@@ -122,6 +122,9 @@ extension _PlanCanvas on _HouseEditorState {
                                   balconies: balconiesOn(
                                       history.present,
                                       history.present.floors[floorIndex].id),
+                                  chimneys:
+                                      history.present.extras.chimneys,
+                                  stoves: floorIndex == 0,
                                   basement: floorIndex == 0
                                       ? basementRect(history.present)
                                       : null,

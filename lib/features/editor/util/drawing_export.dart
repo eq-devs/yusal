@@ -322,6 +322,8 @@ FloorPlanPainter _plan(DrawingInput input, int f,
           f == doc.floors.length - 1 ? atticLowZones(doc) : const [],
       basement: f == 0 ? basementRect(doc) : null,
       balconies: balconiesOn(doc, floor.id),
+      chimneys: doc.extras.chimneys,
+      stoves: f == 0,
       basementLabel: doc.extras.basement == null
           ? null
           : basementLabel(doc.extras.basement!),

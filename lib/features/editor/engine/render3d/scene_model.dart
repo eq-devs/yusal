@@ -977,6 +977,38 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
     }
   }
 
+  // Chimneys: a stack through every floor and out over the roof, with a
+  // cap, and the stove or fireplace at its foot.
+  for (final c in doc.extras.chimneys) {
+    final half = c.size / 2;
+    final r = PlanRect(c.x - half, c.y - half, c.x + half, c.y + half);
+    final color =
+        c.kind == ChimneyKind.brick ? const Color(0xffA4553A) : Mat.pipe;
+    final stove = Chimney.stoveSize[c.stove];
+    if (stove != null) {
+      final (sw, sd, sh) = stove;
+      planBox(
+          PlanRect(c.x - sw / 2, c.y - sd / 2, c.x + sw / 2, c.y + sd / 2),
+          0,
+          sh / 1000,
+          c.stove == StoveKind.stove ? Mat.ceil : const Color(0xff6B4A3A));
+    }
+    for (var f = 0; f <= visibleFloors && f < elevations.length; f++) {
+      planBox(
+          r, elevations[f], elevations[f] + doc.floors[f].height / 1000, color,
+          floor: f);
+    }
+    if (visibleFloors == doc.floors.length - 1) {
+      final top = chimneyTop(doc, c.x.toDouble(), c.y.toDouble()) / 1000;
+      final roofAt = doc.floors.fold(0.0, (s, f) => s + f.height) / 1000;
+      // Drawn with the roof covering, which would otherwise hide it.
+      planBox(r, roofAt, top, color, roof: true, floor: -1, covering: true);
+      planBox(PlanRect(r.left - 40, r.bottom - 40, r.right + 40, r.top + 40),
+          top, top + 0.06, Mat.coping,
+          roof: true, floor: -1, covering: true);
+    }
+  }
+
   // Site furniture (terrace, porch) sits outside the plan already.
   // Foundation strips with cushion and reinforcement.
   if (options.foundation && !options.walk) {

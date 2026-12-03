@@ -67,6 +67,11 @@ const materialPriceUnits = <String, String>{
   'vaporBarrier': 'm2',
   'gypsumBoard': 'm2',
   'drywallProfile': 'm',
+  // Chimneys and stoves.
+  'fireBrick': 'pcs',
+  'stoveKit': 'pcs',
+  'sandwichPipe': 'm',
+  'chimneyCap': 'pcs',
 };
 
 /// Example prices of the products, retail, late 2026: in tenge from
@@ -124,6 +129,10 @@ const defaultMaterialPrices = <Currency, Map<String, int>>{
     'vaporBarrier': 350,
     'gypsumBoard': 1600,
     'drywallProfile': 600,
+    'fireBrick': 450,
+    'stoveKit': 110000,
+    'sandwichPipe': 22000,
+    'chimneyCap': 12000,
   },
   Currency.cny: {
     'cement': 500,
@@ -176,6 +185,10 @@ const defaultMaterialPrices = <Currency, Map<String, int>>{
     'vaporBarrier': 5,
     'gypsumBoard': 20,
     'drywallProfile': 7,
+    'fireBrick': 6,
+    'stoveKit': 1500,
+    'sandwichPipe': 300,
+    'chimneyCap': 150,
   },
 };
 
@@ -355,6 +368,10 @@ UnitPrice? recipePrice(String key, HouseDocument doc, Currency currency,
                 4 * (2 * (belt - 0.08 + h - 0.08) + 0.15) * barKgPerM(6)) /
             (belt * h) *
             1.05),
+    'chimney' => chimneyBricksPerM * 1.05 * m('brick')! +
+        chimneyMortarPerM *
+            (cementPerM3Mortar / 1000 * m('cement')! +
+                sandPerM3Mortar * 1.1 * m('sand')!),
     'floorSlab' || 'roofSlab' => concrete('') +
         rebarKg(slabBarPerM3 * 1.05) +
         m('formBoard')! / (doc.defaults.slabThickness / 1000),

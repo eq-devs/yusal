@@ -51,6 +51,10 @@ const defaultPrices = <Currency, Map<String, int>>{
     'atticLining': 75,
     'railing': 450,
     'canopy': 350,
+    'chimney': 450,
+    'chimney_steel': 600,
+    'stove': 9000,
+    'fireplace': 12000,
     'windows': 650,
     'doorEntry': 3000,
     'doorsInt': 900,
@@ -100,6 +104,10 @@ const defaultPrices = <Currency, Map<String, int>>{
     'atticLining': 5500,
     'railing': 30000,
     'canopy': 25000,
+    'chimney': 32000,
+    'chimney_steel': 45000,
+    'stove': 650000,
+    'fireplace': 900000,
     'windows': 45000,
     'doorEntry': 200000,
     'doorsInt': 60000,
@@ -155,6 +163,10 @@ const costUnits = {
   'atticLining': 'm2',
   'railing': 'm',
   'canopy': 'm2',
+  'chimney': 'm',
+  'chimney_steel': 'm',
+  'stove': 'pcs',
+  'fireplace': 'pcs',
   'windows': 'm2',
   'doorEntry': 'pcs',
   'doorsInt': 'pcs',
@@ -326,6 +338,10 @@ const defaultLabour = <Currency, Map<String, int>>{
     'atticLining': 45,
     'railing': 80,
     'canopy': 120,
+    'chimney': 200,
+    'chimney_steel': 120,
+    'stove': 4000,
+    'fireplace': 5000,
     'gutter': 20,
     'windows': 80,
     'doorEntry': 250,
@@ -369,6 +385,10 @@ const defaultLabour = <Currency, Map<String, int>>{
     'atticLining': 3500,
     'railing': 6000,
     'canopy': 9000,
+    'chimney': 15000,
+    'chimney_steel': 9000,
+    'stove': 300000,
+    'fireplace': 380000,
     'gutter': 1500,
     'windows': 6000,
     'doorEntry': 20000,
@@ -653,6 +673,12 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   line('floorSlab', 'walls', (upperArea + bt.slab / 1e6) * slab);
   line('railing', 'finish', bt.railing / 1000);
   line('canopy', 'roof', bt.canopy / 1e6);
+  // Chimneys and the stoves at their feet.
+  final ch = chimneyTakeoff(doc);
+  line('chimney', 'mep', ch.brick / 1000);
+  line('chimney_steel', 'mep', ch.steel / 1000);
+  line('stove', 'mep', ch.stoves.toDouble());
+  line('fireplace', 'mep', ch.fireplaces.toDouble());
 
   // Roof.
   final roof = doc.roof;

@@ -253,6 +253,28 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
     add('screw', 'roof', bt.canopy / 1e6 * 8, 'pcs',
         packSize: 250, pack: 'pack');
   }
+  // Chimneys: a brick stack laid in cement mortar, or a sandwich pipe
+  // with a cap; brick stoves and fireplaces with fire brick and their kit.
+  final ch = chimneyTakeoff(doc);
+  if (ch.brick > 0) {
+    final m = ch.brick / 1000;
+    add('brick', 'mep', m * chimneyBricksPerM, 'pcs',
+        waste: 5, detail: '250×120×65');
+    final mortar = m * chimneyMortarPerM;
+    cement('mep', mortar * cementPerM3Mortar);
+    add('sand', 'mep', mortar * sandPerM3Mortar, 'm3', waste: 10);
+  }
+  add('sandwichPipe', 'mep', ch.steel / 1000, 'm', waste: 5);
+  add('chimneyCap', 'mep', ch.count.toDouble(), 'pcs');
+  for (final stove in const [StoveKind.stove, StoveKind.fireplace]) {
+    final n = stove == StoveKind.stove ? ch.stoves : ch.fireplaces;
+    if (n == 0) continue;
+    add('brick', 'mep', n * stoveBricks[stove]!.toDouble(), 'pcs',
+        waste: 5, detail: '250×120×65');
+    add('fireBrick', 'mep', n * stoveFireBricks[stove]!.toDouble(), 'pcs',
+        waste: 5);
+    add('stoveKit', 'mep', n.toDouble(), 'pcs');
+  }
 
   // The outside face: insulation when the build-up has it, then render.
   final net = math.max(0.0, wt.exteriorGross - wt.exteriorOpenings) / 1e6;

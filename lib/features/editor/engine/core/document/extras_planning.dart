@@ -258,6 +258,84 @@ class Balcony {
       Object.hash(id, kind, floorId, side, offset, length, depth);
 }
 
+/// What a chimney is built of: a brick stack (510 × 510 with a 140 × 140
+/// flue) or an insulated stainless steel pipe.
+enum ChimneyKind { brick, steel }
+
+/// What burns at the foot of a chimney on the ground floor: a boiler or
+/// another appliance drawn elsewhere (none), a brick heating stove, or a
+/// fireplace.
+enum StoveKind { none, stove, fireplace }
+
+/// A chimney rising from the ground floor at plan point ([x], [y]) mm
+/// through every floor and the roof, with what burns at its foot. Its
+/// height follows the roof: see `chimneyTop`.
+@immutable
+class Chimney {
+  const Chimney(
+      {required this.id,
+      required this.x,
+      required this.y,
+      this.kind = ChimneyKind.brick,
+      this.stove = StoveKind.none});
+  final String id;
+  final int x;
+  final int y;
+  final ChimneyKind kind;
+  final StoveKind stove;
+
+  /// Outer size of the stack on plan, mm.
+  double get size => kind == ChimneyKind.brick ? 510 : 260;
+
+  /// Plan size and height of the stove or fireplace, mm.
+  static const stoveSize = {
+    StoveKind.stove: (1020.0, 770.0, 2100.0),
+    StoveKind.fireplace: (1200.0, 600.0, 1300.0),
+  };
+
+  Chimney copyWith({int? x, int? y, ChimneyKind? kind, StoveKind? stove}) =>
+      Chimney(
+          id: id,
+          x: x ?? this.x,
+          y: y ?? this.y,
+          kind: kind ?? this.kind,
+          stove: stove ?? this.stove);
+
+  Json toJson() => {
+        'id': id,
+        'x': x,
+        'y': y,
+        if (kind != ChimneyKind.brick) 'kind': kind.name,
+        if (stove != StoveKind.none) 'stove': stove.name,
+      };
+
+  static Chimney fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    for (final k in m.keys) {
+      if (!const {'id', 'x', 'y', 'kind', 'stove'}.contains(k)) {
+        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+      }
+    }
+    return Chimney(
+        id: r.text(m['id'], '$p/id'),
+        x: r.integer(m['x'], '$p/x', 0),
+        y: r.integer(m['y'], '$p/y', 0),
+        kind: r.en(m['kind'], '$p/kind', ChimneyKind.values, ChimneyKind.brick),
+        stove: r.en(m['stove'], '$p/stove', StoveKind.values, StoveKind.none));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Chimney &&
+      id == other.id &&
+      x == other.x &&
+      y == other.y &&
+      kind == other.kind &&
+      stove == other.stove;
+  @override
+  int get hashCode => Object.hash(id, x, y, kind, stove);
+}
+
 /// The colour of each facade finish and roof covering as it comes.
 const facadeColors = {
   FacadeFinish.render: 0xEAE6DF,

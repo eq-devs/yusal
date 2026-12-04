@@ -688,9 +688,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   Future<void> export(ProjectEntry entry, BuildContext anchor) async {
     final doc = entry.document;
     final text = encodeHouse(doc);
-    final name =
-        doc.meta.name.replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '').trim();
-    final filename = '${name.isEmpty ? 'house' : name}.house';
+    final filename = '${exportBaseName(doc.meta.name)}.house';
     final file = XFile.fromData(Uint8List.fromList(utf8.encode(text)),
         mimeType: 'application/json', name: filename);
     try {

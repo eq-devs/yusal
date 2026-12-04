@@ -1,7 +1,6 @@
-import 'dart:convert';
 
-/// Readers for yusal-api JSON: times as UTC ISO-8601, enums by name,
-/// bytes as base64. Field names are the models' names in snake_case.
+// Readers for yusal-api JSON: times as UTC ISO-8601, enums by name.
+// Field names are the models' names in snake_case.
 
 DateTime? jsonTimeOrNull(Object? v) =>
     v == null ? null : DateTime.parse(v as String);
@@ -24,24 +23,6 @@ T jsonEnum<T extends Enum>(List<T> values, Object? v, T fallback) {
   }
   return fallback;
 }
-
-/// Photos arrive as `/media/<id>` paths (bytes looked up in [media], which
-/// the backend fills before mapping) or, from older records, as base64.
-List<List<int>> jsonPhotos(Object? v,
-        [Map<String, List<int>> media = const {}]) =>
-    [
-      for (final p in (v as List? ?? const []).cast<String>())
-        if (!p.startsWith('/media/'))
-          base64Decode(p)
-        else if (media[p] != null)
-          media[p]!
-    ];
-
-List<String> photosJson(List<List<int>> p) =>
-    [for (final b in p) base64Encode(b)];
-
-Map<String, dynamic> dropNulls(Map<String, dynamic> m) =>
-    m..removeWhere((_, v) => v == null);
 
 extension JsonString on String {
   String? get nullIfEmpty => isEmpty ? null : this;

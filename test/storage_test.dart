@@ -146,6 +146,28 @@ void main() {
     expect(
         (await store.listProjects()).single.document.meta.name, doc.meta.name);
   });
+  test('a save draws the preview again only when the ground floor changed',
+      () async {
+    var drawn = 0;
+    final store = ProjectStore(
+        fileSystem: MemoryFiles(),
+        previewRenderer: (_) async => [++drawn]);
+    final id = await store.createProject(doc);
+    expect(drawn, 1);
+    await store.saveProject(id, doc);
+    expect(drawn, 1, reason: 'nothing on the plan changed');
+    final renamed = executeCommand(
+        extractDesignState(doc),
+        DesignCommand('SetFloorHeight', {
+          'floorId': doc.floors.first.id,
+          'value': doc.floors.first.height + 100
+        }),
+        CommandContext(newId: () => 'x', now: () => '2026-12-04T00:00:00Z'));
+    await store.saveProject(
+        id, composeDocument(doc.meta, (renamed as Applied).newState));
+    expect(drawn, 2);
+    expect((await store.listProjects()).single.preview, [2]);
+  });
   test('index failure leaves saved documents readable with a warning',
       () async {
     final files = MemoryFiles()..failIndex = true;

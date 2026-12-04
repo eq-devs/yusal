@@ -3,20 +3,31 @@ import 'dart:convert';
 import 'package:yusal/service/storage/project_file_system.dart';
 import 'package:path_provider/path_provider.dart';
 
+const _maxDocument = 10485760;
+
 class ProjectFiles implements ProjectFileSystem {
-  bool cleaned = false;
+  /// The projects folder, made and swept of left-over temporary files
+  /// once. Shared by every caller: two first calls at once (the list
+  /// loading while a design saves) must not sweep away the other's
+  /// temporary file half way through its write.
+  Future<Directory>? _root;
   Future<Directory> root() async {
+    try {
+      return await (_root ??= _open());
+    } catch (_) {
+      _root = null; // Try again next time.
+      rethrow;
+    }
+  }
+
+  Future<Directory> _open() async {
     final dir = Directory(
         '${(await getApplicationDocumentsDirectory()).path}/projects');
     await dir.create(recursive: true);
-    if (!cleaned) {
-      await for (final entity
-          in dir.list(recursive: true, followLinks: false)) {
-        if (entity is File && entity.path.endsWith('.tmp')) {
-          await entity.delete();
-        }
+    await for (final entity in dir.list(recursive: true, followLinks: false)) {
+      if (entity is File && entity.path.endsWith('.tmp')) {
+        await entity.delete();
       }
-      cleaned = true;
     }
     return dir;
   }
@@ -37,13 +48,11 @@ class ProjectFiles implements ProjectFileSystem {
   Future<String?> read(String id) async {
     final file = File('${(await root()).path}/$id/document.house');
     if (!file.existsSync()) return null;
-    if (file.lengthSync() > 10485760) return null;
-    final bytes = <int>[];
-    await for (final chunk in file.openRead()) {
-      if (bytes.length + chunk.length > 10485760) {
-        throw const StorageFailure('IO_ERROR', 'Project exceeds 10 MiB');
-      }
-      bytes.addAll(chunk);
+    if (file.lengthSync() > _maxDocument) return null;
+    final bytes = await file.readAsBytes();
+    // Grown since its size was read.
+    if (bytes.length > _maxDocument) {
+      throw const StorageFailure('IO_ERROR', 'Project exceeds 10 MiB');
     }
     return utf8.decode(bytes);
   }

@@ -11,9 +11,6 @@ import 'package:yusal/service/storage/project_store.dart';
 
 import 'e2e_support.dart';
 
-Future<T> io<T>(WidgetTester t, Future<T> Function() f) async =>
-    (await t.runAsync(f)) as T;
-
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 

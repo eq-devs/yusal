@@ -785,8 +785,6 @@ Future<String?> askText(BuildContext context, String title,
 double? parseNum(String text) =>
     double.tryParse(text.replaceAll(RegExp(r'[\s ]'), '').replaceAll(',', '.'));
 
-int? parseInt(String text) => parseNum(text)?.round();
-
 /// Stars for a 1–5 score.
 class Stars extends StatelessWidget {
   const Stars(this.value, {super.key, this.size = 14});

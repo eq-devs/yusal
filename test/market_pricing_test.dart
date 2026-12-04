@@ -192,6 +192,32 @@ void main() {
         ..['concrete_grade'] = 'B25';
     }
 
+    test('a quoted pumping service enters the foundation total once', () {
+      var doc =
+          run(kz(), 'SetCost', {'currency': Currency.kzt, 'region': 'almaty'});
+      final snapshot = priceAll(doc);
+      doc = run(doc, 'SetCost', {'marketSnapshot': snapshot});
+      final before =
+          estimateCost(doc, deriveHouse(doc), currency: Currency.kzt);
+      final updated = {
+        ...snapshot,
+        'lines': [
+          for (final row in snapshot['lines'])
+            if (row['id'] == 'concrete_pump')
+              priced('concrete_pump', 500, 'm3')
+            else
+              row
+        ]
+      };
+      doc = run(doc, 'SetCost', {'marketSnapshot': updated});
+      final after = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt);
+      final pump = after.lines.singleWhere((l) => l.key == 'concrete_pump');
+      expect(pump.service, isTrue);
+      expect(after.stageMaterials('found') - before.stageMaterials('found'),
+          closeTo(pump.total, 0.001));
+      expect(after.marketSubtotal! - before.marketSubtotal!, pump.total);
+    });
+
     test('rebar is split by diameter and keeps its mass', () {
       final doc = kz();
       final derived = deriveHouse(doc);

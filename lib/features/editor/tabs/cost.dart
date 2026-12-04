@@ -360,7 +360,7 @@ extension _CostTab on _HouseEditorState {
         title:
             '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства', 'Construction estimate', ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
         subtitle: spec.marketSnapshot != null
-            ? '${tr3('整屋估算仍含示例价。已定价的钢筋与商品混凝土', 'Үй сметасына үлгі бағалар кіреді. Бағаланған арматура мен бетон', 'Смета дома включает примерные цены. Оценённые арматура и бетон', 'House estimate includes indicative prices. Priced rebar and concrete', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган арматура жана бетон', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan armatura va beton")}: ${cash(e.marketSubtotal ?? 0)} · $_pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
+            ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $_pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
             : tr3(
             '按模型算出的工程量 × 单价。单价是 2026 年乡村自建房的大致示例，请换成当地报价。',
             'Модельден есептелген көлем × бірлік баға. Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.',

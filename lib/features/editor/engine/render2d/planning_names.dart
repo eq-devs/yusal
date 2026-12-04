@@ -133,6 +133,8 @@ String costStageName(String stage) => switch (stage) {
     };
 
 String costLineName(String key) => switch (key) {
+      'concrete_pump' => tr3('混凝土泵送', 'Бетон сорғысы', 'Подача бетононасосом', 'Concrete pumping',
+          ky: 'Бетон насосу', uz: 'Beton nasosi'),
       'ringBeam' => tr3('圈梁 (含钢筋)', 'Арматураланған белдеу',
           'Армопояс (с арматурой)', 'Reinforced belt (with rebar)',
           ky: 'Арматураланган кур', uz: 'Armaturali belbogʻ'),

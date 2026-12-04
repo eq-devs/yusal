@@ -320,4 +320,18 @@ void main() {
             }, requests),
         throwsFormatException);
   });
+
+  test('a paid row keeps a comma grade and a quoted vendor note whole', () {
+    final csv = invoiceCsv([
+      {'material': 'concrete', 'grade': 'B22,5', 'unit': 'm3', 'price': 41000, //
+        'quantity': 12.5, 'vat': 'yes', 'delivery': 'yes'},
+      {'material': 'rebar', 'grade': 'A "500" C', 'diameter_mm': 12, 'unit': 't', //
+        'price': 312000, 'quantity': 1, 'vat': 'yes', 'delivery': 'no'},
+    ]);
+    expect(
+        csv,
+        'material,grade,diameter_mm,unit,price,quantity,vat,delivery\n'
+        'concrete,"B22,5",,m3,41000,12.5,yes,yes\n'
+        'rebar,"A ""500"" C",12,t,312000,1,yes,no\n');
+  });
 }

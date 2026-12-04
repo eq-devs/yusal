@@ -1084,11 +1084,7 @@ extension _EditorDialogs on _HouseEditorState {
                   '$done / $total сызба салынып жатыр…',
                   'Создаётся чертёж $done / $total…',
                   'Drawing sheet $done / $total…', ky: 'Чийме барагы $done / $total…', uz: 'Chizma varagʻi $done / $total…'));
-      final cleaned = history.present.meta.name
-          .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '')
-          .trim();
-      final base =
-          cleaned.isEmpty ? tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi') : cleaned;
+      final base = exportBaseName(history.present.meta.name);
       final filename = png
           ? '$base ${displayFloorName(floor.name)}.png'
           : '$base ${tr3('图纸', 'сызбалар', 'чертежи', 'drawings', ky: 'чиймелер', uz: 'chizmalar')}.pdf';

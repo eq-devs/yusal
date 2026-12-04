@@ -73,7 +73,16 @@ class ResolvedAxes {
   final Map<String, List<AxisRecord>> axisRegistry;
   int get nx => v.length - 1;
   int get ny => h.length - 1;
-  List<ResolvedAxis> get all => List.unmodifiable([...v, ...h]);
+  late final List<ResolvedAxis> all = List.unmodifiable([...v, ...h]);
+
+  /// The axes of [all] by id, so a lookup does not scan them.
+  late final Map<String, List<ResolvedAxis>> _byId = () {
+    final out = <String, List<ResolvedAxis>>{};
+    for (final a in all) {
+      (out[a.id] ??= []).add(a);
+    }
+    return out;
+  }();
 }
 
 class AxisLookupFailure {
@@ -335,16 +344,16 @@ ResolvedAxes? resolveFloorAxes(HouseDocument doc, String floorId) {
   ResolvedAxes axes,
   String id,
 ) {
+  final matches = axes._byId[id] ?? const <ResolvedAxis>[];
   if (id.startsWith('@')) {
-    for (final a in axes.all) {
-      if (a.id == id && a.kind == 'boundary') return (axis: a, failure: null);
+    for (final a in matches) {
+      if (a.kind == 'boundary') return (axis: a, failure: null);
     }
     return (
       axis: null,
       failure: const AxisLookupFailure('INVALID_RESERVED_REF'),
     );
   }
-  final matches = axes.all.where((a) => a.id == id).toList();
   if (matches.length == 1) return (axis: matches.single, failure: null);
   if (matches.length > 1) {
     return (axis: null, failure: const AxisLookupFailure('AXIS_AMBIGUOUS'));

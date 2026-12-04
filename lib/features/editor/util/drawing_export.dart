@@ -1209,3 +1209,14 @@ Future<Uint8List> buildPlanPng(DrawingInput input, int floorIndex) async {
 @visibleForTesting
 List<String> drawingSheetTitles(DrawingInput input) =>
     [for (final s in _sheets(input)) s.title];
+
+/// A design's name as the start of an exported file's name: without the
+/// characters file systems refuse, or a plain name when nothing is left.
+String exportBaseName(String designName) {
+  final cleaned =
+      designName.replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '').trim();
+  return cleaned.isEmpty
+      ? tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design',
+          ky: 'Үй долбоору', uz: 'Uy loyihasi')
+      : cleaned;
+}

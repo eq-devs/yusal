@@ -261,8 +261,13 @@ class ApiClient implements Session {
       };
 
   Future<bool> _refreshTokens() async {
+    final sent = _refresh;
     final res = await sendRaw('POST', '/auth/refresh',
-        body: {'refresh_token': _refresh}, auth: false);
+        body: {'refresh_token': sent}, auth: false);
+    // Signed out (or into another account) while the refresh was on its
+    // way: its answer belongs to a session that is gone, so keep it from
+    // signing the user back in or out.
+    if (_refresh != sent) return false;
     if (res.statusCode == 401 || res.statusCode == 403) {
       // The refresh token is expired or the account is gone: sign out.
       await forget();

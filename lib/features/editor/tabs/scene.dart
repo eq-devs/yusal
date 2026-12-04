@@ -414,11 +414,7 @@ extension _SceneTab on _HouseEditorState {
               'Картинка не создана, попробуйте ещё раз', "The picture wasn't made; try again", ky: 'Сүрөт жасалган жок, кайра аракет кылыңыз', uz: 'Rasm yaratilmadi, qaytadan urinib koʻring'))));
       return;
     }
-    final cleaned = history.present.meta.name
-        .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '')
-        .trim();
-    final base =
-        cleaned.isEmpty ? tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi') : cleaned;
+    final base = exportBaseName(history.present.meta.name);
     final filename = '$base $suffix.png';
     final file = XFile.fromData(bytes, mimeType: 'image/png', name: filename);
     if (kIsWeb) {

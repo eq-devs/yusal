@@ -231,6 +231,29 @@ void main() {
         api.requests.where((r) => r.url.path == '/auth/refresh'), hasLength(1));
   });
 
+  test('signing out while a refresh is on its way stays signed out',
+      () async {
+    final refreshing = Completer<void>();
+    final answer = Completer<void>();
+    final client = TestHttp('https://api.test', client: MockClient((r) async {
+      if (r.url.path == '/auth/refresh') {
+        refreshing.complete();
+        await answer.future;
+        return api.ok({'access_token': 'a2', 'refresh_token': 'r2'});
+      }
+      return http.Response(
+          jsonEncode({'success': false, 'code': 'UNAUTHORIZED', 'msg': ''}),
+          401);
+    }));
+    client.api.takeTokens({'access_token': 'a1', 'refresh_token': 'r1'});
+    final call = client.api.request('GET', '/client/posts/mine');
+    await refreshing.future;
+    await client.api.forget();
+    answer.complete();
+    await expectLater(call, throwsA(isA<ApiFailure>()));
+    expect(client.api.accessToken, isNull);
+  });
+
   test('a server that never answers fails the call as a network error',
       () async {
     final silent = TestHttp('https://api.test',

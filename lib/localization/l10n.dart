@@ -46,12 +46,6 @@ String unitLabel(String code) => switch (code) {
 /// "per m³" style suffix; empty for totals.
 String perUnit(String code) => code == 'total' ? '' : ' / ${unitLabel(code)}';
 
-String qtySourceName(QtySource s) => switch (s) {
-      QtySource.design => tr3('来自设计', 'Жобадан', 'Из проекта', 'From a design', ky: 'Долбоордон', uz: 'Loyihadan'),
-      QtySource.manual => tr3('手填', 'Қолмен', 'Вручную', 'By hand', ky: 'Кол менен', uz: 'Qoʻlda'),
-      QtySource.siteMeasure => tr3('现场测量', 'Орында өлшенеді', 'Замер на месте', 'On-site measure', ky: 'Объектиде өлчөө', uz: 'Obyektda oʻlchash'),
-    };
-
 String postTagName(String code) => switch (code) {
       'one_floor' => tr3('一层', 'Бір қабат', 'Один этаж', 'One floor', ky: 'Бир кабат', uz: 'Bir qavat'),
       'two_floors' => tr3('两层', 'Екі қабат', 'Два этажа', 'Two floors', ky: 'Эки кабат', uz: 'Ikki qavat'),
@@ -260,11 +254,6 @@ String fmtDay(DateTime? d) {
   // Day first, as dates are written in Kazakhstan.
   if (isWestern) return '${two(d.day)}.${two(d.month)}.${d.year}';
   return '${d.year}-${two(d.month)}-${two(d.day)}';
-}
-
-String fmtTime(DateTime d) {
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(d.hour)}:${two(d.minute)}';
 }
 
 /// "3 天前" style age.

@@ -633,11 +633,10 @@ FloorBase _deriveFloorBase(HouseDocument doc, String floorId) {
     for (final r in rects) {
       paint(r, 0);
     }
-    final clear = <Cell>{
-      for (var j = 0; j < ny; j++)
-        for (var i = 0; i < nx; i++)
-          if (grid[j * nx + i] == 1) Cell(i, j)
-    };
+    // A block of the grid the room still has once the walls are taken
+    // away; read straight from the grid, as these loops ask for every one.
+    bool clear(int i, int j) =>
+        i >= 0 && j >= 0 && i < nx && j < ny && grid[j * nx + i] == 1;
     // Merge row intervals and identical intervals on consecutive rows.
     final open = <(int, int), ({int j0, int j1})>{};
     final merged = <PlanRect>[];
@@ -650,12 +649,12 @@ FloorBase _deriveFloorBase(HouseDocument doc, String floorId) {
       final ranges = <(int, int)>{};
       var i = 0;
       while (i < xs.length - 1) {
-        if (!clear.contains(Cell(i, j))) {
+        if (!clear(i, j)) {
           i++;
           continue;
         }
         final start = i;
-        while (i < xs.length - 1 && clear.contains(Cell(i, j))) {
+        while (i < xs.length - 1 && clear(i, j)) {
           i++;
         }
         ranges.add((start, i));
@@ -671,36 +670,35 @@ FloorBase _deriveFloorBase(HouseDocument doc, String floorId) {
       close(key);
     }
     merged.sort((a, b) {
-      for (final c in [
-        a.bottom.compareTo(b.bottom),
-        a.left.compareTo(b.left),
-        a.top.compareTo(b.top),
-        a.right.compareTo(b.right)
-      ]) {
-        if (c != 0) return c;
-      }
-      return 0;
+      var c = a.bottom.compareTo(b.bottom);
+      if (c == 0) c = a.left.compareTo(b.left);
+      if (c == 0) c = a.top.compareTo(b.top);
+      if (c == 0) c = a.right.compareTo(b.right);
+      return c;
     });
     var span = double.infinity;
-    for (final c in clear) {
-      var left = c.i;
-      var right = c.i + 1;
-      var bottom = c.j;
-      var top = c.j + 1;
-      while (clear.contains(Cell(left - 1, c.j))) {
-        left--;
+    for (var cj = 0; cj < ny; cj++) {
+      for (var ci = 0; ci < nx; ci++) {
+        if (!clear(ci, cj)) continue;
+        var left = ci;
+        var right = ci + 1;
+        var bottom = cj;
+        var top = cj + 1;
+        while (clear(left - 1, cj)) {
+          left--;
+        }
+        while (clear(right, cj)) {
+          right++;
+        }
+        while (clear(ci, bottom - 1)) {
+          bottom--;
+        }
+        while (clear(ci, top)) {
+          top++;
+        }
+        span = math.min(
+            span, math.min(xs[right] - xs[left], ys[top] - ys[bottom]));
       }
-      while (clear.contains(Cell(right, c.j))) {
-        right++;
-      }
-      while (clear.contains(Cell(c.i, bottom - 1))) {
-        bottom--;
-      }
-      while (clear.contains(Cell(c.i, top))) {
-        top++;
-      }
-      span =
-          math.min(span, math.min(xs[right] - xs[left], ys[top] - ys[bottom]));
     }
     final collapsed = cells.where((c) {
       final r = cellRect(c);

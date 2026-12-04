@@ -1484,11 +1484,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       await save();
       if (!mounted) return;
       final raw = encodeHouse(history.present);
-      final cleanedName = history.present.meta.name
-          .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '')
-          .trim();
-      final filename =
-          '${cleanedName.isEmpty ? tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi') : cleanedName}.house';
+      final filename = '${exportBaseName(history.present.meta.name)}.house';
       final file = XFile.fromData(utf8.encode(raw),
           mimeType: 'application/json', name: filename);
       if (kIsWeb) {

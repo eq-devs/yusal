@@ -184,12 +184,23 @@ class ProjectStore {
             updatedAt: timestamp),
         extractDesignState(doc));
     await files.write(id, encodeHouse(saved));
+    final before = _entries.where((e) => e.id == id).firstOrNull;
     _entries.removeWhere((e) => e.id == id);
-    final preview = await _preview(id, saved);
+    // The preview is the ground floor's plan: drawing and compressing it
+    // again on every save is the slow part of saving, so keep it while
+    // that plan is unchanged.
+    final preview = before?.preview != null &&
+            _samePreview(before!.document, saved)
+        ? before.preview
+        : await _preview(id, saved);
     _entries.add(ProjectEntry(id, saved, preview: preview));
     await _index();
     return saved;
   }
+
+  static bool _samePreview(HouseDocument a, HouseDocument b) =>
+      a.floors.first.id == b.floors.first.id &&
+      sameFloorInputs(a, b, b.floors.first.id);
 
   Future<List<int>?> _preview(String id, HouseDocument doc) async {
     try {

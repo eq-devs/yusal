@@ -146,15 +146,6 @@ extension PaidPrices on MarketPriceResolver {
     required bool shared,
     required List<Map<String, dynamic>> rows,
   }) async {
-    String cell(Object? v) => v == null ? '' : '$v'.replaceAll(',', ' ');
-    const cols = [
-      'material', 'grade', 'diameter_mm', 'unit', 'price', 'quantity', //
-      'vat', 'delivery',
-    ];
-    final csv = StringBuffer('${cols.join(',')}\n');
-    for (final r in rows) {
-      csv.writeln(cols.map((c) => cell(r[c])).join(','));
-    }
     return await api.request('POST', '/client/prices/invoices', body: {
       'vendor': vendor,
       'region': region,
@@ -162,7 +153,7 @@ extension PaidPrices on MarketPriceResolver {
       'document_no': documentNo,
       'project_id': projectId,
       'shared': shared,
-      'csv': csv.toString(),
+      'csv': invoiceCsv(rows),
     }) as Map<String, dynamic>;
   }
 
@@ -175,6 +166,26 @@ extension PaidPrices on MarketPriceResolver {
       for (final r in (data as List)) Map<String, dynamic>.from(r as Map)
     ];
   }
+}
+
+/// The paid rows as the CSV the server reads, one row per product. Cells are
+/// quoted as RFC 4180 says: a grade such as "B22,5" must reach the server
+/// whole, not as "B22 5", which reads as another grade.
+String invoiceCsv(List<Map<String, dynamic>> rows) {
+  const cols = [
+    'material', 'grade', 'diameter_mm', 'unit', 'price', 'quantity', //
+    'vat', 'delivery',
+  ];
+  String cell(Object? v) {
+    final s = v == null ? '' : '$v';
+    return s.contains(RegExp('[",\r\n]')) ? '"${s.replaceAll('"', '""')}"' : s;
+  }
+
+  return [
+    cols.join(','),
+    for (final r in rows) cols.map((c) => cell(r[c])).join(','),
+    '',
+  ].join('\n');
 }
 
 Map<String, dynamic> validateMarketResponse(

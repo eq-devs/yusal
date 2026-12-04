@@ -1,8 +1,8 @@
 part of '../page.dart';
 
-String get _marketTitle => tr3('钢筋与商品混凝土', 'Арматура және дайын бетон',
-    'Арматура и товарный бетон', 'Rebar and ready-mix concrete',
-    ky: 'Арматура жана даяр бетон', uz: 'Armatura va tayyor beton');
+String get _marketTitle => tr3('材料与施工报价', 'Материалдар мен жұмыс бағасы',
+    'Цены материалов и работ', 'Material and service quotes',
+    ky: 'Материал жана жумуш баалары', uz: 'Material va ish narxlari');
 String get _pendingQuote =>
     tr3('待询价', 'Баға қажет', 'Нужна цена', 'Needs a quote',
         ky: 'Баа керек', uz: 'Narx kerak');
@@ -18,13 +18,7 @@ DateTime _pricingToday() =>
     DateTime.now().toUtc().add(const Duration(hours: 5));
 
 String _partTitle(MarketLine p) {
-  final name = switch (p.material) {
-    'rebar' => costLineName('rebar'),
-    'concrete' => costLineName('concrete'),
-    _ => tr3(
-        '混凝土泵送', 'Бетон сорғысы', 'Подача бетононасосом', 'Concrete pumping',
-        ky: 'Бетон насосу', uz: 'Beton nasosi'),
-  };
+  final name = costLineName(p.material);
   final spec = [
     if (p.material != 'concrete_pump') p.grade ?? _specPending,
     if (p.diameter != null) 'Ø${p.diameter}',
@@ -118,10 +112,19 @@ class _PaidDialogState extends State<_PaidDialog> {
   String doc = '';
   bool shared = false;
   final prices = <String, int>{};
+  final quantities = <String, double>{};
+  DateTime? paidOn;
+  bool? vat;
+  bool? delivered;
 
   @override
   Widget build(BuildContext context) {
-    final ok = vendor.isNotEmpty && doc.isNotEmpty && prices.isNotEmpty;
+    final ok = vendor.isNotEmpty &&
+        doc.isNotEmpty &&
+        paidOn != null &&
+        prices.isNotEmpty &&
+        prices.keys.every(quantities.containsKey) &&
+        quantities.keys.every(prices.containsKey);
     return AlertDialog(
         title: Text(_recordPaid),
         scrollable: true,
@@ -137,9 +140,60 @@ class _PaidDialogState extends State<_PaidDialog> {
                       'Invoice or delivery note number',
                       ky: 'Документтин номери', uz: 'Hujjat raqami')),
               onChanged: (v) => setState(() => doc = v.trim())),
+          TextButton(
+              onPressed: () async {
+                final today = _pricingToday();
+                final day = await showDatePicker(
+                    context: context,
+                    firstDate: DateTime(2000),
+                    initialDate: paidOn ?? today,
+                    lastDate: today);
+                if (mounted && day != null) setState(() => paidOn = day);
+              },
+              child: Text(paidOn == null
+                  ? tr3('选择单据日期', 'Құжат күнін таңдаңыз', 'Дата документа',
+                      'Choose invoice date',
+                      ky: 'Документтин күнүн тандаңыз',
+                      uz: 'Hujjat sanasini tanlang')
+                  : _day(paidOn!))),
+          for (final tax in [true, false])
+            DropdownButtonFormField<bool>(
+                decoration: InputDecoration(
+                    labelText: tax
+                        ? tr3('所填单价含税', 'Бағаға салық кіреді',
+                            'Цена включает налог', 'Entered prices include tax',
+                            ky: 'Баага салык кирет', uz: 'Narxga soliq kiradi')
+                        : tr3(
+                            '所填单价含配送',
+                            'Бағаға жеткізу кіреді',
+                            'Цена включает доставку',
+                            'Entered prices include delivery',
+                            ky: 'Баага жеткирүү кирет',
+                            uz: 'Narxga yetkazish kiradi')),
+                items: [
+                  for (final term in [null, true, false])
+                    DropdownMenuItem<bool>(
+                        value: term,
+                        child: Text(term == null
+                            ? tr3('未说明', 'Көрсетілмеген', 'Не указано',
+                                'Unspecified',
+                                ky: 'Көрсөтүлгөн эмес', uz: "Koʻrsatilmagan")
+                            : term
+                                ? tr3('是', 'Иә', 'Да', 'Yes',
+                                    ky: 'Ооба', uz: 'Ha')
+                                : tr3('否', 'Жоқ', 'Нет', 'No',
+                                    ky: 'Жок', uz: "Yoʻq")))
+                ],
+                onChanged: (v) => setState(() {
+                      if (tax) {
+                        vat = v;
+                      } else {
+                        delivered = v;
+                      }
+                    })),
           for (final p in widget.parts.where((p) =>
               (p.grade ?? '') != '' &&
-              (p.material != 'rebar' || p.diameter != null)))
+              (p.material != 'rebar' || p.diameter != null))) ...[
             TextField(
                 decoration: InputDecoration(
                     labelText: _partTitle(p),
@@ -153,6 +207,23 @@ class _PaidDialogState extends State<_PaidDialog> {
                         prices[p.id] = n;
                       }
                     })),
+            TextField(
+                decoration: InputDecoration(
+                    labelText: tr3('实购数量', 'Сатып алынған мөлшер',
+                        'Купленное количество', 'Quantity purchased',
+                        ky: 'Сатып алынган саны', uz: 'Xarid miqdori'),
+                    suffixText: unitName(p.unit)),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (v) => setState(() {
+                      final n = double.tryParse(v.trim().replaceAll(',', '.'));
+                      if (n == null || !n.isFinite || n <= 0) {
+                        quantities.remove(p.id);
+                      } else {
+                        quantities[p.id] = n;
+                      }
+                    })),
+          ],
           CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: shared,
@@ -175,7 +246,7 @@ class _PaidDialogState extends State<_PaidDialog> {
                   : () => Navigator.pop(context, {
                         'vendor': vendor,
                         'document_no': doc,
-                        'date': _day(_pricingToday()),
+                        'date': _day(paidOn!),
                         'shared': shared,
                         'rows': [
                           for (final p in widget.parts)
@@ -186,11 +257,17 @@ class _PaidDialogState extends State<_PaidDialog> {
                                 'diameter_mm': p.diameter,
                                 'unit': p.unit,
                                 'price': prices[p.id],
-                                'quantity': p.quantity,
-                                'vat': 'yes',
-                                'delivery': p.material == 'concrete'
-                                    ? 'yes'
-                                    : 'unknown',
+                                'quantity': quantities[p.id],
+                                'vat': vat == null
+                                    ? 'unknown'
+                                    : vat!
+                                        ? 'yes'
+                                        : 'no',
+                                'delivery': delivered == null
+                                    ? 'unknown'
+                                    : delivered!
+                                        ? 'yes'
+                                        : 'no',
                               }
                         ],
                       }),
@@ -315,7 +392,8 @@ class _MarketReviewState extends State<_MarketReview> {
           'diameter_mm': p.diameter,
           'quantity': p.quantity,
           'unit': p.unit,
-          'delivery_required': p.material == 'concrete',
+          'delivery': p.delivery,
+          'delivery_required': p.delivery == 'yes',
           'price': p.price,
         }
     ];
@@ -391,6 +469,7 @@ class _MarketReviewState extends State<_MarketReview> {
             .where((r) =>
                 r['id'] == request['id'] &&
                 r['status'] == 'project' &&
+                r['source'] != 'project' &&
                 r['valid_until'] is String &&
                 (r['valid_until'] as String).compareTo(asOf) >= 0)
             .firstOrNull;

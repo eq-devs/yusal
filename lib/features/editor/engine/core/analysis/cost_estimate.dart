@@ -140,6 +140,7 @@ bool usesTileFinish(RoomType type) =>
 
 /// Unit of each line: m, m2, m3, t or pcs.
 const costUnits = {
+  'concrete_pump': 'm3',
   'excavation': 'm3',
   'cushion': 'm3',
   'concrete': 'm3',
@@ -203,6 +204,7 @@ const costUnits = {
 
 /// Lines that are bought as a service: no labour is added to them.
 const serviceLines = {
+  'concrete_pump',
   'excavation',
   'well',
   'septic',
@@ -723,6 +725,7 @@ class MarketLine {
       this.vendor,
       this.reason,
       this.deliveryPending = false,
+      this.delivery = 'unknown',
       this.includesLabour = false,
       this.validUntil});
   final String id;
@@ -745,6 +748,7 @@ class MarketLine {
 
   /// The material is priced but its delivery is still to be quoted.
   final bool deliveryPending;
+  final String delivery;
 
   /// A supply-and-install price: the work is in it, so no labour is added
   /// on top. Only one way of pricing a line is ever used.
@@ -813,7 +817,7 @@ _MarketSnapshot? _marketSnapshot(Map<String, dynamic> root, String? region,
         old['delivery_required'] == req['delivery_required'] &&
         _sameNumber(old['quantity'], req['quantity']);
     final row = same ? results[id] : null;
-    final quantity = req['quantity'] as double;
+    final quantity = (req['quantity'] as num).toDouble();
     final price = row == null ? null : _usableMarketPrice(row, req, asOf!);
     out.add(MarketLine(
         id: id,
@@ -831,6 +835,8 @@ _MarketSnapshot? _marketSnapshot(Map<String, dynamic> root, String? region,
         geography: _text(row?['geography']),
         vendor: _text(row?['vendor']),
         validUntil: _text(row?['valid_until']),
+        delivery: _text(row?['delivery']) ??
+            (row?['delivery_included'] == true ? 'yes' : 'unknown'),
         deliveryPending: price != null && row!['delivery_pending'] == true,
         includesLabour: price != null && row!['includes_labour'] == true,
         reason: !same
@@ -966,8 +972,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             labour[key] ??
             0,
         ownLabour: spec.labourPrices.containsKey(key),
-        service: serviceLines.contains(key) ||
-            parts.every((p) => p.includesLabour));
+        service:
+            serviceLines.contains(key) || parts.every((p) => p.includesLabour));
   }
 
   final lines = <CostLine>[];
@@ -1034,6 +1040,21 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   line('cushion', 'found', (fd.cushion + (bs?.cushion ?? 0)) / 1e9);
   final concreteQuantity = (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9;
   line('concrete', 'found', concreteQuantity);
+  if (market != null && !spec.concreteOnSite && concreteQuantity > 0) {
+    final pumpPrice = spec.prices['concrete_pump'];
+    final pump = pumpPrice == null
+        ? marketLine('concrete_pump', 'found', concreteQuantity)
+        : CostLine(
+            key: 'concrete_pump',
+            stage: 'found',
+            quantity: concreteQuantity,
+            unit: 'm3',
+            price: pumpPrice,
+            fixedTotal: (concreteQuantity * pumpPrice).roundToDouble(),
+            source: PriceSource.own,
+            service: true);
+    if (pump != null) lines.add(pump);
+  }
   line('rebar', 'found', rebar + (bs?.rebarKg ?? 0) / 1000);
   line('formwork', 'found', (fd.formwork + (bs?.formwork ?? 0)) / 1e6);
   line('xps', 'found', (fd.xps + (bs?.xps ?? 0)) / 1e6);

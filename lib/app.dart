@@ -185,15 +185,13 @@ class HouseApp extends ConsumerWidget {
   static Route<dynamic> _page(Destination to) =>
       platformRoute((_) => pageFor(to));
 
-  /// A link opened while the app runs. One the app has no page for opens
-  /// nothing: pushing the shell again would stack a second app on the
-  /// first. `/` is the app itself (the "home" buttons go back to it).
+  /// A link opened while the app runs. One the app has no page for, or
+  /// the bare app link (`/`), opens nothing: pushing the shell again would
+  /// stack a second app on the first.
   static Route<dynamic> _route(RouteSettings settings) {
     final to = linkDestination(settings.name);
-    if (to == null && settings.name != '/' && settings.name != null) {
-      return _NothingRoute();
-    }
-    return _page(to ?? const ToShell());
+    if (to == null) return _NothingRoute();
+    return _page(to);
   }
 }
 

@@ -105,7 +105,7 @@ Future<bool> appealDecision(
   return sent ?? false;
 }
 
-String _appealStatusText(AppealStatus s) => switch (s) {
+String appealStatusText(AppealStatus s) => switch (s) {
       AppealStatus.open => tr3('处理中', 'Қаралуда', 'На рассмотрении', 'Under review', ky: 'Каралууда', uz: 'Koʻrib chiqilmoqda'),
       AppealStatus.accepted =>
         tr3('已恢复', 'Қалпына келтірілді', 'Восстановлено', 'Restored', ky: 'Калыбына келтирилди', uz: 'Tiklandi'),
@@ -124,7 +124,7 @@ class MyAppealsPage extends StatelessWidget {
           builder: (context, list) => list.isEmpty
               ? EmptyState(
                   icon: YIcons.gavel,
-                  title: tr3('没有申诉记录', 'Шағым жоқ', 'Обжалований нет', 'No appeals', ky: 'Даттануулар жок', uz: 'Apellyatsiyalar yoʻq'))
+                  title: tr3('没有申诉记录', 'Апелляция жоқ', 'Обжалований нет', 'No appeals', ky: 'Даттануулар жок', uz: 'Apellyatsiyalar yoʻq'))
               : ListView(
                   padding: const EdgeInsets.all(YSpace.gutter),
                   children: [
@@ -145,7 +145,7 @@ class MyAppealsPage extends StatelessWidget {
                                                     'My account', ky: 'Менин аккаунтум', uz: 'Mening akkauntim')
                                                 : a.targetTitle,
                                             style: YText.bodyStrong)),
-                                    StatusPill(_appealStatusText(a.status)),
+                                    StatusPill(appealStatusText(a.status)),
                                   ]),
                                   const SizedBox(height: YSpace.xs),
                                   Text(a.text, style: YText.body),

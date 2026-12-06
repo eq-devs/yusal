@@ -101,21 +101,21 @@ class _CritiqueSectionState extends State<CritiqueSection> {
             child: Text(
                 widget.mine
                     ? tr3(
-                        '还没有点评。分享给朋友或懂行的师傅看看。',
-                        'Әлі пікір жоқ.',
-                        'Отзывов пока нет. Поделитесь с друзьями или мастерами.',
-                        'No reviews yet. Share it with friends or pros.',
+                        '还没有评论。分享给朋友或懂行的师傅看看。',
+                        'Әлі пікір жоқ. Достарыңызбен не шеберлермен бөлісіңіз.',
+                        'Комментариев пока нет. Поделитесь с друзьями или мастерами.',
+                        'No comments yet. Share it with friends or pros.',
                         ky:
-                            'Азырынча пикир жок. Досторуңуз же адистер менен бөлүшүңүз.',
+                            'Азырынча комментарий жок. Досторуңуз же адистер менен бөлүшүңүз.',
                         uz:
-                            'Hozircha sharh yoʻq. Doʻstlaringiz yoki mutaxassislar bilan ulashing.')
+                            'Hozircha izoh yoʻq. Doʻstlaringiz yoki mutaxassislar bilan ulashing.')
                     : tr3(
-                        '还没有点评。第一个说说看法吧。',
-                        'Әлі пікір жоқ.',
-                        'Отзывов пока нет. Будьте первым.',
-                        'No reviews yet. Be the first.',
-                        ky: 'Азырынча пикир жок. Биринчи болуңуз.',
-                        uz: 'Hozircha sharh yoʻq. Birinchi boʻling.'),
+                        '还没有评论。第一个说说看法吧。',
+                        'Әлі пікір жоқ. Бірінші болып жазыңыз.',
+                        'Комментариев пока нет. Будьте первым.',
+                        'No comments yet. Be the first.',
+                        ky: 'Азырынча комментарий жок. Биринчи болуңуз.',
+                        uz: 'Hozircha izoh yoʻq. Birinchi boʻling.'),
                 style: TextStyle(color: t.muted))),
       for (final c in shown) ...[
         _focus(
@@ -183,8 +183,8 @@ class _ComposerEntry extends StatelessWidget {
     final me = context.session.currentAccount;
     return Semantics(
         button: true,
-        label: tr3('写点评', 'Пікір жазу', 'Написать отзыв', 'Write a review',
-            ky: 'Пикир жазуу', uz: 'Sharh yozish'),
+        label: tr3('写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment',
+            ky: 'Комментарий жазуу', uz: 'Izoh yozish'),
         excludeSemantics: true,
         child: InkWell(
             key: const Key('critique-open'),
@@ -390,10 +390,10 @@ class _CritiqueTile extends StatelessWidget {
                           onPressed: () async {
                             final yes = await confirmDialog(
                                 context,
-                                tr3('删除这条点评？', 'Пікірді жою керек пе?',
-                                    'Удалить отзыв?', 'Delete this review?',
-                                    ky: 'Пикирди өчүрөсүзбү?',
-                                    uz: 'Sharh oʻchirilsinmi?'),
+                                tr3('删除这条评论？', 'Пікірді жою керек пе?',
+                                    'Удалить комментарий?', 'Delete this comment?',
+                                    ky: 'Комментарийди өчүрөсүзбү?',
+                                    uz: 'Izoh oʻchirilsinmi?'),
                                 body: tr3(
                                     '删除后无法恢复。',
                                     'Оны қайтару мүмкін емес.',

@@ -12,7 +12,7 @@ import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/trust/page.dart';
-import 'package:yusal/features/trust/state/trust.dart';
+import 'package:yusal/features/trust/repository/trust_repository.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 
@@ -63,7 +63,7 @@ NoticeGroup noticeGroup(NoticeKind k) => switch (k) {
 
 String noticeGroupName(NoticeGroup g) => switch (g) {
       NoticeGroup.comments => tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar'),
-      NoticeGroup.interactions => tr3('互动', 'Әрекеттер', 'Активность', 'Activity', ky: 'Аракеттер', uz: 'Faollik'),
+      NoticeGroup.interactions => tr3('互动', 'Белсенділік', 'Активность', 'Activity', ky: 'Активдүүлүк', uz: 'Faollik'),
       NoticeGroup.system => tr3('系统消息', 'Жүйелік хабарлар', 'Системные сообщения', 'System messages', ky: 'Системалык билдирүүлөр', uz: 'Tizim xabarlari'),
     };
 
@@ -100,7 +100,7 @@ String _groupEmpty(NoticeGroup g) => switch (g) {
 String noticeLine(AppNotification n) => n.actorName.isNotEmpty &&
         n.text.isNotEmpty &&
         noticeGroup(n.kind) == NoticeGroup.comments
-    ? '${n.actorName}: ${n.text}'
+    ? '${n.actorName}${appLang == AppLang.zh ? '：' : ': '}${n.text}'
     : noticeEvent(n);
 
 String _unreadLabel(int n) => tr3('$n 条未读', '$n оқылмаған', 'Непрочитанных: $n', '$n unread', ky: '$n окулбаган', uz: '$n ta oʻqilmagan');
@@ -150,7 +150,11 @@ class _NoticesPageState extends State<NoticesPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  // Rebuilt on sign-in and sign-out.
+  Widget build(BuildContext context) =>
+      OnChange(builder: _build);
+
+  Widget _build(BuildContext context) {
     watchLang(context);
     final t = YTokens.of(context);
     final title = Text(tr3('通知', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'));
@@ -411,21 +415,30 @@ Future<void> openNotice(BuildContext context, AppNotification n) =>
 /// Opens what a tapped push is about: its notice's detail, or with older
 /// pushes that name no notice, the notices list.
 Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
-  // Two taps at once (or a push and its copy) would each ask to sign in.
+  // Two taps at once (or a push and its copy) would each ask to sign in:
+  // the later one waits and is opened after the sign-in.
   final nav = Navigator.of(context);
   final busy = _signingIn;
-  if (busy != null && busy.mounted && identical(busy, nav)) return;
+  if (busy != null && busy.mounted && identical(busy, nav)) {
+    _waiting = data;
+    return;
+  }
   _signingIn = nav;
+  _waiting = null;
   try {
     // Signed out (the push came for the account used before): sign in first.
     if (!await requireLogin(context) || !context.mounted) return;
   } finally {
     if (identical(_signingIn, nav)) _signingIn = null;
   }
-  final id = data['notice_id'];
+  final latest = _waiting ?? data;
+  _waiting = null;
+  final id = latest['notice_id'];
   // The same notice tapped again while its page is open: bring it back.
-  final route = id is String ? NoticeDetailPage.open[id] : null;
-  if (route != null && route.isActive) {
+  final route = id is String
+      ? NoticeDetailPage.open[id]?.where((r) => r.isActive).lastOrNull
+      : null;
+  if (route != null) {
     if (!route.isCurrent) {
       Navigator.of(context).popUntil((r) => r == route);
     }
@@ -438,6 +451,7 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
 }
 
 NavigatorState? _signingIn;
+Map<String, dynamic>? _waiting;
 
 /// A push arrived while the app is open: the bell and the list count it
 /// at once.
@@ -452,8 +466,8 @@ class NoticeDetailPage extends StatefulWidget {
   final String noticeId;
   final AppNotification? notice;
 
-  /// The notices whose page is open now, and that page's route.
-  static final open = <String, ModalRoute<Object?>>{};
+  /// The notices whose page is open now, and the routes of those pages.
+  static final open = <String, List<ModalRoute<Object?>>>{};
 
   @override
   State<NoticeDetailPage> createState() => _NoticeDetailPageState();
@@ -469,7 +483,9 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
 
   @override
   void dispose() {
-    if (NoticeDetailPage.open[widget.noticeId] == _route) {
+    final routes = NoticeDetailPage.open[widget.noticeId];
+    routes?.remove(_route);
+    if (routes != null && routes.isEmpty) {
       NoticeDetailPage.open.remove(widget.noticeId);
     }
     super.dispose();
@@ -478,8 +494,13 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _route = ModalRoute.of(context);
-    if (_route != null) NoticeDetailPage.open[widget.noticeId] = _route!;
+    final route = ModalRoute.of(context);
+    if (route != null && route != _route) {
+      NoticeDetailPage.open.putIfAbsent(widget.noticeId, () => [])
+        ..remove(_route)
+        ..add(route);
+      _route = route;
+    }
   }
 
   @override
@@ -504,7 +525,11 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  // Rebuilt on sign-in and sign-out.
+  Widget build(BuildContext context) =>
+      OnChange(builder: _build);
+
+  Widget _build(BuildContext context) {
     watchLang(context);
     final account = context.session.currentAccount?.id;
     if (account != null && account != _fetchedFor) _fetch(known: null);
@@ -543,6 +568,9 @@ class _NoticeDetailState extends State<_NoticeDetail> {
   /// An appeal is being written or sent: a second tap waits.
   bool _sending = false;
 
+  /// For an answered appeal, the appeal: its outcome is said here.
+  Appeal? _answer;
+
   String get _appealTarget =>
       n.kind == NoticeKind.accountRestricted ? 'account' : n.refType.name;
 
@@ -550,7 +578,10 @@ class _NoticeDetailState extends State<_NoticeDetail> {
   void initState() {
     super.initState();
     // An appeal already waiting on this decision: say so, not "Appeal".
-    context.read(myAppealsProvider.future).then((list) {
+    context.read(moderationRepositoryProvider).myAppeals().then((list) {
+      if (n.kind == NoticeKind.appealAnswered && mounted) {
+        setState(() => _answer = list.where((a) => a.id == n.refId).firstOrNull);
+      }
       final waiting = list.any((a) =>
           a.status == AppealStatus.open &&
           a.target == _appealTarget &&
@@ -635,11 +666,20 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           Padding(
               padding: const EdgeInsets.only(bottom: YSpace.xs),
               child: Text(
-                  tr3('你的评论', 'Сіздің пікіріңіз', 'Ваш комментарий', 'Your comment', ky: 'Сиздин пикириңиз', uz: 'Sizning izohingiz'),
+                  tr3('你的评论', 'Сіздің пікіріңіз', 'Ваш комментарий', 'Your comment', ky: 'Сиздин комментарийиңиз', uz: 'Sizning izohingiz'),
                   style: YText.caption.copyWith(color: t.muted))),
         YCard(
             key: const Key('notice-detail-quote'),
             child: Text(n.text, style: YText.body)),
+      ],
+      if (_answer case final a?) ...[
+        const SizedBox(height: YSpace.md),
+        Text(appealStatusText(a.status),
+            key: const Key('notice-detail-outcome'), style: YText.bodyStrong),
+        if (a.resolution.isNotEmpty) ...[
+          const SizedBox(height: YSpace.xs),
+          Text(reasonText(a.resolution), style: YText.body),
+        ],
       ],
       if (restricted && n.title.isNotEmpty) ...[
         const SizedBox(height: YSpace.md),

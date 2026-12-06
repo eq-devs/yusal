@@ -126,7 +126,10 @@ class _PostPageState extends ConsumerState<PostPage> {
                         '这栋房子已经不可见', 'Үй қолжетімсіз', 'Дом больше недоступен', 'The house is no longer available', ky: 'Үй мындан ары жеткиликсиз', uz: 'Uy endi mavjud emas'),
                     action: OutlinedButton(
                         onPressed: () => Navigator.of(context)
-                            .pushNamedAndRemoveUntil('/', (_) => false),
+                            .pushAndRemoveUntil(
+                                platformRoute<void>(
+                                    (_) => pageFor(const ToShell())),
+                                (_) => false),
                         child: Text(tr3('首页', 'Басты', 'Главная', 'Home', ky: 'Башкы бет', uz: 'Bosh sahifa')))));
           }
           final me = context.session.currentAccount;
@@ -233,6 +236,7 @@ class _PostPageState extends ConsumerState<PostPage> {
           if (widget.comments && !_shownComments) {
             _shownComments = true;
             WidgetsBinding.instance.addPostFrameCallback((_) async {
+              final start = _scroll.hasClients ? _scroll.offset : 0.0;
               // The comment tiles grow once their authors load: wait for
               // them, or the scroll stops short of a comment far down.
               try {
@@ -242,7 +246,11 @@ class _PostPageState extends ConsumerState<PostPage> {
                 ]).timeout(const Duration(seconds: 3));
               } catch (_) {}
               await WidgetsBinding.instance.endOfFrame;
-              if (!mounted) return;
+              // Not if the reader has scrolled meanwhile.
+              if (!mounted ||
+                  (_scroll.hasClients && (_scroll.offset - start).abs() > 1)) {
+                return;
+              }
               // The comment itself when it is still there, in the upper
               // part of the screen clear of the bottom bar; else the
               // section.
@@ -442,7 +450,7 @@ class _PostPageState extends ConsumerState<PostPage> {
               onTap: toggle));
       final comment = _CountAction(
           key: const Key('post-comment'),
-          tooltip: tr3('写点评', 'Пікір жазу', 'Написать отзыв', 'Write a review', ky: 'Пикир жазуу', uz: 'Sharh yozish'),
+          tooltip: tr3('写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment', ky: 'Комментарий жазуу', uz: 'Izoh yozish'),
           count: post.commentCount,
           icon: const Icon(YIcons.chat, size: 21),
           onTap: () => openCritiqueComposer(context, post));

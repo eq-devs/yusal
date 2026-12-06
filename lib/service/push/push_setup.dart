@@ -122,14 +122,20 @@ class PushSetup {
       }
     }));
     _subs.add(messaging.received.listen(_received));
-    final launch = await messaging.launchedFrom();
+    Map<String, dynamic>? launch;
+    try {
+      launch = await messaging.launchedFrom();
+    } catch (_) {
+      // Without the launching push, later taps still open.
+    }
     _launchKnown = true;
-    if (launch != null) {
-      _launchKey = _key(launch);
+    final first = launch;
+    if (first != null) {
+      _launchKey = _key(first);
       _launchedAt = DateTime.now();
       // Let the first frame build the navigator.
       WidgetsBinding.instance
-        ..addPostFrameCallback((_) => open(launch))
+        ..addPostFrameCallback((_) => open(first))
         // A callback alone waits for a frame something else asks for.
         ..scheduleFrame();
     }

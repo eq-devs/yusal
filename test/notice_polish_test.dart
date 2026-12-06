@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/app.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/notices/page.dart';
+import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/notices/repository/notice_repository.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
@@ -192,6 +193,42 @@ void main() {
     appNavigator.currentState!.pushNamed('/notices');
     await t.pumpAndSettle();
     expect(find.byType(NoticesPage), findsOneWidget);
+  });
+
+  testWidgets('the bare app link while it runs opens no second app',
+      (t) async {
+    await t.pumpWidget(testApp(b, store: ProjectStore(fileSystem: MemoryFiles())));
+    await t.pumpAndSettle();
+    appNavigator.currentState!.pushNamed('/');
+    await t.pumpAndSettle();
+    expect(appNavigator.currentState!.canPop(), isFalse);
+  });
+
+  testWidgets('an answered appeal says how it was decided', (t) async {
+    b.appealsById['ap1'] = Appeal(
+        id: 'ap1',
+        accountId: SeedIds.owner,
+        target: 'post',
+        targetId: 'post_aigerim',
+        text: 'It was fine',
+        createdAt: DateTime(2026),
+        status: AppealStatus.rejected,
+        resolution: 'Still breaks the rules');
+    b.notice(SeedIds.owner, NoticeKind.appealAnswered, RefType.appeal, 'ap1',
+        title: 'Brick house');
+    await pump(t, NoticeDetailPage(noticeId: only().id));
+    expect(find.text('Decision upheld'), findsOneWidget);
+    expect(find.text('Still breaks the rules'), findsOneWidget);
+  });
+
+  testWidgets('the message centre follows a sign-in made from it',
+      (t) async {
+    b.signInAs(null);
+    await pump(t, const NoticesPage());
+    expect(find.text('Sign in to see your notifications'), findsOneWidget);
+    b.signInAs(SeedIds.owner);
+    await t.pumpAndSettle();
+    expect(find.text('Sign in to see your notifications'), findsNothing);
   });
 
   testWidgets("a helpful mark quotes my comment as mine, not the marker's",

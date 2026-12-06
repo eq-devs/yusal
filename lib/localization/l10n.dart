@@ -70,7 +70,7 @@ String noticeText(AppNotification n) {
     NoticeKind.newApplication =>
       tr3('$t收到新的报名／报价', '$t жаңа өтінім келді', '$t новый отклик', 'New response $t', ky: 'Жаңы жооп $t', uz: 'Yangi javob $t'),
     NoticeKind.postLiked =>
-      tr3('有人赞了你的房子$t', '$t үйіңіз ұнады', 'Вашему дому $t поставили лайк', 'Someone liked your house $t', ky: 'Бирөө сиздин үйүңүздү жактырды $t', uz: 'Kimdir uyingizni yoqtirdi $t'),
+      tr3('有人喜欢你的房子$t', '$t үйіңіз ұнады', 'Ваш дом $t кому-то понравился', 'Someone liked your house $t', ky: 'Бирөө сиздин үйүңүздү жактырды $t', uz: 'Kimdir uyingizni yoqtirdi $t'),
     NoticeKind.milestoneRequested => tr3('$t师傅申请节点验收',
         '$t кезеңді қабылдау сұралды', '$t мастер просит принять этап', '$t: the pro asks you to accept a stage', ky: '$t: адис этапты кабыл алууну суранат', uz: '$t: mutaxassis bosqichni qabul qilishni soʻramoqda'),
     NoticeKind.milestoneAnswered => tr3('$t房主回复了节点验收',
@@ -133,6 +133,11 @@ String noticeText(AppNotification n) {
         '$t үйіңіз ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',
         'Дом $t снят с публикации за нарушение правил, можно обжаловать',
         'Your house $t was taken down for breaking the rules; you can appeal', ky: '$t үйүңүз эрежени бузгандыгы үчүн алынып салынды; даттана аласыз', uz: '$t uyingiz qoidabuzarlik uchun olib tashlandi; apellyatsiya berishingiz mumkin'),
+    NoticeKind.contentRemoved when n.refType == RefType.demand => tr3(
+        '你的需求$t因违反社区规范已被下架，可申诉',
+        '$t тапсырысыңыз ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',
+        'Заявка $t снята за нарушение правил, можно обжаловать',
+        'Your request $t was taken down for breaking the rules; you can appeal', ky: '$t суроо-талабыңыз эрежени бузгандыгы үчүн алынып салынды; даттана аласыз', uz: '$t soʻrovingiz qoidabuzarlik uchun olib tashlandi; apellyatsiya berishingiz mumkin'),
     NoticeKind.contentRemoved when t.isEmpty => tr3(
         '你的内容因违反社区规范已被下架，可申诉',
         'Жарияланымыңыз ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',
@@ -143,6 +148,7 @@ String noticeText(AppNotification n) {
         '$t ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',
         'Публикация $t снята за нарушение правил, можно обжаловать',
         '$t was taken down for breaking the rules; you can appeal', ky: '$t эрежени бузгандыгы үчүн алынып салынды; даттана аласыз', uz: '$t qoidabuzarlik uchun olib tashlandi; apellyatsiya berishingiz mumkin'),
+    NoticeKind.reportResolved when t.isEmpty => tr3('你的举报已处理，谢谢', 'Шағымыңыз қаралды, рақмет', 'Ваша жалоба рассмотрена, спасибо', 'Your report was handled, thank you', ky: 'Арызыңыз каралды, рахмат', uz: 'Shikoyatingiz koʻrib chiqildi, rahmat'),
     NoticeKind.reportResolved => tr3(
         '你对$t的举报已处理，谢谢',
         '$t туралы шағымыңыз қаралды, рақмет',
@@ -156,6 +162,7 @@ String noticeText(AppNotification n) {
     NoticeKind.accountRestored => tr3('你的账号已恢复正常', 'Аккаунтыңыз қалпына келді',
         'Ограничения с аккаунта сняты',
         'Your account is back to normal', ky: 'Аккаунтуңуз кадимки абалына кайтты', uz: 'Akkauntingiz odatiy holatga qaytdi'),
+    NoticeKind.appealAnswered when t.isEmpty => tr3('你的申诉有了结果', 'Апелляцияңыз бойынша шешім шықты', 'Есть решение по обжалованию', 'Your appeal was decided', ky: 'Даттанууңуз боюнча чечим чыкты', uz: 'Apellyatsiyangiz boʻyicha qaror chiqdi'),
     NoticeKind.appealAnswered => tr3('你对$t的申诉有了结果',
         '$t бойынша апелляцияңызға шешім шықты', 'Есть решение по обжалованию: $t', 'Your appeal about $t was decided', ky: '$t боюнча даттанууңуздун жыйынтыгы бар', uz: '$t boʻyicha apellyatsiyangiz natijasi bor'),
     NoticeKind.verificationApproved =>
@@ -189,8 +196,8 @@ String noticeEvent(AppNotification n) {
   final who = a.isNotEmpty;
   return switch (n.kind) {
     NoticeKind.postLiked => who
-        ? tr3('$a赞了你的房子', '$a үйіңізді ұнатты', '$a: лайк вашему дому', '$a liked your house', ky: '$a үйүңүздү жактырды', uz: '$a uyingizni yoqtirdi')
-        : tr3('有人赞了你的房子', 'Біреу үйіңізді ұнатты', 'Вашему дому поставили лайк', 'Someone liked your house', ky: 'Бирөө үйүңүздү жактырды', uz: 'Kimdir uyingizni yoqtirdi'),
+        ? tr3('$a喜欢你的房子', '$a үйіңізді ұнатты', '$a: нравится ваш дом', '$a liked your house', ky: '$a үйүңүздү жактырды', uz: '$a uyingizni yoqtirdi')
+        : tr3('有人喜欢你的房子', 'Біреу үйіңізді ұнатты', 'Ваш дом кому-то понравился', 'Someone liked your house', ky: 'Бирөө үйүңүздү жактырды', uz: 'Kimdir uyingizni yoqtirdi'),
     NoticeKind.postReused => who
         ? tr3('$a用你的房子开始了设计', '$a үйіңізден жоба бастады', '$a: новый проект по вашему дому', '$a started a design from your house', ky: '$a үйүңүздөн долбоор баштады', uz: '$a uyingizdan loyiha boshladi')
         : tr3('有人用你的房子开始了设计', 'Біреу үйіңізден жоба бастады', 'По вашему дому начали проект', 'Someone started a design from your house', ky: 'Бирөө үйүңүздөн долбоор баштады', uz: 'Kimdir uyingizdan loyiha boshladi'),
@@ -205,6 +212,8 @@ String noticeEvent(AppNotification n) {
         : tr3('作者觉得你的评论有用', 'Пікіріңіз пайдалы деп белгіленді', 'Ваш комментарий отметили полезным', 'Your comment was marked helpful', ky: 'Комментарийиңиз пайдалуу деп белгиленди', uz: 'Izohingiz foydali deb belgilandi'),
     NoticeKind.contentRemoved => n.commentId.isNotEmpty
         ? tr3('你的评论因违反社区规范被删除', 'Пікіріңіз ереже бұзғаны үшін алынып тасталды', 'Ваш комментарий удалён за нарушение правил', 'Your comment was taken down', ky: 'Комментарийиңиз эреже бузгандыгы үчүн өчүрүлдү', uz: 'Izohingiz qoidabuzarlik uchun olib tashlandi')
+        : n.refType == RefType.demand
+            ? tr3('你的需求已被下架', 'Тапсырысыңыз ереже бұзғаны үшін алынып тасталды', 'Ваша заявка снята за нарушение правил', 'Your request was taken down', ky: 'Суроо-талабыңыз эреже бузгандыгы үчүн алынды', uz: 'Soʻrovingiz qoidabuzarlik uchun olib tashlandi')
         : n.refType == RefType.post
             ? tr3('你的房子已被下架', 'Үйіңіз ереже бұзғаны үшін алынып тасталды', 'Ваш дом снят с публикации за нарушение правил', 'Your house was taken down', ky: 'Үйүңүз эреже бузгандыгы үчүн алынды', uz: 'Uyingiz qoidabuzarlik uchun olib tashlandi')
             : tr3('你的内容已被下架', 'Жарияланымыңыз ереже бұзғаны үшін алынып тасталды', 'Ваша публикация снята за нарушение правил', 'Your post was taken down', ky: 'Жарыяңыз эреже бузгандыгы үчүн алынды', uz: 'Eʼloningiz qoidabuzarlik uchun olib tashlandi'),

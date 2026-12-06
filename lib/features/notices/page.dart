@@ -13,6 +13,7 @@ import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/trust/repository/trust_repository.dart';
+import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 
@@ -31,12 +32,16 @@ class NoticesButton extends StatelessWidget {
             await pushPage<void>(context, (_) => const NoticesPage());
           }
         },
-        icon: Badge(
-            isLabelVisible: unread > 0,
-            backgroundColor: t.accent,
-            textColor: t.accentInk,
-            label: Text(unread > 99 ? '99+' : '$unread'),
-            child: const Icon(YIcons.bell)));
+        // Read out as "2 unread", not a bare number.
+        icon: Semantics(
+            label: unread > 0 ? _unreadLabel(unread) : null,
+            child: ExcludeSemantics(
+                child: Badge(
+                    isLabelVisible: unread > 0,
+                    backgroundColor: t.accent,
+                    textColor: t.accentInk,
+                    label: Text(unread > 99 ? '99+' : '$unread'),
+                    child: const Icon(YIcons.bell)))));
     return OnChange(
         builder: (context) => context.session.currentAccount == null
             ? button(0)
@@ -434,16 +439,13 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
   final latest = _waiting ?? data;
   _waiting = null;
   final id = latest['notice_id'];
-  // The same notice tapped again while its page is open: bring it back.
+  // The same notice tapped again while its page is open.
   final route = id is String
       ? NoticeDetailPage.open[id]?.where((r) => r.isActive).lastOrNull
       : null;
-  if (route != null) {
-    if (!route.isCurrent) {
-      Navigator.of(context).popUntil((r) => r == route);
-    }
-    return;
-  }
+  // On top already: it is there. Under other pages (perhaps one with
+  // unsaved work) a fresh one opens above them instead.
+  if (route != null && route.isCurrent) return;
   // Two taps in one frame: the first page has not registered itself yet.
   if (id is String && !_opening.add(id)) return;
   if (id is String) {
@@ -517,7 +519,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
 
   void _fetch({required AppNotification? known}) {
     final repo = context.read(notificationRepositoryProvider);
-    _fetchedFor = context.session.currentAccount?.id ?? '';
+    _fetchedFor = context.session.currentAccount?.id;
     _notice = known != null
         ? Future.value(known)
         : repo.notification(widget.noticeId);
@@ -538,7 +540,13 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
   Widget _build(BuildContext context) {
     watchLang(context);
     final account = context.session.currentAccount?.id;
-    if (account != null && account != _fetchedFor) _fetch(known: null);
+    // Signed out (a session that ran out): the next sign-in fetches again,
+    // whichever account it is.
+    if (account == null) {
+      _fetchedFor = null;
+    } else if (account != _fetchedFor) {
+      _fetch(known: null);
+    }
     return PageScaffold(
         title: tr3('通知', 'Хабарлама', 'Уведомление', 'Notification', ky: 'Билдирме', uz: 'Bildirishnoma'),
         body: context.session.currentAccount == null
@@ -546,10 +554,21 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
             : FutureBuilder<AppNotification>(
             future: _notice,
             builder: (context, snap) {
-              if (snap.hasError) {
+              final e = snap.error;
+              if (e is ApiFailure && e.code == ApiCodes.notFound) {
                 return EmptyState(
                     icon: YIcons.bell,
                     title: tr3('这条通知已不存在', 'Бұл хабарлама жоқ', 'Этого уведомления больше нет', 'This notification is gone', ky: 'Бул билдирме жок', uz: 'Bu bildirishnoma yoʻq'));
+              }
+              if (e != null) {
+                // Offline or the server failed: say so, and try again.
+                return EmptyState(
+                    icon: YIcons.bell,
+                    title: failureText(e),
+                    action: OutlinedButton(
+                        key: const Key('notice-detail-retry'),
+                        onPressed: () => setState(() => _fetch(known: null)),
+                        child: Text(tr3('重试', 'Қайталау', 'Повторить', 'Retry', ky: 'Кайталоо', uz: 'Qayta urinish'))));
               }
               final n = snap.data;
               if (n == null) return const SkeletonList(count: 2);

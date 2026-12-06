@@ -19,6 +19,15 @@ extension ProjectStoreContext on BuildContext {
   ProjectStore get projectStore => ProjectStore.app;
 }
 
+/// Closes the page or sheet [context] is in, not whatever is on top: a
+/// page a push or link opened meanwhile stays. The app's first page stays.
+void closeOwnRoute(BuildContext context) {
+  final route = ModalRoute.of(context);
+  if (route != null && route.isActive && !route.isFirst) {
+    Navigator.of(context).removeRoute(route);
+  }
+}
+
 /// Route that keeps the platform look.
 Route<T> platformRoute<T>(WidgetBuilder builder) => MaterialPageRoute<T>(
     builder: (context) => PlatformTheme(child: Builder(builder: builder)));

@@ -212,7 +212,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                       context,
                       () =>
                           context.read(postRepositoryProvider).hidePost(p.id));
-                  if (context.mounted) Navigator.of(context).pop();
+                  if (context.mounted) closeOwnRoute(context);
                 }
               case 'report':
                 await reportContent(context, ReportTarget.post, p.id);
@@ -221,7 +221,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                     await context.read(accountProvider(p.ownerId).future);
                 if (!context.mounted) return;
                 await blockAccount(context, p.ownerId, deletedName(author));
-                if (context.mounted) Navigator.of(context).maybePop();
+                if (context.mounted) closeOwnRoute(context);
             }
           }
 
@@ -440,7 +440,9 @@ class _PostPageState extends ConsumerState<PostPage> {
           toggle: () => attempt(context,
               () => context.read(postRepositoryProvider).toggleLike(post.id)),
           builder: (context, liked, toggle) => _CountAction(
-              tooltip: tr3('收藏', 'Сақтау', 'Сохранить', 'Save', ky: 'Сактоо', uz: 'Saqlash'),
+              tooltip: liked
+                  ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырбоо', uz: 'Yoqtirishni bekor qilish')
+                  : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
               count: post.likeCount,
               color: liked ? t.accent : null,
               icon: PopOnActive(

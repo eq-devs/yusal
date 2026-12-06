@@ -45,7 +45,8 @@ class MockBackend implements Backend, ClockSource {
   /// Otherwise reviewed automatically after the delay.
   Duration? autoReviewDelay;
 
-  /// Developer switch: chat sends and backups fail as if offline.
+  /// Developer switch: chat sends, backups and opening a notice fail as if
+  /// offline.
   bool simulateOffline = false;
 
   final _changes = ChangeNotifier();
@@ -221,6 +222,7 @@ class MockBackend implements Backend, ClockSource {
 
   @override
   Future<AppNotification> notification(String id) => _read(() {
+        if (simulateOffline) throw const ApiFailure(ApiCodes.network);
         final n = notices[id];
         if (n == null ||
             n.accountId != _me ||

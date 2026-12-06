@@ -146,7 +146,7 @@ void main() {
     expect(appNavigator.currentState!.canPop(), isFalse);
   });
 
-  testWidgets('a push for a notice whose page is covered brings it back',
+  testWidgets('a push for a notice whose page is covered opens it on top',
       (t) async {
     b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim');
     await t.pumpWidget(testApp(b, store: ProjectStore(fileSystem: MemoryFiles())));
@@ -173,6 +173,28 @@ void main() {
     openPush(appNavigator.currentContext!, data);
     await t.pumpAndSettle();
     expect(find.byType(NoticeDetailPage, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('a notice that failed to load offers to try again', (t) async {
+    b
+      ..notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim')
+      ..simulateOffline = true;
+    await pump(t, NoticeDetailPage(noticeId: only().id));
+    expect(find.text('This notification is gone'), findsNothing);
+    expect(find.byKey(const Key('notice-detail-retry')), findsOneWidget);
+    b.simulateOffline = false;
+    await t.tap(find.byKey(const Key('notice-detail-retry')));
+    await t.pumpAndSettle();
+    expect(find.text('Someone liked your house'), findsOneWidget);
+  });
+
+  test('an appeal or report without a title still reads whole', () {
+    AppNotification n(NoticeKind k) => AppNotification(
+        id: 'n', accountId: 'a', kind: k, refType: RefType.appeal,
+        refId: 'x', createdAt: DateTime(2026));
+    expect(noticeText(n(NoticeKind.appealAnswered)), 'Your appeal was decided');
+    expect(noticeText(n(NoticeKind.reportResolved)),
+        'Your report was handled, thank you');
   });
 
   testWidgets('signed out, the notices ask to sign in', (t) async {

@@ -167,7 +167,7 @@ Future<void> openCritiqueComposer(BuildContext context, HousePost post) async {
               child: _CritiqueBox(
                   post: post,
                   autofocus: true,
-                  onSent: () => Navigator.of(sheet).pop()))));
+                  onSent: () => closeOwnRoute(sheet)))));
 }
 
 /// What stands in for the composer in the list: one line that looks like
@@ -361,6 +361,13 @@ class _CritiqueTile extends StatelessWidget {
                                       tr3('作者', 'Автор', 'Автор', 'Author',
                                           ky: 'Автор', uz: 'Muallif'),
                                       color: t.ink),
+                                // The house's author found it helpful.
+                                if (c.helpful)
+                                  StatusPill(
+                                      key: Key('critique-helpful-${c.id}'),
+                                      tr3('有用', 'Пайдалы', 'Полезно', 'Helpful',
+                                          ky: 'Пайдалуу', uz: 'Foydali'),
+                                      color: t.accent),
                                 Text(ago(c.createdAt, context.now),
                                     style: TextStyle(
                                         color: t.muted,

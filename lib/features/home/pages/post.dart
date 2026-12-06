@@ -220,8 +220,12 @@ class _PostPageState extends ConsumerState<PostPage> {
               case 'report':
                 await reportContent(context, ReportTarget.post, p.id);
               case 'block':
-                final author =
-                    await context.read(accountProvider(p.ownerId).future);
+                // Offline the name may not load: block still asks, unnamed.
+                Account? author;
+                try {
+                  author =
+                      await context.read(accountProvider(p.ownerId).future);
+                } catch (_) {}
                 if (!context.mounted) return;
                 if (await blockAccount(context, p.ownerId, deletedName(author)) &&
                     context.mounted) {

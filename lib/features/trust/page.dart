@@ -64,6 +64,8 @@ Future<void> reportOrBlock(
 Future<bool> blockAccount(
     BuildContext context, String accountId, String name) async {
   if (!await requireLogin(context) || !context.mounted) return false;
+  // Signed in just now as the very account: nothing to block.
+  if (context.session.currentAccount?.id == accountId) return false;
   if (!await confirmDialog(
           context,
           tr3('拉黑 $name？', '$name бұғаттау керек пе?', 'Заблокировать $name?',

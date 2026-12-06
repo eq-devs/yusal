@@ -111,9 +111,10 @@ List<HousePlan> housePlans(HouseBrief brief,
       ..._sorted([for (final w in ways) w[turn]], (w) => w.$3)
   ];
   final plans = <HousePlan>[];
-  for (final (layout, spec, _) in queue) {
+  for (var (layout, spec, _) in queue) {
     if (plans.length == count) break;
-    final built = buildHouseFromSpec(spec, timestamp, newId);
+    final built =
+        buildHouseFromSpec(spec = _master(spec, names), timestamp, newId);
     final doc = built.document;
     if (doc == null || built.errors.isNotEmpty || built.notes.isNotEmpty) {
       continue;
@@ -294,6 +295,34 @@ Map<String, Object?>? _hub(
       }
     ]
   };
+}
+
+/// [spec] with its largest bedroom named [names]' `master` ("主卧") and
+/// the other bedrooms numbered after it, so people can tell which one is
+/// the main bedroom. Unchanged without that name or with one bedroom.
+Map<String, Object?> _master(
+    Map<String, Object?> spec, Map<String, String> names) {
+  final master = names['master'];
+  final label = names['bedroom'];
+  if (master == null || label == null) return spec;
+  final out = _copy(spec);
+  final bedrooms = [
+    for (final floor in out['floors']! as List)
+      for (final room in (floor as Map)['rooms'] as List)
+        if ((room as Map)['type'] == 'bedroom') room
+  ];
+  if (bedrooms.length < 2) return spec;
+  num area(Map r) => (r['w_mm'] as num) * (r['d_mm'] as num);
+  final largest = bedrooms.reduce((a, b) => area(b) > area(a) ? b : a);
+  var n = 0;
+  for (final r in bedrooms) {
+    r['name'] = identical(r, largest)
+        ? master
+        : bedrooms.length > 2
+            ? '$label ${++n}'
+            : label;
+  }
+  return out;
 }
 
 Map<String, Object?> _copy(Map<String, Object?> spec) =>

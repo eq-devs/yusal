@@ -351,10 +351,10 @@ extension _PlanPointer on _HouseEditorState {
       previewOpening(placingOpening!, box.localToGlobal(e.localPosition));
       final args = openingDrop;
       derive();
+      final w = interactionPainter().worldPoint(e.localPosition, size);
       if (args != null) {
-        final w = interactionPainter().worldPoint(e.localPosition, size);
         placeOpening(args, at: Offset(w.x, w.y));
-      } else {
+      } else if (!showOpeningInTheWay(Offset(w.x, w.y))) {
         update(() {});
       }
       pointers.remove(e.pointer);

@@ -1529,7 +1529,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// A new door or window did not fit because one is already there (a
   /// kitchen's wall often has its window): pick that one and say what can
   /// be done with it, instead of only "overlaps".
-  void showOpeningInTheWay(Offset world) {
+  bool showOpeningInTheWay(Offset world) {
     final near = derived.floors[floorIndex].openings.where((p) {
       final along = p.axis.dir == AxisDir.H ? world.dx : world.dy;
       final cross = p.axis.dir == AxisDir.H ? world.dy : world.dx;
@@ -1550,7 +1550,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         return gap(a).compareTo(gap(b));
       });
     final hit = near.firstOrNull;
-    if (hit == null) return;
+    if (hit == null) return false;
+    // Out of placing mode: the card of the one that is there takes over.
+    update(resetInteraction);
     selectOpening(hit.opening);
     final name = openingNames[hit.opening.kind];
     notify(tr3(
@@ -1560,6 +1562,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         'There is already a ${name?.toLowerCase()} here; it is selected: change its width, drag it, or add one on another wall',
         ky: 'Бул жерде $name бар, ал тандалды: туурасын өзгөртүңүз, сүйрөңүз же башка дубалга кошуңуз',
         uz: 'Bu yerda $name bor, u tanlandi: enini oʻzgartiring, suring yoki boshqa devorga qoʻshing'));
+    return true;
   }
 
   /// Short floating message above the tool card; [undo] adds an undo button.

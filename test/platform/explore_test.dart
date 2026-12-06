@@ -104,4 +104,12 @@ void main() {
     expect((await store.listProjects()).length, before + 1);
     expect((await repos.post('post_aigerim'))!.reuseCount, 1);
   });
+
+  testWidgets('on a phone the design button sits above the floating tab bar',
+      (t) async {
+    await launch(t, size: const Size(390, 844));
+    final button = t.getRect(find.byType(FloatingActionButton));
+    final bar = t.getRect(find.byKey(const Key('shell-bar')));
+    expect(button.bottom, lessThanOrEqualTo(bar.top));
+  });
 }

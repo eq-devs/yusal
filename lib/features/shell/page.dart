@@ -133,7 +133,11 @@ class _PlatformShellState extends State<PlatformShell>
     if (wide) return data;
     final bottom = math.max(data.padding.bottom, ShellBar.safeMinimum) +
         ShellBar.extent;
-    return data.copyWith(padding: data.padding.copyWith(bottom: bottom));
+    // viewPadding too: a page's floating button is placed by it, and
+    // without the bar in it the button sits under the bar.
+    return data.copyWith(
+        padding: data.padding.copyWith(bottom: bottom),
+        viewPadding: data.viewPadding.copyWith(bottom: bottom));
   }
 
   /// Keeps the pages' state when the window crosses the wide breakpoint

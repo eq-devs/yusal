@@ -138,7 +138,7 @@ class HouseApp extends ConsumerWidget {
     final (light, dark) = _themesFor(settings.theme);
     return MaterialApp(
         navigatorKey: appNavigator,
-        navigatorObservers: FirebaseSetup.observers,
+        navigatorObservers: [...FirebaseSetup.observers, VoiceSlot.dialogs],
         title: 'Yusal',
         debugShowCheckedModeBanner: false,
         // System texts (back, close, copy / paste, pickers) and what

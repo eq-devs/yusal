@@ -28,6 +28,10 @@ class VoiceSlot extends StatefulWidget {
   /// its buttons reach the corner where the orb sits).
   static final hidden = ValueNotifier<int>(0);
 
+  /// Puts the orb aside while a dialog (any [RawDialogRoute]) is open: it is drawn above every
+  /// route, so it would cover the dialog's buttons (the voice download).
+  static final NavigatorObserver dialogs = _DialogObserver();
+
   /// Where the orb goes on screen now, if the page on top keeps a place.
   static Rect? get rect {
     for (final slot in _mounted.reversed) {
@@ -65,5 +69,31 @@ class _VoiceSlotState extends State<VoiceSlot> {
     return VoiceSlot.wanted()
         ? SizedBox.square(dimension: widget.size)
         : const SizedBox.shrink();
+  }
+}
+
+class _DialogObserver extends NavigatorObserver {
+  static bool _isDialog(Route<dynamic> r) =>
+      r is RawDialogRoute;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_isDialog(route)) VoiceSlot.hidden.value++;
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_isDialog(route)) VoiceSlot.hidden.value--;
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (_isDialog(route)) VoiceSlot.hidden.value--;
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (oldRoute != null && _isDialog(oldRoute)) VoiceSlot.hidden.value--;
+    if (newRoute != null && _isDialog(newRoute)) VoiceSlot.hidden.value++;
   }
 }

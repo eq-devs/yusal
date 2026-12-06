@@ -47,6 +47,8 @@ void main() {
   testWidgets('typing queries only after 300 milliseconds', (t) async {
     final backend = CountingBackend();
     await mount(t, backend);
+    await t.tap(find.byKey(const Key('explore-search')));
+    await t.pumpAndSettle();
     final initial = backend.feedCalls;
     await t.enterText(find.byType(TextField).first, 'a');
     await t.pump(const Duration(milliseconds: 150));
@@ -70,6 +72,8 @@ void main() {
   testWidgets('failed refresh retains previous houses', (t) async {
     final backend = CountingBackend();
     await mount(t, backend);
+    await t.tap(find.byKey(const Key('explore-search')));
+    await t.pumpAndSettle();
     backend.failFeed = true;
     await t.enterText(find.byType(TextField).first, 'test');
     await t.pump(const Duration(milliseconds: 301));

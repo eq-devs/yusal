@@ -88,7 +88,7 @@ Future<void> blockAccount(
 /// once it is filed.
 Future<bool> appealDecision(
     BuildContext context, String target, String targetId) async {
-  final text = await askText(context, tr3('申诉', 'Шағымдану', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya'),
+  final text = await askText(context, tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya'),
       hint: tr3('说明为什么这个处理有误，审核人员会重新查看', 'Неге қате екенін жазыңыз',
           'Объясните, почему решение ошибочно',
           'Explain why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес экенин түшүндүрүңүз', uz: 'Qaror nima uchun notoʻgʻri ekanini tushuntiring'),
@@ -101,7 +101,7 @@ Future<bool> appealDecision(
           .fileAppeal(target, targetId, text)
           .then((_) => true),
       success:
-          tr3('申诉已提交，处理后会通知你', 'Шағым жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
+          tr3('申诉已提交，处理后会通知你', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
   return sent ?? false;
 }
 
@@ -118,7 +118,7 @@ class MyAppealsPage extends StatelessWidget {
   const MyAppealsPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: Text(tr3('我的申诉', 'Шағымдарым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'))),
+      appBar: AppBar(title: Text(tr3('我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'))),
       body: Live<List<Appeal>>(
           provider: myAppealsProvider,
           builder: (context, list) => list.isEmpty
@@ -224,7 +224,7 @@ Widget notificationSettingsRow(BuildContext context) => SettingsRow(
 Widget appealsRow(BuildContext context, Account account) => SettingsRow(
           key: const Key('me-appeals'),
           icon: YIcons.gavel,
-          title: tr3('我的申诉', 'Шағымдарым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
+          title: tr3('我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
           subtitle: account.restricted
               ? tr3('账号受限中，可在这里申诉', 'Аккаунт шектелген', 'Аккаунт ограничен', 'Account restricted', ky: 'Аккаунт чектелген', uz: 'Akkaunt cheklangan')
               : null,

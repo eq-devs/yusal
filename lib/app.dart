@@ -218,7 +218,11 @@ class _CloseAtOnceState extends State<_CloseAtOnce> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.of(context).pop();
+      // Remove this route itself: a page pushed in the same frame is on top.
+      final route = mounted ? ModalRoute.of(context) : null;
+      if (route != null && route.isActive) {
+        Navigator.of(context).removeRoute(route);
+      }
     });
   }
 

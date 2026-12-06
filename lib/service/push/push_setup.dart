@@ -111,19 +111,19 @@ class PushSetup {
 
   Future<void> start() async {
     if (kIsWeb || !await messaging.init()) return;
+    // Taps that come before the launching push is known wait for it, so
+    // a second copy of it is recognised whatever order they arrive in.
+    var early = <Map<String, dynamic>>[];
     _subs.add(messaging.opened.listen((data) {
-      // Some iOS plugin versions hand the launching push over a second
-      // time, as a tap: open it once.
-      final at = _launchedAt;
-      if (at != null &&
-          _key(data) == _launchKey &&
-          DateTime.now().difference(at) < const Duration(seconds: 2)) {
-        return;
+      if (_launchKnown) {
+        _tapped(data);
+      } else {
+        early.add(data);
       }
-      open(data);
     }));
     _subs.add(messaging.received.listen(_received));
     final launch = await messaging.launchedFrom();
+    _launchKnown = true;
     if (launch != null) {
       _launchKey = _key(launch);
       _launchedAt = DateTime.now();
@@ -133,6 +133,10 @@ class PushSetup {
         // A callback alone waits for a frame something else asks for.
         ..scheduleFrame();
     }
+    for (final data in early) {
+      _tapped(data);
+    }
+    early = const [];
     // The system asks "allow notifications?" the moment permission is
     // requested. Pushes are about an account's deals and chats, so the
     // question waits for a sign-in instead of covering the first launch.
@@ -141,6 +145,20 @@ class PushSetup {
     } else {
       _signedIn().then((_) => _askAndRegister());
     }
+  }
+
+  bool _launchKnown = false;
+
+  void _tapped(Map<String, dynamic> data) {
+    // Some iOS plugin versions hand the launching push over a second
+    // time, as a tap: open it once.
+    final at = _launchedAt;
+    if (at != null &&
+        _key(data) == _launchKey &&
+        DateTime.now().difference(at) < const Duration(seconds: 2)) {
+      return;
+    }
+    open(data);
   }
 
   Future<void> _askAndRegister() async {

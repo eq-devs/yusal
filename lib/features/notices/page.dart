@@ -4,6 +4,7 @@ import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/notices/repository/notice_repository.dart';
 import 'package:yusal/features/notices/state/notices.dart';
+import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/ui/components.dart';
@@ -11,6 +12,7 @@ import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/trust/page.dart';
+import 'package:yusal/features/trust/state/trust.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 
@@ -222,8 +224,7 @@ class _GroupRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final unread = notices.where((n) => !n.read).length;
     final latest = notices.firstOrNull;
-    // Name and time on one line, the latest notice under them: at large
-    // text sizes a trailing time would squeeze the name.
+    // Name and time on one line, the latest notice under them.
     return InkWell(
         key: Key('notice-group-${group.name}'),
         onTap: () => pushPage<void>(
@@ -239,26 +240,22 @@ class _GroupRow extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                    Row(children: [
-                      Expanded(
-                          flex: 2,
-                          child: Text(noticeGroupName(group),
+                    // The time goes under the name when both do not fit.
+                    Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: YSpace.sm,
+                        children: [
+                          Text(noticeGroupName(group),
                               style: TextStyle(
                                   fontSize: YFont.body,
                                   fontWeight: unread > 0
                                       ? FontWeight.w700
-                                      : FontWeight.w600))),
-                      if (latest != null) ...[
-                        const SizedBox(width: YSpace.sm),
-                        Flexible(
-                            child: Text(ago(latest.createdAt, context.now),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.end,
-                                style:
-                                    YText.caption.copyWith(color: t.muted))),
-                      ],
-                    ]),
+                                      : FontWeight.w600)),
+                          if (latest != null)
+                            Text(ago(latest.createdAt, context.now),
+                                style: YText.caption.copyWith(color: t.muted)),
+                        ]),
                     const SizedBox(height: 2),
                     Row(children: [
                       Expanded(
@@ -355,7 +352,7 @@ class _NoticeRow extends StatelessWidget {
                                     width: 8,
                                     height: 8,
                                     decoration: BoxDecoration(
-                                        color: t.crit,
+                                        color: t.accent,
                                         shape: BoxShape.circle))),
                         ])),
                     const SizedBox(width: YSpace.md),
@@ -374,15 +371,16 @@ class _NoticeRow extends StatelessWidget {
                             Text(n.text,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: YText.body.copyWith(color: t.ink)),
+                                style: YText.body.copyWith(color: t.muted)),
                           ],
                           const SizedBox(height: 2),
+                          // The time first: a long house name gives way.
                           Text(
                               [
+                                ago(n.createdAt, context.now),
                                 if (n.title.isNotEmpty &&
                                     n.kind != NoticeKind.accountRestricted)
                                   n.title,
-                                ago(n.createdAt, context.now),
                               ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -413,16 +411,33 @@ Future<void> openNotice(BuildContext context, AppNotification n) =>
 /// Opens what a tapped push is about: its notice's detail, or with older
 /// pushes that name no notice, the notices list.
 Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
-  // Signed out (the push came for the account used before): sign in first.
-  if (!await requireLogin(context) || !context.mounted) return;
+  // Two taps at once (or a push and its copy) would each ask to sign in.
+  final nav = Navigator.of(context);
+  final busy = _signingIn;
+  if (busy != null && busy.mounted && identical(busy, nav)) return;
+  _signingIn = nav;
+  try {
+    // Signed out (the push came for the account used before): sign in first.
+    if (!await requireLogin(context) || !context.mounted) return;
+  } finally {
+    if (identical(_signingIn, nav)) _signingIn = null;
+  }
   final id = data['notice_id'];
-  // The same notice tapped again while its page is open: it is there.
-  if (id is String && NoticeDetailPage.open.contains(id)) return;
+  // The same notice tapped again while its page is open: bring it back.
+  final route = id is String ? NoticeDetailPage.open[id] : null;
+  if (route != null && route.isActive) {
+    if (!route.isCurrent) {
+      Navigator.of(context).popUntil((r) => r == route);
+    }
+    return;
+  }
   final Destination to = id is String && id.isNotEmpty
       ? ToNotice(id)
       : const ToNotices();
   await pushPage<void>(context, (_) => pageFor(to));
 }
+
+NavigatorState? _signingIn;
 
 /// A push arrived while the app is open: the bell and the list count it
 /// at once.
@@ -437,28 +452,45 @@ class NoticeDetailPage extends StatefulWidget {
   final String noticeId;
   final AppNotification? notice;
 
-  /// The notices whose page is open now.
-  static final open = <String>{};
+  /// The notices whose page is open now, and that page's route.
+  static final open = <String, ModalRoute<Object?>>{};
 
   @override
   State<NoticeDetailPage> createState() => _NoticeDetailPageState();
 }
 
 class _NoticeDetailPageState extends State<NoticeDetailPage> {
-  late final Future<AppNotification> _notice;
+  late Future<AppNotification> _notice;
+  ModalRoute<Object?>? _route;
+
+  /// The account the notice was fetched for: after a sign-in (a saved
+  /// session that had run out) it is fetched again.
+  String? _fetchedFor;
 
   @override
   void dispose() {
-    NoticeDetailPage.open.remove(widget.noticeId);
+    if (NoticeDetailPage.open[widget.noticeId] == _route) {
+      NoticeDetailPage.open.remove(widget.noticeId);
+    }
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    if (_route != null) NoticeDetailPage.open[widget.noticeId] = _route!;
   }
 
   @override
   void initState() {
     super.initState();
-    NoticeDetailPage.open.add(widget.noticeId);
+    _fetch(known: widget.notice);
+  }
+
+  void _fetch({required AppNotification? known}) {
     final repo = context.read(notificationRepositoryProvider);
-    final known = widget.notice;
+    _fetchedFor = context.session.currentAccount?.id ?? '';
     _notice = known != null
         ? Future.value(known)
         : repo.notification(widget.noticeId);
@@ -474,6 +506,8 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
   @override
   Widget build(BuildContext context) {
     watchLang(context);
+    final account = context.session.currentAccount?.id;
+    if (account != null && account != _fetchedFor) _fetch(known: null);
     return PageScaffold(
         title: tr3('通知', 'Хабарлама', 'Уведомление', 'Notification', ky: 'Билдирме', uz: 'Bildirishnoma'),
         body: context.session.currentAccount == null
@@ -506,6 +540,25 @@ class _NoticeDetailState extends State<_NoticeDetail> {
   /// An appeal was filed from this page: the button says so.
   bool _appealed = false;
 
+  /// An appeal is being written or sent: a second tap waits.
+  bool _sending = false;
+
+  String get _appealTarget =>
+      n.kind == NoticeKind.accountRestricted ? 'account' : n.refType.name;
+
+  @override
+  void initState() {
+    super.initState();
+    // An appeal already waiting on this decision: say so, not "Appeal".
+    context.read(myAppealsProvider.future).then((list) {
+      final waiting = list.any((a) =>
+          a.status == AppealStatus.open &&
+          a.target == _appealTarget &&
+          (a.target == 'account' || a.targetId == n.refId));
+      if (waiting && mounted) setState(() => _appealed = true);
+    }, onError: (Object _) {});
+  }
+
   bool get _aboutComment => n.commentId.isNotEmpty;
 
   @override
@@ -529,7 +582,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
     final openLabel = switch (to) {
       ToPost() when _aboutComment && !removed => tr3('查看这条评论', 'Пікірді ашу', 'Открыть комментарий', 'Open the comment', ky: 'Комментарийди ачуу', uz: 'Izohni ochish'),
       ToPost() => tr3('查看房子', 'Үйді ашу', 'Открыть дом', 'Open the house', ky: 'Үйдү ачуу', uz: 'Uyni ochish'),
-      ToAppeals() => tr3('查看我的申诉', 'Шағымдарым', 'Мои обжалования', 'My appeals', ky: 'Даттанууларым', uz: 'Apellyatsiyalarim'),
+      ToAppeals() => tr3('查看我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Даттанууларым', uz: 'Apellyatsiyalarim'),
       _ => tr3('打开', 'Ашу', 'Открыть', 'Open', ky: 'Ачуу', uz: 'Ochish'),
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -583,16 +636,22 @@ class _NoticeDetailState extends State<_NoticeDetail> {
         FilledButton(
             key: const Key('notice-detail-appeal'),
             style: FilledButton.styleFrom(minimumSize: const Size(0, yTouch)),
-            onPressed: _appealed
+            onPressed: _appealed || _sending
                 ? null
                 : () async {
-                    final sent = await appealDecision(context,
-                        restricted ? 'account' : n.refType.name, n.refId);
+                    setState(() => _sending = true);
+                    var sent = false;
+                    try {
+                      sent = await appealDecision(
+                          context, _appealTarget, n.refId);
+                    } finally {
+                      if (mounted) setState(() => _sending = false);
+                    }
                     if (sent && mounted) setState(() => _appealed = true);
                   },
             child: Text(_appealed
-                ? tr3('已申诉', 'Шағым жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi')
-                : tr3('申诉', 'Шағымдану', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya berish'))),
+                ? tr3('已申诉', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi')
+                : tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya berish'))),
       if (to != null) ...[
         if (canAppeal) const SizedBox(height: YSpace.sm),
         if (canAppeal)

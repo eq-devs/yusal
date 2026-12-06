@@ -120,6 +120,49 @@ void main() {
     expect(find.text('Open the house'), findsOneWidget);
   });
 
+  testWidgets('a removed comment says the comment went, not the house',
+      (t) async {
+    b.notice(
+        SeedIds.owner, NoticeKind.contentRemoved, RefType.post, 'post_aigerim',
+        title: 'Brick house', commentId: 'c1');
+    await pump(t, NoticeDetailPage(noticeId: only().id));
+    expect(find.byKey(const Key('notice-detail-text')), findsOneWidget);
+    expect(find.textContaining('Your comment on'), findsOneWidget);
+    expect(find.textContaining('you can appeal'), findsNothing);
+  });
+
+  testWidgets('a stray link and a real page in one frame: the page stays',
+      (t) async {
+    await t.pumpWidget(testApp(b, store: ProjectStore(fileSystem: MemoryFiles())));
+    await t.pumpAndSettle();
+    appNavigator.currentState!
+      ..pushNamed('/post_aigerim')
+      ..pushNamed('/notices');
+    await t.pumpAndSettle();
+    expect(find.byType(NoticesPage), findsOneWidget);
+    appNavigator.currentState!.pop();
+    await t.pumpAndSettle();
+    expect(appNavigator.currentState!.canPop(), isFalse);
+  });
+
+  testWidgets('a push for a notice whose page is covered brings it back',
+      (t) async {
+    b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim');
+    await t.pumpWidget(testApp(b, store: ProjectStore(fileSystem: MemoryFiles())));
+    await t.pumpAndSettle();
+    final ctx = appNavigator.currentContext!;
+    final data = {'notice_id': only().id};
+    openPush(ctx, data);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('notice-detail-open')));
+    await t.pumpAndSettle();
+    expect(find.byType(PostPage), findsOneWidget);
+    openPush(appNavigator.currentContext!, data);
+    await t.pumpAndSettle();
+    expect(find.byType(PostPage), findsNothing);
+    expect(find.byType(NoticeDetailPage), findsOneWidget);
+  });
+
   testWidgets('signed out, the notices ask to sign in', (t) async {
     b.signInAs(null);
     await pump(t, const NoticesPage());
@@ -151,7 +194,7 @@ void main() {
     expect(find.byType(NoticesPage), findsOneWidget);
   });
 
-  testWidgets('a helpful mark quotes my comment as mine, not the marker\'s',
+  testWidgets("a helpful mark quotes my comment as mine, not the marker's",
       (t) async {
     b.notice(SeedIds.owner, NoticeKind.commentHelpful, RefType.post,
         'post_erlan',

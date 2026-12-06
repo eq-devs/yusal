@@ -232,7 +232,17 @@ class _PostPageState extends ConsumerState<PostPage> {
 
           if (widget.comments && !_shownComments) {
             _shownComments = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              // The comment tiles grow once their authors load: wait for
+              // them, or the scroll stops short of a comment far down.
+              try {
+                await Future.wait([
+                  for (final id in {for (final c in comments) c.authorId})
+                    ref.read(accountProvider(id).future),
+                ]).timeout(const Duration(seconds: 3));
+              } catch (_) {}
+              await WidgetsBinding.instance.endOfFrame;
+              if (!mounted) return;
               // The comment itself when it is still there, in the upper
               // part of the screen clear of the bottom bar; else the
               // section.
@@ -404,10 +414,10 @@ class _PostPageState extends ConsumerState<PostPage> {
           ? tr3('等大家点评', 'Пікір күтілуде', 'Ждём отзывов', 'Waiting for feedback', ky: 'Пикир күтүүдө', uz: 'Fikr kutilmoqda')
           // commentCount includes replies, unlike the critiques header.
           : tr3(
-              '${post.commentCount} 条点评和回复',
+              '${post.commentCount} 条评论和回复',
               '${post.commentCount} пікір мен жауап',
-              'Отзывов и ответов: ${post.commentCount}',
-              'Reviews and replies: ${post.commentCount}', ky: 'Пикирлер жана жооптор: ${post.commentCount}', uz: 'Sharhlar va javoblar: ${post.commentCount}');
+              'Комментариев и ответов: ${post.commentCount}',
+              'Comments and replies: ${post.commentCount}', ky: 'Комментарийлер жана жооптор: ${post.commentCount}', uz: 'Izohlar va javoblar: ${post.commentCount}');
       main = FilledButton.icon(
           key: const Key('post-main-action'),
           onPressed: share,

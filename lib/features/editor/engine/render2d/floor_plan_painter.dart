@@ -843,7 +843,10 @@ class FloorPlanPainter extends CustomPainter {
           ? ''
           : '${tr3('净', 'таза', 'в свету', 'clear', ky: 'таза', uz: 'sof')} ${m2dp(largest.right - largest.left)} × ${m2dp(largest.top - largest.bottom)} $unitM';
       // Long names shrink to one line before they would break mid-word.
-      final room_ = math.max(px(24), available - px(8));
+      // Rounded down to the 4-pixel steps [label] lays text out in, so a
+      // name sized to fit is not then cut by that rounding.
+      final room_ = math.max(
+          px(24), ((available - px(8)) * handleScale / 4).floor() * 4 / handleScale - px(1));
       final nameWidth = textWidth(name, px(14), FontWeight.w700);
       final nameFont =
           nameWidth <= room_ ? 14.0 : math.max(8.0, 14 * room_ / nameWidth);

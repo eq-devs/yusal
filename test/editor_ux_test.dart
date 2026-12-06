@@ -121,14 +121,16 @@ void main() {
     expect(painter(t).guides, isEmpty);
   });
 
-  testWidgets('on a phone every plan tool opens from the one add button',
+  testWidgets('on a phone the common tools are on the bar, the rest behind more',
       (t) async {
     await mount(t, initial(), size: const Size(390, 844));
-    // No tool row over the drawing: one button, and the tools on its sheet.
+    for (final key in ['plan-add-room', 'quick-door', 'quick-window', 'quick-stair', 'quick-furniture']) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
     expect(find.byTooltip('墙体'), findsNothing);
     await t.tap(find.byKey(const Key('plan-add')));
     await t.pumpAndSettle();
-    for (final tip in ['加房间', '墙体', '拖入门', '拖入窗', '家具', '拖动划房']) {
+    for (final tip in ['墙体', '拖动划房', '拉线分房']) {
       expect(find.byTooltip(tip), findsOneWidget, reason: tip);
     }
     await t.tap(find.byTooltip('拖动划房'));

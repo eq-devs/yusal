@@ -777,9 +777,23 @@ HouseDocument _document(HouseDocument d,
         roof: roof ?? d.roof,
         extras: d.extras);
 
+/// [doc] with opening [id] moved onto the wall [anchor] at [position]; a
+/// door opens into the larger room there.
+HouseDocument moveOpeningOnto(HouseDocument doc, String id,
+        BoundaryAnchor anchor, OpeningPosition position) =>
+    _moveOpening(doc, {
+      'openingId': id,
+      'anchor': anchor,
+      'position': switch (position) {
+        FromStartPosition(:final d) => {'type': 'fromStart', 'd': d},
+        FromEndPosition(:final d) => {'type': 'fromEnd', 'd': d},
+        CenterPosition() => {'type': 'center'},
+      }
+    });
+
 /// [o] moved along its wall to [position].
-Opening openingMovedTo(Opening o, OpeningPosition position) =>
-    _opening(o, position: position);
+Opening openingMovedTo(Opening o, OpeningPosition position, {int? width}) =>
+    _opening(o, position: position, width: width);
 
 Opening _opening(Opening o,
     {String? id,

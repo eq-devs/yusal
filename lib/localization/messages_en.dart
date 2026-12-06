@@ -165,6 +165,10 @@ const _enByKk = <String, String>{
       "A wall junction can't pass through a window or door; pick another spot",
   'Қабырға есікке тиеді, есікті жылжытатын орын жоқ: алдымен есікті алып тастаңыз':
       'The wall would meet a door with no room beside it to slide; move the door first',
+  'Бұлай жылжытсаңыз, екі бөлме біреуге қосылады: азырақ жылжытыңыз не алдымен көрші қабырғаны түзетіңіз':
+      'Moving it this far would join two rooms into one. Move it less, or adjust the wall next to it first',
+  'Бұл бөлменің екі жағы да сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':
+      "Both sides of this room are outer walls. Change the house's length and width instead",
   'Қабырға терезеге тиеді, терезені жылжытатын орын жоқ: алдымен терезені алып тастаңыз':
       'The wall would meet a window with no room beside it to slide; move the window first',
   'Жастық': 'Bed',

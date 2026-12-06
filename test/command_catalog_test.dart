@@ -41,7 +41,10 @@ void main() {
         m.group(1)!
     }
       // Listed among the room commands, carried out by none.
-      ..remove('DeleteRoom');
+      ..remove('DeleteRoom')
+      // Run by the room card's size dialog only; voice sets sizes through
+      // the wall commands.
+      ..remove('ResizeRoom');
     final inCatalog = {for (final c in commandCatalog) c.kind};
     expect(inCatalog.difference(inSource), isEmpty,
         reason: 'in the catalog, not in the engine');

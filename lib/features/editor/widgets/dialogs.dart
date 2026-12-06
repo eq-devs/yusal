@@ -1050,7 +1050,6 @@ extension _EditorDialogs on _HouseEditorState {
   /// with outer walls on both sides changes the house's size instead.
   Future<void> editRoomSize(Room room) async {
     final stats = roomStats(room, derived.floors[floorIndex], floor.height);
-    if (roomWalls(room) == null) return;
     final width = TextEditingController(
         text: dec((stats.clearWidth / 1000).toStringAsFixed(2)));
     final depth = TextEditingController(
@@ -1109,71 +1108,16 @@ extension _EditorDialogs on _HouseEditorState {
               ]);
         });
     if (size == null || !mounted) return;
-    void move(WallInfo? high, WallInfo? low, int delta, bool horizontal) {
-      if (delta == 0) return;
-      final wall = high ?? low;
-      if (wall == null) {
-        final fp = history.present.footprint;
-        action('SetFootprintSize', {
-          horizontal ? 'width' : 'depth':
-              (horizontal ? fp.width : fp.depth) + delta
-        });
-        return;
-      }
-      final seg = wall.segment;
-      final along = (seg.start.pos + seg.end.pos) / 2;
-      final solid = floor.wallOverrides.whereType<SolidWall>().where((w) {
-        final c = resolveAnchor(base.axes, w.anchor).chain!;
-        return c.carrier.id == seg.axis.id &&
-            c.startPos <= along &&
-            c.endPos >= along;
-      }).firstOrNull;
-      action('MoveDrawnWall', {
-        'floorId': floor.id,
-        if (solid != null) 'wallId': solid.id,
-        if (solid == null) 'anchor': seg.ref.anchor,
-        'pos': seg.axis.pos + (high != null ? delta : -delta),
-      });
+    if (size.$1 == stats.clearWidth.round() &&
+        size.$2 == stats.clearDepth.round()) {
+      return;
     }
-
-    final before = roomWalls(room)!;
-    move(before.right, before.left, size.$1 - stats.clearWidth.round(), true);
-    if (!mounted) return;
-    // The plan changed: the walls above and below are found again.
-    final after = roomStats(room, derived.floors[floorIndex], floor.height);
-    final now = roomWalls(room);
-    if (now != null) {
-      move(now.top, now.bottom, size.$2 - after.clearDepth.round(), false);
-    }
-  }
-
-  /// The inner walls around a room's largest clear rectangle, each side
-  /// null where it is an outer wall (or none is found).
-  ({WallInfo? right, WallInfo? left, WallInfo? top, WallInfo? bottom})?
-      roomWalls(Room room) {
-    final g = base.roomGeometry.where((x) => x.id == room.id).firstOrNull;
-    if (g == null || g.clearRects.isEmpty) return null;
-    final clear = g.clearRects.reduce((a, b) => a.area >= b.area ? a : b);
-    final walls = wallsOf(base, const FoundationSpec())
-        .where((w) =>
-            w.role != WallRole.temporary && w.segment.axis.kind != 'boundary')
-        .toList();
-    bool alongV(WallInfo w) =>
-        w.rect.bottom < clear.top - 1 && w.rect.top > clear.bottom + 1;
-    bool alongH(WallInfo w) =>
-        w.rect.left < clear.right - 1 && w.rect.right > clear.left + 1;
-    WallInfo? find(bool Function(WallInfo) test) =>
-        walls.where(test).firstOrNull;
-    return (
-      right: find((w) =>
-          !w.horizontal && (w.rect.left - clear.right).abs() < 2 && alongV(w)),
-      left: find((w) =>
-          !w.horizontal && (w.rect.right - clear.left).abs() < 2 && alongV(w)),
-      top: find((w) =>
-          w.horizontal && (w.rect.bottom - clear.top).abs() < 2 && alongH(w)),
-      bottom: find((w) =>
-          w.horizontal && (w.rect.top - clear.bottom).abs() < 2 && alongH(w)),
-    );
+    action('ResizeRoom', {
+      'floorId': floor.id,
+      'roomId': room.id,
+      'width': size.$1,
+      'depth': size.$2,
+    });
   }
 
   /// The drawing set as a PDF, or the current floor's plan as a PNG,

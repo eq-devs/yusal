@@ -178,7 +178,8 @@ void main() {
         doc.floors.single.rooms.singleWhere((r) => r.type == RoomType.kitchen);
     final axes = resolveFloorAxes(doc, doc.floors.single.id)!;
     final r = resolveRect(axes, kitchen.regions.single).rect!;
-    expect((r.left, r.bottom, r.right, r.top), (7000, 8400, 10000, 12000));
+    // A 3.0 × 3.6 m clear kitchen, its walls around it.
+    expect((r.left, r.bottom, r.right, r.top), (6700, 8100, 10000, 12000));
     // Its folded card is up, ready for a door.
     expect(find.byKey(const Key('room-door')), findsOneWidget);
     expect(t.takeException(), isNull);

@@ -1130,8 +1130,11 @@ extension _CostTools on _HouseEditorState {
                     ? '${(v / 1e6).toStringAsFixed(1)}M'
                     : '${(v / 1e4).round()} 万';
 
+    // Each figure stays on one line: a narrow panel wraps between them,
+    // never inside one ("₸ 16 104 144 – 27 / 492 848").
+    String keep(String s) => s.replaceAll(' ', '\u00A0');
     return [
-      '${tr3('大约', 'Шамамен', 'Примерно', 'About', ky: 'Болжол менен', uz: 'Taxminan')} ${currencySymbol(cur)} ${round(e.low)} – ${round(e.high)}',
+      '${tr3('大约', 'Шамамен', 'Примерно', 'About', ky: 'Болжол менен', uz: 'Taxminan')} ${keep('${currencySymbol(cur)} ${round(e.low)}')} – ${keep(round(e.high))}',
       if (examples > 0)
         '$examples ${tr3('项示例价', 'үлгі баға', 'примерных цен', 'example prices', ky: 'үлгү баа', uz: 'namuna narx')}',
     ].join(' · ');

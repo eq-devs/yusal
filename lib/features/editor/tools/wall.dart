@@ -354,7 +354,11 @@ extension _WallTool on _HouseEditorState {
                                                   .error
                                               : null),
                                   const SizedBox(height: 4),
-                                  Text(label,
+                                  // Shrinks rather than cuts a long word
+                                  // ("Thickness", "Жайгашкан жери").
+                                  FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(label,
                                       maxLines: 1,
                                       style: TextStyle(
                                           fontSize: 12,
@@ -364,7 +368,7 @@ extension _WallTool on _HouseEditorState {
                                                   ? Theme.of(context)
                                                       .colorScheme
                                                       .error
-                                                  : null))
+                                                  : null)))
                                 ]))))));
     final length = (b - a).distance;
     final low =

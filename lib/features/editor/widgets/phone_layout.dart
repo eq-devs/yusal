@@ -616,11 +616,15 @@ extension _PhoneLayout on _HouseEditorState {
                           Padding(
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 4),
+                              // Two lines fit the tile: "Measure
+                              // distance" is not cut to "Measure dista…".
                               child: Text(toolLabel(label),
-                                  maxLines: 1,
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                       fontSize: 12.5,
+                                      height: 1.15,
                                       fontWeight: FontWeight.w600,
                                       color: on ? t.panel : t.ink)))
                         ])))));

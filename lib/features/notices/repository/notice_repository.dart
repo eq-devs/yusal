@@ -37,7 +37,7 @@ const shownNotices = {
 AppNotification noticeFrom(Map<String, dynamic> j) => AppNotification(
     id: j['id'] as String,
     accountId: j['account_id'] as String,
-    kind: jsonEnum(NoticeKind.values, j['kind'], NoticeKind.newApplication),
+    kind: jsonEnum(NoticeKind.values, j['kind'], NoticeKind.unknown),
     refType: jsonEnum(RefType.values, j['ref_type'], RefType.demand),
     refId: j['ref_id'] as String? ?? '',
     title: j['title'] as String? ?? '',
@@ -65,8 +65,13 @@ final class HttpNotificationRepository implements NotificationRepository {
   @override
   Future<AppNotification> notification(String id) async {
     if (api.currentId == null) throw const ApiFailure(ApiCodes.notSignedIn);
-    return noticeFrom(await api.request('GET', '/client/notifications/$id')
+    final n = noticeFrom(await api.request('GET', '/client/notifications/$id')
         as Map<String, dynamic>);
+    // Old notices about requests and quotes have no place in this version.
+    if (!shownNotices.contains(n.kind) && n.kind != NoticeKind.unknown) {
+      throw const ApiFailure(ApiCodes.notFound);
+    }
+    return n;
   }
 
   @override

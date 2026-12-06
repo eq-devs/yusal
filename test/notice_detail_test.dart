@@ -65,7 +65,10 @@ void main() {
     await t.tap(find.byKey(const Key('notice-group-comments')));
     await t.pumpAndSettle();
     expect(find.byType(NoticeGroupPage), findsOneWidget);
-    await t.tap(find.text('$mason: The stairs are too steep'));
+    // A row says what happened first, then what was said.
+    expect(find.text('$mason reviewed your house'), findsOneWidget);
+    expect(find.text('The stairs are too steep'), findsOneWidget);
+    await t.tap(find.text('$mason reviewed your house'));
     await t.pumpAndSettle();
     expect(find.byType(NoticeDetailPage), findsOneWidget);
   });

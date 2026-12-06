@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
+import 'package:yusal/features/notices/repository/notice_repository.dart' show shownNotices;
 import 'package:yusal/features/shared/model/models.dart';
 import 'backend.dart';
 import 'package:yusal/service/api/api_failure.dart';
@@ -212,13 +213,18 @@ class MockBackend implements Backend, ClockSource {
 
   @override
   Future<List<AppNotification>> notifications() =>
-      _read(() => notices.values.where((n) => n.accountId == _me).toList()
+      // As the app's repository: kinds this version has no place for stay out.
+      _read(() => notices.values
+          .where((n) => n.accountId == _me && shownNotices.contains(n.kind))
+          .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
 
   @override
   Future<AppNotification> notification(String id) => _read(() {
         final n = notices[id];
-        if (n == null || n.accountId != _me) {
+        if (n == null ||
+            n.accountId != _me ||
+            !(shownNotices.contains(n.kind) || n.kind == NoticeKind.unknown)) {
           throw const ApiFailure(ApiCodes.notFound);
         }
         return n;

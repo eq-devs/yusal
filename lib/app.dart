@@ -91,6 +91,12 @@ class _AccountOnResume with WidgetsBindingObserver {
     }
     _last = now;
     ApiClient.app.refreshAccount();
+    // Pushes that came while the app was away did not reach it: the bell
+    // counts again.
+    final context = appNavigator.currentContext;
+    if (context != null && ApiClient.app.currentAccount != null) {
+      pushArrived(context);
+    }
   }
 }
 
@@ -171,13 +177,53 @@ class HouseApp extends ConsumerWidget {
         // shell is underneath, so back leads into the app.
         onGenerateInitialRoutes: (name) => [
               if (!kIsWeb && linkDestination(name) != null)
-                _route(const RouteSettings(name: '/')),
-              _route(RouteSettings(name: name)),
+                _page(const ToShell()),
+              _page(linkDestination(name) ?? const ToShell()),
             ]);
   }
 
-  static Route<dynamic> _route(RouteSettings settings) =>
-      platformRoute((_) => pageFor(linkDestination(settings.name) ?? const ToShell()));
+  static Route<dynamic> _page(Destination to) =>
+      platformRoute((_) => pageFor(to));
+
+  /// A link opened while the app runs. One the app has no page for opens
+  /// nothing: pushing the shell again would stack a second app on the
+  /// first. `/` is the app itself (the "home" buttons go back to it).
+  static Route<dynamic> _route(RouteSettings settings) {
+    final to = linkDestination(settings.name);
+    if (to == null && settings.name != '/' && settings.name != null) {
+      return _NothingRoute();
+    }
+    return _page(to ?? const ToShell());
+  }
+}
+
+/// A route that closes itself at once and shows nothing.
+class _NothingRoute extends PageRouteBuilder<void> {
+  _NothingRoute()
+      : super(
+            opaque: false,
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (context, _, __) => const _CloseAtOnce());
+}
+
+class _CloseAtOnce extends StatefulWidget {
+  const _CloseAtOnce();
+  @override
+  State<_CloseAtOnce> createState() => _CloseAtOnceState();
+}
+
+class _CloseAtOnceState extends State<_CloseAtOnce> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// The page of each [Destination]; installed by `main()` (and the tests'

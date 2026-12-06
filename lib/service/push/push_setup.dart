@@ -111,12 +111,27 @@ class PushSetup {
 
   Future<void> start() async {
     if (kIsWeb || !await messaging.init()) return;
-    _subs.add(messaging.opened.listen(open));
+    _subs.add(messaging.opened.listen((data) {
+      // Some iOS plugin versions hand the launching push over a second
+      // time, as a tap: open it once.
+      final at = _launchedAt;
+      if (at != null &&
+          _key(data) == _launchKey &&
+          DateTime.now().difference(at) < const Duration(seconds: 2)) {
+        return;
+      }
+      open(data);
+    }));
     _subs.add(messaging.received.listen(_received));
     final launch = await messaging.launchedFrom();
     if (launch != null) {
+      _launchKey = _key(launch);
+      _launchedAt = DateTime.now();
       // Let the first frame build the navigator.
-      WidgetsBinding.instance.addPostFrameCallback((_) => open(launch));
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => open(launch))
+        // A callback alone waits for a frame something else asks for.
+        ..scheduleFrame();
     }
     // The system asks "allow notifications?" the moment permission is
     // requested. Pushes are about an account's deals and chats, so the
@@ -183,7 +198,19 @@ class PushSetup {
     }
   }
 
-  void _sessionChanged() => _registerDevice();
+  void _sessionChanged() {
+    // Signing out unregisters the device on the server: the next sign-in,
+    // even as the same account, registers it again.
+    if (api.currentAccount == null) _registeredFor = null;
+    _registerDevice();
+  }
+
+  /// The push the app was launched from, and when.
+  String? _launchKey;
+  DateTime? _launchedAt;
+
+  static String _key(Map<String, dynamic> data) =>
+      '${data['notice_id']}/${data['kind']}/${data['ref_id']}';
 
   /// Opens a tapped push; every tap opens it again.
   void open(Map<String, dynamic> data) {

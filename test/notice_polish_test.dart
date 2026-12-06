@@ -1,0 +1,152 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/app.dart';
+import 'package:yusal/features/notices/page.dart';
+import 'package:yusal/features/notices/repository/notice_repository.dart';
+import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/features/shared/ui/routes.dart';
+import 'package:yusal/localization/l10n.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/project_store.dart';
+
+import 'storage_test.dart' show MemoryFiles;
+import 'support/mock/mock_backend.dart';
+import 'support/mock/mock_seed.dart';
+import 'support/test_scope.dart';
+
+void main() {
+  late MockBackend b;
+  setUp(() {
+    appLang = AppLang.en;
+    Routes.pages = appPage;
+    b = MockBackend(latency: Duration.zero)..signInAs(SeedIds.owner);
+    b.notices.clear();
+  });
+
+  Future<void> pump(WidgetTester t, Widget home) async {
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: MaterialApp(home: home)));
+    await t.pumpAndSettle();
+  }
+
+  AppNotification only() => b.notices.values.single;
+
+  test('a kind this version does not know reads as a plain notice', () {
+    final n = noticeFrom({
+      'id': 'n1',
+      'account_id': 'a',
+      'kind': 'somethingNew',
+      'ref_type': 'post',
+      'ref_id': 'p',
+      'created_at': '2026-12-01T10:00:00Z',
+    });
+    expect(n.kind, NoticeKind.unknown);
+    expect(noticeText(n), 'New notification');
+  });
+
+  test('rows say what happened first, and who when known', () {
+    AppNotification n(NoticeKind k, {String actor = ''}) => AppNotification(
+        id: 'n',
+        accountId: 'a',
+        kind: k,
+        refType: RefType.post,
+        refId: 'p',
+        title: 'A very long house title that would push the verb away',
+        actorName: actor,
+        createdAt: DateTime(2026));
+    expect(noticeEvent(n(NoticeKind.postLiked, actor: 'Aigerim')),
+        'Aigerim liked your house');
+    expect(noticeEvent(n(NoticeKind.postLiked)), 'Someone liked your house');
+    for (final k in shownNotices) {
+      expect(noticeEvent(n(k)), isNot(contains('very long house')),
+          reason: '$k leads with the event, not the title');
+    }
+  });
+
+  testWidgets('each empty group says what it will hold', (t) async {
+    await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
+    expect(find.textContaining('Moderators'), findsOneWidget);
+    await pump(t, const NoticeGroupPage(group: NoticeGroup.comments));
+    expect(find.textContaining('Reviews of your houses'), findsOneWidget);
+  });
+
+  testWidgets('read all is off with nothing unread, and reads all', (t) async {
+    b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim');
+    await pump(t, const NoticesPage());
+    final button = find.byKey(const Key('notices-read-all'));
+    expect(t.widget<IconButton>(button).onPressed, isNotNull);
+    await t.tap(button);
+    await t.pumpAndSettle();
+    expect(only().read, isTrue);
+    expect(t.widget<IconButton>(button).onPressed, isNull);
+  });
+
+  testWidgets('an unread notice has a dot; reading it clears the dot',
+      (t) async {
+    b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim',
+        actorId: SeedIds.mason);
+    await pump(t, const NoticeGroupPage(group: NoticeGroup.interactions));
+    final dot = find.byKey(Key('notice-unread-${only().id}'));
+    expect(dot, findsOneWidget);
+    await t.tap(find.byKey(Key('notice-${only().id}')));
+    await t.pumpAndSettle();
+    expect(only().read, isTrue);
+  });
+
+  testWidgets('a removed house: appeal first, no way into the house',
+      (t) async {
+    b.notice(
+        SeedIds.owner, NoticeKind.contentRemoved, RefType.post, 'post_aigerim',
+        title: 'Brick house');
+    await pump(t, NoticeDetailPage(noticeId: only().id));
+    expect(find.byKey(const Key('notice-detail-open')), findsNothing);
+    expect(
+        find.descendant(
+            of: find.byType(FilledButton), matching: find.text('Appeal')),
+        findsOneWidget);
+  });
+
+  testWidgets('a removed review: no appeal against the house, its house opens',
+      (t) async {
+    b.notice(
+        SeedIds.owner, NoticeKind.contentRemoved, RefType.post, 'post_aigerim',
+        commentId: 'c1', text: 'rude words');
+    await pump(t, NoticeDetailPage(noticeId: only().id));
+    expect(find.byKey(const Key('notice-detail-appeal')), findsNothing);
+    expect(find.byKey(const Key('notice-detail-open')), findsOneWidget);
+    expect(find.text('Open the house'), findsOneWidget);
+  });
+
+  testWidgets('signed out, the notices ask to sign in', (t) async {
+    b.signInAs(null);
+    await pump(t, const NoticesPage());
+    expect(find.text('Sign in to see your notifications'), findsOneWidget);
+    await pump(t, const NoticeDetailPage(noticeId: 'n1'));
+    expect(find.text('Sign in to see your notifications'), findsOneWidget);
+  });
+
+  testWidgets('opening the message centre fetches the notices again',
+      (t) async {
+    await pump(t, const NoticesPage());
+    expect(find.text('Nothing yet'), findsNWidgets(3));
+    // A notice that arrived while nobody looked (no push reached the app).
+    b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim');
+    await pump(t, const SizedBox());
+    await pump(t, const NoticesPage());
+    expect(find.text('Someone liked your house'), findsOneWidget);
+  });
+
+  testWidgets('a link the app has no page for, while it runs, opens nothing',
+      (t) async {
+    await t.pumpWidget(testApp(b, store: ProjectStore(fileSystem: MemoryFiles())));
+    await t.pumpAndSettle();
+    appNavigator.currentState!.pushNamed('/post_aigerim');
+    await t.pumpAndSettle();
+    expect(appNavigator.currentState!.canPop(), isFalse);
+    appNavigator.currentState!.pushNamed('/notices');
+    await t.pumpAndSettle();
+    expect(find.byType(NoticesPage), findsOneWidget);
+  });
+}

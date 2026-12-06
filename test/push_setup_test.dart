@@ -161,4 +161,41 @@ void main() {
     expect(opened.last, 'n3');
     setup.dispose();
   });
+
+  test('signing out and in again as the same account registers again',
+      () async {
+    await signIn();
+    final m = FakeMessaging();
+    addTearDown(m.close);
+    final setup =
+        PushSetup(backend.api, GlobalKey<NavigatorState>(), messaging: m);
+    addTearDown(setup.dispose);
+    await setup.start();
+    expect(registrations(), hasLength(1));
+    await backend.auth.signOut();
+    await pumpEventQueue();
+    await signIn();
+    await pumpEventQueue();
+    expect(registrations(), hasLength(2),
+        reason: 'signing out removed the device on the server');
+  });
+
+  testWidgets('the launching push handed over again as a tap opens once',
+      (t) async {
+    final nav = GlobalKey<NavigatorState>();
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(navigatorKey: nav, home: const SizedBox())));
+    final opened = <Object?>[];
+    final push = {'notice_id': 'n1', 'kind': 'postLiked', 'ref_id': 'p'};
+    final m = FakeMessaging(allowed: false)..launch = push;
+    addTearDown(m.close);
+    final setup = PushSetup(backend.api, nav,
+        messaging: m, opener: (_, data) async => opened.add(data['notice_id']));
+    await setup.start();
+    await t.pump();
+    m.taps.add(push);
+    await t.pump();
+    expect(opened, ['n1']);
+    setup.dispose();
+  });
 }

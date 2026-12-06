@@ -561,6 +561,17 @@ class _NoticeDetailState extends State<_NoticeDetail> {
 
   bool get _aboutComment => n.commentId.isNotEmpty;
 
+  /// A notice about someone's act on my house, with their name known.
+  bool get _named =>
+      n.actorName.isNotEmpty &&
+      const {
+        NoticeKind.postLiked,
+        NoticeKind.postReused,
+        NoticeKind.postCommented,
+        NoticeKind.commentReplied,
+        NoticeKind.commentHelpful,
+      }.contains(n.kind);
+
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
@@ -593,15 +604,20 @@ class _NoticeDetailState extends State<_NoticeDetail> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-              Text(noticeText(n),
+              // Who did it, when known, then the house it is about.
+              Text(_named ? noticeEvent(n) : noticeText(n),
                   key: const Key('notice-detail-text'),
                   style: YText.bodyStrong),
+              if (_named && n.title.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(quoteTitle(n.title), style: YText.body),
+              ],
               const SizedBox(height: YSpace.xs),
               Text(ago(n.createdAt, context.now),
                   style: YText.caption.copyWith(color: t.muted)),
             ])),
       ]),
-      if (n.actorName.isNotEmpty) ...[
+      if (n.actorName.isNotEmpty && !_named) ...[
         const SizedBox(height: YSpace.lg),
         Row(children: [
           Icon(YIcons.profile, size: 18, color: t.muted),

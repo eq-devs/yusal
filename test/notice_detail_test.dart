@@ -96,7 +96,10 @@ void main() {
 
     expect(find.byKey(const Key('notice-detail-quote')), findsOneWidget);
     expect(find.text('The stairs are too steep'), findsOneWidget);
-    expect(find.text(b.accounts[SeedIds.mason]!.displayName), findsOneWidget);
+    // The headline names who commented.
+    expect(
+        find.text('${b.accounts[SeedIds.mason]!.displayName} commented on your house'),
+        findsOneWidget);
     expect(b.notices[n.id]!.read, isTrue, reason: 'opening it reads it');
 
     await t.tap(find.byKey(const Key('notice-detail-open')));

@@ -933,7 +933,8 @@ class MockBackend implements Backend, ClockSource {
                         _ => RefType.account,
                       },
                 comment ? (t.postId ?? '') : r.targetId,
-                title: t.title);
+                title: t.title,
+                commentId: comment ? r.targetId : '');
           }
         }
         notice(r.reporterId, NoticeKind.reportResolved, RefType.report, r.id,

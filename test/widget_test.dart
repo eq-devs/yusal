@@ -59,8 +59,10 @@ void main() {
     expect(
         find.byWidgetPredicate((w) => w is YusalIcon && w.icon == YIcon.share),
         findsOneWidget);
-    // No page to go back to: a home button leads to the feed.
-    await t.tap(find.byTooltip('首页'));
+    // Opened from a link in the app, the feed is underneath: back leads
+    // into the app. (On the web, a home button does the same.)
+    expect(Navigator.of(t.element(find.byType(PostPage))).canPop(), isTrue);
+    Navigator.of(t.element(find.byType(PostPage))).pop();
     await t.pumpAndSettle();
     expect(find.text('看看大家设计的房子'), findsOneWidget);
   });

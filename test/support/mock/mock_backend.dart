@@ -133,7 +133,7 @@ class MockBackend implements Backend, ClockSource {
       (_blocks[a]?.contains(b) ?? false) || (_blocks[b]?.contains(a) ?? false);
 
   void notice(String accountId, NoticeKind kind, RefType refType, String refId,
-      {String title = ''}) {
+      {String title = '', String actorId = '', String commentId = '', String text = ''}) {
     final id = newId('n');
     notices[id] = AppNotification(
         id: id,
@@ -142,6 +142,10 @@ class MockBackend implements Backend, ClockSource {
         refType: refType,
         refId: refId,
         title: title,
+        actorId: actorId,
+        actorName: actorId.isEmpty ? '' : accounts[actorId]?.displayName ?? '',
+        commentId: commentId,
+        text: text,
         createdAt: now);
   }
 
@@ -210,6 +214,15 @@ class MockBackend implements Backend, ClockSource {
   Future<List<AppNotification>> notifications() =>
       _read(() => notices.values.where((n) => n.accountId == _me).toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+
+  @override
+  Future<AppNotification> notification(String id) => _read(() {
+        final n = notices[id];
+        if (n == null || n.accountId != _me) {
+          throw const ApiFailure(ApiCodes.notFound);
+        }
+        return n;
+      });
 
   @override
   Future<int> unreadNotifications() => _read(() => currentId == null
@@ -483,7 +496,7 @@ class MockBackend implements Backend, ClockSource {
         posts[postId] = p.copyWith(reuseCount: p.reuseCount + 1);
         if (p.ownerId != currentId) {
           notice(p.ownerId, NoticeKind.postReused, RefType.post, postId,
-              title: p.title);
+              title: p.title, actorId: currentId ?? '');
         }
         return plan;
       });
@@ -501,7 +514,7 @@ class MockBackend implements Backend, ClockSource {
         posts[postId] = p.copyWith(likeCount: set.length);
         if (on && p.ownerId != me) {
           notice(p.ownerId, NoticeKind.postLiked, RefType.post, postId,
-              title: p.title);
+              title: p.title, actorId: me);
         }
         return on;
       });
@@ -610,12 +623,12 @@ class MockBackend implements Backend, ClockSource {
             ratingCount: count);
         if (p.ownerId != me) {
           notice(p.ownerId, NoticeKind.postCommented, RefType.post, postId,
-              title: p.title);
+              title: p.title, actorId: me, commentId: id, text: c.text);
         }
         if (parent != null && parent.authorId != me) {
           notice(
               parent.authorId, NoticeKind.commentReplied, RefType.post, postId,
-              title: p.title);
+              title: p.title, actorId: me, commentId: id, text: c.text);
         }
         return c;
       });
@@ -633,7 +646,7 @@ class MockBackend implements Backend, ClockSource {
         final next = commentsById[c.id] = c.copyWith(helpful: helpful);
         if (helpful && !c.helpful) {
           notice(c.authorId, NoticeKind.commentHelpful, RefType.post, p.id,
-              title: p.title);
+              title: p.title, actorId: me, commentId: c.id, text: c.text);
         }
         return next;
       });

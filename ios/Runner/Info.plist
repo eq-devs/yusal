@@ -131,7 +131,19 @@
 				<string>com.googleusercontent.apps.814743623983-plqg7f66ms92n2pcv1h9t3jju7r3e52u</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>app.yusal</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>yusal</string>
+			</array>
+		</dict>
 	</array>
+	<key>FlutterDeepLinkingEnabled</key>
+	<true/>
 	<key>FLTEnableFlutterGPU</key>
 	<true/>
 </dict>

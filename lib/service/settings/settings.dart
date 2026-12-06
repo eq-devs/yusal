@@ -58,6 +58,10 @@ class Settings {
 /// [settingsProvider] keeps equal to its own. Chinese until [loadSettings].
 AppLang appLang = AppLang.zh;
 
+/// Tells whoever writes in the app's language for it (push texts) that it
+/// changed.
+final appLangChanges = ValueNotifier<AppLang>(appLang);
+
 /// The theme choice the app starts with; [loadSettings] reads the saved one.
 ThemeChoice appTheme = ThemeChoice.auto;
 
@@ -100,6 +104,7 @@ class SettingsNotifier extends Notifier<Settings> {
     if (value == state.lang) return;
     appLang = value;
     state = state.copyWith(lang: value);
+    appLangChanges.value = value;
     _save('house-lang', value.name);
   }
 

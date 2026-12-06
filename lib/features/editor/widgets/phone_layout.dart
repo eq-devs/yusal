@@ -620,6 +620,10 @@ extension _PhoneLayout on _HouseEditorState {
                               // distance" is not cut to "Measure dista…".
                               child: Text(toolLabel(label),
                                   maxLines: 2,
+                                  // Two lines at the largest text sizes
+                                  // would not fit the tile's height.
+                                  textScaler: MediaQuery.textScalerOf(context)
+                                      .clamp(maxScaleFactor: 1.15),
                                   textAlign: TextAlign.center,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(

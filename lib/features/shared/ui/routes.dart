@@ -35,10 +35,27 @@ final class ToLogin extends Destination {
   const ToLogin();
 }
 
+final class ToNotices extends Destination {
+  const ToNotices();
+}
+
+/// One notice's detail: what happened, who, and what they said, with the
+/// way into the house or comment it is about.
+final class ToNotice extends Destination {
+  const ToNotice(this.noticeId, {this.notice});
+  final String noticeId;
+
+  /// The notice as the list already had it, shown before it loads.
+  final AppNotification? notice;
+}
+
 final class ToPost extends Destination {
-  const ToPost(this.postId, {this.preview});
+  const ToPost(this.postId, {this.preview, this.comments = false});
   final String postId;
   final HousePost? preview;
+
+  /// Opens at the reviews and comments rather than the top.
+  final bool comments;
 }
 
 final class ToPublishPost extends Destination {
@@ -72,15 +89,18 @@ Widget pageFor(Destination to) {
   return pages(to);
 }
 
+/// The page of a referenced object (notices and tapped pushes). Requests,
+/// quotes, cooperation, chats and pro profiles are not in this version of
+/// the app: old notices about them have no page.
+Destination? refDestination(RefType type, String id) => switch (type) {
+      RefType.post => ToPost(id),
+      RefType.appeal || RefType.account => const ToAppeals(),
+      _ => null,
+    };
+
 /// Opens the page for a referenced object (notices and tapped pushes).
 Future<void> openRef(BuildContext context, RefType type, String id) {
-  // Requests, quotes, cooperation, chats and pro profiles are not in this
-  // version of the app: old notices about them open nothing.
-  final Destination? to = switch (type) {
-    RefType.post => ToPost(id),
-    RefType.appeal || RefType.account => const ToAppeals(),
-    _ => null,
-  };
+  final to = refDestination(type, id);
   if (to == null) return Future<void>.value();
   return pushPage<void>(context, (_) => pageFor(to));
 }

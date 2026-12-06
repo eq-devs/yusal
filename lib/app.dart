@@ -15,6 +15,7 @@ import 'package:yusal/features/home/pages/publish_post.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/features/shared/ui/links.dart';
+import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/features/vision/page.dart';
@@ -55,7 +56,9 @@ abstract final class Boot {
     await Future.wait([
       _step('session sync', ApiClient.app.syncSession),
       _step('push',
-          PushSetup(ApiClient.app, appNavigator, opener: openRef).start),
+          PushSetup(ApiClient.app, appNavigator,
+                  opener: openPush, arrived: pushArrived)
+              .start),
       // Over-the-air patches (Shorebird); a no-op outside `shorebird release`.
       _step('code push', () async => CodePush().start()),
     ]);
@@ -159,19 +162,22 @@ class HouseApp extends ConsumerWidget {
             voice: ref.read(voiceRepositoryProvider),
             audio: voiceAudio,
             child: child!),
-        // `/h/<id>` is a shared house: open it directly, signed in or
-        // not. Everything else is the app shell.
+        // A link (`/h/<id>` on the web, `yusal://app/...` in the app, see
+        // [linkDestination]) opens its page, signed in or not; everything
+        // else is the app shell.
         onGenerateRoute: _route,
-        // One route for the opening address, not one per path segment,
-        // so a shared house has nothing underneath it.
-        onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))]);
+        // One route for the opening address, not one per path segment. On
+        // the web a shared house has nothing underneath it; in the app the
+        // shell is underneath, so back leads into the app.
+        onGenerateInitialRoutes: (name) => [
+              if (!kIsWeb && linkDestination(name) != null)
+                _route(const RouteSettings(name: '/')),
+              _route(RouteSettings(name: name)),
+            ]);
   }
 
-  static Route<dynamic> _route(RouteSettings settings) {
-    final id = houseIdFromRoute(settings.name);
-    return platformRoute(
-        (_) => pageFor(id == null ? const ToShell() : ToPost(id)));
-  }
+  static Route<dynamic> _route(RouteSettings settings) =>
+      platformRoute((_) => pageFor(linkDestination(settings.name) ?? const ToShell()));
 }
 
 /// The page of each [Destination]; installed by `main()` (and the tests'
@@ -183,8 +189,11 @@ Widget appPage(Destination to) => switch (to) {
       ToEditor(:final entry, :final store) =>
         HouseEditor(entry: entry, store: store),
       ToLogin() => const LoginPage(),
-      ToPost(:final postId, :final preview) =>
-        PostPage(postId: postId, preview: preview),
+      ToNotices() => const NoticesPage(),
+      ToNotice(:final noticeId, :final notice) =>
+        NoticeDetailPage(noticeId: noticeId, notice: notice),
+      ToPost(:final postId, :final preview, :final comments) =>
+        PostPage(postId: postId, preview: preview, comments: comments),
       ToPublishPost(:final entry) => PublishPostPage(entry: entry),
       ToShell() => const PlatformShell(),
       ToVision() => const VisionPage(),

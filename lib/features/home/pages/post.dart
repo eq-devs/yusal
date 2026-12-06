@@ -25,8 +25,12 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 
 /// One house: the plan, the facts, the story and what others think.
 class PostPage extends ConsumerStatefulWidget {
-  const PostPage({super.key, required this.postId, this.preview});
+  const PostPage(
+      {super.key, required this.postId, this.preview, this.comments = false});
   final String postId;
+
+  /// Opens at the reviews and comments (from a notice about one).
+  final bool comments;
 
   /// The post as the list already had it: lets the page show its cover
   /// (and catch the shared-element flight) before the rest has loaded.
@@ -43,8 +47,9 @@ class _PostPageState extends ConsumerState<PostPage> {
   /// picture flashing at its landing spot while the flying copy fades.
   final _cover = GlobalKey();
 
-  /// Where "comments" in the bottom bar scrolls to.
+  /// The reviews and comments, which a notice about one opens at.
   final _critiques = GlobalKey();
+  bool _shownComments = false;
   final _scroll = ScrollController();
 
   /// True once the cover has scrolled away: the bar then names the house.
@@ -213,6 +218,18 @@ class _PostPageState extends ConsumerState<PostPage> {
             if (snap == null) return;
             Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => PlanViewer(snapshot: snap)));
+          }
+
+          if (widget.comments && !_shownComments) {
+            _shownComments = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final at = _critiques.currentContext;
+              if (at != null && at.mounted) {
+                Scrollable.ensureVisible(at,
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic);
+              }
+            });
           }
 
           return Scaffold(

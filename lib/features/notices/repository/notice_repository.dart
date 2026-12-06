@@ -8,6 +8,9 @@ import 'package:yusal/utils/json.dart';
 /// In-app notices: likes, comments, replies, and moderation decisions.
 abstract interface class NotificationRepository {
   Future<List<AppNotification>> notifications();
+
+  /// One of my notices (a tapped push names it).
+  Future<AppNotification> notification(String id);
   Future<int> unreadNotifications();
   Future<void> markRead(String id);
   Future<void> markAllRead();
@@ -38,6 +41,10 @@ AppNotification noticeFrom(Map<String, dynamic> j) => AppNotification(
     refType: jsonEnum(RefType.values, j['ref_type'], RefType.demand),
     refId: j['ref_id'] as String? ?? '',
     title: j['title'] as String? ?? '',
+    actorId: j['actor_id'] as String? ?? '',
+    actorName: j['actor_name'] as String? ?? '',
+    commentId: j['comment_id'] as String? ?? '',
+    text: j['text'] as String? ?? '',
     read: j['read'] == true,
     createdAt: jsonTime(j['created_at']));
 
@@ -53,6 +60,13 @@ final class HttpNotificationRepository implements NotificationRepository {
       for (final j in await api.getList('/client/notifications'))
         if (noticeFrom(j) case final n when shownNotices.contains(n.kind)) n
     ];
+  }
+
+  @override
+  Future<AppNotification> notification(String id) async {
+    if (api.currentId == null) throw const ApiFailure(ApiCodes.notSignedIn);
+    return noticeFrom(await api.request('GET', '/client/notifications/$id')
+        as Map<String, dynamic>);
   }
 
   @override

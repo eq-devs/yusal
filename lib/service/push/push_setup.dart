@@ -2,12 +2,11 @@ import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
-import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/service/firebase_setup.dart';
 
 /// What the app needs from a push service; Firebase in the app, a fake in
@@ -24,14 +23,28 @@ abstract class PushMessaging {
 
   /// Data of the push that launched the app, if any.
   Future<Map<String, dynamic>?> launchedFrom();
+
+  /// Pushes that arrive while the app is open.
+  Stream<PushNote> get received;
 }
+
+/// A push as it arrived: its text and data.
+typedef PushNote = ({String? title, String? body, Map<String, dynamic> data});
 
 class FirebasePushMessaging implements PushMessaging {
   @override
   Future<bool> init() async {
     final ok = await FirebaseSetup.init();
-    if (!ok) debugPrint('push: Firebase not available, push is off');
-    return ok;
+    if (!ok) {
+      debugPrint('push: Firebase not available, push is off');
+      return false;
+    }
+    // iOS shows a push as a banner while the app is open too; a tap then
+    // opens it like any other. Android leaves that to the app ([received]).
+    await FirebaseMessaging.instance
+        .setForegroundNotificationPresentationOptions(
+            alert: true, badge: true, sound: true);
+    return true;
   }
 
   @override
@@ -60,29 +73,34 @@ class FirebasePushMessaging implements PushMessaging {
   @override
   Future<Map<String, dynamic>?> launchedFrom() async =>
       (await FirebaseMessaging.instance.getInitialMessage())?.data;
-}
 
-/// The object a push points to, from its `ref_type` / `ref_id` data.
-(RefType, String)? pushTarget(Map<String, dynamic> data) {
-  final id = data['ref_id'];
-  final type = RefType.values.asNameMap()[data['ref_type']];
-  if (id is! String || id.isEmpty || type == null) return null;
-  return (type, id);
+  @override
+  Stream<PushNote> get received => FirebaseMessaging.onMessage.map((m) => (
+        title: m.notification?.title,
+        body: m.notification?.body,
+        data: m.data,
+      ));
 }
 
 /// Registers this device for pushes with the API and opens what a tapped
 /// push points to. Only for the real backend, and not on the web.
 class PushSetup {
-  PushSetup(this.api, this.navigator, {PushMessaging? messaging, this.opener})
+  PushSetup(this.api, this.navigator,
+      {PushMessaging? messaging, this.opener, this.arrived})
       : messaging = messaging ?? FirebasePushMessaging();
   final ApiClient api;
   final GlobalKey<NavigatorState> navigator;
   final PushMessaging messaging;
 
-  /// Opens a target page: the chat feature's `openRef` in the app (passed
-  /// in by `main.dart`, so this service does not depend on a feature).
-  /// Null opens nothing.
-  final Future<void> Function(BuildContext, RefType, String)? opener;
+  /// Opens what a tapped push is about, from its data: the notices
+  /// feature's `openPush` in the app (passed in by `app.dart`, so this
+  /// service does not depend on a feature). Null opens nothing.
+  final Future<void> Function(BuildContext, Map<String, dynamic>)? opener;
+
+  /// A push arrived while the app is open: the notices feature's
+  /// `pushArrived` refreshes the bell. On Android, where the system shows
+  /// nothing then, [start] also shows it in the app with a way to open it.
+  final void Function(BuildContext)? arrived;
   final _subs = <StreamSubscription<Object?>>[];
 
   static String get platform => switch (defaultTargetPlatform) {
@@ -94,6 +112,7 @@ class PushSetup {
   Future<void> start() async {
     if (kIsWeb || !await messaging.init()) return;
     _subs.add(messaging.opened.listen(open));
+    _subs.add(messaging.received.listen(_received));
     final launch = await messaging.launchedFrom();
     if (launch != null) {
       // Let the first frame build the navigator.
@@ -112,6 +131,8 @@ class PushSetup {
   Future<void> _askAndRegister() async {
     if (!await messaging.requestPermission()) return;
     api.changes.addListener(_sessionChanged);
+    // Pushes are written in the app's language: say so again when it changes.
+    appLangChanges.addListener(_sessionChanged);
     _subs.add(messaging.tokenRefreshes.listen(_register));
     final t = await messaging.token();
     if (t != null) await _register(t);
@@ -134,7 +155,7 @@ class PushSetup {
   /// This device's FCM token, once the system gave one.
   static String? token;
 
-  /// The account the token was last registered for.
+  /// The account and language the token was last registered for.
   String? _registeredFor;
 
   Future<void> _register(String t) async {
@@ -148,18 +169,14 @@ class PushSetup {
   Future<void> _registerDevice() async {
     final t = token;
     final me = api.currentAccount?.id;
-    if (t == null || me == null || me == _registeredFor) return;
-    _registeredFor = me;
+    final key = '$me/${appLang.name}';
+    if (t == null || me == null || key == _registeredFor) return;
+    _registeredFor = key;
     try {
       await api.request('POST', '/client/devices', body: {
         'token': t,
         'platform': platform,
-        // The server sends pushes in Chinese, Kazakh or Russian only and
-        // refuses other codes; everyone else reads them in Russian.
-        'language': switch (appLang) {
-          AppLang.zh || AppLang.kk => appLang.name,
-          _ => 'ru',
-        },
+        'language': appLang.name,
       });
     } on ApiFailure {
       _registeredFor = null;
@@ -168,15 +185,32 @@ class PushSetup {
 
   void _sessionChanged() => _registerDevice();
 
+  /// Opens a tapped push; every tap opens it again.
   void open(Map<String, dynamic> data) {
-    final target = pushTarget(data);
     final context = navigator.currentContext;
-    if (target == null || context == null) return;
-    opener?.call(context, target.$1, target.$2);
+    if (context == null) return;
+    opener?.call(context, data);
+  }
+
+  void _received(PushNote note) {
+    final context = navigator.currentContext;
+    if (context == null) return;
+    arrived?.call(context);
+    final text = note.body ?? note.title;
+    if (defaultTargetPlatform != TargetPlatform.android || text == null) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(text),
+        behavior: SnackBarBehavior.floating,
+        action: opener == null
+            ? null
+            : SnackBarAction(
+                label: tr3('查看', 'Ашу', 'Открыть', 'Open', ky: 'Ачуу', uz: 'Ochish'),
+                onPressed: () => open(note.data))));
   }
 
   void dispose() {
     api.changes.removeListener(_sessionChanged);
+    appLangChanges.removeListener(_sessionChanged);
     for (final s in _subs) {
       s.cancel();
     }

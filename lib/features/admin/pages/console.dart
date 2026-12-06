@@ -640,7 +640,7 @@ class _VisionShare extends StatelessWidget {
     final t = YTokens.of(context);
     final total = need + no;
     return ClipRRect(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(YRadius.pill),
         child: SizedBox(
             height: 8,
             child: total == 0

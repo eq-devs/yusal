@@ -48,6 +48,13 @@
                 <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.house" />
                 <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.house" />
             </intent-filter>
+            <!-- yusal://app/h/<id>, yusal://app/notices …: see linkDestination. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="yusal" />
+            </intent-filter>
         </activity>
         <!-- Lets the 3D view draw on the GPU (Flutter GPU). A phone that
              cannot run it paints the view on the canvas as before. -->

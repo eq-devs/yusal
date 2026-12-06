@@ -152,16 +152,27 @@ class AppNotification {
       required this.refId,
       required this.createdAt,
       this.title = '',
+      this.actorId = '',
+      this.actorName = '',
+      this.commentId = '',
+      this.text = '',
       this.read = false});
   final String id;
   final String accountId;
   final String refId;
 
-  /// Short subject, e.g. the demand title.
+  /// Short subject, e.g. the house title.
   final String title;
   final NoticeKind kind;
   final RefType refType;
   final DateTime createdAt;
+
+  /// Who did it (empty for decisions and deadlines), and for a comment,
+  /// which one and the start of its words.
+  final String actorId;
+  final String actorName;
+  final String commentId;
+  final String text;
   final bool read;
 
   AppNotification markRead() => AppNotification(
@@ -172,6 +183,10 @@ class AppNotification {
       refId: refId,
       createdAt: createdAt,
       title: title,
+      actorId: actorId,
+      actorName: actorName,
+      commentId: commentId,
+      text: text,
       read: true);
 }
 

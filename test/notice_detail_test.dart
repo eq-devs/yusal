@@ -37,6 +37,39 @@ void main() {
     expect(linkDestination('/h/../x'), isNull);
   });
 
+  testWidgets('the message center groups notices; a group lists them',
+      (t) async {
+    final b = MockBackend(
+        clock: MockClock(DateTime.utc(2026, 11, 3, 9)),
+        latency: Duration.zero,
+        autoReviewDelay: Duration.zero)
+      ..signInAs(SeedIds.mason);
+    await b.comment('post_erlan', 'The stairs are too steep');
+    await b.toggleLike('post_erlan');
+    b.signInAs(b.posts['post_erlan']!.ownerId);
+
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: NoticesPage())));
+    await t.pumpAndSettle();
+    final mason = b.accounts[SeedIds.mason]!.displayName;
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('notice-group-comments')),
+            matching: find.text('$mason: The stairs are too steep')),
+        findsOneWidget);
+    expect(find.byKey(const Key('notice-group-interactions')), findsOneWidget);
+    expect(find.byKey(const Key('notice-group-system')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('notice-group-comments')));
+    await t.pumpAndSettle();
+    expect(find.byType(NoticeGroupPage), findsOneWidget);
+    await t.tap(find.text('$mason: The stairs are too steep'));
+    await t.pumpAndSettle();
+    expect(find.byType(NoticeDetailPage), findsOneWidget);
+  });
+
   testWidgets(
       'a comment notice shows who said what, and opens the house at it',
       (t) async {

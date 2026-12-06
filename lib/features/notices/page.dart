@@ -46,7 +46,42 @@ class NoticesButton extends StatelessWidget {
   }
 }
 
-/// Likes, comments and replies on my houses, and moderators' decisions.
+/// The three kinds of notice the message center keeps apart.
+enum NoticeGroup { comments, interactions, system }
+
+NoticeGroup noticeGroup(NoticeKind k) => switch (k) {
+      NoticeKind.postCommented || NoticeKind.commentReplied =>
+        NoticeGroup.comments,
+      NoticeKind.postLiked ||
+      NoticeKind.commentHelpful ||
+      NoticeKind.postReused =>
+        NoticeGroup.interactions,
+      _ => NoticeGroup.system,
+    };
+
+String noticeGroupName(NoticeGroup g) => switch (g) {
+      NoticeGroup.comments => tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Пикирлер', uz: 'Izohlar'),
+      NoticeGroup.interactions => tr3('互动', 'Әрекеттер', 'Активность', 'Activity', ky: 'Аракеттер', uz: 'Faollik'),
+      NoticeGroup.system => tr3('系统消息', 'Жүйелік хабарлар', 'Системные', 'System', ky: 'Системалык', uz: 'Tizim xabarlari'),
+    };
+
+IconData _groupIcon(NoticeGroup g) => switch (g) {
+      NoticeGroup.comments => YIcons.chat,
+      NoticeGroup.interactions => YIcons.heart,
+      NoticeGroup.system => YIcons.shield,
+    };
+
+/// One line of a notice: who and what they said when the notice knows,
+/// else what happened.
+String noticeLine(AppNotification n) =>
+    n.actorName.isNotEmpty && n.text.isNotEmpty
+        ? '${n.actorName}: ${n.text}'
+        : noticeText(n);
+
+/// The message center: comments, activity (likes, helpful marks, designs
+/// started from mine) and system messages (moderators' decisions), each
+/// with its unread count and latest line. A group opens its list; a
+/// notice opens its detail; the detail opens the house or comment.
 class NoticesPage extends StatelessWidget {
   const NoticesPage({super.key});
 
@@ -62,61 +97,144 @@ class NoticesPage extends StatelessWidget {
               IconButton(
                   tooltip: tr3('全部已读', 'Барлығы оқылды', 'Прочитать всё', 'Mark all read', ky: 'Баарын окулду деп белгилөө', uz: 'Hammasini oʻqildi deb belgilash'),
                   icon: const Icon(YIcons.check),
-                  onPressed: () => attempt(
-                      context,
-                      () => context
-                          .read(notificationRepositoryProvider)
-                          .markAllRead())),
+                  onPressed: () async {
+                    await attempt(
+                        context,
+                        () => context
+                            .read(notificationRepositoryProvider)
+                            .markAllRead());
+                    if (context.mounted) pushArrived(context);
+                  }),
               const SizedBox(width: YSpace.xs),
             ]),
         body: Live<List<AppNotification>>(
             fadeIn: true,
             refresh: refresh,
             loading: const SkeletonList(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 0)),
+            provider: noticesProvider,
+            builder: (context, list) => BrandRefresh(
+                onRefresh: refresh.call,
+                child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(
+                        20, 8, 20, 8 + MediaQuery.paddingOf(context).bottom),
+                    children: [
+                      for (final g in NoticeGroup.values)
+                        _GroupRow(
+                            group: g,
+                            notices: [
+                              for (final n in list)
+                                if (noticeGroup(n.kind) == g) n
+                            ],
+                            t: t),
+                    ]))));
+  }
+}
+
+class _GroupRow extends StatelessWidget {
+  const _GroupRow({required this.group, required this.notices, required this.t});
+  final NoticeGroup group;
+  final List<AppNotification> notices;
+  final YTokens t;
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = notices.where((n) => !n.read).length;
+    final latest = notices.firstOrNull;
+    return ListTile(
+        key: Key('notice-group-${group.name}'),
+        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+        leading: Badge(
+            isLabelVisible: unread > 0,
+            backgroundColor: t.accent,
+            textColor: t.accentInk,
+            label: Text(unread > 99 ? '99+' : '$unread'),
+            child: CircleAvatar(
+                backgroundColor: t.accentSoft,
+                child: Icon(_groupIcon(group), color: t.accent, size: 20))),
+        title: Text(noticeGroupName(group),
+            style: TextStyle(
+                fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w600)),
+        subtitle: Text(
+            latest == null
+                ? tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')
+                : noticeLine(latest),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis),
+        trailing: latest == null
+            ? null
+            : Text(ago(latest.createdAt, context.now),
+                style: YText.caption.copyWith(color: t.muted)),
+        onTap: () => pushPage<void>(
+            context, (_) => NoticeGroupPage(group: group)));
+  }
+}
+
+/// One group's notices, newest first; each opens its detail.
+class NoticeGroupPage extends StatelessWidget {
+  const NoticeGroupPage({super.key, required this.group});
+  final NoticeGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    watchLang(context);
+    final refresh = LiveRefresh();
+    final t = YTokens.of(context);
+    return Scaffold(
+        appBar: AppBar(title: Text(noticeGroupName(group))),
+        body: Live<List<AppNotification>>(
+            fadeIn: true,
+            refresh: refresh,
+            loading: const SkeletonList(
                 count: 4, padding: EdgeInsets.fromLTRB(20, 20, 20, 0)),
             provider: noticesProvider,
-            builder: (context, list) => list.isEmpty
-                ? EmptyState(
-                    icon: YIcons.bell,
-                    title: tr3('暂无通知', 'Хабарлама жоқ', 'Нет уведомлений', 'No notifications', ky: 'Билдирмелер жок', uz: 'Bildirishnomalar yoʻq'),
-                    body: tr3(
-                        '有人点赞、评论你发布的房子时，会在这里告诉你。',
-                        'Жарияланған үйіңізді біреу ұнатса не пікір қалдырса, осында көрсетіледі.',
-                        'Здесь появится, когда ваш опубликованный дом лайкнут или прокомментируют.',
-                        'When someone likes or comments on a house you published, it shows up here.',
-                        ky: 'Жарыяланган үйүңүздү кимдир бирөө жактырса же комментарий калтырса, ушул жерде көрүнөт.',
-                        uz: 'Eʼlon qilgan uyingizni kimdir yoqtirsa yoki izoh qoldirsa, shu yerda koʻrinadi.'))
-                : BrandRefresh(
-                    onRefresh: refresh.call,
-                    child: ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: EdgeInsets.fromLTRB(
-                            20, 8, 20, 8 + MediaQuery.paddingOf(context).bottom),
-                        itemCount: list.length,
-                        separatorBuilder: (_, __) => const Divider(),
-                        itemBuilder: (context, i) {
-                          final n = list[i];
-                          return ListTile(
-                              leading: Icon(noticeIcon(n.kind),
-                                  color: n.read ? t.muted : t.accent),
-                              title: Text(noticeText(n),
-                                  style: TextStyle(
-                                      fontWeight: n.read
-                                          ? FontWeight.w400
-                                          : FontWeight.w700)),
-                              subtitle: Text(ago(n.createdAt, context.now)),
-                              onTap: () {
-                                // Open at once; the read mark follows in the
-                                // background instead of holding the tap.
-                                if (!n.read) {
-                                  context
-                                      .read(notificationRepositoryProvider)
-                                      .markRead(n.id)
-                                      .catchError((Object _) {});
-                                }
-                                openNotice(context, n);
-                              });
-                        }))));
+            builder: (context, all) {
+              final list = [
+                for (final n in all)
+                  if (noticeGroup(n.kind) == group) n
+              ];
+              return list.isEmpty
+                  ? EmptyState(
+                      icon: YIcons.bell,
+                      title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh'),
+                      body: tr3(
+                          '有人点赞、评论你发布的房子时，会在这里告诉你。',
+                          'Жарияланған үйіңізді біреу ұнатса не пікір қалдырса, осында көрсетіледі.',
+                          'Здесь появится, когда ваш опубликованный дом лайкнут или прокомментируют.',
+                          'When someone likes or comments on a house you published, it shows up here.',
+                          ky: 'Жарыяланган үйүңүздү кимдир бирөө жактырса же комментарий калтырса, ушул жерде көрүнөт.',
+                          uz: 'Eʼlon qilgan uyingizni kimdir yoqtirsa yoki izoh qoldirsa, shu yerda koʻrinadi.'))
+                  : BrandRefresh(
+                      onRefresh: refresh.call,
+                      child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(20, 8, 20,
+                              8 + MediaQuery.paddingOf(context).bottom),
+                          itemCount: list.length,
+                          separatorBuilder: (_, __) => const Divider(),
+                          itemBuilder: (context, i) {
+                            final n = list[i];
+                            return ListTile(
+                                key: Key('notice-${n.id}'),
+                                leading: Icon(noticeIcon(n.kind),
+                                    color: n.read ? t.muted : t.accent),
+                                title: Text(noticeLine(n),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontWeight: n.read
+                                            ? FontWeight.w400
+                                            : FontWeight.w700)),
+                                subtitle: Text([
+                                  if (n.actorName.isNotEmpty &&
+                                      n.text.isNotEmpty)
+                                    noticeText(n),
+                                  ago(n.createdAt, context.now),
+                                ].join(' · ')),
+                                onTap: () => openNotice(context, n));
+                          }));
+            }));
   }
 }
 

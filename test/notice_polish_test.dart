@@ -182,6 +182,13 @@ void main() {
     await pump(t, NoticeDetailPage(noticeId: only().id));
     expect(find.text('This notification is gone'), findsNothing);
     expect(find.byKey(const Key('notice-detail-retry')), findsOneWidget);
+    // Retrying while still offline fails quietly, more than once.
+    for (var i = 0; i < 2; i++) {
+      await t.tap(find.byKey(const Key('notice-detail-retry')));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const Key('notice-detail-retry')), findsOneWidget);
+    }
     b.simulateOffline = false;
     await t.tap(find.byKey(const Key('notice-detail-retry')));
     await t.pumpAndSettle();

@@ -238,8 +238,12 @@ Widget appPage(Destination to) => switch (to) {
       ToNotices() => const NoticesPage(),
       ToNotice(:final noticeId, :final notice) =>
         NoticeDetailPage(noticeId: noticeId, notice: notice),
-      ToPost(:final postId, :final preview, :final comments) =>
-        PostPage(postId: postId, preview: preview, comments: comments),
+      ToPost(:final postId, :final preview, :final comments, :final commentId) =>
+        PostPage(
+            postId: postId,
+            preview: preview,
+            comments: comments,
+            commentId: commentId),
       ToPublishPost(:final entry) => PublishPostPage(entry: entry),
       ToShell() => const PlatformShell(),
       ToVision() => const VisionPage(),

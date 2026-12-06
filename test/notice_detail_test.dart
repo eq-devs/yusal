@@ -66,9 +66,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(NoticeGroupPage), findsOneWidget);
     // A row says what happened first, then what was said.
-    expect(find.text('$mason reviewed your house'), findsOneWidget);
+    expect(find.text('$mason commented on your house'), findsOneWidget);
     expect(find.text('The stairs are too steep'), findsOneWidget);
-    await t.tap(find.text('$mason reviewed your house'));
+    await t.tap(find.text('$mason commented on your house'));
     await t.pumpAndSettle();
     expect(find.byType(NoticeDetailPage), findsOneWidget);
   });

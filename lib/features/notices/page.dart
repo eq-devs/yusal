@@ -60,7 +60,7 @@ NoticeGroup noticeGroup(NoticeKind k) => switch (k) {
     };
 
 String noticeGroupName(NoticeGroup g) => switch (g) {
-      NoticeGroup.comments => tr3('点评', 'Пікірлер', 'Отзывы', 'Reviews', ky: 'Пикирлер', uz: 'Sharhlar'),
+      NoticeGroup.comments => tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar'),
       NoticeGroup.interactions => tr3('互动', 'Әрекеттер', 'Активность', 'Activity', ky: 'Аракеттер', uz: 'Faollik'),
       NoticeGroup.system => tr3('系统消息', 'Жүйелік хабарлар', 'Системные сообщения', 'System messages', ky: 'Системалык билдирүүлөр', uz: 'Tizim xabarlari'),
     };
@@ -73,15 +73,15 @@ IconData _groupIcon(NoticeGroup g) => switch (g) {
 
 /// What an empty group will hold.
 String _groupEmpty(NoticeGroup g) => switch (g) {
-      NoticeGroup.comments => tr3('有人点评你的房子或回复你的点评时，会在这里告诉你。',
+      NoticeGroup.comments => tr3('有人评论你的房子或回复你的评论时，会在这里告诉你。',
           'Үйіңізге пікір не пікіріңізге жауап келсе, осында көрсетіледі.',
-          'Здесь появятся отзывы о ваших домах и ответы на ваши отзывы.',
-          'Reviews of your houses and replies to your reviews show up here.',
-          ky: 'Үйлөрүңүз тууралуу пикирлер жана пикириңизге жооптор ушул жерде көрүнөт.',
-          uz: 'Uylaringiz haqidagi sharhlar va sharhingizga javoblar shu yerda koʻrinadi.'),
-      NoticeGroup.interactions => tr3('有人喜欢你的房子、觉得你的点评有用或用你的房子开始设计时，会在这里告诉你。',
+          'Здесь появятся комментарии к вашим домам и ответы на ваши комментарии.',
+          'Comments on your houses and replies to your comments show up here.',
+          ky: 'Үйлөрүңүзгө комментарийлер жана комментарийиңизге жооптор ушул жерде көрүнөт.',
+          uz: 'Uylaringizga izohlar va izohingizga javoblar shu yerda koʻrinadi.'),
+      NoticeGroup.interactions => tr3('有人喜欢你的房子、觉得你的评论有用或用你的房子开始设计时，会在这里告诉你。',
           'Үйіңіз ұнаса, пікіріңіз пайдалы болса не үйіңізден жоба басталса, осында көрсетіледі.',
-          'Здесь появится, когда ваш дом понравится, ваш отзыв отметят полезным или по дому начнут проект.',
+          'Здесь появится, когда ваш дом понравится, ваш комментарий отметят полезным или по дому начнут проект.',
           'Likes, helpful marks and designs started from your houses show up here.',
           ky: 'Жактыруулар, пайдалуу белгилер жана үйүңүздөн башталган долбоорлор ушул жерде көрүнөт.',
           uz: 'Yoqtirishlar, foydali belgilar va uyingizdan boshlangan loyihalar shu yerda koʻrinadi.'),
@@ -493,9 +493,18 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
   }
 }
 
-class _NoticeDetail extends StatelessWidget {
+class _NoticeDetail extends StatefulWidget {
   const _NoticeDetail(this.n);
   final AppNotification n;
+  @override
+  State<_NoticeDetail> createState() => _NoticeDetailState();
+}
+
+class _NoticeDetailState extends State<_NoticeDetail> {
+  AppNotification get n => widget.n;
+
+  /// An appeal was filed from this page: the button says so.
+  bool _appealed = false;
 
   bool get _aboutComment => n.commentId.isNotEmpty;
 
@@ -509,15 +518,16 @@ class _NoticeDetail extends StatelessWidget {
         ? null
         : refDestination(n.refType, n.refId);
     final Destination? to = switch (open) {
-      ToPost(:final postId) =>
-        ToPost(postId, comments: _aboutComment && !removed),
+      ToPost(:final postId) => ToPost(postId,
+          comments: _aboutComment && !removed,
+          commentId: removed ? null : n.commentId),
       _ => open,
     };
     // Appeals are filed against a house or an account; a removed review
     // has no appeal of its own yet.
     final canAppeal = restricted || (removed && !_aboutComment);
     final openLabel = switch (to) {
-      ToPost() when _aboutComment && !removed => tr3('查看这条点评', 'Пікірді ашу', 'Открыть отзыв', 'Open the review', ky: 'Пикирди ачуу', uz: 'Sharhni ochish'),
+      ToPost() when _aboutComment && !removed => tr3('查看这条评论', 'Пікірді ашу', 'Открыть комментарий', 'Open the comment', ky: 'Комментарийди ачуу', uz: 'Izohni ochish'),
       ToPost() => tr3('查看房子', 'Үйді ашу', 'Открыть дом', 'Open the house', ky: 'Үйдү ачуу', uz: 'Uyni ochish'),
       ToAppeals() => tr3('查看我的申诉', 'Шағымдарым', 'Мои обжалования', 'My appeals', ky: 'Даттанууларым', uz: 'Apellyatsiyalarim'),
       _ => tr3('打开', 'Ашу', 'Открыть', 'Open', ky: 'Ачуу', uz: 'Ochish'),
@@ -551,6 +561,13 @@ class _NoticeDetail extends StatelessWidget {
       ],
       if (n.text.isNotEmpty) ...[
         const SizedBox(height: YSpace.md),
+        // A helpful mark quotes my own comment, not the one who marked it.
+        if (n.kind == NoticeKind.commentHelpful)
+          Padding(
+              padding: const EdgeInsets.only(bottom: YSpace.xs),
+              child: Text(
+                  tr3('你的评论', 'Сіздің пікіріңіз', 'Ваш комментарий', 'Your comment', ky: 'Сиздин пикириңиз', uz: 'Sizning izohingiz'),
+                  style: YText.caption.copyWith(color: t.muted))),
         YCard(
             key: const Key('notice-detail-quote'),
             child: Text(n.text, style: YText.body)),
@@ -566,9 +583,16 @@ class _NoticeDetail extends StatelessWidget {
         FilledButton(
             key: const Key('notice-detail-appeal'),
             style: FilledButton.styleFrom(minimumSize: const Size(0, yTouch)),
-            onPressed: () => appealDecision(
-                context, restricted ? 'account' : n.refType.name, n.refId),
-            child: Text(tr3('申诉', 'Шағымдану', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya berish'))),
+            onPressed: _appealed
+                ? null
+                : () async {
+                    final sent = await appealDecision(context,
+                        restricted ? 'account' : n.refType.name, n.refId);
+                    if (sent && mounted) setState(() => _appealed = true);
+                  },
+            child: Text(_appealed
+                ? tr3('已申诉', 'Шағым жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi')
+                : tr3('申诉', 'Шағымдану', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya berish'))),
       if (to != null) ...[
         if (canAppeal) const SizedBox(height: YSpace.sm),
         if (canAppeal)

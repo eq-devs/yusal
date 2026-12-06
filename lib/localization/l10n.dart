@@ -177,16 +177,16 @@ String noticeEvent(AppNotification n) {
         ? tr3('$a 用你的房子开始了设计', '$a үйіңізден жоба бастады', '$a: новый проект по вашему дому', '$a started a design from your house', ky: '$a үйүңүздөн долбоор баштады', uz: '$a uyingizdan loyiha boshladi')
         : tr3('有人用你的房子开始了设计', 'Біреу үйіңізден жоба бастады', 'По вашему дому начали проект', 'Someone started a design from your house', ky: 'Бирөө үйүңүздөн долбоор баштады', uz: 'Kimdir uyingizdan loyiha boshladi'),
     NoticeKind.postCommented => who
-        ? tr3('$a 点评了你的房子', '$a үйіңізге пікір қалдырды', '$a: отзыв о вашем доме', '$a reviewed your house', ky: '$a үйүңүзгө пикир калтырды', uz: '$a uyingizga sharh qoldirdi')
-        : tr3('你的房子收到新点评', 'Үйіңізге жаңа пікір', 'Новый отзыв о вашем доме', 'New review of your house', ky: 'Үйүңүзгө жаңы пикир', uz: 'Uyingizga yangi sharh'),
+        ? tr3('$a 评论了你的房子', '$a үйіңізге пікір қалдырды', '$a: комментарий к вашему дому', '$a commented on your house', ky: '$a үйүңүзгө пикир калтырды', uz: '$a uyingizga izoh qoldirdi')
+        : tr3('你的房子收到新评论', 'Үйіңізге жаңа пікір', 'Новый комментарий к вашему дому', 'New comment on your house', ky: 'Үйүңүзгө жаңы пикир', uz: 'Uyingizga yangi izoh'),
     NoticeKind.commentReplied => who
-        ? tr3('$a 回复了你的点评', '$a пікіріңізге жауап берді', '$a: ответ на ваш отзыв', '$a replied to your review', ky: '$a пикириңизге жооп берди', uz: '$a sharhingizga javob berdi')
-        : tr3('有人回复了你的点评', 'Пікіріңізге жауап келді', 'Ответ на ваш отзыв', 'Someone replied to your review', ky: 'Пикириңизге жооп келди', uz: 'Sharhingizga javob keldi'),
+        ? tr3('$a 回复了你的评论', '$a пікіріңізге жауап берді', '$a: ответ на ваш комментарий', '$a replied to your comment', ky: '$a пикириңизге жооп берди', uz: '$a izohingizga javob berdi')
+        : tr3('有人回复了你的评论', 'Пікіріңізге жауап келді', 'Ответ на ваш комментарий', 'Someone replied to your comment', ky: 'Пикириңизге жооп келди', uz: 'Izohingizga javob keldi'),
     NoticeKind.commentHelpful => who
-        ? tr3('$a 觉得你的点评有用', '$a пікіріңізді пайдалы деді', '$a: ваш отзыв полезен', '$a found your review helpful', ky: '$a пикириңизди пайдалуу деп тапты', uz: '$a sharhingizni foydali deb topdi')
-        : tr3('作者觉得你的点评有用', 'Пікіріңіз пайдалы деп белгіленді', 'Ваш отзыв отметили полезным', 'Your review was marked helpful', ky: 'Пикириңиз пайдалуу деп белгиленди', uz: 'Sharhingiz foydali deb belgilandi'),
+        ? tr3('$a 觉得你的评论有用', '$a пікіріңізді пайдалы деді', '$a: ваш комментарий полезен', '$a found your comment helpful', ky: '$a пикириңизди пайдалуу деп тапты', uz: '$a izohingizni foydali deb topdi')
+        : tr3('作者觉得你的评论有用', 'Пікіріңіз пайдалы деп белгіленді', 'Ваш комментарий отметили полезным', 'Your comment was marked helpful', ky: 'Пикириңиз пайдалуу деп белгиленди', uz: 'Izohingiz foydali deb belgilandi'),
     NoticeKind.contentRemoved => n.commentId.isNotEmpty
-        ? tr3('你的点评因违反社区规范被删除', 'Пікіріңіз ереже бұзғаны үшін алынды', 'Ваш отзыв снят за нарушение правил', 'Your review was taken down', ky: 'Пикириңиз эреже бузгандыгы үчүн алынды', uz: 'Sharhingiz qoidabuzarlik uchun olib tashlandi')
+        ? tr3('你的评论因违反社区规范被删除', 'Пікіріңіз ереже бұзғаны үшін алынды', 'Ваш комментарий удалён за нарушение правил', 'Your comment was taken down', ky: 'Пикириңиз эреже бузгандыгы үчүн алынды', uz: 'Izohingiz qoidabuzarlik uchun olib tashlandi')
         : tr3('你的内容因违反社区规范被处理', 'Мазмұныңыз ереже бұзғаны үшін алынды', 'Ваш материал снят за нарушение правил', 'Your post was taken down', ky: 'Мазмунуңуз эреже бузгандыгы үчүн алынды', uz: 'Kontentingiz qoidabuzarlik uchun olib tashlandi'),
     NoticeKind.reportResolved => tr3('你的举报已处理', 'Шағымыңыз қаралды', 'Ваша жалоба рассмотрена', 'Your report was handled', ky: 'Арызыңыз каралды', uz: 'Shikoyatingiz koʻrib chiqildi'),
     NoticeKind.appealAnswered => tr3('你的申诉有了结果', 'Шағымыңызға жауап келді', 'Есть решение по обжалованию', 'Your appeal was decided', ky: 'Даттанууңуз боюнча чечим чыкты', uz: 'Apellyatsiyangiz boʻyicha qaror chiqdi'),

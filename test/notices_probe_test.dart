@@ -413,8 +413,8 @@ void main() {
       // Group names and button labels are translated.
       await t.scrollUntilVisible(find.byKey(const Key('notice-group-comments')),
           -100, scrollable: find.byType(Scrollable).last);
-      expect(find.text(const {AppLang.ru: 'Отзывы', AppLang.kk: 'Пікірлер',
-          AppLang.en: 'Reviews'}[lang]!), findsOneWidget);
+      expect(find.text(const {AppLang.ru: 'Комментарии', AppLang.kk: 'Пікірлер',
+          AppLang.en: 'Comments'}[lang]!), findsOneWidget);
     });
   }
 }

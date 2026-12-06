@@ -84,22 +84,25 @@ Future<void> blockAccount(
       success: tr3('已拉黑', 'Бұғатталды', 'Заблокирован', 'Blocked', ky: 'Бөгөттөлдү', uz: 'Bloklandi'));
 }
 
-/// Asks the owner why a decision was wrong and files the appeal.
-Future<void> appealDecision(
+/// Asks the owner why a decision was wrong and files the appeal; true
+/// once it is filed.
+Future<bool> appealDecision(
     BuildContext context, String target, String targetId) async {
   final text = await askText(context, tr3('申诉', 'Шағымдану', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya'),
       hint: tr3('说明为什么这个处理有误，审核人员会重新查看', 'Неге қате екенін жазыңыз',
           'Объясните, почему решение ошибочно',
           'Explain why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес экенин түшүндүрүңүз', uz: 'Qaror nima uchun notoʻgʻri ekanini tushuntiring'),
       lines: 5);
-  if (text == null || !context.mounted) return;
-  await attempt(
+  if (text == null || !context.mounted) return false;
+  final sent = await attempt(
       context,
       () => context
           .read(moderationRepositoryProvider)
-          .fileAppeal(target, targetId, text),
+          .fileAppeal(target, targetId, text)
+          .then((_) => true),
       success:
           tr3('申诉已提交，处理后会通知你', 'Шағым жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
+  return sent ?? false;
 }
 
 String _appealStatusText(AppealStatus s) => switch (s) {

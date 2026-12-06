@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/app.dart';
+import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/notices/repository/notice_repository.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -69,7 +70,7 @@ void main() {
     await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
     expect(find.textContaining('Moderators'), findsOneWidget);
     await pump(t, const NoticeGroupPage(group: NoticeGroup.comments));
-    expect(find.textContaining('Reviews of your houses'), findsOneWidget);
+    expect(find.textContaining('Comments on your houses'), findsOneWidget);
   });
 
   testWidgets('read all is off with nothing unread, and reads all', (t) async {
@@ -148,5 +149,39 @@ void main() {
     appNavigator.currentState!.pushNamed('/notices');
     await t.pumpAndSettle();
     expect(find.byType(NoticesPage), findsOneWidget);
+  });
+
+  testWidgets('a helpful mark quotes my comment as mine, not the marker\'s',
+      (t) async {
+    b.notice(SeedIds.owner, NoticeKind.commentHelpful, RefType.post,
+        'post_erlan',
+        actorId: SeedIds.mason, commentId: 'c1', text: 'Nice light');
+    await pump(t, const NoticeGroupPage(group: NoticeGroup.interactions));
+    final mason = b.accounts[SeedIds.mason]!.displayName;
+    expect(find.text('$mason: Nice light'), findsNothing);
+    expect(find.text('$mason found your comment helpful'), findsOneWidget);
+    await pump(t, NoticeDetailPage(noticeId: only().id));
+    expect(find.text('Your comment'), findsOneWidget);
+  });
+
+  testWidgets('a comment notice opens the house at that very comment',
+      (t) async {
+    b.signInAs(SeedIds.mason);
+    final c = await b.comment('post_erlan', 'The stairs are too steep');
+    final owner = b.posts['post_erlan']!.ownerId;
+    b.signInAs(owner);
+    final n = b.notices.values.firstWhere((n) => n.commentId == c.id);
+    await pump(t, NoticeDetailPage(noticeId: n.id));
+    await t.tap(find.byKey(const Key('notice-detail-open')));
+    await t.pumpAndSettle();
+    final page = t.widget<PostPage>(find.byType(PostPage));
+    expect(page.commentId, c.id);
+    // Marked, and on screen.
+    final marked = find.ancestor(
+        of: find.text('The stairs are too steep'),
+        matching: find.byType(DecoratedBox));
+    expect(marked, findsWidgets);
+    final y = t.getTopLeft(find.text('The stairs are too steep')).dy;
+    expect(y, inInclusiveRange(0, t.view.physicalSize.height / t.view.devicePixelRatio));
   });
 }

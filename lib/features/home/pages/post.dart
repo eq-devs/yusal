@@ -26,11 +26,18 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 /// One house: the plan, the facts, the story and what others think.
 class PostPage extends ConsumerStatefulWidget {
   const PostPage(
-      {super.key, required this.postId, this.preview, this.comments = false});
+      {super.key,
+      required this.postId,
+      this.preview,
+      this.comments = false,
+      this.commentId});
   final String postId;
 
   /// Opens at the reviews and comments (from a notice about one).
   final bool comments;
+
+  /// With [comments], the comment to scroll to and mark.
+  final String? commentId;
 
   /// The post as the list already had it: lets the page show its cover
   /// (and catch the shared-element flight) before the rest has loaded.
@@ -49,6 +56,9 @@ class _PostPageState extends ConsumerState<PostPage> {
 
   /// The reviews and comments, which a notice about one opens at.
   final _critiques = GlobalKey();
+
+  /// The comment [PostPage.commentId] names, once it is built.
+  final _focusComment = GlobalKey();
   bool _shownComments = false;
   final _scroll = ScrollController();
 
@@ -223,9 +233,14 @@ class _PostPageState extends ConsumerState<PostPage> {
           if (widget.comments && !_shownComments) {
             _shownComments = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              final at = _critiques.currentContext;
+              // The comment itself when it is still there, in the upper
+              // part of the screen clear of the bottom bar; else the
+              // section.
+              final one = _focusComment.currentContext;
+              final at = one ?? _critiques.currentContext;
               if (at != null && at.mounted) {
                 Scrollable.ensureVisible(at,
+                    alignment: one == null ? 0 : 0.3,
                     duration: const Duration(milliseconds: 350),
                     curve: Curves.easeOutCubic);
               }
@@ -355,6 +370,8 @@ class _PostPageState extends ConsumerState<PostPage> {
                                       // Critiques.
                                       CritiqueSection(
                                           key: _critiques,
+                                          focusId: widget.commentId,
+                                          focusKey: _focusComment,
                                           post: p,
                                           comments: comments,
                                           mine: mine,

@@ -50,12 +50,16 @@ final class ToNotice extends Destination {
 }
 
 final class ToPost extends Destination {
-  const ToPost(this.postId, {this.preview, this.comments = false});
+  const ToPost(this.postId,
+      {this.preview, this.comments = false, this.commentId});
   final String postId;
   final HousePost? preview;
 
   /// Opens at the reviews and comments rather than the top.
   final bool comments;
+
+  /// With [comments], the one to show and mark.
+  final String? commentId;
 }
 
 final class ToPublishPost extends Destination {

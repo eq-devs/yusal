@@ -61,11 +61,18 @@ class CritiqueSection extends StatefulWidget {
       required this.post,
       required this.comments,
       required this.mine,
-      required this.meId});
+      required this.meId,
+      this.focusId,
+      this.focusKey});
   final HousePost post;
   final List<PostComment> comments;
   final bool mine;
   final String? meId;
+
+  /// The comment a notice opened the house at: marked, and keyed with
+  /// [focusKey] so the page can scroll to it.
+  final String? focusId;
+  final GlobalKey? focusKey;
   @override
   State<CritiqueSection> createState() => _CritiqueSectionState();
 }
@@ -111,22 +118,38 @@ class _CritiqueSectionState extends State<CritiqueSection> {
                         uz: 'Hozircha sharh yoʻq. Birinchi boʻling.'),
                 style: TextStyle(color: t.muted))),
       for (final c in shown) ...[
-        _CritiqueTile(
-            comment: c,
-            post: widget.post,
-            canDelete: widget.mine || c.authorId == widget.meId,
-            canReply: widget.meId != null),
+        _focus(
+            c,
+            t,
+            _CritiqueTile(
+                comment: c,
+                post: widget.post,
+                canDelete: widget.mine || c.authorId == widget.meId,
+                canReply: widget.meId != null)),
         for (final r in replies[c.id] ?? const <PostComment>[])
           Padding(
               padding: const EdgeInsets.only(left: 46),
-              child: _CritiqueTile(
-                  comment: r,
-                  post: widget.post,
-                  reply: true,
-                  canDelete: widget.mine || r.authorId == widget.meId)),
+              child: _focus(
+                  r,
+                  t,
+                  _CritiqueTile(
+                      comment: r,
+                      post: widget.post,
+                      reply: true,
+                      canDelete: widget.mine || r.authorId == widget.meId))),
       ],
     ]);
   }
+
+  /// The comment a notice is about, on a soft background.
+  Widget _focus(PostComment c, YTokens t, Widget tile) => c.id != widget.focusId
+      ? tile
+      : DecoratedBox(
+          key: widget.focusKey ?? Key('critique-focus-${c.id}'),
+          decoration: BoxDecoration(
+              color: t.accentSoft,
+              borderRadius: BorderRadius.circular(YRadius.row)),
+          child: tile);
 }
 
 /// Opens the critique composer in a sheet. A guest signs in first, so no

@@ -627,7 +627,8 @@ class MockBackend implements Backend, ClockSource {
                 commentsById.values.where((c) => c.postId == postId).length,
             ratingSum: sum,
             ratingCount: count);
-        if (p.ownerId != me) {
+        // A reply to the owner's own comment tells them once, as a reply.
+        if (p.ownerId != me && parent?.authorId != p.ownerId) {
           notice(p.ownerId, NoticeKind.postCommented, RefType.post, postId,
               title: p.title, actorId: me, commentId: id, text: c.text);
         }
@@ -668,12 +669,42 @@ class MockBackend implements Backend, ClockSource {
           throw const ApiFailure(ApiCodes.forbidden);
         }
         _removeComment(c);
+        if (c.authorId != _me && p.ownerId != _me) {
+          // A moderator took it down: its author hears, as from the server.
+          final words = c.text.runes.toList();
+          notice(c.authorId, NoticeKind.contentRemoved, RefType.post, p.id,
+              title: words.length > 60
+                  ? '${String.fromCharCodes(words.take(60))}…'
+                  : c.text,
+              commentId: c.id);
+        }
       });
 
   void _removeComment(PostComment c) {
     final p = posts[c.postId]!;
-    commentsById.remove(c.id);
-    commentsById.removeWhere((_, r) => r.parentId == c.id);
+    final gone = {
+      c.id,
+      for (final r in commentsById.values)
+        if (r.parentId == c.id) r.id,
+    };
+    commentsById.removeWhere((id, _) => gone.contains(id));
+    // The server forgets the words of removed comments in its notices.
+    for (final n in notices.values.toList()) {
+      if (gone.contains(n.commentId) && n.text.isNotEmpty) {
+        notices[n.id] = AppNotification(
+            id: n.id,
+            accountId: n.accountId,
+            kind: n.kind,
+            refType: n.refType,
+            refId: n.refId,
+            createdAt: n.createdAt,
+            title: n.title,
+            actorId: n.actorId,
+            actorName: n.actorName,
+            commentId: n.commentId,
+            read: n.read);
+      }
+    }
     posts[p.id] = p.copyWith(
         commentCount: commentsById.values.where((x) => x.postId == p.id).length,
         ratingSum: c.rating == null ? null : p.ratingSum - c.rating!,

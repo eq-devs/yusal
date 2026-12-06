@@ -230,8 +230,8 @@ void main() {
     final n = b.notices.values
         .firstWhere((n) => n.commentId == c.id && n.accountId == owner);
     await pump(t, b, home: NoticeDetailPage(noticeId: n.id));
-    expect(find.text('Steep stairs'), findsOneWidget,
-        reason: 'the quote is kept in the notice');
+    expect(find.text('Steep stairs'), findsNothing,
+        reason: 'a removed comment is not quoted on');
     await t.tap(find.byKey(const Key('notice-detail-open')));
     await t.pumpAndSettle();
     expect(t.widget<PostPage>(find.byType(PostPage)).comments, isTrue);

@@ -128,8 +128,8 @@ void main() {
     final n = b.notices.values.firstWhere(
         (n) => n.kind == NoticeKind.commentReplied && n.accountId == SeedIds.mason);
     await pump(t, b, home: NoticeDetailPage(noticeId: n.id));
-    expect(find.text('Owner reply to mason'), findsOneWidget,
-        reason: 'the quote is kept in the notice');
+    expect(find.text('Owner reply to mason'), findsNothing,
+        reason: 'a removed comment is not quoted on');
     await t.tap(find.byKey(const Key('notice-detail-open')));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);

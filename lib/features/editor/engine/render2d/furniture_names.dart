@@ -197,6 +197,15 @@ String materialName(LayerMaterial m) => switch (m) {
           ky: 'Гипсокартон', uz: 'Gipsokarton'),
     };
 
+/// A room's name as shown: the name the user gave, or for an automatic
+/// name, its type in the app's language.
+String roomLabel(Room r) {
+  for (final e in roomNames.entries) {
+    if (r.name == e.value) return roomTypeName(e.key);
+  }
+  return r.name;
+}
+
 String roomTypeName(RoomType type) => switch (type) {
       RoomType.living => tr3('客厅', 'Қонақ бөлме', 'Гостиная', 'Living room',
           ky: 'Мейманкана', uz: 'Mehmonxona'),

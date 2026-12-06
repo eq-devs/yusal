@@ -775,12 +775,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   String displayFloorName(String name) => floorDisplayName(name);
 
   /// Rooms keep the name the user gave; automatic names follow the language.
-  String displayRoomName(Room r) {
-    for (final e in roomNames.entries) {
-      if (r.name == e.value) return roomTypeName(e.key);
-    }
-    return r.name;
-  }
+  String displayRoomName(Room r) => roomLabel(r);
 
   /// Flash plan areas (issue locations) until the next edit or tap.
   void flash(List<PlanRect> areas) {
@@ -1493,6 +1488,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         final box = context.findRenderObject() as RenderBox?;
         await SharePlus.instance.share(ShareParams(
             files: [file],
+            // On phones the name given to the file object is ignored.
+            fileNameOverrides: [filename],
             sharePositionOrigin: box == null
                 ? null
                 : box.localToGlobal(Offset.zero) & box.size));

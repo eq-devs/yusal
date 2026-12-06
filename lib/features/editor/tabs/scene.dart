@@ -423,6 +423,8 @@ extension _SceneTab on _HouseEditorState {
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
           files: [file],
+          // On phones the name given to the file object is ignored.
+          fileNameOverrides: [filename],
           text: text,
           sharePositionOrigin:
               box == null ? null : box.localToGlobal(Offset.zero) & box.size));

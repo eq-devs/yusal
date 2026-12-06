@@ -698,6 +698,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         final box = anchor.findRenderObject() as RenderBox?;
         await SharePlus.instance.share(ShareParams(
             files: [file],
+            // On phones the name given to the file object is ignored.
+            fileNameOverrides: [filename],
             sharePositionOrigin: box == null
                 ? null
                 : box.localToGlobal(Offset.zero) & box.size));

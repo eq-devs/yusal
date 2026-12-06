@@ -4,6 +4,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 
 Future<List<int>?> renderProjectPreview(HouseDocument document) async {
   final derived = deriveHouse(document).floors.first;
@@ -16,7 +17,7 @@ Future<List<int>?> renderProjectPreview(HouseDocument document) async {
   final canvas = Canvas(recorder)
     ..drawRect(Offset.zero & size, Paint()..color = const Color(0xfff6f7f3));
   final rooms = document.floors.first.rooms;
-  FloorPlanPainter(derived.base, {for (final r in rooms) r.id: r.name},
+  FloorPlanPainter(derived.base, {for (final r in rooms) r.id: roomLabel(r)},
           {for (final r in rooms) r.id: roomColors[r.type]!},
           openings: derived.openings,
           stairs: derived.stairs,

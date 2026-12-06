@@ -444,6 +444,11 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
     }
     return;
   }
+  // Two taps in one frame: the first page has not registered itself yet.
+  if (id is String && !_opening.add(id)) return;
+  if (id is String) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _opening.remove(id));
+  }
   final Destination to = id is String && id.isNotEmpty
       ? ToNotice(id)
       : const ToNotices();
@@ -452,6 +457,7 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
 
 NavigatorState? _signingIn;
 Map<String, dynamic>? _waiting;
+final _opening = <String>{};
 
 /// A push arrived while the app is open: the bell and the list count it
 /// at once.

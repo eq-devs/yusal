@@ -122,11 +122,12 @@ String noticeText(AppNotification n) {
         '$t需求已修改，请重新确认你的报名／报价', '$t тапсырыс өзгерді', '$t заявка изменилась', '$t: the request changed; please confirm your response again', ky: '$t: суроо-талап өзгөрдү; жообуңузду кайра ырастаңыз', uz: '$t: soʻrov oʻzgardi; javobingizni qayta tasdiqlang'),
     NoticeKind.applicationNotSelected =>
       tr3('$t发布者暂未选用你的报名', '$t сіз таңдалмадыңыз', '$t ваш отклик не выбран', "$t: the poster didn't choose your response", ky: '$t: жарыялоочу сиздин жообуңузду тандаган жок', uz: '$t: eʼlon beruvchi javobingizni tanlamadi'),
+    // The title of a removed comment is the comment's own opening words.
     NoticeKind.contentRemoved when n.commentId.isNotEmpty => tr3(
-        '你在$t下的评论因违反社区规范被删除',
-        '$t үйіне жазған пікіріңіз ереже бұзғаны үшін алынып тасталды',
-        'Ваш комментарий к дому $t удалён за нарушение правил',
-        'Your comment on $t was taken down for breaking the rules', ky: '$t үйүнө жазган комментарийиңиз эреже бузгандыгы үчүн өчүрүлдү', uz: '$t uyiga yozgan izohingiz qoidabuzarlik uchun olib tashlandi'),
+        '你的评论$t因违反社区规范被删除',
+        '$t пікіріңіз ереже бұзғаны үшін алынып тасталды',
+        'Ваш комментарий $t удалён за нарушение правил',
+        'Your comment $t was taken down for breaking the rules', ky: '$t комментарийиңиз эреже бузгандыгы үчүн өчүрүлдү', uz: '$t izohingiz qoidabuzarlik uchun olib tashlandi'),
     NoticeKind.contentRemoved when n.refType == RefType.post => tr3(
         '你的房子$t因违反社区规范已被下架，可申诉',
         '$t үйіңіз ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',

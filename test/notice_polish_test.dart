@@ -128,7 +128,7 @@ void main() {
         title: 'Brick house', commentId: 'c1');
     await pump(t, NoticeDetailPage(noticeId: only().id));
     expect(find.byKey(const Key('notice-detail-text')), findsOneWidget);
-    expect(find.textContaining('Your comment on'), findsOneWidget);
+    expect(find.textContaining('Your comment “Brick house” was taken down'), findsOneWidget);
     expect(find.textContaining('you can appeal'), findsNothing);
   });
 
@@ -162,6 +162,17 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(PostPage), findsNothing);
     expect(find.byType(NoticeDetailPage), findsOneWidget);
+  });
+
+  testWidgets('the same push twice in one frame opens one page', (t) async {
+    b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim');
+    await t.pumpWidget(testApp(b, store: ProjectStore(fileSystem: MemoryFiles())));
+    await t.pumpAndSettle();
+    final data = {'notice_id': only().id};
+    openPush(appNavigator.currentContext!, data);
+    openPush(appNavigator.currentContext!, data);
+    await t.pumpAndSettle();
+    expect(find.byType(NoticeDetailPage, skipOffstage: false), findsOneWidget);
   });
 
   testWidgets('signed out, the notices ask to sign in', (t) async {

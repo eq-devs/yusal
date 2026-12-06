@@ -148,8 +148,7 @@ void main() {
 
   testWidgets('a room of a set size is slid to a wall and put down', (t) async {
     final session = await mount(t, house());
-    await openAdd(t);
-    await t.tap(find.byTooltip('加房间'));
+    await t.tap(find.byKey(const Key('plan-add-room')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('add-room-kitchen')));
     await t.pump();
@@ -221,8 +220,7 @@ void main() {
   });
 
   Future<void> pickStair(WidgetTester t) async {
-    await openAdd(t);
-    await t.tap(find.byKey(const ValueKey('add-stair')));
+    await t.tap(find.byKey(const ValueKey('quick-stair')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
   }

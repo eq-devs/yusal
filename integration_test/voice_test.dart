@@ -287,7 +287,12 @@ void main() {
       expect(shown('room').values, contains('书房'));
       expect(shown('opening'), hasLength(openings + 1));
       await showSteps(t, '加好了。');
-      expect(find.byIcon(YIcons.checkCircle), findsNWidgets(3));
+      // The bar's steps; the editor's "saved" mark uses the same icon.
+      expect(
+          find.descendant(
+              of: find.byType(VoiceBar),
+              matching: find.byIcon(YIcons.checkCircle)),
+          findsNWidgets(3));
       // Aliases only: no id of the design left the app.
       expect('${repos.said.single.context}', isNot(contains('voice_')));
 

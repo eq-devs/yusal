@@ -23,7 +23,11 @@ extension ProjectStoreContext on BuildContext {
 /// page a push or link opened meanwhile stays. The app's first page stays.
 void closeOwnRoute(BuildContext context) {
   final route = ModalRoute.of(context);
-  if (route != null && route.isActive && !route.isFirst) {
+  if (route == null || !route.isActive || route.isFirst) return;
+  // On top it closes as usual, animated; under a newer page it goes quietly.
+  if (route.isCurrent) {
+    Navigator.of(context).pop();
+  } else {
     Navigator.of(context).removeRoute(route);
   }
 }

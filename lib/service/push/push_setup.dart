@@ -124,7 +124,10 @@ class PushSetup {
     _subs.add(messaging.received.listen(_received));
     Map<String, dynamic>? launch;
     try {
-      launch = await messaging.launchedFrom();
+      // Taps wait for it, so it must not hang them.
+      launch = await messaging
+          .launchedFrom()
+          .timeout(const Duration(seconds: 5), onTimeout: () => null);
     } catch (_) {
       // Without the launching push, later taps still open.
     }

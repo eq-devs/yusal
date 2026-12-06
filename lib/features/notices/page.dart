@@ -552,6 +552,9 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
         body: context.session.currentAccount == null
             ? const _SignInFirst()
             : FutureBuilder<AppNotification>(
+            // A new fetch (retry, another account) starts from loading,
+            // not from the last answer.
+            key: ObjectKey(_notice),
             future: _notice,
             builder: (context, snap) {
               final e = snap.error;
@@ -572,13 +575,13 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
               }
               final n = snap.data;
               if (n == null) return const SkeletonList(count: 2);
-              return _NoticeDetail(n);
+              return _NoticeDetail(n, key: ValueKey('${n.id}/$_fetchedFor'));
             }));
   }
 }
 
 class _NoticeDetail extends StatefulWidget {
-  const _NoticeDetail(this.n);
+  const _NoticeDetail(this.n, {super.key});
   final AppNotification n;
   @override
   State<_NoticeDetail> createState() => _NoticeDetailState();
@@ -649,7 +652,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
     final openLabel = switch (to) {
       ToPost() when _aboutComment && !removed => tr3('查看这条评论', 'Пікірді ашу', 'Открыть комментарий', 'Open the comment', ky: 'Комментарийди ачуу', uz: 'Izohni ochish'),
       ToPost() => tr3('查看房子', 'Үйді ашу', 'Открыть дом', 'Open the house', ky: 'Үйдү ачуу', uz: 'Uyni ochish'),
-      ToAppeals() => tr3('查看我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Даттанууларым', uz: 'Apellyatsiyalarim'),
+      ToAppeals() => tr3('查看我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
       _ => tr3('打开', 'Ашу', 'Открыть', 'Open', ky: 'Ачуу', uz: 'Ochish'),
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

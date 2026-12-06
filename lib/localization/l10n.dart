@@ -70,7 +70,7 @@ String noticeText(AppNotification n) {
     NoticeKind.newApplication =>
       tr3('$t收到新的报名／报价', '$t жаңа өтінім келді', '$t новый отклик', 'New response $t', ky: 'Жаңы жооп $t', uz: 'Yangi javob $t'),
     NoticeKind.postLiked =>
-      tr3('有人喜欢你的房子$t', '$t үйіңіз ұнады', 'Ваш дом $t кому-то понравился', 'Someone liked your house $t', ky: 'Бирөө сиздин үйүңүздү жактырды $t', uz: 'Kimdir uyingizni yoqtirdi $t'),
+      tr3('有人喜欢你的房子$t', 'Біреуге $t үйіңіз ұнады', 'Ваш дом $t кому-то понравился', 'Someone liked your house $t', ky: 'Бирөө сиздин $t үйүңүздү жактырды', uz: 'Kimdir $t uyingizni yoqtirdi'),
     NoticeKind.milestoneRequested => tr3('$t师傅申请节点验收',
         '$t кезеңді қабылдау сұралды', '$t мастер просит принять этап', '$t: the pro asks you to accept a stage', ky: '$t: адис этапты кабыл алууну суранат', uz: '$t: mutaxassis bosqichni qabul qilishni soʻramoqda'),
     NoticeKind.milestoneAnswered => tr3('$t房主回复了节点验收',
@@ -80,9 +80,9 @@ String noticeText(AppNotification n) {
         "$t: today's work day was logged; please confirm", ky: '$t: бүгүнкү иш күнү жазылды; ырастаңыз', uz: '$t: bugungi ish kuni qayd etildi; tasdiqlang'),
     NoticeKind.postReused => tr3(
         '有人用你的房子$t开始了自己的设计',
-        '$t жобаңыз негізінде жаңа үй басталды',
+        'Біреу $t үйіңізден жоба бастады',
         'По вашему дому $t начали новый проект',
-        'Someone started a design from your house $t', ky: 'Бирөө сиздин үйүңүздөн долбоор баштады $t', uz: 'Kimdir uyingizdan loyiha boshladi $t'),
+        'Someone started a design from your house $t', ky: 'Бирөө сиздин $t үйүңүздөн долбоор баштады', uz: 'Kimdir $t uyingizdan loyiha boshladi'),
     NoticeKind.postCommented =>
       tr3('你的房子$t收到新评论', '$t үйіңізге жаңа пікір', 'Новый комментарий к дому $t', 'New comment on your house $t', ky: 'Үйүңүзгө жаңы комментарий $t', uz: 'Uyingizga yangi izoh $t'),
     NoticeKind.commentReplied =>
@@ -164,7 +164,7 @@ String noticeText(AppNotification n) {
         'Your account is back to normal', ky: 'Аккаунтуңуз кадимки абалына кайтты', uz: 'Akkauntingiz odatiy holatga qaytdi'),
     NoticeKind.appealAnswered when t.isEmpty => tr3('你的申诉有了结果', 'Апелляцияңыз бойынша шешім шықты', 'Есть решение по обжалованию', 'Your appeal was decided', ky: 'Даттанууңуз боюнча чечим чыкты', uz: 'Apellyatsiyangiz boʻyicha qaror chiqdi'),
     NoticeKind.appealAnswered => tr3('你对$t的申诉有了结果',
-        '$t бойынша апелляцияңызға шешім шықты', 'Есть решение по обжалованию: $t', 'Your appeal about $t was decided', ky: '$t боюнча даттанууңуздун жыйынтыгы бар', uz: '$t boʻyicha apellyatsiyangiz natijasi bor'),
+        '$t бойынша апелляцияңызға шешім шықты', 'Есть решение по обжалованию: $t', 'Your appeal about $t was decided', ky: '$t боюнча даттанууңуз боюнча чечим чыкты', uz: '$t boʻyicha apellyatsiyangiz yuzasidan qaror chiqdi'),
     NoticeKind.verificationApproved =>
       tr3('$t已通过实名核验', '$t тексеруден өтті', '$t прошёл проверку', '$t passed identity verification', ky: '$t инсандыкты текшерүүдөн өттү', uz: '$t shaxsni tekshiruvdan oʻtdi'),
     NoticeKind.verificationRejected => tr3(
@@ -208,7 +208,7 @@ String noticeEvent(AppNotification n) {
         ? tr3('$a回复了你的评论', '$a пікіріңізге жауап берді', '$a: ответ на ваш комментарий', '$a replied to your comment', ky: '$a комментарийиңизге жооп берди', uz: '$a izohingizga javob berdi')
         : tr3('有人回复了你的评论', 'Пікіріңізге жауап келді', 'Ответ на ваш комментарий', 'Someone replied to your comment', ky: 'Комментарийиңизге жооп келди', uz: 'Izohingizga javob keldi'),
     NoticeKind.commentHelpful => who
-        ? tr3('$a觉得你的评论有用', '$a пікіріңізді пайдалы деді', '$a: ваш комментарий полезен', '$a found your comment helpful', ky: '$a комментарийиңизди пайдалуу деп тапты', uz: '$a izohingizni foydali deb topdi')
+        ? tr3('$a觉得你的评论有用', '$a пікіріңізді пайдалы деді', '$a считает ваш комментарий полезным', '$a found your comment helpful', ky: '$a комментарийиңизди пайдалуу деп тапты', uz: '$a izohingizni foydali deb topdi')
         : tr3('作者觉得你的评论有用', 'Пікіріңіз пайдалы деп белгіленді', 'Ваш комментарий отметили полезным', 'Your comment was marked helpful', ky: 'Комментарийиңиз пайдалуу деп белгиленди', uz: 'Izohingiz foydali deb belgilandi'),
     NoticeKind.contentRemoved => n.commentId.isNotEmpty
         ? tr3('你的评论因违反社区规范被删除', 'Пікіріңіз ереже бұзғаны үшін алынып тасталды', 'Ваш комментарий удалён за нарушение правил', 'Your comment was taken down', ky: 'Комментарийиңиз эреже бузгандыгы үчүн өчүрүлдү', uz: 'Izohingiz qoidabuzarlik uchun olib tashlandi')

@@ -55,14 +55,15 @@ Future<void> reportOrBlock(
   ]);
   if (c == null || !context.mounted) return;
   if (c == 'report') return reportContent(context, target, targetId);
-  return blockAccount(context, accountId, name);
+  await blockAccount(context, accountId, name);
 }
 
 /// Asks, then blocks [accountId]: their houses and comments are hidden
 /// from the caller. Undone under 我的 → 隐私与拉黑.
-Future<void> blockAccount(
+/// Asks first; true once the account is blocked.
+Future<bool> blockAccount(
     BuildContext context, String accountId, String name) async {
-  if (!await requireLogin(context) || !context.mounted) return;
+  if (!await requireLogin(context) || !context.mounted) return false;
   if (!await confirmDialog(
           context,
           tr3('拉黑 $name？', '$name бұғаттау керек пе?', 'Заблокировать $name?',
@@ -77,11 +78,16 @@ Future<void> blockAccount(
           ok: tr3('拉黑', 'Бұғаттау', 'Заблокировать', 'Block', ky: 'Бөгөттөө', uz: 'Bloklash'),
           danger: true) ||
       !context.mounted) {
-    return;
+    return false;
   }
-  await attempt(context,
-      () => context.read(moderationRepositoryProvider).block(accountId),
+  final done = await attempt(
+      context,
+      () => context
+          .read(moderationRepositoryProvider)
+          .block(accountId)
+          .then((_) => true),
       success: tr3('已拉黑', 'Бұғатталды', 'Заблокирован', 'Blocked', ky: 'Бөгөттөлдү', uz: 'Bloklandi'));
+  return done ?? false;
 }
 
 /// Asks the owner why a decision was wrong and files the appeal; true

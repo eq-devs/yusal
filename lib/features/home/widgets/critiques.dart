@@ -395,7 +395,7 @@ class _CritiqueTile extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
                               ky: 'Өчүрүү', uz: 'Oʻchirish'),
-                          icon: Icon(YIcons.close, size: 16, color: t.muted),
+                          icon: Icon(YIcons.delete, size: 16, color: t.muted),
                           // One tap used to delete for good: a comment
                           // cannot be brought back, so it asks first.
                           onPressed: () async {

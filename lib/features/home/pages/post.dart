@@ -208,11 +208,14 @@ class _PostPageState extends ConsumerState<PostPage> {
                         ok: tr3('下架', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish'),
                         danger: true) &&
                     context.mounted) {
-                  await attempt(
+                  final hidden = await attempt(
                       context,
-                      () =>
-                          context.read(postRepositoryProvider).hidePost(p.id));
-                  if (context.mounted) closeOwnRoute(context);
+                      () => context
+                          .read(postRepositoryProvider)
+                          .hidePost(p.id)
+                          .then((_) => true));
+                  // Closes only once it is hidden.
+                  if (hidden == true && context.mounted) closeOwnRoute(context);
                 }
               case 'report':
                 await reportContent(context, ReportTarget.post, p.id);
@@ -220,8 +223,10 @@ class _PostPageState extends ConsumerState<PostPage> {
                 final author =
                     await context.read(accountProvider(p.ownerId).future);
                 if (!context.mounted) return;
-                await blockAccount(context, p.ownerId, deletedName(author));
-                if (context.mounted) closeOwnRoute(context);
+                if (await blockAccount(context, p.ownerId, deletedName(author)) &&
+                    context.mounted) {
+                  closeOwnRoute(context);
+                }
             }
           }
 

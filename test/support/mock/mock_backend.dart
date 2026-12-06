@@ -1080,7 +1080,7 @@ class MockBackend implements Backend, ClockSource {
             resolution: note.trim(),
             handledAt: now);
         notice(a.accountId, NoticeKind.appealAnswered, RefType.appeal, a.id,
-            title: a.targetTitle);
+            title: a.target == 'account' ? '' : a.targetTitle);
         _record(me, accept ? 'appeal_accept' : 'appeal_reject', a.target,
             a.targetId, a.targetTitle, note.trim());
       });

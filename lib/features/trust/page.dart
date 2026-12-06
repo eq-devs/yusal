@@ -68,8 +68,11 @@ Future<bool> blockAccount(
   if (context.session.currentAccount?.id == accountId) return false;
   if (!await confirmDialog(
           context,
-          tr3('拉黑 $name？', '$name бұғаттау керек пе?', 'Заблокировать $name?',
-              'Block $name?', ky: '$name бөгөттөлсүнбү?', uz: '$name bloklansinmi?'),
+          // The name stays as written: no case endings to get wrong.
+          tr3('拉黑「$name」？', '«$name» пайдаланушысын бұғаттау керек пе?',
+              'Заблокировать пользователя «$name»?', 'Block $name?',
+              ky: '«$name» колдонуучусун бөгөттөйсүзбү?',
+              uz: '«$name» foydalanuvchisi bloklansinmi?'),
           body: tr3(
               '你将看不到对方的房子和评论，对方也看不到你的。可以在“我的 → 隐私与拉黑”里取消。',
               'Оның үйлері мен пікірлерін көрмейсіз, ол да сіздікін көрмейді. «Менің → Құпиялық» бөлімінде қайтаруға болады.',

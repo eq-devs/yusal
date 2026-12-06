@@ -275,7 +275,7 @@ String failureText(Object e) {
     ApiCodes.rateLimited =>
       tr3('发送太频繁，请稍后再试', 'Тым жиі, кейінірек', 'Слишком часто, подождите', 'Too often; please wait', ky: 'Өтө тез-тез; күтө туруңуз', uz: 'Juda tez-tez; kutib turing'),
     ApiCodes.network =>
-      tr3('网络不可用，请稍后重试', 'Желі жоқ, кейінірек', 'Нет сети, повторите позже', 'No network; try again later', ky: 'Тармак жок; кийинчерээк кайталаңыз', uz: 'Tarmoq yoʻq; keyinroq qayta urining'),
+      tr3('网络不可用，请稍后重试', 'Желі жоқ, кейінірек қайталаңыз', 'Нет сети, повторите позже', 'No network; try again later', ky: 'Тармак жок; кийинчерээк кайталаңыз', uz: 'Tarmoq yoʻq; keyinroq qayta urining'),
     ApiCodes.restricted =>
       tr3('账号受限，暂时不能发布或联系', 'Аккаунт шектелген', 'Аккаунт ограничен', 'Account restricted', ky: 'Аккаунт чектелген', uz: 'Akkaunt cheklangan'),
     ApiCodes.conflict => tr3(

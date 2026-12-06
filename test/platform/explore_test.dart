@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../support/test_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -94,6 +95,22 @@ void main() {
     await launch(t);
     expect(showing<HomePage>(t), isTrue);
     expect(find.text('看看大家设计的房子'), findsOneWidget);
+  });
+
+  testWidgets('search opens from its button and closing it clears it',
+      (t) async {
+    await launch(t);
+    expect(find.byType(SearchField), findsNothing);
+    await t.tap(find.byKey(const Key('explore-search')));
+    await t.pumpAndSettle();
+    expect(find.byType(SearchField), findsOneWidget);
+    await t.enterText(find.byType(TextField), '砖房');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('explore-search')));
+    await t.pumpAndSettle();
+    expect(find.byType(SearchField), findsNothing);
+    expect(find.text('给父母盖的一层砖房'), findsOneWidget);
   });
 
   testWidgets('a visitor starts a house from a public design', (t) async {

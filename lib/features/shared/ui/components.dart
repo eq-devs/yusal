@@ -14,10 +14,14 @@ class SearchField extends StatelessWidget {
       {super.key,
       required this.controller,
       required this.hint,
-      required this.onChanged});
+      required this.onChanged,
+      this.autofocus = false});
   final TextEditingController controller;
   final String hint;
   final ValueChanged<String> onChanged;
+
+  /// Opens the keyboard at once (a field that appeared on request).
+  final bool autofocus;
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
@@ -34,6 +38,7 @@ class SearchField extends StatelessWidget {
                   child: TextField(
                       controller: controller,
                       onChanged: onChanged,
+                      autofocus: autofocus,
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
                           border: InputBorder.none,

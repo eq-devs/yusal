@@ -33,6 +33,19 @@ class _HomePageState extends State<HomePage> {
   FeedFilter filter = const FeedFilter();
   final search = TextEditingController();
   Timer? _searchTimer;
+
+  /// The search field shows only when asked for: the region and sort
+  /// pills already narrow a feed this size, and the field took the room
+  /// of the first house.
+  bool _searching = false;
+
+  void _toggleSearch() {
+    if (_searching && search.text.isNotEmpty) {
+      search.clear();
+      searchChanged('');
+    }
+    setState(() => _searching = !_searching);
+  }
   int _retry = 0;
   final _refresh = LiveRefresh();
 
@@ -105,6 +118,19 @@ class _HomePageState extends State<HomePage> {
                                                             height: 26))),
                                                 IconButton(
                                                     key: const Key(
+                                                        'explore-search'),
+                                                    tooltip: _searching
+                                                        ? tr3('关闭搜索', 'Іздеуді жабу', 'Закрыть поиск', 'Close search', ky: 'Издөөнү жабуу', uz: 'Qidiruvni yopish')
+                                                        : tr3('搜索', 'Іздеу', 'Поиск', 'Search', ky: 'Издөө', uz: 'Qidirish'),
+                                                    icon: _searching
+                                                        ? const Icon(
+                                                            YIcons.close)
+                                                        : const YusalIcon(
+                                                            YIcon.search,
+                                                            size: 24),
+                                                    onPressed: _toggleSearch),
+                                                IconButton(
+                                                    key: const Key(
                                                         'explore-create'),
                                                     tooltip: tr3(
                                                         '新建设计',
@@ -136,10 +162,12 @@ class _HomePageState extends State<HomePage> {
                                                     ky: 'Адамдар долбоорлогон үйлөр',
                                                     uz: 'Odamlar loyihalagan uylar'),
                                                 style: display()),
-                                            const SizedBox(height: 12),
-                                            SearchField(
+                                            if (_searching) ...[
+                                              const SizedBox(height: 12),
+                                              SearchField(
                                                 controller: search,
                                                 onChanged: searchChanged,
+                                                autofocus: true,
                                                 hint: tr3(
                                                     '搜索房子、地区',
                                                     'Үй не аймақ іздеу',
@@ -147,6 +175,7 @@ class _HomePageState extends State<HomePage> {
                                                     'House or district',
                                                     ky: 'Үй же район',
                                                     uz: 'Uy yoki tuman')),
+                                            ],
                                             const SizedBox(height: 12),
                                             SingleChildScrollView(
                                                 scrollDirection:

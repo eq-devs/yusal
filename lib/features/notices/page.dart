@@ -421,10 +421,14 @@ Future<void> openNotice(BuildContext context, AppNotification n) =>
 /// pushes that name no notice, the notices list.
 Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
   // Two taps at once (or a push and its copy) would each ask to sign in:
-  // the later one waits and is opened after the sign-in.
+  // the later one waits and is opened after the sign-in. Signed in, each
+  // opens at once.
   final nav = Navigator.of(context);
   final busy = _signingIn;
-  if (busy != null && busy.mounted && identical(busy, nav)) {
+  if (busy != null &&
+      busy.mounted &&
+      identical(busy, nav) &&
+      context.session.currentAccount == null) {
     _waiting = data;
     return;
   }

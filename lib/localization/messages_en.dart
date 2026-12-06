@@ -163,6 +163,10 @@ const _enByKk = <String, String>{
       'The adjoining wall would be shorter than 0.30 m; move it less',
   'Жалғау орны есік-терезе арқылы өтпейді, басқа орын таңдаңыз':
       "A wall junction can't pass through a window or door; pick another spot",
+  'Қабырға есікке тиеді, есікті жылжытатын орын жоқ: алдымен есікті алып тастаңыз':
+      'The wall would meet a door with no room beside it to slide; move the door first',
+  'Қабырға терезеге тиеді, терезені жылжытатын орын жоқ: алдымен терезені алып тастаңыз':
+      'The wall would meet a window with no room beside it to slide; move the window first',
   'Жастық': 'Bed',
   'Жасырын жұмыстар жабылмас бұрын суретке түсірілді':
       'Hidden work photographed before being covered',

@@ -357,7 +357,9 @@ class _HomePageState extends State<HomePage> {
                                   builder: feed),
                             ]))))),
         floatingActionButton: FloatingActionButton.extended(
-            onPressed: widget.onDesign,
+            // In the app the shell opens My houses on its "how to start"
+            // sheet; without a shell (a test) the caller says what to do.
+            onPressed: widget.onDesign ?? ShellNav.maybeOf(context)?.newDesign,
             icon: const YusalIcon(YIcon.design, mono: true),
             label: Text(tr3('设计我的房子', 'Үйімді жобалау', 'Спроектировать дом',
                 'Design my house',

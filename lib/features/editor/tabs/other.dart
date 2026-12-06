@@ -1322,7 +1322,7 @@ extension _OtherTabs on _HouseEditorState {
         (
           level: r.level == 'important' ? Level.crit : Level.warn,
           title:
-              '${r.ruleId} · ${tr(ruleTitles[r.ruleId]!.$1, ruleTitles[r.ruleId]!.$2)}',
+              tr(ruleTitles[r.ruleId]!.$1, ruleTitles[r.ruleId]!.$2),
           text: coreMessage(r.message),
           where: where(r.floorId, r.objectIds),
           floorId: r.floorId,
@@ -1376,7 +1376,7 @@ extension _OtherTabs on _HouseEditorState {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             PillToggle(
-                label: '${tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi')} ${items.length}',
+                label: tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi'),
                 checkbox: false,
                 selected: issueFilter == null,
                 onChanged: (_) => update(() => issueFilter = null)),

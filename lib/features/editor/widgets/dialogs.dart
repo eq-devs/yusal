@@ -1042,6 +1042,138 @@ extension _EditorDialogs on _HouseEditorState {
     });
   }
 
+  /// A room's clear size, typed: the wall on its right (else its left)
+  /// moves for the width and the one above (else below) for the depth;
+  /// the neighbour on that side gives or takes the difference. A room
+  /// with outer walls on both sides changes the house's size instead.
+  Future<void> editRoomSize(Room room) async {
+    final stats = roomStats(room, derived.floors[floorIndex], floor.height);
+    if (roomWalls(room) == null) return;
+    final width = TextEditingController(
+        text: dec((stats.clearWidth / 1000).toStringAsFixed(2)));
+    final depth = TextEditingController(
+        text: dec((stats.clearDepth / 1000).toStringAsFixed(2)));
+    final t = Tokens.of(context);
+    final size = await showDialog<(int, int)>(
+        context: context,
+        builder: (context) {
+          void done() {
+            final w = parseNumber(width.text);
+            final d = parseNumber(depth.text);
+            if (w == null || d == null || w < 0.6 || d < 0.6) return;
+            Navigator.pop(context, ((w * 1000).round(), (d * 1000).round()));
+          }
+
+          Widget field(Key key, TextEditingController c, String label) =>
+              TextField(
+                  key: key,
+                  controller: c,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: label, suffixText: unitM),
+                  onSubmitted: (_) => done());
+          return AlertDialog(
+              title: Text(tr3('房间大小', 'Бөлме өлшемі', 'Размер комнаты',
+                  'Room size',
+                  ky: 'Бөлмөнүн өлчөмү', uz: 'Xona oʻlchami')),
+              content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    field(const Key('room-size-width'), width,
+                        tr3('净宽', 'Таза ені', 'Ширина в свету', 'Clear width', ky: 'Таза туурасы', uz: 'Sof eni')),
+                    const SizedBox(height: 8),
+                    field(const Key('room-size-depth'), depth,
+                        tr3('净深', 'Таза тереңдігі', 'Глубина в свету', 'Clear depth', ky: 'Таза тереңдиги', uz: 'Sof chuqurligi')),
+                    const SizedBox(height: 12),
+                    Text(
+                        tr3(
+                            '净尺寸是墙里面量的。隔壁的房间会跟着变大或变小，挡路的门窗会自动挪开。',
+                            'Таза өлшем қабырғаның ішінен өлшенеді. Көрші бөлме үлкейеді не кішірейеді, кедергі есік-терезе өзі жылжиды.',
+                            'Размеры в свету — между внутренними поверхностями стен. Соседняя комната станет больше или меньше, мешающие окна и двери сдвинутся сами.',
+                            'Clear sizes are measured inside the walls. The room next door grows or shrinks, and doors or windows in the way slide aside.',
+                            ky: 'Таза өлчөм дубалдын ичинен өлчөнөт. Коңшу бөлмө чоңоёт же кичирейет, тоскоол болгон эшик-терезелер өзү жылат.',
+                            uz: 'Sof oʻlcham devor ichidan oʻlchanadi. Qoʻshni xona kattalashadi yoki kichrayadi, xalaqit bergan eshik-derazalar oʻzi suriladi.'),
+                        style: TextStyle(fontSize: 13, color: t.muted)),
+                  ]),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                FilledButton(
+                    key: const Key('room-size-ok'),
+                    onPressed: done,
+                    child: Text(tr3('好了', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor'))),
+              ]);
+        });
+    if (size == null || !mounted) return;
+    void move(WallInfo? high, WallInfo? low, int delta, bool horizontal) {
+      if (delta == 0) return;
+      final wall = high ?? low;
+      if (wall == null) {
+        final fp = history.present.footprint;
+        action('SetFootprintSize', {
+          horizontal ? 'width' : 'depth':
+              (horizontal ? fp.width : fp.depth) + delta
+        });
+        return;
+      }
+      final seg = wall.segment;
+      final along = (seg.start.pos + seg.end.pos) / 2;
+      final solid = floor.wallOverrides.whereType<SolidWall>().where((w) {
+        final c = resolveAnchor(base.axes, w.anchor).chain!;
+        return c.carrier.id == seg.axis.id &&
+            c.startPos <= along &&
+            c.endPos >= along;
+      }).firstOrNull;
+      action('MoveDrawnWall', {
+        'floorId': floor.id,
+        if (solid != null) 'wallId': solid.id,
+        if (solid == null) 'anchor': seg.ref.anchor,
+        'pos': seg.axis.pos + (high != null ? delta : -delta),
+      });
+    }
+
+    final before = roomWalls(room)!;
+    move(before.right, before.left, size.$1 - stats.clearWidth.round(), true);
+    if (!mounted) return;
+    // The plan changed: the walls above and below are found again.
+    final after = roomStats(room, derived.floors[floorIndex], floor.height);
+    final now = roomWalls(room);
+    if (now != null) {
+      move(now.top, now.bottom, size.$2 - after.clearDepth.round(), false);
+    }
+  }
+
+  /// The inner walls around a room's largest clear rectangle, each side
+  /// null where it is an outer wall (or none is found).
+  ({WallInfo? right, WallInfo? left, WallInfo? top, WallInfo? bottom})?
+      roomWalls(Room room) {
+    final g = base.roomGeometry.where((x) => x.id == room.id).firstOrNull;
+    if (g == null || g.clearRects.isEmpty) return null;
+    final clear = g.clearRects.reduce((a, b) => a.area >= b.area ? a : b);
+    final walls = wallsOf(base, const FoundationSpec())
+        .where((w) =>
+            w.role != WallRole.temporary && w.segment.axis.kind != 'boundary')
+        .toList();
+    bool alongV(WallInfo w) =>
+        w.rect.bottom < clear.top - 1 && w.rect.top > clear.bottom + 1;
+    bool alongH(WallInfo w) =>
+        w.rect.left < clear.right - 1 && w.rect.right > clear.left + 1;
+    WallInfo? find(bool Function(WallInfo) test) =>
+        walls.where(test).firstOrNull;
+    return (
+      right: find((w) =>
+          !w.horizontal && (w.rect.left - clear.right).abs() < 2 && alongV(w)),
+      left: find((w) =>
+          !w.horizontal && (w.rect.right - clear.left).abs() < 2 && alongV(w)),
+      top: find((w) =>
+          w.horizontal && (w.rect.bottom - clear.top).abs() < 2 && alongH(w)),
+      bottom: find((w) =>
+          w.horizontal && (w.rect.top - clear.bottom).abs() < 2 && alongH(w)),
+    );
+  }
+
   /// The drawing set as a PDF, or the current floor's plan as a PNG,
   /// downloaded on the web and shared on phones.
   Future<void> exportDrawings({bool png = false}) async {

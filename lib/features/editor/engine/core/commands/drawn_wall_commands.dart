@@ -406,7 +406,7 @@ EditResult editDrawnWall(HouseDocument original, String kind,
   try {
     final floorId = args['floorId'] as String;
     var doc = enableWallDrawing(original, floorId, newId);
-    final floor = doc.floors.firstWhere((f) => f.id == floorId);
+    var floor = doc.floors.firstWhere((f) => f.id == floorId);
     final oldAxes = resolveFloorAxes(doc, floorId)!;
     List<OpeningPlacement>? openingsBefore;
     List<OpeningPlacement> originalOpenings() =>
@@ -538,17 +538,37 @@ EditResult editDrawnWall(HouseDocument original, String kind,
           return const EditResult(null, '墙体不能穿过楼梯');
         }
       }
-      for (final opening in identical(doc, original)
+      final placed = identical(doc, original)
           ? originalOpenings()
-          : deriveOpenings(doc, deriveFloorBase(doc, floorId), floorId)) {
+          : deriveOpenings(doc, deriveFloorBase(doc, floorId), floorId);
+      final moved = <String, OpeningPosition>{};
+      for (final opening in placed) {
         if (opening.status == 'ok' &&
             opening.axis.dir != direction &&
             carrier > opening.start &&
             carrier < opening.end &&
             lo <= opening.axis.pos &&
             hi >= opening.axis.pos) {
-          return const EditResult(null, '接墙位置不能穿过已有门窗，请换一个位置');
+          // The new wall would meet the wall it runs into where a door or
+          // window is: the opening slides along its wall to clear it, to
+          // the side most of it is on, else the other side.
+          final shift = _clearOpening(opening, placed, carrier,
+              (prior?.value ?? doc.defaults.innerWallThickness) / 2, oldAxes);
+          if (shift == null) {
+            return EditResult(
+                null,
+                opening.opening is DoorOpening
+                    ? '墙会碰到一扇门，门旁边没有地方挪开，请先移走这扇门'
+                    : '墙会碰到一扇窗，窗旁边没有地方挪开，请先移走这扇窗');
+          }
+          moved[opening.opening.id] = shift;
         }
+      }
+      if (moved.isNotEmpty) {
+        floor = floor.copyWith(openings: [
+          for (final o in floor.openings)
+            moved.containsKey(o.id) ? openingMovedTo(o, moved[o.id]!) : o
+        ]);
       }
       walls.add(SolidWall(
           id: prior?.id ?? newId(),
@@ -772,4 +792,30 @@ EditResult setDrawnWallHeight(HouseDocument original, Map<String, dynamic> args,
     });
   }
   return (openings: opens, removed: removed, error: null);
+}
+
+
+/// Where [opening] goes so a wall of half thickness [half] on [carrier]
+/// meets its wall beside it rather than through it: 100 mm clear of the
+/// wall's face, on the side most of it is on, else the other side; null
+/// when neither side has room on its wall or another opening is there.
+OpeningPosition? _clearOpening(OpeningPlacement opening,
+    List<OpeningPlacement> all, num carrier, double half, ResolvedAxes axes) {
+  final chain = resolveAnchor(axes, opening.opening.anchor).chain!;
+  final width = opening.end - opening.start;
+  final centre = (opening.start + opening.end) / 2;
+  final below = carrier - half - 100 - width;
+  final above = carrier + half + 100;
+  for (final start in centre < carrier ? [below, above] : [above, below]) {
+    final end = start + width;
+    if (start < chain.startPos + 100 || end > chain.endPos - 100) continue;
+    final clash = all.any((o) =>
+        o.opening.id != opening.opening.id &&
+        o.axis.id == opening.axis.id &&
+        o.start < end + 100 &&
+        start - 100 < o.end);
+    if (clash) continue;
+    return FromStartPosition((start - chain.startPos).round());
+  }
+  return null;
 }

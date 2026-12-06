@@ -397,6 +397,7 @@ extension _PhoneLayout on _HouseEditorState {
                     style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 46),
                         backgroundColor: stamp ? t.ink : null,
+                        foregroundColor: stamp ? t.panel : null,
                         padding: const EdgeInsets.symmetric(horizontal: 16)),
                     onPressed: () => pick('room'),
                     icon: const Icon(YIcons.houseAdd, size: 20),

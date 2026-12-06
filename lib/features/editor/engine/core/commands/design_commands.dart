@@ -777,6 +777,10 @@ HouseDocument _document(HouseDocument d,
         roof: roof ?? d.roof,
         extras: d.extras);
 
+/// [o] moved along its wall to [position].
+Opening openingMovedTo(Opening o, OpeningPosition position) =>
+    _opening(o, position: position);
+
 Opening _opening(Opening o,
     {String? id,
     BoundaryAnchor? anchor,

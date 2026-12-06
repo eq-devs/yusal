@@ -261,9 +261,6 @@ extension _SelectionCards on _HouseEditorState {
     final stats = roomStats(room, derived.floors[floorIndex], floor.height);
     final info = history.present.extras.rooms[room.id] ?? const RoomInfo();
     final name = displayRoomName(room);
-    final other = isWestern
-        ? otherLanguageType(room.type, zh: true)
-        : otherLanguageType(room.type, zh: false);
     final ratio = stats.floorPerWindow;
     final habitable = room.type == RoomType.bedroom ||
         room.type == RoomType.living ||
@@ -278,11 +275,15 @@ extension _SelectionCards on _HouseEditorState {
             action('RenameRoom', {'roomId': room.id, 'value': value.trim()});
           }
         }, tag: TagPill(roomTypeName(room.type), t.chk)),
-        subtitle: other,
         summary:
             '${stats.clearWidth.round()} × ${stats.clearDepth.round()} · ${dec(area.toStringAsFixed(1))} $unitM2',
         // The three things done to a room most, in reach while folded.
         actions: [
+          Btn(
+              key: const Key('room-size'),
+              label: tr3('尺寸', 'Өлшем', 'Размер', 'Size', ky: 'Өлчөм', uz: 'Oʻlcham'),
+              icon: YIcons.expand,
+              onPressed: () => editRoomSize(room)),
           Btn(
               key: const Key('room-use'),
               label: tr3('改用途', 'Түрін өзгерту', 'Назначение', 'Use', ky: 'Колдонулушу', uz: 'Vazifasi'),
@@ -311,7 +312,8 @@ extension _SelectionCards on _HouseEditorState {
         children: [
           KvGrid([
             Kv('${stats.clearWidth.round()} × ${stats.clearDepth.round()}',
-                tr3('净尺寸 mm', 'Таза өлшем, мм', 'Размеры в свету, мм', 'Clear dimensions, mm', ky: 'Таза өлчөмдөр, мм', uz: 'Sof oʻlchamlar, mm')),
+                tr3('净尺寸 mm · 点这里改', 'Таза өлшем, мм · өзгерту', 'В свету, мм · изменить', 'Clear size, mm · tap to change', ky: 'Таза өлчөм, мм · өзгөртүү', uz: 'Sof oʻlcham, mm · oʻzgartirish'),
+                onTap: () => editRoomSize(room)),
             Kv('${dec(area.toStringAsFixed(1))} $unitM2',
                 tr3('按尺寸计算', 'Өлшем бойынша есеп', 'Расчёт по размерам', 'Calculated from dimensions', ky: 'Өлчөмдөрдөн эсептелди', uz: 'Oʻlchamlardan hisoblandi')),
             Kv(
@@ -418,22 +420,6 @@ extension _SelectionCards on _HouseEditorState {
                 }),
           ]),
         ]);
-  }
-
-  String? otherLanguageType(RoomType type, {required bool zh}) {
-    final names = {
-      RoomType.living: ('客厅', 'Қонақ бөлме'),
-      RoomType.bedroom: ('卧室', 'Жатын бөлме'),
-      RoomType.kitchen: ('厨房', 'Ас үй'),
-      RoomType.bathroom: ('卫生间', 'Жуыну бөлмесі'),
-      RoomType.dining: ('餐厅', 'Асхана'),
-      RoomType.hall: ('门厅', 'Кіреберіс'),
-      RoomType.corridor: ('走廊', 'Дәліз'),
-      RoomType.storage: ('储藏间', 'Қойма'),
-      RoomType.boiler: ('锅炉房', 'Қазандық'),
-      RoomType.custom: ('房间', 'Бөлме'),
-    }[type]!;
-    return zh ? names.$1 : names.$2;
   }
 
   Future<void> mergeRoom(Room room) async {

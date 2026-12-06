@@ -137,13 +137,17 @@ class PushSetup {
       _launchKey = _key(first);
       _launchedAt = DateTime.now();
       // Let the first frame build the navigator.
+      // Taps that came meanwhile are newer: they open after it, on top.
+      final taps = early;
       WidgetsBinding.instance
-        ..addPostFrameCallback((_) => open(first))
+        ..addPostFrameCallback((_) {
+          open(first);
+          taps.forEach(_tapped);
+        })
         // A callback alone waits for a frame something else asks for.
         ..scheduleFrame();
-    }
-    for (final data in early) {
-      _tapped(data);
+    } else {
+      early.forEach(_tapped);
     }
     early = const [];
     // The system asks "allow notifications?" the moment permission is

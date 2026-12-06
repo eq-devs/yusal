@@ -84,19 +84,17 @@ class _AccountOnResume with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final now = DateTime.now();
-    if (state != AppLifecycleState.resumed ||
-        now.difference(_last) < _minInterval) {
-      return;
-    }
-    _last = now;
-    ApiClient.app.refreshAccount();
+    if (state != AppLifecycleState.resumed) return;
     // Pushes that came while the app was away did not reach it: the bell
-    // counts again.
+    // counts again, after any absence (it is only a refetch).
     final context = appNavigator.currentContext;
     if (context != null && ApiClient.app.currentAccount != null) {
       pushArrived(context);
     }
+    final now = DateTime.now();
+    if (now.difference(_last) < _minInterval) return;
+    _last = now;
+    ApiClient.app.refreshAccount();
   }
 }
 

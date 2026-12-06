@@ -87,8 +87,8 @@ String _groupEmpty(NoticeGroup g) => switch (g) {
           ky: 'Үйлөрүңүзгө комментарийлер жана комментарийиңизге жооптор ушул жерде көрүнөт.',
           uz: 'Uylaringizga izohlar va izohingizga javoblar shu yerda koʻrinadi.'),
       NoticeGroup.interactions => tr3('有人喜欢你的房子、觉得你的评论有用或用你的房子开始设计时，会在这里告诉你。',
-          'Үйіңіз ұнаса, пікіріңіз пайдалы болса не үйіңізден жоба басталса, осында көрсетіледі.',
-          'Здесь появится, когда ваш дом понравится, ваш комментарий отметят полезным или по дому начнут проект.',
+          'Үйіңіз ұнаса, пікіріңізді пайдалы деп белгілесе не үйіңізден жоба басталса, осында көрсетіледі.',
+          'Здесь появятся лайки, отметки «полезно» и проекты по вашим домам.',
           'Likes, helpful marks and designs started from your houses show up here.',
           ky: 'Жактыруулар, пайдалуу белгилер жана үйүңүздөн башталган долбоорлор ушул жерде көрүнөт.',
           uz: 'Yoqtirishlar, foydali belgilar va uyingizdan boshlangan loyihalar shu yerda koʻrinadi.'),
@@ -387,8 +387,12 @@ class _NoticeRow extends StatelessWidget {
                           Text(
                               [
                                 ago(n.createdAt, context.now),
+                                // A removed comment's title is its own
+                                // words, already quoted above.
                                 if (n.title.isNotEmpty &&
-                                    n.kind != NoticeKind.accountRestricted)
+                                    n.kind != NoticeKind.accountRestricted &&
+                                    !(n.kind == NoticeKind.contentRemoved &&
+                                        n.commentId.isNotEmpty))
                                   n.title,
                               ].join(' · '),
                               maxLines: 1,

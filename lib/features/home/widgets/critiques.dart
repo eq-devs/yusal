@@ -434,9 +434,13 @@ class _CritiqueTile extends StatelessWidget {
                               ky: 'Арыз берүү же бөгөттөө',
                               uz: 'Shikoyat yoki bloklash'),
                           icon: YusalIcon(YIcon.flag, size: 16, color: t.muted),
-                          onPressed: () => reportOrBlock(
-                              context, ReportTarget.comment, c.id,
-                              accountId: c.authorId, name: deletedName(a))),
+                          // Not before its author is known: it would
+                          // name them "deleted".
+                          onPressed: known
+                              ? () => reportOrBlock(
+                                  context, ReportTarget.comment, c.id,
+                                  accountId: c.authorId, name: deletedName(a))
+                              : null),
                   ]);
   }
 }

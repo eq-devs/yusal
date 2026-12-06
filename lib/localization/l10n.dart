@@ -84,7 +84,7 @@ String noticeText(AppNotification n) {
         'По вашему дому $t начали новый проект',
         'Someone started a design from your house $t', ky: 'Бирөө сиздин $t үйүңүздөн долбоор баштады', uz: 'Kimdir $t uyingizdan loyiha boshladi'),
     NoticeKind.postCommented =>
-      tr3('你的房子$t收到新评论', '$t үйіңізге жаңа пікір', 'Новый комментарий к дому $t', 'New comment on your house $t', ky: 'Үйүңүзгө жаңы комментарий $t', uz: 'Uyingizga yangi izoh $t'),
+      tr3('你的房子$t收到新评论', '$t үйіңізге жаңа пікір', 'Новый комментарий к дому $t', 'New comment on your house $t', ky: '$t үйүңүзгө жаңы комментарий', uz: '$t uyingizga yangi izoh'),
     NoticeKind.commentReplied =>
       tr3('$t有人回复了你的评论', '$t үйіндегі пікіріңізге жауап келді', 'Ответ на ваш комментарий к дому $t', '$t: someone replied to your comment', ky: '$t: комментарийиңизге жооп беришти', uz: '$t: izohingizga javob berishdi'),
     NoticeKind.commentHelpful => tr3(
@@ -156,8 +156,8 @@ String noticeText(AppNotification n) {
         'Your report about $t was handled, thank you', ky: '$t жөнүндөгү арызыңыз каралды, рахмат', uz: '$t haqidagi shikoyatingiz koʻrib chiqildi, rahmat'),
     NoticeKind.accountRestricted => tr3(
         '你的账号已被限制发布与联系，可申诉',
-        'Аккаунтыңыз шектелді, апелляция беруге болады',
-        'Ваш аккаунт ограничен, можно обжаловать',
+        'Аккаунтыңызға жариялау мен байланысу шектелді, апелляция беруге болады',
+        'Вам ограничили публикации и сообщения, можно обжаловать',
         'Your account is restricted from posting and contacting; you can appeal', ky: 'Аккаунтуңузга жарыялоо жана байланышуу чектелди; даттана аласыз', uz: 'Akkauntingizda eʼlon va bogʻlanish cheklandi; apellyatsiya berishingiz mumkin'),
     NoticeKind.accountRestored => tr3('你的账号已恢复正常', 'Аккаунтыңыз қалпына келді',
         'Ограничения с аккаунта сняты',

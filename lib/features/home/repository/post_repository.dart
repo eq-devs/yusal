@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/storage/local_cache.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/utils/json.dart';
 
@@ -156,11 +157,38 @@ final class HttpPostRepository implements PostRepository {
     }
   }
 
+  /// My published houses; offline, the list the server last sent (kept
+  /// in [LocalCache]), so the profile still shows them.
   @override
   Future<List<HousePost>> myPosts() async {
-    if (api.currentId == null) throw const ApiFailure(ApiCodes.notSignedIn);
-    return _posts(await api.request('GET', '/client/me/posts') as List);
+    final me = api.currentId;
+    if (me == null) throw const ApiFailure(ApiCodes.notSignedIn);
+    final key = '$me/my_posts';
+    try {
+      final list = await api.request('GET', '/client/me/posts') as List;
+      unawaited(LocalCache.write(key, list));
+      return await _posts(list);
+    } on ApiFailure catch (e) {
+      final kept = e.code == ApiCodes.network ? await LocalCache.read(key) : null;
+      if (kept is! List) rethrow;
+      return _posts([
+        for (final j in kept)
+          if (j is Map) _deepCast(j)
+      ], previews: false);
+    }
   }
+
+  /// Hive gives maps back as `Map<dynamic, dynamic>`.
+  static Map<String, dynamic> _deepCast(Map<dynamic, dynamic> m) => {
+        for (final e in m.entries)
+          '${e.key}': switch (e.value) {
+            final Map<dynamic, dynamic> v => _deepCast(v),
+            final List<dynamic> v => [
+                for (final x in v) x is Map ? _deepCast(x) : x
+              ],
+            final v => v,
+          }
+      };
 
   @override
   Future<List<HousePost>> postsBy(String accountId) async => _posts(

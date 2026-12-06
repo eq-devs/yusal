@@ -209,19 +209,20 @@ class NotificationSettingsPage extends StatelessWidget {
 }
 
 /// Entry rows for "我的": push settings and appeals.
-List<Widget> trustRows(BuildContext context, Account account) => [
-      SettingsRow(
+/// The row into notification settings, for the profile's settings.
+Widget notificationSettingsRow(BuildContext context) => SettingsRow(
           key: const Key('me-notification-settings'),
           icon: YIcons.bell,
           title: tr3('通知设置', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'),
           onTap: () =>
-              pushPage<void>(context, (_) => const NotificationSettingsPage())),
-      SettingsRow(
+              pushPage<void>(context, (_) => const NotificationSettingsPage()));
+
+/// The row into my appeals, for the profile's help group.
+Widget appealsRow(BuildContext context, Account account) => SettingsRow(
           key: const Key('me-appeals'),
           icon: YIcons.gavel,
           title: tr3('我的申诉', 'Шағымдарым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
           subtitle: account.restricted
               ? tr3('账号受限中，可在这里申诉', 'Аккаунт шектелген', 'Аккаунт ограничен', 'Account restricted', ky: 'Аккаунт чектелген', uz: 'Akkaunt cheklangan')
               : null,
-          onTap: () => pushPage<void>(context, (_) => const MyAppealsPage())),
-    ];
+          onTap: () => pushPage<void>(context, (_) => const MyAppealsPage()));

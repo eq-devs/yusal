@@ -88,22 +88,6 @@ class MePage extends ConsumerWidget {
                                             'Backups', ky: 'Резервдик көчүрмөлөр', uz: 'Zaxira nusxalar'),
                                         onTap: () => pushPage<void>(context,
                                             (_) => pageFor(const ToBackup()))),
-                                    SettingsRow(
-                                        icon: YIcons.block,
-                                        title: tr3('隐私与拉黑', 'Құпиялық',
-                                            'Приватность и блокировки',
-                                            'Privacy and blocking', ky: 'Купуялык жана бөгөттөө', uz: 'Maxfiylik va bloklash'),
-                                        onTap: () => pushPage<void>(context,
-                                            (_) => const PrivacyPage())),
-                                    ...trustRows(context, account),
-                                    if (account.can(AdminPerms.read))
-                                      SettingsRow(
-                                          key: const Key('me-admin'),
-                                          icon: YIcons.verified,
-                                          title: tr3(
-                                              '管理后台', 'Әкімшілік', 'Админка', 'Admin', ky: 'Админ', uz: 'Admin'),
-                                          onTap: () => pushPage<void>(context,
-                                              (_) => pageFor(const ToAdmin()))),
                                   ]),
                                 ],
                                 const _VisionEntry(),
@@ -153,6 +137,20 @@ class MePage extends ConsumerWidget {
                                                 context,
                                                 (_) =>
                                                     const VoiceSettingsPage())),
+                                      if (account != null) ...[
+                                        notificationSettingsRow(context),
+                                      SettingsRow(
+                                          icon: YIcons.block,
+                                          title: tr3('隐私与拉黑', 'Құпиялық',
+                                              'Приватность и блокировки',
+                                              'Privacy and blocking', ky: 'Купуялык жана бөгөттөө', uz: 'Maxfiylik va bloklash'),
+                                          onTap: () => pushPage<void>(context,
+                                              (_) => const PrivacyPage())),
+                                      ],
+                                    ]),
+                                SettingsGroup(
+                                    title: tr3('帮助与条款', 'Көмек және шарттар', 'Помощь и условия', 'Help and terms', ky: 'Жардам жана шарттар', uz: 'Yordam va shartlar'),
+                                    children: [
                                       SettingsRow(
                                           key: const Key('me-feedback'),
                                           icon: YIcons.chat,
@@ -177,7 +175,20 @@ class MePage extends ConsumerWidget {
                                               'Terms of use', ky: 'Колдонуу шарттары', uz: 'Foydalanish shartlari'),
                                           trailing: const Icon(YIcons.openExternal, size: 18),
                                           onTap: () => openLink(termsUrl)),
+                                      if (account != null)
+                                        appealsRow(context, account),
                                     ]),
+                                if (account != null &&
+                                    account.can(AdminPerms.read))
+                                  SettingsGroup(children: [
+                                      SettingsRow(
+                                          key: const Key('me-admin'),
+                                          icon: YIcons.verified,
+                                          title: tr3(
+                                              '管理后台', 'Әкімшілік', 'Админка', 'Admin', ky: 'Админ', uz: 'Admin'),
+                                          onTap: () => pushPage<void>(context,
+                                              (_) => pageFor(const ToAdmin()))),
+                                  ]),
                                 if (account != null)
                                   SettingsGroup(
                                       title: tr3('账号', 'Аккаунт', 'Аккаунт', 'Account', ky: 'Аккаунт', uz: 'Akkaunt'),
@@ -308,6 +319,31 @@ class _AccountHeader extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: YText.label.copyWith(color: t.muted)),
+
+        // What my houses have gathered, from the list below (kept on the
+        // phone, so it shows offline too).
+        Live<List<HousePost>>(
+            provider: myPostsProvider,
+            loading: const SizedBox.shrink(),
+            error: (_, __) => const SizedBox.shrink(),
+            builder: (context, posts) {
+              if (posts.isEmpty) return const SizedBox.shrink();
+              final likes = posts.fold<int>(0, (s, p) => s + p.likeCount);
+              final comments =
+                  posts.fold<int>(0, (s, p) => s + p.commentCount);
+              return Padding(
+                  padding: const EdgeInsets.only(top: YSpace.xs),
+                  child: Text(
+                      key: const Key('me-stats'),
+                      tr3('${posts.length} 套房子 · $likes 个收藏 · $comments 条点评',
+                          '${posts.length} үй · $likes таңдаулы · $comments пікір',
+                          'Домов: ${posts.length} · в избранном: $likes · отзывов: $comments',
+                          '${posts.length} houses · $likes saves · $comments reviews',
+                          ky: '${posts.length} үй · $likes тандалган · $comments пикир',
+                          uz: '${posts.length} uy · $likes saqlangan · $comments sharh'),
+                      style: YText.caption.copyWith(
+                          color: t.muted, fontFeatures: YText.tabular)));
+            }),
       ])),
       IconButton(
           tooltip: tr3('改称呼', 'Атын өзгерту', 'Изменить имя', 'Change the name', ky: 'Атын өзгөртүү', uz: 'Ismni oʻzgartirish'),

@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:yusal/service/storage/local_cache.dart';
 
 /// What a signed-in device keeps on disk:
 ///
@@ -47,6 +48,8 @@ class SessionStore {
     await _vault.delete(key: _accessKey);
     await _vault.delete(key: _refreshKey);
     await (await _box()).delete(_accountKey);
+    // Signed out, nothing of the account stays on the phone.
+    await LocalCache.clear();
   }
 }
 

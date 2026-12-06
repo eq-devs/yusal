@@ -6,7 +6,6 @@ import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/trust/page.dart';
-import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
@@ -322,15 +321,20 @@ class _CritiqueTile extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final c = comment;
-    return Padding(
-        padding: EdgeInsets.only(top: reply ? 10 : 16),
-        child: Live<Account?>(
-            provider: accountProvider(c.authorId),
-            loading: SkeletonRow(avatar: true, avatarSize: reply ? 28 : 36),
-            builder: (context, a) {
+  Widget build(BuildContext context) => Padding(
+      padding: EdgeInsets.only(top: reply ? 10 : 16),
+      child: Live<Account?>(
+          provider: accountProvider(c.authorId),
+          // The words show while the author loads, and if they never do.
+          loading: _tile(context, null, known: false),
+          error: (context, _) => _tile(context, null, known: false),
+          builder: _tile));
+
+  PostComment get c => comment;
+
+  /// [known] is false while the author is loading or could not be read.
+  Widget _tile(BuildContext context, Account? a, {bool known = true}) {
+              final t = YTokens.of(context);
               final isAuthor = c.authorId == post.ownerId;
               return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -349,7 +353,7 @@ class _CritiqueTile extends StatelessWidget {
                               runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text(deletedName(a),
+                                Text(known ? deletedName(a) : '…',
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w700)),
                                 if (isAuthor)
@@ -427,6 +431,5 @@ class _CritiqueTile extends StatelessWidget {
                               context, ReportTarget.comment, c.id,
                               accountId: c.authorId, name: deletedName(a))),
                   ]);
-            }));
   }
 }

@@ -66,7 +66,7 @@ String feedSortName(FeedSort s) => switch (s) {
 
 String noticeText(AppNotification n) {
   final t = quoteTitle(n.title);
-  return switch (n.kind) {
+  final text = switch (n.kind) {
     NoticeKind.newApplication =>
       tr3('$t收到新的报名／报价', '$t жаңа өтінім келді', '$t новый отклик', 'New response $t', ky: 'Жаңы жооп $t', uz: 'Yangi javob $t'),
     NoticeKind.postLiked =>
@@ -132,6 +132,11 @@ String noticeText(AppNotification n) {
         '$t үйіңіз ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',
         'Дом $t снят с публикации за нарушение правил, можно обжаловать',
         'Your house $t was taken down for breaking the rules; you can appeal', ky: '$t үйүңүз эрежени бузгандыгы үчүн алынып салынды; даттана аласыз', uz: '$t uyingiz qoidabuzarlik uchun olib tashlandi; apellyatsiya berishingiz mumkin'),
+    NoticeKind.contentRemoved when t.isEmpty => tr3(
+        '你的内容因违反社区规范已被下架，可申诉',
+        'Жарияланымыңыз ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',
+        'Ваша публикация снята за нарушение правил, можно обжаловать',
+        'Your post was taken down for breaking the rules; you can appeal', ky: 'Жарыяңыз эрежени бузгандыгы үчүн алынып салынды; даттана аласыз', uz: 'Eʼloningiz qoidabuzarlik uchun olib tashlandi; apellyatsiya berishingiz mumkin'),
     NoticeKind.contentRemoved => tr3(
         '$t因违反社区规范已被下架，可申诉',
         '$t ереже бұзғаны үшін алынып тасталды, апелляция беруге болады',
@@ -163,6 +168,8 @@ String noticeText(AppNotification n) {
     NoticeKind.newDemandMatch => tr3('有符合你订阅条件的新需求$t',
         'Сізге сай жаңа тапсырыс: $t', 'Новая заявка по вашей подписке: $t', 'New request matching your subscription: $t', ky: 'Жазылууңузга ылайык жаңы суроо-талап: $t', uz: 'Obunangizga mos yangi soʻrov: $t'),
   };
+  // Without a title the sentence closes up around where it would be.
+  return text.replaceAll(RegExp(' {2,}'), ' ').trim();
 }
 
 /// A title in the quotes of the app's language.

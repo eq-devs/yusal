@@ -36,6 +36,15 @@ abstract interface class AdminRepository {
   Future<PushPolicy> savePushPolicy(PushPolicy policy);
 }
 
+typedef VisionTally = ({
+  String id,
+  int need,
+  int no,
+  int needAccounts,
+  int noAccounts
+});
+typedef VisionVoter = ({String userId, String name, DateTime at});
+
 final adminRepositoryProvider =
     Provider<AdminRepository>((ref) => HttpAdminRepository(ApiClient.app));
 
@@ -171,6 +180,34 @@ final class HttpAdminRepository implements AdminRepository {
 
   Future<void> markFeedbackHandled(String id) =>
       api.write('POST', '/admin/feedback/$id/handled');
+
+  /// Each Vision feature's votes: (id, need, no, need by accounts, no by
+  /// accounts); the rest are signed-out installs.
+  Future<List<VisionTally>> visionTally() async => [
+        for (final j in jsonMaps(await api.request('GET', '/admin/vision')))
+          (
+            id: j['id'] as String? ?? '',
+            need: jsonInt(j['need']) ?? 0,
+            no: jsonInt(j['no']) ?? 0,
+            needAccounts: jsonInt(j['need_accounts']) ?? 0,
+            noAccounts: jsonInt(j['no_accounts']) ?? 0,
+          )
+      ];
+
+  /// The signed-in accounts that answered [choice] ('need' or 'no') for
+  /// feature [id], newest first.
+  Future<Paged<VisionVoter>> visionVoters(String id, String choice,
+          {int page = 1, int pageSize = 20}) =>
+      _paged(
+          '/admin/vision/$id',
+          (j) => (
+                userId: j['user_id'] as String? ?? '',
+                name: j['display_name'] as String? ?? '',
+                at: jsonTime(j['at']),
+              ),
+          page: page,
+          pageSize: pageSize,
+          query: {'choice': choice});
 
   /// Pushes [texts] (by zh / kk / ru) to every device, or only those in
   /// [lang]; returns how many devices it went to.

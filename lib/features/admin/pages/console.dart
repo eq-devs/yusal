@@ -542,3 +542,149 @@ Future<void> _export(BuildContext context, String what) async {
     'yusal-$what-$day.csv'
   ]));
 }
+
+/// The Vision page's votes: for each feature, how many need it and how many
+/// don't, with the signed-in share; a feature opens the accounts behind it.
+class VisionVotesPage extends StatelessWidget {
+  const VisionVotesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final api = _http(context);
+    final t = YTokens.of(context);
+    final titles = {for (final i in visionItems) i.id: i.title()};
+    return Scaffold(
+        appBar: AppBar(title: Text(tr3('愿景投票', 'Болашақ дауыстары', 'Голоса за планы', 'Vision votes', ky: 'Келечек добуштары', uz: 'Kelajak ovozlari'))),
+        body: api == null
+            ? const SizedBox.shrink()
+            : _Reloading<List<VisionTally>>(
+                load: api.visionTally,
+                builder: (context, tally, reload) {
+              final rows = [...tally]..sort((a, b) => b.need.compareTo(a.need));
+              return RefreshIndicator(
+                  onRefresh: () async => reload(),
+                  child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(
+                          YSpace.gutter, YSpace.sm, YSpace.gutter, YSpace.huge),
+                      children: [
+                        Text(
+                            tr3('按需要的人数排序。“账号”是登录后投的票，其余来自未登录的手机。',
+                                'Керек дегендер саны бойынша. «Аккаунт» — кіріп дауыс бергендер, қалғаны кірмеген телефондар.',
+                                'По числу «нужно». «Аккаунты» голосовали после входа, остальные с телефонов без входа.',
+                                'Sorted by how many need it. "Accounts" voted signed in; the rest are phones that were not.',
+                                ky: '«Керек» дегендердин саны боюнча. «Аккаунттар» кирип добуш беришкен, калганы кирбеген телефондор.',
+                                uz: '«Kerak» deganlar soni boʻyicha. «Akkauntlar» kirib ovoz bergan, qolganlari kirmagan telefonlar.'),
+                            style: YText.caption.copyWith(color: t.muted)),
+                        const SizedBox(height: YSpace.sm),
+                        for (final r in rows)
+                          Card(
+                              key: Key('admin-vision-${r.id}'),
+                              margin: const EdgeInsets.only(bottom: YSpace.sm),
+                              child: Padding(
+                                  padding: const EdgeInsets.all(YSpace.md),
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(titles[r.id] ?? r.id,
+                                            style: YText.bodyStrong),
+                                        const SizedBox(height: YSpace.xs),
+                                        _VisionShare(need: r.need, no: r.no),
+                                        const SizedBox(height: YSpace.xs),
+                                        Wrap(spacing: YSpace.sm, children: [
+                                          TextButton(
+                                              key: Key('admin-vision-need-${r.id}'),
+                                              onPressed: () => pushPage<void>(
+                                                  context,
+                                                  (_) => _VisionVotersPage(
+                                                      id: r.id,
+                                                      title: titles[r.id] ?? r.id,
+                                                      choice: 'need')),
+                                              child: Text(tr3(
+                                                  '需要 ${r.need}（账号 ${r.needAccounts}）',
+                                                  'Керек: ${r.need} (аккаунт ${r.needAccounts})',
+                                                  'Нужно: ${r.need} (аккаунты ${r.needAccounts})',
+                                                  'Need: ${r.need} (accounts ${r.needAccounts})',
+                                                  ky: 'Керек: ${r.need} (аккаунт ${r.needAccounts})',
+                                                  uz: 'Kerak: ${r.need} (akkaunt ${r.needAccounts})'))),
+                                          TextButton(
+                                              key: Key('admin-vision-no-${r.id}'),
+                                              onPressed: () => pushPage<void>(
+                                                  context,
+                                                  (_) => _VisionVotersPage(
+                                                      id: r.id,
+                                                      title: titles[r.id] ?? r.id,
+                                                      choice: 'no')),
+                                              child: Text(tr3(
+                                                  '不需要 ${r.no}（账号 ${r.noAccounts}）',
+                                                  'Керек емес: ${r.no} (аккаунт ${r.noAccounts})',
+                                                  'Не нужно: ${r.no} (аккаунты ${r.noAccounts})',
+                                                  'Not needed: ${r.no} (accounts ${r.noAccounts})',
+                                                  ky: 'Керек эмес: ${r.no} (аккаунт ${r.noAccounts})',
+                                                  uz: 'Kerak emas: ${r.no} (akkaunt ${r.noAccounts})'))),
+                                        ]),
+                                      ]))),
+                      ]));
+            }));
+  }
+}
+
+/// A bar of need against don't need.
+class _VisionShare extends StatelessWidget {
+  const _VisionShare({required this.need, required this.no});
+  final int need;
+  final int no;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final total = need + no;
+    return ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: SizedBox(
+            height: 8,
+            child: total == 0
+                ? ColoredBox(color: t.line)
+                : Row(children: [
+                    if (need > 0)
+                      Expanded(flex: need, child: ColoredBox(color: t.accent)),
+                    if (no > 0)
+                      Expanded(flex: no, child: ColoredBox(color: t.line)),
+                  ])));
+  }
+}
+
+/// The signed-in accounts that need (or don't need) one feature.
+class _VisionVotersPage extends StatelessWidget {
+  const _VisionVotersPage(
+      {required this.id, required this.title, required this.choice});
+  final String id;
+  final String title;
+  final String choice;
+  @override
+  Widget build(BuildContext context) {
+    final api = _http(context);
+    final t = YTokens.of(context);
+    final need = choice == 'need';
+    return Scaffold(
+        appBar: AppBar(
+            title: Text(need
+                ? tr3('需要：$title', 'Керек: $title', 'Нужно: $title', 'Need: $title', ky: 'Керек: $title', uz: 'Kerak: $title')
+                : tr3('不需要：$title', 'Керек емес: $title', 'Не нужно: $title', 'Not needed: $title', ky: 'Керек эмес: $title', uz: 'Kerak emas: $title'))),
+        body: api == null
+            ? const SizedBox.shrink()
+            : _PagedList<VisionVoter>(
+                load: (p) => api.visionVoters(id, choice, page: p),
+                empty: tr3('还没有登录用户投票', 'Кірген қолданушылар әлі дауыс бермеді', 'Пока никто из вошедших не голосовал', 'No signed-in votes yet', ky: 'Кирген колдонуучулар азырынча добуш беришкен жок', uz: 'Kirgan foydalanuvchilar hali ovoz bermagan'),
+                item: (context, v) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(v.name.isEmpty
+                        ? tr3('已删除的账号', 'Жойылған аккаунт', 'Удалённый аккаунт', 'Deleted account', ky: 'Өчүрүлгөн аккаунт', uz: 'Oʻchirilgan akkaunt')
+                        : v.name),
+                    subtitle: Text(_date(v.at),
+                        style: YText.caption.copyWith(color: t.muted)),
+                    trailing: const Icon(YIcons.chevronRight),
+                    onTap: () => pushPage<void>(context,
+                        (_) => AccountDetailPage(accountId: v.userId)))));
+  }
+}

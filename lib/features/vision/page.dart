@@ -12,7 +12,8 @@ import 'package:yusal/service/settings/settings.dart';
 
 /// 我的 → 愿景: what Yusal will add next. Each feature is a concept card,
 /// marked "coming soon", with a picture of the idea and one line; the only
-/// thing to do is say "I want this", which counts a vote.
+/// thing to do is answer "I need this" or "I don't need this" (tap the
+/// chosen answer again to take it back), which counts a vote.
 class VisionPage extends StatefulWidget {
   const VisionPage({super.key});
   @override
@@ -21,12 +22,12 @@ class VisionPage extends StatefulWidget {
 
 class _VisionPageState extends State<VisionPage> {
   /// Taps not yet reflected by a reload, so the button answers at once.
-  final _pending = <String, bool>{};
+  final _pending = <String, VisionChoice?>{};
 
-  Future<void> _toggle(String id, bool want) async {
+  Future<void> _choose(String id, VisionChoice? choice) async {
     HapticFeedback.selectionClick();
-    setState(() => _pending[id] = want);
-    await context.read(visionRepositoryProvider).setWant(id, want);
+    setState(() => _pending[id] = choice);
+    await context.read(visionRepositoryProvider).setChoice(id, choice);
   }
 
   @override
@@ -34,7 +35,8 @@ class _VisionPageState extends State<VisionPage> {
     watchLang(context);
     final t = YTokens.of(context);
     return PageScaffold(
-        title: tr3('愿景', 'Болашақ', 'Планы', 'Vision', ky: 'Келечек', uz: 'Kelajak'),
+        title: tr3('愿景', 'Болашақ', 'Планы', 'Vision',
+            ky: 'Келечек', uz: 'Kelajak'),
         body: Live<VisionVotes>(
             provider: visionVotesProvider,
             loading: const SkeletonList(),
@@ -43,12 +45,12 @@ class _VisionPageState extends State<VisionPage> {
                     children: [
                       Text(
                           tr3(
-                              '这些功能我们正在设计，还不能使用。点“我想要”告诉我们你最需要哪个，我们会先做票多的。',
-                              'Бұл мүмкіндіктерді әлі жобалап жатырмыз, олар әзірге жұмыс істемейді. «Маған керек» батырмасын басыңыз: көп дауыс алғанын бірінші жасаймыз.',
-                              'Эти функции мы ещё проектируем, пока ими нельзя пользоваться. Нажмите «Хочу это»: первыми сделаем те, за которые больше голосов.',
-                              "We're still designing these and they don't work yet. Tap “I want this” for the ones you need; we'll build the most wanted first.",
-                              ky: 'Бул мүмкүнчүлүктөрдү азыр долбоорлоп жатабыз, алар азырынча иштебейт. «Мага керек» баскычын басыңыз: көп добуш алганын биринчи жасайбыз.',
-                              uz: 'Bu imkoniyatlarni hali loyihalayapmiz, ular hozircha ishlamaydi. «Menga kerak» tugmasini bosing: eng koʻp ovoz olganini birinchi qilamiz.'),
+                              '这些功能我们正在设计，还不能使用。每一项点“我需要”或“不需要”，我们会先做最多人需要的。再点一次可以撤回。',
+                              'Бұл мүмкіндіктерді әлі жобалап жатырмыз, олар әзірге жұмыс істемейді. Әрқайсысына «Маған керек» не «Керек емес» деп жауап беріңіз: көп адамға керегін бірінші жасаймыз. Қайта бассаңыз, жауап алынып тасталады.',
+                              'Эти функции мы ещё проектируем, пока ими нельзя пользоваться. Отметьте у каждой «Мне нужно» или «Не нужно»: первыми сделаем то, что нужно большинству. Повторное нажатие отменяет ответ.',
+                              "We're still designing these and they don't work yet. Mark each one “I need this” or “Not for me”; we'll build what most people need first. Tap again to take your answer back.",
+                              ky: 'Бул мүмкүнчүлүктөрдү азыр долбоорлоп жатабыз, алар азырынча иштебейт. Ар бирине «Мага керек» же «Керек эмес» деп белгилеңиз: көпчүлүккө керегин биринчи жасайбыз. Кайра бассаңыз, жооп жокко чыгат.',
+                              uz: 'Bu imkoniyatlarni hali loyihalayapmiz, ular hozircha ishlamaydi. Har biriga «Menga kerak» yoki «Kerak emas» deb belgilang: koʻpchilikka keraklisini birinchi qilamiz. Qayta bossangiz, javob bekor boʻladi.'),
                           style: YText.label.copyWith(color: t.muted)),
                       const SizedBox(height: YSpace.lg),
                       for (final item in visionItems)
@@ -56,10 +58,12 @@ class _VisionPageState extends State<VisionPage> {
                             padding: const EdgeInsets.only(bottom: YSpace.lg),
                             child: _VisionCard(
                                 item: item,
-                                count: votes.counts[item.id],
-                                wanted: _pending[item.id] ??
-                                    votes.mine.contains(item.id),
-                                onChanged: (v) => _toggle(item.id, v))),
+                                need: votes.need[item.id],
+                                no: votes.no[item.id],
+                                choice: _pending.containsKey(item.id)
+                                    ? _pending[item.id]
+                                    : votes.mine[item.id],
+                                onChanged: (v) => _choose(item.id, v))),
                     ])));
   }
 }
@@ -67,68 +71,100 @@ class _VisionPageState extends State<VisionPage> {
 class _VisionCard extends StatelessWidget {
   const _VisionCard(
       {required this.item,
-      required this.count,
-      required this.wanted,
+      required this.need,
+      required this.no,
+      required this.choice,
       required this.onChanged});
   final VisionItem item;
 
-  /// People who want it, from the server; null when it could not be asked.
-  final int? count;
-  final bool wanted;
-  final ValueChanged<bool> onChanged;
+  /// People who need it / don't, from the server; null when it could not
+  /// be asked.
+  final int? need;
+  final int? no;
+  final VisionChoice? choice;
+  final ValueChanged<VisionChoice?> onChanged;
 
   /// Below this a count says more about how new the page is than about the
   /// feature, so it is left out.
   static const _shownFrom = 5;
 
+  Widget _answer(VisionChoice value, IconData icon, String label) {
+    final selected = choice == value;
+    final key = Key('vision-${value.name}-${item.id}');
+    // Tapping the chosen answer again takes it back.
+    void tap() => onChanged(selected ? null : value);
+    final text =
+        FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1));
+    return Semantics(
+        selected: selected,
+        child: selected
+            ? FilledButton.icon(
+                key: key,
+                style:
+                    FilledButton.styleFrom(minimumSize: const Size(0, yTouch)),
+                onPressed: tap,
+                icon: const Icon(YIcons.check, size: 18),
+                label: text)
+            : OutlinedButton.icon(
+                key: key,
+                style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, yTouch)),
+                onPressed: tap,
+                icon: Icon(icon, size: 18),
+                label: text));
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    final shown = count;
+    final n = need ?? 0;
+    final m = no ?? 0;
     return YCard(
         key: Key('vision-${item.id}'),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _ConceptPicture(item: item),
           const SizedBox(height: YSpace.md),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(
-                child: Text(item.title(), style: YText.bodyStrong)),
+            Expanded(child: Text(item.title(), style: YText.bodyStrong)),
             const SizedBox(width: YSpace.sm),
             StatusPill(
-                tr3('即将推出', 'Жақында', 'Скоро', 'Coming soon', ky: 'Жакында', uz: 'Tez orada'),
+                tr3('即将推出', 'Жақында', 'Скоро', 'Coming soon',
+                    ky: 'Жакында', uz: 'Tez orada'),
                 color: t.muted),
           ]),
           const SizedBox(height: YSpace.xs),
           Text(item.line(), style: YText.label.copyWith(color: t.muted)),
           const SizedBox(height: YSpace.md),
           Row(children: [
-            Semantics(
-                toggled: wanted,
-                child: wanted
-                    ? FilledButton.icon(
-                        key: Key('vision-want-${item.id}'),
-                        style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, yTouch)),
-                        onPressed: () => onChanged(false),
-                        icon: const Icon(YIcons.check, size: 18),
-                        label: Text(tr3('我想要 · 已投票', 'Маған керек · дауыс берілді', 'Хочу это · голос учтён', 'I want this · voted', ky: 'Мага керек · добуш берилди', uz: 'Menga kerak · ovoz berildi')))
-                    : OutlinedButton.icon(
-                        key: Key('vision-want-${item.id}'),
-                        style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(0, yTouch)),
-                        onPressed: () => onChanged(true),
-                        icon: const Icon(YIcons.heart, size: 18),
-                        label: Text(tr3('我想要', 'Маған керек', 'Хочу это', 'I want this', ky: 'Мага керек', uz: 'Menga kerak')))),
-            const SizedBox(width: YSpace.md),
-            if (shown != null && shown >= _shownFrom)
-              Expanded(
-                  child: Text(
-                      tr3('$shown 人想要', '$shown адамға керек', 'Хотят: $shown', '$shown want it', ky: '$shown адамга керек', uz: '$shown kishiga kerak'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: YText.caption.copyWith(
-                          color: t.muted, fontFeatures: YText.tabular))),
+            Expanded(
+                child: _answer(
+                    VisionChoice.need,
+                    YIcons.heart,
+                    tr3('我需要', 'Маған керек', 'Мне нужно', 'I need this',
+                        ky: 'Мага керек', uz: 'Menga kerak'))),
+            const SizedBox(width: YSpace.sm),
+            Expanded(
+                child: _answer(
+                    VisionChoice.no,
+                    YIcons.close,
+                    tr3('不需要', 'Керек емес', 'Не нужно', 'Not for me',
+                        ky: 'Керек эмес', uz: 'Kerak emas'))),
           ]),
+          if (need != null && n + m >= _shownFrom) ...[
+            const SizedBox(height: YSpace.sm),
+            Text(
+                key: Key('vision-count-${item.id}'),
+                tr3(
+                    '$n 人需要 · $m 人不需要',
+                    '$n адамға керек · $m адамға керек емес',
+                    'Нужно: $n · не нужно: $m',
+                    '$n need it · $m not for them',
+                    ky: '$n адамга керек · $m адамга керек эмес',
+                    uz: '$n kishiga kerak · $m kishiga kerak emas'),
+                style: YText.caption
+                    .copyWith(color: t.muted, fontFeatures: YText.tabular)),
+          ],
         ]));
   }
 }
@@ -154,7 +190,9 @@ class _ConceptPicture extends StatelessWidget {
                   Row(children: [
                     YusalIcon(item.icon, size: 28),
                     const Spacer(),
-                    Text(tr3('概念图', 'Тұжырым', 'Концепт', 'Concept', ky: 'Концепт', uz: 'Konsept'),
+                    Text(
+                        tr3('概念图', 'Тұжырым', 'Концепт', 'Concept',
+                            ky: 'Концепт', uz: 'Konsept'),
                         style: YText.caption.copyWith(color: t.muted)),
                   ]),
                   const SizedBox(height: YSpace.sm),
@@ -174,7 +212,8 @@ class _ConceptPicture extends StatelessWidget {
                               child: Text(label(),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: YText.caption.copyWith(color: t.muted))),
+                                  style:
+                                      YText.caption.copyWith(color: t.muted))),
                         ])),
                 ])));
   }

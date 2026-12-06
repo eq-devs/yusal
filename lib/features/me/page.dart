@@ -106,7 +106,7 @@ class MePage extends ConsumerWidget {
                                               (_) => pageFor(const ToAdmin()))),
                                   ]),
                                 ],
-                                if (showVision) const _VisionEntry(),
+                                const _VisionEntry(),
                                 SettingsGroup(
                                     title: tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'),
                                     children: [
@@ -446,11 +446,6 @@ class PrivacyPage extends StatelessWidget {
 
 /// "愿景": what Yusal will add next, each as a coming-soon concept people
 /// can vote for.
-/// The page of features still to come. Hidden for the first store
-/// review, where a reviewer may read concepts as unfinished features;
-/// `--dart-define=YUSAL_VISION=true` shows it.
-const showVision = bool.fromEnvironment('YUSAL_VISION');
-
 class _VisionEntry extends StatelessWidget {
   const _VisionEntry();
   @override
@@ -461,7 +456,7 @@ class _VisionEntry extends StatelessWidget {
                 key: const Key('me-vision'),
                 icon: YIcons.idea,
                 title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
-                subtitle: tr3('看看哪些你想要，投一票', 'Қалағаныңызға дауыс беріңіз', 'Голосуйте за то, что нужно вам', 'Vote for the ones you want', ky: 'Каалаганыңызга добуш бериңиз', uz: 'Xohlaganingizga ovoz bering'),
+                subtitle: tr3('告诉我们哪些你需要、哪些不需要', 'Қайсысы керек, қайсысы керек емес екенін айтыңыз', 'Скажите, что вам нужно, а что нет', "Tell us what you need and what you don't", ky: 'Кайсынысы керек, кайсынысы керек эмес экенин айтыңыз', uz: 'Qaysi biri kerak, qaysi biri kerak emasligini ayting'),
                 onTap: () => pushPage<void>(
                     context, (_) => pageFor(const ToVision()))),
           ]);

@@ -29,6 +29,7 @@ import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/vision/model/vision.dart';
 
 part 'pages/console.dart';
 
@@ -1223,6 +1224,13 @@ class _MoreTab extends StatelessWidget {
                       title: tr3('用户反馈', 'Пікірлер', 'Обратная связь', 'Feedback', ky: 'Пикир-сунуштар', uz: 'Fikr-mulohazalar'),
                       onTap: () => pushPage<void>(
                           context, (_) => const FeedbackInboxPage())),
+                  SettingsRow(
+                      key: const Key('admin-vision'),
+                      icon: YIcons.idea,
+                      title: tr3('愿景投票', 'Болашақ дауыстары', 'Голоса за планы', 'Vision votes', ky: 'Келечек добуштары', uz: 'Kelajak ovozlari'),
+                      subtitle: tr3('每个功能多少人需要、是谁', 'Әр мүмкіндік кімге, қанша адамға керек', 'Сколько людей и кому нужна каждая функция', 'How many people need each feature, and who', ky: 'Ар бир мүмкүнчүлүк канча адамга, кимге керек', uz: 'Har bir imkoniyat necha kishiga va kimga kerak'),
+                      onTap: () => pushPage<void>(
+                          context, (_) => const VisionVotesPage())),
                   SettingsRow(
                       key: const Key('admin-trends'),
                       icon: YIcons.progress,

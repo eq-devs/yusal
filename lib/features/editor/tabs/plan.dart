@@ -627,13 +627,20 @@ extension _PlanTab on _HouseEditorState {
       if (browse && openIssues.crit + openIssues.warn > 0)
         TextButton.icon(
             key: const Key('plan-issues'),
+            // Outlined pills with a chevron: they read as buttons that
+            // open a page, not as status text.
             style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 foregroundColor: openIssues.crit > 0 ? t.crit : t.warnText,
-                padding: const EdgeInsets.symmetric(horizontal: 8)),
+                backgroundColor: t.panel,
+                shape: StadiumBorder(side: BorderSide(color: t.line)),
+                padding: const EdgeInsets.fromLTRB(10, 0, 6, 0)),
             onPressed: () => showTab('iss'),
             icon: const Icon(YIcons.alert, size: 16),
-            label: Text(
+            label: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(
+                  child: Text(
+                overflow: TextOverflow.ellipsis,
                 tr3(
                     '问题 ${openIssues.crit + openIssues.warn}',
                     'Ескерту ${openIssues.crit + openIssues.warn}',
@@ -641,17 +648,26 @@ extension _PlanTab on _HouseEditorState {
                     'Issues: ${openIssues.crit + openIssues.warn}', ky: 'Маселелер: ${openIssues.crit + openIssues.warn}', uz: 'Muammolar: ${openIssues.crit + openIssues.warn}'),
                 style: const TextStyle(
                     fontSize: 12, fontWeight: FontWeight.w600))),
+              const Icon(YIcons.chevronRight, size: 14),
+            ])),
       // While just looking at the plan: what it would cost to build.
       if (browse && costChipText.isNotEmpty)
         TextButton(
             key: const Key('plan-cost'),
             style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8)),
+                backgroundColor: t.panel,
+                shape: StadiumBorder(side: BorderSide(color: t.line)),
+                padding: const EdgeInsets.fromLTRB(10, 0, 6, 0)),
             onPressed: () => showTab('cost'),
-            child: Text(costChipText,
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(
+                  child: Text(costChipText,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600))),
+              const Icon(YIcons.chevronRight, size: 14),
+            ])),
     ];
   }
 }

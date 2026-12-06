@@ -1135,7 +1135,20 @@ extension _EditorDialogs on _HouseEditorState {
           '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} m²'
     ];
     if (changes.isNotEmpty) {
-      notify(changes.join(' · '), undo: undo);
+      // Rooms that shrank next door are easy to miss: it stays a while.
+      notify(changes.join(' · '),
+          undo: undo, duration: const Duration(seconds: 12));
+      // And they are marked on the plan, as an issue would be.
+      final shrunk = [
+        for (final r in floor.rooms)
+          if (before[r.id] != null &&
+              after[r.id] != null &&
+              before[r.id]! - after[r.id]! >= 0.1e6)
+            ...derived.floors[floorIndex].base.roomGeometry
+                .where((g) => g.id == r.id)
+                .expand((g) => g.clearRects)
+      ];
+      if (shrunk.isNotEmpty) update(() => flash(shrunk));
     }
   }
 

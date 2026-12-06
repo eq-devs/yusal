@@ -1566,7 +1566,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   }
 
   /// Short floating message above the tool card; [undo] adds an undo button.
-  void notify(String message, {VoidCallback? undo}) {
+  void notify(String message, {VoidCallback? undo, Duration? duration}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -1575,7 +1575,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
               content: Text(coreMessage(message)),
               behavior: SnackBarBehavior.floating,
               margin: EdgeInsets.fromLTRB(16, 0, 16, snackLift),
-              duration: Duration(milliseconds: undo == null ? 4000 : 6000),
+              duration: duration ??
+                  Duration(milliseconds: undo == null ? 4000 : 6000),
               // Undo also stays in the header, so the message need not linger.
               persist: false,
               action: undo == null

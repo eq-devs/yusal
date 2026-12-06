@@ -846,7 +846,7 @@ class FloorPlanPainter extends CustomPainter {
       final room_ = math.max(px(24), available - px(8));
       final nameWidth = textWidth(name, px(14), FontWeight.w700);
       final nameFont =
-          nameWidth <= room_ ? 14.0 : math.max(9.0, 14 * room_ / nameWidth);
+          nameWidth <= room_ ? 14.0 : math.max(8.0, 14 * room_ / nameWidth);
       final tall = largest == null ? 0.0 : (largest.top - largest.bottom) * s;
       if (textWidth(name, px(10), FontWeight.w700) > room_ &&
           tall > textWidth(name, px(12), FontWeight.w700) + px(12)) {

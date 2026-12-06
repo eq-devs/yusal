@@ -1504,11 +1504,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
   }
 
-  void placeOpening(Map<String, dynamic> arguments) {
+  void placeOpening(Map<String, dynamic> arguments, {Offset? at}) {
     final before = history.present;
     final ids = {for (final o in floor.openings) o.id};
     action('AddOpening', arguments);
-    if (history.present == before) return;
+    if (history.present == before) {
+      if (at != null) showOpeningInTheWay(at);
+      return;
+    }
     // Select it at once: its card says how to change or delete it.
     final added = floor.openings.where((o) => !ids.contains(o.id)).firstOrNull;
     if (added != null) selectOpening(added);
@@ -1521,6 +1524,42 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             ky: 'Кошулду: ${openingNames[arguments['kind']]} · ордун өзгөртүү үчүн сүйрөңүз',
             uz: 'Qoʻshildi: ${openingNames[arguments['kind']]} · joyini oʻzgartirish uchun suring'),
         undo: undo);
+  }
+
+  /// A new door or window did not fit because one is already there (a
+  /// kitchen's wall often has its window): pick that one and say what can
+  /// be done with it, instead of only "overlaps".
+  void showOpeningInTheWay(Offset world) {
+    final near = derived.floors[floorIndex].openings.where((p) {
+      final along = p.axis.dir == AxisDir.H ? world.dx : world.dy;
+      final cross = p.axis.dir == AxisDir.H ? world.dy : world.dx;
+      return (cross - p.axis.pos).abs() < 400 &&
+          along > p.start - 1500 &&
+          along < p.end + 1500;
+    }).toList()
+      ..sort((a, b) {
+        double gap(dynamic p) {
+          final along = p.axis.dir == AxisDir.H ? world.dx : world.dy;
+          return along < p.start
+              ? p.start - along
+              : along > p.end
+                  ? along - p.end
+                  : 0.0;
+        }
+
+        return gap(a).compareTo(gap(b));
+      });
+    final hit = near.firstOrNull;
+    if (hit == null) return;
+    selectOpening(hit.opening);
+    final name = openingNames[hit.opening.kind];
+    notify(tr3(
+        '这里已经有一扇$name，已选中它：可以改宽度、拖动它，或在别的墙上再加',
+        'Мұнда $name бар, ол таңдалды: енін өзгертіңіз, сүйреңіз не басқа қабырғаға қосыңыз',
+        'Здесь уже есть: $name. Выбрано: измените ширину, перетащите или добавьте на другой стене',
+        'There is already a ${name?.toLowerCase()} here; it is selected: change its width, drag it, or add one on another wall',
+        ky: 'Бул жерде $name бар, ал тандалды: туурасын өзгөртүңүз, сүйрөңүз же башка дубалга кошуңуз',
+        uz: 'Bu yerda $name bor, u tanlandi: enini oʻzgartiring, suring yoki boshqa devorga qoʻshing'));
   }
 
   /// Short floating message above the tool card; [undo] adds an undo button.

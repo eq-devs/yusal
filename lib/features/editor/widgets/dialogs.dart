@@ -1112,12 +1112,31 @@ extension _EditorDialogs on _HouseEditorState {
         size.$2 == stats.clearDepth.round()) {
       return;
     }
-    action('ResizeRoom', {
+    Map<String, double> areas() => {
+          for (final r in floor.rooms)
+            if (r.id != room.id)
+              r.id: roomStats(r, derived.floors[floorIndex], floor.height).area
+        };
+    final before = areas();
+    final result = action('ResizeRoom', {
       'floorId': floor.id,
       'roomId': room.id,
       'width': size.$1,
       'depth': size.$2,
     });
+    if (result is! Applied) return;
+    // Say what happened next door: the room that gave or took the space.
+    final after = areas();
+    final changes = [
+      for (final r in floor.rooms)
+        if (before[r.id] != null &&
+            after[r.id] != null &&
+            (after[r.id]! - before[r.id]!).abs() >= 0.1e6)
+          '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} m²'
+    ];
+    if (changes.isNotEmpty) {
+      notify(changes.join(' · '), undo: undo);
+    }
   }
 
   /// The drawing set as a PDF, or the current floor's plan as a PNG,

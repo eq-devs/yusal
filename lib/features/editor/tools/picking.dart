@@ -16,7 +16,19 @@ extension _Picking on _HouseEditorState {
     // Tolerances are screen pixels, so they stay finger-sized at any zoom.
     final x = painter.worldPoint(point, size).x;
     final y = painter.worldPoint(point, size).y;
-    final tolerance = 14 * mmPerPixel(painter, size);
+    final mmpp = mmPerPixel(painter, size);
+    final cellAt = base.owners[Cell(base.axes.v.indexWhere((a) => a.pos > x) - 1,
+        base.axes.h.indexWhere((a) => a.pos > y) - 1)];
+    // The first tap in a room not yet selected picks the room unless it
+    // lands right on a wall or an opening: rooms are what people aim at,
+    // and a finger-wide wall band would cover small rooms. Once the room
+    // is selected, walls and openings get their usual finger-sized reach.
+    final aimAtRoom = cellAt != null &&
+        cellAt != selectedRoomId &&
+        tool != EditorTool.selectWall &&
+        selectedOpeningId == null &&
+        menuWall == null;
+    final tolerance = aimAtRoom ? math.max(8 * mmpp, 170.0) : 14 * mmpp;
     final placements = derived.floors[floorIndex].openings.where((p) {
       final along = p.axis.dir == AxisDir.H ? x : y;
       final cross = p.axis.dir == AxisDir.H ? y : x;
@@ -65,7 +77,8 @@ extension _Picking on _HouseEditorState {
       });
       return;
     }
-    final wall = wallAtPoint(point, size, radius: 16);
+    final wall = wallAtPoint(point, size,
+        radius: aimAtRoom ? math.max(8.0, 170 / mmpp) : 16);
     if (wall != null) {
       update(clearSelection);
       if (wall.axis.kind != 'boundary') {

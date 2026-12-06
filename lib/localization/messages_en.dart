@@ -165,6 +165,57 @@ const _enByKk = <String, String>{
       "A wall junction can't pass through a window or door; pick another spot",
   'Қабырға есікке тиеді, есікті жылжытатын орын жоқ: алдымен есікті алып тастаңыз':
       'The wall would meet a door with no room beside it to slide; move the door first',
+  'Жұмыс ақысының үлесі рұқсат етілген шектен тыс':
+      'The labour share is out of range',
+  'Күтпеген шығын үлесі рұқсат етілген шектен тыс':
+      'The contingency share is out of range',
+  'Бірлік бағасы рұқсат етілген шектен тыс': 'The unit price is out of range',
+  'Саны мен бағасы теріс болмауы керек':
+      'Quantity and price cannot be negative',
+  'Шығын теріс болмауы керек': 'A cost cannot be negative',
+  'Аймақ жарамсыз': 'Invalid region',
+  'Учаскенің ұзындығы мен ені 3–500 м аралығында болуы керек':
+      'The plot must be 3 to 500 m long and wide',
+  'Бөлме температурасы 10–30 °C болуы керек':
+      'Indoor temperature must be 10 to 30 °C',
+  'Бөлме температурасы сырттағыдан жоғары болуы керек':
+      'Indoor temperature must be above outdoor',
+  'Сыртқы есептік температура −60…20 °C болуы керек':
+      'Design outdoor temperature must be −60 to 20 °C',
+  'Мерзімі 1–3650 күн болуы керек': 'The duration must be 1 to 3650 days',
+  'Ауа алмасу жиілігі шектен тыс': 'The air change rate is out of range',
+  'ПӘК 10%–110% болуы керек': 'Efficiency must be 10% to 110%',
+  'Жылыту градус-күні шектен тыс': 'Heating degree days are out of range',
+  'Терезенің жылу өткізгіштігі шектен тыс':
+      'The window U-value is out of range',
+  'Есіктің жылу өткізгіштігі шектен тыс': 'The door U-value is out of range',
+  'Үйдің орны учаскеден тыс': 'The house is placed outside the plot',
+  'Қосалқы құрылыстың орны учаскеден тыс':
+      'The outbuilding is outside the plot',
+  'Қосалқы құрылыстың өлшемі шектен тыс':
+      'The outbuilding size is out of range',
+  'Нүктенің орны шектен тыс': 'The point is out of range',
+  'Бағыт бұрышы 0–359 болуы керек': 'The bearing must be 0 to 359',
+  'Бүкіл қабатты сыртқа айналдыруға болмайды':
+      'A whole floor cannot be made outdoors',
+  'Жертөле үйдің астында болуы керек, сыртқы қабырғадан шықпайды':
+      'The basement must be under the house, inside the outer walls',
+  'Жалпақ шатыр астында тұруға болмайды: алдымен қиғаш шатырға ауыстырыңыз':
+      'No one can live under a flat roof; switch to a pitched roof first',
+  'Шатыр қабаты басқа қабаттың үстінде болуы керек: алдымен қабат қосыңыз':
+      'An attic sits on another floor; add a floor first',
+  'Шатыр қабатының аласа қабырғасы 0–2000 мм болуы керек':
+      'The attic knee wall must be 0 to 2000 mm high',
+  'Балкон екінші не жоғары қабатта болады; бірінші қабаттың есігіне шатырша қойыңыз':
+      'A balcony goes on the second floor or higher; use a canopy at a ground-floor door',
+  'Шатырша тек бірінші қабаттың есігіне қойылады':
+      'A canopy goes only over a ground-floor door',
+  'Мұржа үйдің ішінде болуы керек': 'The chimney must be inside the house',
+  'Аласа қабырғада есік-терезе болмайды: алдымен оларды алып тастаңыз':
+      'A low wall cannot hold windows or doors; remove them first',
+  'Аласа қабырғаның биіктігі 0,30–2,10 м болуы керек':
+      'A low wall must be 0.30 to 2.10 m high',
+  'Құрылыс кезеңі қайталанады': 'A build stage is listed twice',
   'Бұлай жылжытсаңыз, екі бөлме біреуге қосылады: азырақ жылжытыңыз не алдымен көрші қабырғаны түзетіңіз':
       'Moving it this far would join two rooms into one. Move it less, or adjust the wall next to it first',
   'Бұл бөлменің екі жағы да сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':

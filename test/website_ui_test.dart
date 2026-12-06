@@ -166,7 +166,15 @@ void main() {
 
   testWidgets('an issue is located on the plan and user issues are kept',
       (t) async {
-    final s = await mount(t, village());
+    // Partition footings switched off, so a foundation issue is listed.
+    final v = village();
+    final s = await mount(
+        t,
+        withExtras(
+            v,
+            v.extras.copyWith(
+                foundation:
+                    v.extras.foundation.copyWith(partitions: false))));
     await openTab(t, 'iss');
     await t.pumpAndSettle();
     expect(find.text('隔墙下面没有基础'), findsOneWidget);

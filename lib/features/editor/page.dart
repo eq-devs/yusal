@@ -1533,7 +1533,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
               content: Text(coreMessage(message)),
               behavior: SnackBarBehavior.floating,
               margin: EdgeInsets.fromLTRB(16, 0, 16, snackLift),
-              duration: Duration(milliseconds: undo == null ? 2500 : 6000),
+              duration: Duration(milliseconds: undo == null ? 4000 : 6000),
               // Undo also stays in the header, so the message need not linger.
               persist: false,
               action: undo == null

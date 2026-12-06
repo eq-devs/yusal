@@ -255,8 +255,10 @@ class _HouseHomeState extends ConsumerState<HouseHome>
 
   /// "＋ → 从零画" opens the size dialog straight away: one step to a
   /// house, not two choosers in a row.
+  /// "Design my house": how to start, the questions first (how big, how
+  /// many floors and bedrooms), then sizes, a sketch or a template.
   void _onCreateRequest() {
-    if (mounted) create();
+    if (mounted) createFromTemplate();
   }
 
   @override

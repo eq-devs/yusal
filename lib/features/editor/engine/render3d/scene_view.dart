@@ -1918,7 +1918,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xffC8D0D2))),
                         child: Text(
-                            '$whereAmI · x ${wx.toStringAsFixed(1)}  y ${(model.depth - wz).toStringAsFixed(1)}',
+                            whereAmI,
                             style: const TextStyle(
                                 fontFamily: 'JetBrainsMono',
                                 fontSize: 12,

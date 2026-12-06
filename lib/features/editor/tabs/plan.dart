@@ -624,7 +624,7 @@ extension _PlanTab on _HouseEditorState {
             child: Text(tr3('结束', 'Аяқтау', 'Завершить', 'Finish', ky: 'Бүтүрүү', uz: 'Tugatish'))),
       // While just looking at the plan: how much the checks found,
       // so nobody has to reach the last tab to learn of it.
-      if (!coach && browse && openIssues.crit + openIssues.warn > 0)
+      if (browse && openIssues.crit + openIssues.warn > 0)
         TextButton.icon(
             key: const Key('plan-issues'),
             style: TextButton.styleFrom(
@@ -642,7 +642,7 @@ extension _PlanTab on _HouseEditorState {
                 style: const TextStyle(
                     fontSize: 12, fontWeight: FontWeight.w600))),
       // While just looking at the plan: what it would cost to build.
-      if (!coach && browse && costChipText.isNotEmpty)
+      if (browse && costChipText.isNotEmpty)
         TextButton(
             key: const Key('plan-cost'),
             style: TextButton.styleFrom(

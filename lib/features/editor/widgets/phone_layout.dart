@@ -348,7 +348,12 @@ extension _PhoneLayout on _HouseEditorState {
     // so the tool acts on the plan, not on what was picked.
     void pick(String key) {
       if (!flat) showTab('plan');
-      if (selectionIdentity.isNotEmpty) update(clearSelection);
+      // One tool at a time: what was in hand (a door, a stamp) is put down.
+      update(() {
+        resetInteraction();
+        roomStamp = null;
+        stampStair = false;
+      });
       dockChoice('tool:$key');
     }
 
@@ -450,7 +455,11 @@ extension _PhoneLayout on _HouseEditorState {
                 tr3('更多', 'Тағы', 'Ещё', 'More', ky: 'Дагы', uz: 'Yana'),
                 open, () {
               if (!flat) showTab('plan');
-              if (selectionIdentity.isNotEmpty) update(clearSelection);
+              update(() {
+                resetInteraction();
+                roomStamp = null;
+                stampStair = false;
+              });
               moreTools();
             }),
           ]),
@@ -466,6 +475,43 @@ extension _PhoneLayout on _HouseEditorState {
     var children = hintChildren(t, coach);
     if (idle) children = [for (final c in children) if (c is! Expanded) c];
     if (children.isEmpty) return null;
+    // A first-time hint takes its own line; the issue and cost chips go
+    // under it, where they never push it off a small screen.
+    if (coach) {
+      final cut = children.indexWhere((c) => c is Expanded) + 1;
+      final chips = children.sublist(cut);
+      return Align(
+          alignment: Alignment.bottomLeft,
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Material(
+                    color: t.panel.withValues(alpha: 0.96),
+                    elevation: 2,
+                    shadowColor: Colors.black.withValues(alpha: 0.12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18)),
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                        child: Row(children: children.sublist(0, cut)))),
+                if (chips.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Material(
+                      color: t.panel.withValues(alpha: 0.96),
+                      elevation: 2,
+                      shadowColor: Colors.black.withValues(alpha: 0.12),
+                      shape: const StadiumBorder(),
+                      child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: chips)))),
+                ],
+              ]));
+    }
     return Align(
         alignment: Alignment.bottomLeft,
         child: Material(

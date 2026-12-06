@@ -758,7 +758,7 @@ extension _EditorDialogs on _HouseEditorState {
                                             decimal: true),
                                     decoration: InputDecoration(
                                         labelText: tr3(
-                                            '宽（米）', 'Ені (м)', 'Ширина (м)', 'Width (m)', ky: 'Туурасы (м)', uz: 'Eni (m)')))),
+                                            '净宽（米）', 'Таза ені (м)', 'Ширина в свету (м)', 'Clear width (m)', ky: 'Таза туурасы (м)', uz: 'Sof eni (m)')))),
                             const SizedBox(width: 12),
                             Expanded(
                                 child: TextField(
@@ -767,9 +767,9 @@ extension _EditorDialogs on _HouseEditorState {
                                         const TextInputType.numberWithOptions(
                                             decimal: true),
                                     decoration: InputDecoration(
-                                        labelText: tr3('长（米）', 'Ұзындығы (м)',
-                                            'Длина (м)',
-                                            'Length (m)', ky: 'Узундугу (м)', uz: 'Uzunligi (m)')))),
+                                        labelText: tr3('净长（米）', 'Таза ұзындығы (м)',
+                                            'Длина в свету (м)',
+                                            'Clear length (m)', ky: 'Таза узундугу (м)', uz: 'Sof uzunligi (m)')))),
                           ]),
                           const SizedBox(height: 12),
                           Text(tr3('放在房子的哪个角', 'Үйдің қай бұрышына',
@@ -837,8 +837,10 @@ extension _EditorDialogs on _HouseEditorState {
                                   '放到图上', 'Сызбаға қою', 'Поставить на план', 'Place on the plan', ky: 'Планга коюу', uz: 'Rejaga joylash'))),
                         ])))));
     if (args != null && mounted) {
-      startStamp(args['roomType'] as RoomType, args['w'] as int,
-          args['d'] as int, args['corner'] as String);
+      // Typed sizes are clear sizes, as on the room's own card: the walls
+      // around it come on top.
+      startStamp(args['roomType'] as RoomType, (args['w'] as int) + stampWalls,
+          (args['d'] as int) + stampWalls, args['corner'] as String);
     }
   }
 

@@ -2759,12 +2759,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
               'Toʻq sariq ＋ ni bosib turib ichkariga suring: qoʻyib yuborsangiz, devor quriladi')
       : showStartCoach
           ? tr3(
-              '先点「墙体」，再按住 ＋ 往里拖',
-              'Алдымен «Қабырға» батырмасын, сосын ＋ белгісін ішке тартыңыз',
-              'Сначала нажмите «Стена», затем зажмите ＋ и тяните внутрь',
-              'First tap “Wall”, then hold ＋ and drag inward',
-              ky: 'Алгач «Дубал» дегенди басып, анан ＋ белгисин кармап ичкери сүйрөңүз',
-              uz: 'Avval “Devor” ni bosing, keyin ＋ ni bosib turib ichkariga suring')
+              '点下面的「加房间」，一间一间放进去',
+              'Төмендегі «Бөлме қосу» батырмасымен бөлмелерді бір-бірлеп қойыңыз',
+              'Нажмите внизу «Добавить комнату» и ставьте комнаты по одной',
+              'Tap “Add a room” below and put the rooms in one by one',
+              ky: 'Төмөндөгү «Бөлмө кошуу» баскычы менен бөлмөлөрдү бир-бирден коюңуз',
+              uz: 'Pastdagi “Xona qoʻshish” ni bosib, xonalarni birma-bir qoʻying')
           : null;
 
   /// Dashed arrow from one outer plus into the house for the first wall.
@@ -2787,7 +2787,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   }
 
   /// In-canvas label for the wall being drawn, resized or moved.
+  /// What walls take from a room slid into a corner: the whole outer
+  /// wall on one side, half an inner wall on the other.
+  int get stampWalls =>
+      history.present.defaults.outerWallThickness +
+      history.present.defaults.innerWallThickness ~/ 2;
+
   String? get wallDraftLabel {
+    if (roomStamp case final s? when !stampStair && spatialPreview != null) {
+      String m(int v) => dec((v / 1000).toStringAsFixed(2));
+      return '${tr3('净', 'таза', 'в свету', 'clear', ky: 'таза', uz: 'sof')} '
+          '${m(s.w - stampWalls)} × ${m(s.d - stampWalls)} $unitM';
+    }
     if (tool == EditorTool.drawWall &&
         drawingEnd != null &&
         drawingOrigin != null) {

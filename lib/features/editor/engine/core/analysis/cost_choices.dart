@@ -2,7 +2,6 @@ import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
-import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 
@@ -552,6 +551,3 @@ class SavedPlan {
                     .command
       ];
 }
-
-/// The parts of the house in [costParts] that a 3D face can belong to.
-const drawnParts = materialParts;

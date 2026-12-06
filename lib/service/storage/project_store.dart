@@ -111,29 +111,34 @@ class ProjectStore {
     return result.document!;
   }
 
-  Future<List<ProjectEntry>> listProjects() async {
-    final list = <ProjectEntry>[];
-    corruptProjects.clear();
-    for (final id in await files.ids()) {
+  /// One design for the list, or why it cannot be shown.
+  Future<(ProjectEntry?, String?)> _readEntry(String id) async {
+    try {
+      final text = await files.read(id);
+      if (text == null) return (null, '设计文件缺失或超过大小限制');
+      final loaded = loadHouse(utf8.encode(text));
+      if (!loaded.isSuccess) return (null, '文件内容有误，无法打开');
+      List<int>? preview;
       try {
-        final text = await files.read(id);
-        if (text == null) {
-          corruptProjects[id] = '设计文件缺失或超过大小限制';
-          continue;
-        }
-        final loaded = loadHouse(utf8.encode(text));
-        if (loaded.isSuccess) {
-          List<int>? preview;
-          try {
-            preview = await files.readPreview(id);
-          } catch (_) {/* Preview is optional. */}
-          list.add(ProjectEntry(id, loaded.document!, preview: preview));
-        } else {
-          corruptProjects[id] = '文件内容有误，无法打开';
-        }
-      } catch (_) {
-        corruptProjects[id] = '无法读取设计文件';
-      }
+        preview = await files.readPreview(id);
+      } catch (_) {/* Preview is optional. */}
+      return (ProjectEntry(id, loaded.document!, preview: preview), null);
+    } catch (_) {
+      return (null, '无法读取设计文件');
+    }
+  }
+
+  Future<List<ProjectEntry>> listProjects() async {
+    corruptProjects.clear();
+    // Every design is read at once: on a phone each read waits on storage,
+    // so one after another the wait grows with the number of designs.
+    final ids = await files.ids();
+    final read = await Future.wait(ids.map(_readEntry));
+    final list = <ProjectEntry>[];
+    for (var i = 0; i < ids.length; i++) {
+      final (entry, problem) = read[i];
+      if (entry != null) list.add(entry);
+      if (problem != null) corruptProjects[ids[i]] = problem;
     }
     final owners = this.owners;
     if (owners != null) {

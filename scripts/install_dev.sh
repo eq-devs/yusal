@@ -18,10 +18,15 @@ if [[ $what == all || $what == android ]]; then
   if [[ -z $phones ]]; then
     echo "No Android phone connected (plug it in, unlock it, allow USB debugging)."
   else
-    flutter build apk --release
+    # One APK per CPU type (about a third of the size of one with all
+    # three); each phone gets the one for its CPU.
+    flutter build apk --release --split-per-abi
     for phone in $phones; do
-      adb -s "$phone" install -r build/app/outputs/flutter-apk/app-release.apk
-      echo "Installed on Android $phone"
+      abi=$(adb -s "$phone" shell getprop ro.product.cpu.abi | tr -d '\r')
+      apk=build/app/outputs/flutter-apk/app-$abi-release.apk
+      [[ -f $apk ]] || apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+      adb -s "$phone" install -r "$apk"
+      echo "Installed $(basename "$apk") on Android $phone"
     done
   fi
 fi

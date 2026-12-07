@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -137,6 +138,34 @@ void main() {
     expect(room.height, greaterThanOrEqualTo(44));
     expect(find.byKey(const Key('phone-undo')), findsOneWidget);
     expect(find.byTooltip('改名'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets(
+      'on a phone the house stands in 3D by the plan, and a tap opens 3D',
+      (t) async {
+    var n = 0;
+    await mount(
+        t, createKazakhTemplate('2026-11-17T00:00:00Z', () => 'id${n++}'),
+        size: const Size(390, 844));
+    final peek = find.byKey(const Key('plan-3d-peek'));
+    expect(peek, findsOneWidget);
+    // The three views are named, on the sheet, each a full target.
+    for (final key in ['quick-2d', 'quick-3d', 'quick-walk']) {
+      final size = t.getSize(find.byKey(ValueKey(key)));
+      expect(size.height, greaterThanOrEqualTo(44), reason: key);
+      expect(size.width, greaterThan(100), reason: key);
+    }
+    // With a tool in hand the corner is the tool's.
+    await t.tap(find.byKey(const Key('quick-door')));
+    await t.pumpAndSettle();
+    expect(peek, findsNothing);
+    await t.tap(find.byKey(const Key('tool-done')));
+    await t.pumpAndSettle();
+    await t.tap(peek);
+    await t.pumpAndSettle();
+    expect(find.byType(SceneView), findsOneWidget);
+    expect(peek, findsNothing);
     expect(t.takeException(), isNull);
   });
 

@@ -77,7 +77,25 @@ extension _PhoneLayout on _HouseEditorState {
         : Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(child: hint ?? const SizedBox.shrink()),
+              Expanded(
+                  child: hint ??
+                      // Nothing in hand: the house in 3D stands in the
+                      // corner, one tap from the 3D view.
+                      (selected || !browse
+                          ? const SizedBox.shrink()
+                          : Align(
+                              alignment: Alignment.bottomLeft,
+                              child: ScenePeek(
+                                  key: const Key('plan-3d-peek'),
+                                  doc: history.present,
+                                  derived: derived,
+                                  roomName: displayRoomName,
+                                  settings: sceneSettings.copyWith(
+                                      dark: t.dark),
+                                  label: tr3('看 3D', '3D көру',
+                                      'Смотреть в 3D', 'See it in 3D',
+                                      ky: '3D көрүү', uz: '3D koʻrish'),
+                                  onTap: () => showTab('ext'))))),
               const SizedBox(width: 12),
               // Under the thumb, one over the other: back and forward
               // through the changes.

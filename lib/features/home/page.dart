@@ -497,6 +497,17 @@ class _Hero extends StatelessWidget {
                     child: AuroraBackdrop(
                         borderRadius: BorderRadius.zero,
                         child: SizedBox.expand()))),
+            // The name, outlined and oversized, running off the corner.
+            PositionedDirectional(
+                end: -10,
+                bottom: -38,
+                child: ExcludeSemantics(
+                    child: StrokeText('Yusal',
+                        width: 1.2,
+                        color: YTokens.of(context)
+                            .ink
+                            .withValues(alpha: 0.08),
+                        style: display(size: 84, height: 1)))),
             Padding(
                 padding: const EdgeInsets.fromLTRB(20, 30, 20, 26),
                 child: SizedBox(

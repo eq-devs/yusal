@@ -27,6 +27,7 @@ Widget _list() => StaggerScope(
 
 void main() {
   swipeTests();
+  magneticTests();
   testWidgets('a held card is lit under the finger, and not after', (t) async {
     await t.pumpWidget(_app(const Center(
         child: Pressable(
@@ -172,5 +173,24 @@ void swipeTests() {
     await t.drag(find.text('row'), const Offset(110, 0));
     await t.pumpAndSettle();
     expect(find.byTooltip('Delete'), findsOneWidget);
+  });
+}
+
+void magneticTests() {
+  testWidgets('a finger on a magnetic button draws it, and it comes home',
+      (t) async {
+    await t.pumpWidget(_app(const Center(
+        child: Magnetic(
+            child: SizedBox(width: 160, height: 56, child: Text('go'))))));
+    final home = t.getTopLeft(find.text('go'));
+    final g = await t.startGesture(home + const Offset(150, 50));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 200));
+    final pulled = t.getTopLeft(find.text('go'));
+    expect(pulled.dx, greaterThan(home.dx + 2));
+    expect(pulled.dy, greaterThan(home.dy + 2));
+    await g.up();
+    await t.pumpAndSettle();
+    expect((t.getTopLeft(find.text('go')) - home).distance, lessThan(0.5));
   });
 }

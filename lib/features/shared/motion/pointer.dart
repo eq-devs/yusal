@@ -35,31 +35,46 @@ class Magnetic extends StatefulWidget {
 class _MagneticState extends State<Magnetic> {
   Offset _pull = Offset.zero;
 
-  void _hover(PointerHoverEvent e) {
+  void _hover(PointerHoverEvent e) => _toward(e.localPosition, 1);
+
+  // A finger on the button draws it too, further than a mouse does: the
+  // button leans the way the thumb rests and comes home when it lifts.
+  void _touch(PointerEvent e) => _toward(e.localPosition, 1.6);
+
+  void _toward(Offset local, double gain) {
     if (Motion.reduced(context)) return;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.hasSize || box.size.isEmpty) return;
     final c = box.size.center(Offset.zero);
     // -1..1 across the button on each axis, eased so the edge pulls most.
-    final d = Offset(((e.localPosition.dx - c.dx) / c.dx).clamp(-1.0, 1.0),
-        ((e.localPosition.dy - c.dy) / c.dy).clamp(-1.0, 1.0));
-    final next = d * widget.reach;
+    final d = Offset(((local.dx - c.dx) / c.dx).clamp(-1.0, 1.0),
+        ((local.dy - c.dy) / c.dy).clamp(-1.0, 1.0));
+    final next = d * widget.reach * gain;
     if ((next - _pull).distance > 0.5) setState(() => _pull = next);
+  }
+
+  void _home([PointerEvent? _]) {
+    if (_pull != Offset.zero) setState(() => _pull = Offset.zero);
   }
 
   @override
   Widget build(BuildContext context) => MouseRegion(
       opaque: false,
       onHover: _hover,
-      onExit: (_) => setState(() => _pull = Offset.zero),
-      child: motor.MotionBuilder<Offset>(
+      onExit: (_) => _home(),
+      child: Listener(
+          onPointerDown: _touch,
+          onPointerMove: _touch,
+          onPointerUp: _home,
+          onPointerCancel: _home,
+          child: motor.MotionBuilder<Offset>(
           value: _pull,
           // Out quickly, home with a little overshoot.
           motion: _pull == Offset.zero ? Motion.releaseSpring : Motion.quickSpring,
           converter: const motor.OffsetMotionConverter(),
           child: widget.child,
           builder: (context, o, child) =>
-              Transform.translate(offset: o, child: child)));
+              Transform.translate(offset: o, child: child))));
 }
 
 /// Shows [child] only while a mouse is over [area], for secondary controls

@@ -647,12 +647,11 @@ extension _CostTools on _HouseEditorState {
     }
     if (kept || !mounted) return;
     update(() => costPlans = before);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(tr3('方案没有存下来，请再试一次', 'Нұсқа сақталмады, қайталап көріңіз',
+    showToast(context, tr3('方案没有存下来，请再试一次', 'Нұсқа сақталмады, қайталап көріңіз',
             'Вариант не сохранён, попробуйте ещё раз',
             "The plan wasn't kept; try again",
             ky: 'Вариант сакталган жок, кайра аракет кылыңыз',
-            uz: 'Variant saqlanmadi, qaytadan urinib koʻring'))));
+            uz: 'Variant saqlanmadi, qaytadan urinib koʻring'));
   }
 
   Future<void> saveCostPlan(CostBreakdown split) async {
@@ -689,13 +688,12 @@ extension _CostTools on _HouseEditorState {
       if (was != null) {
         replaceDesign(SavedPlan.restored(was, history.present));
         update(() => costPlanOpen = null);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(tr3('已回到“{n}”的房子，可以撤销', '«{n}» үйіне оралдық, қайтаруға болады',
+        showToast(context, tr3('已回到“{n}”的房子，可以撤销', '«{n}» үйіне оралдық, қайтаруға болады',
                     'Дом возвращён к «{n}»; это можно отменить',
                     'The house is back to "{n}"; this can be undone',
                     ky: 'Үй «{n}» вариантына кайтты; артка кайтарса болот',
                     uz: 'Uy «{n}» variantiga qaytdi; bekor qilish mumkin')
-                .replaceAll('{n}', plan.name))));
+                .replaceAll('{n}', plan.name));
         return;
       }
     }

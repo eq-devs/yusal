@@ -440,8 +440,6 @@ ThemeData buildPlatformTheme(YTokens t) {
               fontWeight: FontWeight.w500,
               color: t.muted)),
       // A toast floats like a sheet: the elevated surface with ink text.
-      snackBarTheme:
-          SnackBarThemeData(backgroundColor: t.elevated, elevation: t.dark ? 0 : 4, behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(YRadius.control)), contentTextStyle: TextStyle(color: t.ink, fontFamily: fontBody, fontSize: YFont.label), actionTextColor: t.accent),
       filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: t.accent, foregroundColor: t.accentInk, disabledBackgroundColor: t.line, disabledForegroundColor: t.muted, minimumSize: const Size(64, yButton), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), textStyle: const TextStyle(fontFamily: fontBody, fontFamilyFallback: bodyFallback, fontSize: YFont.button, fontWeight: FontWeight.w700), shape: pill)),
       outlinedButtonTheme: OutlinedButtonThemeData(
           // The quiet second action: a soft pill with no outline.

@@ -182,8 +182,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
 
   void message(String text) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)),
-          snackBarAnimationStyle: Motion.toastStyle);
+      showToast(context, text);
     }
   }
 

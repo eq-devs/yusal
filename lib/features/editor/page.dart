@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -582,12 +583,6 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   final barsKey = GlobalKey();
 
   void update(VoidCallback fn) => setState(fn);
-
-  /// Keep messages above the tool rows.
-  double get snackLift {
-    final box = barsKey.currentContext?.findRenderObject() as RenderBox?;
-    return (box?.hasSize ?? false) ? box!.size.height + 16 : 16;
-  }
 
   /// The ten pages in the order of their three groups.
   List<(String, String)> get editorTabs => [
@@ -1569,27 +1564,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     return true;
   }
 
-  /// Short floating message above the tool card; [undo] adds an undo button.
+  /// A short message under the bar; [undo] adds an undo button.
   void notify(String message, {VoidCallback? undo, Duration? duration}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-          SnackBar(
-              content: Text(coreMessage(message)),
-              behavior: SnackBarBehavior.floating,
-              margin: EdgeInsets.fromLTRB(16, 0, 16, snackLift),
-              duration: duration ??
-                  Duration(milliseconds: undo == null ? 4000 : 6000),
-              // Undo also stays in the header, so the message need not linger.
-              persist: false,
-              action: undo == null
-                  ? null
-                  : SnackBarAction(
-                      label: tr3('撤销', 'Болдырмау', 'Отменить', 'Undo',
-                          ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
-                      onPressed: undo)),
-          snackBarAnimationStyle: Motion.toastStyle);
+    showToast(context, coreMessage(message),
+        duration: duration,
+        actionLabel: tr3('撤销', 'Болдырмау', 'Отменить', 'Undo',
+            ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
+        action: undo);
   }
 
   /// Forget a start point or selection that the document no longer has.

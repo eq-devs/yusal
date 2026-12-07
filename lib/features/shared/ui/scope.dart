@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'dart:async';
 
 import 'package:yusal/features/shared/ui/routes.dart';
@@ -277,19 +278,11 @@ class OnChange extends StatelessWidget {
 /// takes the last action back.
 void toast(BuildContext context, String text,
     {String? undoLabel, VoidCallback? undo}) {
-  final m = ScaffoldMessenger.maybeOf(context);
-  m?.hideCurrentSnackBar();
-  m?.showSnackBar(
-      SnackBar(
-          content: Text(text),
-          action: undo == null
-              ? null
-              : SnackBarAction(
-                  label: undoLabel ??
-                      tr3('撤销', 'Қайтару', 'Отменить', 'Undo',
-                          ky: 'Кайтаруу', uz: 'Qaytarish'),
-                  onPressed: undo)),
-      snackBarAnimationStyle: Motion.toastStyle);
+  showToast(context, text,
+      actionLabel: undoLabel ??
+          tr3('撤销', 'Қайтару', 'Отменить', 'Undo',
+              ky: 'Кайтаруу', uz: 'Qaytarish'),
+      action: undo);
 }
 
 /// Runs a backend call, showing a localized message on failure. A missing

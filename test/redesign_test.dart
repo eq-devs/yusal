@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -249,7 +250,7 @@ void main() {
     expect((r.left, r.bottom, r.right, r.top), (0, 0, 2400, 3600));
     expect(deriveHouse(doc).floors.first.stairs.single.fits, isTrue);
     // Tapped, it offers to move; slid to the far corner and put down.
-    ScaffoldMessenger.of(t.element(canvas)).clearSnackBars();
+    clearToasts();
     await t.pumpAndSettle();
     await t.tapAt(point(t, 1200, 1800));
     await t.pumpAndSettle();
@@ -275,7 +276,7 @@ void main() {
     expect((r.left, r.bottom, r.right, r.top), (7600, 8400, 10000, 12000));
     expect([for (final a in axes.v) a.pos], [0, 7600, 10000]);
     // Deleted, the room is whole again.
-    ScaffoldMessenger.of(t.element(canvas)).clearSnackBars();
+    clearToasts();
     await t.pumpAndSettle();
     await t.tapAt(point(t, 8800, 10200));
     await t.pumpAndSettle();

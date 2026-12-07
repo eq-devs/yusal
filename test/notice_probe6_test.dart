@@ -4,6 +4,7 @@
 // sheet, from a pushed house and from a house that is the app's first
 // page, for owner and visitor; offline and forbidden answers on every
 // notices page; and the semantics of the bell, Retry and Helpful.
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -329,7 +330,7 @@ void main() {
       await send(t, 'Nice porch');
       expect(find.byKey(const Key('critique-text')), findsOneWidget);
       expect(find.text('Nice porch'), findsOneWidget);
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(ToastPill), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
@@ -337,7 +338,7 @@ void main() {
       final b = backend(SeedIds.mason)..failComment = ApiCodes.forbidden;
       await pump(t, b, home: const PostPage(postId: _house));
       await send(t, 'Nice porch');
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(ToastPill), findsOneWidget);
       expect(find.byType(PostPage), findsOneWidget);
       expect(t.takeException(), isNull);
     });
@@ -435,7 +436,7 @@ void main() {
         await openCentre(t);
         await t.tap(find.byKey(const Key('notices-read-all')));
         await t.pumpAndSettle();
-        expect(find.byType(SnackBar), findsOneWidget);
+        expect(find.byType(ToastPill), findsOneWidget);
         expect(
             t
                 .widget<IconButton>(find.byKey(const Key('notices-read-all')))
@@ -474,7 +475,7 @@ void main() {
       await t.fling(find.byType(ListView), const Offset(0, 400), 1000);
       await t.pumpAndSettle();
       expect(find.byKey(const Key('notice-group-interactions')), findsOneWidget);
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(ToastPill), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 

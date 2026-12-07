@@ -7,35 +7,26 @@ extension _StairTool on _HouseEditorState {
   void startStairStamp({Stair? moving, ({int w, int d})? size}) {
     if (floorIndex == history.present.floors.length - 1) {
       final floorId = floor.id;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-            SnackBar(
-                key: const Key('stair-needs-floor'),
-                content: Text(tr3(
+      showToast(context, tr3(
                     '楼梯要通到上面一层，现在还没有。',
                     'Баспалдақ жоғарғы қабатқа апарады, ол әлі жоқ.',
                     'Лестница ведёт на этаж выше, а его пока нет.',
                     "The stairs lead to the floor above, which doesn't exist yet.",
                     ky: 'Тепкич үстүнкү кабатка алып барат, ал азырынча жок.',
-                    uz: 'Zinapoya yuqori qavatga olib boradi, u hali yoʻq.')),
-                behavior: SnackBarBehavior.floating,
-                margin: EdgeInsets.fromLTRB(16, 0, 16, snackLift),
-                duration: const Duration(seconds: 8),
-                persist: false,
-                action: SnackBarAction(
-                    label: tr3('加一层并放楼梯', 'Қабат қосып, баспалдақ қою',
+                    uz: 'Zinapoya yuqori qavatga olib boradi, u hali yoʻq.'),
+          key: const Key('stair-needs-floor'),
+          duration: const Duration(seconds: 8),
+          actionLabel: tr3('加一层并放楼梯', 'Қабат қосып, баспалдақ қою',
                         'Добавить этаж и лестницу', 'Add a floor and stairs',
                         ky: 'Кабат жана тепкич кошуу',
                         uz: 'Qavat va zinapoya qoʻshish'),
-                    onPressed: () {
+          action: () {
                       final before = history.present;
                       action('AddFloor', {'floorId': floorId});
                       if (history.present == before || !mounted) return;
                       update(derive);
                       startStairStamp();
-                    })),
-            snackBarAnimationStyle: Motion.toastStyle);
+                    });
       return;
     }
     final fp = history.present.footprint;

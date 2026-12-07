@@ -121,10 +121,6 @@ abstract final class Motion {
   /// Where a switching control starts.
   static const double switchScale = 0.94;
 
-  /// Toasts: settle in, leave quicker.
-  static const toastStyle =
-      AnimationStyle(duration: base, reverseDuration: fast, curve: settle);
-
   /// Bottom sheets: settle in, leave quicker.
   static const sheetStyle = AnimationStyle(
       duration: enter,

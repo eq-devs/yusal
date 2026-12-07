@@ -246,7 +246,6 @@ void main() {
   testWidgets('a tilting Pressable returns flat', (tester) async {
     await tester.pumpWidget(_app(const Center(
         child: Pressable(
-            tilt: true,
             child: SizedBox(width: 200, height: 200, child: Text('card'))))));
     final g = await tester.startGesture(
         tester.getTopLeft(find.text('card')) + const Offset(10, 10));

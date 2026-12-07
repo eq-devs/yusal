@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/cupertino.dart'
     show CupertinoPageTransition, CupertinoRouteTransitionMixin;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 
 import 'package:cue/cue.dart' as cue;
@@ -54,6 +55,13 @@ class _StaggerState extends State<Stagger> with SingleTickerProviderStateMixin {
   bool _decided = false;
   bool _nested = false;
 
+  /// Which way the row travels in: 1 up from below, -1 down from above.
+  double _from = 1;
+
+  /// True for a row that scrolled into view: it travels further and grows
+  /// a little, so a moving list still shows each row arriving.
+  bool _revealed = false;
+
   @override
   void initState() {
     super.initState();
@@ -76,7 +84,20 @@ class _StaggerState extends State<Stagger> with SingleTickerProviderStateMixin {
       step = explicit;
     } else {
       final joined = scope._join();
-      step = joined == null ? null : (explicit ?? joined);
+      if (joined == null) {
+        // After the first burst: a row a scroll is bringing in arrives
+        // from the side it comes from. Anything else just appears.
+        final way = Scrollable.maybeOf(context)?.position.userScrollDirection;
+        if (way == null || way == ScrollDirection.idle) {
+          step = null;
+        } else {
+          _revealed = true;
+          _from = way == ScrollDirection.reverse ? 1 : -1;
+          step = 0;
+        }
+      } else {
+        step = explicit ?? joined;
+      }
     }
     if (step == null || step < 0 || step > Motion.staggerCap) return;
     _c.value = 0;
@@ -110,13 +131,20 @@ class _StaggerState extends State<Stagger> with SingleTickerProviderStateMixin {
             builder: (context, child) {
               final v = _c.value.clamp(0.0, 1.0);
               final rest = v >= 0.999;
+              final travel = _revealed ? Motion.reveal : Motion.rise;
+              Widget row = Transform.translate(
+                  offset: Offset(0,
+                      widget.rise && !rest ? _from * travel * (1 - v) : 0),
+                  child: child);
+              if (_revealed && widget.rise && !rest) {
+                row = Transform.scale(
+                    scale: Motion.revealScale + (1 - Motion.revealScale) * v,
+                    child: row);
+              }
               return Opacity(
                   alwaysIncludeSemantics: true,
                   opacity: rest ? 1 : v,
-                  child: Transform.translate(
-                      offset: Offset(
-                          0, widget.rise && !rest ? Motion.rise * (1 - v) : 0),
-                      child: child));
+                  child: row);
             }));
   }
 }
@@ -257,7 +285,9 @@ class Pressable extends StatefulWidget {
       {super.key,
       this.enabled = true,
       this.scale = Motion.pressScale,
-      this.tilt = false,
+      this.tilt = true,
+      this.light = true,
+      this.borderRadius = const BorderRadius.all(Radius.circular(20)),
       required this.child});
   final bool enabled;
   final double scale;
@@ -265,10 +295,15 @@ class Pressable extends StatefulWidget {
   /// A large card also leans a degree or two toward the finger, as a
   /// sheet of card gives where it is pressed.
   final bool tilt;
+
+  /// A soft light under the finger while the card is held, the touch
+  /// answer to a mouse's spotlight. Clipped to [borderRadius].
+  final bool light;
+  final BorderRadius borderRadius;
   final Widget child;
 
   /// How far a tilting card leans at its edge, in radians.
-  static const double lean = 0.035;
+  static const double lean = 0.075;
 
   /// A card under a mouse pointer comes up to this.
   static const double hoverScale = 1.012;
@@ -280,6 +315,48 @@ class Pressable extends StatefulWidget {
 
   @override
   State<Pressable> createState() => _PressableState();
+}
+
+/// The light a held card takes under the finger: a warm pool that fades
+/// out toward the card's edges, strongest when the press is deepest.
+class _TouchLight extends CustomPainter {
+  // YTokens.glow and YTokens.ember; motion sits below the theme.
+  static const _glow = Color(0xffFFE2C4);
+  static const _ember = Color(0xffFFB877);
+
+  const _TouchLight(this.at, this.strength, this.borderRadius);
+  final Offset at;
+  final double strength;
+  final BorderRadius borderRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (strength <= 0 || size.isEmpty) return;
+    final r = math.max(96.0, size.longestSide * 0.7);
+    canvas
+      ..save()
+      ..clipRRect(borderRadius.toRRect(Offset.zero & size))
+      ..drawCircle(
+          at,
+          r,
+          Paint()
+            ..shader = ui.Gradient.radial(at, r, [
+              _glow.withValues(alpha: 0.42 * strength),
+              _ember.withValues(alpha: 0.16 * strength),
+              _ember.withValues(alpha: 0),
+            ], const [
+              0,
+              0.45,
+              1
+            ]))
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_TouchLight old) =>
+      old.at != at ||
+      old.strength != strength ||
+      old.borderRadius != borderRadius;
 }
 
 class _PressHover extends InheritedWidget {
@@ -298,6 +375,9 @@ class _PressableState extends State<Pressable> {
 
   /// Where the finger landed, from -1 to 1 across the card on each axis.
   Offset _at = Offset.zero;
+
+  /// The same place in the card's own pixels, for the light.
+  Offset _spot = Offset.zero;
 
   /// Where the mouse is over a tilting card, -1 to 1: it leans toward it.
   final _hoverAt = ValueNotifier(Offset.zero);
@@ -318,10 +398,11 @@ class _PressableState extends State<Pressable> {
     if (!widget.enabled || Motion.reduced(context)) return;
     _release?.cancel();
     _origin = e.position;
-    if (widget.tilt) {
+    if (widget.tilt || widget.light) {
       final box = context.findRenderObject();
       if (box is RenderBox && box.hasSize && !box.size.isEmpty) {
         final local = box.globalToLocal(e.position);
+        _spot = local;
         _at = Offset((local.dx / box.size.width * 2 - 1).clamp(-1.0, 1.0),
             (local.dy / box.size.height * 2 - 1).clamp(-1.0, 1.0));
       }
@@ -375,7 +456,7 @@ class _PressableState extends State<Pressable> {
         onPointerUp: _up,
         onPointerCancel: _cancel,
         child: motor.SingleMotionBuilder(
-            motion: _pressed ? Motion.quickSpring : Motion.releaseSpring,
+            motion: _pressed ? Motion.quickSpring : Motion.cardRelease,
             value: _pressed
                 ? widget.scale
                 : lift
@@ -383,20 +464,29 @@ class _PressableState extends State<Pressable> {
                     : 1.0,
             child: widget.child,
             builder: (context, scale, child) {
+              var lit = child;
+              if (widget.light && scale < 0.9995 && widget.scale < 1) {
+                final p =
+                    ((1 - scale) / (1 - widget.scale)).clamp(0.0, 1.0);
+                lit = CustomPaint(
+                    foregroundPainter:
+                        _TouchLight(_spot, p, widget.borderRadius),
+                    child: child);
+              }
               if (widget.tilt && lift && scale >= 1) {
                 // Under the mouse a large card comes up and leans a
                 // little toward the pointer (Apple, Pointing devices:
                 // "Use hover for large elements").
                 return ValueListenableBuilder<Offset>(
                     valueListenable: _hoverAt,
-                    child: child,
+                    child: lit,
                     builder: (context, at, child) => Transform(
                         alignment: Alignment.center,
                         transform: leanTransform(at, hoverLean, scale),
                         child: child));
               }
-              if (!widget.tilt || scale >= 1) {
-                return Transform.scale(scale: scale, child: child);
+              if (!widget.tilt || scale >= 0.9995) {
+                return Transform.scale(scale: scale, child: lit);
               }
               // How far into the press the card is, 0 to 1 (and a touch
               // past it while the spring settles).
@@ -408,7 +498,7 @@ class _PressableState extends State<Pressable> {
                     ..rotateX(-_at.dy * Pressable.lean * p)
                     ..rotateY(_at.dx * Pressable.lean * p)
                     ..scaleByDouble(scale, scale, 1, 1),
-                  child: child);
+                  child: lit);
             }));
     // Only a mouse hovers; a finger never enters.
     return MouseRegion(

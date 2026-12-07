@@ -85,7 +85,7 @@ void main() {
   testWidgets('the Me tab does not claim real phone verification', (t) async {
     final backend = CountingBackend()..signInAs(SeedIds.owner);
     await mount(t, backend, width: 768);
-    await t.tap(find.text('我的').last);
+    await t.tap(find.byTooltip('我的'));
     await t.pumpAndSettle();
     expect(find.textContaining('手机号已验证'), findsNothing);
     expect(find.text('审核后台'), findsNothing);

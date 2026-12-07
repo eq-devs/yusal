@@ -115,6 +115,13 @@ class YTokens extends ThemeExtension<YTokens> {
   /// mesh and in an editor's-pick ring, never a fill of its own.
   static const sand = Color(0xffF2C38B);
 
+  /// Light itself: the rim of glass, a highlight on a pressed card.
+  static const glint = Color(0xffFFFFFF);
+
+  /// The warm light under a finger, at its centre and toward its edge.
+  static const glow = Color(0xffFFE2C4);
+  static const ember = Color(0xffFFB877);
+
   /// The accent as small text or a thin glyph on the page: the logo's
   /// orange is 2.8 : 1 on cream, enough for a fill under ink text but not
   /// for words, so by day text takes a burnt orange at 5 : 1 or better on
@@ -130,6 +137,20 @@ class YTokens extends ThemeExtension<YTokens> {
   /// so a raised surface reads as lifted without a halo. Flat is the
   /// default; only floating things (menus, the tab bar, a photo's control)
   /// take it. Cards never do.
+  /// A card at rest: a hairline of contact shadow and a faint ambient
+  /// one, so the page reads as layered sheets and not one flat plane.
+  List<BoxShadow> get restShadow => [
+        BoxShadow(
+            color: shadow.withValues(alpha: shadow.a * 0.5),
+            blurRadius: 2,
+            offset: const Offset(0, 1)),
+        BoxShadow(
+            color: shadow.withValues(alpha: shadow.a * 0.45),
+            blurRadius: 14,
+            spreadRadius: -4,
+            offset: const Offset(0, 8)),
+      ];
+
   List<BoxShadow> get softShadow => [
         BoxShadow(
             color: shadow.withValues(alpha: shadow.a / 2), spreadRadius: 1),

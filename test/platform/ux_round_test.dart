@@ -159,7 +159,7 @@ void main() {
       expect(find.text('继续设计'), findsOneWidget);
       expect(find.text('分享作品'), findsOneWidget);
       // One title, no second drafting header.
-      expect(find.text('我的房子'), findsNWidgets(2)); // title + bar label
+      expect(find.text('我的房子'), findsOneWidget); // the bar shows icons only
       expect(find.text('自建房设计工具'), findsNothing);
 
       await t.tap(find.byTooltip('项目操作'));

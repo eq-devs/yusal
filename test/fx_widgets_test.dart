@@ -16,6 +16,7 @@ void main() {
   tearDown(() => Motion.ambient = false);
   glitchTests();
   pageEffectTests();
+  batchNineTests();
 
   testWidgets('TextReveal uncovers its text and then leaves it alone',
       (t) async {
@@ -161,5 +162,87 @@ void pageEffectTests() {
     expect(find.byType(ClayBadge), findsOneWidget);
     expect(find.byType(HalftoneDots), findsOneWidget);
     expect(find.text('No houses yet'), findsOneWidget);
+  });
+}
+
+void batchNineTests() {
+  testWidgets('SoftSwitch toggles, and says so to a screen reader', (t) async {
+    final handle = t.ensureSemantics();
+    var on = false;
+    await t.pumpWidget(_app(StatefulBuilder(
+        builder: (context, set) => SoftSwitch(
+            value: on, onChanged: (v) => set(() => on = v)))));
+    expect(t.getSize(find.byType(SoftSwitch)).height, greaterThanOrEqualTo(44));
+    expect(t.getSemantics(find.byType(SoftSwitch)),
+        matchesSemantics(hasToggledState: true, hasTapAction: true,
+            hasEnabledState: true, isEnabled: true));
+    await t.tap(find.byType(SoftSwitch));
+    await t.pumpAndSettle();
+    expect(on, isTrue);
+    expect(t.getSemantics(find.byType(SoftSwitch)),
+        matchesSemantics(hasToggledState: true, isToggled: true,
+            hasTapAction: true, hasEnabledState: true, isEnabled: true));
+    handle.dispose();
+  });
+
+  testWidgets('ThemeReveal runs the change and clears its picture',
+      (t) async {
+    var dark = false;
+    late StateSetter set;
+    await t.pumpWidget(StatefulBuilder(builder: (context, s) {
+      set = s;
+      return MaterialApp(
+          theme: buildPlatformTheme(dark ? YTokens.night : YTokens.light),
+          builder: (context, child) => ThemeReveal(child: child!),
+          home: Scaffold(
+              body: Builder(
+                  builder: (context) => TextButton(
+                      onPressed: () => ThemeReveal.run(
+                          context, () => set(() => dark = true)),
+                      child: const Text('Dark')))));
+    }));
+    await t.tap(find.text('Dark'));
+    await t.pump();
+    expect(dark, isTrue);
+    expect(
+        find.descendant(
+            of: find.byType(ThemeReveal), matching: find.byType(IgnorePointer)),
+        findsWidgets);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('ThemeReveal under reduce motion only changes the theme',
+      (t) async {
+    var changed = false;
+    await t.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: ThemeReveal(child: child!)),
+        home: Builder(
+            builder: (context) => TextButton(
+                onPressed: () =>
+                    ThemeReveal.run(context, () => changed = true),
+                child: const Text('Go')))));
+    await t.tap(find.text('Go'));
+    await t.pump();
+    expect(changed, isTrue);
+    expect(find.byType(CustomPaint, skipOffstage: false), findsWidgets);
+  });
+
+  testWidgets('BrutalTag and the duotone cover paint in both themes',
+      (t) async {
+    for (final tokens in [YTokens.light, YTokens.night]) {
+      await t.pumpWidget(MaterialApp(
+          theme: buildPlatformTheme(tokens),
+          home: const Scaffold(
+              body: Column(children: [
+            BrutalTag('Two floors'),
+            Cover(icon: Icons.home, seed: 'a'),
+          ]))));
+      expect(find.text('Two floors'), findsOneWidget);
+      expect(find.byType(DuotoneField), findsOneWidget);
+      expect(t.takeException(), isNull);
+    }
   });
 }

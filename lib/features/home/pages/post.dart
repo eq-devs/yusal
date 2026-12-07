@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -367,7 +368,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                                 runSpacing: 6,
                                                 children: [
                                                   for (final tag in shownTags)
-                                                    StatusPill(
+                                                    BrutalTag(
                                                         postTagName(tag)),
                                                   if (p.reuseCount > 0)
                                                     StatusPill(

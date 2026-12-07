@@ -360,7 +360,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                                     'Read every reply aloud',
                                     ky: 'Ар бир жоопту өзү окусун',
                                     uz: 'Har bir javobni oʻzi oʻqisin'),
-                                trailing: Switch(
+                                trailing: SoftSwitch(
                                     value: settings.autoRead,
                                     onChanged: settings.setAutoRead),
                                 onTap: () =>

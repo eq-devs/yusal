@@ -911,7 +911,12 @@ class Cover extends StatelessWidget {
                         colors: [a, b],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight)),
-            child: Stack(children: [
+            child: Stack(children: [              // No picture at all: two inks and a screen of dots.
+              if (image == null && child == null)
+                Positioned.fill(
+                    child: DuotoneField(
+                        ground: a, ink: b.withValues(alpha: 0.9))),
+
               if (image == null)
                 Center(
                     child: Icon(icon,
@@ -989,4 +994,78 @@ class _CloseWhenState extends State<_CloseWhen> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// An on/off switch pressed into the page: the track is a groove with its
+/// own inner shade, the thumb a raised button lit from the upper left that
+/// springs across. Behaves and reads to a screen reader as a switch.
+class SoftSwitch extends StatelessWidget {
+  const SoftSwitch({super.key, required this.value, required this.onChanged});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final still = Motion.reduced(context);
+    final pill = BorderRadius.circular(YRadius.pill);
+    return Semantics(
+        toggled: value,
+        enabled: onChanged != null,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
+        child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: onChanged == null
+                ? null
+                : () {
+                    Haptic.tap();
+                    onChanged!(!value);
+                  },
+            child: Opacity(
+                opacity: onChanged == null ? 0.5 : 1,
+                child: SizedBox(
+                    width: 60,
+                    height: 44,
+                    child: Center(
+                        child: InnerShadow(
+                            color: t.ink.withValues(alpha: t.dark ? 0.5 : 0.22),
+                            borderRadius: pill,
+                            blur: 4,
+                            offset: const Offset(1, 2),
+                            child: AnimatedContainer(
+                                duration: Motion.base,
+                                width: 52,
+                                height: 30,
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                    color: value ? t.ink : t.line,
+                                    borderRadius: pill),
+                                child: AnimatedAlign(
+                                    duration: still
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 320),
+                                    curve: Curves.easeOutBack,
+                                    alignment: value
+                                        ? AlignmentDirectional.centerEnd
+                                        : AlignmentDirectional.centerStart,
+                                    child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: value ? t.bg : t.card,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.28),
+                                                  offset: const Offset(1.5, 2),
+                                                  blurRadius: 4),
+                                              BoxShadow(
+                                                  color: YTokens.glint.withValues(
+                                                      alpha:
+                                                          t.dark ? 0.18 : 0.8),
+                                                  offset: const Offset(-1, -1),
+                                                  blurRadius: 2),
+                                            ]),
+                                        child: const SizedBox.square(
+                                            dimension: 24))))))))));
+  }
 }

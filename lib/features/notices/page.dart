@@ -748,7 +748,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           n.title.isNotEmpty) ...[
         const SizedBox(height: YSpace.md),
         Text(
-            '${tr3('原因', 'Себебі', 'Причина', 'Reason', ky: 'Себеби', uz: 'Sababi')}${appLang == AppLang.zh ? '：' : ': '}${reasonText(n.title)}',
+            '${restricted ? tr3('原因', 'Себебі', 'Причина', 'Reason', ky: 'Себеби', uz: 'Sababi') : tr3('说明', 'Түсіндірме', 'Пояснение', 'Note', ky: 'Түшүндүрмө', uz: 'Izoh')}${appLang == AppLang.zh ? '：' : ': '}${reasonText(n.title)}',
             style: YText.body),
       ],
       const SizedBox(height: YSpace.xl),

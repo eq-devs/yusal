@@ -24,6 +24,8 @@ import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/trust/repository/trust_repository.dart';
 import 'package:yusal/features/trust/state/trust.dart';
 import 'package:yusal/features/me/state/me.dart';
+import 'package:yusal/features/notices/page.dart';
+import 'package:yusal/features/notices/state/notices.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
 /// Last tab: who I am, what my houses gathered, what I saved and what I
@@ -91,6 +93,7 @@ class MePage extends ConsumerWidget {
                                 else
                                   _AccountHeader(account: account),
                                 if (account != null) ...[
+                                  const _NextStep(),
                                   const _Stats(),
                                   const SizedBox(height: YSpace.md),
                                   SettingsGroup(children: [
@@ -469,7 +472,7 @@ class _AccountHeader extends StatelessWidget {
   }
 }
 
-/// Houses I published, one under another.
+/// Houses I published: one at the page's width, more two to a row.
 class _MyPosts extends StatelessWidget {
   const _MyPosts();
   @override
@@ -489,24 +492,94 @@ class _MyPosts extends StatelessWidget {
             // A row that is as tall as its cards: a person has a handful
             // of published houses, so nothing needs to be lazy, and no
             // height has to be guessed for every language and text size.
-            // One under another at the page's width: this page is theirs,
-            // and a person has a handful of published houses.
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                    for (final (i, post) in list.indexed)
-                      Padding(
-                          padding:
-                              EdgeInsets.only(top: i == 0 ? 0 : YSpace.xl),
-                          child: HouseCard(
-                              compact: true,
-                              coverHeight: 150,
-                              post: post,
-                              onTap: () => pushPage<void>(
-                                  context,
-                                  (_) => pageFor(
-                                      ToPost(post.id, preview: post))))),
-                  ]));
+            // One takes the width; more go two to a row, as the feed's
+            // grid does, so several are in sight at once.
+            : list.length == 1
+                ? card(context, list.single, 150)
+                : LayoutBuilder(builder: (context, c) {
+                    const gap = YSpace.md;
+                    final width = (c.maxWidth - gap) / 2;
+                    return Wrap(
+                        key: const Key('me-posts-grid'),
+                        spacing: gap,
+                        runSpacing: YSpace.lg,
+                        children: [
+                          for (final post in list)
+                            SizedBox(
+                                width: width,
+                                child: card(context, post, 120)),
+                        ]);
+                  }));
+  }
+
+  static Widget card(BuildContext context, HousePost post, double cover) =>
+      HouseCard(
+          compact: true,
+          coverHeight: cover,
+          post: post,
+          onTap: () => pushPage<void>(
+              context, (_) => pageFor(ToPost(post.id, preview: post))));
+}
+
+/// The one thing worth doing now, above everything else: unread notices
+/// first, else publishing a first house. Nothing to do, nothing shown.
+class _NextStep extends ConsumerWidget {
+  const _NextStep();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = YTokens.of(context);
+    final unread = ref.watch(unreadProvider).valueOrNull ?? 0;
+    final posts = ref.watch(myPostsProvider).valueOrNull;
+    final String title;
+    final String body;
+    final IconData icon;
+    final VoidCallback onTap;
+    if (unread > 0) {
+      icon = YIcons.bell;
+      title = tr3('有 $unread 条新消息', '$unread жаңа хабарлама',
+          'Новых уведомлений: $unread', '$unread new notifications',
+          ky: '$unread жаңы билдирме', uz: '$unread ta yangi bildirishnoma');
+      body = tr3('看看大家对你的房子说了什么', 'Үйіңіз туралы не айтқанын қараңыз',
+          'Посмотрите, что пишут о вашем доме',
+          'See what people said about your house',
+          ky: 'Үйүңүз жөнүндө эмне дешкенин көрүңүз',
+          uz: 'Uyingiz haqida nima deyishganini koʻring');
+      onTap = () => pushPage<void>(context, (_) => const NoticesPage());
+    } else if (posts != null && posts.isEmpty) {
+      final nav = ShellNav.maybeOf(context);
+      if (nav == null) return const SizedBox.shrink();
+      icon = YIcons.houseAdd;
+      title = tr3('把你的房子发出来', 'Үйіңізді жариялаңыз', 'Опубликуйте свой дом',
+          'Publish your house',
+          ky: 'Үйүңүздү жарыялаңыз', uz: 'Uyingizni eʼlon qiling');
+      body = tr3('听听大家的意见，再动工', 'Құрылысқа дейін пікір жинаңыз',
+          'Соберите мнения до начала стройки',
+          'Hear what people think before you build',
+          ky: 'Курулушка чейин пикир чогултуңуз',
+          uz: 'Qurilishdan oldin fikr yigʻing');
+      onTap = () => nav.go(ShellTab.houses);
+    } else {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+        padding: const EdgeInsets.only(top: YSpace.lg),
+        child: YCard(
+            key: const Key('me-next'),
+            color: t.accentSoft,
+            onTap: onTap,
+            child: Row(children: [
+              Icon(icon, color: t.ink),
+              const SizedBox(width: YSpace.md),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(title, style: YText.heading),
+                    Text(body,
+                        style: YText.label.copyWith(color: t.muted)),
+                  ])),
+              Icon(YIcons.chevronRight, color: t.muted),
+            ])));
   }
 }
 

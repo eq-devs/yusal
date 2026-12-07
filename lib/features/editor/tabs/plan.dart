@@ -521,31 +521,35 @@ extension _PlanTab on _HouseEditorState {
   /// Findings that ask for a change, as the issues tab would list them.
   ({int crit, int warn}) get openIssues {
     if (!identical(issueCountFor, history.present)) {
-      final doc = history.present;
-      var crit = 0;
-      var warn = 0;
-      void count(Level l) {
-        if (l == Level.crit) crit++;
-        if (l == Level.warn) warn++;
-      }
-
-      for (final i in doc.extras.issues) {
-        count(Level.values[i.level.index]);
-      }
-      for (final r in runChecks(doc, derived)) {
-        count(r.level == 'important' ? Level.crit : Level.warn);
-      }
-      for (final c in [
-        ...constructionChecks(doc, derived, nameOf: displayRoomName),
-        ...heatChecks(doc, heatLoss(doc, derived)),
-        ...siteChecks(doc, nameOf: siteItemName),
-      ]) {
-        count(Level.values[c.level.index]);
-      }
-      issueCountFor = doc;
-      issueCount = (crit: crit, warn: warn);
+      issueCount = issuesOf(history.present, derived);
+      issueCountFor = history.present;
     }
     return issueCount;
+  }
+
+  /// [openIssues] of any version of the design, such as one not yet made.
+  ({int crit, int warn}) issuesOf(HouseDocument doc, DerivedHouse derived) {
+    var crit = 0;
+    var warn = 0;
+    void count(Level l) {
+      if (l == Level.crit) crit++;
+      if (l == Level.warn) warn++;
+    }
+
+    for (final i in doc.extras.issues) {
+      count(Level.values[i.level.index]);
+    }
+    for (final r in runChecks(doc, derived)) {
+      count(r.level == 'important' ? Level.crit : Level.warn);
+    }
+    for (final c in [
+      ...constructionChecks(doc, derived, nameOf: displayRoomName),
+      ...heatChecks(doc, heatLoss(doc, derived)),
+      ...siteChecks(doc, nameOf: siteItemName),
+    ]) {
+      count(Level.values[c.level.index]);
+    }
+    return (crit: crit, warn: warn);
   }
 
   List<Widget> hintChildren(Tokens t, bool coach) {

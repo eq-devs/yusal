@@ -22,6 +22,7 @@ class HouseCard extends StatelessWidget {
       this.liked = false,
       this.onLike,
       this.onReuse,
+      this.onComments,
       this.compact = false,
       this.coverHeight});
   final HousePost post;
@@ -37,6 +38,9 @@ class HouseCard extends StatelessWidget {
 
   /// "Start from this one": copies the plan into my houses.
   final VoidCallback? onReuse;
+
+  /// Opens the comments without leaving the list.
+  final VoidCallback? onComments;
 
   @override
   Widget build(BuildContext context) {
@@ -251,14 +255,44 @@ class HouseCard extends StatelessWidget {
                                           style: TextStyle(
                                               color: t.muted,
                                               fontSize: YFont.small)),
-                                      const SizedBox(width: 10),
-                                      Icon(YIcons.chat,
-                                          size: 14, color: t.faint),
-                                      const SizedBox(width: 3),
-                                      Text('${p.commentCount}',
-                                          style: TextStyle(
-                                              color: t.muted,
-                                              fontSize: YFont.small)),
+                                      const SizedBox(width: 4),
+                                      Semantics(
+                                          button: onComments != null,
+                                          label: tr3(
+                                              '${p.commentCount} 条评论',
+                                              '${p.commentCount} пікір',
+                                              'Комментарии: ${p.commentCount}',
+                                              'Comments: ${p.commentCount}',
+                                              ky: 'Комментарийлер: ${p.commentCount}',
+                                              uz: 'Izohlar: ${p.commentCount}'),
+                                          excludeSemantics: true,
+                                          child: InkWell(
+                                              key: Key('card-comments-${p.id}'),
+                                              onTap: onComments,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      YRadius.pill),
+                                              child: Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 8),
+                                                  child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Icon(YIcons.chat,
+                                                            size: 14,
+                                                            color: t.faint),
+                                                        const SizedBox(
+                                                            width: 3),
+                                                        Text(
+                                                            '${p.commentCount}',
+                                                            style: TextStyle(
+                                                                color: t.muted,
+                                                                fontSize: YFont
+                                                                    .small)),
+                                                      ])))),
                                     ]))),
                       if (onReuse != null)
                         Padding(

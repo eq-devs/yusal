@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -445,3 +446,42 @@ class _CritiqueTile extends StatelessWidget {
                   ]);
   }
 }
+
+/// A house's comments over the feed, without leaving it: the sheet opens
+/// at half the screen, to read a few and still see the house behind, and
+/// is pulled to full height to read on or to answer. Pushed below half,
+/// it closes.
+Future<void> openCritiqueSheet(BuildContext context, HousePost post) =>
+    showMotionSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        // The sheet below resizes by its content; the route does not also
+        // slide it away under the same drag.
+        enableDrag: false,
+        builder: (sheet) => DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.55,
+            minChildSize: 0.3,
+            maxChildSize: 0.94,
+            snap: true,
+            snapSizes: const [0.55, 0.94],
+            builder: (context, scroll) => SingleChildScrollView(
+                key: const Key('critique-sheet'),
+                controller: scroll,
+                padding: EdgeInsets.fromLTRB(
+                    16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
+                child: Live<PostPageData>(
+                    provider: postPageProvider(post.id),
+                    loading: const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(child: CircularProgressIndicator())),
+                    builder: (context, data) {
+                      final me = context.session.currentAccount;
+                      final p = data.$1 ?? post;
+                      return CritiqueSection(
+                          post: p,
+                          comments: data.$3,
+                          mine: me?.id == p.ownerId,
+                          meId: me?.id);
+                    }))));

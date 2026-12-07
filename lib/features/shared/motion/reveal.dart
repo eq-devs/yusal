@@ -809,3 +809,270 @@ class _InkPainter extends CustomPainter {
   bool shouldRepaint(_InkPainter old) =>
       old.point != point || old.color != color;
 }
+
+/// Words that land one after another, each a little oversized as it
+/// arrives and settling to its place: speech set as type, for the line
+/// that shows what was just heard. Text without spaces (Chinese) lands a
+/// character at a time. Layout is final from the first frame, the whole
+/// line is one label to a screen reader, and under reduce motion it is
+/// simply there. A new [text] plays again.
+class KineticText extends StatefulWidget {
+  const KineticText(this.text,
+      {super.key, this.style, this.maxLines, this.overflow});
+  final String text;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  @override
+  State<KineticText> createState() => _KineticTextState();
+}
+
+class _KineticTextState extends State<KineticText>
+    with SingleTickerProviderStateMixin {
+  static const _step = 70.0;
+  static const _land = 260.0;
+  late final _c = AnimationController(vsync: this);
+  late List<String> _units = _split(widget.text);
+
+  /// Words with their trailing space; single characters when there are no
+  /// spaces to split on. Past 40 pieces the tail arrives as one.
+  static List<String> _split(String text) {
+    final words = RegExp(r'\S+\s*').allMatches(text).map((m) => m[0]!).toList();
+    var units = words.length > 1 || text.runes.length <= 1
+        ? words
+        : text.runes.map(String.fromCharCode).toList();
+    if (units.length > 40) {
+      units = [...units.take(39), units.skip(39).join()];
+    }
+    return units;
+  }
+
+  void _play() {
+    _c
+      ..duration = Duration(
+          milliseconds: (_units.length * _step + _land).round())
+      ..forward(from: 0);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _play();
+  }
+
+  @override
+  void didUpdateWidget(KineticText old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) {
+      _units = _split(widget.text);
+      _play();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plain = Text(widget.text,
+        style: widget.style,
+        maxLines: widget.maxLines,
+        overflow: widget.overflow);
+    if (Motion.reduced(context) || _units.length < 2) return plain;
+    return AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          if (_c.isCompleted) return plain;
+          final ms = _c.value * _c.duration!.inMilliseconds;
+          return Semantics(
+              label: widget.text,
+              child: ExcludeSemantics(
+                  child: Text.rich(
+                      TextSpan(children: [
+                        for (final (i, unit) in _units.indexed)
+                          WidgetSpan(
+                              alignment: PlaceholderAlignment.baseline,
+                              baseline: TextBaseline.alphabetic,
+                              child: _word(
+                                  unit, ((ms - i * _step) / _land).clamp(0, 1))),
+                      ]),
+                      style: widget.style,
+                      maxLines: widget.maxLines,
+                      overflow: widget.overflow)));
+        });
+  }
+
+  Widget _word(String unit, double p) {
+    final e = Curves.easeOutBack.transform(p);
+    return Opacity(
+        opacity: Curves.easeOut.transform(p),
+        child: Transform.translate(
+            offset: Offset(0, 6 * (1 - e)),
+            child: Transform.scale(
+                scale: 1.5 - 0.5 * e,
+                alignment: Alignment.bottomLeft,
+                child: Text(unit, style: widget.style))));
+  }
+}
+
+/// Remembers where each [Flip] last sat, for the list around it.
+class FlipScope extends StatefulWidget {
+  const FlipScope({super.key, required this.child});
+  final Widget child;
+  @override
+  State<FlipScope> createState() => _FlipScopeState();
+}
+
+class _FlipScopeState extends State<FlipScope> {
+  final _seats = <Object, Offset>{};
+  @override
+  Widget build(BuildContext context) =>
+      _FlipSeats(seats: _seats, child: widget.child);
+}
+
+class _FlipSeats extends InheritedWidget {
+  const _FlipSeats({required this.seats, required super.child});
+  final Map<Object, Offset> seats;
+  @override
+  bool updateShouldNotify(_FlipSeats old) => false;
+}
+
+/// A list item that travels to its new place when the list is put in a
+/// different order, instead of jumping there: it is laid out at the new
+/// place at once and drawn from the old one, then let go (first, last,
+/// invert, play). [id] names the thing shown, not the row. Needs a
+/// [FlipScope] above the list; without one, or under reduce motion, it
+/// does nothing. Something not seen before simply appears.
+class Flip extends StatefulWidget {
+  const Flip({super.key, required this.id, required this.child});
+  final Object id;
+  final Widget child;
+  @override
+  State<Flip> createState() => _FlipState();
+}
+
+class _FlipState extends State<Flip> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 440), value: 1);
+  Offset _from = Offset.zero;
+
+  void _measure() {
+    if (!mounted) return;
+    final seats =
+        context.getInheritedWidgetOfExactType<_FlipSeats>()?.seats;
+    final box = context.findRenderObject();
+    if (seats == null || box is! RenderBox || !box.hasSize) return;
+    // Where it sits in the scrolled content, so scrolling is not a move.
+    final scroll = Scrollable.maybeOf(context);
+    final frame = scroll?.context.findRenderObject();
+    var seat = box.localToGlobal(Offset.zero,
+        ancestor: frame is RenderObject && frame.attached ? frame : null);
+    final position = scroll?.position;
+    if (position != null && position.hasPixels) {
+      seat += position.axis == Axis.vertical
+          ? Offset(0, position.pixels)
+          : Offset(position.pixels, 0);
+    }
+    final was = seats[widget.id];
+    seats[widget.id] = seat;
+    if (was == null || Motion.reduced(context)) return;
+    final moved = was - seat;
+    // A nudge is not a journey; a place too far off was never on screen.
+    if (moved.distance < 4 || moved.distance > 1400) return;
+    setState(() => _from = moved);
+    _c.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    return AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) => Transform.translate(
+            offset: _from * (1 - Curves.easeOutCubic.transform(_c.value)),
+            child: child));
+  }
+}
+
+/// A row of small things that drifts slowly by itself, back and forth,
+/// and stops for a finger: the row is an ordinary scrolling list the whole
+/// time, so anything in it can be tapped or dragged. It drifts only where
+/// loops are allowed ([Motion.loops]) and only if there is more than fits.
+class DriftRow extends StatefulWidget {
+  const DriftRow(
+      {super.key,
+      required this.children,
+      this.height = 40,
+      this.speed = 22,
+      this.padding = EdgeInsets.zero});
+  final List<Widget> children;
+  final double height;
+
+  /// Logical pixels a second.
+  final double speed;
+  final EdgeInsetsGeometry padding;
+  @override
+  State<DriftRow> createState() => _DriftRowState();
+}
+
+class _DriftRowState extends State<DriftRow>
+    with SingleTickerProviderStateMixin {
+  final _scroll = ScrollController();
+  late final _ticker = createTicker(_tick);
+  Duration _last = Duration.zero;
+  double _way = 1;
+  DateTime _held = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void _tick(Duration now) {
+    final dt = (now - _last).inMicroseconds / 1e6;
+    _last = now;
+    if (!_scroll.hasClients || dt <= 0 || dt > 0.1) return;
+    if (DateTime.now().difference(_held) < const Duration(seconds: 3)) return;
+    final p = _scroll.position;
+    if (p.maxScrollExtent <= 0) return;
+    final next = p.pixels + _way * widget.speed * dt;
+    if (next >= p.maxScrollExtent || next <= 0) _way = -_way;
+    _scroll.jumpTo(next.clamp(0.0, p.maxScrollExtent));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final drift = Motion.loops(context);
+    if (drift && !_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    } else if (!drift && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      height: widget.height,
+      child: Listener(
+          onPointerDown: (_) => _held = DateTime.now(),
+          onPointerMove: (_) => _held = DateTime.now(),
+          child: ListView(
+              controller: _scroll,
+              scrollDirection: Axis.horizontal,
+              padding: widget.padding,
+              children: widget.children)));
+}

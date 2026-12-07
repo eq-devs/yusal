@@ -1118,12 +1118,69 @@ extension _EditorDialogs on _HouseEditorState {
               r.id: roomStats(r, derived.floors[floorIndex], floor.height).area
         };
     final before = areas();
-    final result = action('ResizeRoom', {
+    final args = {
       'floorId': floor.id,
       'roomId': room.id,
       'width': size.$1,
       'depth': size.$2,
-    });
+    };
+    // Tried first: when the room next door would come out too small, say
+    // so before anything changes, and let the person decide.
+    final trial = executeCommand(
+        presentState,
+        DesignCommand('ResizeRoom', args),
+        CommandContext(newId: () => const Uuid().v4(), now: () => 'unused'));
+    if (trial is Applied) {
+      final doc = composeDocument(history.present.meta, trial.newState);
+      final next = deriveHouse(doc);
+      final geometry = {
+        for (final g in next.floors[floorIndex].base.roomGeometry) g.id: g
+      };
+      final shrink = [
+        for (final r in floor.rooms)
+          if (r.id != room.id &&
+              before[r.id] != null &&
+              geometry[r.id] != null &&
+              before[r.id]! - geometry[r.id]!.clearArea >= 0.1e6)
+            '${roomLabel(r)}: ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((geometry[r.id]!.clearArea / 1e6).toStringAsFixed(1))} m²'
+      ];
+      final was = openIssues;
+      final will = issuesOf(doc, next);
+      final more = will.crit + will.warn - was.crit - was.warn;
+      if (shrink.isNotEmpty && more > 0) {
+        final go = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+                    title: Text(tr3('旁边的房间会变小', 'Көрші бөлме кішірейеді',
+                        'Соседние комнаты станут меньше', 'Rooms next door get smaller',
+                        ky: 'Коңшу бөлмөлөр кичирейет', uz: 'Qoʻshni xonalar kichrayadi')),
+                    content: Text([
+                      ...shrink,
+                      '',
+                      tr3(
+                          '要改的问题会多 $more 个（房间偏窄或偏小）。可以先改，之后随时撤销。',
+                          'Түзететін мәселе $more көбейеді (бөлме тар не кіші). Өзгертіп, кейін кез келген уақытта болдырмауға болады.',
+                          'Замечаний станет больше на $more (узкие или маленькие комнаты). Можно изменить и в любой момент отменить.',
+                          '$more more issues to fix (rooms too narrow or small). You can change it and undo at any time.',
+                          ky: 'Оңдоочу маселе $more көбөйөт (бөлмө тар же кичине). Өзгөртүп, каалаган убакта артка кайтарсаңыз болот.',
+                          uz: 'Tuzatiladigan muammo $more taga koʻpayadi (xona tor yoki kichik). Oʻzgartirib, istalgan vaqtda bekor qilishingiz mumkin.'),
+                    ].join('\n')),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: Text(tr3('不改了', 'Өзгертпеймін', 'Не менять', 'Keep as is',
+                              ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'))),
+                      FilledButton(
+                          key: const Key('room-size-anyway'),
+                          onPressed: () => Navigator.pop(context, true),
+                          child: Text(tr3('仍然改', 'Бәрібір өзгерту', 'Всё равно изменить',
+                              'Change anyway',
+                              ky: 'Баары бир өзгөртүү', uz: 'Baribir oʻzgartirish'))),
+                    ]));
+        if (go != true || !mounted) return;
+      }
+    }
+    final result = action('ResizeRoom', args);
     if (result is! Applied) return;
     // Say what happened next door: the room that gave or took the space.
     final after = areas();
@@ -1135,9 +1192,8 @@ extension _EditorDialogs on _HouseEditorState {
           '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} m²'
     ];
     if (changes.isNotEmpty) {
-      // Rooms that shrank next door are easy to miss: it stays a while.
-      notify(changes.join(' · '),
-          undo: undo, duration: const Duration(seconds: 12));
+      // What changed next door, with undo; asked first when it hurt.
+      notify(changes.join(' · '), undo: undo);
       // And they are marked on the plan, as an issue would be.
       final shrunk = [
         for (final r in floor.rooms)

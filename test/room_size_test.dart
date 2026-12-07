@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
@@ -103,6 +104,54 @@ void main() {
     expect(placed.single.status, 'ok');
     expect(placed.single.start > 6000 || placed.single.end < 6000, isTrue,
         reason: 'the window slid clear of the wall');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a room that would squeeze its neighbour asks first',
+      (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var n = 0;
+    final doc = housePlans(const HouseBrief(width: 10000, depth: 10000),
+            name: 'x',
+            timestamp: ctx.now(),
+            newId: () => 'hp${n++}')
+        .first
+        .document;
+    final floor = doc.floors.single;
+    final base = deriveFloorBase(doc, floor.id);
+    final bedroom = floor.rooms.firstWhere((r) => r.type == RoomType.bedroom);
+    final rect = base.roomGeometry
+        .firstWhere((g) => g.id == bedroom.id)
+        .clearRects
+        .first;
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(doc);
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
+    await t.pumpAndSettle();
+    addTearDown(() async {
+      await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
+      await t.pumpAndSettle();
+    });
+    await t.tapAt(point(t, (rect.left + rect.right) / 2,
+        (rect.bottom + rect.top) / 2));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('room-size')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('room-size-width')), '4');
+    await t.enterText(find.byKey(const Key('room-size-depth')), '4');
+    await t.tap(find.byKey(const Key('room-size-ok')));
+    await t.pumpAndSettle();
+    // Asked first; keeping it as is changes nothing.
+    expect(find.byKey(const Key('room-size-anyway')), findsOneWidget);
+    await t.tap(find.text('不改了'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(milliseconds: 1600));
+    expect((await store.openProject(id)).floors.single.rooms
+        .map((r) => r.regions), floor.rooms.map((r) => r.regions));
     expect(t.takeException(), isNull);
   });
 }

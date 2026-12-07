@@ -1348,8 +1348,17 @@ extension _OtherTabs on _HouseEditorState {
         final own = (a.own == null ? 1 : 0).compareTo(b.own == null ? 1 : 0);
         return own != 0 ? own : a.level.index.compareTo(b.level.index);
       });
+    final asking = items
+        .where((i) =>
+            i.own != null || i.level == Level.crit || i.level == Level.warn)
+        .toList();
+    // "All" leads with what asks for a change, in plain words; the checks
+    // for the builder (often trade terms) and the good points wait below.
+    final folded = issueFilter == null && !issuesUnfolded
+        ? items.length - asking.length
+        : 0;
     final shown = issueFilter == null
-        ? items
+        ? (issuesUnfolded ? items : asking)
         : items.where((i) => i.level == issueFilter).toList();
     String levelName(Level l) => switch (l) {
           Level.crit => tr3('严重', 'Маңызды', 'Критично', 'Critical', ky: 'Олуттуу', uz: 'Jiddiy'),
@@ -1484,6 +1493,18 @@ extension _OtherTabs on _HouseEditorState {
                         ]),
                       ])),
                 ]))),
+      if (folded > 0)
+        Btn(
+            key: const Key('issues-unfold'),
+            label: tr3(
+                '还有 $folded 项：给施工队确认的和做得好的',
+                'Тағы $folded: құрылысшылар тексеретіні мен жақсы шешімдер',
+                'Ещё $folded: что проверить строителям и удачные решения',
+                '$folded more: checks for the builder and good points',
+                ky: 'Дагы $folded: куруучулар текшере турган жана жакшы чечимдер',
+                uz: 'Yana $folded: quruvchilar tekshiradigan va yaxshi yechimlar'),
+            icon: YIcons.chevronDown,
+            onPressed: () => update(() => issuesUnfolded = true)),
       Note(tr3(
           '这些阈值属于设计建议，不代表当地建筑法规或结构安全的合规结论。',
           'Бұл шектер — жобалау ұсыныстары, жергілікті құрылыс нормасына не конструкция қауіпсіздігіне сәйкестік қорытындысы емес.',

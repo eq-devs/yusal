@@ -304,6 +304,20 @@ extension _SelectionCards on _HouseEditorState {
                         'Tap a wall of this room and the door goes there', ky: 'Бул бөлмөнүн дубалын басыңыз, эшик ошол жерге коюлат', uz: 'Bu xonaning devoriga bosing, eshik oʻsha yerga qoʻyiladi');
                   })),
           Btn(
+              key: const Key('room-window'),
+              label: tr3('加窗', 'Терезе қосу', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
+              icon: YIcons.window,
+              onPressed: () => update(() {
+                    clearSelection();
+                    placingOpening = OpeningKind.window;
+                    tool = EditorTool.placeOpening;
+                    placementHint = tr3(
+                        '点这间房的一面外墙，窗就放在那里',
+                        'Осы бөлменің сыртқы қабырғасын басыңыз, терезе сонда қойылады',
+                        'Нажмите на наружную стену этой комнаты, окно встанет там',
+                        'Tap an outside wall of this room and the window goes there', ky: 'Бул бөлмөнүн тышкы дубалын басыңыз, терезе ошол жерге коюлат', uz: 'Bu xonaning tashqi devoriga bosing, deraza oʻsha yerga qoʻyiladi');
+                  })),
+          Btn(
               key: const Key('room-furniture'),
               label: tr3('放家具', 'Жиһаз қою', 'Мебель', 'Furniture', ky: 'Эмерек', uz: 'Mebel'),
               icon: YIcons.chair,

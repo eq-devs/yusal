@@ -501,6 +501,10 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   List<PlanRect> highlights = [];
   Level? issueFilter;
 
+  /// "All" lists what asks for a change; the checks for the builder and
+  /// the good points unfold on demand.
+  bool issuesUnfolded = false;
+
   /// The design shown in the scheme comparison.
   String? compareId;
   HouseDocument? compareDoc;

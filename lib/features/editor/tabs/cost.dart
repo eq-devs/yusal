@@ -359,7 +359,15 @@ extension _CostTab on _HouseEditorState {
     final summary = InfoCard(
         title:
             '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства', 'Construction estimate', ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
-        subtitle: spec.marketSnapshot != null
+        // Prices are Kazakhstan's: said in words where ₸ is not known.
+        subtitle: (e.currency == Currency.kzt &&
+                    (appLang == AppLang.zh || appLang == AppLang.en)
+                ? tr3('金额是哈萨克斯坦坚戈（₸），按当地价格计算。',
+                    'Сомалар теңгемен (₸).', 'Суммы в тенге (₸).',
+                    'Amounts are in Kazakh tenge (₸), at local prices. ',
+                    ky: 'Суммалар теңге менен (₸).', uz: 'Summalar tengeda (₸).')
+                : '') +
+            (spec.marketSnapshot != null
             ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $_pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
             : tr3(
             '按模型算出的工程量 × 单价。单价是 2026 年乡村自建房的大致示例，请换成当地报价。',
@@ -367,7 +375,7 @@ extension _CostTab on _HouseEditorState {
             'Объёмы, рассчитанные по модели, × цена за единицу. Цены — примерные для сельского дома в 2026 году, замените их местными.',
             'Quantities from the model × unit price. Prices are approximate for a rural house in 2026; replace them with local ones.',
             ky: 'Моделдеги көлөм × бирдиктин баасы. Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.',
-            uz: 'Modeldagi miqdor × birlik narxi. Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.'),
+            uz: 'Modeldagi miqdor × birlik narxi. Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.')),
         trailing: wide ? currency : null,
         children: [
           if (!budgetDetailsOpen)

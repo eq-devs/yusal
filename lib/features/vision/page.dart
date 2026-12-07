@@ -6,6 +6,7 @@ import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/vision/model/vision.dart';
+import 'package:yusal/features/vision/pages/preview.dart';
 import 'package:yusal/features/vision/repository/vision_repository.dart';
 import 'package:yusal/features/vision/state/vision.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -123,7 +124,35 @@ class _VisionCard extends StatelessWidget {
         key: Key('vision-${item.id}'),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _ConceptPicture(item: item),
+          // The idea as a screen to try: the picture opens it, and so
+          // does the line under it, for those who do not guess.
+          InkWell(
+              key: Key('vision-preview-${item.id}'),
+              borderRadius: BorderRadius.circular(YRadius.control),
+              onTap: () => pushPage<void>(
+                  context,
+                  (_) => VisionPreviewPage(
+                      item: item, choice: choice, onChanged: onChanged)),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ConceptPicture(item: item),
+                    Padding(
+                        padding: const EdgeInsets.only(top: YSpace.sm),
+                        child: Row(children: [
+                          Flexible(
+                              child: Text(
+                                  tr3('点开试试', 'Ашып көру',
+                                      'Открыть и попробовать', 'Open and try it',
+                                      ky: 'Ачып көрүү', uz: 'Ochib koʻrish'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: YText.labelStrong
+                                      .copyWith(color: t.accent))),
+                          Icon(YIcons.chevronRight,
+                              size: 18, color: t.accent),
+                        ])),
+                  ])),
           const SizedBox(height: YSpace.md),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Text(item.title(), style: YText.bodyStrong)),

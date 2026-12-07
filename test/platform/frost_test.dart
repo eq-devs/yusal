@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 
-/// Frosted surfaces blur only where the GPU affords it (see [frostedGlass]).
+/// The app is flat: no surface blurs what is behind it (see [frostedGlass]).
 void main() {
   Future<double> pump(WidgetTester t, TargetPlatform platform) async {
     late double alpha;
@@ -17,15 +17,12 @@ void main() {
     return alpha;
   }
 
-  testWidgets('iOS keeps the glass blur and its see-through tint', (t) async {
-    expect(await pump(t, TargetPlatform.iOS), 0.88);
-    expect(find.byType(BackdropFilter), findsOneWidget);
-  });
-
-  testWidgets('Android draws a near-solid tint without a blur', (t) async {
-    expect(await pump(t, TargetPlatform.android), 0.96);
-    expect(find.byType(BackdropFilter), findsNothing);
-  });
+  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
+    testWidgets('$platform draws a solid surface without a blur', (t) async {
+      expect(await pump(t, platform), 1);
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
+  }
 
   testWidgets('debugFrostedGlass overrides the platform', (t) async {
     debugFrostedGlass = true;

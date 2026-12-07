@@ -83,9 +83,9 @@ class SettingsGroup extends StatelessWidget {
       Material(
           color: t.card,
           clipBehavior: Clip.antiAlias,
+          // Flat, as a grouped list: the fill alone sets it off the page.
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(YRadius.card),
-              side: BorderSide(color: t.line)),
+              borderRadius: BorderRadius.circular(YRadius.card)),
           child: Column(children: [
             for (final (i, child) in children.indexed) ...[
               if (i > 0) Divider(height: 1, indent: 52, color: t.line),

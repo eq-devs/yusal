@@ -94,7 +94,7 @@ void main() {
       (t) async {
     await launch(t);
     expect(showing<HomePage>(t), isTrue);
-    expect(find.text('看看大家设计的房子'), findsOneWidget);
+    expect(find.byKey(const Key('explore-search')), findsOneWidget);
   });
 
   testWidgets('search opens from its button and closing it clears it',

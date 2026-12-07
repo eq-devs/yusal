@@ -275,7 +275,8 @@ class _PostPageState extends ConsumerState<PostPage> {
           }
 
           return Scaffold(
-              body: CustomScrollView(controller: _scroll, slivers: [
+              body: Stack(children: [
+              CustomScrollView(controller: _scroll, slivers: [
                 SliverAppBar(
                     pinned: true,
                     // Pulled past the top, the cover stretches with the
@@ -404,6 +405,15 @@ class _PostPageState extends ConsumerState<PostPage> {
                                           mine: mine,
                                           meId: me?.id),
                                     ]))))),
+              ]),
+              // How far through the house the reader is, along the
+              // bottom of the bar once it has folded.
+              Positioned(
+                  top: MediaQuery.paddingOf(context).top + kToolbarHeight,
+                  left: 0,
+                  right: 0,
+                  child: _ReadProgress(
+                      scroll: _scroll, shown: _collapsed, color: t.accent)),
               ]),
               bottomNavigationBar: _bottomBar(context,
                   post: p,
@@ -564,66 +574,169 @@ class _FactSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    Widget cell(IconData icon, String value, String label) => Expanded(
-        child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+    const figure = TextStyle(
+        fontWeight: FontWeight.w800,
+        fontSize: YFont.body,
+        fontFeatures: [FontFeature.tabularFigures()]);
+    // The figures count up the first time the house is seen.
+    Widget cell(IconData icon, double value, String Function(double) format,
+            String label) =>
+        Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
             decoration: BoxDecoration(
                 color: t.surface,
                 borderRadius: BorderRadius.circular(YRadius.control)),
             child: Column(children: [
               Icon(icon, color: t.ink),
               const SizedBox(height: 4),
-              Text(value,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: YFont.body,
-                      fontFeatures: [FontFeature.tabularFigures()])),
+              CountUp(value: value, format: format, style: figure),
               Text(label,
+                  textAlign: TextAlign.center,
                   style: TextStyle(color: t.muted, fontSize: YFont.caption)),
-            ])));
+            ]));
+    final area = cell(YIcons.measure, post.area.roundToDouble(),
+        (v) => '${v.round()} $sqm',
+        tr3('建筑面积', 'Ауданы', 'Площадь', 'Area', ky: 'Аянт', uz: 'Maydon'));
+    final floors = cell(YIcons.layers, post.floors.toDouble(),
+        (v) => '${v.round()}',
+        tr3('层数', 'Қабат', 'Этажей', 'Floors', ky: 'Кабаттар', uz: 'Qavatlar'));
+    final rooms = cell(YIcons.door, post.rooms.toDouble(), (v) => '${v.round()}',
+        tr3('房间', 'Бөлме', 'Комнат', 'Rooms', ky: 'Бөлмөлөр', uz: 'Xonalar'));
+    final costLabel = tr3('预估造价', 'Болжамды құн', 'Оценка стоимости',
+        'Cost estimate',
+        ky: 'Болжолдуу баасы', uz: 'Narx hisobi');
+    final cost = post.estimatedCost;
     final summary = snapshot?.summary ?? '';
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(children: [
-        cell(YIcons.measure, '${post.area.round()} $sqm',
-            tr3('建筑面积', 'Ауданы', 'Площадь', 'Area', ky: 'Аянт', uz: 'Maydon')),
-        const SizedBox(width: 8),
-        cell(YIcons.layers, '${post.floors}',
-            tr3('层数', 'Қабат', 'Этажей', 'Floors', ky: 'Кабаттар', uz: 'Qavatlar')),
-        const SizedBox(width: 8),
-        cell(YIcons.door, '${post.rooms}',
-            tr3('房间', 'Бөлме', 'Комнат', 'Rooms', ky: 'Бөлмөлөр', uz: 'Xonalar')),
-      ]),
-      if (post.estimatedCost != null)
-        Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-                color: t.accentSoft,
-                borderRadius: BorderRadius.circular(YRadius.control)),
-            child: Row(children: [
-              YusalIcon(YIcon.budget, color: t.ink),
-              const SizedBox(width: 10),
-              Expanded(
-                  child: Text(tr3('预估造价', 'Болжамды құн', 'Оценка стоимости', 'Cost estimate', ky: 'Болжолдуу баасы', uz: 'Narx hisobi'),
-                      style: TextStyle(color: t.muted))),
-              const SizedBox(width: 8),
-              // The amount stays whole: it shrinks rather than overflow.
-              Flexible(
-                  child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('≈ ${money(post.estimatedCost)}',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: YFont.body,
-                              fontFeatures: [FontFeature.tabularFigures()])))),
-            ])),
-      if (summary.isNotEmpty)
-        Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(summary,
-                style: TextStyle(color: t.muted, fontSize: YFont.small))),
-    ]);
+    return LayoutBuilder(builder: (context, c) {
+      // Wide enough: a bento of tiles, the estimate the big one beside
+      // the three facts. Narrow: the facts in a row, the estimate under.
+      final bento = cost != null && c.maxWidth >= 520;
+      final Widget tiles;
+      if (bento) {
+        tiles = IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Expanded(
+              flex: 5,
+              child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                      color: t.accentSoft,
+                      borderRadius: BorderRadius.circular(YRadius.control)),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        YusalIcon(YIcon.budget, color: t.ink),
+                        const SizedBox(height: 12),
+                        Text(costLabel, style: TextStyle(color: t.muted)),
+                        FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: CountUp(
+                                value: cost.toDouble(),
+                                format: (v) => '≈ ${money(v.round())}',
+                                style: figure.copyWith(fontSize: YFont.title))),
+                      ]))),
+          const SizedBox(width: 8),
+          Expanded(
+              flex: 6,
+              child: Column(children: [
+                Expanded(child: SizedBox(width: double.infinity, child: area)),
+                const SizedBox(height: 8),
+                Expanded(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(child: floors),
+                  const SizedBox(width: 8),
+                  Expanded(child: rooms),
+                ])),
+              ])),
+        ]));
+      } else {
+        tiles = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: area),
+            const SizedBox(width: 8),
+            Expanded(child: floors),
+            const SizedBox(width: 8),
+            Expanded(child: rooms),
+          ]),
+          if (cost != null)
+            Container(
+                margin: const EdgeInsets.only(top: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                    color: t.accentSoft,
+                    borderRadius: BorderRadius.circular(YRadius.control)),
+                child: Row(children: [
+                  YusalIcon(YIcon.budget, color: t.ink),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(costLabel, style: TextStyle(color: t.muted))),
+                  const SizedBox(width: 8),
+                  // The amount stays whole: it shrinks rather than overflow.
+                  Flexible(
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: CountUp(
+                              value: cost.toDouble(),
+                              format: (v) => '≈ ${money(v.round())}',
+                              style: figure))),
+                ])),
+        ]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        tiles,
+        if (summary.isNotEmpty)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(summary,
+                  style: TextStyle(color: t.muted, fontSize: YFont.small))),
+      ]);
+    });
   }
+}
+
+/// A hairline in the accent along the folded bar, as long as the share of
+/// the page read so far. Driven by the scroll; repaints only itself.
+class _ReadProgress extends StatelessWidget {
+  const _ReadProgress(
+      {required this.scroll, required this.shown, required this.color});
+  final ScrollController scroll;
+  final ValueNotifier<bool> shown;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+      child: ValueListenableBuilder<bool>(
+          valueListenable: shown,
+          builder: (context, on, _) => AnimatedOpacity(
+              opacity: on ? 1 : 0,
+              duration: Motion.fast,
+              child: RepaintBoundary(
+                  child: SizedBox(
+                      height: 2,
+                      width: double.infinity,
+                      child: CustomPaint(
+                          painter: _ProgressPainter(scroll, color)))))));
+}
+
+class _ProgressPainter extends CustomPainter {
+  _ProgressPainter(this.scroll, this.color) : super(repaint: scroll);
+  final ScrollController scroll;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!scroll.hasClients || scroll.positions.length != 1) return;
+    final p = scroll.position;
+    if (!p.hasContentDimensions || p.maxScrollExtent <= 0) return;
+    final f = (p.pixels / p.maxScrollExtent).clamp(0.0, 1.0);
+    canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.width * f, size.height), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_ProgressPainter old) =>
+      old.scroll != scroll || old.color != color;
 }
 
 /// The first lines of the design's bill of quantities.
@@ -702,14 +815,16 @@ class _PostCover extends StatelessWidget {
       // each frame's size it morphs exactly, where cropping would make it
       // jump as the flight starts.
       cropInFlight: false,
-      child: Cover(
+      // With a mouse, a loupe reads the plan's sizes without opening it.
+      child: HoverMagnifier(
+          child: Cover(
           icon: YIcons.home,
           seed: post.id,
           height: 300,
           image: image,
           child: image == null && !loading && post.snapshotId.isNotEmpty
               ? PlanCover(snapshotId: post.snapshotId, postId: post.id)
-              : null));
+              : null)));
 }
 
 /// While the house loads: the same app bar and cover, so the page does

@@ -9,6 +9,7 @@ import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
+import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
@@ -196,7 +197,33 @@ class _DesignCard extends StatelessWidget {
     // Touch and hold lifts the card and offers what the "more" button
     // does, where the thumb already is.
     // Opening a design: the editor grows out of this card.
-    return Peekable(
+    // With a mouse, the "more" button shows when the card is pointed at,
+    // so a grid of cards is not a column of dots; on touch it is always
+    // there.
+    return HoverReveal(
+        child: Builder(
+                builder: (anchor) => PopupMenuButton<String>(
+                    tooltip:
+                        tr3('项目操作', 'Жоба әрекеттері', 'Действия с проектом', 'Design actions', ky: 'Долбоор боюнча аракеттер', uz: 'Loyiha amallari'),
+                    icon: Icon(YIcons.more, color: t.muted),
+                    onSelected: (action) => run(action, anchor),
+                    itemBuilder: (_) => [
+                          _item('post', YIcons.share,
+                              tr3('发布作品', 'Жобаны жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
+                          _item(
+                              'export',
+                              YIcons.download,
+                              tr3('导出设计文件', 'Жоба файлын экспорттау',
+                                  'Экспорт файла',
+                                  'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
+                          _item('backup', YIcons.cloud,
+                              tr3('备份', 'Сақтық көшірме', 'Резервная копия', 'Backup', ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa')),
+                          const PopupMenuDivider(),
+                          _item('delete', YIcons.delete,
+                              tr3('删除设计', 'Жобаны жою', 'Удалить проект', 'Delete the design', ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
+                              color: t.crit),
+                        ])),
+        area: (context, moreMenu) => Peekable(
         actions: () => [
               PeekAction(
                   label: tr3('打开', 'Ашу', 'Открыть', 'Open',
@@ -264,28 +291,7 @@ class _DesignCard extends StatelessWidget {
                       style: YText.caption.copyWith(
                           color: t.muted, fontFeatures: YText.tabular)),
                 ])),
-            Builder(
-                builder: (anchor) => PopupMenuButton<String>(
-                    tooltip:
-                        tr3('项目操作', 'Жоба әрекеттері', 'Действия с проектом', 'Design actions', ky: 'Долбоор боюнча аракеттер', uz: 'Loyiha amallari'),
-                    icon: Icon(YIcons.more, color: t.muted),
-                    onSelected: (action) => run(action, anchor),
-                    itemBuilder: (_) => [
-                          _item('post', YIcons.share,
-                              tr3('发布作品', 'Жобаны жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
-                          _item(
-                              'export',
-                              YIcons.download,
-                              tr3('导出设计文件', 'Жоба файлын экспорттау',
-                                  'Экспорт файла',
-                                  'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
-                          _item('backup', YIcons.cloud,
-                              tr3('备份', 'Сақтық көшірме', 'Резервная копия', 'Backup', ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa')),
-                          const PopupMenuDivider(),
-                          _item('delete', YIcons.delete,
-                              tr3('删除设计', 'Жобаны жою', 'Удалить проект', 'Delete the design', ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
-                              color: t.crit),
-                        ])),
+            moreMenu,
           ]),
           const SizedBox(height: YSpace.md),
           Row(children: [
@@ -314,7 +320,7 @@ class _DesignCard extends StatelessWidget {
                     child: Text(tr3('分享作品', 'Жобамен бөлісу', 'Поделиться', 'Share', ky: 'Бөлүшүү', uz: 'Ulashish'),
                         maxLines: 1, overflow: TextOverflow.ellipsis))),
           ]),
-        ]))));
+        ])))));
   }
 
   static PopupMenuItem<String> _item(String value, IconData icon, String text,
@@ -364,8 +370,12 @@ class _FirstDesign extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    return YCard(
+    // The first thing a new designer sees: the card is lit by warm pools
+    // of colour on paper grain instead of a flat white.
+    return MeshBackdrop(
+        child: YCard(
         key: const Key('designs-empty'),
+        color: Colors.transparent,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
               height: 180,
@@ -379,7 +389,7 @@ class _FirstDesign extends StatelessWidget {
                       extensions: [YTokens.of(context), Tokens.light]),
                   child: Builder(builder: list.examplePreview))),
           const SizedBox(height: YSpace.lg),
-          Text(tr3('还没有设计', 'Әзірге жоба жоқ', 'Проектов пока нет', 'No designs yet', ky: 'Азырынча долбоор жок', uz: 'Hozircha loyiha yoʻq'),
+          GradientText(tr3('还没有设计', 'Әзірге жоба жоқ', 'Проектов пока нет', 'No designs yet', ky: 'Азырынча долбоор жок', uz: 'Hozircha loyiha yoʻq'),
               style: YText.heading),
           const SizedBox(height: YSpace.xs),
           Text(
@@ -395,7 +405,7 @@ class _FirstDesign extends StatelessWidget {
               onPressed: () => list.createFromTemplate('kz'),
               icon: const Icon(YIcons.openExternal, size: 18),
               label: Text(tr3('打开这个示例', 'Үлгіні ашу', 'Открыть пример', 'Open the example', ky: 'Мисалды ачуу', uz: 'Namunani ochish'))),
-        ]));
+        ])));
   }
 }
 

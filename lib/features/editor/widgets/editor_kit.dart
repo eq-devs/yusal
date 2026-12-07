@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/constant/tokens.dart';
@@ -33,10 +34,16 @@ class Seg<T> extends StatelessWidget {
     return Semantics(
         label: label,
         container: true,
-        child: Container(
-            padding: const EdgeInsets.all(3),
+        child: DecoratedBox(
             decoration: BoxDecoration(
                 color: softFill(t), borderRadius: BorderRadius.circular(12)),
+            // The track is a shallow well and the thumb sits raised in it,
+            // so the choice reads as lifted out of the row.
+            child: InnerShadow(
+            color: Colors.black.withValues(alpha: t.dark ? 0.35 : 0.10),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+            padding: const EdgeInsets.all(3),
             // One thumb slides to the chosen segment.
             child: ThumbRow(
                 selected: items.indexWhere((e) => e.$1 == value),
@@ -71,7 +78,7 @@ class Seg<T> extends StatelessWidget {
                                             fontWeight: v == value
                                                 ? FontWeight.w700
                                                 : FontWeight.w500)))))))
-            ])));
+            ])))));
   }
 }
 

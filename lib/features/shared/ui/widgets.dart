@@ -6,6 +6,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/surfaces.dart';
 
 export 'package:yusal/utils/image_bytes.dart';
 
@@ -191,19 +192,28 @@ class YCard extends StatelessWidget {
     return Stagger(
         child: Pressable(
             enabled: onTap != null,
-            child: DecoratedBox(
+            // Under a mouse an opening card comes up with a layered
+            // shadow, paired with Pressable's small scale.
+            child: Builder(
+                builder: (context) => AnimatedContainer(
+                duration: Motion.fast,
+                curve: Motion.settle,
                 decoration: BoxDecoration(
                     color: color ?? t.card,
                     borderRadius: BorderRadius.circular(yRadius),
                     border: Border.all(color: t.line),
-                    boxShadow: shadow ? t.softShadow : null),
+                    boxShadow: Pressable.hovering(context)
+                        ? liftedShadow(t)
+                        : shadow
+                            ? t.softShadow
+                            : const []),
                 child: Material(
                     type: MaterialType.transparency,
                     child: InkWell(
                         borderRadius: BorderRadius.circular(yRadius),
                         splashFactory: NoSplash.splashFactory,
                         onTap: onTap,
-                        child: Padding(padding: padding, child: child))))));
+                        child: Padding(padding: padding, child: child)))))));
   }
 }
 

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/ui/surfaces.dart';
+import 'package:yusal/features/shared/motion/pointer.dart' show Magnetic;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/features/auth/repository/auth_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -276,8 +278,15 @@ class _GuestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    return YCard(
-        shadow: true,
+    // The welcome card: warm light and paper grain behind it, the
+    // shadow outside the light.
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(yRadius),
+            boxShadow: t.softShadow),
+        child: MeshBackdrop(
+            child: YCard(
+        color: Colors.transparent,
         padding: const EdgeInsets.all(YSpace.xl),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
@@ -292,10 +301,11 @@ class _GuestCard extends StatelessWidget {
                   'You can browse and draw without an account.', ky: 'Аккаунтсуз эле карап чыгып, чийсеңиз болот.', uz: 'Akkauntsiz ham koʻrib, chizishingiz mumkin.'),
               style: YText.label.copyWith(color: t.muted)),
           const SizedBox(height: YSpace.lg),
-          FilledButton(
-              onPressed: () => requireLogin(context),
-              child: Text(tr3('登录或注册', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))),
-        ]));
+          Magnetic(
+              child: FilledButton(
+                  onPressed: () => requireLogin(context),
+                  child: Text(tr3('登录或注册', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish')))),
+        ]))));
   }
 }
 

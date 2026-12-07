@@ -13,10 +13,13 @@ import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
+import 'package:yusal/features/shared/motion/pointer.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 
 export 'motion_stack.dart';
 export 'motion_tokens.dart';
+export 'pointer.dart';
+export 'reveal.dart';
 export 'touch.dart';
 
 /// Fades a row in and lifts it [Motion.rise] px into place, one step after
@@ -269,8 +272,21 @@ class Pressable extends StatefulWidget {
 
   /// A card under a mouse pointer comes up to this.
   static const double hoverScale = 1.012;
+  /// Whether the [Pressable] around [context] has a mouse over it, so a
+  /// card can deepen its shadow as it comes up. False on touch.
+  static bool hovering(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PressHover>()?.hover ??
+      false;
+
   @override
   State<Pressable> createState() => _PressableState();
+}
+
+class _PressHover extends InheritedWidget {
+  const _PressHover({required this.hover, required super.child});
+  final bool hover;
+  @override
+  bool updateShouldNotify(_PressHover old) => old.hover != hover;
 }
 
 class _PressableState extends State<Pressable> {
@@ -282,6 +298,17 @@ class _PressableState extends State<Pressable> {
 
   /// Where the finger landed, from -1 to 1 across the card on each axis.
   Offset _at = Offset.zero;
+
+  /// Where the mouse is over a tilting card, -1 to 1: it leans toward it.
+  final _hoverAt = ValueNotifier(Offset.zero);
+
+  void _hoverMove(PointerHoverEvent e) {
+    if (!widget.tilt) return;
+    final box = context.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      _hoverAt.value = leanAt(e.localPosition, box.size);
+    }
+  }
 
   void _set(bool down) {
     if (mounted && down != _pressed) setState(() => _pressed = down);
@@ -333,6 +360,7 @@ class _PressableState extends State<Pressable> {
   void dispose() {
     _wait?.cancel();
     _release?.cancel();
+    _hoverAt.dispose();
     super.dispose();
   }
 
@@ -355,6 +383,18 @@ class _PressableState extends State<Pressable> {
                     : 1.0,
             child: widget.child,
             builder: (context, scale, child) {
+              if (widget.tilt && lift && scale >= 1) {
+                // Under the mouse a large card comes up and leans a
+                // little toward the pointer (Apple, Pointing devices:
+                // "Use hover for large elements").
+                return ValueListenableBuilder<Offset>(
+                    valueListenable: _hoverAt,
+                    child: child,
+                    builder: (context, at, child) => Transform(
+                        alignment: Alignment.center,
+                        transform: leanTransform(at, hoverLean, scale),
+                        child: child));
+              }
               if (!widget.tilt || scale >= 1) {
                 return Transform.scale(scale: scale, child: child);
               }
@@ -373,9 +413,14 @@ class _PressableState extends State<Pressable> {
     // Only a mouse hovers; a finger never enters.
     return MouseRegion(
         opaque: false,
+        cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
         onEnter: (_) => setState(() => _hover = true),
-        onExit: (_) => setState(() => _hover = false),
-        child: pressable);
+        onHover: widget.tilt ? _hoverMove : null,
+        onExit: (_) => setState(() {
+              _hover = false;
+              _hoverAt.value = Offset.zero;
+            }),
+        child: _PressHover(hover: lift, child: pressable));
   }
 }
 

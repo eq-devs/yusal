@@ -1802,6 +1802,27 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// Dashed alignment guide for the end being dragged (world mm).
   (Offset, Offset)? alignGuide;
 
+  /// The last joint a drawn wall snapped onto (world mm), and how many
+  /// joints this editor has seen, which keys its [SnapPulse].
+  (Offset?, int) snapPulse = (null, 0);
+
+  /// The ring of the last snap, over the drawing at the joint. It paints
+  /// once for a fifth of a second and then nothing; a new joint keys a new
+  /// one.
+  Widget? snapPulseMark() {
+    final at = snapPulse.$1;
+    if (at == null || view3d || canvasSize.isEmpty) return null;
+    final point = MatrixUtils.transformPoint(canvasTransform.value,
+        interactionPainter().point(at.dx, at.dy, canvasSize));
+    const size = 56.0;
+    return Positioned(
+        left: point.dx - size / 2,
+        top: point.dy - size / 2,
+        child: SnapPulse(
+            key: ValueKey(snapPulse.$2),
+            color: Tokens.of(context).accent));
+  }
+
   (Offset, Offset)? guideFor(WallEndSnap snap) {
     final v = snap.aligned;
     if (v == null) return null;
@@ -2703,6 +2724,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         previous: lastWallSnap);
     if (snap.end != drawingEnd && snap.connected && !drawConnected) {
       HapticFeedback.selectionClick();
+      // Seen as well as felt: a ring leaves the joint.
+      snapPulse = (snap.end, snapPulse.$2 + 1);
     }
     drawingEnd = snap.end;
     drawConnected = snap.connected;

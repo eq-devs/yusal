@@ -8,6 +8,7 @@ import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
+import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
@@ -92,6 +93,9 @@ class HouseCard extends StatelessWidget {
                         HeroSource(
                             heroKey: houseHeroKey(p.id),
                             borderRadius: BorderRadius.circular(yRadius),
+                            // Lit where the mouse is; nothing on touch.
+                            child: Spotlight(
+                            borderRadius: BorderRadius.circular(yRadius),
                             child: PostPicture(
                                 post: p,
                                 builder: (context, image, loading) => Cover(
@@ -105,7 +109,15 @@ class HouseCard extends StatelessWidget {
                                         ? PlanCover(
                                             snapshotId: p.snapshotId,
                                             postId: p.id)
-                                        : null))),
+                                        : null)))),
+                        // An editor's pick is ringed in the accent.
+                        if (p.featured)
+                          Positioned.fill(
+                              child: IgnorePointer(
+                                  child: GradientBorder(
+                                      borderRadius:
+                                          BorderRadius.circular(yRadius),
+                                      child: const SizedBox.expand()))),
                         if (toggle != null)
                           Positioned(
                               top: 10,

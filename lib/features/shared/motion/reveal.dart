@@ -1,0 +1,219 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'package:yusal/features/shared/motion/motion_tokens.dart';
+
+/// An answer that arrives a few letters at a time, as if being written,
+/// so a reply reads as said rather than pasted. The whole text is there
+/// for layout and for screen readers from the first frame (only the
+/// unwritten letters are transparent), so the bubble never grows as it
+/// types. It never takes longer than [cap], however long the text; a tap
+/// on the text is not needed to skip it. Under reduce motion it is all
+/// there at once. A new [text] writes again; the same text does not.
+class Typewriter extends StatefulWidget {
+  const Typewriter(this.text,
+      {super.key,
+      this.style,
+      this.maxLines,
+      this.overflow,
+      this.perChar = const Duration(milliseconds: 18),
+      this.cap = const Duration(milliseconds: 900)});
+  final String text;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  final Duration perChar;
+  final Duration cap;
+  @override
+  State<Typewriter> createState() => _TypewriterState();
+}
+
+class _TypewriterState extends State<Typewriter>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this);
+
+  void _start() {
+    final n = widget.text.characters.length;
+    final ms = math.min(widget.cap.inMilliseconds, widget.perChar.inMilliseconds * n);
+    _c.duration = Duration(milliseconds: math.max(1, ms));
+    if (Motion.reduced(context) || n == 0) {
+      _c.value = 1;
+    } else {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_c.status == AnimationStatus.dismissed) _start();
+  }
+
+  @override
+  void didUpdateWidget(Typewriter old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) _start();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final base = DefaultTextStyle.of(context).style.merge(widget.style);
+    final chars = widget.text.characters;
+    return AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          if (_c.value >= 1) {
+            return Text(widget.text,
+                style: widget.style,
+                maxLines: widget.maxLines,
+                overflow: widget.overflow);
+          }
+          final shown = (chars.length * _c.value).floor();
+          final hidden = base.copyWith(
+              color: (base.color ?? Colors.black).withValues(alpha: 0));
+          return Text.rich(
+              TextSpan(children: [
+                TextSpan(text: chars.take(shown).string),
+                TextSpan(text: chars.skip(shown).string, style: hidden),
+              ]),
+              semanticsLabel: widget.text,
+              style: widget.style,
+              maxLines: widget.maxLines,
+              overflow: widget.overflow);
+        });
+  }
+}
+
+/// A figure that counts up from zero the first time it is shown (an area,
+/// a cost), easing out so it lands softly on the real value. Later changes
+/// of [value] are shown at once: only the first sight counts. Screen
+/// readers get the real value throughout. Under reduce motion it is the
+/// value from the start.
+class CountUp extends StatefulWidget {
+  const CountUp(
+      {super.key,
+      required this.value,
+      required this.format,
+      this.style,
+      this.duration = const Duration(milliseconds: 700)});
+  final double value;
+  final String Function(double value) format;
+  final TextStyle? style;
+  final Duration duration;
+  @override
+  State<CountUp> createState() => _CountUpState();
+}
+
+class _CountUpState extends State<CountUp> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: widget.duration);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_c.status == AnimationStatus.dismissed) {
+      if (Motion.reduced(context)) {
+        _c.value = 1;
+      } else {
+        _c.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+    return Semantics(
+        label: widget.format(widget.value),
+        excludeSemantics: true,
+        child: AnimatedBuilder(
+            animation: curve,
+            builder: (context, _) => Text(
+                widget.format(_c.isCompleted
+                    ? widget.value
+                    : widget.value * curve.value),
+                style: widget.style)));
+  }
+}
+
+/// The flash of a snap landing: a ring that leaves the point where a wall
+/// joined another (or a piece clicked into place) and fades in a fifth of
+/// a second, high contrast for its first frames: an impact frame for a
+/// drawing tool. Paired with the snap's haptic. Key it by a counter so
+/// each snap plays once; it paints nothing after. Under reduce motion it
+/// is a single short dot.
+class SnapPulse extends StatefulWidget {
+  const SnapPulse({super.key, required this.color, this.size = 56});
+  final Color color;
+  final double size;
+  @override
+  State<SnapPulse> createState() => _SnapPulseState();
+}
+
+class _SnapPulseState extends State<SnapPulse>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 220))
+    ..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+      child: RepaintBoundary(
+          child: SizedBox.square(
+              dimension: widget.size,
+              child: CustomPaint(
+                  painter: _PulsePainter(
+                      _c, widget.color, Motion.reduced(context))))));
+}
+
+class _PulsePainter extends CustomPainter {
+  _PulsePainter(this.t, this.color, this.still) : super(repaint: t);
+  final Animation<double> t;
+  final Color color;
+  final bool still;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final v = t.value;
+    if (v >= 1) return;
+    final c = size.center(Offset.zero);
+    final max = size.shortestSide / 2;
+    if (still) {
+      canvas.drawCircle(c, 5, Paint()..color = color.withValues(alpha: 1 - v));
+      return;
+    }
+    final e = Curves.easeOutCubic.transform(v);
+    // The first frames: a solid core, then only the ring travels.
+    if (v < 0.25) {
+      canvas.drawCircle(c, 6, Paint()..color = color);
+    }
+    canvas.drawCircle(
+        c,
+        6 + (max - 6) * e,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 * (1 - e) + 0.5
+          ..color = color.withValues(alpha: 1 - e));
+  }
+
+  @override
+  bool shouldRepaint(_PulsePainter old) =>
+      old.color != color || old.still != still;
+}

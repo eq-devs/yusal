@@ -49,6 +49,25 @@ class _HomePageState extends State<HomePage> {
   int _retry = 0;
   final _refresh = LiveRefresh();
 
+  /// The design button folds to its icon while the feed is read downward
+  /// and opens again on the way back up or near the top: scrolling
+  /// decides its shape.
+  final _fabFolded = ValueNotifier(false);
+
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (n.metrics.axis != Axis.vertical || n.metrics.outOfRange) return false;
+    final d = n.scrollDelta ?? 0;
+    final next = n.metrics.pixels <= 48
+        ? false
+        : d > 4
+            ? true
+            : d < -4
+                ? false
+                : _fabFolded.value;
+    _fabFolded.value = next;
+    return false;
+  }
+
   void searchChanged(String value) {
     _searchTimer?.cancel();
     _searchTimer = Timer(const Duration(milliseconds: 300), () {
@@ -65,6 +84,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _searchTimer?.cancel();
+    _fabFolded.dispose();
     search.dispose();
     super.dispose();
   }
@@ -93,7 +113,9 @@ class _HomePageState extends State<HomePage> {
                         semanticsLabel: tr3(
                             '正在刷新', 'Жаңартылуда', 'Обновление', 'Refreshing',
                             ky: 'Жаңыланууда', uz: 'Yangilanmoqda'),
-                        child: CustomScrollView(
+                        child: NotificationListener<ScrollUpdateNotification>(
+                            onNotification: _onScroll,
+                            child: CustomScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             slivers: [
                               // Room for Discover's floating header.
@@ -355,15 +377,43 @@ class _HomePageState extends State<HomePage> {
                                         feed(context, data),
                                       ]),
                                   builder: feed),
-                            ]))))),
-        floatingActionButton: FloatingActionButton.extended(
-            // In the app the shell opens My houses on its "how to start"
-            // sheet; without a shell (a test) the caller says what to do.
-            onPressed: widget.onDesign ?? ShellNav.maybeOf(context)?.newDesign,
-            icon: const YusalIcon(YIcon.design, mono: true),
-            label: Text(tr3('设计我的房子', 'Үйімді жобалау', 'Спроектировать дом',
-                'Design my house',
-                ky: 'Менин үйүмдү долбоорлоо', uz: 'Uyimni loyihalash'))));
+                            ])))))),
+        floatingActionButton: _designButton(context));
+  }
+
+  /// The page's one main action: drawn toward a mouse coming near it, and
+  /// on a phone folded to its icon while the feed scrolls down.
+  Widget _designButton(BuildContext context) {
+    final label = tr3('设计我的房子', 'Үйімді жобалау', 'Спроектировать дом',
+        'Design my house',
+        ky: 'Менин үйүмдү долбоорлоо', uz: 'Uyimni loyihalash');
+    final wide = MediaQuery.sizeOf(context).width >= 700;
+    return Magnetic(
+        child: ValueListenableBuilder<bool>(
+            valueListenable: _fabFolded,
+            builder: (context, scrolledDown, _) {
+              final folded = scrolledDown && !wide;
+              return Semantics(
+                  label: folded ? label : null,
+                  child: FloatingActionButton.extended(
+                      // In the app the shell opens My houses on its "how to
+                      // start" sheet; without a shell (a test) the caller
+                      // says what to do.
+                      onPressed:
+                          widget.onDesign ?? ShellNav.maybeOf(context)?.newDesign,
+                      tooltip: folded ? label : null,
+                      extendedIconLabelSpacing: folded ? 0 : 8,
+                      extendedPadding: folded
+                          ? const EdgeInsets.symmetric(horizontal: 16)
+                          : null,
+                      icon: const YusalIcon(YIcon.design, mono: true),
+                      label: AnimatedSize(
+                          duration: Motion.base,
+                          curve: Motion.settle,
+                          child: folded
+                              ? const SizedBox.shrink()
+                              : Text(label, maxLines: 1))));
+            }));
   }
 
   Widget feed(BuildContext context, (List<HousePost>, Set<String>) data) {

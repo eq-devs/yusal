@@ -111,6 +111,10 @@ class YTokens extends ThemeExtension<YTokens> {
   /// The drafting sheet behind every plan drawing, light in both themes.
   static const paper = Color(0xfff6f7f3);
 
+  /// Warm sand from the logo book: the second light in a welcome card's
+  /// mesh and in an editor's-pick ring, never a fill of its own.
+  static const sand = Color(0xffF2C38B);
+
   /// The accent as small text or a thin glyph on the page: the logo's
   /// orange is 2.8 : 1 on cream, enough for a fill under ink text but not
   /// for words, so by day text takes a burnt orange at 5 : 1 or better on

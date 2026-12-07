@@ -10,6 +10,7 @@ import 'package:yusal/features/backup/page.dart';
 import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/projects/page.dart';
+import 'package:yusal/features/shell/command_palette.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart' show Frost, glassAlpha;
 import 'package:yusal/features/shared/ui/scope.dart';
@@ -170,17 +171,34 @@ class _PlatformShellState extends State<PlatformShell>
     // Each tab is its own entrance: its first rows rise in once.
     Widget page(int i, Widget child) => StaggerScope(
         child: PrimaryScrollController(controller: scrollers[i], child: child));
+    void openNew() {
+      setState(() => tab = ShellTab.houses);
+      // Let the houses tab build before opening its picker.
+      WidgetsBinding.instance.addPostFrameCallback((_) => newDesign.bump());
+    }
+
+    // ⌘K / Ctrl+K: the command palette, for a keyboard (web, desktop, a
+    // tablet's keyboard). Everything in it is also a visible control.
+    void palette(BuildContext context) => showCommandPalette(
+        context,
+        shellCommands(context,
+            go: (i) {
+              if (i != tab) _select(i);
+            },
+            newDesign: openNew));
     return PlatformReload(
         notifier: reload,
-        child: ShellNav(
+        child: Builder(
+            builder: (context) => CallbackShortcuts(
+                bindings: {
+                  for (final k in paletteShortcuts) k: () => palette(context)
+                },
+                child: Focus(
+                    autofocus: true,
+                    child: ShellNav(
             go: (i) => setState(() => tab = i),
             drafting: drafting,
-            newDesign: () {
-              setState(() => tab = ShellTab.houses);
-              // Let the houses tab build before opening its picker.
-              WidgetsBinding.instance
-                  .addPostFrameCallback((_) => newDesign.bump());
-            },
+            newDesign: openNew,
             child: PlatformTheme(child: Builder(builder: (context) {
               final t = YTokens.of(context);
               // Phones get the bottom bar; tablets and desktop a side rail,
@@ -258,7 +276,7 @@ class _PlatformShellState extends State<PlatformShell>
                               compact: compact,
                               onSelect: select,
                               destinations: destinations)));
-            }))));
+            })))))));
   }
 }
 

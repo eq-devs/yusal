@@ -154,6 +154,7 @@ extension _PhoneLayout on _HouseEditorState {
   Widget phonePlan() {
     return Stack(key: planSheetKey, clipBehavior: Clip.none, children: [
       Positioned.fill(child: planCanvas()),
+      if (snapPulseMark() case final pulse?) pulse,
       // Under the view switch in the corner.
       Positioned(top: 56, left: 12, right: 12, child: statusChip()),
       if (wallMenuCard() case final menu?) menu,

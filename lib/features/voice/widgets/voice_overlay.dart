@@ -22,6 +22,7 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/state/session.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/motion/reveal.dart' show Typewriter;
 
 /// Voice control is built into every build.
 const voiceBuiltIn = true;
@@ -57,6 +58,18 @@ Future<bool> confirmAction(
               ]));
   return yes ?? false;
 }
+
+/// The bubble's line: the assistant's answer is written out ([typed]),
+/// anything else (working, a failure) just shows.
+Widget _answerText(
+        {required bool typed,
+        required String text,
+        int? maxLines,
+        TextOverflow? overflow,
+        TextStyle? style}) =>
+    typed
+        ? Typewriter(text, maxLines: maxLines, overflow: overflow, style: style)
+        : Text(text, maxLines: maxLines, overflow: overflow, style: style);
 
 String _failure(String? code) => switch (code) {
       VoiceCodes.network => tr3(
@@ -430,8 +443,11 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                       // small bubble.
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         Flexible(
-                            child: Text(
-                                s.busy
+                            // The assistant's answer is written out, a few
+                            // letters at a time; status lines just show.
+                            child: _answerText(
+                                typed: !s.busy && !failed && s.reply.isNotEmpty,
+                                text: s.busy
                                     ? (s.heard.isEmpty
                                         ? tr3(
                                             '正在处理…', 'Орындалуда…', 'Выполняю…', 'Working…', ky: 'Иштеп жатат…', uz: 'Bajarilmoqda…')

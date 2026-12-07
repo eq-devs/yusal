@@ -46,7 +46,6 @@ extension _ExteriorPicker on _HouseEditorState {
   Future<void> chooseExterior() async {
     await showMotionSheet<void>(
         context: context,
-        showDragHandle: true,
         isScrollControlled: true,
         builder: (context) => StatefulBuilder(builder: (context, setSheet) {
               final t = Tokens.of(context);

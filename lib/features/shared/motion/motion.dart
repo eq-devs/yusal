@@ -221,7 +221,6 @@ Future<T?> showMotionSheet<T>({
   bool useRootNavigator = false,
   bool isDismissible = true,
   bool enableDrag = true,
-  bool? showDragHandle,
   bool useSafeArea = false,
   RouteSettings? routeSettings,
   AnimationController? transitionAnimationController,
@@ -239,10 +238,16 @@ Future<T?> showMotionSheet<T>({
   return showModalBottomSheet<T>(
           context: context,
           builder: (context) {
-            final content = StaggerScope(
-                enabled: !reduced,
-                child: Stagger(
-                    index: 0, rise: false, child: Builder(builder: builder)));
+            // No grabber: these sheets have one height, and a pull anywhere
+            // on them closes them. The space it took stays as top margin.
+            final content = Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: StaggerScope(
+                    enabled: !reduced,
+                    child: Stagger(
+                        index: 0,
+                        rise: false,
+                        child: Builder(builder: builder))));
             // A drag on the sheet's list moves the sheet too, not just a
             // drag on its handle.
             return enableDrag
@@ -265,7 +270,7 @@ Future<T?> showMotionSheet<T>({
           useRootNavigator: useRootNavigator,
           isDismissible: isDismissible,
           enableDrag: enableDrag,
-          showDragHandle: showDragHandle,
+          showDragHandle: false,
           useSafeArea: useSafeArea,
           routeSettings: routeSettings,
           transitionAnimationController: transitionAnimationController,

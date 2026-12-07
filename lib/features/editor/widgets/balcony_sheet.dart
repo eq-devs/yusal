@@ -53,7 +53,6 @@ extension _BalconySheet on _HouseEditorState {
   Future<void> chooseBalconies(int index) async {
     await showMotionSheet<void>(
         context: context,
-        showDragHandle: true,
         isScrollControlled: true,
         builder: (context) => StatefulBuilder(builder: (context, setSheet) {
               final t = Tokens.of(context);

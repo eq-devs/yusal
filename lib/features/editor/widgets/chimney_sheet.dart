@@ -31,7 +31,6 @@ extension _ChimneySheet on _HouseEditorState {
   Future<void> chooseChimneys() async {
     await showMotionSheet<void>(
         context: context,
-        showDragHandle: true,
         isScrollControlled: true,
         builder: (context) => StatefulBuilder(builder: (context, setSheet) {
               final t = Tokens.of(context);

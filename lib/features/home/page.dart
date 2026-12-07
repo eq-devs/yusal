@@ -10,7 +10,6 @@ import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
-import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
@@ -21,6 +20,7 @@ import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/home/util/reuse.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
+import 'package:yusal/service/storage/ui_prefs.dart';
 
 /// First tab: houses people designed, newest first. Look, like, rate,
 /// comment, or start your own from one.
@@ -33,6 +33,9 @@ class HomePage extends StatefulWidget {
   /// Phones choose between one large picture per row and two staggered
   /// columns; the choice outlives a switch of tab.
   static bool grid = false;
+
+  /// Where the choice is kept on this phone.
+  static const gridKey = 'feed_grid';
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -101,24 +104,40 @@ class _HomePageState extends State<HomePage> {
   int _retry = 0;
   final _refresh = LiveRefresh();
 
-  /// The design button folds to its icon while the feed is read downward
-  /// and opens again on the way back up or near the top: scrolling
-  /// decides its shape.
-  final _fabFolded = ValueNotifier(false);
+  @override
+  void initState() {
+    super.initState();
+    // The list or the grid, as this phone left it.
+    UiPrefs.read(HomePage.gridKey).then((saved) {
+      if (saved is bool && saved != HomePage.grid && mounted) {
+        setState(() => HomePage.grid = saved);
+      }
+    });
+  }
+
+  final _pull = GlobalKey<BrandRefreshState>();
+  final _scroll = ScrollController();
 
   bool _onScroll(ScrollUpdateNotification n) {
     if (n.metrics.axis != Axis.vertical || n.metrics.outOfRange) return false;
-    final d = n.scrollDelta ?? 0;
-    final next = n.metrics.pixels <= 48
-        ? false
-        : d > 4
-            ? true
-            : d < -4
-                ? false
-                : _fabFolded.value;
-    _fabFolded.value = next;
     if (n.metrics.extentAfter < 700) _loadMore();
     return false;
+  }
+
+  /// The logo is the way back to the newest houses: one crisp tap under
+  /// the finger, the feed returns to its top and reloads under the same
+  /// mark a pull shows.
+  void _logoTapped() {
+    Haptic.tap();
+    if (_scroll.hasClients && _scroll.offset > 0) {
+      if (Motion.reduced(context)) {
+        _scroll.jumpTo(0);
+      } else {
+        unawaited(_scroll.animateTo(0,
+            duration: Motion.base, curve: Motion.settle));
+      }
+    }
+    unawaited(_pull.currentState?.refresh());
   }
 
   void searchChanged(String value) {
@@ -138,7 +157,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _searchTimer?.cancel();
-    _fabFolded.dispose();
+    _scroll.dispose();
     search.dispose();
     super.dispose();
   }
@@ -157,42 +176,55 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     watchLang(context);
+    final barExtent =
+        44 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6) + 12;
     return Scaffold(
         body: SafeArea(
             child: Center(
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
                     child: BrandRefresh(
+                        key: _pull,
                         onRefresh: _refresh.call,
-                        edgeOffset: ExploreInset.of(context),
+                        edgeOffset: ExploreInset.of(context) + barExtent,
                         semanticsLabel: tr3(
                             '正在刷新', 'Жаңартылуда', 'Обновление', 'Refreshing',
                             ky: 'Жаңыланууда', uz: 'Yangilanmoqda'),
                         child: NotificationListener<ScrollUpdateNotification>(
                             onNotification: _onScroll,
                             child: FlipScope(child: CustomScrollView(
+                            controller: _scroll,
                             physics: const AlwaysScrollableScrollPhysics(),
                             slivers: [
                               // Room for Discover's floating header.
                               SliverToBoxAdapter(
                                   child: SizedBox(
                                       height: ExploreInset.of(context))),
-                              SliverToBoxAdapter(
-                                  child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          20, 14, 20, 0),
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            ...[
+                              // The logo and the page's three actions stay
+                              // at the top while the feed scrolls.
+                              SliverPersistentHeader(
+                                  pinned: true,
+                                  delegate: _PinnedBar(
+                                      extent: barExtent,
+                                      child:
                                               Row(children: [
-                                                const Expanded(
+                                                Expanded(
                                                     child: Align(
                                                         alignment: Alignment
                                                             .centerLeft,
-                                                        child: YusalLogo(
-                                                            height: 26))),
+                                                        child: Semantics(
+                                                            button: true,
+                                                            label: tr3('刷新', 'Жаңарту', 'Обновить', 'Refresh', ky: 'Жаңылоо', uz: 'Yangilash'),
+                                                            child: Pressable(
+                                                                tilt: false,
+                                                                light: false,
+                                                                child: GestureDetector(
+                                                                key: const Key('explore-logo'),
+                                                                behavior: HitTestBehavior.opaque,
+                                                                onTap: _logoTapped,
+                                                                child: const Padding(
+                                                                    padding: EdgeInsets.symmetric(vertical: 9),
+                                                                    child: YusalLogo(height: 26))))))),
                                                 IconButton(
                                                     key: const Key(
                                                         'explore-search'),
@@ -222,14 +254,20 @@ class _HomePageState extends State<HomePage> {
                                                     // Starting from someone's
                                                     // house is "use this one"
                                                     // on its card, right here.
-                                                    onPressed: () =>
-                                                        ShellNav.maybeOf(
+                                                    onPressed: widget.onDesign ??
+                                                        () => ShellNav.maybeOf(
                                                                 context)
                                                             ?.newDesign()),
                                                 const NoticesButton(),
-                                              ]),
-                                              const SizedBox(height: 4),
-                                            ],
+                                              ]))),
+                              SliverToBoxAdapter(
+                                  child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          20, 0, 20, 0),
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
                                             if (_searching) ...[
                                               const SizedBox(height: 12),
                                               SearchField(
@@ -394,10 +432,14 @@ class _HomePageState extends State<HomePage> {
                                                         icon: Icon(HomePage.grid
                                                             ? YIcons.list
                                                             : YIcons.grid),
-                                                        onPressed: () =>
-                                                            setState(() =>
-                                                                HomePage.grid =
-                                                                    !HomePage.grid)),
+                                                        onPressed: () {
+                                                          setState(() =>
+                                                              HomePage.grid =
+                                                                  !HomePage.grid);
+                                                          unawaited(UiPrefs.write(
+                                                              HomePage.gridKey,
+                                                              HomePage.grid));
+                                                        }),
                                       ]))),
                               Live<FeedPage>(
                                   refresh: _refresh,
@@ -464,43 +506,7 @@ class _HomePageState extends State<HomePage> {
                                         feed(context, data),
                                       ]),
                                   builder: feed),
-                            ]))))))),
-        floatingActionButton: _designButton(context));
-  }
-
-  /// The page's one main action: drawn toward a mouse coming near it, and
-  /// on a phone folded to its icon while the feed scrolls down.
-  Widget _designButton(BuildContext context) {
-    final label = tr3('设计我的房子', 'Үйімді жобалау', 'Спроектировать дом',
-        'Design my house',
-        ky: 'Менин үйүмдү долбоорлоо', uz: 'Uyimni loyihalash');
-    final wide = MediaQuery.sizeOf(context).width >= 700;
-    return Magnetic(
-        child: ValueListenableBuilder<bool>(
-            valueListenable: _fabFolded,
-            builder: (context, scrolledDown, _) {
-              final folded = scrolledDown && !wide;
-              return Semantics(
-                  label: folded ? label : null,
-                  child: Glow(child: FloatingActionButton.extended(
-                      // In the app the shell opens My houses on its "how to
-                      // start" sheet; without a shell (a test) the caller
-                      // says what to do.
-                      onPressed:
-                          widget.onDesign ?? ShellNav.maybeOf(context)?.newDesign,
-                      tooltip: folded ? label : null,
-                      extendedIconLabelSpacing: folded ? 0 : 8,
-                      extendedPadding: folded
-                          ? const EdgeInsets.symmetric(horizontal: 16)
-                          : null,
-                      icon: const YusalIcon(YIcon.design, mono: true),
-                      label: AnimatedSize(
-                          duration: Motion.base,
-                          curve: Motion.settle,
-                          child: folded
-                              ? const SizedBox.shrink()
-                              : Text(label, maxLines: 1)))));
-            }));
+                            ]))))))));
   }
 
   Widget feed(BuildContext context, FeedPage data) {
@@ -614,11 +620,11 @@ class _PinnedFilters extends SliverPersistentHeaderDelegate {
   double get maxExtent => minExtent;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool _) {
+  Widget build(BuildContext context, double shrinkOffset, bool under) {
     final t = YTokens.of(context);
     // Pinned once any of it has scrolled under the top edge; the
     // framework's own flag only reports slivers pinned above this one.
-    final overlaps = shrinkOffset > 0;
+    final overlaps = shrinkOffset > 0 || under;
     final bar = Container(
         alignment: AlignmentDirectional.centerStart,
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -635,4 +641,28 @@ class _PinnedFilters extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_PinnedFilters old) => true;
+}
+
+/// The logo with search, new design and notices: always at the top, on the
+/// page's own flat colour.
+class _PinnedBar extends SliverPersistentHeaderDelegate {
+  const _PinnedBar({required this.child, required this.extent});
+  final Widget child;
+  final double extent;
+
+  @override
+  double get minExtent => extent;
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool _) =>
+      Container(
+          color: YTokens.of(context).bg,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
+          child: child);
+
+  @override
+  bool shouldRebuild(_PinnedBar old) => true;
 }

@@ -149,16 +149,23 @@ class MyAppealsPage extends StatelessWidget {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                  Row(children: [
-                                    Expanded(
-                                        child: Text(
+                                  // The status goes under a long title
+                                  // rather than squeezing it.
+                                  Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: YSpace.sm,
+                                      runSpacing: YSpace.xs,
+                                      children: [
+                                    Text(
                                             // Your own account: not your name.
                                             a.targetTitle.isEmpty || a.target == 'account'
                                                 ? tr3('我的账号', 'Аккаунтым',
                                                     'Мой аккаунт',
                                                     'My account', ky: 'Менин аккаунтум', uz: 'Mening akkauntim')
                                                 : a.targetTitle,
-                                            style: YText.bodyStrong)),
+                                            style: YText.bodyStrong),
                                     StatusPill(appealStatusText(a.status)),
                                   ]),
                                   const SizedBox(height: YSpace.xs),

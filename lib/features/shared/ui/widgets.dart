@@ -705,18 +705,47 @@ class SheetAnswers extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final fill = danger ? t.crit : t.ink;
-    return Row(children: [
-      Expanded(
-          child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, yButton),
-                  backgroundColor: t.surface,
-                  side: BorderSide.none),
-              onPressed: () => Navigator.pop(context),
-              child: Text(cancel))),
-      const SizedBox(width: 10),
-      Expanded(
-          child: FilledButton(
+    final no = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, yButton),
+            backgroundColor: t.surface,
+            side: BorderSide.none),
+        onPressed: () => Navigator.pop(context),
+        child: Text(cancel, textAlign: TextAlign.center));
+    final yes = _yes(context, fill);
+    // Side by side while both labels fit on one line, else stacked with
+    // the answer on top (large text, long words).
+    return LayoutBuilder(builder: (context, c) {
+      final style = Theme.of(context).textTheme.labelLarge ?? const TextStyle();
+      final scaler = MediaQuery.textScalerOf(context);
+      double width(String s) {
+        final p = TextPainter(
+            text: TextSpan(text: s, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler)
+          ..layout();
+        final w = p.width;
+        p.dispose();
+        return w;
+      }
+
+      final half = (c.maxWidth - 10) / 2 - 48;
+      if (width(cancel) <= half && width(ok) <= half) {
+        return Row(children: [
+          Expanded(child: no),
+          const SizedBox(width: 10),
+          Expanded(child: yes),
+        ]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        yes,
+        const SizedBox(height: 10),
+        no,
+      ]);
+    });
+  }
+
+  Widget _yes(BuildContext context, Color fill) => FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor: fill, foregroundColor: onFill(fill)),
               onPressed: onOk == null
@@ -731,9 +760,7 @@ class SheetAnswers extends StatelessWidget {
                       }
                       onOk!();
                     },
-              child: Text(ok))),
-    ]);
-  }
+              child: Text(ok, textAlign: TextAlign.center));
 }
 
 /// Asks yes or no in a bottom sheet (ANT asks in sheets, not dialogs: the

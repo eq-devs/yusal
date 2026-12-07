@@ -225,9 +225,7 @@ String noticeEvent(AppNotification n) {
 }
 
 String reasonCodeText(String code) => switch (code) {
-      'contact' => tr3('正文包含联系方式，请通过平台沟通', 'Мәтінде байланыс деректері бар',
-          'В тексте есть контакты, общайтесь через приложение',
-          'The text has contacts; talk through the app', ky: 'Текстте байланыштар бар; тиркеме аркылуу сүйлөшүңүз', uz: 'Matnda kontaktlar bor; ilova orqali gaplashing'),
+      'contact' => tr3('包含联系方式', 'Байланыс деректері бар', 'Указаны контакты', 'Contains contact details', ky: 'Байланыш маалыматтары бар', uz: 'Kontakt maʼlumotlari bor'),
       'fake' =>
         tr3('信息不真实或无法核实', 'Ақпарат шынайы емес', 'Недостоверная информация', 'False information', ky: 'Жалган маалымат', uz: 'Yolgʻon maʼlumot'),
       'illegal' =>

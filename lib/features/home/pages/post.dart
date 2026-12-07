@@ -424,6 +424,10 @@ class _PostPageState extends ConsumerState<PostPage> {
       required bool canReuse,
       required VoidCallback share}) {
     final t = YTokens.of(context);
+    // Under ~300 points of room at the reading size (320 wide at x1.3).
+    final tight = MediaQuery.sizeOf(context).width /
+            MediaQuery.textScalerOf(context).scale(1) <
+        300;
     final String summary;
     final Widget main;
     if (mine) {
@@ -472,12 +476,19 @@ class _PostPageState extends ConsumerState<PostPage> {
           comment,
           const SizedBox(width: 8),
           Expanded(
-              child: FilledButton.icon(
-                  key: const Key('post-main-action'),
-                  onPressed: () => startFromPost(context, post),
-                  icon: const Icon(YIcons.copy, size: 18),
-                  label: Text(startFromThis(),
-                      maxLines: 1, overflow: TextOverflow.ellipsis))),
+              // A narrow bar or large text: the words need the icon's room.
+              child: tight
+                  ? FilledButton(
+                      key: const Key('post-main-action'),
+                      onPressed: () => startFromPost(context, post),
+                      child: Text(startFromThis(),
+                          maxLines: 1, overflow: TextOverflow.ellipsis))
+                  : FilledButton.icon(
+                      key: const Key('post-main-action'),
+                      onPressed: () => startFromPost(context, post),
+                      icon: const Icon(YIcons.copy, size: 18),
+                      label: Text(startFromThis(),
+                          maxLines: 1, overflow: TextOverflow.ellipsis))),
         ] else ...[
           Expanded(
               child: InkWell(
@@ -499,6 +510,18 @@ class _PostPageState extends ConsumerState<PostPage> {
           comment,
         ],
       ]));
+    }
+    // A narrow bar or large text: the summary above a full-width button.
+    if (tight) {
+      return ActionBar(
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+            Text(summary, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            main,
+          ]));
     }
     return ActionBar(
         child: Row(children: [

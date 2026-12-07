@@ -311,7 +311,8 @@ class _CritiqueTile extends StatelessWidget {
         tr3('回复', 'Жауап беру', 'Ответить', 'Reply',
             ky: 'Жооп берүү', uz: 'Javob berish'),
         hint: tr3('补充或回答', 'Жауап', 'Ответ', 'Reply',
-            ky: 'Жообуңуз…', uz: 'Javobingiz…'));
+            ky: 'Жообуңуз…', uz: 'Javobingiz…'),
+        ok: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'));
     if (text == null || !context.mounted) return;
     await attempt(
         context,

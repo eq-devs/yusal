@@ -69,21 +69,29 @@ extension _PhoneLayout on _HouseEditorState {
         : dockDetent;
     final hint = tab == 'plan' && !selected ? phoneHint() : null;
     // What rides on top of the sheet, as a map's buttons ride on its
-    // sheet: the assistant over a card, the hint and the layers over the
-    // bar. Out of the way at the top stop.
-    final Widget? above = detent == DockDetent.large || selected
+    // sheet: over the plan undo and redo, and with nothing selected the
+    // hint and the layers. Out of the way at the top stop; the 3D views
+    // have their own buttons there.
+    final Widget? above = detent == DockDetent.large || tab != 'plan'
         ? null
-        : tab == 'plan'
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 14, 10),
-                    child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Expanded(child: hint ?? const SizedBox.shrink()),
-                          const SizedBox(width: 12),
-                          layersButton(),
-                        ]))
-                : null;
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(child: hint ?? const SizedBox.shrink()),
+              const SizedBox(width: 12),
+              // Under the thumb, one over the other: back and forward
+              // through the changes, then what the plan shows.
+              Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    undoRedo(),
+                    if (!selected) ...[
+                      const SizedBox(height: 8),
+                      layersButton(),
+                    ],
+                  ]),
+            ]));
     // With something selected its card rises from above the bar, which
     // stays as it was: adding, the tools and the assistant never go away.
     final bar = _PhoneLayout.bottomBar - 18 + down;
@@ -186,6 +194,35 @@ extension _PhoneLayout on _HouseEditorState {
                 child: child)));
   }
 
+  String get _undoTip => '撤销'.trKey('Болдырмау', 'Отменить', 'Undo', 'Артка кайтаруу', 'Bekor qilish');
+  String get _redoTip => '重做'.trKey('Қайталау', 'Повторить', 'Redo', 'Кайра аткаруу', 'Qaytarish');
+
+  /// Undo over redo in one upright pill, each a full touch target.
+  Widget undoRedo() {
+    final t = Tokens.of(context);
+    Widget button(Key key, String tip, IconData data, VoidCallback? onTap) =>
+        IconButton(
+            key: key,
+            tooltip: tip,
+            onPressed: onTap,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            padding: EdgeInsets.zero,
+            icon: Icon(data, size: 22));
+    return Material(
+        color: t.panel.withValues(alpha: 0.96),
+        elevation: 2,
+        shadowColor: Colors.black.withValues(alpha: 0.12),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          button(const Key('phone-undo'), _undoTip, YIcons.undo,
+              history.canUndo ? undo : null),
+          SizedBox(width: 24, child: Divider(height: 1, color: t.line)),
+          button(const Key('phone-redo'), _redoTip, YIcons.redo,
+              history.canRedo ? redo : null),
+        ]));
+  }
+
   Widget phoneTopBar() {
     final t = Tokens.of(context);
     final doc = history.present;
@@ -283,19 +320,22 @@ extension _PhoneLayout on _HouseEditorState {
               // Plan, 3D or inside: in the bar's actions, so nothing
               // floats over the drawing.
               if (mainTab) ...[viewSwitch(), const SizedBox(width: 2)],
-              icon(
-                  '撤销'.trKey('Болдырмау', 'Отменить', 'Undo', 'Артка кайтаруу', 'Bekor qilish'),
-                  YIcons.undo,
-                  history.canUndo ? undo : null),
-              icon(
-                  '重做'.trKey('Қайталау', 'Повторить', 'Redo', 'Кайра аткаруу', 'Qaytarish'),
-                  YIcons.redo,
-                  history.canRedo ? redo : null),
-              icon(
-                  '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
-                  YIcons.more,
-                  phoneMore,
-                  key: const Key('editor-more')),
+              // Over the plan undo and redo sit above the sheet, under the
+              // thumb; every other page keeps them here.
+              if (tab != 'plan') ...[
+                icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
+                icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
+              ],
+              IconButton(
+                  key: const Key('editor-more'),
+                  tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
+                  onPressed: phoneMore,
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
+                  padding: EdgeInsets.zero,
+                  // Upright, as the last thing in a bar.
+                  icon: const RotatedBox(
+                      quarterTurns: 1, child: Icon(YIcons.more, size: 22))),
             ])));
   }
 
@@ -316,8 +356,13 @@ extension _PhoneLayout on _HouseEditorState {
                     customBorder: const StadiumBorder(),
                     onTap: on ? null : go ?? () => showTab(to),
                     child: ConstrainedBox(
-                        constraints:
-                            const BoxConstraints(minHeight: 32, minWidth: 30),
+                        // Wider to hit where the phone has the room.
+                        constraints: BoxConstraints(
+                            minHeight: 36,
+                            minWidth:
+                                MediaQuery.sizeOf(context).width >= 360
+                                    ? 40
+                                    : 30),
                         child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Center(
@@ -548,6 +593,27 @@ extension _PhoneLayout on _HouseEditorState {
                 ],
               ]));
     }
+    if (idle) {
+      // Each on its own, level with the layers button: no pill around
+      // the pills. Two long ones in a long language scroll.
+      return Align(
+          alignment: Alignment.bottomLeft,
+          child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final (i, chip) in children.indexed)
+                  Padding(
+                      padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
+                      child: Material(
+                          color: t.panel.withValues(alpha: 0.96),
+                          elevation: 2,
+                          shadowColor: Colors.black.withValues(alpha: 0.12),
+                          shape: const StadiumBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: SizedBox(height: 44, child: chip))),
+              ])));
+    }
     return Align(
         alignment: Alignment.bottomLeft,
         child: Material(
@@ -555,35 +621,40 @@ extension _PhoneLayout on _HouseEditorState {
             elevation: 2,
             shadowColor: Colors.black.withValues(alpha: 0.12),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(idle ? 999 : 18)),
+                borderRadius: BorderRadius.circular(18)),
             child: Padding(
-                padding: EdgeInsets.fromLTRB(idle ? 4 : 14, 2, 4, 2),
+                padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 40),
-                    // Two long chips in a long language scroll, never
-                    // overflow.
-                    child: idle
-                        ? SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: children))
-                        : Row(children: children)))));
+                    child: Row(children: children)))));
   }
 
   Widget layersButton() {
     final t = Tokens.of(context);
     final tip = tr3('图层', 'Қабаттар', 'Слои', 'Layers', ky: 'Катмарлар', uz: 'Qatlamlar');
+    // Named: the icon alone did not say what it opens.
     return Material(
         color: t.panel.withValues(alpha: 0.96),
         elevation: 2,
         shadowColor: Colors.black.withValues(alpha: 0.12),
-        shape: const CircleBorder(),
-        child: IconButton(
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
             key: const Key('plan-layers'),
-            tooltip: tip,
-            onPressed: layersSheet,
-            icon: const Icon(YIcons.layers, size: 22)));
+            onTap: layersSheet,
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+                child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(YIcons.layers, size: 20, color: t.ink),
+                      const SizedBox(width: 6),
+                      Text(tip,
+                          style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: t.ink)),
+                    ])))));
   }
 
   /// What the plan shows, the ruler, and the key to the drawing.

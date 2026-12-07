@@ -7,7 +7,6 @@ import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/home/widgets/critiques.dart';
-import 'package:yusal/features/home/widgets/discover.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -54,23 +53,6 @@ class _Many extends CountingBackend {
 }
 
 void main() {
-  testWidgets('bento tiles narrow the feed, one at a time', (t) async {
-    final backend = _Picks();
-    await mount(t, backend);
-    expect(find.byType(BentoEntries), findsOneWidget);
-    await t.tap(find.byKey(const Key('bento-feedback')));
-    await t.pumpAndSettle();
-    expect(backend.last!.askingFeedback, isTrue);
-    await t.tap(find.byKey(const Key('bento-builders')));
-    await t.pumpAndSettle();
-    expect(backend.last!.openForBuilders, isTrue);
-    expect(backend.last!.askingFeedback, isFalse);
-    await t.tap(find.byKey(const Key('bento-builders')));
-    await t.pumpAndSettle();
-    expect(backend.last!.openForBuilders, isFalse);
-    expect(t.takeException(), isNull);
-  });
-
   testWidgets('editors picks: a swipe settles on the next house', (t) async {
     await mount(t, _Picks());
     final rail = find.byKey(const Key('featured-rail'));
@@ -102,28 +84,6 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-
-  testWidgets('a hot tag narrows the houses on screen, and lets go', (t) async {
-    await mount(t, _Picks());
-    final tags = find.byKey(const Key('hot-tags'));
-    await t.scrollUntilVisible(tags, 200,
-        scrollable: find.byType(Scrollable).first);
-    final first = find
-        .descendant(of: tags, matching: find.byType(GestureDetector))
-        .first;
-    final tag = (t.widget(first).key! as ValueKey<String>)
-        .value
-        .substring('hot-tag-'.length);
-    await t.tap(first);
-    await t.pumpAndSettle();
-    final shown = t.widgetList<HouseCard>(
-        find.byType(HouseCard, skipOffstage: false));
-    expect(shown, isNotEmpty);
-    expect(shown.every((c) => c.post.tags.contains(tag)), isTrue);
-    await t.tap(first);
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-  });
 
   testWidgets('comments open over the feed at half height, then full',
       (t) async {

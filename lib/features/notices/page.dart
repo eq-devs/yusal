@@ -743,10 +743,12 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           Text(reasonText(a.resolution), style: YText.body),
         ],
       ],
-      if (restricted && n.title.isNotEmpty) ...[
+      // A restriction's reason, or the note it was lifted with.
+      if ((restricted || n.kind == NoticeKind.accountRestored) &&
+          n.title.isNotEmpty) ...[
         const SizedBox(height: YSpace.md),
         Text(
-            '${tr3('原因', 'Себебі', 'Причина', 'Reason', ky: 'Себеби', uz: 'Sababi')}: ${reasonText(n.title)}',
+            '${tr3('原因', 'Себебі', 'Причина', 'Reason', ky: 'Себеби', uz: 'Sababi')}${appLang == AppLang.zh ? '：' : ': '}${reasonText(n.title)}',
             style: YText.body),
       ],
       const SizedBox(height: YSpace.xl),

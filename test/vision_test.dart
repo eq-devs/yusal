@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/vision/model/vision.dart';
 import 'package:yusal/features/vision/page.dart';
+import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/vision/repository/vision_repository.dart';
 import 'package:yusal/service/api/api_client.dart';
 
@@ -124,5 +127,55 @@ void main() {
     await t.tap(find.byKey(const Key('vision-no-chat')));
     await t.pumpAndSettle();
     expect(server.mine, isEmpty);
+  });
+
+  for (final lang in AppLang.values) {
+    testWidgets('every feature opens as a screen to try, in $lang', (t) async {
+      appLang = lang;
+      addTearDown(() => appLang = AppLang.zh);
+      t.view.physicalSize = const Size(320, 640);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(ProviderScope(
+          overrides: [visionRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+              builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: const TextScaler.linear(1.3)),
+                  child: child!),
+              home: const VisionPage())));
+      await t.pumpAndSettle();
+      for (final item in visionItems) {
+        final open = find.byKey(Key('vision-preview-${item.id}'));
+        await Scrollable.ensureVisible(t.element(open), alignment: 0.5);
+        await t.pumpAndSettle();
+        await t.tap(open);
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('preview-note')), findsOneWidget);
+        expect(t.takeException(), isNull, reason: item.id);
+        await t.pageBack();
+        await t.pumpAndSettle();
+      }
+    });
+  }
+
+  testWidgets('a preview answers to taps, and its answer is the vote',
+      (t) async {
+    await t.pumpWidget(ProviderScope(
+        overrides: [visionRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: VisionPage())));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('vision-preview-hire')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('preview-crew-1')));
+    await t.pumpAndSettle();
+    expect(find.byIcon(YIcons.check), findsOneWidget);
+    await t.tap(find.byKey(const Key('preview-need-hire')));
+    await t.pumpAndSettle();
+    expect(server.mine, {'hire': 'need'});
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(t.widget(find.byKey(const Key('vision-need-hire'))),
+        isA<FilledButton>());
   });
 }

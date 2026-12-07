@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:yusal/app.dart';
+import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/service/api/session_store.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -22,6 +23,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     await box.clear();
     // The editor starts with only its everyday pages listed.
     appPro = false;
+    // Loops (an aurora, a marquee) never settle; a test that wants one
+    // turns this on itself.
+    Motion.ambient = false;
   });
   await testMain();
 }

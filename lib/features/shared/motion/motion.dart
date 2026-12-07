@@ -721,13 +721,21 @@ class _PopOnActiveState extends State<PopOnActive>
   void didUpdateWidget(PopOnActive old) {
     super.didUpdateWidget(old);
     if (widget.active && !old.active && !Motion.reduced(context)) {
+      // Hitstop: the dip is held for a beat before the bounce, so the
+      // choice lands with a little weight.
       _c.value = Motion.popFrom;
-      _c.animateTo(1);
+      _hold?.cancel();
+      _hold = Timer(Motion.hitstop, () {
+        if (mounted) _c.animateTo(1);
+      });
     }
   }
 
+  Timer? _hold;
+
   @override
   void dispose() {
+    _hold?.cancel();
     _c.dispose();
     super.dispose();
   }

@@ -10,6 +10,7 @@ import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
+import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
@@ -175,15 +176,13 @@ class _HomePageState extends State<HomePage> {
                                               ]),
                                               const SizedBox(height: 4),
                                             ],
-                                            Text(
-                                                tr3(
+                                            _Hero(title: tr3(
                                                     '看看大家设计的房子',
                                                     'Адамдар жобалаған үйлер',
                                                     'Дома, которые спроектировали люди',
                                                     'Houses people designed',
                                                     ky: 'Адамдар долбоорлогон үйлөр',
-                                                    uz: 'Odamlar loyihalagan uylar'),
-                                                style: display()),
+                                                    uz: 'Odamlar loyihalagan uylar')),
                                             if (_searching) ...[
                                               const SizedBox(height: 12),
                                               SearchField(
@@ -198,8 +197,13 @@ class _HomePageState extends State<HomePage> {
                                                     ky: 'Үй же район',
                                                     uz: 'Uy yoki tuman')),
                                             ],
-                                            const SizedBox(height: 12),
-                                            SingleChildScrollView(
+                                            const SizedBox(height: 4),
+                                          ]))),
+                              SliverPersistentHeader(
+                                  pinned: true,
+                                  delegate: _PinnedFilters(
+                                      scale: MediaQuery.textScalerOf(context).scale(1),
+                                      child: SingleChildScrollView(
                                                 scrollDirection:
                                                     Axis.horizontal,
                                                 child: Row(children: [
@@ -311,8 +315,7 @@ class _HomePageState extends State<HomePage> {
                                                                   .askingFeedback));
                                                         }
                                                       }),
-                                                ])),
-                                          ]))),
+                                                ])))),
                               Live<(List<HousePost>, Set<String>)>(
                                   refresh: _refresh,
                                   provider: feedProvider((
@@ -395,7 +398,7 @@ class _HomePageState extends State<HomePage> {
               final folded = scrolledDown && !wide;
               return Semantics(
                   label: folded ? label : null,
-                  child: FloatingActionButton.extended(
+                  child: Glow(child: FloatingActionButton.extended(
                       // In the app the shell opens My houses on its "how to
                       // start" sheet; without a shell (a test) the caller
                       // says what to do.
@@ -412,7 +415,7 @@ class _HomePageState extends State<HomePage> {
                           curve: Motion.settle,
                           child: folded
                               ? const SizedBox.shrink()
-                              : Text(label, maxLines: 1))));
+                              : Text(label, maxLines: 1)))));
             }));
   }
 
@@ -470,4 +473,70 @@ class _HomePageState extends State<HomePage> {
             separatorBuilder: (_, __) => const SizedBox(height: 28),
             itemBuilder: (context, i) => card(posts[i])));
   }
+}
+
+/// Discover's welcome: the headline uncovered over a slow aurora that
+/// falls behind as the page scrolls, so the page opens on light and depth
+/// and not on a bare title.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.title});
+  final String title;
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: ClipRRect(
+          borderRadius: BorderRadius.circular(yRadius),
+          child: Stack(children: [
+            const Positioned(
+                left: 0,
+                right: 0,
+                top: -48,
+                bottom: -48,
+                child: ScrollParallax(
+                    rate: 0.35,
+                    child: AuroraBackdrop(
+                        borderRadius: BorderRadius.zero,
+                        child: SizedBox.expand()))),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(20, 30, 20, 26),
+                child: SizedBox(
+                    width: double.infinity,
+                    child: TextReveal(
+                        delay: const Duration(milliseconds: 120),
+                        child: GradientText(title,
+                            style: display(size: 28, height: 1.2))))),
+          ])));
+}
+
+/// The sort and district pills, kept under the status bar while the feed
+/// scrolls beneath them on frosted glass.
+class _PinnedFilters extends SliverPersistentHeaderDelegate {
+  const _PinnedFilters({required this.child, required this.scale});
+  final Widget child;
+  final double scale;
+
+  @override
+  double get minExtent => 44 * scale.clamp(1.0, 1.6) + 20;
+  @override
+  double get maxExtent => minExtent;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    final t = YTokens.of(context);
+    final bar = Container(
+        alignment: AlignmentDirectional.centerStart,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+            color: overlaps
+                ? t.bg.withValues(alpha: glassAlpha(context, 0.72))
+                : t.bg.withValues(alpha: 0),
+            border: Border(
+                bottom: BorderSide(
+                    color: overlaps ? t.line : t.line.withValues(alpha: 0)))),
+        child: child);
+    return overlaps ? ClipRect(child: Frost(sigma: 18, child: bar)) : bar;
+  }
+
+  @override
+  bool shouldRebuild(_PinnedFilters old) => true;
 }

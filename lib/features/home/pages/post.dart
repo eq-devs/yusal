@@ -474,10 +474,13 @@ class _PostPageState extends ConsumerState<PostPage> {
                   : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
               count: post.likeCount,
               color: liked ? t.accent : null,
-              icon: PopOnActive(
+              icon: LikeBurst(
                   active: liked,
-                  child: Icon(liked ? YIcons.heartFill : YIcons.heart,
-                      size: 22, color: liked ? t.accent : null)),
+                  color: t.accent,
+                  child: PopOnActive(
+                      active: liked,
+                      child: Icon(liked ? YIcons.heartFill : YIcons.heart,
+                          size: 22, color: liked ? t.accent : null))),
               onTap: toggle));
       final comment = _CountAction(
           key: const Key('post-comment'),
@@ -610,7 +613,8 @@ class _FactSheet extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       // Wide enough: a bento of tiles, the estimate the big one beside
       // the three facts. Narrow: the facts in a row, the estimate under.
-      final bento = cost != null && c.maxWidth >= 520;
+      final bento = cost != null &&
+          c.maxWidth >= 300 * MediaQuery.textScalerOf(context).scale(1);
       final Widget tiles;
       if (bento) {
         tiles = IntrinsicHeight(

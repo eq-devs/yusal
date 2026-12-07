@@ -94,7 +94,10 @@ abstract final class Motion {
   /// past 1 and home.
   static const motor.Motion popSpring =
       motor.CupertinoMotion.bouncy(duration: Duration(milliseconds: 450));
-  static const double popFrom = 0.82;
+  static const double popFrom = 0.74;
+
+  /// How long a landing choice is held at its dip before it bounces.
+  static const hitstop = Duration(milliseconds: 45);
 
   /// Staggered reveal: step between rows, and how many steps there are.
   static const staggerStep = Duration(milliseconds: 30);
@@ -128,6 +131,13 @@ abstract final class Motion {
       reverseDuration: exit,
       curve: settle,
       reverseCurve: Curves.easeInCubic);
+
+  /// Whether the things allowed to loop (rule 4) run. Tests turn it off,
+  /// so a page with an aurora on it still settles.
+  static bool ambient = true;
+
+  /// True when a loop may run here: [ambient] and not reduce motion.
+  static bool loops(BuildContext context) => ambient && !reduced(context);
 
   /// True when the system asks for less motion.
   static bool reduced(BuildContext context) =>

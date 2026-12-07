@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show PointerHoverEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
@@ -202,8 +203,9 @@ class _SpotPainter extends CustomPainter {
 /// A loupe that follows the mouse over a drawing and shows it [zoom] times
 /// larger under the pointer, so the sizes on a plan can be read without
 /// opening it. The child is painted a second time inside the loupe, so
-/// keep it to pictures and plans, not whole pages. Touch users pinch the
-/// full view instead; nothing happens on touch.
+/// keep it to pictures and plans, not whole pages. On touch it comes up
+/// on touch and hold and follows the finger, drawn above it so the finger
+/// does not cover what it shows.
 class HoverMagnifier extends StatefulWidget {
   const HoverMagnifier(
       {super.key, required this.child, this.zoom = 2.2, this.radius = 72});
@@ -217,6 +219,9 @@ class HoverMagnifier extends StatefulWidget {
 class _HoverMagnifierState extends State<HoverMagnifier> {
   Offset? _at;
 
+  /// True while a finger holds the loupe: it is drawn above the finger.
+  bool _touch = false;
+
   @override
   Widget build(BuildContext context) {
     final at = _at;
@@ -225,14 +230,32 @@ class _HoverMagnifierState extends State<HoverMagnifier> {
         cursor: at == null ? MouseCursor.defer : SystemMouseCursors.zoomIn,
         onHover: (e) => setState(() => _at = e.localPosition),
         onExit: (_) => setState(() => _at = null),
-        child: LayoutBuilder(builder: (context, c) {
+        child: GestureDetector(
+            onLongPressStart: (d) {
+              HapticFeedback.mediumImpact();
+              setState(() {
+                _touch = true;
+                _at = d.localPosition;
+              });
+            },
+            onLongPressMoveUpdate: (d) =>
+                setState(() => _at = d.localPosition),
+            onLongPressEnd: (_) => setState(() {
+                  _touch = false;
+                  _at = null;
+                }),
+            onLongPressCancel: () => setState(() {
+                  _touch = false;
+                  _at = null;
+                }),
+            child: LayoutBuilder(builder: (context, c) {
           final r = widget.radius;
           return Stack(clipBehavior: Clip.none, children: [
             widget.child,
             if (at != null)
               Positioned(
                   left: at.dx - r,
-                  top: at.dy - r,
+                  top: at.dy - r - (_touch ? r * 1.5 : 0),
                   width: r * 2,
                   height: r * 2,
                   child: IgnorePointer(
@@ -243,7 +266,7 @@ class _HoverMagnifierState extends State<HoverMagnifier> {
                           radius: r,
                           child: widget.child))),
           ]);
-        }));
+        })));
   }
 }
 

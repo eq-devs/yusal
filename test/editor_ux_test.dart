@@ -126,9 +126,16 @@ void main() {
       'on a phone the state and the layers are over the plan, the tools under it',
       (t) async {
     await mount(t, initial(), size: const Size(390, 844));
-    // Looking: up under the bar, out of the thumb's way.
-    expect(t.getCenter(find.byKey(const Key('plan-layers'))).dy,
-        lessThan(844 / 3));
+    // Looking: layers in the bar beside "more", the cost under it at the
+    // right, and still there with a tool in hand.
+    final layers = t.getRect(find.byKey(const Key('plan-layers')));
+    final more = t.getRect(find.byKey(const Key('editor-more')));
+    expect(layers.center.dy, closeTo(more.center.dy, 1));
+    expect(layers.right, lessThanOrEqualTo(more.left));
+    expect(layers.width, greaterThanOrEqualTo(44));
+    final cost = t.getRect(find.byKey(const Key('plan-cost')));
+    expect(cost.center.dx, greaterThan(390 / 2));
+    expect(cost.top, greaterThanOrEqualTo(more.bottom));
     // Doing: with rooms drawn, another room is a tile among the tools,
     // level with the door, not a bar of its own.
     expect(find.byType(FilledButton), findsNothing);

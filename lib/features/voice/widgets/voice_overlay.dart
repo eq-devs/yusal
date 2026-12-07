@@ -753,8 +753,12 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: down ? parts.reversed.toList() : parts);
     final padding = MediaQuery.viewPaddingOf(context);
-    final edged =
-        Padding(padding: const EdgeInsets.only(right: 16), child: bubbles);
+    // With the keyboard up the page's buttons are under it anyway.
+    final (lift, clearEnd) =
+        slot == null || keyboard > 0 ? (0.0, 0.0) : VoiceSlot.room;
+    final edged = Padding(
+        padding: EdgeInsets.only(right: math.max(16, clearEnd)),
+        child: bubbles);
 
     // Transparent: taps between the parts reach the page.
     return Material(
@@ -791,7 +795,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       if (!down) edged,
-                      if (!down && parts.isNotEmpty) const SizedBox(height: 8),
+                      if (!down && parts.isNotEmpty) SizedBox(height: 8 + lift),
                       Padding(
                           padding: EdgeInsets.only(
                               right: math.max(0, screen.width - slot.right)),

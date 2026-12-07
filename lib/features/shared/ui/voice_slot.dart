@@ -4,8 +4,23 @@ import 'package:flutter/widgets.dart';
 /// page needs: the orb sits there while the page is on top, and what it
 /// says opens beside it. Takes no room where there is no assistant.
 class VoiceSlot extends StatefulWidget {
-  const VoiceSlot({super.key, this.size = 44});
+  const VoiceSlot({super.key, this.size = 44, this.lift = 0, this.clearEnd = 0});
   final double size;
+
+  /// How far above the orb what it says opens, and how much it keeps free
+  /// at the screen's end: a page whose own buttons stand over the slot
+  /// (the editor's view switch, its undo and redo) is not covered by a
+  /// sentence.
+  final double lift;
+  final double clearEnd;
+
+  /// [lift] and [clearEnd] of the slot the orb is on now.
+  static (double, double) get room {
+    for (final slot in _mounted.reversed) {
+      if (slot.onTop) return (slot.widget.lift, slot.widget.clearEnd);
+    }
+    return (0, 0);
+  }
 
   static final _mounted = <_VoiceSlotState>[];
 

@@ -555,7 +555,9 @@ extension _PlanTab on _HouseEditorState {
     return (crit: crit, warn: warn);
   }
 
-  List<Widget> hintChildren(Tokens t, bool coach) {
+  /// [always] keeps the issue and cost pills while a tool is in hand (the
+  /// phone shows them on a line of their own).
+  List<Widget> hintChildren(Tokens t, bool coach, {bool always = false}) {
     return [
       if (coach) ...[
         Icon(YIcons.tap, size: 18, color: t.accent),
@@ -631,7 +633,7 @@ extension _PlanTab on _HouseEditorState {
             child: Text(tr3('结束', 'Аяқтау', 'Завершить', 'Finish', ky: 'Бүтүрүү', uz: 'Tugatish'))),
       // While just looking at the plan: how much the checks found,
       // so nobody has to reach the last tab to learn of it.
-      if (browse && openIssues.crit + openIssues.warn > 0)
+      if ((browse || always) && openIssues.crit + openIssues.warn > 0)
         TextButton.icon(
             key: const Key('plan-issues'),
             // Outlined pills with a chevron: they read as buttons that
@@ -658,7 +660,7 @@ extension _PlanTab on _HouseEditorState {
               const Icon(YIcons.chevronRight, size: 14),
             ])),
       // While just looking at the plan: what it would cost to build.
-      if (browse && costChipText.isNotEmpty)
+      if ((browse || always) && costChipText.isNotEmpty)
         TextButton(
             key: const Key('plan-cost'),
             style: TextButton.styleFrom(
@@ -668,6 +670,10 @@ extension _PlanTab on _HouseEditorState {
                 padding: const EdgeInsets.fromLTRB(10, 0, 6, 0)),
             onPressed: () => showTab('cost'),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
+              // What the house costs is what people come for: marked in
+              // the accent so the eye finds it.
+              Icon(YIcons.tag, size: 16, color: t.accent),
+              const SizedBox(width: 6),
               Flexible(
                   child: Text(costChipText,
                       overflow: TextOverflow.ellipsis,

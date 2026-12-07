@@ -353,12 +353,23 @@ class _CritiqueTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
       padding: EdgeInsets.only(top: reply ? 10 : 16),
-      child: Live<Account?>(
-          provider: accountProvider(c.authorId),
-          // The words show while the author loads, and if they never do.
-          loading: _tile(context, null, known: false),
-          error: (context, _) => _tile(context, null, known: false),
-          builder: _tile));
+      // A comment is answered by pulling it aside, as in a chat; the
+      // Reply button under it does the same.
+      child: SwipeActions(
+          enabled: canReply,
+          actions: () => [
+                PeekAction(
+                    label: tr3('回复', 'Жауап беру', 'Ответить', 'Reply',
+                        ky: 'Жооп берүү', uz: 'Javob berish'),
+                    icon: YIcons.chat,
+                    onTap: () => _reply(context)),
+              ],
+          child: Live<Account?>(
+              provider: accountProvider(c.authorId),
+              // The words show while the author loads, and if they never do.
+              loading: _tile(context, null, known: false),
+              error: (context, _) => _tile(context, null, known: false),
+              builder: _tile)));
 
   PostComment get c => comment;
 

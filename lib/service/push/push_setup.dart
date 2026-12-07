@@ -249,6 +249,8 @@ class PushSetup {
 
   /// Opens a tapped push; every tap opens it again.
   void open(Map<String, dynamic> data) {
+    // Disposed meanwhile (the launch push or held taps): nothing opens.
+    if (_disposed) return;
     final context = navigator.currentContext;
     if (context == null) return;
     opener?.call(context, data);

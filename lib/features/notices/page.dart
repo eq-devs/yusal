@@ -450,8 +450,14 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
     if (identical(_signingIn, nav)) _signingIn = null;
   }
   // Every tap made during the sign-in opens, the newest on top.
-  final taps = [data, if (!signedIn) ..._waiting];
+  final all = [data, if (!signedIn) ..._waiting];
   if (!signedIn) _waiting.clear();
+  // A notice tapped twice opens where its last tap put it.
+  final seen = <Object?>{};
+  final taps = [
+    for (final tap in all.reversed)
+      if (tap['notice_id'] is! String || seen.add(tap['notice_id'])) tap
+  ].reversed;
   for (final tap in taps) {
     if (!context.mounted) return;
     unawaited(_openTapped(context, tap));

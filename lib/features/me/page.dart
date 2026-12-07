@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/motion/morph_confirm.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:yusal/features/shared/ui/onboarding.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
@@ -121,7 +122,7 @@ class MePage extends ConsumerWidget {
   }
 
   static Future<void> _deleteAccount(BuildContext context) async {
-    if (await confirmDialog(
+    if (await confirmFrom(
             context, tr3('注销账号？', 'Аккаунтты жою?', 'Удалить аккаунт?', 'Delete the account?', ky: 'Аккаунтту өчүрөсүзбү?', uz: 'Akkaunt oʻchirilsinmi?'),
             body: tr3(
                 '你发布的房子会下架，云端设计备份会删除，评论显示为“已注销用户”。本机设计不受影响。',
@@ -129,6 +130,7 @@ class MePage extends ConsumerWidget {
                 'Опубликованные дома будут сняты, облачные копии удалены. Локальные проекты останутся.',
                 'Published houses will be taken down and cloud copies deleted. Local designs stay.', ky: 'Жарыяланган үйлөр алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Түзмөктөгү долбоорлор калат.', uz: 'Eʼlon qilingan uylar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Qurilmadagi loyihalar qoladi.'),
             ok: tr3('注销', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
+            icon: YIcons.delete,
             danger: true) &&
         context.mounted) {
       await attempt(
@@ -220,8 +222,8 @@ class MeSettingsPage extends ConsumerWidget {
                                         child: Text(name, maxLines: 1))),
                             ],
                             selected: {app.theme},
-                            onSelectionChanged: (v) => ThemeReveal.run(
-                                context, () => choose.setTheme(v.single))),
+                            onSelectionChanged: (v) =>
+                                choose.setTheme(v.single)),
                       ])),
             ]),
         SettingsGroup(
@@ -326,12 +328,12 @@ class MeSettingsPage extends ConsumerWidget {
           const SizedBox(height: YSpace.xl),
           // Leaving is a button of its own, not one more row to mistake
           // for a setting.
-          OutlinedButton.icon(
+          Builder(builder: (context) => OutlinedButton.icon(
               key: const Key('me-sign-out'),
               icon: const Icon(YIcons.logout, size: 20),
               label: Text(tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish')),
               onPressed: () async {
-                      if (await confirmDialog(
+                      if (await confirmFrom(
                               context,
                               tr3(
                                   '退出登录？',
@@ -343,6 +345,7 @@ class MeSettingsPage extends ConsumerWidget {
                                   'Құрылғыдағы жобалар сақталады, қайта кірсеңіз жалғастырасыз.',
                                   'Проекты на этом устройстве сохранятся, войдите снова, чтобы продолжить.',
                                   'Designs on this device are kept; sign in again to continue.', ky: 'Бул түзмөктөгү долбоорлор сакталат; улантуу үчүн кайра кириңиз.', uz: 'Bu qurilmadagi loyihalar saqlanadi; davom etish uchun qayta kiring.'),
+                              icon: YIcons.logout,
                               ok: tr3('退出', 'Шығу',
                                   'Выйти',
                                   'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
@@ -354,14 +357,14 @@ class MeSettingsPage extends ConsumerWidget {
                                     authRepositoryProvider)
                                 .signOut());
                       }
-                    }),
+                    })),
           const SizedBox(height: YSpace.xs),
           Center(
-              child: TextButton(
+              child: Builder(builder: (context) => TextButton(
                   key: const Key('me-delete-account'),
                   style: TextButton.styleFrom(foregroundColor: t.crit),
                   onPressed: () => MePage._deleteAccount(context),
-                  child: Text(tr3('注销账号', 'Аккаунтты жою', 'Удалить аккаунт', 'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish')))),
+                  child: Text(tr3('注销账号', 'Аккаунтты жою', 'Удалить аккаунт', 'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'))))),
         ],
         const _Version(),
               ]));

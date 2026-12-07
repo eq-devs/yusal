@@ -187,51 +187,6 @@ void batchNineTests() {
     handle.dispose();
   });
 
-  testWidgets('ThemeReveal runs the change and clears its picture',
-      (t) async {
-    var dark = false;
-    late StateSetter set;
-    await t.pumpWidget(StatefulBuilder(builder: (context, s) {
-      set = s;
-      return MaterialApp(
-          theme: buildPlatformTheme(dark ? YTokens.night : YTokens.light),
-          builder: (context, child) => ThemeReveal(child: child!),
-          home: Scaffold(
-              body: Builder(
-                  builder: (context) => TextButton(
-                      onPressed: () => ThemeReveal.run(
-                          context, () => set(() => dark = true)),
-                      child: const Text('Dark')))));
-    }));
-    await t.tap(find.text('Dark'));
-    await t.pump();
-    expect(dark, isTrue);
-    expect(
-        find.descendant(
-            of: find.byType(ThemeReveal), matching: find.byType(IgnorePointer)),
-        findsWidgets);
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('ThemeReveal under reduce motion only changes the theme',
-      (t) async {
-    var changed = false;
-    await t.pumpWidget(MaterialApp(
-        builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: ThemeReveal(child: child!)),
-        home: Builder(
-            builder: (context) => TextButton(
-                onPressed: () =>
-                    ThemeReveal.run(context, () => changed = true),
-                child: const Text('Go')))));
-    await t.tap(find.text('Go'));
-    await t.pump();
-    expect(changed, isTrue);
-    expect(find.byType(CustomPaint, skipOffstage: false), findsWidgets);
-  });
-
   testWidgets('BrutalTag and the duotone cover paint in both themes',
       (t) async {
     for (final tokens in [YTokens.light, YTokens.night]) {

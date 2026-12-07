@@ -96,6 +96,17 @@ void main() {
     await t.drag(find.byType(Scrollable).last, const Offset(0, -700));
     await t.pumpAndSettle();
     await snap('settings_more');
+    await t.tap(find.byKey(const Key('me-sign-out')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 90));
+    await snap('sign_out_growing');
+    await t.pumpAndSettle();
+    await snap('sign_out_confirm');
+    await t.tapAt(const Offset(10, 60));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('me-delete-account')));
+    await t.pumpAndSettle();
+    await snap('delete_confirm');
     await t.pageBack();
     await t.pumpAndSettle();
     // A conversation, with its input at the bottom.

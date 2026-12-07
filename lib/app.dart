@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/tokens.dart';
@@ -164,12 +163,14 @@ class HouseApp extends ConsumerWidget {
           ThemeChoice.day => ThemeMode.light,
           ThemeChoice.night => ThemeMode.dark
         },
-        builder: (context, child) => ThemeReveal(child: VoiceHost(
+        // Day and night change at once, with no transition.
+        themeAnimationDuration: Duration.zero,
+        builder: (context, child) => VoiceHost(
             navigator: appNavigator,
             repos: VoiceRepositories(session: ref.read(sessionProvider)),
             voice: ref.read(voiceRepositoryProvider),
             audio: voiceAudio,
-            child: child!)),
+            child: child!),
         // A link (`/h/<id>` on the web, `yusal://app/...` in the app, see
         // [linkDestination]) opens its page, signed in or not; everything
         // else is the app shell.

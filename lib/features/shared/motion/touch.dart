@@ -737,3 +737,148 @@ class _ThumbPainter extends CustomPainter {
       old.shadow != shadow ||
       old.keys != keys;
 }
+
+/// Swipe a row sideways to uncover its quick actions behind it, as Mail
+/// does: the row follows the finger, stretches like rubber past the last
+/// action and settles open or shut on a spring. A tap on the open row
+/// shuts it. The actions are shortcuts: each is also reachable by a
+/// visible control or the hold menu (Apple, Gestures). Pulled far past
+/// the actions and let go, the row runs the first one ([actions] first
+/// entry) outright.
+class SwipeActions extends StatefulWidget {
+  const SwipeActions(
+      {super.key,
+      required this.actions,
+      required this.child,
+      this.enabled = true});
+  final List<PeekAction> Function() actions;
+  final Widget child;
+  final bool enabled;
+
+  /// The room each action takes behind the row.
+  static const double slot = 60;
+  @override
+  State<SwipeActions> createState() => _SwipeActionsState();
+}
+
+class _SwipeActionsState extends State<SwipeActions>
+    with SingleTickerProviderStateMixin {
+  late final motor.SingleMotionController _c = motor.SingleMotionController(
+      motion: Motion.releaseSpring, vsync: this);
+  List<PeekAction> _actions = const [];
+  double _drag = 0;
+  bool _armed = false;
+
+  double get _open => _actions.length * SwipeActions.slot + 8;
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _start(DragStartDetails d) {
+    _actions = widget.actions().take(3).toList();
+    _drag = _c.value;
+    _armed = false;
+  }
+
+  void _update(DragUpdateDetails d, bool rtl) {
+    if (_actions.isEmpty) return;
+    _drag += rtl ? -d.primaryDelta! : d.primaryDelta!;
+    var x = _drag.clamp(-double.infinity, 0.0);
+    // Past the last action the row resists, like a rubber band.
+    if (-x > _open) x = -(_open + (-x - _open) * 0.35);
+    _c.value = x;
+    final armed = -x > _open + 56;
+    if (armed != _armed) {
+      _armed = armed;
+      if (armed) Haptic.thud();
+    }
+    setState(() {});
+  }
+
+  void _end(DragEndDetails d, bool rtl) {
+    if (_actions.isEmpty) return;
+    final v = (rtl ? -1 : 1) * (d.primaryVelocity ?? 0);
+    if (_armed) {
+      _armed = false;
+      _c.animateTo(0);
+      _actions.first.onTap();
+      return;
+    }
+    final open = v < -300 || (v < 300 && -_c.value > _open / 2);
+    if (open && _c.value > -_open / 2) Haptic.tick();
+    _c.animateTo(open ? -_open : 0);
+  }
+
+  void _shut() => _c.animateTo(0);
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.enabled) return widget.child;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final scheme = Theme.of(context).colorScheme;
+    return AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) {
+          final x = _c.value;
+          final shown = x < -0.5;
+          final f = (_open <= 0 ? 0.0 : (-x / _open)).clamp(0.0, 1.0);
+          return Stack(children: [
+            if (shown)
+              Positioned.fill(
+                  child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        for (final (i, a) in _actions.reversed.indexed)
+                          SizedBox(
+                              width: SwipeActions.slot,
+                              child: Center(
+                                  // Each button grows in as its slot is
+                                  // uncovered, the nearest one first.
+                                  child: Transform.scale(
+                                      scale: Curves.easeOutBack.transform(((f *
+                                                  _actions.length) -
+                                              (_actions.length - 1 - i) * 0.6)
+                                          .clamp(0.0, 1.0)),
+                                      child: Tooltip(
+                                          message: a.label,
+                                          child: Material(
+                                              color: a.danger
+                                                  ? scheme.error
+                                                  : scheme.surfaceContainerHighest,
+                                              shape: const CircleBorder(),
+                                              clipBehavior: Clip.antiAlias,
+                                              child: InkWell(
+                                                  onTap: () {
+                                                    _shut();
+                                                    a.onTap();
+                                                  },
+                                                  child: SizedBox(
+                                                      width: 44,
+                                                      height: 44,
+                                                      child: Icon(a.icon,
+                                                          size: 22,
+                                                          semanticLabel:
+                                                              a.label,
+                                                          color: a.danger
+                                                              ? scheme.onError
+                                                              : scheme
+                                                                  .onSurface)))))))),
+                        const SizedBox(width: 4),
+                      ]))),
+            Transform.translate(
+                offset: Offset(rtl ? -x : x, 0),
+                child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragStart: _start,
+                    onHorizontalDragUpdate: (d) => _update(d, rtl),
+                    onHorizontalDragEnd: (d) => _end(d, rtl),
+                    onTap: shown ? _shut : null,
+                    child: AbsorbPointer(absorbing: shown, child: child))),
+          ]);
+        });
+  }
+}

@@ -26,6 +26,7 @@ Widget _list() => StaggerScope(
         itemBuilder: (_, i) => Stagger(child: Text('row $i'))));
 
 void main() {
+  swipeTests();
   testWidgets('a held card is lit under the finger, and not after', (t) async {
     await t.pumpWidget(_app(const Center(
         child: Pressable(
@@ -95,5 +96,81 @@ void main() {
     }
     await g.up();
     await t.pumpAndSettle();
+  });
+}
+
+// SwipeActions: a row's quick actions behind it.
+Widget _row(List<String> log, {TextDirection dir = TextDirection.ltr}) =>
+    Directionality(
+        textDirection: dir,
+        child: SizedBox(
+            width: 360,
+            height: 72,
+            child: SwipeActions(
+                actions: () => [
+                      PeekAction(
+                          label: 'Publish',
+                          icon: Icons.share,
+                          onTap: () => log.add('publish')),
+                      PeekAction(
+                          label: 'Delete',
+                          icon: Icons.delete,
+                          danger: true,
+                          onTap: () => log.add('delete')),
+                    ],
+                child: const ColoredBox(
+                    color: Colors.white, child: Center(child: Text('row'))))));
+
+void swipeTests() {
+  testWidgets('a swipe uncovers the actions; a tap on one runs it',
+      (t) async {
+    final log = <String>[];
+    await t.pumpWidget(_app(Center(child: _row(log))));
+    expect(find.byTooltip('Delete'), findsNothing);
+    await t.drag(find.text('row'), const Offset(-110, 0));
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Delete'), findsOneWidget);
+    expect(find.byTooltip('Publish'), findsOneWidget);
+    await t.tap(find.byTooltip('Delete'));
+    await t.pumpAndSettle();
+    expect(log, ['delete']);
+    expect(find.byTooltip('Delete'), findsNothing);
+  });
+
+  testWidgets('a tap on the open row shuts it and runs nothing', (t) async {
+    final log = <String>[];
+    await t.pumpWidget(_app(Center(child: _row(log))));
+    await t.drag(find.text('row'), const Offset(-110, 0));
+    await t.pumpAndSettle();
+    await t.tap(find.text('row'));
+    await t.pumpAndSettle();
+    expect(log, isEmpty);
+    expect(find.byTooltip('Delete'), findsNothing);
+  });
+
+  testWidgets('a short swipe springs back', (t) async {
+    final log = <String>[];
+    await t.pumpWidget(_app(Center(child: _row(log))));
+    await t.drag(find.text('row'), const Offset(-30, 0));
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Delete'), findsNothing);
+  });
+
+  testWidgets('pulled far past the actions, the first one runs', (t) async {
+    final log = <String>[];
+    await t.pumpWidget(_app(Center(child: _row(log))));
+    await t.drag(find.text('row'), const Offset(-340, 0));
+    await t.pumpAndSettle();
+    expect(log, ['publish']);
+    expect(find.byTooltip('Delete'), findsNothing);
+  });
+
+  testWidgets('right to left: the swipe goes the other way', (t) async {
+    final log = <String>[];
+    await t.pumpWidget(
+        _app(Center(child: _row(log, dir: TextDirection.rtl))));
+    await t.drag(find.text('row'), const Offset(110, 0));
+    await t.pumpAndSettle();
+    expect(find.byTooltip('Delete'), findsOneWidget);
   });
 }

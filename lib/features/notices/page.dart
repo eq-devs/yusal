@@ -347,7 +347,8 @@ class _NoticeRow extends StatelessWidget {
   final YTokens t;
 
   @override
-  Widget build(BuildContext context) => Semantics(
+  Widget build(BuildContext context) {
+    final row = Semantics(
       button: true,
       label: n.read ? null : tr3('未读', 'Оқылмаған', 'Не прочитано', 'Unread', ky: 'Окулбаган', uz: 'Oʻqilmagan'),
       child: InkWell(
@@ -413,6 +414,29 @@ class _NoticeRow extends StatelessWidget {
                               style: YText.caption.copyWith(color: t.muted)),
                         ])),
                   ]))));
+    // Swiped aside, an unread notice can be marked read without opening
+    // it; opening it still does the same.
+    return SwipeActions(
+        enabled: !n.read,
+        actions: () => [
+              PeekAction(
+                  label: tr3('标为已读', 'Оқылды деп белгілеу',
+                      'Отметить прочитанным', 'Mark read',
+                      ky: 'Окулду деп белгилөө',
+                      uz: 'Oʻqilgan deb belgilash'),
+                  icon: YIcons.check,
+                  onTap: () {
+                    Haptic.tick();
+                    context
+                        .read(notificationRepositoryProvider)
+                        .markRead(n.id)
+                        .then((_) {
+                      if (context.mounted) pushArrived(context);
+                    }, onError: (Object _) {});
+                  }),
+            ],
+        child: row);
+  }
 }
 
 IconData noticeIcon(NoticeKind k) => switch (k) {

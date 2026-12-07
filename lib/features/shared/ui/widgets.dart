@@ -662,7 +662,9 @@ class SheetBody extends StatelessWidget {
             EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: SafeArea(
             top: false,
-            child: Padding(
+            // Scrolls only when it can't fit (very large text); a sheet that
+            // fits still drags by its content.
+            child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -705,18 +707,47 @@ class SheetAnswers extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final fill = danger ? t.crit : t.ink;
-    return Row(children: [
-      Expanded(
-          child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, yButton),
-                  backgroundColor: t.surface,
-                  side: BorderSide.none),
-              onPressed: () => Navigator.pop(context),
-              child: Text(cancel))),
-      const SizedBox(width: 10),
-      Expanded(
-          child: FilledButton(
+    final no = OutlinedButton(
+        style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, yButton),
+            backgroundColor: t.surface,
+            side: BorderSide.none),
+        onPressed: () => Navigator.pop(context),
+        child: Text(cancel, textAlign: TextAlign.center));
+    final yes = _yes(context, fill);
+    // Side by side while both labels fit on one line, else stacked with
+    // the answer on top (large text, long words).
+    return LayoutBuilder(builder: (context, c) {
+      final style = Theme.of(context).textTheme.labelLarge ?? const TextStyle();
+      final scaler = MediaQuery.textScalerOf(context);
+      double width(String s) {
+        final p = TextPainter(
+            text: TextSpan(text: s, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler)
+          ..layout();
+        final w = p.width;
+        p.dispose();
+        return w;
+      }
+
+      final half = (c.maxWidth - 10) / 2 - 48;
+      if (width(cancel) <= half && width(ok) <= half) {
+        return Row(children: [
+          Expanded(child: no),
+          const SizedBox(width: 10),
+          Expanded(child: yes),
+        ]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        yes,
+        const SizedBox(height: 10),
+        no,
+      ]);
+    });
+  }
+
+  Widget _yes(BuildContext context, Color fill) => FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor: fill, foregroundColor: onFill(fill)),
               onPressed: onOk == null
@@ -731,9 +762,7 @@ class SheetAnswers extends StatelessWidget {
                       }
                       onOk!();
                     },
-              child: Text(ok))),
-    ]);
-  }
+              child: Text(ok, textAlign: TextAlign.center));
 }
 
 /// Asks yes or no in a bottom sheet (ANT asks in sheets, not dialogs: the
@@ -757,12 +786,21 @@ Future<bool> confirmDialog(BuildContext context, String title,
 /// Asks for a line of text in a bottom sheet, above the keyboard. Null when
 /// dismissed.
 Future<String?> askText(BuildContext context, String title,
-    {String? hint, String initial = '', bool required = true, int lines = 3}) {
+    {String? hint,
+    String? ok,
+    String initial = '',
+    bool required = true,
+    int lines = 3,
+    Listenable? watch,
+    bool Function()? stillValid}) {
   final controller = TextEditingController(text: initial);
   return showMotionSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => PlatformTheme(
+      builder: (context) => _CloseWhen(
+          watch: watch,
+          stillValid: stillValid,
+          child: PlatformTheme(
               child: SheetBody(title: title, children: [
             TextField(
                 controller: controller,
@@ -773,12 +811,12 @@ Future<String?> askText(BuildContext context, String title,
             const SizedBox(height: 14),
             SheetAnswers(
                 cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-                ok: tr3('确定', 'Иә', 'Да', 'Yes', ky: 'Ооба', uz: 'Ha'),
+                ok: ok ?? tr3('确定', 'Иә', 'Да', 'Yes', ky: 'Ооба', uz: 'Ha'),
                 onOk: () {
                   if (required && controller.text.trim().isEmpty) return;
                   Navigator.pop(context, controller.text.trim());
                 }),
-          ])));
+          ]))));
 }
 
 /// Stars for a 1–5 score.
@@ -887,4 +925,43 @@ class ExploreInset extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ExploreInset old) => old.top != top;
+}
+
+/// Closes the sheet it is in once [stillValid] turns false when [watch]
+/// changes (another account signed in: what was typed is not theirs).
+class _CloseWhen extends StatefulWidget {
+  const _CloseWhen({required this.watch, required this.stillValid, required this.child});
+  final Listenable? watch;
+  final bool Function()? stillValid;
+  final Widget child;
+  @override
+  State<_CloseWhen> createState() => _CloseWhenState();
+}
+
+class _CloseWhenState extends State<_CloseWhen> {
+  @override
+  void initState() {
+    super.initState();
+    widget.watch?.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    widget.watch?.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    if (widget.stillValid?.call() ?? true) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    if (route.isCurrent) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

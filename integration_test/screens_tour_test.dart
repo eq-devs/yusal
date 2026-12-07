@@ -79,13 +79,14 @@ void main() {
       await t.tap(find.byType(BackButton).first);
       await hold('houses-again');
       await tab(2);
-      await hold('messages');
-      await tab(3);
       await hold('me');
       await tab(0);
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('explore-seg-1')));
-      await hold('work');
+      // Messages live behind the bell on Discover.
+      await t.tap(find.byKey(const Key('notices-button')).first);
+      await hold('notices');
+      await t.tap(find.byType(BackButton).first);
+      await hold('discover-again');
       expect(t.takeException(), isNull);
     } finally {
       await t.pumpWidget(const SizedBox.shrink());

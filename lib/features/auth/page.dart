@@ -61,7 +61,7 @@ class _LoginPageState extends State<LoginPage> {
         context,
         () => api.signInWithEmail(e, password.text,
             register: registering, name: emailName.text));
-    if (account != null && mounted) Navigator.pop(context, true);
+    if (account != null && mounted) closeOwnRoute(context, true);
   }
 
   /// Google / Apple through the native SDK, then the backend.
@@ -78,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
       if (r == null) return null; // cancelled
       return api.signInWithProvider(provider, r.idToken, name: r.name);
     });
-    if (account != null && mounted) Navigator.pop(context, true);
+    if (account != null && mounted) closeOwnRoute(context, true);
   }
 
   /// One-tap test accounts, by role. Each is a real account on the backend
@@ -129,7 +129,7 @@ class _LoginPageState extends State<LoginPage> {
     if (n.isEmpty) return;
     final account =
         await attempt(context, () => api.signInWithProvider('dev', n, name: n));
-    if (account != null && mounted) Navigator.pop(context, true);
+    if (account != null && mounted) closeOwnRoute(context, true);
   }
 
   Widget _socialBody(BuildContext context, HttpAuthRepository api) {

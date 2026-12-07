@@ -26,11 +26,18 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 /// One house: the plan, the facts, the story and what others think.
 class PostPage extends ConsumerStatefulWidget {
   const PostPage(
-      {super.key, required this.postId, this.preview, this.comments = false});
+      {super.key,
+      required this.postId,
+      this.preview,
+      this.comments = false,
+      this.commentId});
   final String postId;
 
   /// Opens at the reviews and comments (from a notice about one).
   final bool comments;
+
+  /// With [comments], the comment to scroll to and mark.
+  final String? commentId;
 
   /// The post as the list already had it: lets the page show its cover
   /// (and catch the shared-element flight) before the rest has loaded.
@@ -49,6 +56,9 @@ class _PostPageState extends ConsumerState<PostPage> {
 
   /// The reviews and comments, which a notice about one opens at.
   final _critiques = GlobalKey();
+
+  /// The comment [PostPage.commentId] names, once it is built.
+  final _focusComment = GlobalKey();
   bool _shownComments = false;
   final _scroll = ScrollController();
 
@@ -116,7 +126,10 @@ class _PostPageState extends ConsumerState<PostPage> {
                         '这栋房子已经不可见', 'Үй қолжетімсіз', 'Дом больше недоступен', 'The house is no longer available', ky: 'Үй мындан ары жеткиликсиз', uz: 'Uy endi mavjud emas'),
                     action: OutlinedButton(
                         onPressed: () => Navigator.of(context)
-                            .pushNamedAndRemoveUntil('/', (_) => false),
+                            .pushAndRemoveUntil(
+                                platformRoute<void>(
+                                    (_) => pageFor(const ToShell())),
+                                (_) => false),
                         child: Text(tr3('首页', 'Басты', 'Главная', 'Home', ky: 'Башкы бет', uz: 'Bosh sahifa')))));
           }
           final me = context.session.currentAccount;
@@ -191,24 +204,33 @@ class _PostPageState extends ConsumerState<PostPage> {
                         p.copyWith(title: title, story: story ?? p.story)));
               case 'hide':
                 if (await confirmDialog(
-                        context, tr3('下架这栋房子？', 'Жасыру?', 'Скрыть дом?', 'Hide the house?', ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
+                        context, tr3('下架这栋房子？', 'Үйді жасыру керек пе?', 'Скрыть дом?', 'Hide the house?', ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
                         ok: tr3('下架', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish'),
                         danger: true) &&
                     context.mounted) {
-                  await attempt(
+                  final hidden = await attempt(
                       context,
-                      () =>
-                          context.read(postRepositoryProvider).hidePost(p.id));
-                  if (context.mounted) Navigator.of(context).pop();
+                      () => context
+                          .read(postRepositoryProvider)
+                          .hidePost(p.id)
+                          .then((_) => true));
+                  // Closes only once it is hidden.
+                  if (hidden == true && context.mounted) closeOwnRoute(context);
                 }
               case 'report':
                 await reportContent(context, ReportTarget.post, p.id);
               case 'block':
-                final author =
-                    await context.read(accountProvider(p.ownerId).future);
+                // Offline the name may not load: block still asks, unnamed.
+                Account? author;
+                try {
+                  author =
+                      await context.read(accountProvider(p.ownerId).future);
+                } catch (_) {}
                 if (!context.mounted) return;
-                await blockAccount(context, p.ownerId, deletedName(author));
-                if (context.mounted) Navigator.of(context).maybePop();
+                if (await blockAccount(context, p.ownerId, deletedName(author)) &&
+                    context.mounted) {
+                  closeOwnRoute(context);
+                }
             }
           }
 
@@ -222,10 +244,30 @@ class _PostPageState extends ConsumerState<PostPage> {
 
           if (widget.comments && !_shownComments) {
             _shownComments = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              final at = _critiques.currentContext;
+            WidgetsBinding.instance.addPostFrameCallback((_) async {
+              final start = _scroll.hasClients ? _scroll.offset : 0.0;
+              // The comment tiles grow once their authors load: wait for
+              // them, or the scroll stops short of a comment far down.
+              try {
+                await Future.wait([
+                  for (final id in {for (final c in comments) c.authorId})
+                    ref.read(accountProvider(id).future),
+                ]).timeout(const Duration(seconds: 3));
+              } catch (_) {}
+              await WidgetsBinding.instance.endOfFrame;
+              // Not if the reader has scrolled meanwhile.
+              if (!mounted ||
+                  (_scroll.hasClients && (_scroll.offset - start).abs() > 1)) {
+                return;
+              }
+              // The comment itself when it is still there, in the upper
+              // part of the screen clear of the bottom bar; else the
+              // section.
+              final one = _focusComment.currentContext;
+              final at = one ?? _critiques.currentContext;
               if (at != null && at.mounted) {
                 Scrollable.ensureVisible(at,
+                    alignment: one == null ? 0 : 0.3,
                     duration: const Duration(milliseconds: 350),
                     curve: Curves.easeOutCubic);
               }
@@ -278,7 +320,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                     .toggleLike(p.id)),
                             builder: (context, liked, toggle) => IconAction(
                                 label: liked
-                                    ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырбоо', uz: 'Yoqtirishni bekor qilish')
+                                    ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
                                     : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
                                 color: liked ? t.accent : null,
                                 icon: PopOnActive(
@@ -355,6 +397,8 @@ class _PostPageState extends ConsumerState<PostPage> {
                                       // Critiques.
                                       CritiqueSection(
                                           key: _critiques,
+                                          focusId: widget.commentId,
+                                          focusKey: _focusComment,
                                           post: p,
                                           comments: comments,
                                           mine: mine,
@@ -380,6 +424,10 @@ class _PostPageState extends ConsumerState<PostPage> {
       required bool canReuse,
       required VoidCallback share}) {
     final t = YTokens.of(context);
+    // Under ~300 points of room at the reading size (320 wide at x1.3).
+    final tight = MediaQuery.sizeOf(context).width /
+            MediaQuery.textScalerOf(context).scale(1) <
+        300;
     final String summary;
     final Widget main;
     if (mine) {
@@ -387,16 +435,22 @@ class _PostPageState extends ConsumerState<PostPage> {
           ? tr3('等大家点评', 'Пікір күтілуде', 'Ждём отзывов', 'Waiting for feedback', ky: 'Пикир күтүүдө', uz: 'Fikr kutilmoqda')
           // commentCount includes replies, unlike the critiques header.
           : tr3(
-              '${post.commentCount} 条点评和回复',
+              '${post.commentCount} 条评论和回复',
               '${post.commentCount} пікір мен жауап',
-              'Отзывов и ответов: ${post.commentCount}',
-              'Reviews and replies: ${post.commentCount}', ky: 'Пикирлер жана жооптор: ${post.commentCount}', uz: 'Sharhlar va javoblar: ${post.commentCount}');
-      main = FilledButton.icon(
-          key: const Key('post-main-action'),
-          onPressed: share,
-          icon: const YusalIcon(YIcon.share, size: 18, mono: true),
-          label: Text(tr3('分享给朋友', 'Достарға жіберу', 'Отправить друзьям', 'Send to friends', ky: 'Досторго жөнөтүү', uz: 'Doʻstlarga yuborish'),
-              maxLines: 1, overflow: TextOverflow.ellipsis));
+              'Комментариев и ответов: ${post.commentCount}',
+              'Comments and replies: ${post.commentCount}', ky: '${post.commentCount} комментарий жана жооп', uz: 'Izohlar va javoblar: ${post.commentCount}');
+      final label = tr3('分享给朋友', 'Достарға жіберу', 'Отправить друзьям', 'Send to friends', ky: 'Досторго жөнөтүү', uz: 'Doʻstlarga yuborish');
+      // Full width under the summary when tight: the words, not the icon.
+      main = tight
+          ? FilledButton(
+              key: const Key('post-main-action'),
+              onPressed: share,
+              child: Text(label, textAlign: TextAlign.center))
+          : FilledButton.icon(
+              key: const Key('post-main-action'),
+              onPressed: share,
+              icon: const YusalIcon(YIcon.share, size: 18, mono: true),
+              label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis));
     } else {
       // A visitor: like and comment sit in the bar with their counts, as
       // in any feed; the main button starts their own house from this one.
@@ -405,7 +459,9 @@ class _PostPageState extends ConsumerState<PostPage> {
           toggle: () => attempt(context,
               () => context.read(postRepositoryProvider).toggleLike(post.id)),
           builder: (context, liked, toggle) => _CountAction(
-              tooltip: tr3('收藏', 'Сақтау', 'Сохранить', 'Save', ky: 'Сактоо', uz: 'Saqlash'),
+              tooltip: liked
+                  ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
+                  : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
               count: post.likeCount,
               color: liked ? t.accent : null,
               icon: PopOnActive(
@@ -415,10 +471,25 @@ class _PostPageState extends ConsumerState<PostPage> {
               onTap: toggle));
       final comment = _CountAction(
           key: const Key('post-comment'),
-          tooltip: tr3('写点评', 'Пікір жазу', 'Написать отзыв', 'Write a review', ky: 'Пикир жазуу', uz: 'Sharh yozish'),
+          tooltip: tr3('写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment', ky: 'Комментарий жазуу', uz: 'Izoh yozish'),
           count: post.commentCount,
           icon: const Icon(YIcons.chat, size: 21),
           onTap: () => openCritiqueComposer(context, post));
+      // Tight: the start button gets a row of its own under like and comment.
+      if (canReuse && tight) {
+        return ActionBar(
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              Row(children: [like, comment]),
+              const SizedBox(height: 8),
+              FilledButton(
+                  key: const Key('post-main-action'),
+                  onPressed: () => startFromPost(context, post),
+                  child: Text(startFromThis(), textAlign: TextAlign.center)),
+            ]));
+      }
       return ActionBar(
           child: Row(children: [
         if (canReuse) ...[
@@ -453,6 +524,18 @@ class _PostPageState extends ConsumerState<PostPage> {
           comment,
         ],
       ]));
+    }
+    // A narrow bar or large text: the summary above a full-width button.
+    if (tight) {
+      return ActionBar(
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+            Text(summary, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            main,
+          ]));
     }
     return ActionBar(
         child: Row(children: [
@@ -521,13 +604,18 @@ class _FactSheet extends StatelessWidget {
               YusalIcon(YIcon.budget, color: t.ink),
               const SizedBox(width: 10),
               Expanded(
-                  child: Text(tr3('预估造价', 'Болжамды құн', 'Оценка стоимости', 'Cost estimate', ky: 'Баанын баасы', uz: 'Narx hisobi'),
+                  child: Text(tr3('预估造价', 'Болжамды құн', 'Оценка стоимости', 'Cost estimate', ky: 'Болжолдуу баасы', uz: 'Narx hisobi'),
                       style: TextStyle(color: t.muted))),
-              Text('≈ ${money(post.estimatedCost)}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: YFont.body,
-                      fontFeatures: [FontFeature.tabularFigures()])),
+              const SizedBox(width: 8),
+              // The amount stays whole: it shrinks rather than overflow.
+              Flexible(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('≈ ${money(post.estimatedCost)}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: YFont.body,
+                              fontFeatures: [FontFeature.tabularFigures()])))),
             ])),
       if (summary.isNotEmpty)
         Padding(
@@ -755,7 +843,7 @@ class _Byline extends StatelessWidget {
                     Text(
                         mine
                             ? tr3('这是你的设计', 'Сіздің жобаңыз', 'Ваш проект', 'Your design', ky: 'Сиздин долбоор', uz: 'Sizning loyihangiz')
-                            : tr3('设计者 · ${fmtDay(post.createdAt)} 发布', 'Автор',
+                            : tr3('设计者 · ${fmtDay(post.createdAt)} 发布', 'Автор · ${fmtDay(post.createdAt)}',
                                 'Автор · ${fmtDay(post.createdAt)}',
                                 'Author · ${fmtDay(post.createdAt)}', ky: 'Автор · ${fmtDay(post.createdAt)}', uz: 'Muallif · ${fmtDay(post.createdAt)}'),
                         style:

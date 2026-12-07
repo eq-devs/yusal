@@ -10,12 +10,15 @@ import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/service/storage/last_open.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/engine/render2d/project_preview.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 
 import '../test/support/mock/mock_backend.dart';
 
-// Runs on a phone or simulator: flutter test integration_test -d <device>.
+// Runs on a tablet or its simulator: flutter test integration_test -d <device>.
+// The drawing tools it drives by tooltip are the tablet's toolbar; on a phone
+// they sit in other sheets, so three of the five tests need a tablet.
 // Without one, on Linux: flutter create --platforms=linux . (not committed),
 // install libgtk-3-dev and xdg-user-dirs, then
 // xvfb-run -a flutter test integration_test/app_test.dart -d linux
@@ -29,6 +32,8 @@ Future<void> startApp(WidgetTester tester) async {
   (await SharedPreferences.getInstance()).setString('house-lang', 'zh');
   await LastOpenProject.write(null);
   await loadSettings();
+  // As main() does: designs save their thumbnail with the plan renderer.
+  ProjectStore.app.previewRenderer = renderProjectPreview;
   runApp(testApp(MockBackend(latency: Duration.zero)));
   await tester.pumpAndSettle();
   await tester.tap(find.text('我的房子').last);
@@ -54,8 +59,15 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 /// 造价与施工), the pages of the open group under them, and one button
 /// between the drawing and the 3D view. The group buttons are there
 /// whichever page is open.
-final editorOpen = find.byKey(const ValueKey('group-draw'));
-final planTab = find.byKey(const ValueKey('tab-plan'));
+final editorOpen = find.byWidgetPredicate((w) =>
+    w.key == const ValueKey('group-draw') ||
+    // A phone has no group buttons: its plan / 3D switch shows instead.
+    w.key == const ValueKey('quick-2d'));
+/// The plan page is open: its chip on a tablet; on a phone the pages sit
+/// in the "more" sheet, and the plan / 3D switch stands for it.
+final planTab = find.byWidgetPredicate((w) =>
+    w.key == const ValueKey('tab-plan') ||
+    w.key == const ValueKey('quick-2d'));
 
 /// Creating a design writes it to disk before the editor opens: wait for
 /// the editor's header.
@@ -70,7 +82,7 @@ Future<void> waitForEditor(WidgetTester tester) async {
 Future<void> show3d(WidgetTester tester) async {
   await tapVisible(tester, find.byKey(const ValueKey('quick-3d')));
   await tester.pumpAndSettle();
-  expect(find.byKey(const ValueKey('tab-ext')), findsOneWidget);
+  // The 3D page's chip on a tablet, the switch back to the plan on both.
   expect(find.byKey(const ValueKey('quick-2d')), findsOneWidget);
 }
 
@@ -216,8 +228,13 @@ void main() {
       (tester) async {
     await startApp(tester);
     await tester.pumpAndSettle();
-    await openSizeDialog(tester);
-    await tester.enterText(nameField, '外形草绘验收');
+    // Drawing the outline is one of the ways in 怎么开始？.
+    final before = (await ProjectStore().listProjects())
+        .map((p) => p.id)
+        .toSet();
+    await tester.tap(find.text('新建设计'));
+    await tester.pumpAndSettle();
+    expect(find.text('怎么开始？'), findsOneWidget);
     await tester.ensureVisible(find.text('在画布上拖出外形'));
     await tester.tap(find.text('在画布上拖出外形'));
     await tester.pumpAndSettle();
@@ -235,7 +252,7 @@ void main() {
     await waitForEditor(tester);
     expect(planTab, findsOneWidget);
     final created = (await ProjectStore().listProjects())
-        .firstWhere((p) => p.document.meta.name == '外形草绘验收');
+        .firstWhere((p) => !before.contains(p.id));
     expect(created.document.footprint.width, 12000);
     expect(created.document.footprint.depth, 10000);
     expect(created.document.floors.first.rooms.length, 1);

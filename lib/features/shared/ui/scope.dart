@@ -19,6 +19,32 @@ extension ProjectStoreContext on BuildContext {
   ProjectStore get projectStore => ProjectStore.app;
 }
 
+/// Closes the page or sheet [context] is in, not whatever is on top: a
+/// page a push or link opened meanwhile stays.
+void closeOwnRoute(BuildContext context, [Object? result]) {
+  final route = ModalRoute.of(context);
+  if (route == null || !route.isActive) return;
+  // The first page (a house opened by a link): the app takes its place,
+  // under any newer page above it.
+  if (route.isFirst && !route.isCurrent) {
+    Navigator.of(context).replace(
+        oldRoute: route,
+        newRoute: platformRoute<void>((_) => pageFor(const ToShell())));
+    return;
+  }
+  if (route.isFirst) {
+    Navigator.of(context).pushAndRemoveUntil(
+        platformRoute<void>((_) => pageFor(const ToShell())), (_) => false);
+    return;
+  }
+  // On top it closes as usual, animated; under a newer page it goes quietly.
+  if (route.isCurrent) {
+    Navigator.of(context).pop(result);
+  } else {
+    Navigator.of(context).removeRoute(route, result);
+  }
+}
+
 /// Route that keeps the platform look.
 Route<T> platformRoute<T>(WidgetBuilder builder) => MaterialPageRoute<T>(
     builder: (context) => PlatformTheme(child: Builder(builder: builder)));
@@ -295,9 +321,30 @@ Future<T?> attempt<T>(BuildContext context, Future<T> Function() call,
 
 /// Opens the login page when signed out; true once signed in, so the
 /// caller can carry on with what the user was doing.
-Future<bool> requireLogin(BuildContext context) async {
-  if (context.session.currentAccount != null) return true;
-  final ok = await Navigator.of(context)
-      .push<bool>(platformRoute((_) => pageFor(const ToLogin())));
-  return ok == true;
+Future<bool> requireLogin(BuildContext context) {
+  if (context.session.currentAccount != null) return Future.value(true);
+  final open = _login;
+  final waiting = _loginDone;
+  final live = open != null && open.isActive && waiting != null;
+  // A sign-in page already in front (the bell, then a push): wait for
+  // that one rather than stacking a second.
+  if (live && open.isCurrent) return waiting.future;
+  // One under a newer page (a link opened meanwhile) can't be seen: a new
+  // one opens on top and answers everyone waiting.
+  if (!live) waiting?.complete(false);
+  final done = live ? waiting : Completer<bool>();
+  final route = platformRoute<bool>((_) => pageFor(const ToLogin()));
+  _login = route;
+  _loginDone = done;
+  Navigator.of(context).push<bool>(route).then((ok) {
+    if (!identical(_login, route)) return;
+    _login = null;
+    _loginDone = null;
+    if (!done.isCompleted) done.complete(ok == true);
+  });
+  if (live) open.navigator?.removeRoute(open);
+  return done.future;
 }
+
+Route<bool>? _login;
+Completer<bool>? _loginDone;

@@ -6,7 +6,6 @@ import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/trust/page.dart';
-import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
@@ -61,11 +60,18 @@ class CritiqueSection extends StatefulWidget {
       required this.post,
       required this.comments,
       required this.mine,
-      required this.meId});
+      required this.meId,
+      this.focusId,
+      this.focusKey});
   final HousePost post;
   final List<PostComment> comments;
   final bool mine;
   final String? meId;
+
+  /// The comment a notice opened the house at: marked, and keyed with
+  /// [focusKey] so the page can scroll to it.
+  final String? focusId;
+  final GlobalKey? focusKey;
   @override
   State<CritiqueSection> createState() => _CritiqueSectionState();
 }
@@ -86,7 +92,7 @@ class _CritiqueSectionState extends State<CritiqueSection> {
     final shown = [...top]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionTitle(
-          '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${top.length}'),
+          '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${all.length}'),
       if (!widget.mine) _ComposerEntry(post: widget.post),
       if (top.isEmpty)
         Padding(
@@ -94,39 +100,55 @@ class _CritiqueSectionState extends State<CritiqueSection> {
             child: Text(
                 widget.mine
                     ? tr3(
-                        '还没有点评。分享给朋友或懂行的师傅看看。',
-                        'Әлі пікір жоқ.',
-                        'Отзывов пока нет. Поделитесь с друзьями или мастерами.',
-                        'No reviews yet. Share it with friends or pros.',
+                        '还没有评论。分享给朋友或懂行的师傅看看。',
+                        'Әлі пікір жоқ. Достарыңызбен не шеберлермен бөлісіңіз.',
+                        'Комментариев пока нет. Поделитесь с друзьями или мастерами.',
+                        'No comments yet. Share it with friends or pros.',
                         ky:
-                            'Азырынча пикир жок. Досторуңуз же адистер менен бөлүшүңүз.',
+                            'Азырынча комментарий жок. Досторуңуз же адистер менен бөлүшүңүз.',
                         uz:
-                            'Hozircha sharh yoʻq. Doʻstlaringiz yoki mutaxassislar bilan ulashing.')
+                            'Hozircha izoh yoʻq. Doʻstlaringiz yoki mutaxassislar bilan ulashing.')
                     : tr3(
-                        '还没有点评。第一个说说看法吧。',
-                        'Әлі пікір жоқ.',
-                        'Отзывов пока нет. Будьте первым.',
-                        'No reviews yet. Be the first.',
-                        ky: 'Азырынча пикир жок. Биринчи болуңуз.',
-                        uz: 'Hozircha sharh yoʻq. Birinchi boʻling.'),
+                        '还没有评论。第一个说说看法吧。',
+                        'Әлі пікір жоқ. Бірінші болып жазыңыз.',
+                        'Комментариев пока нет. Будьте первым.',
+                        'No comments yet. Be the first.',
+                        ky: 'Азырынча комментарий жок. Биринчи болуңуз.',
+                        uz: 'Hozircha izoh yoʻq. Birinchi boʻling.'),
                 style: TextStyle(color: t.muted))),
       for (final c in shown) ...[
-        _CritiqueTile(
-            comment: c,
-            post: widget.post,
-            canDelete: widget.mine || c.authorId == widget.meId,
-            canReply: widget.meId != null),
+        _focus(
+            c,
+            t,
+            _CritiqueTile(
+                comment: c,
+                post: widget.post,
+                canDelete: widget.mine || c.authorId == widget.meId,
+                canReply: widget.meId != null)),
         for (final r in replies[c.id] ?? const <PostComment>[])
           Padding(
               padding: const EdgeInsets.only(left: 46),
-              child: _CritiqueTile(
-                  comment: r,
-                  post: widget.post,
-                  reply: true,
-                  canDelete: widget.mine || r.authorId == widget.meId)),
+              child: _focus(
+                  r,
+                  t,
+                  _CritiqueTile(
+                      comment: r,
+                      post: widget.post,
+                      reply: true,
+                      canDelete: widget.mine || r.authorId == widget.meId))),
       ],
     ]);
   }
+
+  /// The comment a notice is about, on a soft background.
+  Widget _focus(PostComment c, YTokens t, Widget tile) => c.id != widget.focusId
+      ? tile
+      : DecoratedBox(
+          key: widget.focusKey ?? Key('critique-focus-${c.id}'),
+          decoration: BoxDecoration(
+              color: t.accentSoft,
+              borderRadius: BorderRadius.circular(YRadius.row)),
+          child: tile);
 }
 
 /// Opens the critique composer in a sheet. A guest signs in first, so no
@@ -145,7 +167,7 @@ Future<void> openCritiqueComposer(BuildContext context, HousePost post) async {
               child: _CritiqueBox(
                   post: post,
                   autofocus: true,
-                  onSent: () => Navigator.of(sheet).pop()))));
+                  onSent: () => closeOwnRoute(sheet)))));
 }
 
 /// What stands in for the composer in the list: one line that looks like
@@ -160,8 +182,8 @@ class _ComposerEntry extends StatelessWidget {
     final me = context.session.currentAccount;
     return Semantics(
         button: true,
-        label: tr3('写点评', 'Пікір жазу', 'Написать отзыв', 'Write a review',
-            ky: 'Пикир жазуу', uz: 'Sharh yozish'),
+        label: tr3('写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment',
+            ky: 'Комментарий жазуу', uz: 'Izoh yozish'),
         excludeSemantics: true,
         child: InkWell(
             key: const Key('critique-open'),
@@ -189,7 +211,7 @@ class _ComposerEntry extends StatelessWidget {
                                   uz: 'Nima deb oʻylaysiz?')
                               : tr3(
                                   '聊聊${post.focus.map(feedbackTopicName).join('、')}…',
-                                  'Пікіріңіз…',
+                                  '${post.focus.map(feedbackTopicName).join(', ')} туралы не ойлайсыз?',
                                   'Что думаете о: ${post.focus.map(feedbackTopicName).join(', ')}?',
                                   'What do you think about: ${post.focus.map(feedbackTopicName).join(', ')}?',
                                   ky: 'Бул тууралуу эмне ойлойсуз: ${post.focus.map(feedbackTopicName).join(', ')}?',
@@ -253,11 +275,11 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
           decoration: InputDecoration(
               hintText: tr3(
                   '说说布局、造价、施工上的看法…',
-                  'Пікіріңіз…',
+                  'Жоспар, баға, құрылыс туралы не ойлайсыз…',
                   'Что думаете о планировке, цене, стройке…',
                   'What do you think about the layout, price, build…',
-                  ky: 'Пландоо, баа, курулуш жөнүндө эмне ойлойсуз…',
-                  uz: 'Rejalashtirish, narx, qurilish haqida nima deb oʻylaysiz…'))),
+                  ky: 'План, баа, курулуш жөнүндө эмне ойлойсуз…',
+                  uz: 'Reja, narx, qurilish haqida nima deb oʻylaysiz…'))),
       const SizedBox(height: YSpace.md),
       Align(
           alignment: Alignment.centerRight,
@@ -286,10 +308,10 @@ class _CritiqueTile extends StatelessWidget {
   Future<void> _reply(BuildContext context) async {
     final text = await askText(
         context,
-        tr3('回复', 'Жауап', 'Ответить', 'Reply',
+        tr3('回复', 'Жауап беру', 'Ответить', 'Reply',
             ky: 'Жооп берүү', uz: 'Javob berish'),
         hint: tr3('补充或回答', 'Жауап', 'Ответ', 'Reply',
-            ky: 'Жооп берүү', uz: 'Javob berish'));
+            ky: 'Жообуңуз…', uz: 'Javobingiz…'));
     if (text == null || !context.mounted) return;
     await attempt(
         context,
@@ -299,15 +321,20 @@ class _CritiqueTile extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final c = comment;
-    return Padding(
-        padding: EdgeInsets.only(top: reply ? 10 : 16),
-        child: Live<Account?>(
-            provider: accountProvider(c.authorId),
-            loading: SkeletonRow(avatar: true, avatarSize: reply ? 28 : 36),
-            builder: (context, a) {
+  Widget build(BuildContext context) => Padding(
+      padding: EdgeInsets.only(top: reply ? 10 : 16),
+      child: Live<Account?>(
+          provider: accountProvider(c.authorId),
+          // The words show while the author loads, and if they never do.
+          loading: _tile(context, null, known: false),
+          error: (context, _) => _tile(context, null, known: false),
+          builder: _tile));
+
+  PostComment get c => comment;
+
+  /// [known] is false while the author is loading or could not be read.
+  Widget _tile(BuildContext context, Account? a, {bool known = true}) {
+              final t = YTokens.of(context);
               final isAuthor = c.authorId == post.ownerId;
               return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,7 +353,7 @@ class _CritiqueTile extends StatelessWidget {
                               runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text(deletedName(a),
+                                Text(known ? deletedName(a) : '…',
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w700)),
                                 if (isAuthor)
@@ -334,6 +361,13 @@ class _CritiqueTile extends StatelessWidget {
                                       tr3('作者', 'Автор', 'Автор', 'Author',
                                           ky: 'Автор', uz: 'Muallif'),
                                       color: t.ink),
+                                // The house's author found it helpful.
+                                if (c.helpful)
+                                  StatusPill(
+                                      key: Key('critique-helpful-${c.id}'),
+                                      tr3('有用', 'Пайдалы', 'Полезно', 'Helpful',
+                                          ky: 'Пайдалуу', uz: 'Foydali'),
+                                      color: t.accent),
                                 Text(ago(c.createdAt, context.now),
                                     style: TextStyle(
                                         color: t.muted,
@@ -353,7 +387,7 @@ class _CritiqueTile extends StatelessWidget {
                                     foregroundColor: t.muted),
                                 onPressed: () => _reply(context),
                                 child: Text(tr3(
-                                    '回复', 'Жауап', 'Ответить', 'Reply',
+                                    '回复', 'Жауап беру', 'Ответить', 'Reply',
                                     ky: 'Жооп берүү', uz: 'Javob berish'))),
                         ])),
                     if (canDelete)
@@ -361,16 +395,16 @@ class _CritiqueTile extends StatelessWidget {
                           visualDensity: VisualDensity.compact,
                           tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
                               ky: 'Өчүрүү', uz: 'Oʻchirish'),
-                          icon: Icon(YIcons.close, size: 16, color: t.muted),
+                          icon: Icon(YIcons.delete, size: 16, color: t.muted),
                           // One tap used to delete for good: a comment
                           // cannot be brought back, so it asks first.
                           onPressed: () async {
                             final yes = await confirmDialog(
                                 context,
-                                tr3('删除这条点评？', 'Пікірді жою керек пе?',
-                                    'Удалить отзыв?', 'Delete this review?',
-                                    ky: 'Пикирди өчүрөсүзбү?',
-                                    uz: 'Sharh oʻchirilsinmi?'),
+                                tr3('删除这条评论？', 'Пікірді жою керек пе?',
+                                    'Удалить комментарий?', 'Delete this comment?',
+                                    ky: 'Комментарийди өчүрөсүзбү?',
+                                    uz: 'Izoh oʻchirilsinmi?'),
                                 body: tr3(
                                     '删除后无法恢复。',
                                     'Оны қайтару мүмкін емес.',
@@ -400,10 +434,13 @@ class _CritiqueTile extends StatelessWidget {
                               ky: 'Арыз берүү же бөгөттөө',
                               uz: 'Shikoyat yoki bloklash'),
                           icon: YusalIcon(YIcon.flag, size: 16, color: t.muted),
-                          onPressed: () => reportOrBlock(
-                              context, ReportTarget.comment, c.id,
-                              accountId: c.authorId, name: deletedName(a))),
+                          // Not before its author is known: it would
+                          // name them "deleted".
+                          onPressed: known
+                              ? () => reportOrBlock(
+                                  context, ReportTarget.comment, c.id,
+                                  accountId: c.authorId, name: deletedName(a))
+                              : null),
                   ]);
-            }));
   }
 }

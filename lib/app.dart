@@ -84,11 +84,15 @@ class _AccountOnResume with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final now = DateTime.now();
-    if (state != AppLifecycleState.resumed ||
-        now.difference(_last) < _minInterval) {
-      return;
+    if (state != AppLifecycleState.resumed) return;
+    // Pushes that came while the app was away did not reach it: the bell
+    // counts again, after any absence (it is only a refetch).
+    final context = appNavigator.currentContext;
+    if (context != null && ApiClient.app.currentAccount != null) {
+      pushArrived(context);
     }
+    final now = DateTime.now();
+    if (now.difference(_last) < _minInterval) return;
     _last = now;
     ApiClient.app.refreshAccount();
   }
@@ -171,13 +175,52 @@ class HouseApp extends ConsumerWidget {
         // shell is underneath, so back leads into the app.
         onGenerateInitialRoutes: (name) => [
               if (!kIsWeb && linkDestination(name) != null)
-                _route(const RouteSettings(name: '/')),
-              _route(RouteSettings(name: name)),
+                _page(const ToShell()),
+              _page(linkDestination(name) ?? const ToShell()),
             ]);
   }
 
-  static Route<dynamic> _route(RouteSettings settings) =>
-      platformRoute((_) => pageFor(linkDestination(settings.name) ?? const ToShell()));
+  static Route<dynamic> _page(Destination to) =>
+      platformRoute((_) => pageFor(to));
+
+  /// A link opened while the app runs. One the app has no page for, or
+  /// the bare app link (`/`), opens nothing: pushing the shell again would
+  /// stack a second app on the first.
+  static Route<dynamic> _route(RouteSettings settings) {
+    final to = linkDestination(settings.name);
+    if (to == null) return _NothingRoute();
+    return _page(to);
+  }
+}
+
+/// A route that closes itself at once and shows nothing.
+class _NothingRoute extends PageRouteBuilder<void> {
+  _NothingRoute()
+      : super(
+            opaque: false,
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (context, _, __) => const _CloseAtOnce());
+}
+
+class _CloseAtOnce extends StatefulWidget {
+  const _CloseAtOnce();
+  @override
+  State<_CloseAtOnce> createState() => _CloseAtOnceState();
+}
+
+class _CloseAtOnceState extends State<_CloseAtOnce> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // This route itself: a page pushed in the same frame is on top.
+      if (mounted) closeOwnRoute(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// The page of each [Destination]; installed by `main()` (and the tests'
@@ -192,8 +235,12 @@ Widget appPage(Destination to) => switch (to) {
       ToNotices() => const NoticesPage(),
       ToNotice(:final noticeId, :final notice) =>
         NoticeDetailPage(noticeId: noticeId, notice: notice),
-      ToPost(:final postId, :final preview, :final comments) =>
-        PostPage(postId: postId, preview: preview, comments: comments),
+      ToPost(:final postId, :final preview, :final comments, :final commentId) =>
+        PostPage(
+            postId: postId,
+            preview: preview,
+            comments: comments,
+            commentId: commentId),
       ToPublishPost(:final entry) => PublishPostPage(entry: entry),
       ToShell() => const PlatformShell(),
       ToVision() => const VisionPage(),

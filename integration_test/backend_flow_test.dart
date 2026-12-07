@@ -128,7 +128,7 @@ void main() {
       await signOut(t, repos);
       await signIn(t, repos, bek);
       await openPost(t, title);
-      await tapIt(t, find.byTooltip('收藏').first);
+      await tapIt(t, find.byTooltip('喜欢').first);
       expect(await t.runAsync(() => repos.posts.liked(post.id)), isTrue);
       expect(await t.runAsync(repos.posts.likedPosts), contains(post.id));
 

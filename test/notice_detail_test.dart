@@ -65,7 +65,10 @@ void main() {
     await t.tap(find.byKey(const Key('notice-group-comments')));
     await t.pumpAndSettle();
     expect(find.byType(NoticeGroupPage), findsOneWidget);
-    await t.tap(find.text('$mason: The stairs are too steep'));
+    // A row says what happened first, then what was said.
+    expect(find.text('$mason commented on your house'), findsOneWidget);
+    expect(find.text('The stairs are too steep'), findsOneWidget);
+    await t.tap(find.text('$mason commented on your house'));
     await t.pumpAndSettle();
     expect(find.byType(NoticeDetailPage), findsOneWidget);
   });
@@ -93,7 +96,10 @@ void main() {
 
     expect(find.byKey(const Key('notice-detail-quote')), findsOneWidget);
     expect(find.text('The stairs are too steep'), findsOneWidget);
-    expect(find.text(b.accounts[SeedIds.mason]!.displayName), findsOneWidget);
+    // The headline names who commented.
+    expect(
+        find.text('${b.accounts[SeedIds.mason]!.displayName} commented on your house'),
+        findsOneWidget);
     expect(b.notices[n.id]!.read, isTrue, reason: 'opening it reads it');
 
     await t.tap(find.byKey(const Key('notice-detail-open')));

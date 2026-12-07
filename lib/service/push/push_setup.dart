@@ -111,12 +111,46 @@ class PushSetup {
 
   Future<void> start() async {
     if (kIsWeb || !await messaging.init()) return;
-    _subs.add(messaging.opened.listen(open));
+    // Taps that come before the launching push is known wait for it, so
+    // a second copy of it is recognised whatever order they arrive in.
+    var early = <Map<String, dynamic>>[];
+    _subs.add(messaging.opened.listen((data) {
+      if (_launchKnown) {
+        _tapped(data);
+      } else {
+        early.add(data);
+      }
+    }));
     _subs.add(messaging.received.listen(_received));
-    final launch = await messaging.launchedFrom();
-    if (launch != null) {
+    Map<String, dynamic>? launch;
+    try {
+      // Taps wait for it, so it must not hang them.
+      launch = await messaging
+          .launchedFrom()
+          .timeout(const Duration(seconds: 5), onTimeout: () => null);
+    } catch (_) {
+      // Without the launching push, later taps still open.
+    }
+    final first = launch;
+    if (first == null) _launchKnown = true;
+    if (first != null) {
+      _launchKey = _key(first);
+      _launchedAt = DateTime.now();
       // Let the first frame build the navigator.
-      WidgetsBinding.instance.addPostFrameCallback((_) => open(launch));
+      // Taps that came meanwhile are newer: they open after it, on top.
+      // Taps until then still wait, so they open above it.
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          _launchKnown = true;
+          open(first);
+          early.forEach(_tapped);
+          early = const [];
+        })
+        // A callback alone waits for a frame something else asks for.
+        ..scheduleFrame();
+    } else {
+      early.forEach(_tapped);
+      early = const [];
     }
     // The system asks "allow notifications?" the moment permission is
     // requested. Pushes are about an account's deals and chats, so the
@@ -128,8 +162,22 @@ class PushSetup {
     }
   }
 
+  bool _launchKnown = false;
+
+  void _tapped(Map<String, dynamic> data) {
+    // Some iOS plugin versions hand the launching push over a second
+    // time, as a tap: open it once.
+    final at = _launchedAt;
+    if (at != null &&
+        _key(data) == _launchKey &&
+        DateTime.now().difference(at) < const Duration(seconds: 2)) {
+      return;
+    }
+    open(data);
+  }
+
   Future<void> _askAndRegister() async {
-    if (!await messaging.requestPermission()) return;
+    if (_disposed || !await messaging.requestPermission() || _disposed) return;
     api.changes.addListener(_sessionChanged);
     // Pushes are written in the app's language: say so again when it changes.
     appLangChanges.addListener(_sessionChanged);
@@ -145,9 +193,11 @@ class PushSetup {
     void check() {
       if (api.currentAccount == null) return;
       api.changes.removeListener(check);
+      _waitingSignIn = null;
       done.complete();
     }
 
+    _waitingSignIn = check;
     api.changes.addListener(check);
     return done.future;
   }
@@ -183,10 +233,24 @@ class PushSetup {
     }
   }
 
-  void _sessionChanged() => _registerDevice();
+  void _sessionChanged() {
+    // Signing out unregisters the device on the server: the next sign-in,
+    // even as the same account, registers it again.
+    if (api.currentAccount == null) _registeredFor = null;
+    _registerDevice();
+  }
+
+  /// The push the app was launched from, and when.
+  String? _launchKey;
+  DateTime? _launchedAt;
+
+  static String _key(Map<String, dynamic> data) =>
+      '${data['notice_id']}/${data['kind']}/${data['ref_id']}';
 
   /// Opens a tapped push; every tap opens it again.
   void open(Map<String, dynamic> data) {
+    // Disposed meanwhile (the launch push or held taps): nothing opens.
+    if (_disposed) return;
     final context = navigator.currentContext;
     if (context == null) return;
     opener?.call(context, data);
@@ -208,7 +272,13 @@ class PushSetup {
                 onPressed: () => open(note.data))));
   }
 
+  bool _disposed = false;
+  VoidCallback? _waitingSignIn;
+
   void dispose() {
+    _disposed = true;
+    final w = _waitingSignIn;
+    if (w != null) api.changes.removeListener(w);
     api.changes.removeListener(_sessionChanged);
     appLangChanges.removeListener(_sessionChanged);
     for (final s in _subs) {

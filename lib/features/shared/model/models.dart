@@ -129,6 +129,9 @@ enum NoticeKind {
   verificationApproved,
   verificationRejected,
   newDemandMatch,
+
+  /// A kind this version of the app does not know yet.
+  unknown,
 }
 
 enum RefType {

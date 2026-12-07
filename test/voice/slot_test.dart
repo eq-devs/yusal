@@ -45,6 +45,27 @@ void main() {
     return navigator;
   }
 
+  testWidgets(
+      'what the orb says keeps clear of the buttons a page has over its slot',
+      (t) async {
+    await pump(
+        t,
+        const VoicePage(
+            child: Align(
+                alignment: Alignment(0.9, 0.8),
+                child: VoiceSlot(lift: 84, clearEnd: 80))),
+        script: [const VoiceTurn(reply: '好的。')]);
+    final slot = t.getRect(find.byType(VoiceSlot));
+    await t.tap(orb);
+    await t.pump();
+    await t.enterText(find.byKey(const Key('voice-input')), '你好');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    await t.pumpAndSettle();
+    final bubble = t.getRect(find.byKey(const Key('voice-bar')));
+    expect(bubble.bottom, lessThanOrEqualTo(slot.top - 84));
+    expect(bubble.right, lessThanOrEqualTo(800 - 80));
+  });
+
   testWidgets('the orb sits on the place a page keeps for it', (t) async {
     final navigator = await pump(
         t,

@@ -346,6 +346,18 @@ extension _PhoneLayout on _HouseEditorState {
                 icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
                 icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
               ],
+              // How the plan is shown, beside the rest of what can be done
+              // to it.
+              if (tab == 'plan')
+                IconButton(
+                    key: const Key('plan-layers'),
+                    tooltip: tr3('图层', 'Қабаттар', 'Слои', 'Layers',
+                        ky: 'Катмарлар', uz: 'Qatlamlar'),
+                    onPressed: layersSheet,
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(YIcons.layers, size: 22)),
               IconButton(
                   key: const Key('editor-more'),
                   tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
@@ -542,7 +554,9 @@ extension _PhoneLayout on _HouseEditorState {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis))),
               const SizedBox(width: 12),
-              const VoiceSlot(),
+              // What it says opens over the plan, clear of the view
+              // switch above it and of undo and redo at the edge.
+              const VoiceSlot(lift: 84, clearEnd: 80),
             ]),
             const SizedBox(height: 4),
           ],
@@ -599,7 +613,9 @@ extension _PhoneLayout on _HouseEditorState {
             }),
             if (!emptyFloor) ...[
               const SizedBox(width: 8),
-              const VoiceSlot(),
+              // What it says opens over the plan, clear of the view
+              // switch above it and of undo and redo at the edge.
+              const VoiceSlot(lift: 84, clearEnd: 80),
             ],
           ]),
         ]));
@@ -676,20 +692,21 @@ extension _PhoneLayout on _HouseEditorState {
     const Key('plan-cost')
   };
 
-  /// Over the plan, under the bar: how the house stands on the left (open
-  /// issues, the cost), how it is shown on the right (layers). Looking,
-  /// not doing, so out of the thumb's way.
+  /// Over the plan, under the bar, at the right: how the house stands
+  /// (open issues, the cost), there whatever tool is in hand. Layers are
+  /// in the bar beside "more".
   Widget planStateRow() {
     final t = Tokens.of(context);
     final chips = [
-      for (final c in hintChildren(t, false))
+      for (final c in hintChildren(t, false, always: true))
         if (_stateKeys.contains(c.key)) c
     ];
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Expanded(
+    return Align(
+          alignment: AlignmentDirectional.topEnd,
           // Two long ones in a long language scroll.
           child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              reverse: true,
               clipBehavior: Clip.none,
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 for (final (i, chip) in chips.indexed)
@@ -703,38 +720,7 @@ extension _PhoneLayout on _HouseEditorState {
                           shape: const StadiumBorder(),
                           clipBehavior: Clip.antiAlias,
                           child: SizedBox(height: 44, child: chip))),
-              ]))),
-      const SizedBox(width: 8),
-      layersButton(),
-    ]);
-  }
-
-  Widget layersButton() {
-    final t = Tokens.of(context);
-    final tip = tr3('图层', 'Қабаттар', 'Слои', 'Layers', ky: 'Катмарлар', uz: 'Qatlamlar');
-    // Named: the icon alone did not say what it opens.
-    return Material(
-        color: t.panel.withValues(alpha: 0.96),
-        elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-            key: const Key('plan-layers'),
-            onTap: layersSheet,
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(YIcons.layers, size: 20, color: t.ink),
-                      const SizedBox(width: 6),
-                      Text(tip,
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: t.ink)),
-                    ])))));
+              ])));
   }
 
   /// What the plan shows, the ruler, and the key to the drawing.

@@ -631,7 +631,6 @@ extension _SceneTab on _HouseEditorState {
     final t = Tokens.of(context);
     showMotionSheet<void>(
         context: context,
-        showDragHandle: true,
         builder: (context) => StatefulBuilder(builder: (context, setSheet) {
               void set(SceneSettings v) {
                 setScene(v);

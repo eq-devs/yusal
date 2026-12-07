@@ -102,7 +102,6 @@ extension _Picking on _HouseEditorState {
           onTap: () => Navigator.pop(context, key));
       final choice = await showMotionSheet<String>(
           context: context,
-          showDragHandle: true,
           builder: (context) => SafeArea(
                   child: ListView(shrinkWrap: true, children: [
                 Padding(

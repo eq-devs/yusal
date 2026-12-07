@@ -392,9 +392,7 @@ ThemeData buildPlatformTheme(YTokens t) {
           modalBarrierColor: t.scrim,
           elevation: t.dark ? 0 : 3,
           surfaceTintColor: Colors.transparent,
-          showDragHandle: true,
-          dragHandleColor: t.line,
-          dragHandleSize: const Size(40, 5),
+          showDragHandle: false,
           shape: const RoundedRectangleBorder(
               borderRadius:
                   BorderRadius.vertical(top: Radius.circular(YRadius.sheet)))),

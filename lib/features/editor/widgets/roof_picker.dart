@@ -109,7 +109,6 @@ extension _RoofPicker on _HouseEditorState {
     final doc = history.present;
     final picked = await showMotionSheet<String>(
         context: context,
-        showDragHandle: true,
         builder: (context) {
           final t = Tokens.of(context);
           return SafeArea(

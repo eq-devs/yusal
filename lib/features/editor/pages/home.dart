@@ -391,6 +391,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
               final t = Tokens.of(context);
               Widget way(String key, IconData icon, String title, String sub) =>
                   Material(
+                      key: Key('start-$key'),
                       color: t.panel,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -505,6 +506,22 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                     'Үйдің өлшемін саусақпен тартыңыз',
                                     'Растяните размер дома пальцем',
                                     'Stretch the house size with your finger', ky: 'Үйдүн өлчөмүн манжаңыз менен созуңуз', uz: 'Uy oʻlchamini barmogʻingiz bilan choʻzing')),
+                            const SizedBox(height: 8),
+                            // A design somebody sent is one more way to
+                            // start, so it sits with the others.
+                            way(
+                                'import',
+                                YIcons.doc,
+                                tr3('从文件打开', 'Файлдан ашу',
+                                    'Открыть из файла', 'Open from a file',
+                                    ky: 'Файлдан ачуу', uz: 'Fayldan ochish'),
+                                tr3(
+                                    '别人发来的或自己导出的 .house 文件',
+                                    'Жіберілген не экспортталған .house файлы',
+                                    'Присланный или сохранённый файл .house',
+                                    'A .house file someone sent or you exported',
+                                    ky: 'Жөнөтүлгөн же сакталган .house файлы',
+                                    uz: 'Yuborilgan yoki saqlangan .house fayli')),
                             const SizedBox(height: 16),
                             Text(
                                 tr3('或者从模板改', 'Немесе үлгіден',
@@ -532,6 +549,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     if (picked is _NewDesign) return _createFrom(picked);
     final key = picked as String;
     if (key == 'blank') return create();
+    if (key == 'import') return import();
     if (key == 'sketch') return create(sketch: true);
     if (key == 'wizard') {
       final wish = await showHouseWizard(context, draft: true);

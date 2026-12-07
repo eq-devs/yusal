@@ -41,18 +41,9 @@ class ProjectsPage extends StatelessWidget {
         createRequest: createRequest,
         builder: (context, list) {
           final houses = _HousesView(list: list, reload: reload);
-          final actions = [
-            IconButton(
-                key: const Key('designs-import'),
-                tooltip: tr3(
-                    '导入 .house 文件', '.house файлын ашу', 'Открыть файл .house', 'Open a .house file', ky: '.house файлын ачуу', uz: '.house faylini ochish'),
-                icon: const Icon(YIcons.doc),
-                onPressed: list.import),
-            const SizedBox(width: YSpace.xs),
-          ];
           return Scaffold(
               appBar: AppBar(
-                  titleSpacing: YSpace.gutter, title: title, actions: actions),
+                  titleSpacing: YSpace.gutter, title: title),
               body: houses);
         });
   }

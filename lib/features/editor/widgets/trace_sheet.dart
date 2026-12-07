@@ -220,7 +220,6 @@ extension _TraceTools on _HouseEditorState {
     }
     await showMotionSheet<void>(
         context: context,
-        showDragHandle: true,
         isScrollControlled: true,
         builder: (context) => StatefulBuilder(builder: (context, setSheet) {
               final t = Tokens.of(context);

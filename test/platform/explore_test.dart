@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/features/shared/brand/brand.dart';
+import 'package:yusal/features/shared/motion/touch.dart';
 import '../support/test_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/shared/ui/components.dart';
@@ -122,11 +125,59 @@ void main() {
     expect((await repos.post('post_aigerim'))!.reuseCount, 1);
   });
 
-  testWidgets('on a phone the design button sits above the floating tab bar',
+  testWidgets(
+      'on a phone the logo and its three buttons stay at the top, and "+" is '
+      'the one way to start a design', (t) async {
+    await launch(t, size: const Size(390, 844));
+    expect(find.byType(FloatingActionButton), findsNothing);
+    final before = t.getRect(find.byKey(const Key('explore-logo')));
+    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
+    await t.pumpAndSettle();
+    expect(t.getRect(find.byKey(const Key('explore-logo'))), before);
+    for (final key in ['explore-search', 'explore-create']) {
+      expect(t.getSize(find.byKey(Key(key))).height, greaterThanOrEqualTo(44));
+      expect(t.getRect(find.byKey(Key(key))).top, lessThan(80));
+    }
+    // The filters stop under the bar, not over it.
+    expect(t.getRect(find.byKey(const Key('feed-sort'))).top,
+        greaterThanOrEqualTo(before.bottom));
+  });
+
+  testWidgets('tapping the logo returns to the top and reloads with a tap',
+      (t) async {
+    final haptics = <Object?>[];
+    t.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+      return null;
+    });
+    addTearDown(() => t.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null));
+    await launch(t, size: const Size(390, 844));
+    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
+    await t.pumpAndSettle();
+    haptics.clear();
+    await t.tap(find.byKey(const Key('explore-logo')));
+    await t.pump();
+    expect(haptics, contains('HapticFeedbackType.lightImpact'));
+    // The reload shows under the same mark a pull does.
+    expect(
+        find.descendant(
+            of: find.byType(BrandRefresh), matching: find.byType(YusalMark)),
+        findsOneWidget);
+    await t.pumpAndSettle();
+    final scroll = t.widget<CustomScrollView>(find.byType(CustomScrollView).first);
+    expect(scroll.controller!.offset, 0);
+  });
+
+  testWidgets('"open from a file" is one of the ways to start a design',
       (t) async {
     await launch(t, size: const Size(390, 844));
-    final button = t.getRect(find.byType(FloatingActionButton));
-    final bar = t.getRect(find.byKey(const Key('shell-bar')));
-    expect(button.bottom, lessThanOrEqualTo(bar.top));
+    await t.tap(find.byKey(const Key('explore-create')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('start-import')), findsOneWidget);
+    expect(find.byKey(const Key('designs-import')), findsNothing);
+    // The sheet has no grabber in its head.
+    expect(find.bySemanticsLabel('Dismiss'), findsNothing);
   });
 }

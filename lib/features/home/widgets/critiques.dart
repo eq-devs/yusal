@@ -160,7 +160,6 @@ Future<void> openCritiqueComposer(BuildContext context, HousePost post) async {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
       builder: (sheet) => Padding(
           padding: EdgeInsets.fromLTRB(
               16, 0, 16, MediaQuery.viewInsetsOf(sheet).bottom + 16),

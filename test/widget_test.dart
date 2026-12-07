@@ -36,7 +36,7 @@ Future<MockBackend> launch(WidgetTester t,
 void main() {
   testWidgets('opens on the feed of designed houses', (t) async {
     await launch(t);
-    expect(find.text('看看大家设计的房子'), findsOneWidget);
+    expect(find.byKey(const Key('explore-search')), findsOneWidget);
     expect(find.text('给父母盖的一层砖房'), findsOneWidget);
     expect(find.text('两层别墅，带车库和露台'), findsOneWidget);
   });
@@ -64,7 +64,7 @@ void main() {
     expect(Navigator.of(t.element(find.byType(PostPage))).canPop(), isTrue);
     Navigator.of(t.element(find.byType(PostPage))).pop();
     await t.pumpAndSettle();
-    expect(find.text('看看大家设计的房子'), findsOneWidget);
+    expect(find.byKey(const Key('explore-search')), findsOneWidget);
   });
 
   testWidgets('an unknown link falls back to the feed', (t) async {

@@ -107,23 +107,17 @@ bool? debugFrostedGlass;
 ///
 /// [small] is for a surface a few dozen pixels tall (the tab bar's pill):
 /// a blur that small is cheap on any GPU, so Android gets it too.
+///
+/// Off everywhere since 2026-12-07: the app is flat, its bars are solid
+/// surfaces on every platform. [debugFrostedGlass] still turns it on.
 bool frostedGlass(BuildContext context, {bool small = false}) =>
-    debugFrostedGlass ??
-    (MediaQuery.maybeHighContrastOf(context) ?? false
-        ? false
-        : small || _platformFrost(context));
+    debugFrostedGlass ?? false;
 
-bool _platformFrost(BuildContext context) =>
-    switch (Theme.of(context).platform) {
-      TargetPlatform.iOS || TargetPlatform.macOS => true,
-      _ => false,
-    };
-
-/// Tint of a frosted surface: [overBlur] see-through over a blur, almost
-/// solid without one, so sharp content never ghosts through it.
+/// Tint of a frosted surface: [overBlur] see-through over a blur, solid
+/// without one, so sharp content never ghosts through it.
 double glassAlpha(BuildContext context, double overBlur,
         {bool small = false}) =>
-    frostedGlass(context, small: small) ? overBlur : 0.96;
+    frostedGlass(context, small: small) ? overBlur : 1;
 
 /// Blurs what lies behind [child] where [frostedGlass] allows; elsewhere
 /// just paints [child]. Clip it to the surface's shape.

@@ -396,12 +396,14 @@ class _GlassPill extends StatelessWidget {
     return DecoratedBox(
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(YRadius.pill),
+            // Flat: one quiet shadow lifts the bar off the page, no more.
             boxShadow: [
-              BoxShadow(
-                  color: t.shadow.withValues(alpha: t.shadow.a * 1.3),
-                  blurRadius: 28,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 12)),
+              if (glass)
+                BoxShadow(
+                    color: t.shadow.withValues(alpha: t.shadow.a * 1.3),
+                    blurRadius: 28,
+                    spreadRadius: -4,
+                    offset: const Offset(0, 12)),
               BoxShadow(
                   color: t.shadow, blurRadius: 6, offset: const Offset(0, 2)),
             ]),
@@ -432,8 +434,7 @@ class _GlassPill extends StatelessWidget {
                                 BorderRadius.circular(YRadius.pill),
                             border: glass
                                 ? null
-                                : Border.all(
-                                    color: t.line.withValues(alpha: 0.6))),
+                                : Border.all(color: t.line)),
                         child: child)))));
   }
 }

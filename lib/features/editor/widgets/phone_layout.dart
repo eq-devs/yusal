@@ -202,13 +202,9 @@ extension _PhoneLayout on _HouseEditorState {
 
   Widget frostedBar({required Widget child, required bool top}) {
     final t = Tokens.of(context);
-    return ClipRect(
-        child: Frost(
-            sigma: 18,
-            child: DecoratedBox(
-                decoration:
-                    BoxDecoration(color: t.bg.withValues(alpha: 0.86)),
-                child: child)));
+    // Flat: the bar is the page's own colour, solid.
+    return DecoratedBox(
+        decoration: BoxDecoration(color: t.bg), child: child);
   }
 
   String get _undoTip => '撤销'.trKey('Болдырмау', 'Отменить', 'Undo', 'Артка кайтаруу', 'Bekor qilish');

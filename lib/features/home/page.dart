@@ -230,13 +230,6 @@ class _HomePageState extends State<HomePage> {
                                               ]),
                                               const SizedBox(height: 4),
                                             ],
-                                            _Hero(title: tr3(
-                                                    '看看大家设计的房子',
-                                                    'Адамдар жобалаған үйлер',
-                                                    'Дома, которые спроектировали люди',
-                                                    'Houses people designed',
-                                                    ky: 'Адамдар долбоорлогон үйлөр',
-                                                    uz: 'Odamlar loyihalagan uylar')),
                                             if (_searching) ...[
                                               const SizedBox(height: 12),
                                               SearchField(
@@ -606,79 +599,6 @@ class _HomePageState extends State<HomePage> {
                                 ky: 'Дагы жүктөө', uz: 'Yana yuklash')))))),
     ]);
   }
-}
-
-/// Discover's welcome: the headline uncovered over a slow aurora that
-/// falls behind as the page scrolls, so the page opens on light and depth
-/// and not on a bare title.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.title});
-  final String title;
-  @override
-  Widget build(BuildContext context) => Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: ClipRRect(
-          borderRadius: BorderRadius.circular(yRadius),
-          child: Stack(children: [
-            const Positioned(
-                left: 0,
-                right: 0,
-                top: -48,
-                bottom: -48,
-                child: ScrollParallax(
-                    rate: 0.35,
-                    child: AuroraBackdrop(
-                        borderRadius: BorderRadius.zero,
-                        child: SizedBox.expand()))),
-            // The name, outlined and oversized, running off the corner.
-            PositionedDirectional(
-                end: -10,
-                bottom: -38,
-                child: ExcludeSemantics(
-                    child: StrokeText('Yusal',
-                        width: 1.2,
-                        color: YTokens.of(context)
-                            .ink
-                            .withValues(alpha: 0.08),
-                        style: display(size: 84, height: 1)))),
-            Padding(
-                padding: const EdgeInsets.fromLTRB(20, 30, 20, 26),
-                child: SizedBox(
-                    width: double.infinity,
-                    child: TextReveal(
-                        delay: const Duration(milliseconds: 120),
-                        // The headline also gains its weight as it is
-                        // uncovered: light at first, then set.
-                        // Its room is that of the final weight from the
-                        // start, so nothing below it moves.
-                        child: LayoutBuilder(builder: (context, c) {
-                          final set = TextPainter(
-                              text: TextSpan(
-                                  text: title,
-                                  style: displayVariable(
-                                      size: 28, weight: 620, height: 1.2)),
-                              textDirection: Directionality.of(context),
-                              textScaler: MediaQuery.textScalerOf(context))
-                            ..layout(maxWidth: c.maxWidth);
-                          final room = set.height;
-                          set.dispose();
-                          return SizedBox(
-                              height: room,
-                              child: TweenAnimationBuilder<double>(
-                                  tween: Tween(
-                                      begin:
-                                          Motion.reduced(context) ? 620 : 260,
-                                      end: 620),
-                                  duration: const Duration(milliseconds: 1100),
-                                  curve: Curves.easeOutCubic,
-                                  builder: (context, weight, _) => GradientText(
-                                      title,
-                                      style: displayVariable(
-                                          size: 28,
-                                          weight: weight,
-                                          height: 1.2))));
-                        })))),
-          ])));
 }
 
 /// The sort and district pills, kept under the status bar while the feed

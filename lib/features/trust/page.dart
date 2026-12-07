@@ -32,18 +32,22 @@ Future<void> reportContent(
     final text = await askText(
         context, tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report', ky: 'Арыздын себеби', uz: 'Shikoyat sababi'),
         hint: tr3('说明发生了什么', 'Не болғанын жазыңыз', 'Опишите, что произошло', 'Describe what happened', ky: 'Эмне болгонун сүрөттөңүз', uz: 'Nima boʻlganini tasvirlang'),
-        ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'));
+        ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
+        initial: _drafts['report/$targetId'] ?? '');
     if (text == null || !context.mounted) return;
     reason = text;
+    _drafts['report/$targetId'] = text;
   }
-  await attempt(
+  final sent = await attempt(
       context,
       () => context
           .read(moderationRepositoryProvider)
-          .report(target, targetId, reason),
+          .report(target, targetId, reason)
+          .then((_) => true),
       success: tr3('已提交，审核人员会处理并告诉你结果', 'Жіберілді, нәтижесін хабарлаймыз',
           'Жалоба отправлена, мы сообщим о результате',
           "Report sent; we'll let you know the outcome", ky: 'Арыз жөнөтүлдү; жыйынтыгын билдиребиз', uz: 'Shikoyat yuborildi; natijasini maʼlum qilamiz'));
+  if (sent == true) _drafts.remove('report/$targetId');
 }
 
 /// Offers to report [targetId] or to block [accountId], its author.
@@ -105,8 +109,11 @@ Future<bool> appealDecision(
           'Объясните, почему решение ошибочно',
           'Explain why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес экенин түшүндүрүңүз', uz: 'Qaror nima uchun notoʻgʻri ekanini tushuntiring'),
       ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
+      initial: _drafts[targetId] ?? '',
       lines: 5);
   if (text == null || !context.mounted) return false;
+  // Kept until it is filed: a failed send does not lose what was written.
+  _drafts[targetId] = text;
   final sent = await attempt(
       context,
       () => context
@@ -115,8 +122,12 @@ Future<bool> appealDecision(
           .then((_) => true),
       success:
           tr3('申诉已提交，处理后会通知你', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
+  if (sent == true) _drafts.remove(targetId);
   return sent ?? false;
 }
+
+/// Appeal and report texts not sent yet, by what they are about.
+final _drafts = <String, String>{};
 
 String appealStatusText(AppealStatus s) => switch (s) {
       AppealStatus.open => tr3('处理中', 'Қаралуда', 'На рассмотрении', 'Under review', ky: 'Каралууда', uz: 'Koʻrib chiqilmoqda'),

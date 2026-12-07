@@ -409,4 +409,36 @@ void main() {
           reason: 'a comment typed as "code:ok" shows as a moderator verdict');
     });
   });
+  testWidgets('a push while a sign-in page is already up uses that page',
+      (t) async {
+    final b = backend();
+    final a = like(b, title: 'House A');
+    b.signInAs(null);
+    await pump(t, b);
+    var first = false;
+    unawaited(requireLogin(nav.currentContext!).then((ok) => first = ok));
+    await t.pumpAndSettle();
+    unawaited(openPush(nav.currentContext!, {'notice_id': a}));
+    await t.pumpAndSettle();
+    expect(find.byType(LoginPage, skipOffstage: false), findsOneWidget);
+    await finishLogin(t, b);
+    expect(first, isTrue);
+    expect(openIds(t), [a]);
+    expect(find.byType(LoginPage, skipOffstage: false), findsNothing);
+  });
+
+  testWidgets('an appeal that fails to send keeps its words', (t) async {
+    final b = backend(SeedIds.owner);
+    await pump(t, b);
+    // Gone from the server: filing fails.
+    unawaited(appealDecision(nav.currentContext!, 'post', 'post_nowhere'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'It was fine');
+    await t.tap(find.text('Send'));
+    await t.pumpAndSettle();
+    expect(b.appealsById, isEmpty);
+    unawaited(appealDecision(nav.currentContext!, 'post', 'post_nowhere'));
+    await t.pumpAndSettle();
+    expect(find.text('It was fine'), findsOneWidget);
+  });
 }

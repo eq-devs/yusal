@@ -323,7 +323,15 @@ Future<T?> attempt<T>(BuildContext context, Future<T> Function() call,
 /// caller can carry on with what the user was doing.
 Future<bool> requireLogin(BuildContext context) async {
   if (context.session.currentAccount != null) return true;
-  final ok = await Navigator.of(context)
-      .push<bool>(platformRoute((_) => pageFor(const ToLogin())));
+  // A sign-in page already open (the bell, then a push): wait for that one
+  // rather than stacking a second.
+  final open = _login;
+  if (open != null && open.isActive) return await open.popped == true;
+  final route = platformRoute<bool>((_) => pageFor(const ToLogin()));
+  _login = route;
+  final ok = await Navigator.of(context).push<bool>(route);
+  if (identical(_login, route)) _login = null;
   return ok == true;
 }
+
+Route<bool>? _login;

@@ -16,11 +16,13 @@ import 'package:motor/motor.dart' as motor;
 ///    when a list loads: at most [staggerCap] steps, [staggerStep] apart.
 ///    Rows built after the first [burst] of a scope (scrolled into view, a
 ///    tab coming back) just appear.
-/// 4. One thing performs at a time. Nothing loops except a skeleton's
-///    breathing.
-/// 5. A bounce ([popSpring]) marks a choice landing, and only that: the
-///    saved heart, the icon of the tab just opened, the star just given.
-///    Nothing else bounces.
+/// 4. One thing performs at a time. Four things may loop, and only while
+///    they are on screen and reduce motion is off: a skeleton's breathing,
+///    an aurora backdrop, the assistant's orb and a marquee.
+/// 5. A bounce ([popSpring]) marks a choice landing: the saved heart, the
+///    icon of the tab just opened, the star just given. A card let go
+///    also comes back a little past its size ([cardRelease]) so a finger
+///    feels it answer.
 /// 6. With reduce motion on: no offsets, no scale, no shared-element
 ///    flights; only a short fade or a direct switch.
 /// 7. Haptics confirm a choice (select, save, switch tab, open a sheet,
@@ -37,7 +39,10 @@ import 'package:motor/motor.dart' as motor;
 /// 10. No Material ripples. A pressed control takes a warm tint
 ///    ([PressTint]) that blooms soft-edged from the finger and settles
 ///    into one even tint: up in [press], spread in [enter], down in
-///    [fast]. A pressed card shrinks to [pressScale] instead.
+///    [fast]. A pressed card shrinks to [pressScale], leans toward the
+///    finger and is lit where the finger is.
+/// 11. Rows that scroll into view arrive the way the first rows did, one
+///    at a time, from the side the scroll brings them from.
 abstract final class Motion {
   /// A finger going down on a card; a quick tap's visible press.
   static const press = Duration(milliseconds: 100);
@@ -77,6 +82,9 @@ abstract final class Motion {
       motor.CupertinoMotion.smooth(duration: Duration(milliseconds: 180));
   static const motor.Motion releaseSpring =
       motor.CupertinoMotion.snappy(duration: Duration(milliseconds: 380));
+  /// A card let go: back past its size and home, so the release is felt.
+  static const motor.Motion cardRelease =
+      motor.CupertinoMotion.bouncy(duration: Duration(milliseconds: 460));
   static const motor.Motion spring =
       motor.CupertinoMotion.smooth(duration: Duration(milliseconds: 420));
   static const motor.Motion rowSpring =
@@ -98,9 +106,13 @@ abstract final class Motion {
   /// How far rows travel, in logical pixels.
   static const double rise = 10;
 
+  /// A row scrolling into view travels this far and starts this small.
+  static const double reveal = 22;
+  static const double revealScale = 0.95;
+
   /// Pressed cards shrink to this, after a short wait so a scroll that
   /// starts on a card does not squeeze it.
-  static const double pressScale = 0.97;
+  static const double pressScale = 0.95;
   static const pressDelay = Duration(milliseconds: 60);
 
   /// Where a switching control starts.

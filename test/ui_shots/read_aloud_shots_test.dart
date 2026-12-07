@@ -16,7 +16,6 @@ import '../support/mock/mock_clock.dart';
 import '../support/mock/mock_seed.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
 import 'package:yusal/service/storage/project_store.dart';
-import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/voice/offline_speech.dart';
 
 import '../storage_test.dart' show MemoryFiles;
@@ -112,7 +111,7 @@ void main() {
     await snap('reading');
     await t.tap(find.byKey(const Key('voice-close')));
     await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(ShellBarTab, 'Менің'));
+    await t.tap(find.byTooltip('Менің'));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('me-voice')), 200,
         scrollable: find.byType(Scrollable).first);

@@ -81,7 +81,6 @@ class HouseCard extends StatelessWidget {
             ],
         child: HeroTapArea(
         child: Pressable(
-            tilt: true,
             child: InkWell(
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(yRadius),

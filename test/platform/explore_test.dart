@@ -65,7 +65,7 @@ void main() {
     await launch(t, size: const Size(412, 915));
     expect(find.byType(NavigationRail), findsNothing);
     for (final label in ['发现', '我的房子', '我的']) {
-      expect(find.widgetWithText(ShellBarTab, label), findsOneWidget);
+      expect(find.byTooltip(label), findsOneWidget);
     }
   });
 

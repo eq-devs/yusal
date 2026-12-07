@@ -104,11 +104,14 @@ bool? debugFrostedGlass;
 ///
 /// Flutter has no reduce-transparency signal, so Increase Contrast is the
 /// cue to drop the blur for a near-solid bar.
-bool frostedGlass(BuildContext context) =>
+///
+/// [small] is for a surface a few dozen pixels tall (the tab bar's pill):
+/// a blur that small is cheap on any GPU, so Android gets it too.
+bool frostedGlass(BuildContext context, {bool small = false}) =>
     debugFrostedGlass ??
     (MediaQuery.maybeHighContrastOf(context) ?? false
         ? false
-        : _platformFrost(context));
+        : small || _platformFrost(context));
 
 bool _platformFrost(BuildContext context) =>
     switch (Theme.of(context).platform) {
@@ -118,17 +121,22 @@ bool _platformFrost(BuildContext context) =>
 
 /// Tint of a frosted surface: [overBlur] see-through over a blur, almost
 /// solid without one, so sharp content never ghosts through it.
-double glassAlpha(BuildContext context, double overBlur) =>
-    frostedGlass(context) ? overBlur : 0.96;
+double glassAlpha(BuildContext context, double overBlur,
+        {bool small = false}) =>
+    frostedGlass(context, small: small) ? overBlur : 0.96;
 
 /// Blurs what lies behind [child] where [frostedGlass] allows; elsewhere
 /// just paints [child]. Clip it to the surface's shape.
 class Frost extends StatelessWidget {
-  const Frost({super.key, required this.sigma, required this.child});
+  const Frost(
+      {super.key, required this.sigma, required this.child, this.small = false});
   final double sigma;
   final Widget child;
+
+  /// See [frostedGlass].
+  final bool small;
   @override
-  Widget build(BuildContext context) => frostedGlass(context)
+  Widget build(BuildContext context) => frostedGlass(context, small: small)
       ? BackdropFilter(
           filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child)
       : child;
@@ -202,11 +210,13 @@ class YCard extends StatelessWidget {
                     color: color ?? t.card,
                     borderRadius: BorderRadius.circular(yRadius),
                     border: Border.all(color: t.line),
+                    // Every card sits a little off the page; one that
+                    // opens something sits higher.
                     boxShadow: Pressable.hovering(context)
                         ? liftedShadow(t)
-                        : shadow
+                        : shadow || onTap != null
                             ? t.softShadow
-                            : const []),
+                            : t.restShadow),
                 child: Material(
                     type: MaterialType.transparency,
                     child: InkWell(
@@ -536,7 +546,9 @@ class _BusyButtonState extends State<BusyButton> {
             ignoring: busy,
             child: Pressable(
                 enabled: enabled,
-                scale: 0.98,
+                scale: 0.96,
+                tilt: false,
+                borderRadius: BorderRadius.circular(YRadius.pill),
                 child: widget.expand
                     ? SizedBox(width: double.infinity, child: button)
                     : button)));

@@ -12,7 +12,6 @@ import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 import '../support/mock/mock_seed.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
-import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import '../storage_test.dart' show MemoryFiles;
@@ -85,12 +84,12 @@ void main() {
     }
 
     for (final label in ['发现', '我的房子', '消息', '我的']) {
-      await t.tap(find.widgetWithText(ShellBarTab, label));
+      await t.tap(find.byTooltip(label));
       await t.pumpAndSettle();
       await snap('tab_$label');
     }
     // A conversation, with its input at the bottom.
-    await t.tap(find.widgetWithText(ShellBarTab, '消息'));
+    await t.tap(find.byTooltip('消息'));
     await t.pumpAndSettle();
     final rows = find.byType(ListTile);
     if (rows.evaluate().isNotEmpty) {

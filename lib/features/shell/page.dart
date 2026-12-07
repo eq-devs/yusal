@@ -12,7 +12,7 @@ import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/shell/command_palette.dart';
 import 'package:yusal/constant/theme.dart';
-import 'package:yusal/features/shared/ui/widgets.dart' show Frost, glassAlpha;
+import 'package:yusal/features/shared/ui/widgets.dart' show Frost, frostedGlass, glassAlpha;
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -298,7 +298,7 @@ class ShellBar extends StatelessWidget {
   final List<(Widget, Widget, String)> destinations;
 
   /// The bar's open height and the gap under it, above the safe area.
-  static const double extent = 64 + 4;
+  static const double extent = 58 + 4;
 
   /// The least room kept under the bar where the screen has no safe area.
   static const double safeMinimum = 8;
@@ -324,8 +324,8 @@ class ShellBar extends StatelessWidget {
                 value: compact && !Motion.reduced(context) ? 1.0 : 0.0,
                 builder: (context, value, _) {
                   final t = value.clamp(0.0, 1.0);
-                  final height = lerpDouble(64, 50, t)!;
-                  final side = lerpDouble(16, 40, t)!;
+                  final height = lerpDouble(58, 48, t)!;
+                  final side = lerpDouble(28, 56, t)!;
                   return Padding(
                       padding: EdgeInsets.fromLTRB(side, 0, side, 4),
                       child: Row(children: [
@@ -354,7 +354,7 @@ class ShellBar extends StatelessWidget {
                         else
                           _GlassPill(
                               height: height,
-                              width: lerpDouble(72, 50, t),
+                              width: lerpDouble(64, 48, t),
                               child: Row(children: [
                                 ShellBarTab(
                                     icon: destinations[sections].$1,
@@ -369,6 +369,10 @@ class ShellBar extends StatelessWidget {
   }
 }
 
+/// The bar's material, after liquid glass: the page shows through a deep
+/// blur, a bright line runs along the top edge where light would catch
+/// the rim, and the rim itself fades from light to nothing. With reduce
+/// transparency on it is a plain raised surface.
 class _GlassPill extends StatelessWidget {
   const _GlassPill({required this.child, required this.height, this.width});
   final Widget child;
@@ -377,28 +381,93 @@ class _GlassPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
+    final glass = frostedGlass(context, small: true);
     return DecoratedBox(
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(YRadius.pill),
             boxShadow: [
               BoxShadow(
-                  color: t.shadow, blurRadius: 24, offset: const Offset(0, 8)),
+                  color: t.shadow.withValues(alpha: t.shadow.a * 1.3),
+                  blurRadius: 28,
+                  spreadRadius: -4,
+                  offset: const Offset(0, 12)),
+              BoxShadow(
+                  color: t.shadow, blurRadius: 6, offset: const Offset(0, 2)),
             ]),
         child: ClipRRect(
             borderRadius: BorderRadius.circular(YRadius.pill),
             child: Frost(
-                sigma: 18,
-                child: Container(
-                    width: width,
-                    height: height,
-                    decoration: BoxDecoration(
-                        color: t.elevated.withValues(
-                            alpha: glassAlpha(context, t.dark ? 0.82 : 0.86)),
-                        borderRadius: BorderRadius.circular(YRadius.pill),
-                        border:
-                            Border.all(color: t.line.withValues(alpha: 0.6))),
-                    child: child))));
+                sigma: 26,
+                small: true,
+                child: CustomPaint(
+                    foregroundPainter:
+                        glass ? _RimPainter(dark: t.dark, line: t.line) : null,
+                    child: Container(
+                        width: width,
+                        height: height,
+                        decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  t.elevated.withValues(
+                                      alpha: glassAlpha(context, t.dark ? 0.66 : 0.74,
+                                          small: true)),
+                                  t.elevated.withValues(
+                                      alpha: glassAlpha(context, t.dark ? 0.52 : 0.58,
+                                          small: true)),
+                                ]),
+                            borderRadius:
+                                BorderRadius.circular(YRadius.pill),
+                            border: glass
+                                ? null
+                                : Border.all(
+                                    color: t.line.withValues(alpha: 0.6))),
+                        child: child)))));
   }
+}
+
+/// The glass's rim: a gradient hairline, brightest at the top, and a
+/// soft highlight just inside the upper edge.
+class _RimPainter extends CustomPainter {
+  const _RimPainter({required this.dark, required this.line});
+  final bool dark;
+  final Color line;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(rect, Radius.circular(size.height / 2));
+    final bright = YTokens.glint.withValues(alpha: dark ? 0.34 : 0.95);
+    canvas
+      ..drawRRect(
+          shape.deflate(0.5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [bright, line.withValues(alpha: 0.5)]).createShader(rect))
+      ..save()
+      ..clipRRect(shape)
+      ..drawRRect(
+          shape.deflate(1.5).shift(const Offset(0, 1.5)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2)
+            ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.center,
+                colors: [
+                  YTokens.glint.withValues(alpha: dark ? 0.16 : 0.6),
+                  YTokens.glint.withValues(alpha: 0),
+                ]).createShader(rect))
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) => old.dark != dark || old.line != line;
 }
 
 /// The sections of the bar under one lens: the soft ink highlight slides
@@ -435,18 +504,26 @@ class _ScrubRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final inBar = selected >= 0 && selected < count;
-    Widget lens(double at) => Align(
+    // The lens is a drop: it stretches while it travels and narrows
+    // again as it lands.
+    Widget lens(double at) {
+      final away =
+          (at - selected.clamp(0, count - 1)).abs().clamp(0.0, 1.0);
+      final stretch = 1 + 0.45 * math.sin(away * math.pi);
+      return Align(
         alignment: AlignmentDirectional(
             count < 2 ? 0 : -1 + 2 * at / (count - 1), 0),
         child: FractionallySizedBox(
-            widthFactor: 1 / count,
-            heightFactor: 1,
+            widthFactor: math.min(1, stretch / count),
+            heightFactor: 1 - 0.12 * math.sin(away * math.pi),
             child: Padding(
                 padding: EdgeInsets.all(lerpDouble(5, 4, fold)!),
                 child: DecoratedBox(
                     decoration: ShapeDecoration(
-                        color: t.ink.withValues(alpha: t.dark ? 0.12 : 0.07),
+                        color: t.ink.withValues(alpha: t.dark ? 0.14 : 0.08),
                         shape: const StadiumBorder())))));
+    }
+
     return GestureDetector(
         behavior: HitTestBehavior.translucent,
         onHorizontalDragUpdate: (d) => _scrub(context, d.globalPosition),
@@ -469,7 +546,8 @@ class _ScrubRow extends StatelessWidget {
   }
 }
 
-/// One place in [ShellBar]: its icon, and a label that folds away.
+/// One place in [ShellBar]: its icon alone. The name is still read out by
+/// a screen reader and shown on touch and hold.
 class ShellBarTab extends StatelessWidget {
   const ShellBarTab(
       {super.key,
@@ -488,7 +566,7 @@ class ShellBarTab extends StatelessWidget {
   /// False where the row draws one sliding highlight for all its tabs.
   final bool highlight;
 
-  /// 0 open, 1 folded to icons only.
+  /// 0 open, 1 folded smaller.
   final double fold;
   final VoidCallback onTap;
 
@@ -496,55 +574,40 @@ class ShellBarTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final color = selected ? t.ink : t.muted;
-    final open = 1 - fold;
     return Expanded(
-        child: Semantics(
-            button: true,
-            selected: selected,
-            label: label,
-            excludeSemantics: true,
-            child: InkWell(
-                onTap: onTap,
-                customBorder: const StadiumBorder(),
-                child: Container(
-                    margin: EdgeInsets.all(lerpDouble(5, 4, fold)!),
-                    decoration: ShapeDecoration(
-                        color: selected && highlight
-                            ? t.ink.withValues(alpha: t.dark ? 0.12 : 0.07)
-                            : Colors.transparent,
-                        shape: const StadiumBorder()),
-                    child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // The icon of the tab just opened lands with
-                          // the small bounce of a choice taken.
-                          PopOnActive(
-                              active: selected,
-                              child: IconTheme.merge(
-                                  data: IconThemeData(color: color, size: 22),
-                                  child: selected ? activeIcon : icon)),
-                          // The label fades first, then gives back its
-                          // height so the icons settle in the middle.
-                          ClipRect(
-                              child: Align(
-                                  alignment: Alignment.topCenter,
-                                  heightFactor: open,
-                                  child: Opacity(
-                                      opacity: (1 - fold * 1.8).clamp(0.0, 1.0),
-                                      child: Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              3, 3, 3, 0),
-                                          child: Text(label,
-                                              maxLines: 1,
-                                              softWrap: false,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                  fontSize: YFont.tab,
-                                                  letterSpacing: -0.2,
-                                                  fontWeight: selected
-                                                      ? FontWeight.w700
-                                                      : FontWeight.w600,
-                                                  color: color)))))),
-                        ])))));
+        child: Tooltip(
+            message: label,
+            excludeFromSemantics: true,
+            child: Semantics(
+                button: true,
+                selected: selected,
+                label: label,
+                excludeSemantics: true,
+                child: InkWell(
+                    onTap: onTap,
+                    customBorder: const StadiumBorder(),
+                    child: Container(
+                        margin: EdgeInsets.all(lerpDouble(5, 4, fold)!),
+                        alignment: Alignment.center,
+                        decoration: ShapeDecoration(
+                            color: selected && highlight
+                                ? t.ink.withValues(alpha: t.dark ? 0.14 : 0.08)
+                                : Colors.transparent,
+                            shape: const StadiumBorder()),
+                        // The icon of the tab just opened lands with the
+                        // small bounce of a choice taken, and sits a
+                        // little larger than the others.
+                        child: PopOnActive(
+                            active: selected,
+                            child: AnimatedScale(
+                                scale: selected ? 1.12 : 1,
+                                duration: Motion.base,
+                                curve: Motion.settle,
+                                child: IconTheme.merge(
+                                    data: IconThemeData(
+                                        color: color,
+                                        size: lerpDouble(26, 23, fold)),
+                                    child:
+                                        selected ? activeIcon : icon))))))));
   }
 }

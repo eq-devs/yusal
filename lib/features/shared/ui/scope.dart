@@ -321,17 +321,30 @@ Future<T?> attempt<T>(BuildContext context, Future<T> Function() call,
 
 /// Opens the login page when signed out; true once signed in, so the
 /// caller can carry on with what the user was doing.
-Future<bool> requireLogin(BuildContext context) async {
-  if (context.session.currentAccount != null) return true;
-  // A sign-in page already open (the bell, then a push): wait for that one
-  // rather than stacking a second.
+Future<bool> requireLogin(BuildContext context) {
+  if (context.session.currentAccount != null) return Future.value(true);
   final open = _login;
-  if (open != null && open.isActive) return await open.popped == true;
+  final waiting = _loginDone;
+  final live = open != null && open.isActive && waiting != null;
+  // A sign-in page already in front (the bell, then a push): wait for
+  // that one rather than stacking a second.
+  if (live && open.isCurrent) return waiting.future;
+  // One under a newer page (a link opened meanwhile) can't be seen: a new
+  // one opens on top and answers everyone waiting.
+  if (!live) waiting?.complete(false);
+  final done = live ? waiting : Completer<bool>();
   final route = platformRoute<bool>((_) => pageFor(const ToLogin()));
   _login = route;
-  final ok = await Navigator.of(context).push<bool>(route);
-  if (identical(_login, route)) _login = null;
-  return ok == true;
+  _loginDone = done;
+  Navigator.of(context).push<bool>(route).then((ok) {
+    if (!identical(_login, route)) return;
+    _login = null;
+    _loginDone = null;
+    if (!done.isCompleted) done.complete(ok == true);
+  });
+  if (live) open.navigator?.removeRoute(open);
+  return done.future;
 }
 
 Route<bool>? _login;
+Completer<bool>? _loginDone;

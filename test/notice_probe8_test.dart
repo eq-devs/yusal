@@ -441,4 +441,28 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('It was fine'), findsOneWidget);
   });
+  testWidgets('a sign-in page covered by a newer page gives way to one on top',
+      (t) async {
+    final b = backend();
+    b.signInAs(null);
+    await pump(t, b);
+    bool? first;
+    bool? second;
+    unawaited(requireLogin(nav.currentContext!).then((ok) => first = ok));
+    await t.pumpAndSettle();
+    // A link opens a page over it.
+    unawaited(nav.currentState!.push(MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('Linked')))));
+    await t.pumpAndSettle();
+    unawaited(requireLogin(nav.currentContext!).then((ok) => second = ok));
+    await t.pumpAndSettle();
+    // One sign-in page, in front.
+    expect(find.byType(LoginPage, skipOffstage: false), findsOneWidget);
+    expect(find.byType(LoginPage), findsOneWidget);
+    await finishLogin(t, b);
+    expect(first, isTrue);
+    expect(second, isTrue);
+    expect(find.text('Linked'), findsOneWidget);
+    expect(find.byType(LoginPage, skipOffstage: false), findsNothing);
+  });
 }

@@ -334,7 +334,7 @@ String ago(DateTime then, DateTime now) {
         '${d.inHours} 小时前', '${d.inHours} сағ бұрын', '${d.inHours} ч назад', '${d.inHours} h ago', ky: '${d.inHours} саат мурун', uz: '${d.inHours} soat oldin');
   }
   return tr3(
-      '${d.inDays} 天前', '${d.inDays} күн бұрын', '${d.inDays} дн. назад', '${d.inDays} d ago', ky: '${d.inDays} к. мурун', uz: '${d.inDays} kun oldin');
+      '${d.inDays} 天前', '${d.inDays} күн бұрын', '${d.inDays} дн. назад', '${d.inDays} d ago', ky: '${d.inDays} күн мурун', uz: '${d.inDays} kun oldin');
 }
 
 String numText(double v) =>

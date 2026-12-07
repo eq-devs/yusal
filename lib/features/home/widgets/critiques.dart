@@ -92,7 +92,7 @@ class _CritiqueSectionState extends State<CritiqueSection> {
     final shown = [...top]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionTitle(
-          '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${top.length}'),
+          '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${all.length}'),
       if (!widget.mine) _ComposerEntry(post: widget.post),
       if (top.isEmpty)
         Padding(
@@ -211,7 +211,7 @@ class _ComposerEntry extends StatelessWidget {
                                   uz: 'Nima deb oʻylaysiz?')
                               : tr3(
                                   '聊聊${post.focus.map(feedbackTopicName).join('、')}…',
-                                  'Пікіріңіз…',
+                                  '${post.focus.map(feedbackTopicName).join(', ')} туралы не ойлайсыз?',
                                   'Что думаете о: ${post.focus.map(feedbackTopicName).join(', ')}?',
                                   'What do you think about: ${post.focus.map(feedbackTopicName).join(', ')}?',
                                   ky: 'Бул тууралуу эмне ойлойсуз: ${post.focus.map(feedbackTopicName).join(', ')}?',
@@ -275,7 +275,7 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
           decoration: InputDecoration(
               hintText: tr3(
                   '说说布局、造价、施工上的看法…',
-                  'Пікіріңіз…',
+                  'Жоспар, баға, құрылыс туралы не ойлайсыз…',
                   'Что думаете о планировке, цене, стройке…',
                   'What do you think about the layout, price, build…',
                   ky: 'План, баа, курулуш жөнүндө эмне ойлойсуз…',
@@ -308,7 +308,7 @@ class _CritiqueTile extends StatelessWidget {
   Future<void> _reply(BuildContext context) async {
     final text = await askText(
         context,
-        tr3('回复', 'Жауап', 'Ответить', 'Reply',
+        tr3('回复', 'Жауап беру', 'Ответить', 'Reply',
             ky: 'Жооп берүү', uz: 'Javob berish'),
         hint: tr3('补充或回答', 'Жауап', 'Ответ', 'Reply',
             ky: 'Жообуңуз…', uz: 'Javobingiz…'));
@@ -387,7 +387,7 @@ class _CritiqueTile extends StatelessWidget {
                                     foregroundColor: t.muted),
                                 onPressed: () => _reply(context),
                                 child: Text(tr3(
-                                    '回复', 'Жауап', 'Ответить', 'Reply',
+                                    '回复', 'Жауап беру', 'Ответить', 'Reply',
                                     ky: 'Жооп берүү', uz: 'Javob berish'))),
                         ])),
                     if (canDelete)

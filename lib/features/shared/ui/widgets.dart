@@ -790,12 +790,17 @@ Future<String?> askText(BuildContext context, String title,
     String? ok,
     String initial = '',
     bool required = true,
-    int lines = 3}) {
+    int lines = 3,
+    Listenable? watch,
+    bool Function()? stillValid}) {
   final controller = TextEditingController(text: initial);
   return showMotionSheet<String>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => PlatformTheme(
+      builder: (context) => _CloseWhen(
+          watch: watch,
+          stillValid: stillValid,
+          child: PlatformTheme(
               child: SheetBody(title: title, children: [
             TextField(
                 controller: controller,
@@ -811,7 +816,7 @@ Future<String?> askText(BuildContext context, String title,
                   if (required && controller.text.trim().isEmpty) return;
                   Navigator.pop(context, controller.text.trim());
                 }),
-          ])));
+          ]))));
 }
 
 /// Number field helper: parses "1 200,5" style input.
@@ -924,4 +929,43 @@ class ExploreInset extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ExploreInset old) => old.top != top;
+}
+
+/// Closes the sheet it is in once [stillValid] turns false when [watch]
+/// changes (another account signed in: what was typed is not theirs).
+class _CloseWhen extends StatefulWidget {
+  const _CloseWhen({required this.watch, required this.stillValid, required this.child});
+  final Listenable? watch;
+  final bool Function()? stillValid;
+  final Widget child;
+  @override
+  State<_CloseWhen> createState() => _CloseWhenState();
+}
+
+class _CloseWhenState extends State<_CloseWhen> {
+  @override
+  void initState() {
+    super.initState();
+    widget.watch?.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    widget.watch?.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    if (widget.stillValid?.call() ?? true) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    if (route.isCurrent) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

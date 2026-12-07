@@ -28,16 +28,24 @@ Future<void> reportContent(
   ]);
   if (code == null || !context.mounted) return;
   var reason = 'code:$code';
+  // Drafts are the signed-in account's own; a report goes out as the
+  // account that wrote it, or not at all.
+  final me = context.session.currentAccount?.id;
+  final key = '$me/report/$targetId';
   if (code == 'other') {
     final text = await askText(
         context, tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report', ky: 'Арыздын себеби', uz: 'Shikoyat sababi'),
         hint: tr3('说明发生了什么', 'Не болғанын жазыңыз', 'Опишите, что произошло', 'Describe what happened', ky: 'Эмне болгонун сүрөттөңүз', uz: 'Nima boʻlganini tasvirlang'),
         ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
-        initial: _drafts['report/$targetId'] ?? '');
+        initial: _drafts[key] ?? '',
+        watch: context.session.changes,
+        stillValid: () =>
+            context.mounted && context.session.currentAccount?.id == me);
     if (text == null || !context.mounted) return;
     reason = text;
-    _drafts['report/$targetId'] = text;
+    _drafts[key] = text;
   }
+  if (context.session.currentAccount?.id != me) return;
   final sent = await attempt(
       context,
       () => context
@@ -47,7 +55,7 @@ Future<void> reportContent(
       success: tr3('已提交，审核人员会处理并告诉你结果', 'Жіберілді, нәтижесін хабарлаймыз',
           'Жалоба отправлена, мы сообщим о результате',
           "Report sent; we'll let you know the outcome", ky: 'Арыз жөнөтүлдү; жыйынтыгын билдиребиз', uz: 'Shikoyat yuborildi; natijasini maʼlum qilamiz'));
-  if (sent == true) _drafts.remove('report/$targetId');
+  if (sent == true) _drafts.remove(key);
 }
 
 /// Offers to report [targetId] or to block [accountId], its author.
@@ -104,16 +112,27 @@ Future<bool> blockAccount(
 /// once it is filed.
 Future<bool> appealDecision(
     BuildContext context, String target, String targetId) async {
+  // Drafts are the signed-in account's own; an appeal goes out as the
+  // account that wrote it, or not at all.
+  final me = context.session.currentAccount?.id;
+  final key = '$me/appeal/$targetId';
   final text = await askText(context, tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya'),
       hint: tr3('说明为什么这个处理有误，审核人员会重新查看', 'Неге қате екенін жазыңыз',
           'Объясните, почему решение ошибочно',
           'Explain why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес экенин түшүндүрүңүз', uz: 'Qaror nima uchun notoʻgʻri ekanini tushuntiring'),
       ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
-      initial: _drafts[targetId] ?? '',
+      initial: _drafts[key] ?? '',
+      watch: context.session.changes,
+      stillValid: () =>
+          context.mounted && context.session.currentAccount?.id == me,
       lines: 5);
-  if (text == null || !context.mounted) return false;
+  if (text == null ||
+      !context.mounted ||
+      context.session.currentAccount?.id != me) {
+    return false;
+  }
   // Kept until it is filed: a failed send does not lose what was written.
-  _drafts[targetId] = text;
+  _drafts[key] = text;
   final sent = await attempt(
       context,
       () => context
@@ -122,7 +141,7 @@ Future<bool> appealDecision(
           .then((_) => true),
       success:
           tr3('申诉已提交，处理后会通知你', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
-  if (sent == true) _drafts.remove(targetId);
+  if (sent == true) _drafts.remove(key);
   return sent ?? false;
 }
 

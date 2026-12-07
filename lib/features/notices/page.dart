@@ -185,13 +185,22 @@ class _NoticesPageState extends State<NoticesPage> {
                     onPressed: unread == 0
                         ? null
                         : () async {
-                            final done = await attempt(context, () async {
+                            // A second tap while the first is out does
+                            // nothing.
+                            if (_readingAll) return;
+                            _readingAll = true;
+                            final Object? done;
+                            try {
+                            done = await attempt(context, () async {
                               await context
                                   .read(notificationRepositoryProvider)
                                   .markAllRead();
                               return true;
                             },
                                 success: tr3('已全部标为已读', 'Барлығы оқылды', 'Все прочитаны', 'All marked read', ky: 'Баары окулду', uz: 'Hammasi oʻqildi'));
+                            } finally {
+                              _readingAll = false;
+                            }
                             if (done != null && context.mounted) {
                               pushArrived(context);
                             }
@@ -491,6 +500,8 @@ Future<void> _openTapped(BuildContext context, Map<String, dynamic> data) async 
 String _said(AppNotification n) =>
     noticeGroup(n.kind) == NoticeGroup.comments ? n.text : reasonText(n.text);
 
+bool _readingAll = false;
+
 NavigatorState? _signingIn;
 final _waiting = <Map<String, dynamic>>[];
 final _opening = <String>{};
@@ -730,9 +741,18 @@ class _NoticeDetailState extends State<_NoticeDetail> {
               child: Text(
                   tr3('你的评论', 'Сіздің пікіріңіз', 'Ваш комментарий', 'Your comment', ky: 'Сиздин комментарийиңиз', uz: 'Sizning izohingiz'),
                   style: YText.caption.copyWith(color: t.muted))),
-        YCard(
-            key: const Key('notice-detail-quote'),
-            child: Text(_said(n), style: YText.body)),
+        // A moderator's reason or outcome is labelled, not quoted like
+        // someone's words.
+        if (n.kind == NoticeKind.reportResolved ||
+            (n.kind == NoticeKind.contentRemoved && n.commentId.isEmpty))
+          Text(
+              key: const Key('notice-detail-quote'),
+              '${n.kind == NoticeKind.reportResolved ? tr3('结果', 'Нәтижесі', 'Итог', 'Outcome', ky: 'Жыйынтыгы', uz: 'Natija') : tr3('原因', 'Себебі', 'Причина', 'Reason', ky: 'Себеби', uz: 'Sababi')}${appLang == AppLang.zh ? '：' : ': '}${_said(n)}',
+              style: YText.body)
+        else
+          YCard(
+              key: const Key('notice-detail-quote'),
+              child: Text(_said(n), style: YText.body)),
       ],
       if (_answer case final a?) ...[
         const SizedBox(height: YSpace.md),

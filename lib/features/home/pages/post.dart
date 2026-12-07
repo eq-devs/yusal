@@ -204,7 +204,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                         p.copyWith(title: title, story: story ?? p.story)));
               case 'hide':
                 if (await confirmDialog(
-                        context, tr3('下架这栋房子？', 'Жасыру?', 'Скрыть дом?', 'Hide the house?', ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
+                        context, tr3('下架这栋房子？', 'Үйді жасыру керек пе?', 'Скрыть дом?', 'Hide the house?', ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
                         ok: tr3('下架', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish'),
                         danger: true) &&
                     context.mounted) {
@@ -843,7 +843,7 @@ class _Byline extends StatelessWidget {
                     Text(
                         mine
                             ? tr3('这是你的设计', 'Сіздің жобаңыз', 'Ваш проект', 'Your design', ky: 'Сиздин долбоор', uz: 'Sizning loyihangiz')
-                            : tr3('设计者 · ${fmtDay(post.createdAt)} 发布', 'Автор',
+                            : tr3('设计者 · ${fmtDay(post.createdAt)} 发布', 'Автор · ${fmtDay(post.createdAt)}',
                                 'Автор · ${fmtDay(post.createdAt)}',
                                 'Author · ${fmtDay(post.createdAt)}', ky: 'Автор · ${fmtDay(post.createdAt)}', uz: 'Muallif · ${fmtDay(post.createdAt)}'),
                         style:

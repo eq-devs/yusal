@@ -16,7 +16,7 @@ Future<ProjectStore> _open(WidgetTester t, {double width = 400}) async {
   t.view.physicalSize = Size(width, 1600);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
-  final store = ProjectStore(fileSystem: MemoryFiles());
+  final store = ProjectStore(fileSystem: MemoryFiles(), keepOrder: true);
   var id = 0;
   for (final (i, name) in ['First', 'Second', 'Third'].indexed) {
     await store.createProject(createHouse(

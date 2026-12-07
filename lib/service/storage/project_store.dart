@@ -51,17 +51,26 @@ class ProjectStore {
   /// The app's design store: each account sees its own designs. Tests put
   /// an in-memory store here. `main` gives it the editor's
   /// [previewRenderer].
-  static ProjectStore app = ProjectStore(owners: PrefsProjectOwners())
+  static ProjectStore app =
+      ProjectStore(owners: PrefsProjectOwners(), keepOrder: true)
     ..currentOwner = () => ApiClient.app.currentAccount?.id;
 
   ProjectStore(
-      {ProjectFileSystem? fileSystem, this.previewRenderer, this.owners})
+      {ProjectFileSystem? fileSystem,
+      this.previewRenderer,
+      this.owners,
+      this.keepOrder = false})
       : files = fileSystem ?? ProjectFiles();
   final ProjectFileSystem files;
   Future<List<int>?> Function(HouseDocument)? previewRenderer;
 
   /// Null keeps no owners: every design is listed (tests, tools).
   final ProjectOwners? owners;
+
+  /// Whether an order arranged by hand is kept in the device's
+  /// preferences. Off, the order lasts while this store does (tests).
+  final bool keepOrder;
+  List<String> _order = const [];
 
   /// The signed-in account, read on every listing. Null shows the designs
   /// made while signed out. A design made signed out joins the first
@@ -194,6 +203,7 @@ class ProjectStore {
   static const _orderKey = 'project-order';
 
   Future<List<String>> _loadOrder() async {
+    if (!keepOrder) return _order;
     try {
       return (await SharedPreferences.getInstance()).getStringList(_orderKey) ??
           const [];
@@ -205,6 +215,8 @@ class ProjectStore {
   /// Keeps the order the designs were dragged into, as their ids from
   /// first to last. Kept on this device; a failure leaves the old order.
   Future<void> saveOrder(List<String> ids) async {
+    _order = ids;
+    if (!keepOrder) return;
     try {
       await (await SharedPreferences.getInstance())
           .setStringList(_orderKey, ids);

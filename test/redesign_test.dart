@@ -221,7 +221,10 @@ void main() {
   });
 
   Future<void> pickStair(WidgetTester t) async {
-    await t.tap(find.byKey(const ValueKey('quick-stair')));
+    // Stairs lead the tools behind "more".
+    await t.tap(find.byKey(const ValueKey('plan-add')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('add-stair')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
   }

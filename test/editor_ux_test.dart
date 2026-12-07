@@ -121,10 +121,29 @@ void main() {
     expect(painter(t).guides, isEmpty);
   });
 
+  testWidgets(
+      'on a phone the state and the layers are over the plan, the tools under it',
+      (t) async {
+    await mount(t, initial(), size: const Size(390, 844));
+    // Looking: up under the bar, out of the thumb's way.
+    expect(t.getCenter(find.byKey(const Key('plan-layers'))).dy,
+        lessThan(844 / 3));
+    // Doing: with rooms drawn, another room is a tile among the tools,
+    // level with the door, not a bar of its own.
+    expect(find.byType(FilledButton), findsNothing);
+    final room = t.getRect(find.byKey(const Key('plan-add-room')));
+    final door = t.getRect(find.byKey(const Key('quick-door')));
+    expect(room.center.dy, closeTo(door.center.dy, 1));
+    expect(room.height, greaterThanOrEqualTo(44));
+    expect(find.byKey(const Key('phone-undo')), findsOneWidget);
+    expect(find.byTooltip('改名'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('on a phone the common tools are on the bar, the rest behind more',
       (t) async {
     await mount(t, initial(), size: const Size(390, 844));
-    for (final key in ['plan-add-room', 'quick-door', 'quick-window', 'quick-stair', 'quick-furniture']) {
+    for (final key in ['plan-add-room', 'quick-door', 'quick-window', 'quick-furniture']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
     expect(find.byTooltip('墙体'), findsNothing);

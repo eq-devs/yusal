@@ -107,7 +107,7 @@ String _groupEmpty(NoticeGroup g) => switch (g) {
 String noticeLine(AppNotification n) => n.actorName.isNotEmpty &&
         n.text.isNotEmpty &&
         noticeGroup(n.kind) == NoticeGroup.comments
-    ? '${n.actorName}${appLang == AppLang.zh ? '：' : ': '}${reasonText(n.text)}'
+    ? '${n.actorName}${appLang == AppLang.zh ? '：' : ': '}${n.text}'
     : noticeEvent(n);
 
 String _unreadLabel(int n) => tr3('$n 条未读', '$n оқылмаған', 'Непрочитанных: $n', '$n unread', ky: '$n окулбаган', uz: '$n ta oʻqilmagan');
@@ -379,7 +379,7 @@ class _NoticeRow extends StatelessWidget {
                                       : FontWeight.w700)),
                           if (n.text.isNotEmpty) ...[
                             const SizedBox(height: 2),
-                            Text(reasonText(n.text),
+                            Text(_said(n),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: YText.body.copyWith(color: t.muted)),
@@ -438,8 +438,11 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
     _waiting.add(data);
     return;
   }
+  // Only a call that signs in starts the queue; one already signed in
+  // leaves taps waiting on another sign-in to it.
+  final signedIn = context.session.currentAccount != null;
   _signingIn = nav;
-  _waiting.clear();
+  if (!signedIn) _waiting.clear();
   try {
     // Signed out (the push came for the account used before): sign in first.
     if (!await requireLogin(context) || !context.mounted) return;
@@ -447,8 +450,8 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
     if (identical(_signingIn, nav)) _signingIn = null;
   }
   // Every tap made during the sign-in opens, the newest on top.
-  final taps = [data, ..._waiting];
-  _waiting.clear();
+  final taps = [data, if (!signedIn) ..._waiting];
+  if (!signedIn) _waiting.clear();
   for (final tap in taps) {
     if (!context.mounted) return;
     unawaited(_openTapped(context, tap));
@@ -474,6 +477,11 @@ Future<void> _openTapped(BuildContext context, Map<String, dynamic> data) async 
       : const ToNotices();
   await pushPage<void>(context, (_) => pageFor(to));
 }
+
+/// A notice's quoted text: people's words as written, a moderator's preset
+/// reason in words.
+String _said(AppNotification n) =>
+    noticeGroup(n.kind) == NoticeGroup.comments ? n.text : reasonText(n.text);
 
 NavigatorState? _signingIn;
 final _waiting = <Map<String, dynamic>>[];
@@ -716,7 +724,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
                   style: YText.caption.copyWith(color: t.muted))),
         YCard(
             key: const Key('notice-detail-quote'),
-            child: Text(reasonText(n.text), style: YText.body)),
+            child: Text(_said(n), style: YText.body)),
       ],
       if (_answer case final a?) ...[
         const SizedBox(height: YSpace.md),

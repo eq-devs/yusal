@@ -21,7 +21,7 @@ extension ProjectStoreContext on BuildContext {
 
 /// Closes the page or sheet [context] is in, not whatever is on top: a
 /// page a push or link opened meanwhile stays.
-void closeOwnRoute(BuildContext context) {
+void closeOwnRoute(BuildContext context, [Object? result]) {
   final route = ModalRoute.of(context);
   if (route == null || !route.isActive) return;
   // The first page (a house opened by a link): the app takes its place,
@@ -39,9 +39,9 @@ void closeOwnRoute(BuildContext context) {
   }
   // On top it closes as usual, animated; under a newer page it goes quietly.
   if (route.isCurrent) {
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(result);
   } else {
-    Navigator.of(context).removeRoute(route);
+    Navigator.of(context).removeRoute(route, result);
   }
 }
 

@@ -156,7 +156,7 @@ void main() {
     // Android shows nothing for a push while the app is open: the app does,
     // and its Open button opens it.
     expect(find.text('hi'), findsOneWidget);
-    await t.tap(find.byType(SnackBarAction));
+    await t.tap(find.byKey(const Key('toast-action')));
     await t.pump();
     expect(opened.last, 'n3');
     setup.dispose();

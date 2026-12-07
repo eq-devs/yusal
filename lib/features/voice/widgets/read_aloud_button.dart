@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -76,10 +77,9 @@ class _ReadAloudButtonState extends State<ReadAloudButton> {
     } catch (e) {
       if (kDebugMode) debugPrint('read aloud: $e');
       if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-          content: Text(tr3('没能读出来，请再试一次', 'Оқылмады, қайталап көріңіз',
+      showToast(context, tr3('没能读出来，请再试一次', 'Оқылмады, қайталап көріңіз',
               'Не удалось озвучить, попробуйте ещё раз',
-              "Couldn't play it; try again", ky: 'Ойнотуу мүмкүн болбоду; кайра аракет кылыңыз', uz: 'Ijro etib boʻlmadi; qayta urining'))));
+              "Couldn't play it; try again", ky: 'Ойнотуу мүмкүн болбоду; кайра аракет кылыңыз', uz: 'Ijro etib boʻlmadi; qayta urining'));
     }
   }
 

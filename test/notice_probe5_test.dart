@@ -6,6 +6,7 @@
 // fails then succeeds, two notices pushed at once, a direct account switch
 // while the detail loads, the helpful label, the like tooltip, a language
 // switch on every notices page, and a long mix of pushes, links and back.
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -209,7 +210,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('critique-text')), findsOneWidget);
       expect(find.text('Nice roof'), findsOneWidget);
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(find.byType(ToastPill), findsOneWidget);
       expect(b.posts['post_erlan']!.commentCount, before);
       // Back online: the same sheet sends and closes; the house stays.
       b.failComment = false;

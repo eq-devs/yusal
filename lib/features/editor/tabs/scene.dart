@@ -410,9 +410,8 @@ extension _SceneTab on _HouseEditorState {
     if (!mounted) return;
     Navigator.of(context, rootNavigator: true).pop();
     if (bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tr3('图片没有生成，请再试一次', 'Сурет жасалмады, қайталап көріңіз',
-              'Картинка не создана, попробуйте ещё раз', "The picture wasn't made; try again", ky: 'Сүрөт жасалган жок, кайра аракет кылыңыз', uz: 'Rasm yaratilmadi, qaytadan urinib koʻring'))));
+      showToast(context, tr3('图片没有生成，请再试一次', 'Сурет жасалмады, қайталап көріңіз',
+              'Картинка не создана, попробуйте ещё раз', "The picture wasn't made; try again", ky: 'Сүрөт жасалган жок, кайра аракет кылыңыз', uz: 'Rasm yaratilmadi, qaytadan urinib koʻring'));
       return;
     }
     final base = exportBaseName(history.present.meta.name);

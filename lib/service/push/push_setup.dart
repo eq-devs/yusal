@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -262,14 +263,10 @@ class PushSetup {
     arrived?.call(context);
     final text = note.body ?? note.title;
     if (defaultTargetPlatform != TargetPlatform.android || text == null) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-        content: Text(text),
-        behavior: SnackBarBehavior.floating,
-        action: opener == null
-            ? null
-            : SnackBarAction(
-                label: tr3('查看', 'Ашу', 'Открыть', 'Open', ky: 'Ачуу', uz: 'Ochish'),
-                onPressed: () => open(note.data))));
+    showToast(context, text,
+        actionLabel:
+            tr3('查看', 'Ашу', 'Открыть', 'Open', ky: 'Ачуу', uz: 'Ochish'),
+        action: opener == null ? null : () => open(note.data));
   }
 
   bool _disposed = false;

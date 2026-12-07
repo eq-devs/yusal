@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:yusal/features/shared/ui/onboarding.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
@@ -156,15 +157,18 @@ class MeSettingsPage extends ConsumerWidget {
     ];
     return OnChange(builder: (context) {
       final account = context.session.currentAccount;
+      final t = YTokens.of(context);
       return PageScaffold(
           title: MePage._settingsName(),
           body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (account != null) _AccountCard(account: account),
         SettingsGroup(
             children: [
               SettingsRow(
                   key: const Key('me-language'),
+ tint: t.info,
                   icon: YIcons.globe,
                   title: tr3('语言', 'Тіл', 'Язык', 'Language', ky: 'Тил', uz: 'Til'),
                   value: MePage._langs
@@ -179,30 +183,50 @@ class MeSettingsPage extends ConsumerWidget {
                         selected: app.lang);
                     if (v != null) choose.setLang(v);
                   }),
-              SettingsRow(
-                  key: const Key('me-theme'),
-                  icon: YIcons.theme,
-                  title: tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
-                  value: themes
-                      .firstWhere(
-                          (c) => c.$1 == app.theme)
-                      .$2,
-                  onTap: () async {
-                    final v = await pickOne<
-                            ThemeChoice>(
-                        context,
-                        tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
-                        themes,
-                        selected: app.theme);
-                    if (v != null && context.mounted) {
-                      ThemeReveal.run(context,
-                          () => choose.setTheme(v));
-                    }
-                  }),
+              // Three choices fit on the row: picked here, not a page
+              // further in.
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      YSpace.lg, YSpace.sm, YSpace.lg, YSpace.md),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: [
+                          ExcludeSemantics(
+                              child: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                      color: t.ink,
+                                      borderRadius: BorderRadius.circular(
+                                          YRadius.row)),
+                                  child: Icon(YIcons.theme,
+                                      size: 18, color: t.card))),
+                          const SizedBox(width: YSpace.md),
+                          Text(tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
+                              style: YText.body),
+                        ]),
+                        const SizedBox(height: YSpace.sm),
+                        SegmentedButton<ThemeChoice>(
+                            key: const Key('me-theme'),
+                            showSelectedIcon: false,
+                            segments: [
+                              for (final (choice, name) in themes)
+                                ButtonSegment(
+                                    value: choice,
+                                    label: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(name, maxLines: 1))),
+                            ],
+                            selected: {app.theme},
+                            onSelectionChanged: (v) => ThemeReveal.run(
+                                context, () => choose.setTheme(v.single))),
+                      ])),
               if (palette
                   case final palette?)
                 SettingsRow(
                     key: const Key('me-commands'),
+ tint: t.warn,
                     icon: YIcons.bolt,
                     title: tr3('快捷指令', 'Жылдам әрекеттер',
                         'Быстрые действия',
@@ -213,6 +237,7 @@ class MeSettingsPage extends ConsumerWidget {
               if (voiceBuiltIn && voicePlatform)
                 SettingsRow(
                     key: const Key('me-voice'),
+ tint: t.accent,
                     icon: YIcons.mic,
                     title: tr3('语音', 'Дауыс', 'Голос',
                         'Voice', ky: 'Үн', uz: 'Ovoz'),
@@ -221,8 +246,9 @@ class MeSettingsPage extends ConsumerWidget {
                         (_) =>
                             const VoiceSettingsPage())),
               if (account != null) ...[
-                notificationSettingsRow(context),
+                notificationSettingsRow(context, tint: t.crit),
               SettingsRow(
+                  tint: t.muted,
                   icon: YIcons.block,
                   title: tr3('隐私与拉黑', 'Құпиялық',
                       'Приватность и блокировки',
@@ -234,9 +260,10 @@ class MeSettingsPage extends ConsumerWidget {
         SettingsGroup(
             title: tr3('帮助与条款', 'Көмек және шарттар', 'Помощь и условия', 'Help and terms', ky: 'Жардам жана шарттар', uz: 'Yordam va shartlar'),
             children: [
-              const _VisionEntry(),
+              _VisionEntry(tint: t.warn),
               SettingsRow(
                   key: const Key('me-onboarding'),
+ tint: t.ok,
                   icon: YIcons.idea,
                   title: tr3('新手引导', 'Таныстыру',
                       'Знакомство с приложением',
@@ -247,6 +274,7 @@ class MeSettingsPage extends ConsumerWidget {
                       OnboardingPage.show(context)),
               SettingsRow(
                   key: const Key('me-feedback'),
+ tint: t.info,
                   icon: YIcons.chat,
                   title: tr3('意见反馈', 'Пікір қалдыру',
                       'Обратная связь',
@@ -255,6 +283,7 @@ class MeSettingsPage extends ConsumerWidget {
                       (_) => const FeedbackPage())),
               SettingsRow(
                   key: const Key('me-privacy-policy'),
+ tint: t.muted,
                   icon: YIcons.shield,
                   title: tr3('隐私政策', 'Құпиялық саясаты',
                       'Политика конфиденциальности',
@@ -263,6 +292,7 @@ class MeSettingsPage extends ConsumerWidget {
                   onTap: () => openLink(privacyPolicyUrl)),
               SettingsRow(
                   key: const Key('me-terms'),
+ tint: t.muted,
                   icon: YIcons.doc,
                   title: tr3('用户协议', 'Пайдалану шарттары',
                       'Условия использования',
@@ -270,44 +300,29 @@ class MeSettingsPage extends ConsumerWidget {
                   trailing: const Icon(YIcons.openExternal, size: 18),
                   onTap: () => openLink(termsUrl)),
               if (account != null)
-                appealsRow(context, account),
+                appealsRow(context, account, tint: t.muted),
             ]),
         if (account != null &&
             account.can(AdminPerms.read))
           SettingsGroup(children: [
               SettingsRow(
                   key: const Key('me-admin'),
+ tint: t.accent,
                   icon: YIcons.verified,
                   title: tr3(
                       '管理后台', 'Әкімшілік', 'Админка', 'Admin', ky: 'Админ', uz: 'Admin'),
                   onTap: () => pushPage<void>(context,
                       (_) => pageFor(const ToAdmin()))),
           ]),
-        if (account != null)
-          SettingsGroup(
-              title: tr3('账号', 'Аккаунт', 'Аккаунт', 'Account', ky: 'Аккаунт', uz: 'Akkaunt'),
-              children: [
-                if (context.read(authRepositoryProvider)
-                    case final HttpAuthRepository api)
-                  SettingsRow(
-                      key: const Key(
-                          'me-sign-in-methods'),
-                      icon: YIcons.lock,
-                      title: tr3(
-                          '登录方式',
-                          'Кіру тәсілдері',
-                          'Способы входа',
-                          'Sign-in methods', ky: 'Кирүү ыкмалары', uz: 'Kirish usullari'),
-                      onTap: () => pushPage<void>(
-                          context,
-                          (_) => SignInMethodsPage(
-                              api: api))),
-                SettingsRow(
-                    key: const Key('me-sign-out'),
-                    icon: YIcons.logout,
-                    title: tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish'),
-                    trailing: const SizedBox.shrink(),
-                    onTap: () async {
+        if (account != null) ...[
+          const SizedBox(height: YSpace.xl),
+          // Leaving is a button of its own, not one more row to mistake
+          // for a setting.
+          OutlinedButton.icon(
+              key: const Key('me-sign-out'),
+              icon: const Icon(YIcons.logout, size: 20),
+              label: Text(tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish')),
+              onPressed: () async {
                       if (await confirmDialog(
                               context,
                               tr3(
@@ -332,19 +347,84 @@ class MeSettingsPage extends ConsumerWidget {
                                 .signOut());
                       }
                     }),
-                SettingsRow(
-                    key: const Key('me-delete-account'),
-                    icon: YIcons.delete,
-                    danger: true,
-                    title: tr3('注销账号', 'Аккаунтты жою',
-                        'Удалить аккаунт',
-                        'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'),
-                    onTap: () =>
-                        MePage._deleteAccount(context)),
-              ]),
+          const SizedBox(height: YSpace.xs),
+          Center(
+              child: TextButton(
+                  key: const Key('me-delete-account'),
+                  style: TextButton.styleFrom(foregroundColor: t.crit),
+                  onPressed: () => MePage._deleteAccount(context),
+                  child: Text(tr3('注销账号', 'Аккаунтты жою', 'Удалить аккаунт', 'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish')))),
+        ],
+        const _Version(),
               ]));
     });
   }
+}
+
+/// Who is signed in, at the top of the settings; where the API offers
+/// them, a tap opens the ways to sign in.
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({required this.account});
+  final Account account;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final api = switch (context.read(authRepositoryProvider)) {
+      final HttpAuthRepository api => api,
+      _ => null,
+    };
+    return Padding(
+        padding: const EdgeInsets.only(bottom: YSpace.sm),
+        child: YCard(
+            key: const Key('me-sign-in-methods'),
+            onTap: api == null
+                ? null
+                : () => pushPage<void>(
+                    context, (_) => SignInMethodsPage(api: api)),
+            child: Row(children: [
+              Avatar(account.displayName, size: 44),
+              const SizedBox(width: YSpace.md),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(account.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: YText.heading),
+                    Text(
+                        account.email.isNotEmpty
+                            ? account.email
+                            : tr3('登录方式', 'Кіру тәсілдері', 'Способы входа', 'Sign-in methods', ky: 'Кирүү ыкмалары', uz: 'Kirish usullari'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: YText.label.copyWith(color: t.muted)),
+                  ])),
+              if (api != null) Icon(YIcons.chevronRight, color: t.faint),
+            ])));
+  }
+}
+
+/// The app's version, small at the foot of the settings: what support
+/// asks for first. Nothing where the platform does not tell.
+class _Version extends StatelessWidget {
+  const _Version();
+  static final Future<String?> _read = PackageInfo.fromPlatform()
+      .then<String?>((p) =>
+          p.buildNumber.isEmpty ? p.version : '${p.version} (${p.buildNumber})')
+      .catchError((Object _) => null);
+  @override
+  Widget build(BuildContext context) => FutureBuilder<String?>(
+      future: _read,
+      builder: (context, v) => v.data == null
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.only(top: YSpace.lg),
+              child: Text('Yusal ${v.data}',
+                  key: const Key('me-version'),
+                  textAlign: TextAlign.center,
+                  style: YText.caption
+                      .copyWith(color: YTokens.of(context).muted))));
 }
 
 /// What my houses have gathered, from my published houses (kept on the
@@ -436,13 +516,9 @@ class _AccountHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     return Row(children: [
-      // The face of the page sits in a ring of the brand's light.
-      GradientBorder(
-          width: 2.5,
-          borderRadius: BorderRadius.circular(YRadius.pill),
-          child: Padding(
-              padding: const EdgeInsets.all(5),
-              child: Avatar(account.displayName, size: 60))),
+      // No ring around it: a ring reads as "something new", and there
+      // is nothing behind it.
+      Avatar(account.displayName, size: 64),
       const SizedBox(width: YSpace.lg),
       Expanded(
           child:
@@ -661,11 +737,13 @@ class PrivacyPage extends StatelessWidget {
 /// "愿景": what Yusal will add next, each as a coming-soon concept people
 /// can vote for.
 class _VisionEntry extends StatelessWidget {
-  const _VisionEntry();
+  const _VisionEntry({this.tint});
+  final Color? tint;
   @override
   Widget build(BuildContext context) =>
             SettingsRow(
                 key: const Key('me-vision'),
+                tint: tint,
                 icon: YIcons.idea,
                 title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
                 subtitle: tr3('告诉我们哪些你需要、哪些不需要', 'Қайсысы керек, қайсысы керек емес екенін айтыңыз', 'Скажите, что вам нужно, а что нет', "Tell us what you need and what you don't", ky: 'Кайсынысы керек, кайсынысы керек эмес экенин айтыңыз', uz: 'Qaysi biri kerak, qaysi biri kerak emasligini ayting'),

@@ -314,6 +314,15 @@ void main() {
     expect(find.text('Advertising or spam'), findsOneWidget);
   });
 
+  testWidgets('a preset reason as a system notice title reads in words',
+      (t) async {
+    b.notice(SeedIds.owner, NoticeKind.accountRestored, RefType.account,
+        SeedIds.owner, title: 'code:fake');
+    await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
+    expect(find.textContaining('code:'), findsNothing);
+    expect(find.textContaining('False information'), findsOneWidget);
+  });
+
   testWidgets('my appeals: an account appeal says My account, not my name',
       (t) async {
     b.appealsById['ap1'] = Appeal(

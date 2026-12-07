@@ -395,7 +395,9 @@ class _NoticeRow extends StatelessWidget {
                                     n.kind != NoticeKind.accountRestricted &&
                                     !(n.kind == NoticeKind.contentRemoved &&
                                         n.commentId.isNotEmpty))
-                                  n.title,
+                                  noticeGroup(n.kind) == NoticeGroup.system
+                                      ? reasonText(n.title)
+                                      : n.title,
                               ].join(' · '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

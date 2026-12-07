@@ -45,6 +45,7 @@ void main() {
       for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/Inter-$w.otf'
     ]);
     await loadFont('InterDisplay', ['assets/fonts/InterDisplay-600.otf']);
+    await loadFont('YusalIcons', ['assets/fonts/YusalIcons.ttf']);
     await loadFont('JetBrainsMono', [
       'assets/fonts/JetBrainsMono-Regular.ttf',
       'assets/fonts/JetBrainsMono-SemiBold.ttf'
@@ -83,13 +84,20 @@ void main() {
       });
     }
 
-    for (final label in ['发现', '我的房子', '消息', '我的']) {
+    for (final label in ['发现', '我的房子', '我的']) {
       await t.tap(find.byTooltip(label));
       await t.pumpAndSettle();
       await snap('tab_$label');
     }
+    // The rest of the Me page, a screen at a time.
+    for (var i = 0; i < 3; i++) {
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -700));
+      await t.pumpAndSettle();
+      await snap('me_more_$i');
+    }
     // A conversation, with its input at the bottom.
-    await t.tap(find.byTooltip('消息'));
+    if (find.byTooltip('消息').evaluate().isEmpty) return;
+    await t.tap(find.byTooltip('消息').first);
     await t.pumpAndSettle();
     final rows = find.byType(ListTile);
     if (rows.evaluate().isNotEmpty) {

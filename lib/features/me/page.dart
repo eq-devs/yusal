@@ -94,7 +94,6 @@ class MePage extends ConsumerWidget {
                                             (_) => pageFor(const ToBackup()))),
                                   ]),
                                 ],
-                                const _VisionEntry(),
                                 SettingsGroup(
                                     title: tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'),
                                     children: [
@@ -169,6 +168,7 @@ class MePage extends ConsumerWidget {
                                 SettingsGroup(
                                     title: tr3('帮助与条款', 'Көмек және шарттар', 'Помощь и условия', 'Help and terms', ky: 'Жардам жана шарттар', uz: 'Yordam va shartlar'),
                                     children: [
+                                      const _VisionEntry(),
                                       SettingsRow(
                                           key: const Key('me-onboarding'),
                                           icon: YIcons.idea,
@@ -425,27 +425,39 @@ class _MyPosts extends StatelessWidget {
             // A row that is as tall as its cards: a person has a handful
             // of published houses, so nothing needs to be lazy, and no
             // height has to be guessed for every language and text size.
-            : SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (i, post) in list.indexed)
-                        Padding(
-                            padding:
-                                EdgeInsets.only(left: i == 0 ? 0 : YSpace.md),
-                            child: SizedBox(
-                                // Wide enough for a city, area, floors and rooms on one line.
-                                width: 260,
-                                child: HouseCard(
-                                    compact: true,
-                                    post: post,
-                                    onTap: () => pushPage<void>(
-                                        context,
-                                        (_) => pageFor(
-                                            ToPost(post.id, preview: post)))))),
-                    ])));
+            : list.length == 1
+                // One house takes the width, with a low picture: no
+                // empty half beside it.
+                ? HouseCard(
+                    compact: true,
+                    coverHeight: 150,
+                    post: list.single,
+                    onTap: () => pushPage<void>(
+                        context,
+                        (_) => pageFor(
+                            ToPost(list.single.id, preview: list.single))))
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    clipBehavior: Clip.none,
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final (i, post) in list.indexed)
+                            Padding(
+                                padding: EdgeInsets.only(
+                                    left: i == 0 ? 0 : YSpace.md),
+                                child: SizedBox(
+                                    // Wide enough for a city, area, floors and rooms on one line.
+                                    width: 260,
+                                    child: HouseCard(
+                                        compact: true,
+                                        coverHeight: 150,
+                                        post: post,
+                                        onTap: () => pushPage<void>(
+                                            context,
+                                            (_) => pageFor(ToPost(post.id,
+                                                preview: post)))))),
+                        ])));
   }
 }
 
@@ -529,15 +541,12 @@ class PrivacyPage extends StatelessWidget {
 class _VisionEntry extends StatelessWidget {
   const _VisionEntry();
   @override
-  Widget build(BuildContext context) => SettingsGroup(
-          title: tr3('愿景', 'Болашақ', 'Планы', 'Vision', ky: 'Келечек', uz: 'Kelajak'),
-          children: [
+  Widget build(BuildContext context) =>
             SettingsRow(
                 key: const Key('me-vision'),
                 icon: YIcons.idea,
                 title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
                 subtitle: tr3('告诉我们哪些你需要、哪些不需要', 'Қайсысы керек, қайсысы керек емес екенін айтыңыз', 'Скажите, что вам нужно, а что нет', "Tell us what you need and what you don't", ky: 'Кайсынысы керек, кайсынысы керек эмес экенин айтыңыз', uz: 'Qaysi biri kerak, qaysi biri kerak emasligini ayting'),
                 onTap: () => pushPage<void>(
-                    context, (_) => pageFor(const ToVision()))),
-          ]);
+                    context, (_) => pageFor(const ToVision())));
 }

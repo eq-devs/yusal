@@ -18,6 +18,7 @@ void main() {
   pageEffectTests();
   batchNineTests();
   editorEffectTests();
+  batchElevenTests();
 
   testWidgets('TextReveal uncovers its text and then leaves it alone',
       (t) async {
@@ -310,5 +311,78 @@ void editorEffectTests() {
     await t.pump(const Duration(milliseconds: 30));
     expect(tipped(), findsNothing);
     await t.pumpAndSettle();
+  });
+}
+
+void batchElevenTests() {
+  testWidgets('KineticText lands its words, then is plain text', (t) async {
+    final handle = t.ensureSemantics();
+    await t.pumpWidget(_app(const KineticText('add a window here')));
+    await t.pump(const Duration(milliseconds: 80));
+    expect(find.bySemanticsLabel('add a window here'), findsOneWidget);
+    expect(find.text('add a window here'), findsNothing);
+    await t.pumpAndSettle();
+    expect(find.text('add a window here'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('KineticText: Chinese lands by character; reduce motion not',
+      (t) async {
+    await t.pumpWidget(_app(const KineticText('加一扇窗')));
+    await t.pump(const Duration(milliseconds: 40));
+    expect(find.text('加'), findsOneWidget);
+    await t.pumpAndSettle();
+    await t.pumpWidget(_app(const KineticText('加一扇门'), reduced: true));
+    expect(find.text('加一扇门'), findsOneWidget);
+  });
+
+  testWidgets('Flip: a row that changes place travels there', (t) async {
+    Widget list(List<String> ids) => _app(FlipScope(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+      for (final id in ids)
+        Flip(id: id, child: SizedBox(height: 60, child: Text(id)))
+    ])));
+    await t.pumpWidget(list(['a', 'b', 'c']));
+    await t.pumpAndSettle();
+    final home = t.getTopLeft(find.text('c')).dy;
+    await t.pumpWidget(list(['c', 'a', 'b']));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    final y = t.getTopLeft(find.text('c')).dy;
+    // Drawn near where it was, on its way to the top.
+    expect(y, greaterThan(home - 120));
+    expect(y, lessThanOrEqualTo(home));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('c')).dy, home - 120);
+  });
+
+  testWidgets('DriftRow stays a plain scrolling row where loops are off',
+      (t) async {
+    await t.pumpWidget(_app(SizedBox(
+        width: 200,
+        child: DriftRow(children: [
+          for (var i = 0; i < 12; i++)
+            SizedBox(width: 80, child: Text('tag $i'))
+        ]))));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(DriftRow), const Offset(-150, 0));
+    await t.pumpAndSettle();
+    expect(find.text('tag 3'), findsOneWidget);
+  });
+
+  testWidgets('DriftRow drifts when loops are allowed', (t) async {
+    Motion.ambient = true;
+    await t.pumpWidget(_app(SizedBox(
+        width: 200,
+        child: DriftRow(speed: 100, children: [
+          for (var i = 0; i < 12; i++)
+            SizedBox(width: 80, child: Text('tag $i'))
+        ]))));
+    await t.pump(const Duration(milliseconds: 16));
+    final x0 = t.getTopLeft(find.text('tag 1')).dx;
+    await t.pump(const Duration(milliseconds: 50));
+    await t.pump(const Duration(milliseconds: 50));
+    expect(t.getTopLeft(find.text('tag 1')).dx, lessThan(x0));
+    await t.pumpWidget(const SizedBox());
   });
 }

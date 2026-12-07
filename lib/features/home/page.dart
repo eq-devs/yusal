@@ -16,6 +16,7 @@ import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
 import 'package:yusal/features/home/widgets/discover.dart';
+import 'package:yusal/features/home/widgets/critiques.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/home/util/reuse.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -38,6 +39,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   FeedFilter filter = const FeedFilter();
+
+  /// A tag picked from the row of tags: narrows the houses on screen.
+  String? _tag;
   final search = TextEditingController();
   Timer? _searchTimer;
 
@@ -122,7 +126,7 @@ class _HomePageState extends State<HomePage> {
                             ky: 'Жаңыланууда', uz: 'Yangilanmoqda'),
                         child: NotificationListener<ScrollUpdateNotification>(
                             onNotification: _onScroll,
-                            child: CustomScrollView(
+                            child: FlipScope(child: CustomScrollView(
                             physics: const AlwaysScrollableScrollPhysics(),
                             slivers: [
                               // Room for Discover's floating header.
@@ -432,7 +436,7 @@ class _HomePageState extends State<HomePage> {
                                         feed(context, data),
                                       ]),
                                   builder: feed),
-                            ])))))),
+                            ]))))))),
         floatingActionButton: _designButton(context));
   }
 
@@ -474,7 +478,20 @@ class _HomePageState extends State<HomePage> {
   Widget feed(BuildContext context, (List<HousePost>, Set<String>) data) {
     final wide = MediaQuery.sizeOf(context).width >= 700;
 
-    final (posts, liked) = data;
+    final (all, liked) = data;
+    // What these houses are tagged with, most used first.
+    final counts = <String, int>{};
+    for (final p in all) {
+      for (final tag in p.tags) {
+        counts[tag] = (counts[tag] ?? 0) + 1;
+      }
+    }
+    final tags = counts.keys.toList()
+      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    if (!counts.containsKey(_tag)) _tag = null;
+    final posts = _tag == null
+        ? all
+        : [for (final p in all) if (p.tags.contains(_tag)) p];
     if (posts.isEmpty) {
       return SliverToBoxAdapter(
           child: EmptyState(
@@ -504,21 +521,50 @@ class _HomePageState extends State<HomePage> {
     double coverFor(HousePost p) =>
         (wide ? const [170.0, 230.0, 200.0] : const [120.0, 168.0, 144.0])[
             p.id.hashCode.abs() % 3];
-    Widget card(HousePost p) => HouseCard(
+    Widget card(HousePost p) => Flip(
+        id: p.id,
+        child: HouseCard(
         post: p,
+        onComments: () => openCritiqueSheet(context, p),
         compact: columns > 1 && !wide,
         coverHeight: columns > 1 ? coverFor(p) : null,
         liked: liked.contains(p.id),
         onLike: () => attempt(context,
             () => context.read(postRepositoryProvider).toggleLike(p.id)),
         onReuse: () => startFromPost(context, p),
-        onTap: () => open(p));
+        onTap: () => open(p)));
     final padding = EdgeInsets.fromLTRB(
         20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom);
     final picks = filter.query.isEmpty
         ? [for (final p in posts) if (p.featured) p]
         : const <HousePost>[];
     return SliverMainAxisGroup(slivers: [
+      if (tags.length > 1)
+        SliverToBoxAdapter(
+            child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: DriftRow(
+                    key: const Key('hot-tags'),
+                    height: 40 * MediaQuery.textScalerOf(context).scale(1),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    children: [
+                      for (final tag in tags.take(10))
+                        Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 8),
+                            child: Center(
+                                child: Semantics(
+                                    button: true,
+                                    selected: tag == _tag,
+                                    child: GestureDetector(
+                                        key: Key('hot-tag-$tag'),
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () => setState(() =>
+                                            _tag = tag == _tag ? null : tag),
+                                        child: BrutalTag(postTagName(tag),
+                                            color: tag == _tag
+                                                ? YTokens.of(context).accentSoft
+                                                : null))))),
+                    ]))),
       if (picks.isNotEmpty)
         SliverToBoxAdapter(child: FeaturedRail(posts: picks, onOpen: open)),
       if (columns > 1)

@@ -148,15 +148,18 @@ class _HousesView extends StatelessWidget {
                       final columns = c.maxWidth >= 720 ? 2 : 1;
                       final w =
                           (c.maxWidth - YSpace.md * (columns - 1)) / columns;
-                      return Wrap(
+                      return FlipScope(child: Wrap(
                           spacing: YSpace.md,
                           runSpacing: YSpace.md,
                           children: [
                             for (final entry in projects)
                               SizedBox(
                                   width: w,
-                                  child: _DesignCard(entry: entry, list: list)),
-                          ]);
+                                  child: Flip(
+                                      id: entry.id,
+                                      child: _DesignCard(
+                                          entry: entry, list: list))),
+                          ]));
                     }),
                     const SizedBox(height: YSpace.lg),
                     _ExampleRow(list: list),

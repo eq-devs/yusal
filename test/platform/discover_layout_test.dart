@@ -70,6 +70,49 @@ void main() {
     });
   }
 
+  testWidgets('a hot tag narrows the houses on screen, and lets go', (t) async {
+    await mount(t, _Picks());
+    final tags = find.byKey(const Key('hot-tags'));
+    await t.scrollUntilVisible(tags, 200,
+        scrollable: find.byType(Scrollable).first);
+    final first = find
+        .descendant(of: tags, matching: find.byType(GestureDetector))
+        .first;
+    final tag = (t.widget(first).key! as ValueKey<String>)
+        .value
+        .substring('hot-tag-'.length);
+    await t.tap(first);
+    await t.pumpAndSettle();
+    final shown = t.widgetList<HouseCard>(
+        find.byType(HouseCard, skipOffstage: false));
+    expect(shown, isNotEmpty);
+    expect(shown.every((c) => c.post.tags.contains(tag)), isTrue);
+    await t.tap(first);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('comments open over the feed at half height, then full',
+      (t) async {
+    await mount(t, _Picks());
+    final count = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('card-comments-'));
+    await t.scrollUntilVisible(count.first, 200,
+        scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
+    await t.tap(count.first);
+    await t.pumpAndSettle();
+    final sheet = find.byKey(const Key('critique-sheet'));
+    expect(sheet, findsOneWidget);
+    final half = t.getSize(sheet).height;
+    expect(half, closeTo(550, 60));
+    await t.drag(sheet, const Offset(0, -300));
+    await t.pumpAndSettle();
+    expect(t.getSize(sheet).height, greaterThan(half + 200));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('wide screens stagger the feed in columns', (t) async {
     await mount(t, _Picks(), width: 1000);
     expect(find.byType(SliverMasonryGrid), findsOneWidget);

@@ -23,7 +23,7 @@ import 'package:yusal/features/voice/state/session.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/reveal.dart'
-    show Glitch, ScrambleText, SnapPulse, Typewriter;
+    show Glitch, KineticText, ScrambleText, SnapPulse, Typewriter;
 
 /// Voice control is built into every build.
 const voiceBuiltIn = true;
@@ -61,13 +61,15 @@ Future<bool> confirmAction(
 }
 
 /// The bubble's line: the assistant's answer is written out ([typed]);
-/// what it heard resolves out of noise while it works ([heard]); a
+/// what it heard lands word by word ([heard]); the line that says it is
+/// working resolves out of noise ([working]); a
 /// failure arrives with one short glitch ([failed]); a status line just
 /// shows.
 Widget _answerText(
         {required bool typed,
         required String text,
         bool heard = false,
+        bool working = false,
         bool failed = false,
         int? maxLines,
         TextOverflow? overflow,
@@ -75,8 +77,11 @@ Widget _answerText(
     typed
         ? Typewriter(text, maxLines: maxLines, overflow: overflow, style: style)
         : heard
-            ? ScrambleText(text,
+            ? KineticText(text,
                 maxLines: maxLines, overflow: overflow, style: style)
+            : working
+                ? ScrambleText(text,
+                    maxLines: maxLines, overflow: overflow, style: style)
             : failed
                 ? Glitch(
                     trigger: text,
@@ -462,6 +467,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                             child: _answerText(
                                 typed: !s.busy && !failed && s.reply.isNotEmpty,
                                 heard: s.busy && s.heard.isNotEmpty,
+                                working: s.busy && s.heard.isEmpty,
                                 failed: !s.busy && failed,
                                 text: s.busy
                                     ? (s.heard.isEmpty

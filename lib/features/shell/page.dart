@@ -198,6 +198,7 @@ class _PlatformShellState extends State<PlatformShell>
                     child: ShellNav(
             go: (i) => setState(() => tab = i),
             drafting: drafting,
+            palette: palette,
             newDesign: openNew,
             child: PlatformTheme(child: Builder(builder: (context) {
               final t = YTokens.of(context);

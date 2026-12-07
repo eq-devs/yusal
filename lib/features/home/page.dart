@@ -13,7 +13,9 @@ import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
+import 'package:yusal/features/home/widgets/discover.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/home/util/reuse.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -26,6 +28,10 @@ class HomePage extends StatefulWidget {
 
   /// Jumps to the design tab (the "design your own" call to action).
   final VoidCallback? onDesign;
+
+  /// Phones choose between one large picture per row and two staggered
+  /// columns; the choice outlives a switch of tab.
+  static bool grid = false;
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -197,13 +203,42 @@ class _HomePageState extends State<HomePage> {
                                                     ky: 'Үй же район',
                                                     uz: 'Uy yoki tuman')),
                                             ],
+                                            if (!_searching) ...[
+                                              const SizedBox(height: 12),
+                                              BentoEntries(
+                                                  onDesign: widget.onDesign ??
+                                                      ShellNav.maybeOf(context)
+                                                          ?.newDesign,
+                                                  feedback:
+                                                      filter.askingFeedback,
+                                                  builders:
+                                                      filter.openForBuilders,
+                                                  // One or the other: a house
+                                                  // asks for opinions before
+                                                  // it asks for builders.
+                                                  onFeedback: () => set(
+                                                      FeedFilter(
+                                                          region: filter.region,
+                                                          sort: filter.sort,
+                                                          askingFeedback: !filter
+                                                              .askingFeedback)),
+                                                  onBuilders: () => set(
+                                                      FeedFilter(
+                                                          region: filter.region,
+                                                          sort: filter.sort,
+                                                          openForBuilders: !filter
+                                                              .openForBuilders))),
+                                            ],
                                             const SizedBox(height: 4),
                                           ]))),
                               SliverPersistentHeader(
                                   pinned: true,
                                   delegate: _PinnedFilters(
                                       scale: MediaQuery.textScalerOf(context).scale(1),
-                                      child: SingleChildScrollView(
+                                      // The layout switch stays at the edge;
+                                      // the pills scroll beside it.
+                                      child: Row(children: [
+                                        Expanded(child: SingleChildScrollView(
                                                 scrollDirection:
                                                     Axis.horizontal,
                                                 child: Row(children: [
@@ -315,7 +350,24 @@ class _HomePageState extends State<HomePage> {
                                                                   .askingFeedback));
                                                         }
                                                       }),
-                                                ])))),
+                                                ]))),
+                                                  if (MediaQuery.sizeOf(context)
+                                                          .width <
+                                                      700)
+                                                    IconButton(
+                                                        key: const Key(
+                                                            'feed-layout'),
+                                                        tooltip: HomePage.grid
+                                                            ? tr3('大图列表', 'Тізім', 'Списком', 'Show as list', ky: 'Тизме', uz: 'Roʻyxat')
+                                                            : tr3('两列瀑布流', 'Тор', 'Сеткой', 'Show as grid', ky: 'Тор', uz: 'Katak'),
+                                                        icon: Icon(HomePage.grid
+                                                            ? YIcons.list
+                                                            : YIcons.grid),
+                                                        onPressed: () =>
+                                                            setState(() =>
+                                                                HomePage.grid =
+                                                                    !HomePage.grid)),
+                                      ]))),
                               Live<(List<HousePost>, Set<String>)>(
                                   refresh: _refresh,
                                   provider: feedProvider((
@@ -439,39 +491,53 @@ class _HomePageState extends State<HomePage> {
                   ky: 'Чыпканы өзгөртүңүз же өз долбооруңузду жарыялаңыз.',
                   uz: 'Filtrni oʻzgartiring yoki oʻz loyihangizni eʼlon qiling.')));
     }
+    void open(HousePost p) =>
+        pushPage<void>(context, (_) => PostPage(postId: p.id, preview: p));
+    final columns = wide
+        ? (MediaQuery.sizeOf(context).width.clamp(0, 1100) /
+                (340 * MediaQuery.textScalerOf(context).scale(1)))
+            .ceil()
+            .clamp(2, 4)
+        : (HomePage.grid ? 2 : 1);
+    // Staggered columns: every card as tall as its own picture and words,
+    // the pictures in three heights so the rows never line up.
+    double coverFor(HousePost p) =>
+        (wide ? const [170.0, 230.0, 200.0] : const [120.0, 168.0, 144.0])[
+            p.id.hashCode.abs() % 3];
     Widget card(HousePost p) => HouseCard(
         post: p,
+        compact: columns > 1 && !wide,
+        coverHeight: columns > 1 ? coverFor(p) : null,
         liked: liked.contains(p.id),
         onLike: () => attempt(context,
             () => context.read(postRepositoryProvider).toggleLike(p.id)),
         onReuse: () => startFromPost(context, p),
-        onTap: () =>
-            pushPage<void>(context, (_) => PostPage(postId: p.id, preview: p)));
-    if (wide) {
-      return SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-              20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom),
-          sliver: SliverGrid(
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                  // Larger text needs wider cards, not only taller rows.
-                  maxCrossAxisExtent:
-                      340 * MediaQuery.textScalerOf(context).scale(1),
-                  mainAxisSpacing: 24,
-                  crossAxisSpacing: 20,
-                  mainAxisExtent: 520 +
-                      (MediaQuery.textScalerOf(context).scale(100) - 100) *
-                          2.6),
-              delegate: SliverChildBuilderDelegate(
-                  (context, i) => card(posts[i]),
-                  childCount: posts.length)));
-    }
-    return SliverPadding(
-        padding: EdgeInsets.fromLTRB(
-            20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom),
-        sliver: SliverList.separated(
-            itemCount: posts.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 28),
-            itemBuilder: (context, i) => card(posts[i])));
+        onTap: () => open(p));
+    final padding = EdgeInsets.fromLTRB(
+        20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom);
+    final picks = filter.query.isEmpty
+        ? [for (final p in posts) if (p.featured) p]
+        : const <HousePost>[];
+    return SliverMainAxisGroup(slivers: [
+      if (picks.isNotEmpty)
+        SliverToBoxAdapter(child: FeaturedRail(posts: picks, onOpen: open)),
+      if (columns > 1)
+        SliverPadding(
+            padding: padding,
+            sliver: SliverMasonryGrid.count(
+                crossAxisCount: columns,
+                mainAxisSpacing: 24,
+                crossAxisSpacing: wide ? 20 : 14,
+                childCount: posts.length,
+                itemBuilder: (context, i) => card(posts[i])))
+      else
+        SliverPadding(
+            padding: padding,
+            sliver: SliverList.separated(
+                itemCount: posts.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 28),
+                itemBuilder: (context, i) => card(posts[i]))),
+    ]);
   }
 }
 
@@ -532,8 +598,11 @@ class _PinnedFilters extends SliverPersistentHeaderDelegate {
   double get maxExtent => minExtent;
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+  Widget build(BuildContext context, double shrinkOffset, bool _) {
     final t = YTokens.of(context);
+    // Pinned once any of it has scrolled under the top edge; the
+    // framework's own flag only reports slivers pinned above this one.
+    final overlaps = shrinkOffset > 0;
     final bar = Container(
         alignment: AlignmentDirectional.centerStart,
         padding: const EdgeInsets.symmetric(horizontal: 20),

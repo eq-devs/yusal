@@ -16,6 +16,8 @@ void main() {
   tearDown(() => Motion.ambient = false);
   glitchTests();
   pageEffectTests();
+  batchNineTests();
+  editorEffectTests();
 
   testWidgets('TextReveal uncovers its text and then leaves it alone',
       (t) async {
@@ -161,5 +163,152 @@ void pageEffectTests() {
     expect(find.byType(ClayBadge), findsOneWidget);
     expect(find.byType(HalftoneDots), findsOneWidget);
     expect(find.text('No houses yet'), findsOneWidget);
+  });
+}
+
+void batchNineTests() {
+  testWidgets('SoftSwitch toggles, and says so to a screen reader', (t) async {
+    final handle = t.ensureSemantics();
+    var on = false;
+    await t.pumpWidget(_app(StatefulBuilder(
+        builder: (context, set) => SoftSwitch(
+            value: on, onChanged: (v) => set(() => on = v)))));
+    expect(t.getSize(find.byType(SoftSwitch)).height, greaterThanOrEqualTo(44));
+    expect(t.getSemantics(find.byType(SoftSwitch)),
+        matchesSemantics(hasToggledState: true, hasTapAction: true,
+            hasEnabledState: true, isEnabled: true));
+    await t.tap(find.byType(SoftSwitch));
+    await t.pumpAndSettle();
+    expect(on, isTrue);
+    expect(t.getSemantics(find.byType(SoftSwitch)),
+        matchesSemantics(hasToggledState: true, isToggled: true,
+            hasTapAction: true, hasEnabledState: true, isEnabled: true));
+    handle.dispose();
+  });
+
+  testWidgets('ThemeReveal runs the change and clears its picture',
+      (t) async {
+    var dark = false;
+    late StateSetter set;
+    await t.pumpWidget(StatefulBuilder(builder: (context, s) {
+      set = s;
+      return MaterialApp(
+          theme: buildPlatformTheme(dark ? YTokens.night : YTokens.light),
+          builder: (context, child) => ThemeReveal(child: child!),
+          home: Scaffold(
+              body: Builder(
+                  builder: (context) => TextButton(
+                      onPressed: () => ThemeReveal.run(
+                          context, () => set(() => dark = true)),
+                      child: const Text('Dark')))));
+    }));
+    await t.tap(find.text('Dark'));
+    await t.pump();
+    expect(dark, isTrue);
+    expect(
+        find.descendant(
+            of: find.byType(ThemeReveal), matching: find.byType(IgnorePointer)),
+        findsWidgets);
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('ThemeReveal under reduce motion only changes the theme',
+      (t) async {
+    var changed = false;
+    await t.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: ThemeReveal(child: child!)),
+        home: Builder(
+            builder: (context) => TextButton(
+                onPressed: () =>
+                    ThemeReveal.run(context, () => changed = true),
+                child: const Text('Go')))));
+    await t.tap(find.text('Go'));
+    await t.pump();
+    expect(changed, isTrue);
+    expect(find.byType(CustomPaint, skipOffstage: false), findsWidgets);
+  });
+
+  testWidgets('BrutalTag and the duotone cover paint in both themes',
+      (t) async {
+    for (final tokens in [YTokens.light, YTokens.night]) {
+      await t.pumpWidget(MaterialApp(
+          theme: buildPlatformTheme(tokens),
+          home: const Scaffold(
+              body: Column(children: [
+            BrutalTag('Two floors'),
+            Cover(icon: Icons.home, seed: 'a'),
+          ]))));
+      expect(find.text('Two floors'), findsOneWidget);
+      expect(find.byType(DuotoneField), findsOneWidget);
+      expect(t.takeException(), isNull);
+    }
+  });
+}
+
+void editorEffectTests() {
+  testWidgets('ImpactFrame strikes once and reports the end', (t) async {
+    var done = 0;
+    await t.pumpWidget(_app(SizedBox(
+        width: 300,
+        height: 300,
+        child: ImpactFrame(
+            origin: const Offset(150, 150),
+            color: YTokens.light.ink,
+            onDone: () => done++))));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(done, 0);
+    await t.pumpAndSettle();
+    expect(done, 1);
+  });
+
+  testWidgets('ImpactFrame under reduce motion paints nothing', (t) async {
+    await t.pumpWidget(_app(
+        ImpactFrame(origin: Offset.zero, color: YTokens.light.ink),
+        reduced: true));
+    expect(
+        find.descendant(
+            of: find.byType(ImpactFrame), matching: find.byType(CustomPaint)),
+        findsNothing);
+  });
+
+  testWidgets('InkTrail dries: it stops ticking once the pen is lifted',
+      (t) async {
+    Widget at(Offset? p) => _app(SizedBox(
+        width: 300,
+        height: 300,
+        child: InkTrail(point: p, color: YTokens.light.accent)));
+    await t.pumpWidget(at(null));
+    await t.pumpWidget(at(const Offset(40, 40)));
+    await t.pump(const Duration(milliseconds: 16));
+    await t.pumpWidget(at(const Offset(90, 60)));
+    await t.pump(const Duration(milliseconds: 16));
+    expect(t.binding.hasScheduledFrame, isTrue);
+    await t.pumpWidget(at(null));
+    await t.pumpAndSettle();
+    expect(t.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('FadeOnChange tips the view between plan and 3D only',
+      (t) async {
+    Widget view(String tab) => _app(FadeOnChange(
+        value: tab,
+        lift: const {'plan', 'ext'},
+        child: SizedBox(width: 100, height: 100, child: Text(tab))));
+    Finder tipped() => find.descendant(
+        of: find.byType(FadeOnChange), matching: find.byType(Transform));
+    await t.pumpWidget(view('plan'));
+    expect(tipped(), findsNothing);
+    await t.pumpWidget(view('ext'));
+    await t.pump(const Duration(milliseconds: 60));
+    expect(tipped(), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(tipped(), findsNothing);
+    await t.pumpWidget(view('cost'));
+    await t.pump(const Duration(milliseconds: 30));
+    expect(tipped(), findsNothing);
+    await t.pumpAndSettle();
   });
 }

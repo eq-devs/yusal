@@ -15,12 +15,17 @@ class ShellNav extends InheritedWidget {
       required this.go,
       required this.drafting,
       required this.newDesign,
+      this.palette,
       required super.child});
   final void Function(int tab) go;
   final ThemeData drafting;
 
   /// Opens My houses with the template picker for a new design.
   final VoidCallback newDesign;
+
+  /// Opens the list of everything the app can do, to search and run:
+  /// the keyboard's ⌘K, given to a finger.
+  final void Function(BuildContext context)? palette;
 
   static ShellNav? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<ShellNav>();

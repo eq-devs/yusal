@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/motion/pointer.dart' show Magnetic;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,8 +128,22 @@ class MePage extends ConsumerWidget {
                                                 tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
                                                 themes,
                                                 selected: app.theme);
-                                            if (v != null) choose.setTheme(v);
+                                            if (v != null && context.mounted) {
+                                              ThemeReveal.run(context,
+                                                  () => choose.setTheme(v));
+                                            }
                                           }),
+                                      if (ShellNav.maybeOf(context)?.palette
+                                          case final palette?)
+                                        SettingsRow(
+                                            key: const Key('me-commands'),
+                                            icon: YIcons.bolt,
+                                            title: tr3('快捷指令', 'Жылдам әрекеттер',
+                                                'Быстрые действия',
+                                                'Quick actions',
+                                                ky: 'Тез аракеттер',
+                                                uz: 'Tezkor amallar'),
+                                            onTap: () => palette(context)),
                                       if (voiceBuiltIn && voicePlatform)
                                         SettingsRow(
                                             key: const Key('me-voice'),

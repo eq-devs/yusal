@@ -1046,9 +1046,18 @@ const motionPageTransitions = PageTransitionsTheme(builders: {
 /// when [value] changes the child fades in over [Motion.fadeIn]. Nothing of
 /// the old content is kept, so a page that owns global keys can use it.
 class FadeOnChange extends StatefulWidget {
-  const FadeOnChange({super.key, required this.value, required this.child});
+  const FadeOnChange(
+      {super.key,
+      required this.value,
+      required this.child,
+      this.lift = const {}});
   final Object? value;
   final Widget child;
+
+  /// Values that are views of one thing (a plan and its 3D model): a
+  /// change between two of them also tips the new view up into place, as
+  /// if the drawing stood up or lay back down, instead of only fading.
+  final Set<Object?> lift;
   @override
   State<FadeOnChange> createState() => _FadeOnChangeState();
 }
@@ -1058,25 +1067,56 @@ class _FadeOnChangeState extends State<FadeOnChange>
   late final _c =
       AnimationController(vsync: this, duration: Motion.fadeIn, value: 1);
   late final _fade = CurvedAnimation(parent: _c, curve: Curves.easeOut);
+  late final _settle = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
+
+  /// Which way the new view tips in; 0 when it only fades.
+  double _tip = 0;
 
   @override
   void didUpdateWidget(FadeOnChange old) {
     super.didUpdateWidget(old);
     if (old.value != widget.value && !Motion.reduced(context)) {
-      _c.forward(from: 0);
+      final lifted = widget.lift.contains(old.value) &&
+          widget.lift.contains(widget.value);
+      // The first of the set is the flat one: leaving it stands up,
+      // coming back to it lies down.
+      _tip = !lifted
+          ? 0
+          : widget.value == widget.lift.first
+              ? -1
+              : 1;
+      _c
+        ..duration =
+            lifted ? const Duration(milliseconds: 420) : Motion.fadeIn
+        ..forward(from: 0);
     }
   }
 
   @override
   void dispose() {
+    _settle.dispose();
     _fade.dispose();
     _c.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      FadeTransition(opacity: _fade, child: widget.child);
+  Widget build(BuildContext context) => FadeTransition(
+      opacity: _fade,
+      child: AnimatedBuilder(
+          animation: _settle,
+          child: widget.child,
+          builder: (context, child) {
+            final left = 1 - _settle.value;
+            if (_tip == 0 || left == 0) return child!;
+            return Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()
+                  ..setEntry(3, 2, 0.0011)
+                  ..rotateX(_tip * 0.42 * left)
+                  ..scaleByDouble(1 - 0.06 * left, 1 - 0.06 * left, 1, 1),
+                child: child);
+          }));
 }
 
 /// Something that arrives over the page from below (the card of a selected

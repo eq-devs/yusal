@@ -35,6 +35,7 @@ extension _PhoneLayout on _HouseEditorState {
                   bottom: main ? _PhoneLayout.bottomBar : 0,
                   child: FadeOnChange(
                       value: tab,
+                      lift: const {'plan', 'ext', 'walk'},
                       child: tab == 'plan' ? phonePlan() : tabBody(false))),
               Positioned(
                   top: -up,
@@ -165,6 +166,8 @@ extension _PhoneLayout on _HouseEditorState {
   Widget phonePlan() {
     return Stack(key: planSheetKey, clipBehavior: Clip.none, children: [
       Positioned.fill(child: planCanvas()),
+      if (inkTrailMark() case final ink?) ink,
+      if (roomImpactMark() case final impact?) impact,
       if (snapPulseMark() case final pulse?) pulse,
       Positioned(top: 12, left: 12, right: 12, child: statusChip()),
       if (wallMenuCard() case final menu?) menu,

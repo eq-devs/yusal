@@ -243,7 +243,7 @@ class NotificationSettingsPage extends StatelessWidget {
                               icon: YIcons.chat,
                               title: tr3(
                                   '点赞与评论', 'Ұнату мен пікір', 'Лайки и комментарии', 'Likes and comments', ky: 'Жактыруулар жана комментарийлер', uz: 'Yoqtirishlar va izohlar'),
-                              trailing: Switch(
+                              trailing: SoftSwitch(
                                   value: on(PushCategory.community),
                                   onChanged: (v) => _save(context,
                                       toggled(PushCategory.community, v)))),

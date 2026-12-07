@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
@@ -567,4 +568,197 @@ class _ClayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ClayPainter old) => old.radius != radius || old.dark != dark;
+}
+
+/// A tag cut from card: a thick ink outline and a hard shadow with no
+/// blur, set off to one side. For the handful of words that label a
+/// house, where a soft pill would vanish next to the pictures.
+class BrutalTag extends StatelessWidget {
+  const BrutalTag(this.text, {super.key, this.color});
+  final String text;
+
+  /// The fill; the card colour when null.
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return Padding(
+        // Room for the shadow, so a wrap of tags never clips it.
+        padding: const EdgeInsetsDirectional.only(end: 3, bottom: 3),
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+                color: color ?? t.card,
+                borderRadius: BorderRadius.circular(YRadius.row),
+                border: Border.all(color: t.ink, width: 1.5),
+                boxShadow: [
+                  BoxShadow(color: t.ink, offset: const Offset(2.5, 2.5))
+                ]),
+            child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                child: Text(text,
+                    style: TextStyle(
+                        color: t.ink,
+                        fontSize: YFont.caption,
+                        height: 1.3,
+                        fontWeight: FontWeight.w700)))));
+  }
+}
+
+/// A printer's two inks: a flat ground with a screen of dots in the second
+/// colour that swell toward one corner. The stand-in for a picture that
+/// does not exist yet.
+class DuotoneField extends StatelessWidget {
+  const DuotoneField({super.key, required this.ground, required this.ink});
+  final Color ground;
+  final Color ink;
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+      child: CustomPaint(
+          painter: _DuotonePainter(ground, ink), child: const SizedBox.expand()));
+}
+
+class _DuotonePainter extends CustomPainter {
+  const _DuotonePainter(this.ground, this.ink);
+  final Color ground;
+  final Color ink;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = ground);
+    const step = 9.0;
+    final paint = Paint()..color = ink;
+    final reach = size.width + size.height;
+    var row = 0;
+    for (var y = step / 2; y < size.height; y += step * 0.866, row++) {
+      for (var x = (row.isOdd ? step : step / 2); x < size.width; x += step) {
+        // Nothing in the top left, full dots in the bottom right.
+        final d = ((x + y) / reach - 0.18).clamp(0.0, 1.0);
+        if (d <= 0) continue;
+        canvas.drawCircle(Offset(x, y), 4.4 * d, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DuotonePainter old) =>
+      old.ground != ground || old.ink != ink;
+}
+
+/// Changes the theme as light spreading from the finger: the old look is
+/// kept as a picture on top and a growing circle is cut out of it, so the
+/// new one shows through from where the choice was made. Wraps the app
+/// once; [run] is called in place of a plain theme change.
+class ThemeReveal extends StatefulWidget {
+  const ThemeReveal({super.key, required this.child});
+  final Widget child;
+
+  /// Runs [change] under the reveal, from the last place touched. Without
+  /// a [ThemeReveal] above, or with reduce motion on, it only runs it.
+  static void run(BuildContext context, VoidCallback change) {
+    final state = context.findAncestorStateOfType<_ThemeRevealState>();
+    if (state == null || Motion.reduced(context)) return change();
+    state._run(change);
+  }
+
+  @override
+  State<ThemeReveal> createState() => _ThemeRevealState();
+}
+
+class _ThemeRevealState extends State<ThemeReveal>
+    with SingleTickerProviderStateMixin {
+  final _boundary = GlobalKey();
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 560));
+  ui.Image? _old;
+  Offset? _touch;
+  Offset _origin = Offset.zero;
+
+  void _run(VoidCallback change) {
+    ui.Image? shot;
+    try {
+      final box = _boundary.currentContext!.findRenderObject()!
+          as RenderRepaintBoundary;
+      shot = box.toImageSync(
+          pixelRatio: View.of(context).devicePixelRatio.clamp(1.0, 2.0));
+      _origin = _touch ?? box.size.center(Offset.zero);
+    } catch (_) {
+      // No frame to keep (not painted yet): change without the effect.
+    }
+    change();
+    if (shot == null) return;
+    _old?.dispose();
+    setState(() => _old = shot);
+    _c.forward(from: 0).whenComplete(() {
+      if (!mounted) return;
+      setState(() {
+        _old?.dispose();
+        _old = null;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    _old?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) => _touch = e.position,
+      child: Stack(fit: StackFit.passthrough, children: [
+        RepaintBoundary(key: _boundary, child: widget.child),
+        if (_old != null)
+          Positioned.fill(
+              child: IgnorePointer(
+                  child: CustomPaint(
+                      painter: _RevealPainter(
+                          _old!,
+                          _origin,
+                          CurvedAnimation(
+                              parent: _c, curve: Curves.easeInOutCubic))))),
+      ]));
+}
+
+class _RevealPainter extends CustomPainter {
+  _RevealPainter(this.image, this.origin, this.t) : super(repaint: t);
+  final ui.Image image;
+  final Offset origin;
+  final Animation<double> t;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final far = [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height)
+    ].map((c) => (c - origin).distance).reduce(math.max);
+    final hole = Rect.fromCircle(center: origin, radius: far * t.value);
+    canvas
+      ..save()
+      ..clipPath(Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Offset.zero & size)
+        ..addOval(hole))
+      ..drawImageRect(
+          image,
+          Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+          Offset.zero & size,
+          Paint()..filterQuality = FilterQuality.low)
+      ..restore()
+      // The rim of the light, fading as it reaches the corners.
+      ..drawOval(
+          hole,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 10
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8)
+            ..color = YTokens.glow.withValues(alpha: 0.5 * (1 - t.value)));
+  }
+
+  @override
+  bool shouldRepaint(_RevealPainter old) =>
+      old.image != image || old.origin != origin;
 }

@@ -1192,9 +1192,8 @@ extension _EditorDialogs on _HouseEditorState {
           '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} m²'
     ];
     if (changes.isNotEmpty) {
-      // Rooms that shrank next door are easy to miss: it stays a while.
-      notify(changes.join(' · '),
-          undo: undo, duration: const Duration(seconds: 12));
+      // What changed next door, with undo; asked first when it hurt.
+      notify(changes.join(' · '), undo: undo);
       // And they are marked on the plan, as an issue would be.
       final shrunk = [
         for (final r in floor.rooms)

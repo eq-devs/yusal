@@ -606,11 +606,16 @@ class _FactSheet extends StatelessWidget {
               Expanded(
                   child: Text(tr3('预估造价', 'Болжамды құн', 'Оценка стоимости', 'Cost estimate', ky: 'Болжолдуу баасы', uz: 'Narx hisobi'),
                       style: TextStyle(color: t.muted))),
-              Text('≈ ${money(post.estimatedCost)}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: YFont.body,
-                      fontFeatures: [FontFeature.tabularFigures()])),
+              const SizedBox(width: 8),
+              // The amount stays whole: it shrinks rather than overflow.
+              Flexible(
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('≈ ${money(post.estimatedCost)}',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: YFont.body,
+                              fontFeatures: [FontFeature.tabularFigures()])))),
             ])),
       if (summary.isNotEmpty)
         Padding(

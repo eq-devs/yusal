@@ -1241,3 +1241,46 @@ class ZoomPageRoute<T> extends MaterialPageRoute<T> {
     });
   }
 }
+
+/// Opens a picture or a drawing as a lightbox: the page behind dims and
+/// stays in sight, and the picture comes up out of it, growing a little
+/// as it arrives. Going back, it sinks away faster than it came. Under
+/// reduce motion it only fades.
+class LightboxRoute<T> extends PageRoute<T> {
+  LightboxRoute({required this.builder, super.settings})
+      : super(fullscreenDialog: true);
+  final WidgetBuilder builder;
+
+  @override
+  bool get opaque => false;
+  @override
+  bool get barrierDismissible => false;
+  @override
+  Color get barrierColor => const Color(0xB8000000);
+  @override
+  String? get barrierLabel => null;
+  @override
+  bool get maintainState => true;
+  @override
+  Duration get transitionDuration => Motion.enter;
+  @override
+  Duration get reverseTransitionDuration => Motion.exit;
+
+  @override
+  Widget buildPage(BuildContext context, Animation<double> animation,
+          Animation<double> secondaryAnimation) =>
+      builder(context);
+
+  @override
+  Widget buildTransitions(BuildContext context, Animation<double> animation,
+      Animation<double> secondaryAnimation, Widget child) {
+    final a = CurvedAnimation(
+        parent: animation,
+        curve: Motion.settle,
+        reverseCurve: Curves.easeInCubic);
+    final fade = FadeTransition(opacity: a, child: child);
+    if (Motion.reduced(context)) return fade;
+    return ScaleTransition(
+        scale: a.drive(Tween(begin: 0.9, end: 1.0)), child: fade);
+  }
+}

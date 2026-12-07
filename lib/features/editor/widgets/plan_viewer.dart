@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/state/plan_cover.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -147,7 +148,7 @@ class PlanAttachment extends StatelessWidget {
   }
 
   void _open(BuildContext context) => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => PlanViewer(snapshot: snapshot!)));
+      LightboxRoute<void>(builder: (_) => PlanViewer(snapshot: snapshot!)));
 }
 
 class PlanViewer extends StatefulWidget {

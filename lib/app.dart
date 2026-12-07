@@ -148,6 +148,9 @@ class HouseApp extends ConsumerWidget {
         navigatorObservers: [...FirebaseSetup.observers, VoiceSlot.dialogs],
         title: 'Yusal',
         debugShowCheckedModeBanner: false,
+        // Every list stretches past its end and springs back, on Android
+        // as on iOS: the edge of a page is felt, not just reached.
+        scrollBehavior: const _RubberBand(),
         // System texts (back, close, copy / paste, pickers) and what
         // screen readers announce follow the app language.
         locale: Locale(settings.lang.name),
@@ -245,3 +248,16 @@ Widget appPage(Destination to) => switch (to) {
       ToShell() => const PlatformShell(),
       ToVision() => const VisionPage(),
     };
+
+/// Rubber banding everywhere: lists bounce at their ends on every
+/// platform, with no stretch or glow drawn over them.
+class _RubberBand extends MaterialScrollBehavior {
+  const _RubberBand();
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: RangeMaintainingScrollPhysics());
+  @override
+  Widget buildOverscrollIndicator(
+          BuildContext context, Widget child, ScrollableDetails details) =>
+      child;
+}

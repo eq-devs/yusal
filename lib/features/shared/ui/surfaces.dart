@@ -452,3 +452,119 @@ class StrokeText extends StatelessWidget {
               ..color = color ?? t.ink.withValues(alpha: 0.5)));
   }
 }
+
+/// A field of printed dots, large in the middle and fading to nothing at
+/// the edge: the halftone of an old print, behind an empty state's
+/// picture so it sits on something.
+class HalftoneDots extends StatelessWidget {
+  const HalftoneDots({super.key, required this.child, this.size = 176, this.color});
+  final Widget child;
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return SizedBox.square(
+        dimension: size,
+        child: CustomPaint(
+            painter: _HalftonePainter(
+                color ?? t.accent.withValues(alpha: t.dark ? 0.30 : 0.26)),
+            child: Center(child: child)));
+  }
+}
+
+class _HalftonePainter extends CustomPainter {
+  const _HalftonePainter(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    const step = 11.0;
+    final c = size.center(Offset.zero);
+    final reach = size.shortestSide / 2;
+    final paint = Paint()..color = color;
+    var row = 0;
+    for (var y = step / 2; y < size.height; y += step * 0.866, row++) {
+      // Every other row is shifted half a step: a printer's screen.
+      for (var x = (row.isOdd ? step : step / 2); x < size.width; x += step) {
+        final d = (Offset(x, y) - c).distance / reach;
+        if (d >= 1) continue;
+        canvas.drawCircle(Offset(x, y), 3.6 * (1 - d) * (1 - d * 0.4), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HalftonePainter old) => old.color != color;
+}
+
+/// A soft, rounded lump the picture of an empty state sits on, as if
+/// pressed from clay: a light from above on its upper edge, its own
+/// shade under the lower one and a wide soft shadow beneath.
+class ClayBadge extends StatelessWidget {
+  const ClayBadge({super.key, required this.child, this.size = 84});
+  final Widget child;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final radius = BorderRadius.circular(size * 0.36);
+    return DecoratedBox(
+        decoration: BoxDecoration(borderRadius: radius, boxShadow: [
+          BoxShadow(
+              color: t.accent.withValues(alpha: t.dark ? 0.22 : 0.28),
+              blurRadius: 26,
+              spreadRadius: -6,
+              offset: const Offset(0, 16)),
+          BoxShadow(
+              color: t.shadow, blurRadius: 6, offset: const Offset(0, 3)),
+        ]),
+        child: CustomPaint(
+            foregroundPainter: _ClayPainter(radius, dark: t.dark),
+            child: Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    borderRadius: radius,
+                    gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.lerp(t.accentSoft, YTokens.glint, t.dark ? 0.06 : 0.5)!,
+                          t.accentSoft,
+                        ])),
+                child: child)));
+  }
+}
+
+class _ClayPainter extends CustomPainter {
+  const _ClayPainter(this.radius, {required this.dark});
+  final BorderRadius radius;
+  final bool dark;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final shape = radius.toRRect(Offset.zero & size);
+    void inset(Offset shift, Color color) {
+      final frame = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect((Offset.zero & size).inflate(24))
+        ..addRRect(shape.shift(shift));
+      canvas.drawPath(
+          frame,
+          Paint()
+            ..color = color
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+    }
+
+    canvas
+      ..save()
+      ..clipRRect(shape);
+    // Light on the upper left edge, shade on the lower right.
+    inset(const Offset(5, 6), YTokens.glint.withValues(alpha: dark ? 0.18 : 0.9));
+    inset(const Offset(-5, -7), YTokens.ember.withValues(alpha: dark ? 0.30 : 0.45));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ClayPainter old) => old.radius != radius || old.dark != dark;
+}

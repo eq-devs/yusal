@@ -435,11 +435,14 @@ class EmptyState extends StatelessWidget {
         child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (yicon != null)
-            YusalIcon(yicon!, size: 40, color: t.faint, mono: true)
-          else
-            Icon(icon, size: 40, color: t.faint),
-          const SizedBox(height: 14),
+          // The picture sits on a lump of clay over a field of printed
+          // dots: an empty page still has something made on it.
+          HalftoneDots(
+              child: ClayBadge(
+                  child: yicon != null
+                      ? YusalIcon(yicon!, size: 40, color: t.ink, mono: true)
+                      : Icon(icon, size: 40, color: t.ink))),
+          const SizedBox(height: 6),
           Text(title,
               textAlign: TextAlign.center,
               style: const TextStyle(

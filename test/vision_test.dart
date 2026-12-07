@@ -178,4 +178,60 @@ void main() {
     expect(t.widget(find.byKey(const Key('vision-need-hire'))),
         isA<FilledButton>());
   });
+
+  testWidgets('the page is the way from a drawing to a house', (t) async {
+    await t.pumpWidget(ProviderScope(
+        overrides: [visionRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: VisionPage())));
+    await t.pumpAndSettle();
+    // Every feature belongs to exactly one stage.
+    expect([for (final s in visionStages) ...s.items]..sort(),
+        [for (final i in visionItems) i.id]..sort());
+    // What works today is said first; a stage's row leads to its features.
+    expect(find.text('现在可用'), findsOneWidget);
+    await t.tap(find.byKey(const Key('vision-stage-2')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('vision-schedule')).hitTestable(),
+        findsOneWidget);
+  });
+
+  testWidgets('the schedule, the plan and the jobs answer to taps', (t) async {
+    await t.pumpWidget(ProviderScope(
+        overrides: [visionRepositoryProvider.overrideWithValue(repo)],
+        child: const MaterialApp(home: VisionPage())));
+    await t.pumpAndSettle();
+    Future<void> open(String id) async {
+      final card = find.byKey(Key('vision-preview-$id'));
+      await Scrollable.ensureVisible(t.element(card), alignment: 0.5);
+      await t.pumpAndSettle();
+      await t.tap(card);
+      await t.pumpAndSettle();
+    }
+
+    await open('schedule');
+    expect(find.textContaining('砖'), findsOneWidget);
+    await t.tap(find.byKey(const Key('preview-week-2')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('木工 3 人'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+
+    await open('plan');
+    expect(find.text('已完成 3 / 8 步'), findsOneWidget);
+    await t.tap(find.byKey(const Key('preview-task-3')));
+    await t.pumpAndSettle();
+    expect(find.text('已完成 4 / 8 步'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+
+    await open('jobs');
+    await t.tap(find.byKey(const Key('preview-trade-3')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('preview-apply-1')), findsNothing);
+    final apply = find.byKey(const Key('preview-apply-3'));
+    await t.tap(apply);
+    await t.pumpAndSettle();
+    expect(t.widget(apply), isA<OutlinedButton>());
+    expect(t.takeException(), isNull);
+  });
 }

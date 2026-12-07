@@ -107,6 +107,28 @@ void main() {
     await t.tap(find.byKey(const Key('me-delete-account')));
     await t.pumpAndSettle();
     await snap('delete_confirm');
+    await t.tapAt(const Offset(10, 60));
+    await t.pumpAndSettle();
+    // What comes next, as the way from a drawing to a house.
+    final vision = find.byKey(const Key('me-vision'));
+    await t.scrollUntilVisible(vision, -200,
+        scrollable: find.byType(Scrollable).last);
+    await t.tap(vision);
+    await t.pumpAndSettle();
+    await snap('vision');
+    for (final id in ['schedule', 'plan', 'jobs']) {
+      final card = find.byKey(Key('vision-preview-$id'));
+      await Scrollable.ensureVisible(t.element(card), alignment: 0.5);
+      await t.pumpAndSettle();
+      if (id == 'schedule') await snap('vision_cards');
+      await t.tap(card);
+      await t.pumpAndSettle();
+      await snap('vision_$id');
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+    }
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
     await t.pageBack();
     await t.pumpAndSettle();
     // A conversation, with its input at the bottom.

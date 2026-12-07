@@ -235,7 +235,10 @@ class _HomePageState extends State<HomePage> {
                                   pinned: true,
                                   delegate: _PinnedFilters(
                                       scale: MediaQuery.textScalerOf(context).scale(1),
-                                      child: SingleChildScrollView(
+                                      // The layout switch stays at the edge;
+                                      // the pills scroll beside it.
+                                      child: Row(children: [
+                                        Expanded(child: SingleChildScrollView(
                                                 scrollDirection:
                                                     Axis.horizontal,
                                                 child: Row(children: [
@@ -347,6 +350,7 @@ class _HomePageState extends State<HomePage> {
                                                                   .askingFeedback));
                                                         }
                                                       }),
+                                                ]))),
                                                   if (MediaQuery.sizeOf(context)
                                                           .width <
                                                       700)
@@ -363,7 +367,7 @@ class _HomePageState extends State<HomePage> {
                                                             setState(() =>
                                                                 HomePage.grid =
                                                                     !HomePage.grid)),
-                                                ])))),
+                                      ]))),
                               Live<(List<HousePost>, Set<String>)>(
                                   refresh: _refresh,
                                   provider: feedProvider((

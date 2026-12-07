@@ -22,8 +22,12 @@ class HouseCard extends StatelessWidget {
       this.liked = false,
       this.onLike,
       this.onReuse,
-      this.compact = false});
+      this.compact = false,
+      this.coverHeight});
   final HousePost post;
+
+  /// The picture's height, when a staggered grid sets one per card.
+  final double? coverHeight;
   final VoidCallback onTap;
   final bool liked;
   final bool compact;
@@ -100,7 +104,8 @@ class HouseCard extends StatelessWidget {
                                 builder: (context, image, loading) => Cover(
                                     icon: YIcons.home,
                                     seed: p.id,
-                                    height: compact ? 150 : 230,
+                                    height:
+                                        coverHeight ?? (compact ? 150 : 230),
                                     image: image,
                                     child: image == null &&
                                             !loading &&

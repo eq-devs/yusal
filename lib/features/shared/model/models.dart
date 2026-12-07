@@ -392,7 +392,8 @@ class HousePost {
           bool? showBuild,
           DateTime? updatedAt,
           List<String>? focus,
-          List<String>? tags}) =>
+          List<String>? tags,
+          bool? featured}) =>
       HousePost(
           id: id,
           ownerId: ownerId,
@@ -416,7 +417,7 @@ class HousePost {
           ratingCount: ratingCount ?? this.ratingCount,
           reuseCount: reuseCount ?? this.reuseCount,
           showBuild: showBuild ?? this.showBuild,
-          featured: featured,
+          featured: featured ?? this.featured,
           focus: focus ?? this.focus,
           preview: preview);
 }

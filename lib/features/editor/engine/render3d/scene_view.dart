@@ -1905,7 +1905,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                     builder: (context, c) =>
                         Stack(children: tagWidgets(context, c.biggest)))),
           if (widget.walk) ...[
-            // Top left: the view switch sits in the top right corner.
+            // Where the walker stands, in the top left.
             Positioned(
                 left: 10,
                 top: 10,

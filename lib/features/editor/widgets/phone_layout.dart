@@ -48,10 +48,6 @@ extension _PhoneLayout on _HouseEditorState {
                     right: 0,
                     bottom: -down,
                     child: phoneDock(card, c.maxHeight - topBar + down)),
-              // Plan, 3D or inside: a switch in the drawing's corner, the
-              // same on all three, as a map's "satellite" switch.
-              if (main)
-                Positioned(top: topBar + 8, right: 12, child: viewSwitch()),
             ]));
   }
 
@@ -155,8 +151,7 @@ extension _PhoneLayout on _HouseEditorState {
     return Stack(key: planSheetKey, clipBehavior: Clip.none, children: [
       Positioned.fill(child: planCanvas()),
       if (snapPulseMark() case final pulse?) pulse,
-      // Under the view switch in the corner.
-      Positioned(top: 56, left: 12, right: 12, child: statusChip()),
+      Positioned(top: 12, left: 12, right: 12, child: statusChip()),
       if (wallMenuCard() case final menu?) menu,
       if (loupe() case final l?) l,
     ]);
@@ -183,6 +178,9 @@ extension _PhoneLayout on _HouseEditorState {
         tooltip: tip,
         onPressed: onTap,
         visualDensity: VisualDensity.compact,
+        // 36 wide, 44 tall: room for the view switch beside them.
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
+        padding: EdgeInsets.zero,
         icon: Icon(data, size: 21));
     final title = mainTab
         ? Column(
@@ -201,9 +199,15 @@ extension _PhoneLayout on _HouseEditorState {
                             fontWeight: FontWeight.w700,
                             color: t.ink))),
                 const SizedBox(height: 2),
-                Row(children: [
-                  // The floor being drawn; a tap lists the floors.
-                  Material(
+                LayoutBuilder(builder: (context, c) {
+                // Narrow, the floor keeps the line; the save state
+                // waits for room.
+                final roomy = c.maxWidth >= 120;
+                return Row(children: [
+                  // The floor being drawn; a tap lists the floors. It
+                  // gives way to the view switch on a narrow phone.
+                  Flexible(
+                      child: Material(
                       color: softFill(t),
                       shape: const StadiumBorder(),
                       child: InkWell(
@@ -215,7 +219,8 @@ extension _PhoneLayout on _HouseEditorState {
                               child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    ConstrainedBox(
+                                    Flexible(
+                                        child: ConstrainedBox(
                                         constraints: const BoxConstraints(
                                             maxWidth: 110),
                                         child: Text(
@@ -225,10 +230,11 @@ extension _PhoneLayout on _HouseEditorState {
                                             style: TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w600,
-                                                color: t.ink))),
+                                                color: t.ink)))),
                                     Icon(YIcons.chevronDown,
                                         size: 16, color: t.muted)
-                                  ])))),
+                                  ]))))),
+                  if (roomy) ...[
                   const SizedBox(width: 8),
                   Flexible(
                       child: DefaultTextStyle.merge(
@@ -236,7 +242,9 @@ extension _PhoneLayout on _HouseEditorState {
                           child: IconTheme.merge(
                               data: IconThemeData(color: t.muted),
                               child: saveIndicator()))),
-                ]),
+                  ],
+                ]);
+                }),
               ])
         : Text(labels[tab] ?? '',
             maxLines: 1,
@@ -248,8 +256,15 @@ extension _PhoneLayout on _HouseEditorState {
         child: Padding(
             padding: EdgeInsets.only(right: 4, top: safeInsets.top),
             child: Row(children: [
-              BackButton(color: t.ink),
+              BackButton(
+                  color: t.ink,
+                  style: IconButton.styleFrom(
+                      minimumSize: const Size(40, 44),
+                      padding: EdgeInsets.zero)),
               Expanded(child: title),
+              // Plan, 3D or inside: in the bar's actions, so nothing
+              // floats over the drawing.
+              if (mainTab) ...[viewSwitch(), const SizedBox(width: 2)],
               icon(
                   '撤销'.trKey('Болдырмау', 'Отменить', 'Undo', 'Артка кайтаруу', 'Bekor qilish'),
                   YIcons.undo,
@@ -284,9 +299,9 @@ extension _PhoneLayout on _HouseEditorState {
                     onTap: on ? null : go ?? () => showTab(to),
                     child: ConstrainedBox(
                         constraints:
-                            const BoxConstraints(minHeight: 36, minWidth: 40),
+                            const BoxConstraints(minHeight: 32, minWidth: 30),
                         child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Center(
                                 widthFactor: 1,
                                 child: icon != null
@@ -294,7 +309,7 @@ extension _PhoneLayout on _HouseEditorState {
                                         message: label,
                                         excludeFromSemantics: true,
                                         child: Icon(icon,
-                                            size: 20,
+                                            size: 18,
                                             color: on ? t.ink : t.muted))
                                     : Text(label,
                                         style: TextStyle(
@@ -304,13 +319,12 @@ extension _PhoneLayout on _HouseEditorState {
                                             fontWeight: on
                                                 ? FontWeight.w700
                                                 : FontWeight.w500))))))));
+    // A quiet track in the bar, not a floating pill: no shadow of its own.
     return Material(
-        color: t.panel.withValues(alpha: 0.96),
-        elevation: 2,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
+        color: softFill(t),
         shape: const StadiumBorder(),
         child: Padding(
-            padding: const EdgeInsets.all(3),
+            padding: const EdgeInsets.all(2),
             child: ThumbRow(
                 selected: flat
                     ? 0
@@ -319,13 +333,16 @@ extension _PhoneLayout on _HouseEditorState {
                         : tab == 'walk'
                             ? 2
                             : -1,
-                color: softFill(t),
+                color: t.panel,
                 radius: 999,
-                shadow: Colors.transparent,
+                shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
                 children: [
+                  // Icons only: the bar also holds the name, undo and redo.
                   segment('quick-2d',
-                      tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'), flat, 'plan'),
-                  segment('quick-3d', '3D', tab == 'ext', 'ext'),
+                      tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'), flat, 'plan',
+                      icon: YIcons.plan),
+                  segment('quick-3d', '3D', tab == 'ext', 'ext',
+                      icon: YIcons.cube),
                   segment(
                       'quick-walk',
                       tr3('室内漫游', 'Ішкі серуен', 'Прогулка по дому',

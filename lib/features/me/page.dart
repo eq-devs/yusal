@@ -26,22 +26,19 @@ import 'package:yusal/features/trust/state/trust.dart';
 import 'package:yusal/features/me/state/me.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-/// Last tab: who I am, what I published, what is coming next (Vision),
-/// settings and the account itself, each as its own group.
+/// Last tab: who I am, what my houses gathered, what I saved and what I
+/// published. Settings and the account are behind the gear.
 class MePage extends ConsumerWidget {
   const MePage({super.key});
 
   static const _langs = languageNames;
 
+  static String _settingsName() => tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final app = ref.watch(settingsProvider);
-    final choose = ref.read(settingsProvider.notifier);
-    final themes = [
-      (ThemeChoice.auto, tr3('跟随系统', 'Жүйе бойынша', 'Как в системе', 'System', ky: 'Система', uz: 'Tizim')),
-      (ThemeChoice.day, tr3('日间', 'Күндіз', 'Светлая', 'Light', ky: 'Жарык', uz: 'Yorugʻ')),
-      (ThemeChoice.night, tr3('夜间', 'Түн', 'Тёмная', 'Dark', ky: 'Караңгы', uz: 'Qorongʻi')),
-    ];
+    // The page is in the settings' language.
+    ref.watch(settingsProvider);
     return OnChange(builder: (context) {
       final account = context.session.currentAccount;
       return Scaffold(
@@ -64,20 +61,38 @@ class MePage extends ConsumerWidget {
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Semantics(
-                                    header: true,
-                                    child: Text(tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
-                                        style: display(size: 28))),
+                                Row(children: [
+                                  Expanded(
+                                      child: Semantics(
+                                          header: true,
+                                          child: Text(tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
+                                              style: display(size: 28)))),
+                                  // Everything to set up is one page away,
+                                  // so this one is the person and their
+                                  // houses.
+                                  IconButton(
+                                      key: const Key('me-settings'),
+                                      tooltip: _settingsName(),
+                                      icon: const Icon(YIcons.settings),
+                                      onPressed: () {
+                                        // The shell is not above a pushed
+                                        // page: hand its palette over.
+                                        final palette =
+                                            ShellNav.maybeOf(context)?.palette;
+                                        pushPage<void>(
+                                            context,
+                                            (_) => MeSettingsPage(
+                                                palette: palette));
+                                      }),
+                                ]),
                                 const SizedBox(height: YSpace.lg),
                                 if (account == null)
                                   const _GuestCard()
                                 else
                                   _AccountHeader(account: account),
                                 if (account != null) ...[
-                                  SectionTitle(tr3('我发布的房子',
-                                      'Жарияланған үйлерім', 'Мои публикации', 'My posts', ky: 'Менин жарыяларым', uz: 'Mening eʼlonlarim')),
-                                  const _MyPosts(),
-                                  const SizedBox(height: YSpace.xl),
+                                  const _Stats(),
+                                  const SizedBox(height: YSpace.md),
                                   SettingsGroup(children: [
                                     SettingsRow(
                                         icon: YIcons.heart,
@@ -93,189 +108,10 @@ class MePage extends ConsumerWidget {
                                         onTap: () => pushPage<void>(context,
                                             (_) => pageFor(const ToBackup()))),
                                   ]),
+                                  SectionTitle(tr3('我发布的房子',
+                                      'Жарияланған үйлерім', 'Мои публикации', 'My posts', ky: 'Менин жарыяларым', uz: 'Mening eʼlonlarim')),
+                                  const _MyPosts(),
                                 ],
-                                SettingsGroup(
-                                    title: tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'),
-                                    children: [
-                                      SettingsRow(
-                                          key: const Key('me-language'),
-                                          icon: YIcons.globe,
-                                          title: tr3('语言', 'Тіл', 'Язык', 'Language', ky: 'Тил', uz: 'Til'),
-                                          value: _langs
-                                              .firstWhere(
-                                                  (l) => l.$1 == app.lang)
-                                              .$2,
-                                          onTap: () async {
-                                            final v = await pickOne<AppLang>(
-                                                context,
-                                                tr3('语言', 'Тіл', 'Язык', 'Language', ky: 'Тил', uz: 'Til'),
-                                                _langs,
-                                                selected: app.lang);
-                                            if (v != null) choose.setLang(v);
-                                          }),
-                                      SettingsRow(
-                                          key: const Key('me-theme'),
-                                          icon: YIcons.theme,
-                                          title: tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
-                                          value: themes
-                                              .firstWhere(
-                                                  (c) => c.$1 == app.theme)
-                                              .$2,
-                                          onTap: () async {
-                                            final v = await pickOne<
-                                                    ThemeChoice>(
-                                                context,
-                                                tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
-                                                themes,
-                                                selected: app.theme);
-                                            if (v != null && context.mounted) {
-                                              ThemeReveal.run(context,
-                                                  () => choose.setTheme(v));
-                                            }
-                                          }),
-                                      if (ShellNav.maybeOf(context)?.palette
-                                          case final palette?)
-                                        SettingsRow(
-                                            key: const Key('me-commands'),
-                                            icon: YIcons.bolt,
-                                            title: tr3('快捷指令', 'Жылдам әрекеттер',
-                                                'Быстрые действия',
-                                                'Quick actions',
-                                                ky: 'Тез аракеттер',
-                                                uz: 'Tezkor amallar'),
-                                            onTap: () => palette(context)),
-                                      if (voiceBuiltIn && voicePlatform)
-                                        SettingsRow(
-                                            key: const Key('me-voice'),
-                                            icon: YIcons.mic,
-                                            title: tr3('语音', 'Дауыс', 'Голос',
-                                                'Voice', ky: 'Үн', uz: 'Ovoz'),
-                                            onTap: () => pushPage<void>(
-                                                context,
-                                                (_) =>
-                                                    const VoiceSettingsPage())),
-                                      if (account != null) ...[
-                                        notificationSettingsRow(context),
-                                      SettingsRow(
-                                          icon: YIcons.block,
-                                          title: tr3('隐私与拉黑', 'Құпиялық',
-                                              'Приватность и блокировки',
-                                              'Privacy and blocking', ky: 'Купуялык жана бөгөттөө', uz: 'Maxfiylik va bloklash'),
-                                          onTap: () => pushPage<void>(context,
-                                              (_) => const PrivacyPage())),
-                                      ],
-                                    ]),
-                                SettingsGroup(
-                                    title: tr3('帮助与条款', 'Көмек және шарттар', 'Помощь и условия', 'Help and terms', ky: 'Жардам жана шарттар', uz: 'Yordam va shartlar'),
-                                    children: [
-                                      const _VisionEntry(),
-                                      SettingsRow(
-                                          key: const Key('me-onboarding'),
-                                          icon: YIcons.idea,
-                                          title: tr3('新手引导', 'Таныстыру',
-                                              'Знакомство с приложением',
-                                              'Getting started',
-                                              ky: 'Тааныштыруу',
-                                              uz: 'Tanishtiruv'),
-                                          onTap: () =>
-                                              OnboardingPage.show(context)),
-                                      SettingsRow(
-                                          key: const Key('me-feedback'),
-                                          icon: YIcons.chat,
-                                          title: tr3('意见反馈', 'Пікір қалдыру',
-                                              'Обратная связь',
-                                              'Feedback', ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
-                                          onTap: () => pushPage<void>(context,
-                                              (_) => const FeedbackPage())),
-                                      SettingsRow(
-                                          key: const Key('me-privacy-policy'),
-                                          icon: YIcons.shield,
-                                          title: tr3('隐私政策', 'Құпиялық саясаты',
-                                              'Политика конфиденциальности',
-                                              'Privacy policy', ky: 'Купуялык саясаты', uz: 'Maxfiylik siyosati'),
-                                          trailing: const Icon(YIcons.openExternal, size: 18),
-                                          onTap: () => openLink(privacyPolicyUrl)),
-                                      SettingsRow(
-                                          key: const Key('me-terms'),
-                                          icon: YIcons.doc,
-                                          title: tr3('用户协议', 'Пайдалану шарттары',
-                                              'Условия использования',
-                                              'Terms of use', ky: 'Колдонуу шарттары', uz: 'Foydalanish shartlari'),
-                                          trailing: const Icon(YIcons.openExternal, size: 18),
-                                          onTap: () => openLink(termsUrl)),
-                                      if (account != null)
-                                        appealsRow(context, account),
-                                    ]),
-                                if (account != null &&
-                                    account.can(AdminPerms.read))
-                                  SettingsGroup(children: [
-                                      SettingsRow(
-                                          key: const Key('me-admin'),
-                                          icon: YIcons.verified,
-                                          title: tr3(
-                                              '管理后台', 'Әкімшілік', 'Админка', 'Admin', ky: 'Админ', uz: 'Admin'),
-                                          onTap: () => pushPage<void>(context,
-                                              (_) => pageFor(const ToAdmin()))),
-                                  ]),
-                                if (account != null)
-                                  SettingsGroup(
-                                      title: tr3('账号', 'Аккаунт', 'Аккаунт', 'Account', ky: 'Аккаунт', uz: 'Akkaunt'),
-                                      children: [
-                                        if (context.read(authRepositoryProvider)
-                                            case final HttpAuthRepository api)
-                                          SettingsRow(
-                                              key: const Key(
-                                                  'me-sign-in-methods'),
-                                              icon: YIcons.lock,
-                                              title: tr3(
-                                                  '登录方式',
-                                                  'Кіру тәсілдері',
-                                                  'Способы входа',
-                                                  'Sign-in methods', ky: 'Кирүү ыкмалары', uz: 'Kirish usullari'),
-                                              onTap: () => pushPage<void>(
-                                                  context,
-                                                  (_) => SignInMethodsPage(
-                                                      api: api))),
-                                        SettingsRow(
-                                            key: const Key('me-sign-out'),
-                                            icon: YIcons.logout,
-                                            title: tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish'),
-                                            trailing: const SizedBox.shrink(),
-                                            onTap: () async {
-                                              if (await confirmDialog(
-                                                      context,
-                                                      tr3(
-                                                          '退出登录？',
-                                                          'Шығасыз ба?',
-                                                          'Выйти из аккаунта?',
-                                                          'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
-                                                      body: tr3(
-                                                          '本机的设计会保留，再次登录即可继续。',
-                                                          'Құрылғыдағы жобалар сақталады, қайта кірсеңіз жалғастырасыз.',
-                                                          'Проекты на этом устройстве сохранятся, войдите снова, чтобы продолжить.',
-                                                          'Designs on this device are kept; sign in again to continue.', ky: 'Бул түзмөктөгү долбоорлор сакталат; улантуу үчүн кайра кириңиз.', uz: 'Bu qurilmadagi loyihalar saqlanadi; davom etish uchun qayta kiring.'),
-                                                      ok: tr3('退出', 'Шығу',
-                                                          'Выйти',
-                                                          'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
-                                                  context.mounted) {
-                                                await attempt(
-                                                    context,
-                                                    () => context
-                                                        .read(
-                                                            authRepositoryProvider)
-                                                        .signOut());
-                                              }
-                                            }),
-                                        SettingsRow(
-                                            key: const Key('me-delete-account'),
-                                            icon: YIcons.delete,
-                                            danger: true,
-                                            title: tr3('注销账号', 'Аккаунтты жою',
-                                                'Удалить аккаунт',
-                                                'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'),
-                                            onTap: () =>
-                                                _deleteAccount(context)),
-                                      ]),
                               ]))))));
     });
   }
@@ -295,6 +131,259 @@ class MePage extends ConsumerWidget {
           context, () => context.read(authRepositoryProvider).deleteAccount(),
           success: tr3('账号已注销', 'Аккаунт жойылды', 'Аккаунт удалён', 'Account deleted', ky: 'Аккаунт өчүрүлдү', uz: 'Akkaunt oʻchirildi'));
     }
+  }
+}
+
+/// Everything to set up, behind the gear of the Me page: the app, help
+/// and terms, the back office for those with a role, and the account.
+class MeSettingsPage extends ConsumerWidget {
+  const MeSettingsPage({super.key, this.palette});
+
+  /// Opens the quick actions, where the shell offers them.
+  final void Function(BuildContext)? palette;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final app = ref.watch(settingsProvider);
+    final choose = ref.read(settingsProvider.notifier);
+    final themes = [
+      (ThemeChoice.auto, tr3('跟随系统', 'Жүйе бойынша', 'Как в системе', 'System', ky: 'Система', uz: 'Tizim')),
+      (ThemeChoice.day, tr3('日间', 'Күндіз', 'Светлая', 'Light', ky: 'Жарык', uz: 'Yorugʻ')),
+      (ThemeChoice.night, tr3('夜间', 'Түн', 'Тёмная', 'Dark', ky: 'Караңгы', uz: 'Qorongʻi')),
+    ];
+    return OnChange(builder: (context) {
+      final account = context.session.currentAccount;
+      return PageScaffold(
+          title: MePage._settingsName(),
+          body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+        SettingsGroup(
+            children: [
+              SettingsRow(
+                  key: const Key('me-language'),
+                  icon: YIcons.globe,
+                  title: tr3('语言', 'Тіл', 'Язык', 'Language', ky: 'Тил', uz: 'Til'),
+                  value: MePage._langs
+                      .firstWhere(
+                          (l) => l.$1 == app.lang)
+                      .$2,
+                  onTap: () async {
+                    final v = await pickOne<AppLang>(
+                        context,
+                        tr3('语言', 'Тіл', 'Язык', 'Language', ky: 'Тил', uz: 'Til'),
+                        MePage._langs,
+                        selected: app.lang);
+                    if (v != null) choose.setLang(v);
+                  }),
+              SettingsRow(
+                  key: const Key('me-theme'),
+                  icon: YIcons.theme,
+                  title: tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
+                  value: themes
+                      .firstWhere(
+                          (c) => c.$1 == app.theme)
+                      .$2,
+                  onTap: () async {
+                    final v = await pickOne<
+                            ThemeChoice>(
+                        context,
+                        tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
+                        themes,
+                        selected: app.theme);
+                    if (v != null && context.mounted) {
+                      ThemeReveal.run(context,
+                          () => choose.setTheme(v));
+                    }
+                  }),
+              if (palette
+                  case final palette?)
+                SettingsRow(
+                    key: const Key('me-commands'),
+                    icon: YIcons.bolt,
+                    title: tr3('快捷指令', 'Жылдам әрекеттер',
+                        'Быстрые действия',
+                        'Quick actions',
+                        ky: 'Тез аракеттер',
+                        uz: 'Tezkor amallar'),
+                    onTap: () => palette(context)),
+              if (voiceBuiltIn && voicePlatform)
+                SettingsRow(
+                    key: const Key('me-voice'),
+                    icon: YIcons.mic,
+                    title: tr3('语音', 'Дауыс', 'Голос',
+                        'Voice', ky: 'Үн', uz: 'Ovoz'),
+                    onTap: () => pushPage<void>(
+                        context,
+                        (_) =>
+                            const VoiceSettingsPage())),
+              if (account != null) ...[
+                notificationSettingsRow(context),
+              SettingsRow(
+                  icon: YIcons.block,
+                  title: tr3('隐私与拉黑', 'Құпиялық',
+                      'Приватность и блокировки',
+                      'Privacy and blocking', ky: 'Купуялык жана бөгөттөө', uz: 'Maxfiylik va bloklash'),
+                  onTap: () => pushPage<void>(context,
+                      (_) => const PrivacyPage())),
+              ],
+            ]),
+        SettingsGroup(
+            title: tr3('帮助与条款', 'Көмек және шарттар', 'Помощь и условия', 'Help and terms', ky: 'Жардам жана шарттар', uz: 'Yordam va shartlar'),
+            children: [
+              const _VisionEntry(),
+              SettingsRow(
+                  key: const Key('me-onboarding'),
+                  icon: YIcons.idea,
+                  title: tr3('新手引导', 'Таныстыру',
+                      'Знакомство с приложением',
+                      'Getting started',
+                      ky: 'Тааныштыруу',
+                      uz: 'Tanishtiruv'),
+                  onTap: () =>
+                      OnboardingPage.show(context)),
+              SettingsRow(
+                  key: const Key('me-feedback'),
+                  icon: YIcons.chat,
+                  title: tr3('意见反馈', 'Пікір қалдыру',
+                      'Обратная связь',
+                      'Feedback', ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
+                  onTap: () => pushPage<void>(context,
+                      (_) => const FeedbackPage())),
+              SettingsRow(
+                  key: const Key('me-privacy-policy'),
+                  icon: YIcons.shield,
+                  title: tr3('隐私政策', 'Құпиялық саясаты',
+                      'Политика конфиденциальности',
+                      'Privacy policy', ky: 'Купуялык саясаты', uz: 'Maxfiylik siyosati'),
+                  trailing: const Icon(YIcons.openExternal, size: 18),
+                  onTap: () => openLink(privacyPolicyUrl)),
+              SettingsRow(
+                  key: const Key('me-terms'),
+                  icon: YIcons.doc,
+                  title: tr3('用户协议', 'Пайдалану шарттары',
+                      'Условия использования',
+                      'Terms of use', ky: 'Колдонуу шарттары', uz: 'Foydalanish shartlari'),
+                  trailing: const Icon(YIcons.openExternal, size: 18),
+                  onTap: () => openLink(termsUrl)),
+              if (account != null)
+                appealsRow(context, account),
+            ]),
+        if (account != null &&
+            account.can(AdminPerms.read))
+          SettingsGroup(children: [
+              SettingsRow(
+                  key: const Key('me-admin'),
+                  icon: YIcons.verified,
+                  title: tr3(
+                      '管理后台', 'Әкімшілік', 'Админка', 'Admin', ky: 'Админ', uz: 'Admin'),
+                  onTap: () => pushPage<void>(context,
+                      (_) => pageFor(const ToAdmin()))),
+          ]),
+        if (account != null)
+          SettingsGroup(
+              title: tr3('账号', 'Аккаунт', 'Аккаунт', 'Account', ky: 'Аккаунт', uz: 'Akkaunt'),
+              children: [
+                if (context.read(authRepositoryProvider)
+                    case final HttpAuthRepository api)
+                  SettingsRow(
+                      key: const Key(
+                          'me-sign-in-methods'),
+                      icon: YIcons.lock,
+                      title: tr3(
+                          '登录方式',
+                          'Кіру тәсілдері',
+                          'Способы входа',
+                          'Sign-in methods', ky: 'Кирүү ыкмалары', uz: 'Kirish usullari'),
+                      onTap: () => pushPage<void>(
+                          context,
+                          (_) => SignInMethodsPage(
+                              api: api))),
+                SettingsRow(
+                    key: const Key('me-sign-out'),
+                    icon: YIcons.logout,
+                    title: tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish'),
+                    trailing: const SizedBox.shrink(),
+                    onTap: () async {
+                      if (await confirmDialog(
+                              context,
+                              tr3(
+                                  '退出登录？',
+                                  'Шығасыз ба?',
+                                  'Выйти из аккаунта?',
+                                  'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
+                              body: tr3(
+                                  '本机的设计会保留，再次登录即可继续。',
+                                  'Құрылғыдағы жобалар сақталады, қайта кірсеңіз жалғастырасыз.',
+                                  'Проекты на этом устройстве сохранятся, войдите снова, чтобы продолжить.',
+                                  'Designs on this device are kept; sign in again to continue.', ky: 'Бул түзмөктөгү долбоорлор сакталат; улантуу үчүн кайра кириңиз.', uz: 'Bu qurilmadagi loyihalar saqlanadi; davom etish uchun qayta kiring.'),
+                              ok: tr3('退出', 'Шығу',
+                                  'Выйти',
+                                  'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
+                          context.mounted) {
+                        await attempt(
+                            context,
+                            () => context
+                                .read(
+                                    authRepositoryProvider)
+                                .signOut());
+                      }
+                    }),
+                SettingsRow(
+                    key: const Key('me-delete-account'),
+                    icon: YIcons.delete,
+                    danger: true,
+                    title: tr3('注销账号', 'Аккаунтты жою',
+                        'Удалить аккаунт',
+                        'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'),
+                    onTap: () =>
+                        MePage._deleteAccount(context)),
+              ]),
+              ]));
+    });
+  }
+}
+
+/// What my houses have gathered, from my published houses (kept on the
+/// phone, so it shows offline too): three numbers under the name.
+class _Stats extends StatelessWidget {
+  const _Stats();
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return Live<List<HousePost>>(
+        provider: myPostsProvider,
+        loading: const SizedBox.shrink(),
+        error: (_, __) => const SizedBox.shrink(),
+        builder: (context, posts) {
+          if (posts.isEmpty) return const SizedBox.shrink();
+          final likes = posts.fold<int>(0, (s, p) => s + p.likeCount);
+          final comments = posts.fold<int>(0, (s, p) => s + p.commentCount);
+          Widget stat(int n, String label) => Expanded(
+              child: Semantics(
+                  label: '$n $label',
+                  excludeSemantics: true,
+                  child: Column(children: [
+                    Text('$n',
+                        style: YText.title
+                            .copyWith(fontFeatures: YText.tabular)),
+                    Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: YText.caption.copyWith(color: t.muted)),
+                  ])));
+          return Padding(
+              padding: const EdgeInsets.only(top: YSpace.lg),
+              child: YCard(
+                  key: const Key('me-stats'),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: YSpace.sm, vertical: YSpace.md),
+                  child: Row(children: [
+                    stat(posts.length, tr3('房子', 'Үй', 'Дома', 'Houses', ky: 'Үй', uz: 'Uy')),
+                    stat(likes, tr3('被收藏', 'Таңдаулыда', 'В избранном', 'Saves', ky: 'Тандалган', uz: 'Saqlangan')),
+                    stat(comments, tr3('点评', 'Пікір', 'Отзывы', 'Reviews', ky: 'Пикир', uz: 'Sharh')),
+                  ])));
+        });
   }
 }
 
@@ -364,30 +453,6 @@ class _AccountHeader extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: YText.label.copyWith(color: t.muted)),
 
-        // What my houses have gathered, from the list below (kept on the
-        // phone, so it shows offline too).
-        Live<List<HousePost>>(
-            provider: myPostsProvider,
-            loading: const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
-            builder: (context, posts) {
-              if (posts.isEmpty) return const SizedBox.shrink();
-              final likes = posts.fold<int>(0, (s, p) => s + p.likeCount);
-              final comments =
-                  posts.fold<int>(0, (s, p) => s + p.commentCount);
-              return Padding(
-                  padding: const EdgeInsets.only(top: YSpace.xs),
-                  child: Text(
-                      key: const Key('me-stats'),
-                      tr3('${posts.length} 套房子 · $likes 个收藏 · $comments 条点评',
-                          '${posts.length} үй · $likes таңдаулы · $comments пікір',
-                          'Домов: ${posts.length} · в избранном: $likes · отзывов: $comments',
-                          '${posts.length} houses · $likes saves · $comments reviews',
-                          ky: '${posts.length} үй · $likes тандалган · $comments пикир',
-                          uz: '${posts.length} uy · $likes saqlangan · $comments sharh'),
-                      style: YText.caption.copyWith(
-                          color: t.muted, fontFeatures: YText.tabular)));
-            }),
       ])),
       IconButton(
           tooltip: tr3('改称呼', 'Атын өзгерту', 'Изменить имя', 'Change the name', ky: 'Атын өзгөртүү', uz: 'Ismni oʻzgartirish'),
@@ -404,8 +469,7 @@ class _AccountHeader extends StatelessWidget {
   }
 }
 
-/// Houses I published, side by side; sized to the card so no gap is left
-/// under it.
+/// Houses I published, one under another.
 class _MyPosts extends StatelessWidget {
   const _MyPosts();
   @override
@@ -425,39 +489,24 @@ class _MyPosts extends StatelessWidget {
             // A row that is as tall as its cards: a person has a handful
             // of published houses, so nothing needs to be lazy, and no
             // height has to be guessed for every language and text size.
-            : list.length == 1
-                // One house takes the width, with a low picture: no
-                // empty half beside it.
-                ? HouseCard(
-                    compact: true,
-                    coverHeight: 150,
-                    post: list.single,
-                    onTap: () => pushPage<void>(
-                        context,
-                        (_) => pageFor(
-                            ToPost(list.single.id, preview: list.single))))
-                : SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    clipBehavior: Clip.none,
-                    child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final (i, post) in list.indexed)
-                            Padding(
-                                padding: EdgeInsets.only(
-                                    left: i == 0 ? 0 : YSpace.md),
-                                child: SizedBox(
-                                    // Wide enough for a city, area, floors and rooms on one line.
-                                    width: 260,
-                                    child: HouseCard(
-                                        compact: true,
-                                        coverHeight: 150,
-                                        post: post,
-                                        onTap: () => pushPage<void>(
-                                            context,
-                                            (_) => pageFor(ToPost(post.id,
-                                                preview: post)))))),
-                        ])));
+            // One under another at the page's width: this page is theirs,
+            // and a person has a handful of published houses.
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                    for (final (i, post) in list.indexed)
+                      Padding(
+                          padding:
+                              EdgeInsets.only(top: i == 0 ? 0 : YSpace.xl),
+                          child: HouseCard(
+                              compact: true,
+                              coverHeight: 150,
+                              post: post,
+                              onTap: () => pushPage<void>(
+                                  context,
+                                  (_) => pageFor(
+                                      ToPost(post.id, preview: post))))),
+                  ]));
   }
 }
 

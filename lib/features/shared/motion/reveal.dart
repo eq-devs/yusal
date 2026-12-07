@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -216,4 +217,261 @@ class _PulsePainter extends CustomPainter {
   @override
   bool shouldRepaint(_PulsePainter old) =>
       old.color != color || old.still != still;
+}
+
+/// A headline uncovered once from its leading edge, rising a little as
+/// the cover leaves: the words arrive rather than sit there. The text is
+/// laid out and read by screen readers from the first frame. Under reduce
+/// motion it is simply there.
+class TextReveal extends StatefulWidget {
+  const TextReveal(
+      {super.key,
+      required this.child,
+      this.delay = Duration.zero,
+      this.duration = const Duration(milliseconds: 720)});
+  final Widget child;
+  final Duration delay;
+  final Duration duration;
+  @override
+  State<TextReveal> createState() => _TextRevealState();
+}
+
+class _TextRevealState extends State<TextReveal>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: widget.duration);
+  Timer? _wait;
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (Motion.reduced(context)) {
+      _c.value = 1;
+    } else if (widget.delay == Duration.zero) {
+      _c.forward();
+    } else {
+      _wait = Timer(widget.delay, () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (context, child) {
+          final v = Motion.settle.transform(_c.value);
+          if (v >= 1) return child!;
+          return Transform.translate(
+              offset: Offset(0, 12 * (1 - v)),
+              child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => LinearGradient(
+                          begin: rtl
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          end: rtl
+                              ? Alignment.centerLeft
+                              : Alignment.centerRight,
+                          colors: const [
+                            Color(0xFFFFFFFF),
+                            Color(0xFFFFFFFF),
+                            Color(0x00FFFFFF)
+                          ],
+                          stops: [0, (v * 1.25 - 0.25).clamp(0.0, 1.0), (v * 1.25).clamp(0.0, 1.0)])
+                      .createShader(r),
+                  child: child));
+        });
+  }
+}
+
+/// Moves [child] at a fraction of the scroll: [rate] 0.5 lets it fall
+/// behind by half of what the page has scrolled, so a backdrop reads as
+/// further away than the words over it. It also fades by [fade] of its
+/// opacity per screen scrolled. Under reduce motion it scrolls with the
+/// page like everything else.
+class ScrollParallax extends StatelessWidget {
+  const ScrollParallax(
+      {super.key, required this.child, this.rate = 0.5, this.fade = 0});
+  final Widget child;
+  final double rate;
+  final double fade;
+  @override
+  Widget build(BuildContext context) {
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null || Motion.reduced(context)) return child;
+    return AnimatedBuilder(
+        animation: position,
+        child: child,
+        builder: (context, child) {
+          final px = position.hasPixels ? position.pixels : 0.0;
+          final moved = Transform.translate(
+              offset: Offset(0, px > 0 ? px * rate : 0), child: child);
+          if (fade <= 0 || !position.hasViewportDimension) return moved;
+          final o = (1 - fade * px / position.viewportDimension)
+              .clamp(0.0, 1.0);
+          return Opacity(opacity: o, child: moved);
+        });
+  }
+}
+
+/// Text too long for its place slides past, pauses and starts again: a
+/// marquee. One of the four things allowed to loop. Text that fits does
+/// not move, and under reduce motion a long one is cut with an ellipsis.
+class Marquee extends StatefulWidget {
+  const Marquee(this.text,
+      {super.key, this.style, this.speed = 36, this.gap = 48});
+  final String text;
+  final TextStyle? style;
+
+  /// Logical pixels a second.
+  final double speed;
+
+  /// Space between the end of the text and its next pass.
+  final double gap;
+  @override
+  State<Marquee> createState() => _MarqueeState();
+}
+
+class _MarqueeState extends State<Marquee>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style ?? DefaultTextStyle.of(context).style;
+    return LayoutBuilder(builder: (context, c) {
+      final tp = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context))
+        ..layout();
+      final w = tp.width;
+      final h = tp.height;
+      tp.dispose();
+      if (w <= c.maxWidth || !Motion.loops(context)) {
+        if (_c.isAnimating) _c.stop();
+        return Text(widget.text,
+            style: style, maxLines: 1, overflow: TextOverflow.ellipsis);
+      }
+      final run = w + widget.gap;
+      final d = Duration(milliseconds: (run / widget.speed * 1000).round());
+      if (_c.duration != d || !_c.isAnimating) {
+        _c
+          ..duration = d
+          ..repeat();
+      }
+      return Semantics(
+          label: widget.text,
+          child: ExcludeSemantics(
+              child: ClipRect(
+                  child: SizedBox(
+                      width: c.maxWidth,
+                      height: h,
+                      child: AnimatedBuilder(
+                          animation: _c,
+                          builder: (context, _) => Stack(children: [
+                                for (final x in [0.0, run])
+                                  Positioned(
+                                      left: x - _c.value * run,
+                                      top: 0,
+                                      child: Text(widget.text,
+                                          style: style,
+                                          maxLines: 1,
+                                          softWrap: false)),
+                              ]))))));
+    });
+  }
+}
+
+/// Text that resolves out of noise: each letter flickers through random
+/// glyphs and settles left to right into [text]. For a value being worked
+/// out (a recognised phrase, a recalculated total); it runs once per new
+/// text, under [duration]. Screen readers get the real text throughout.
+/// Under reduce motion it is the text at once.
+class ScrambleText extends StatefulWidget {
+  const ScrambleText(this.text,
+      {super.key,
+      this.style,
+      this.duration = const Duration(milliseconds: 600),
+      this.maxLines,
+      this.overflow});
+  final String text;
+  final TextStyle? style;
+  final Duration duration;
+  final int? maxLines;
+  final TextOverflow? overflow;
+  @override
+  State<ScrambleText> createState() => _ScrambleTextState();
+}
+
+class _ScrambleTextState extends State<ScrambleText>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: widget.duration);
+  final _rnd = math.Random(3);
+  static const _glyphs = '▚▞▟▙▛▜░▒#%&0123456789';
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    Motion.reduced(context) ? _c.value = 1 : _c.forward();
+  }
+
+  @override
+  void didUpdateWidget(ScrambleText old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) {
+      Motion.reduced(context) ? _c.value = 1 : _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+      label: widget.text,
+      child: ExcludeSemantics(
+          child: AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) {
+                final chars = widget.text.characters.toList();
+                final done = (_c.value * (chars.length + 4)).floor() - 2;
+                final b = StringBuffer();
+                for (var i = 0; i < chars.length; i++) {
+                  final ch = chars[i];
+                  b.write(i <= done || ch.trim().isEmpty || _c.value >= 1
+                      ? ch
+                      : _glyphs[_rnd.nextInt(_glyphs.length)]);
+                }
+                return Text(b.toString(),
+                    style: widget.style,
+                    maxLines: widget.maxLines,
+                    overflow: widget.overflow);
+              })));
 }

@@ -300,3 +300,155 @@ class GradientText extends StatelessWidget {
         child: Text(text, style: style));
   }
 }
+
+/// A slow aurora: the mesh's warm pools drifting round each other without
+/// end, under film grain. One of the four things allowed to loop (see
+/// motion_tokens.dart): it runs only while it is on screen and tickers are
+/// on, and under reduce motion it is a still mesh. Use for a screen's
+/// welcome (the hero of Discover, sign-in), never behind body text that
+/// has to be read at length.
+class AuroraBackdrop extends StatefulWidget {
+  const AuroraBackdrop(
+      {super.key,
+      required this.child,
+      this.borderRadius,
+      this.period = const Duration(seconds: 16),
+      this.strength = 1});
+  final Widget child;
+  final BorderRadius? borderRadius;
+
+  /// One full drift of the pools.
+  final Duration period;
+
+  /// Scales the pools' colour, 0 to about 1.5.
+  final double strength;
+  @override
+  State<AuroraBackdrop> createState() => _AuroraBackdropState();
+}
+
+class _AuroraBackdropState extends State<AuroraBackdrop>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: widget.period);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final still = !Motion.loops(context);
+    if (still && _c.isAnimating) _c.stop();
+    if (!still && !_c.isAnimating) _c.repeat();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final dark = t.dark;
+    final k = widget.strength;
+    final radius = widget.borderRadius ?? BorderRadius.circular(yRadius);
+    return ClipRRect(
+        borderRadius: radius,
+        child: RepaintBoundary(
+            child: CustomPaint(
+                painter: _AuroraPainter(_c, base: t.card, pools: [
+                  t.accent.withValues(alpha: (dark ? 0.30 : 0.26) * k),
+                  YTokens.sand.withValues(alpha: (dark ? 0.20 : 0.46) * k),
+                  t.info.withValues(alpha: (dark ? 0.20 : 0.16) * k),
+                  YTokens.ember.withValues(alpha: (dark ? 0.16 : 0.30) * k),
+                ]),
+                foregroundPainter: FilmGrainPainter(opacity: 0.06),
+                child: widget.child)));
+  }
+}
+
+class _AuroraPainter extends CustomPainter {
+  _AuroraPainter(this.t, {required this.base, required this.pools})
+      : super(repaint: t);
+  final Animation<double> t;
+  final Color base;
+  final List<Color> pools;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = base);
+    final a = t.value * 2 * math.pi;
+    final r = size.longestSide * 0.62;
+    for (var i = 0; i < pools.length; i++) {
+      // Each pool rides its own slow ellipse, out of step with the rest.
+      final ph = a * (i.isEven ? 1 : -1) + i * 1.7;
+      final c = Offset(
+          size.width * (0.5 + 0.42 * math.cos(ph + i)),
+          size.height * (0.5 + 0.46 * math.sin(ph * (i < 2 ? 1 : 2) + i * 0.6)));
+      canvas.drawCircle(
+          c,
+          r,
+          Paint()
+            ..shader = RadialGradient(colors: [
+              pools[i],
+              pools[i].withValues(alpha: 0),
+            ]).createShader(Rect.fromCircle(center: c, radius: r)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AuroraPainter old) =>
+      old.base != base || old.pools.length != pools.length;
+}
+
+/// A soft halo of the accent round a screen's one main action, so the
+/// thing to press glows a little off the page. [shape] follows the
+/// button: a pill by default.
+class Glow extends StatelessWidget {
+  const Glow(
+      {super.key,
+      required this.child,
+      this.color,
+      this.radius = YRadius.pill,
+      this.strength = 1});
+  final Widget child;
+  final Color? color;
+  final double radius;
+  final double strength;
+  @override
+  Widget build(BuildContext context) {
+    final c = color ?? YTokens.of(context).accent;
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: [
+              BoxShadow(
+                  color: c.withValues(alpha: 0.42 * strength),
+                  blurRadius: 26,
+                  spreadRadius: -2,
+                  offset: const Offset(0, 8)),
+              BoxShadow(
+                  color: c.withValues(alpha: 0.22 * strength), blurRadius: 8),
+            ]),
+        child: child);
+  }
+}
+
+/// Letters drawn as an outline only: a large figure behind or beside a
+/// headline, where a filled one would be too heavy.
+class StrokeText extends StatelessWidget {
+  const StrokeText(this.text, {super.key, this.style, this.width = 1.5, this.color});
+  final String text;
+  final TextStyle? style;
+  final double width;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return Text(text,
+        style: (style ?? DefaultTextStyle.of(context).style).copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = width
+              ..strokeJoin = StrokeJoin.round
+              ..color = color ?? t.ink.withValues(alpha: 0.5)));
+  }
+}

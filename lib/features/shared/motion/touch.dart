@@ -101,7 +101,7 @@ class LikeBurst extends StatefulWidget {
 class _LikeBurstState extends State<LikeBurst>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 420), value: 1);
+      vsync: this, duration: const Duration(milliseconds: 560), value: 1);
 
   @override
   void didUpdateWidget(LikeBurst old) {
@@ -145,7 +145,22 @@ class _BurstPainter extends CustomPainter {
       final from = r * (0.9 + 0.9 * out);
       final to = from + r * 0.45 * (1 - v);
       canvas.drawLine(centre + dir * from, centre + dir * to, paint);
+      // A spark between each pair of rays, thrown further and falling.
+      final b = a + math.pi / _rays;
+      final far = r * (1.1 + 1.7 * out);
+      canvas.drawCircle(
+          centre + Offset(math.cos(b), math.sin(b)) * far + Offset(0, r * 0.5 * v * v),
+          1.8 * (1 - v) + 0.6,
+          paint);
     }
+    // The impact ring: thick and bright on its first frames, then thin.
+    canvas.drawCircle(
+        centre,
+        r * (0.7 + 1.5 * out),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5 * (1 - v) + 0.5
+          ..color = color.withValues(alpha: color.a * (1 - v) * (1 - v)));
   }
 
   @override

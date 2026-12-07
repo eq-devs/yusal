@@ -439,12 +439,18 @@ class _PostPageState extends ConsumerState<PostPage> {
               '${post.commentCount} пікір мен жауап',
               'Комментариев и ответов: ${post.commentCount}',
               'Comments and replies: ${post.commentCount}', ky: '${post.commentCount} комментарий жана жооп', uz: 'Izohlar va javoblar: ${post.commentCount}');
-      main = FilledButton.icon(
-          key: const Key('post-main-action'),
-          onPressed: share,
-          icon: const YusalIcon(YIcon.share, size: 18, mono: true),
-          label: Text(tr3('分享给朋友', 'Достарға жіберу', 'Отправить друзьям', 'Send to friends', ky: 'Досторго жөнөтүү', uz: 'Doʻstlarga yuborish'),
-              maxLines: 1, overflow: TextOverflow.ellipsis));
+      final label = tr3('分享给朋友', 'Достарға жіберу', 'Отправить друзьям', 'Send to friends', ky: 'Досторго жөнөтүү', uz: 'Doʻstlarga yuborish');
+      // Full width under the summary when tight: the words, not the icon.
+      main = tight
+          ? FilledButton(
+              key: const Key('post-main-action'),
+              onPressed: share,
+              child: Text(label, textAlign: TextAlign.center))
+          : FilledButton.icon(
+              key: const Key('post-main-action'),
+              onPressed: share,
+              icon: const YusalIcon(YIcon.share, size: 18, mono: true),
+              label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis));
     } else {
       // A visitor: like and comment sit in the bar with their counts, as
       // in any feed; the main button starts their own house from this one.
@@ -469,6 +475,21 @@ class _PostPageState extends ConsumerState<PostPage> {
           count: post.commentCount,
           icon: const Icon(YIcons.chat, size: 21),
           onTap: () => openCritiqueComposer(context, post));
+      // Tight: the start button gets a row of its own under like and comment.
+      if (canReuse && tight) {
+        return ActionBar(
+            child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+              Row(children: [like, comment]),
+              const SizedBox(height: 8),
+              FilledButton(
+                  key: const Key('post-main-action'),
+                  onPressed: () => startFromPost(context, post),
+                  child: Text(startFromThis(), textAlign: TextAlign.center)),
+            ]));
+      }
       return ActionBar(
           child: Row(children: [
         if (canReuse) ...[
@@ -476,19 +497,12 @@ class _PostPageState extends ConsumerState<PostPage> {
           comment,
           const SizedBox(width: 8),
           Expanded(
-              // A narrow bar or large text: the words need the icon's room.
-              child: tight
-                  ? FilledButton(
-                      key: const Key('post-main-action'),
-                      onPressed: () => startFromPost(context, post),
-                      child: Text(startFromThis(),
-                          maxLines: 1, overflow: TextOverflow.ellipsis))
-                  : FilledButton.icon(
-                      key: const Key('post-main-action'),
-                      onPressed: () => startFromPost(context, post),
-                      icon: const Icon(YIcons.copy, size: 18),
-                      label: Text(startFromThis(),
-                          maxLines: 1, overflow: TextOverflow.ellipsis))),
+              child: FilledButton.icon(
+                  key: const Key('post-main-action'),
+                  onPressed: () => startFromPost(context, post),
+                  icon: const Icon(YIcons.copy, size: 18),
+                  label: Text(startFromThis(),
+                      maxLines: 1, overflow: TextOverflow.ellipsis))),
         ] else ...[
           Expanded(
               child: InkWell(

@@ -662,7 +662,9 @@ class SheetBody extends StatelessWidget {
             EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: SafeArea(
             top: false,
-            child: Padding(
+            // Scrolls only when it can't fit (very large text); a sheet that
+            // fits still drags by its content.
+            child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 child: Column(
                     mainAxisSize: MainAxisSize.min,

@@ -210,7 +210,29 @@ class _SkeletonState extends State<Skeleton>
             borderRadius: BorderRadius.circular(widget.radius)));
     final opacity = _opacity;
     if (opacity == null) return block;
-    return FadeTransition(opacity: opacity, child: block);
+    // The block breathes, and a band of light crosses it with each
+    // breath: something is on its way, the page is not stuck.
+    final t = YTokens.of(context);
+    return FadeTransition(
+        opacity: opacity,
+        child: AnimatedBuilder(
+            animation: _breath!,
+            builder: (context, _) {
+              final x = -1.6 + 3.2 * _breath!.value;
+              return Container(
+                  width: widget.width,
+                  height: widget.height,
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(widget.radius),
+                      gradient: LinearGradient(
+                          begin: Alignment(x - 0.6, 0),
+                          end: Alignment(x + 0.6, 0),
+                          colors: [
+                            t.surface,
+                            Color.lerp(t.surface, t.card, 0.9)!,
+                            t.surface,
+                          ])));
+            }));
   }
 }
 

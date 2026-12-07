@@ -136,14 +136,17 @@ extension _PhoneLayout on _HouseEditorState {
             AnimatedSwitcher(
                 duration: Motion.enter,
                 reverseDuration: Motion.fast,
-                switchInCurve: Curves.easeOutBack,
-                switchOutCurve: Curves.easeIn,
                 transitionBuilder: (child, a) => FadeTransition(
-                    opacity: a.drive(Tween(begin: 0.0, end: 1.0)
-                        .chain(CurveTween(curve: const Interval(0, 0.6)))),
+                    opacity: CurvedAnimation(
+                        parent: a, curve: const Interval(0, 0.6)),
                     child: SlideTransition(
-                        position: a.drive(Tween(
-                            begin: const Offset(0, 0.18), end: Offset.zero)),
+                        position: CurvedAnimation(
+                                parent: a,
+                                curve: Curves.easeOutBack,
+                                reverseCurve: Curves.easeIn)
+                            .drive(Tween(
+                                begin: const Offset(0, 0.18),
+                                end: Offset.zero)),
                         child: child)),
                 child: above ?? const SizedBox.shrink()),
           sheet,

@@ -238,7 +238,7 @@ class _PostPageState extends ConsumerState<PostPage> {
           final visitorBar = !mine;
           void openPlan() {
             if (snap == null) return;
-            Navigator.of(context).push(MaterialPageRoute<void>(
+            Navigator.of(context).push(LightboxRoute<void>(
                 builder: (_) => PlanViewer(snapshot: snap)));
           }
 

@@ -732,19 +732,19 @@ class _Hero extends StatelessWidget {
                         // uncovered: light at first, then set.
                         // Its room is that of the final weight from the
                         // start, so nothing below it moves.
-                        child: Stack(children: [
-                          Visibility(
-                              visible: false,
-                              maintainSize: true,
-                              maintainAnimation: true,
-                              maintainState: true,
-                              child: ExcludeSemantics(
-                                  child: Text.rich(TextSpan(text: title),
-                                      style: displayVariable(
-                                          size: 28,
-                                          weight: 620,
-                                          height: 1.2)))),
-                          Positioned.fill(
+                        child: LayoutBuilder(builder: (context, c) {
+                          final set = TextPainter(
+                              text: TextSpan(
+                                  text: title,
+                                  style: displayVariable(
+                                      size: 28, weight: 620, height: 1.2)),
+                              textDirection: Directionality.of(context),
+                              textScaler: MediaQuery.textScalerOf(context))
+                            ..layout(maxWidth: c.maxWidth);
+                          final room = set.height;
+                          set.dispose();
+                          return SizedBox(
+                              height: room,
                               child: TweenAnimationBuilder<double>(
                                   tween: Tween(
                                       begin:
@@ -757,8 +757,8 @@ class _Hero extends StatelessWidget {
                                       style: displayVariable(
                                           size: 28,
                                           weight: weight,
-                                          height: 1.2)))),
-                        ])))),
+                                          height: 1.2))));
+                        })))),
           ])));
 }
 

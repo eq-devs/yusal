@@ -177,7 +177,7 @@ class PushSetup {
   }
 
   Future<void> _askAndRegister() async {
-    if (!await messaging.requestPermission()) return;
+    if (_disposed || !await messaging.requestPermission() || _disposed) return;
     api.changes.addListener(_sessionChanged);
     // Pushes are written in the app's language: say so again when it changes.
     appLangChanges.addListener(_sessionChanged);
@@ -193,9 +193,11 @@ class PushSetup {
     void check() {
       if (api.currentAccount == null) return;
       api.changes.removeListener(check);
+      _waitingSignIn = null;
       done.complete();
     }
 
+    _waitingSignIn = check;
     api.changes.addListener(check);
     return done.future;
   }
@@ -268,7 +270,13 @@ class PushSetup {
                 onPressed: () => open(note.data))));
   }
 
+  bool _disposed = false;
+  VoidCallback? _waitingSignIn;
+
   void dispose() {
+    _disposed = true;
+    final w = _waitingSignIn;
+    if (w != null) api.changes.removeListener(w);
     api.changes.removeListener(_sessionChanged);
     appLangChanges.removeListener(_sessionChanged);
     for (final s in _subs) {

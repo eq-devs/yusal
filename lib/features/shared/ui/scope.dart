@@ -25,8 +25,14 @@ void closeOwnRoute(BuildContext context) {
   final route = ModalRoute.of(context);
   if (route == null || !route.isActive) return;
   // The first page (a house opened by a link): the app takes its place,
-  // unless newer pages are above it already.
-  if (route.isFirst && route.isCurrent) {
+  // under any newer page above it.
+  if (route.isFirst && !route.isCurrent) {
+    Navigator.of(context).replace(
+        oldRoute: route,
+        newRoute: platformRoute<void>((_) => pageFor(const ToShell())));
+    return;
+  }
+  if (route.isFirst) {
     Navigator.of(context).pushAndRemoveUntil(
         platformRoute<void>((_) => pageFor(const ToShell())), (_) => false);
     return;

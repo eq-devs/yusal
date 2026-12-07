@@ -204,13 +204,13 @@ class YCard extends StatelessWidget {
                     color: color ?? t.card,
                     borderRadius: BorderRadius.circular(yRadius),
                     border: Border.all(color: t.line),
-                    // Every card sits a little off the page; one that
-                    // opens something sits higher.
+                    // Flat: a card is its fill and its hairline. Only one
+                    // that asks for a shadow, or is under a mouse, has one.
                     boxShadow: Pressable.hovering(context)
                         ? liftedShadow(t)
-                        : shadow || onTap != null
+                        : shadow
                             ? t.softShadow
-                            : t.restShadow),
+                            : null),
                 child: Material(
                     type: MaterialType.transparency,
                     child: InkWell(

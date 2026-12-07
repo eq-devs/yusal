@@ -165,6 +165,7 @@ class MeSettingsPage extends ConsumerWidget {
               children: [
                 if (account != null) _AccountCard(account: account),
         SettingsGroup(
+            title: tr3('通用', 'Жалпы', 'Основные', 'General', ky: 'Жалпы', uz: 'Umumiy'),
             children: [
               SettingsRow(
                   key: const Key('me-language'),
@@ -222,6 +223,23 @@ class MeSettingsPage extends ConsumerWidget {
                             onSelectionChanged: (v) => ThemeReveal.run(
                                 context, () => choose.setTheme(v.single))),
                       ])),
+            ]),
+        SettingsGroup(
+            title: tr3('功能', 'Мүмкіндіктер', 'Возможности', 'Features', ky: 'Мүмкүнчүлүктөр', uz: 'Imkoniyatlar'),
+            children: [
+              if (voiceBuiltIn && voicePlatform)
+                SettingsRow(
+                    key: const Key('me-voice'),
+ tint: t.accent,
+                    icon: YIcons.mic,
+                    title: tr3('语音', 'Дауыс', 'Голос',
+                        'Voice', ky: 'Үн', uz: 'Ovoz'),
+                    onTap: () => pushPage<void>(
+                        context,
+                        (_) =>
+                            const VoiceSettingsPage())),
+              if (account != null)
+                notificationSettingsRow(context, tint: t.crit),
               if (palette
                   case final palette?)
                 SettingsRow(
@@ -234,19 +252,11 @@ class MeSettingsPage extends ConsumerWidget {
                         ky: 'Тез аракеттер',
                         uz: 'Tezkor amallar'),
                     onTap: () => palette(context)),
-              if (voiceBuiltIn && voicePlatform)
-                SettingsRow(
-                    key: const Key('me-voice'),
- tint: t.accent,
-                    icon: YIcons.mic,
-                    title: tr3('语音', 'Дауыс', 'Голос',
-                        'Voice', ky: 'Үн', uz: 'Ovoz'),
-                    onTap: () => pushPage<void>(
-                        context,
-                        (_) =>
-                            const VoiceSettingsPage())),
-              if (account != null) ...[
-                notificationSettingsRow(context, tint: t.crit),
+            ]),
+        if (account != null)
+          SettingsGroup(
+              title: tr3('隐私', 'Құпиялық', 'Приватность', 'Privacy', ky: 'Купуялык', uz: 'Maxfiylik'),
+              children: [
               SettingsRow(
                   tint: t.muted,
                   icon: YIcons.block,
@@ -255,10 +265,10 @@ class MeSettingsPage extends ConsumerWidget {
                       'Privacy and blocking', ky: 'Купуялык жана бөгөттөө', uz: 'Maxfiylik va bloklash'),
                   onTap: () => pushPage<void>(context,
                       (_) => const PrivacyPage())),
-              ],
-            ]),
+                appealsRow(context, account, tint: t.muted),
+              ]),
         SettingsGroup(
-            title: tr3('帮助与条款', 'Көмек және шарттар', 'Помощь и условия', 'Help and terms', ky: 'Жардам жана шарттар', uz: 'Yordam va shartlar'),
+            title: tr3('关于', 'Қолданба туралы', 'О приложении', 'About', ky: 'Колдонмо жөнүндө', uz: 'Ilova haqida'),
             children: [
               _VisionEntry(tint: t.warn),
               SettingsRow(
@@ -299,8 +309,6 @@ class MeSettingsPage extends ConsumerWidget {
                       'Terms of use', ky: 'Колдонуу шарттары', uz: 'Foydalanish shartlari'),
                   trailing: const Icon(YIcons.openExternal, size: 18),
                   onTap: () => openLink(termsUrl)),
-              if (account != null)
-                appealsRow(context, account, tint: t.muted),
             ]),
         if (account != null &&
             account.can(AdminPerms.read))

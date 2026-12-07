@@ -49,10 +49,6 @@ class _HomePageState extends State<HomePage> {
   bool _more = false;
   bool _loadingMore = false;
 
-  /// The tags seen in this feed, most used first: the row of tags keeps
-  /// showing them while one of them narrows the feed.
-  List<String> _tags = const [];
-
   FeedQuery get _query => (
         filter.region,
         filter.sort,
@@ -268,34 +264,6 @@ class _HomePageState extends State<HomePage> {
                                                         title);
                                                     set(filter);
                                                   }),
-                                            ],
-                                            if (!_searching) ...[
-                                              const SizedBox(height: 12),
-                                              BentoEntries(
-                                                  onDesign: widget.onDesign ??
-                                                      ShellNav.maybeOf(context)
-                                                          ?.newDesign,
-                                                  feedback:
-                                                      filter.askingFeedback,
-                                                  builders:
-                                                      filter.openForBuilders,
-                                                  // One or the other: a house
-                                                  // asks for opinions before
-                                                  // it asks for builders.
-                                                  onFeedback: () => set(
-                                                      FeedFilter(
-                                                          region: filter.region,
-                                                          sort: filter.sort,
-                                                          tag: filter.tag,
-                                                          askingFeedback: !filter
-                                                              .askingFeedback)),
-                                                  onBuilders: () => set(
-                                                      FeedFilter(
-                                                          region: filter.region,
-                                                          sort: filter.sort,
-                                                          tag: filter.tag,
-                                                          openForBuilders: !filter
-                                                              .openForBuilders))),
                                             ],
                                             const SizedBox(height: 4),
                                           ]))),
@@ -553,25 +521,8 @@ class _HomePageState extends State<HomePage> {
       _pages = 1;
       _more = data.$3;
     }
-    final picked = filter.tag;
-    final posts = [
-      for (final p in [...data.$1, ..._later])
-        // Also here: a server from before tags sends every house.
-        if (picked == null || p.tags.contains(picked)) p
-    ];
+    final posts = [...data.$1, ..._later];
     final liked = {...data.$2, ..._laterLiked};
-    if (picked == null) {
-      // What these houses are tagged with, most used first.
-      final counts = <String, int>{};
-      for (final p in posts) {
-        for (final tag in p.tags) {
-          counts[tag] = (counts[tag] ?? 0) + 1;
-        }
-      }
-      _tags = counts.keys.toList()
-        ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
-    }
-    final tags = _tags;
     if (posts.isEmpty) {
       return SliverToBoxAdapter(
           child: EmptyState(
@@ -619,38 +570,6 @@ class _HomePageState extends State<HomePage> {
         ? [for (final p in posts) if (p.featured) p]
         : const <HousePost>[];
     return SliverMainAxisGroup(slivers: [
-      if (tags.length > 1)
-        SliverToBoxAdapter(
-            child: Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: DriftRow(
-                    key: const Key('hot-tags'),
-                    height: 40 * MediaQuery.textScalerOf(context).scale(1),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    children: [
-                      for (final tag in tags.take(10))
-                        Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: Center(
-                                child: Semantics(
-                                    button: true,
-                                    selected: tag == picked,
-                                    child: GestureDetector(
-                                        key: Key('hot-tag-$tag'),
-                                        behavior: HitTestBehavior.opaque,
-                                        onTap: () => set(FeedFilter(
-                                            region: filter.region,
-                                            sort: filter.sort,
-                                            openForBuilders:
-                                                filter.openForBuilders,
-                                            askingFeedback:
-                                                filter.askingFeedback,
-                                            tag: tag == picked ? null : tag)),
-                                        child: BrutalTag(postTagName(tag),
-                                            color: tag == picked
-                                                ? YTokens.of(context).accentSoft
-                                                : null))))),
-                    ]))),
       if (picks.isNotEmpty)
         SliverToBoxAdapter(child: FeaturedRail(posts: picks, onOpen: open)),
       if (columns > 1)

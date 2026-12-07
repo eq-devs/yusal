@@ -75,11 +75,12 @@ void main() {
   });
 
   testWidgets('unread notices come first and open the notices', (t) async {
-    final b = _Posts(0)..signInAs(SeedIds.owner);
-    b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post,
+    final house =
         (await MockBackend(latency: Duration.zero).feed(const FeedFilter()))
-            .first
-            .id);
+            .first;
+    final b = _Posts(0)
+      ..signInAs(SeedIds.owner)
+      ..notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, house.id);
     await mount(t, b);
     expect(find.byKey(const Key('me-next')), findsOneWidget);
     await t.tap(find.byKey(const Key('me-next')));

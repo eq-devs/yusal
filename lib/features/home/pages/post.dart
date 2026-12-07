@@ -320,7 +320,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                     .toggleLike(p.id)),
                             builder: (context, liked, toggle) => IconAction(
                                 label: liked
-                                    ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырбоо', uz: 'Yoqtirishni bekor qilish')
+                                    ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
                                     : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
                                 color: liked ? t.accent : null,
                                 icon: PopOnActive(
@@ -434,7 +434,7 @@ class _PostPageState extends ConsumerState<PostPage> {
               '${post.commentCount} 条评论和回复',
               '${post.commentCount} пікір мен жауап',
               'Комментариев и ответов: ${post.commentCount}',
-              'Comments and replies: ${post.commentCount}', ky: 'Комментарийлер жана жооптор: ${post.commentCount}', uz: 'Izohlar va javoblar: ${post.commentCount}');
+              'Comments and replies: ${post.commentCount}', ky: '${post.commentCount} комментарий жана жооп', uz: 'Izohlar va javoblar: ${post.commentCount}');
       main = FilledButton.icon(
           key: const Key('post-main-action'),
           onPressed: share,
@@ -450,7 +450,7 @@ class _PostPageState extends ConsumerState<PostPage> {
               () => context.read(postRepositoryProvider).toggleLike(post.id)),
           builder: (context, liked, toggle) => _CountAction(
               tooltip: liked
-                  ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырбоо', uz: 'Yoqtirishni bekor qilish')
+                  ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
                   : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
               count: post.likeCount,
               color: liked ? t.accent : null,
@@ -567,7 +567,7 @@ class _FactSheet extends StatelessWidget {
               YusalIcon(YIcon.budget, color: t.ink),
               const SizedBox(width: 10),
               Expanded(
-                  child: Text(tr3('预估造价', 'Болжамды құн', 'Оценка стоимости', 'Cost estimate', ky: 'Баанын баасы', uz: 'Narx hisobi'),
+                  child: Text(tr3('预估造价', 'Болжамды құн', 'Оценка стоимости', 'Cost estimate', ky: 'Болжолдуу баасы', uz: 'Narx hisobi'),
                       style: TextStyle(color: t.muted))),
               Text('≈ ${money(post.estimatedCost)}',
                   style: const TextStyle(

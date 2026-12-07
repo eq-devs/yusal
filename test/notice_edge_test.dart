@@ -302,7 +302,7 @@ void main() {
       await t.tap(appeal());
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'It was fine');
-      await t.tap(find.text('Yes'));
+      await t.tap(find.text('Send'));
       await t.pumpAndSettle();
       expect(b.appealsById, isEmpty);
       expect(on(t), isTrue);
@@ -316,7 +316,7 @@ void main() {
       await t.tap(appeal());
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'It was fine');
-      await t.tap(find.text('Yes'));
+      await t.tap(find.text('Send'));
       await t.pumpAndSettle();
       expect(b.appealsById, hasLength(1));
       expect(on(t), isFalse);

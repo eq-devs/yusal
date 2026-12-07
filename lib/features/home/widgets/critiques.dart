@@ -278,8 +278,8 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
                   'Пікіріңіз…',
                   'Что думаете о планировке, цене, стройке…',
                   'What do you think about the layout, price, build…',
-                  ky: 'Пландоо, баа, курулуш жөнүндө эмне ойлойсуз…',
-                  uz: 'Rejalashtirish, narx, qurilish haqida nima deb oʻylaysiz…'))),
+                  ky: 'План, баа, курулуш жөнүндө эмне ойлойсуз…',
+                  uz: 'Reja, narx, qurilish haqida nima deb oʻylaysiz…'))),
       const SizedBox(height: YSpace.md),
       Align(
           alignment: Alignment.centerRight,
@@ -311,7 +311,7 @@ class _CritiqueTile extends StatelessWidget {
         tr3('回复', 'Жауап', 'Ответить', 'Reply',
             ky: 'Жооп берүү', uz: 'Javob berish'),
         hint: tr3('补充或回答', 'Жауап', 'Ответ', 'Reply',
-            ky: 'Жооп берүү', uz: 'Javob berish'));
+            ky: 'Жообуңуз…', uz: 'Javobingiz…'));
     if (text == null || !context.mounted) return;
     await attempt(
         context,

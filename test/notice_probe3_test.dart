@@ -426,7 +426,7 @@ void main() {
       await t.tap(find.byKey(const Key('notice-detail-appeal')));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField), 'It was fine');
-      await t.tap(find.text('Yes'));
+      await t.tap(find.text('Send'));
       await t.pumpAndSettle();
       expect(b.filed, [(rt.name, '${rt.name}_1')]);
       expect(t.takeException(), isNull);

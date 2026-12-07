@@ -31,7 +31,8 @@ Future<void> reportContent(
   if (code == 'other') {
     final text = await askText(
         context, tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report', ky: 'Арыздын себеби', uz: 'Shikoyat sababi'),
-        hint: tr3('说明发生了什么', 'Не болғанын жазыңыз', 'Опишите, что произошло', 'Describe what happened', ky: 'Эмне болгонун сүрөттөңүз', uz: 'Nima boʻlganini tasvirlang'));
+        hint: tr3('说明发生了什么', 'Не болғанын жазыңыз', 'Опишите, что произошло', 'Describe what happened', ky: 'Эмне болгонун сүрөттөңүз', uz: 'Nima boʻlganini tasvirlang'),
+        ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'));
     if (text == null || !context.mounted) return;
     reason = text;
   }
@@ -103,6 +104,7 @@ Future<bool> appealDecision(
       hint: tr3('说明为什么这个处理有误，审核人员会重新查看', 'Неге қате екенін жазыңыз',
           'Объясните, почему решение ошибочно',
           'Explain why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес экенин түшүндүрүңүз', uz: 'Qaror nima uchun notoʻgʻri ekanini tushuntiring'),
+      ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
       lines: 5);
   if (text == null || !context.mounted) return false;
   final sent = await attempt(
@@ -121,7 +123,7 @@ String appealStatusText(AppealStatus s) => switch (s) {
       AppealStatus.accepted =>
         tr3('已恢复', 'Қалпына келтірілді', 'Восстановлено', 'Restored', ky: 'Калыбына келтирилди', uz: 'Tiklandi'),
       AppealStatus.rejected =>
-        tr3('维持原处理', 'Шешім өзгеріссіз', 'Решение оставлено', 'Decision upheld', ky: 'Чечим күчүндө калды', uz: 'Qaror kuchda qoldi'),
+        tr3('维持原处理', 'Шешім өзгеріссіз қалды', 'Решение оставлено в силе', 'Decision upheld', ky: 'Чечим күчүндө калды', uz: 'Qaror kuchda qoldi'),
     };
 
 /// The appeals I have filed and their answers.

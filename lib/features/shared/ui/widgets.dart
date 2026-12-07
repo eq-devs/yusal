@@ -757,7 +757,11 @@ Future<bool> confirmDialog(BuildContext context, String title,
 /// Asks for a line of text in a bottom sheet, above the keyboard. Null when
 /// dismissed.
 Future<String?> askText(BuildContext context, String title,
-    {String? hint, String initial = '', bool required = true, int lines = 3}) {
+    {String? hint,
+    String? ok,
+    String initial = '',
+    bool required = true,
+    int lines = 3}) {
   final controller = TextEditingController(text: initial);
   return showMotionSheet<String>(
       context: context,
@@ -773,7 +777,7 @@ Future<String?> askText(BuildContext context, String title,
             const SizedBox(height: 14),
             SheetAnswers(
                 cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-                ok: tr3('确定', 'Иә', 'Да', 'Yes', ky: 'Ооба', uz: 'Ha'),
+                ok: ok ?? tr3('确定', 'Иә', 'Да', 'Yes', ky: 'Ооба', uz: 'Ha'),
                 onOk: () {
                   if (required && controller.text.trim().isEmpty) return;
                   Navigator.pop(context, controller.text.trim());

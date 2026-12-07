@@ -24,8 +24,9 @@ extension ProjectStoreContext on BuildContext {
 void closeOwnRoute(BuildContext context) {
   final route = ModalRoute.of(context);
   if (route == null || !route.isActive) return;
-  // The first page (a house opened by a link): the app takes its place.
-  if (route.isFirst) {
+  // The first page (a house opened by a link): the app takes its place,
+  // unless newer pages are above it already.
+  if (route.isFirst && route.isCurrent) {
     Navigator.of(context).pushAndRemoveUntil(
         platformRoute<void>((_) => pageFor(const ToShell())), (_) => false);
     return;

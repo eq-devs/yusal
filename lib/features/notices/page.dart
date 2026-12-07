@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
@@ -433,20 +435,28 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
       busy.mounted &&
       identical(busy, nav) &&
       context.session.currentAccount == null) {
-    _waiting = data;
+    _waiting.add(data);
     return;
   }
   _signingIn = nav;
-  _waiting = null;
+  _waiting.clear();
   try {
     // Signed out (the push came for the account used before): sign in first.
     if (!await requireLogin(context) || !context.mounted) return;
   } finally {
     if (identical(_signingIn, nav)) _signingIn = null;
   }
-  final latest = _waiting ?? data;
-  _waiting = null;
-  final id = latest['notice_id'];
+  // Every tap made during the sign-in opens, the newest on top.
+  final taps = [data, ..._waiting];
+  _waiting.clear();
+  for (final tap in taps) {
+    if (!context.mounted) return;
+    unawaited(_openTapped(context, tap));
+  }
+}
+
+Future<void> _openTapped(BuildContext context, Map<String, dynamic> data) async {
+  final id = data['notice_id'];
   // The same notice tapped again while its page is open.
   final route = id is String
       ? NoticeDetailPage.open[id]?.where((r) => r.isActive).lastOrNull
@@ -466,7 +476,7 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
 }
 
 NavigatorState? _signingIn;
-Map<String, dynamic>? _waiting;
+final _waiting = <Map<String, dynamic>>[];
 final _opening = <String>{};
 
 /// A push arrived while the app is open: the bell and the list count it

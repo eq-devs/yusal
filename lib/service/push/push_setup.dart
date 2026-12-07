@@ -131,25 +131,27 @@ class PushSetup {
     } catch (_) {
       // Without the launching push, later taps still open.
     }
-    _launchKnown = true;
     final first = launch;
+    if (first == null) _launchKnown = true;
     if (first != null) {
       _launchKey = _key(first);
       _launchedAt = DateTime.now();
       // Let the first frame build the navigator.
       // Taps that came meanwhile are newer: they open after it, on top.
-      final taps = early;
+      // Taps until then still wait, so they open above it.
       WidgetsBinding.instance
         ..addPostFrameCallback((_) {
+          _launchKnown = true;
           open(first);
-          taps.forEach(_tapped);
+          early.forEach(_tapped);
+          early = const [];
         })
         // A callback alone waits for a frame something else asks for.
         ..scheduleFrame();
     } else {
       early.forEach(_tapped);
+      early = const [];
     }
-    early = const [];
     // The system asks "allow notifications?" the moment permission is
     // requested. Pushes are about an account's deals and chats, so the
     // question waits for a sign-in instead of covering the first launch.

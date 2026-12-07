@@ -164,7 +164,7 @@ String noticeText(AppNotification n) {
         'Your account is back to normal', ky: 'Аккаунтуңуз кадимки абалына кайтты', uz: 'Akkauntingiz odatiy holatga qaytdi'),
     NoticeKind.appealAnswered when t.isEmpty => tr3('你的申诉有了结果', 'Апелляцияңыз бойынша шешім шықты', 'Есть решение по обжалованию', 'Your appeal was decided', ky: 'Даттанууңуз боюнча чечим чыкты', uz: 'Apellyatsiyangiz boʻyicha qaror chiqdi'),
     NoticeKind.appealAnswered => tr3('你对$t的申诉有了结果',
-        '$t бойынша апелляцияңызға шешім шықты', 'Есть решение по обжалованию: $t', 'Your appeal about $t was decided', ky: '$t боюнча даттанууңуз боюнча чечим чыкты', uz: '$t boʻyicha apellyatsiyangiz yuzasidan qaror chiqdi'),
+        '$t бойынша апелляцияңызға шешім шықты', 'Есть решение по обжалованию: $t', 'Your appeal about $t was decided', ky: '$t боюнча даттанууңузга чечим чыкты', uz: '$t boʻyicha apellyatsiyangiz yuzasidan qaror chiqdi'),
     NoticeKind.verificationApproved =>
       tr3('$t已通过实名核验', '$t тексеруден өтті', '$t прошёл проверку', '$t passed identity verification', ky: '$t инсандыкты текшерүүдөн өттү', uz: '$t shaxsni tekshiruvdan oʻtdi'),
     NoticeKind.verificationRejected => tr3(

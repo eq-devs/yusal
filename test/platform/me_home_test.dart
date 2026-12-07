@@ -1,0 +1,90 @@
+// The Me page as a person's own page: what to do next, and the published
+// houses two to a row.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/me/page.dart';
+import 'package:yusal/features/notices/page.dart';
+import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/features/shared/ui/shell_nav.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/project_store.dart';
+
+import '../storage_test.dart' show MemoryFiles;
+import '../support/mock/mock_backend.dart';
+import '../support/mock/mock_seed.dart';
+import '../support/test_scope.dart';
+
+class _Posts extends MockBackend {
+  _Posts(this.count) : super(latency: Duration.zero);
+  final int count;
+  @override
+  Future<List<HousePost>> myPosts() async {
+    final mine = await super.myPosts();
+    return [for (var i = 0; i < count; i++) mine.first];
+  }
+}
+
+Future<List<int>> mount(WidgetTester t, MockBackend b,
+    {double width = 390}) async {
+  appLang = AppLang.zh;
+  t.view.physicalSize = Size(width, 844);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  final went = <int>[];
+  await t.pumpWidget(TestScope(
+      repos: b,
+      store: ProjectStore(fileSystem: MemoryFiles()),
+      child: MaterialApp(
+          home: ShellNav(
+              go: went.add,
+              drafting: ThemeData(),
+              newDesign: () {},
+              child: const MePage()))));
+  await t.pumpAndSettle();
+  return went;
+}
+
+void main() {
+  for (final width in [320.0, 390.0]) {
+    testWidgets('several published houses sit two to a row at $width',
+        (t) async {
+      await mount(t, _Posts(3)..signInAs(SeedIds.owner), width: width);
+      final grid = find.byKey(const Key('me-posts-grid'));
+      expect(grid, findsOneWidget);
+      final cards = find.descendant(of: grid, matching: find.byType(SizedBox));
+      final first = t.getTopLeft(cards.at(0));
+      expect(t.getSize(cards.at(0)).width, lessThan(width / 2));
+      expect(first.dx, greaterThan(0));
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('one published house takes the width, and nothing is asked',
+      (t) async {
+    await mount(t, _Posts(1)..signInAs(SeedIds.owner));
+    expect(find.byKey(const Key('me-posts-grid')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('with nothing published the next step is to publish', (t) async {
+    final went = await mount(t, _Posts(0)..signInAs(SeedIds.owner));
+    expect(find.text('把你的房子发出来'), findsOneWidget);
+    await t.tap(find.byKey(const Key('me-next')));
+    await t.pumpAndSettle();
+    expect(went, [ShellTab.houses]);
+  });
+
+  testWidgets('unread notices come first and open the notices', (t) async {
+    final house =
+        (await MockBackend(latency: Duration.zero).feed(const FeedFilter()))
+            .first;
+    final b = _Posts(0)
+      ..signInAs(SeedIds.owner)
+      ..notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, house.id);
+    await mount(t, b);
+    expect(find.byKey(const Key('me-next')), findsOneWidget);
+    await t.tap(find.byKey(const Key('me-next')));
+    await t.pumpAndSettle();
+    expect(find.byType(NoticesPage), findsOneWidget);
+  });
+}

@@ -25,6 +25,7 @@ import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/features/editor/widgets/scene_peek.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/engine/render2d/project_preview.dart';
 import 'package:yusal/service/storage/project_store.dart';

@@ -77,7 +77,25 @@ extension _PhoneLayout on _HouseEditorState {
         : Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(child: hint ?? const SizedBox.shrink()),
+              Expanded(
+                  child: hint ??
+                      // Nothing in hand: the house in 3D stands in the
+                      // corner, one tap from the 3D view.
+                      (selected || !browse
+                          ? const SizedBox.shrink()
+                          : Align(
+                              alignment: Alignment.bottomLeft,
+                              child: ScenePeek(
+                                  key: const Key('plan-3d-peek'),
+                                  doc: history.present,
+                                  derived: derived,
+                                  roomName: displayRoomName,
+                                  settings: sceneSettings.copyWith(
+                                      dark: t.dark),
+                                  label: tr3('看 3D', '3D көру',
+                                      'Смотреть в 3D', 'See it in 3D',
+                                      ky: '3D көрүү', uz: '3D koʻrish'),
+                                  onTap: () => showTab('ext'))))),
               const SizedBox(width: 12),
               // Under the thumb, one over the other: back and forward
               // through the changes.
@@ -326,9 +344,6 @@ extension _PhoneLayout on _HouseEditorState {
                       minimumSize: const Size(40, 44),
                       padding: EdgeInsets.zero)),
               Expanded(child: title),
-              // Plan, 3D or inside: in the bar's actions, so nothing
-              // floats over the drawing.
-              if (mainTab) ...[viewSwitch(), const SizedBox(width: 2)],
               // Over the plan undo and redo sit above the sheet, under the
               // thumb; every other page keeps them here.
               if (tab != 'plan') ...[
@@ -349,82 +364,93 @@ extension _PhoneLayout on _HouseEditorState {
   }
 
   /// Plan, 3D or the walk-through: one thumb slides between them.
+  /// Plan, 3D, walking inside: what the app is for, so the switch is the
+  /// widest thing on the sheet, named, and under the thumb.
   Widget viewSwitch() {
     final t = Tokens.of(context);
     final flat = tab == 'plan';
-    Widget segment(String key, String label, bool on, String to,
-            {IconData? icon, VoidCallback? go}) =>
+    Widget segment(String key, String label, String tip, bool on, String to,
+            IconData icon, double width, {VoidCallback? go}) =>
         Semantics(
             button: true,
             selected: on,
-            label: icon == null ? null : label,
+            label: tip,
+            excludeSemantics: true,
             child: Material(
                 color: Colors.transparent,
                 child: InkWell(
                     key: ValueKey(key),
                     customBorder: const StadiumBorder(),
                     onTap: on ? null : go ?? () => showTab(to),
-                    child: ConstrainedBox(
-                        // Wider to hit where the phone has the room.
-                        constraints: BoxConstraints(
-                            minHeight: 36,
-                            minWidth:
-                                MediaQuery.sizeOf(context).width >= 360
-                                    ? 40
-                                    : 30),
-                        child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Center(
-                                widthFactor: 1,
-                                child: icon != null
-                                    ? Tooltip(
-                                        message: label,
-                                        excludeFromSemantics: true,
-                                        child: Icon(icon,
-                                            size: 18,
-                                            color: on ? t.ink : t.muted))
-                                    : Text(label,
-                                        style: TextStyle(
-                                            fontSize: 13.5,
-                                            height: 1.2,
-                                            color: on ? t.ink : t.muted,
-                                            fontWeight: on
-                                                ? FontWeight.w700
-                                                : FontWeight.w500))))))));
-    // A quiet track in the bar, not a floating pill: no shadow of its own.
+                    child: Tooltip(
+                        message: tip,
+                        excludeFromSemantics: true,
+                        child: SizedBox(
+                            width: width,
+                            height: 44,
+                            child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(icon,
+                                      size: 20,
+                                      color: on ? t.ink : t.muted),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                      child: Text(label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textScaler:
+                                              MediaQuery.textScalerOf(context)
+                                                  .clamp(maxScaleFactor: 1.2),
+                                          style: TextStyle(
+                                              fontSize: 14,
+                                              height: 1.2,
+                                              color: on ? t.ink : t.muted,
+                                              fontWeight: on
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500))),
+                                ]))))));
     return Material(
         color: softFill(t),
         shape: const StadiumBorder(),
         child: Padding(
             padding: const EdgeInsets.all(2),
-            child: ThumbRow(
-                selected: flat
-                    ? 0
-                    : tab == 'ext'
-                        ? 1
-                        : tab == 'walk'
-                            ? 2
-                            : -1,
-                color: t.panel,
-                radius: 999,
-                shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
-                children: [
-                  // Icons only: the bar also holds the name, undo and redo.
-                  segment('quick-2d',
-                      tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'), flat, 'plan',
-                      icon: YIcons.plan),
-                  segment('quick-3d', '3D', tab == 'ext', 'ext',
-                      icon: YIcons.cube),
-                  segment(
-                      'quick-walk',
-                      tr3('室内漫游', 'Ішкі серуен', 'Прогулка по дому',
-                          'Walk through the house',
-                          ky: 'Үйдүн ичин кыдыруу', uz: 'Uy ichini aylanish'),
-                      tab == 'walk',
-                      'walk',
-                      icon: YIcons.walk,
-                      go: walkHere),
-                ])));
+            child: LayoutBuilder(builder: (context, c) {
+              final w = c.maxWidth / 3;
+              final plan = tr3('平面', 'Жоспар', 'План', 'Plan',
+                  ky: 'План', uz: 'Reja');
+              return ThumbRow(
+                  selected: flat
+                      ? 0
+                      : tab == 'ext'
+                          ? 1
+                          : tab == 'walk'
+                              ? 2
+                              : -1,
+                  color: t.panel,
+                  radius: 999,
+                  shadow:
+                      Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
+                  children: [
+                    segment('quick-2d', plan, plan, flat, 'plan',
+                        YIcons.plan, w),
+                    segment('quick-3d', '3D', '3D', tab == 'ext', 'ext',
+                        YIcons.cube, w),
+                    segment(
+                        'quick-walk',
+                        tr3('走进去', 'Ішіне кіру', 'Внутри', 'Inside',
+                            ky: 'Ичине кирүү', uz: 'Ichkarida'),
+                        tr3('室内漫游', 'Ішкі серуен', 'Прогулка по дому',
+                            'Walk through the house',
+                            ky: 'Үйдүн ичин кыдыруу',
+                            uz: 'Uy ichini aylanish'),
+                        tab == 'walk',
+                        'walk',
+                        YIcons.walk,
+                        w,
+                        go: walkHere),
+                  ]);
+            })));
   }
 
   /// The bar under the drawing, the same on the plan and in 3D: "add a
@@ -435,9 +461,9 @@ extension _PhoneLayout on _HouseEditorState {
   /// its own; after that a room is one tool among the others.
   bool get emptyFloor => floor.rooms.isEmpty;
 
-  /// Room the bar keeps at the bottom of the screen: one row of tools,
-  /// and on an empty floor the first-room button over it.
-  double get phoneBar => emptyFloor ? _PhoneLayout.bottomBar : 68;
+  /// Room the bar keeps at the bottom of the screen: the view switch, one
+  /// row of tools, and on an empty floor the first-room button between.
+  double get phoneBar => (emptyFloor ? _PhoneLayout.bottomBar : 68) + 54;
 
   Widget phoneToolbar() {
     final t = Tokens.of(context);
@@ -497,6 +523,8 @@ extension _PhoneLayout on _HouseEditorState {
     return Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          viewSwitch(),
+          const SizedBox(height: 6),
           if (emptyFloor) ...[
             Row(children: [
               Expanded(

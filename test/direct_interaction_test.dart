@@ -152,7 +152,7 @@ void main() {
     await mount(tester, house(), textScale: 1.8);
     expect(tester.takeException(), isNull);
     // On a phone the common tools are on the bar, the rest behind "more".
-    for (final key in ['plan-add-room', 'quick-door', 'quick-window', 'quick-stair', 'quick-furniture']) {
+    for (final key in ['plan-add-room', 'quick-door', 'quick-window', 'quick-furniture']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
     await tester.tap(find.byKey(const Key('plan-add')));

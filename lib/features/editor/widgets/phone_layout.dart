@@ -32,7 +32,7 @@ extension _PhoneLayout on _HouseEditorState {
         builder: (context, c) => Stack(clipBehavior: Clip.none, children: [
               Positioned.fill(
                   top: topBar,
-                  bottom: main ? _PhoneLayout.bottomBar : 0,
+                  bottom: main ? phoneBar : 0,
                   child: FadeOnChange(
                       value: tab,
                       lift: const {'plan', 'ext', 'walk'},
@@ -69,9 +69,9 @@ extension _PhoneLayout on _HouseEditorState {
         : dockDetent;
     final hint = tab == 'plan' && !selected ? phoneHint() : null;
     // What rides on top of the sheet, as a map's buttons ride on its
-    // sheet: over the plan undo and redo, and with nothing selected the
-    // hint and the layers. Out of the way at the top stop; the 3D views
-    // have their own buttons there.
+    // sheet: over the plan undo and redo, and with nothing selected what
+    // the tool in hand wants next. Out of the way at the top stop; the 3D
+    // views have their own buttons there.
     final Widget? above = detent == DockDetent.large || tab != 'plan'
         ? null
         : Padding(
@@ -80,21 +80,17 @@ extension _PhoneLayout on _HouseEditorState {
               Expanded(child: hint ?? const SizedBox.shrink()),
               const SizedBox(width: 12),
               // Under the thumb, one over the other: back and forward
-              // through the changes, then what the plan shows.
+              // through the changes.
               Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     undoRedo(),
-                    if (!selected) ...[
-                      const SizedBox(height: 8),
-                      layersButton(),
-                    ],
                   ]),
             ]));
     // With something selected its card rises from above the bar, which
     // stays as it was: adding, the tools and the assistant never go away.
-    final bar = _PhoneLayout.bottomBar - 18 + down;
+    final bar = phoneBar - 18 + down;
     final sheet = DecoratedBox(
         decoration: BoxDecoration(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -177,6 +173,9 @@ extension _PhoneLayout on _HouseEditorState {
       if (inkTrailMark() case final ink?) ink,
       if (roomImpactMark() case final impact?) impact,
       if (snapPulseMark() case final pulse?) pulse,
+      // A live status takes the line while it has something to say.
+      if (liveStatus == null)
+        Positioned(top: 8, left: 12, right: 12, child: planStateRow()),
       Positioned(top: 12, left: 12, right: 12, child: statusChip()),
       if (wallMenuCard() case final menu?) menu,
       if (loupe() case final l?) l,
@@ -245,14 +244,24 @@ extension _PhoneLayout on _HouseEditorState {
                 InkWell(
                     borderRadius: BorderRadius.circular(6),
                     onTap: renameProject,
-                    child: Text(doc.meta.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 16,
-                            height: 1.25,
-                            fontWeight: FontWeight.w700,
-                            color: t.ink))),
+                    // The pencil says the name can be changed here.
+                    child: Tooltip(
+                        message: tr3('改名', 'Атын өзгерту', 'Переименовать',
+                            'Rename',
+                            ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish'),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Flexible(
+                              child: Text(doc.meta.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      height: 1.25,
+                                      fontWeight: FontWeight.w700,
+                                      color: t.ink))),
+                          const SizedBox(width: 4),
+                          Icon(YIcons.edit, size: 14, color: t.muted),
+                        ]))),
                 const SizedBox(height: 2),
                 LayoutBuilder(builder: (context, c) {
                 // Narrow, the floor keeps the line; the save state
@@ -422,6 +431,14 @@ extension _PhoneLayout on _HouseEditorState {
   /// room" (the main way a house is drawn) beside the assistant, and under
   /// them the other common things to put in, with everything else behind
   /// "more".
+  /// A floor with nothing drawn asks for its first room in a button of
+  /// its own; after that a room is one tool among the others.
+  bool get emptyFloor => floor.rooms.isEmpty;
+
+  /// Room the bar keeps at the bottom of the screen: one row of tools,
+  /// and on an empty floor the first-room button over it.
+  double get phoneBar => emptyFloor ? _PhoneLayout.bottomBar : 68;
+
   Widget phoneToolbar() {
     final t = Tokens.of(context);
     final flat = tab == 'plan';
@@ -440,7 +457,7 @@ extension _PhoneLayout on _HouseEditorState {
 
     final open = flat && dockDetent != DockDetent.small && dockPage == 'add';
     Widget quick(String key, IconData icon, String label, bool on,
-            VoidCallback onTap) =>
+            VoidCallback onTap, {bool accent = false}) =>
         Expanded(
             child: Semantics(
                 button: true,
@@ -459,7 +476,12 @@ extension _PhoneLayout on _HouseEditorState {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(icon,
-                                      size: 20, color: on ? t.panel : t.ink),
+                                      size: 20,
+                                      color: on
+                                          ? t.panel
+                                          : accent
+                                              ? t.accent
+                                              : t.ink),
                                   const SizedBox(height: 2),
                                   Text(label,
                                       maxLines: 1,
@@ -475,29 +497,43 @@ extension _PhoneLayout on _HouseEditorState {
     return Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (emptyFloor) ...[
+            Row(children: [
+              Expanded(
+                  // Nothing drawn yet: the first room is the one thing
+                  // to do, so it alone is large.
+                  child: FilledButton.icon(
+                      key: const Key('plan-add-room'),
+                      style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 46),
+                          backgroundColor: stamp ? t.ink : null,
+                          foregroundColor: stamp ? t.panel : null,
+                          padding: const EdgeInsets.symmetric(horizontal: 16)),
+                      onPressed: () => pick('room'),
+                      icon: const Icon(YIcons.houseAdd, size: 20),
+                      label: Text(
+                          tr3('加房间', 'Бөлме қосу', 'Добавить комнату',
+                              'Add a room',
+                              ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis))),
+              const SizedBox(width: 12),
+              const VoiceSlot(),
+            ]),
+            const SizedBox(height: 4),
+          ],
           Row(children: [
-            Expanded(
-                // The one accent on the page: a house is drawn room by room.
-                child: FilledButton.icon(
-                    key: const Key('plan-add-room'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        backgroundColor: stamp ? t.ink : null,
-                        foregroundColor: stamp ? t.panel : null,
-                        padding: const EdgeInsets.symmetric(horizontal: 16)),
-                    onPressed: () => pick('room'),
-                    icon: const Icon(YIcons.houseAdd, size: 20),
-                    label: Text(
-                        tr3('加房间', 'Бөлме қосу', 'Добавить комнату',
-                            'Add a room',
-                            ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis))),
-            const SizedBox(width: 12),
-            const VoiceSlot(),
-          ]),
-          const SizedBox(height: 4),
-          Row(children: [
+            // With rooms drawn, another room is a tool like the rest:
+            // first in the row and in the accent, not a bar of its own.
+            if (!emptyFloor)
+              quick(
+                  'plan-add-room',
+                  YIcons.houseAdd,
+                  tr3('房间', 'Бөлме', 'Комната', 'Room',
+                      ky: 'Бөлмө', uz: 'Xona'),
+                  stamp,
+                  () => pick('room'),
+                  accent: true),
             quick(
                 'quick-door',
                 YIcons.door,
@@ -514,12 +550,6 @@ extension _PhoneLayout on _HouseEditorState {
                     tool == EditorTool.placeOpening &&
                     placingOpening == OpeningKind.window,
                 () => pick('window')),
-            quick(
-                'quick-stair',
-                YIcons.stairs,
-                tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs', ky: 'Тепкич', uz: 'Zinapoya'),
-                flat && stairStamping,
-                () => pick('stair')),
             quick(
                 'quick-furniture',
                 YIcons.chair,
@@ -543,6 +573,10 @@ extension _PhoneLayout on _HouseEditorState {
               });
               moreTools();
             }),
+            if (!emptyFloor) ...[
+              const SizedBox(width: 8),
+              const VoiceSlot(),
+            ],
           ]),
         ]));
   }
@@ -553,7 +587,12 @@ extension _PhoneLayout on _HouseEditorState {
     final t = Tokens.of(context);
     final coach = !view3d && coachText != null && placementHint == null;
     final idle = browse && !coach && placementHint == null;
-    var children = hintChildren(t, coach);
+    // What the checks found and what it would cost are the house's
+    // state: they sit over the plan with the layers, not among the tools.
+    var children = [
+      for (final c in hintChildren(t, coach))
+        if (!_stateKeys.contains(c.key)) c
+    ];
     if (idle) children = [for (final c in children) if (c is! Expanded) c];
     if (children.isEmpty) return null;
     // A first-time hint takes its own line; the issue and cost chips go
@@ -593,27 +632,6 @@ extension _PhoneLayout on _HouseEditorState {
                 ],
               ]));
     }
-    if (idle) {
-      // Each on its own, level with the layers button: no pill around
-      // the pills. Two long ones in a long language scroll.
-      return Align(
-          alignment: Alignment.bottomLeft,
-          child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (final (i, chip) in children.indexed)
-                  Padding(
-                      padding: EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
-                      child: Material(
-                          color: t.panel.withValues(alpha: 0.96),
-                          elevation: 2,
-                          shadowColor: Colors.black.withValues(alpha: 0.12),
-                          shape: const StadiumBorder(),
-                          clipBehavior: Clip.antiAlias,
-                          child: SizedBox(height: 44, child: chip))),
-              ])));
-    }
     return Align(
         alignment: Alignment.bottomLeft,
         child: Material(
@@ -627,6 +645,44 @@ extension _PhoneLayout on _HouseEditorState {
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 40),
                     child: Row(children: children)))));
+  }
+
+  static final _stateKeys = <Key?>{
+    const Key('plan-issues'),
+    const Key('plan-cost')
+  };
+
+  /// Over the plan, under the bar: how the house stands on the left (open
+  /// issues, the cost), how it is shown on the right (layers). Looking,
+  /// not doing, so out of the thumb's way.
+  Widget planStateRow() {
+    final t = Tokens.of(context);
+    final chips = [
+      for (final c in hintChildren(t, false))
+        if (_stateKeys.contains(c.key)) c
+    ];
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(
+          // Two long ones in a long language scroll.
+          child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final (i, chip) in chips.indexed)
+                  Padding(
+                      padding:
+                          EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
+                      child: Material(
+                          color: t.panel.withValues(alpha: 0.96),
+                          elevation: 2,
+                          shadowColor: Colors.black.withValues(alpha: 0.12),
+                          shape: const StadiumBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: SizedBox(height: 44, child: chip))),
+              ]))),
+      const SizedBox(width: 8),
+      layersButton(),
+    ]);
   }
 
   Widget layersButton() {
@@ -902,9 +958,17 @@ extension _PhoneLayout on _HouseEditorState {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Rooms, doors, windows, stairs and furniture are on the bar.
+          // Rooms, doors, windows and furniture are on the bar; stairs,
+          // wanted once a floor, lead the rest.
           label(tr3('更多工具', 'Басқа құралдар', 'Другие инструменты', 'More tools', ky: 'Дагы аспаптар', uz: 'Boshqa asboblar')),
           grid([
+            (w) => addTile(
+                'stair',
+                YIcons.stairs,
+                tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
+                    ky: 'Тепкич', uz: 'Zinapoya'),
+                on: stairStamping,
+                width: w),
             (w) => addTile('wall', YIcons.add, '墙体',
                 on: tool == EditorTool.drawWall, width: w),
             (w) => addTile('measure', YIcons.ruler, measureLabel,
@@ -927,10 +991,12 @@ extension _PhoneLayout on _HouseEditorState {
           ]),
           const SizedBox(height: 8),
           for (final entry in addChoices.entries)
-            ListTile(
-                contentPadding: tilePad,
-                title: Text(entry.value),
-                onTap: () => dockChoice(entry.key)),
+            // Stairs are a tile above.
+            if (entry.key != 'stair')
+              ListTile(
+                  contentPadding: tilePad,
+                  title: Text(entry.value),
+                  onTap: () => dockChoice(entry.key)),
           const SizedBox(height: 8),
         ]);
     final furniture = Padding(

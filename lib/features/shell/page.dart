@@ -19,6 +19,7 @@ import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/actions/nav.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
+import 'package:yusal/features/shared/ui/onboarding.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
 /// The app shell: Discover, My houses and Me. Discover shows the houses
@@ -69,6 +70,15 @@ class _PlatformShellState extends State<PlatformShell>
       });
       reload.bump();
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // After launch, not part of it: the app is on screen first.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) OnboardingPage.showOnFirstRun(context);
+    });
   }
 
   @override

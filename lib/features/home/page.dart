@@ -728,8 +728,37 @@ class _Hero extends StatelessWidget {
                     width: double.infinity,
                     child: TextReveal(
                         delay: const Duration(milliseconds: 120),
-                        child: GradientText(title,
-                            style: display(size: 28, height: 1.2))))),
+                        // The headline also gains its weight as it is
+                        // uncovered: light at first, then set.
+                        // Its room is that of the final weight from the
+                        // start, so nothing below it moves.
+                        child: Stack(children: [
+                          Visibility(
+                              visible: false,
+                              maintainSize: true,
+                              maintainAnimation: true,
+                              maintainState: true,
+                              child: ExcludeSemantics(
+                                  child: Text.rich(TextSpan(text: title),
+                                      style: displayVariable(
+                                          size: 28,
+                                          weight: 620,
+                                          height: 1.2)))),
+                          Positioned.fill(
+                              child: TweenAnimationBuilder<double>(
+                                  tween: Tween(
+                                      begin:
+                                          Motion.reduced(context) ? 620 : 260,
+                                      end: 620),
+                                  duration: const Duration(milliseconds: 1100),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, weight, _) => GradientText(
+                                      title,
+                                      style: displayVariable(
+                                          size: 28,
+                                          weight: weight,
+                                          height: 1.2)))),
+                        ])))),
           ])));
 }
 

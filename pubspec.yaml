@@ -75,6 +75,11 @@ flutter:
       fonts:
         - asset: assets/fonts/InterDisplay-600.otf
           weight: 600
+    # The same Inter with its weight as an axis (100 to 900), for the few
+    # headlines whose weight moves. Latin and Cyrillic only.
+    - family: InterVariable
+      fonts:
+        - asset: assets/fonts/InterVariable.ttf
     # The Yusal icon set, built by tool/brand/gen_yicons.py.
     - family: YusalIcons
       fonts:

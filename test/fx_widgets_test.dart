@@ -13,6 +13,7 @@ Widget _app(Widget child, {bool reduced = false}) => MaterialApp(
 
 void main() {
   tearDown(() => Motion.ambient = false);
+  glitchTests();
 
   testWidgets('TextReveal uncovers its text and then leaves it alone',
       (t) async {
@@ -88,5 +89,23 @@ void main() {
     await g.up();
     await t.pump();
     expect(find.text('plan').evaluate().length, before);
+  });
+}
+
+void glitchTests() {
+  testWidgets('Glitch splits its child for a moment, then leaves it alone',
+      (t) async {
+    await t.pumpWidget(_app(const Glitch(child: Text('No network'))));
+    await t.pump(const Duration(milliseconds: 60));
+    expect(find.text('No network'), findsNWidgets(3));
+    await t.pumpAndSettle();
+    expect(find.text('No network'), findsOneWidget);
+  });
+
+  testWidgets('Glitch under reduce motion does nothing', (t) async {
+    await t.pumpWidget(
+        _app(const Glitch(child: Text('No network')), reduced: true));
+    await t.pump(const Duration(milliseconds: 60));
+    expect(find.text('No network'), findsOneWidget);
   });
 }

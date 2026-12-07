@@ -22,7 +22,8 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/state/session.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/shared/motion/reveal.dart' show Typewriter;
+import 'package:yusal/features/shared/motion/reveal.dart'
+    show Glitch, ScrambleText, SnapPulse, Typewriter;
 
 /// Voice control is built into every build.
 const voiceBuiltIn = true;
@@ -59,17 +60,30 @@ Future<bool> confirmAction(
   return yes ?? false;
 }
 
-/// The bubble's line: the assistant's answer is written out ([typed]),
-/// anything else (working, a failure) just shows.
+/// The bubble's line: the assistant's answer is written out ([typed]);
+/// what it heard resolves out of noise while it works ([heard]); a
+/// failure arrives with one short glitch ([failed]); a status line just
+/// shows.
 Widget _answerText(
         {required bool typed,
         required String text,
+        bool heard = false,
+        bool failed = false,
         int? maxLines,
         TextOverflow? overflow,
         TextStyle? style}) =>
     typed
         ? Typewriter(text, maxLines: maxLines, overflow: overflow, style: style)
-        : Text(text, maxLines: maxLines, overflow: overflow, style: style);
+        : heard
+            ? ScrambleText(text,
+                maxLines: maxLines, overflow: overflow, style: style)
+            : failed
+                ? Glitch(
+                    trigger: text,
+                    child: Text(text,
+                        maxLines: maxLines, overflow: overflow, style: style))
+                : Text(text,
+                    maxLines: maxLines, overflow: overflow, style: style);
 
 String _failure(String? code) => switch (code) {
       VoiceCodes.network => tr3(
@@ -447,6 +461,8 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                             // letters at a time; status lines just show.
                             child: _answerText(
                                 typed: !s.busy && !failed && s.reply.isNotEmpty,
+                                heard: s.busy && s.heard.isNotEmpty,
+                                failed: !s.busy && failed,
                                 text: s.busy
                                     ? (s.heard.isEmpty
                                         ? tr3(
@@ -878,6 +894,34 @@ class _Orb extends StatelessWidget {
                     Colors.white.withValues(alpha: 0.38),
                     Colors.white.withValues(alpha: 0)
                   ])),
+              // The rim of a glass bead: bright where the light comes
+              // from, gone on the far side.
+              DecoratedBox(
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.28),
+                          width: size * 0.025))),
+              // While it works, the edge splits a little into red and
+              // blue, as light does through thick glass.
+              if (mood == _Mood.thinking) ...[
+                Transform.translate(
+                    offset: Offset(-size * 0.02, 0),
+                    child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: const Color(0x80FF4D3D),
+                                width: size * 0.02)))),
+                Transform.translate(
+                    offset: Offset(size * 0.02, 0),
+                    child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                                color: const Color(0x8033C8FF),
+                                width: size * 0.02)))),
+              ],
             ])));
     // The colours of one mood fade into the next.
     Widget orb = ScaleTransition(
@@ -903,10 +947,26 @@ class _Orb extends StatelessWidget {
             scale: level.drive(Tween(begin: 1, end: 1.22)), child: orb),
       ]);
     }
-    return Stack(alignment: Alignment.center, children: [
-      orb,
-      if (icon != null) Icon(icon, color: Colors.white, size: size * 0.46),
-    ]);
+    return Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          orb,
+          // The command landed: one ring leaves the orb.
+          if (mood == _Mood.done || mood == _Mood.failed)
+            IgnorePointer(
+                child: SizedBox.square(
+                    dimension: size,
+                    child: OverflowBox(
+                        maxWidth: size * 2.2,
+                        maxHeight: size * 2.2,
+                        child: SnapPulse(
+                            key: ValueKey(mood),
+                            color: mood == _Mood.done ? _moss : _red,
+                            size: size * 2.2)))),
+          if (icon != null)
+            Icon(icon, color: Colors.white, size: size * 0.46),
+        ]);
   }
 }
 

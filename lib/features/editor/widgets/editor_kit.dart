@@ -409,7 +409,14 @@ class Btn extends StatelessWidget {
                 : primary
                     ? t.accentInk
                     : t.ink;
-    final button = Material(
+    // A tool gives under the finger and springs back, lit where it was
+    // touched: the drafting table answers every press.
+    final button = Pressable(
+        enabled: onPressed != null,
+        scale: 0.93,
+        tilt: false,
+        borderRadius: const BorderRadius.all(Radius.circular(999)),
+        child: Material(
         color: selected
             ? t.ink
             : primary
@@ -438,7 +445,7 @@ class Btn extends StatelessWidget {
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                     color: color)))
-                    ]))));
+                    ])))));
     return tooltip == null
         ? Semantics(
             button: true, selected: selected, label: label, child: button)
@@ -703,7 +710,7 @@ class ShareBars extends StatelessWidget {
     return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(children: [
-          for (final (label, value, text) in items)
+          for (final (n, (label, value, text)) in items.indexed)
             Tooltip(
                 message: '$label · $text',
                 child: Padding(
@@ -718,12 +725,30 @@ class ShareBars extends StatelessWidget {
                       Expanded(
                           child: LayoutBuilder(
                               builder: (context, c) => Row(children: [
-                                    Container(
+                                    // Each bar grows out to its length,
+                                    // one a little after the one above.
+                                    TweenAnimationBuilder<double>(
+                                        tween: Tween(begin: 0, end: 1),
+                                        duration: MediaQuery
+                                                    .maybeDisableAnimationsOf(
+                                                        context) ??
+                                                false
+                                            ? Duration.zero
+                                            : Duration(
+                                                milliseconds:
+                                                    420 + 70 * math.min(n, 8)),
+                                        curve: Interval(
+                                            math.min(n, 8) * 70 /
+                                                (420 + 70 * math.min(n, 8)),
+                                            1,
+                                            curve: Curves.easeOutCubic),
+                                        builder: (context, grow, _) => Container(
                                         width: top <= 0
                                             ? 0
                                             : math.max(
                                                 value > 0 ? 2.0 : 0.0,
                                                 (c.maxWidth - reserve) *
+                                                    grow *
                                                     value /
                                                     top),
                                         height: 10,
@@ -732,7 +757,7 @@ class ShareBars extends StatelessWidget {
                                             borderRadius:
                                                 const BorderRadius.horizontal(
                                                     right:
-                                                        Radius.circular(4)))),
+                                                        Radius.circular(4))))),
                                     const SizedBox(width: 6),
                                     // Flexible: a value measured a fraction
                                     // of a pixel wider than reserved (other

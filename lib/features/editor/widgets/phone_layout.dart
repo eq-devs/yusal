@@ -131,8 +131,20 @@ extension _PhoneLayout on _HouseEditorState {
           if (Motion.reduced(context))
             above ?? const SizedBox.shrink()
           else
+            // The card for what was just tapped slides up from the
+            // toolbar and settles a touch past its place.
             AnimatedSwitcher(
-                duration: Motion.fast,
+                duration: Motion.enter,
+                reverseDuration: Motion.fast,
+                switchInCurve: Curves.easeOutBack,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, a) => FadeTransition(
+                    opacity: a.drive(Tween(begin: 0.0, end: 1.0)
+                        .chain(CurveTween(curve: const Interval(0, 0.6)))),
+                    child: SlideTransition(
+                        position: a.drive(Tween(
+                            begin: const Offset(0, 0.18), end: Offset.zero)),
+                        child: child)),
                 child: above ?? const SizedBox.shrink()),
           sheet,
           if (selected)

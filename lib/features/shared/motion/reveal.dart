@@ -475,3 +475,69 @@ class _ScrambleTextState extends State<ScrambleText>
                     overflow: widget.overflow);
               })));
 }
+
+/// One short glitch: the child jumps sideways a few pixels and splits
+/// into a red and a blue ghost for a quarter of a second, then is still.
+/// For the moment something went wrong (a phrase not understood, the
+/// network gone); it plays once when built and again when [trigger]
+/// changes. Under reduce motion it does nothing.
+class Glitch extends StatefulWidget {
+  const Glitch({super.key, required this.child, this.trigger});
+  final Widget child;
+  final Object? trigger;
+  @override
+  State<Glitch> createState() => _GlitchState();
+}
+
+class _GlitchState extends State<Glitch> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 280), value: 1);
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!Motion.reduced(context)) _c.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(Glitch old) {
+    super.didUpdateWidget(old);
+    if (old.trigger != widget.trigger && !Motion.reduced(context)) {
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  // Steps, not a curve: a glitch jumps.
+  static const _steps = [5.0, -4.0, 2.5, -1.5, 3.0, -0.5, 0.0];
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) {
+        final v = _c.value;
+        if (v >= 1) return child!;
+        final dx = _steps[(v * _steps.length).floor().clamp(0, _steps.length - 1)];
+        Widget ghost(Color c, double shift) => Transform.translate(
+            offset: Offset(shift, 0),
+            child: Opacity(
+                opacity: 0.55 * (1 - v),
+                child: ColorFiltered(
+                    colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
+                    child: child)));
+        return Stack(children: [
+          ExcludeSemantics(child: ghost(const Color(0xFFFF3B30), dx + 2.5)),
+          ExcludeSemantics(child: ghost(const Color(0xFF00C2FF), dx - 2.5)),
+          Transform.translate(offset: Offset(dx, 0), child: child),
+        ]);
+      });
+}

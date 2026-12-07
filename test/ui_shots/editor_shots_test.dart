@@ -45,6 +45,7 @@ void main() {
       for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/Inter-$w.otf'
     ]);
     await loadFont('InterDisplay', ['assets/fonts/InterDisplay-600.otf']);
+    await loadFont('YusalIcons', ['assets/fonts/YusalIcons.ttf']);
     await loadFont('JetBrainsMono', [
       'assets/fonts/JetBrainsMono-Regular.ttf',
       'assets/fonts/JetBrainsMono-SemiBold.ttf'

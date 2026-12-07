@@ -256,6 +256,25 @@ class _DesignCard extends StatelessWidget {
                   danger: true,
                   onTap: () => run('delete', context)),
             ],
+        child: SwipeActions(
+        // Swiped aside, the card shows the two things done most often
+        // after a design is drawn; the full pull deletes nothing: it
+        // publishes.
+        actions: () => [
+              PeekAction(
+                  label: tr3('发布作品', 'Жобаны жариялау', 'Опубликовать',
+                      'Publish',
+                      ky: 'Жарыялоо', uz: 'Eʼlon qilish'),
+                  icon: YIcons.share,
+                  onTap: () => run('post', context)),
+              PeekAction(
+                  label: tr3('删除设计', 'Жобаны жою', 'Удалить проект',
+                      'Delete the design',
+                      ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
+                  icon: YIcons.delete,
+                  danger: true,
+                  onTap: () => run('delete', context)),
+            ],
         child: ZoomSource(
         child: YCard(
         key: Key('design-card-${entry.id}'),
@@ -320,7 +339,7 @@ class _DesignCard extends StatelessWidget {
                     child: Text(tr3('分享作品', 'Жобамен бөлісу', 'Поделиться', 'Share', ky: 'Бөлүшүү', uz: 'Ulashish'),
                         maxLines: 1, overflow: TextOverflow.ellipsis))),
           ]),
-        ])))));
+        ]))))));
   }
 
   static PopupMenuItem<String> _item(String value, IconData icon, String text,

@@ -284,7 +284,7 @@ class _GuestCard extends StatelessWidget {
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(yRadius),
             boxShadow: t.softShadow),
-        child: MeshBackdrop(
+        child: AuroraBackdrop(
             child: YCard(
         color: Colors.transparent,
         padding: const EdgeInsets.all(YSpace.xl),
@@ -302,9 +302,11 @@ class _GuestCard extends StatelessWidget {
               style: YText.label.copyWith(color: t.muted)),
           const SizedBox(height: YSpace.lg),
           Magnetic(
-              child: FilledButton(
+              child: Glow(
+                  strength: 0.8,
+                  child: FilledButton(
                   onPressed: () => requireLogin(context),
-                  child: Text(tr3('登录或注册', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish')))),
+                  child: Text(tr3('登录或注册', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))))),
         ]))));
   }
 }
@@ -316,7 +318,13 @@ class _AccountHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     return Row(children: [
-      Avatar(account.displayName, size: 64),
+      // The face of the page sits in a ring of the brand's light.
+      GradientBorder(
+          width: 2.5,
+          borderRadius: BorderRadius.circular(YRadius.pill),
+          child: Padding(
+              padding: const EdgeInsets.all(5),
+              child: Avatar(account.displayName, size: 60))),
       const SizedBox(width: YSpace.lg),
       Expanded(
           child:

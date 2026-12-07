@@ -25,6 +25,8 @@ extension _PlanTab on _HouseEditorState {
                 child: LayoutBuilder(builder: (context, c) => card))),
       if (wallMenuCard() case final menu?) menu,
       if (loupe() case final l?) l,
+      if (inkTrailMark() case final ink?) ink,
+      if (roomImpactMark() case final impact?) impact,
       if (snapPulseMark() case final pulse?) pulse,
     ]));
     final bars = Column(

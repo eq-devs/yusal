@@ -1823,6 +1823,63 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             color: Tokens.of(context).accent));
   }
 
+  /// Hairlines through the free end of the wall being drawn, which the
+  /// finger covers, and a tail of ink behind it. Always in the plan's
+  /// stack, so the tail can dry after the finger lifts.
+  Widget? inkTrailMark() {
+    if (view3d || canvasSize.isEmpty) return null;
+    final end = drawingOrigin == null ? null : drawingEnd;
+    return Positioned.fill(
+        child: InkTrail(
+            point: end == null ? null : _onCanvas(end),
+            color: Tokens.of(context).accent));
+  }
+
+  Offset _onCanvas(Offset world) => MatrixUtils.transformPoint(
+      canvasTransform.value,
+      interactionPainter().point(world.dx, world.dy, canvasSize));
+
+  /// Rooms of the floor last drawn, to notice the stroke that makes one.
+  String? _roomsFloor;
+  Set<String> _rooms = const {};
+
+  /// Where the last new room is (world mm), and how many there have been.
+  (Offset?, int) roomImpact = (null, 0);
+
+  /// One struck frame over the plan when a single edit closes a new room:
+  /// the moment walls become a room is the one worth marking.
+  Widget? roomImpactMark() {
+    final ids = {for (final room in floor.rooms) room.id};
+    if (_roomsFloor == floor.id && ids.length == _rooms.length + 1) {
+      final fresh = ids.difference(_rooms);
+      final rects = fresh.length == 1
+          ? base.roomsById[fresh.first]?.clearRects
+          : null;
+      if (rects != null && rects.isNotEmpty) {
+        final r = rects.reduce((a, b) => a.area >= b.area ? a : b);
+        roomImpact = (
+          Offset((r.left + r.right) / 2, (r.bottom + r.top) / 2),
+          roomImpact.$2 + 1
+        );
+        Haptic.thud();
+      }
+    }
+    _roomsFloor = floor.id;
+    _rooms = ids;
+    final at = roomImpact.$1;
+    if (at == null || view3d || canvasSize.isEmpty) return null;
+    final n = roomImpact.$2;
+    return Positioned.fill(
+        child: ImpactFrame(
+            key: ValueKey(n),
+            origin: _onCanvas(at),
+            color: Tokens.of(context).ink,
+            // Once only: coming back to the plan must not replay it.
+            onDone: () {
+              if (roomImpact.$2 == n) roomImpact = (null, n);
+            }));
+  }
+
   (Offset, Offset)? guideFor(WallEndSnap snap) {
     final v = snap.aligned;
     if (v == null) return null;
@@ -3382,7 +3439,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                                     ],
                                     Expanded(
                                         child: FadeOnChange(
-                                            value: tab, child: tabBody(wide))),
+                                            value: tab,
+                                            lift: const {'plan', 'ext', 'walk'},
+                                            child: tabBody(wide))),
                                   ])));
                     }))))));
   }

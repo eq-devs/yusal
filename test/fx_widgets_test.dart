@@ -17,6 +17,7 @@ void main() {
   glitchTests();
   pageEffectTests();
   batchNineTests();
+  editorEffectTests();
 
   testWidgets('TextReveal uncovers its text and then leaves it alone',
       (t) async {
@@ -244,5 +245,70 @@ void batchNineTests() {
       expect(find.byType(DuotoneField), findsOneWidget);
       expect(t.takeException(), isNull);
     }
+  });
+}
+
+void editorEffectTests() {
+  testWidgets('ImpactFrame strikes once and reports the end', (t) async {
+    var done = 0;
+    await t.pumpWidget(_app(SizedBox(
+        width: 300,
+        height: 300,
+        child: ImpactFrame(
+            origin: const Offset(150, 150),
+            color: YTokens.light.ink,
+            onDone: () => done++))));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(done, 0);
+    await t.pumpAndSettle();
+    expect(done, 1);
+  });
+
+  testWidgets('ImpactFrame under reduce motion paints nothing', (t) async {
+    await t.pumpWidget(_app(
+        ImpactFrame(origin: Offset.zero, color: YTokens.light.ink),
+        reduced: true));
+    expect(
+        find.descendant(
+            of: find.byType(ImpactFrame), matching: find.byType(CustomPaint)),
+        findsNothing);
+  });
+
+  testWidgets('InkTrail dries: it stops ticking once the pen is lifted',
+      (t) async {
+    Widget at(Offset? p) => _app(SizedBox(
+        width: 300,
+        height: 300,
+        child: InkTrail(point: p, color: YTokens.light.accent)));
+    await t.pumpWidget(at(null));
+    await t.pumpWidget(at(const Offset(40, 40)));
+    await t.pump(const Duration(milliseconds: 16));
+    await t.pumpWidget(at(const Offset(90, 60)));
+    await t.pump(const Duration(milliseconds: 16));
+    expect(t.binding.hasScheduledFrame, isTrue);
+    await t.pumpWidget(at(null));
+    await t.pumpAndSettle();
+    expect(t.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('FadeOnChange tips the view between plan and 3D only',
+      (t) async {
+    Widget view(String tab) => _app(FadeOnChange(
+        value: tab,
+        lift: const {'plan', 'ext'},
+        child: SizedBox(width: 100, height: 100, child: Text(tab))));
+    Finder tipped() => find.descendant(
+        of: find.byType(FadeOnChange), matching: find.byType(Transform));
+    await t.pumpWidget(view('plan'));
+    expect(tipped(), findsNothing);
+    await t.pumpWidget(view('ext'));
+    await t.pump(const Duration(milliseconds: 60));
+    expect(tipped(), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(tipped(), findsNothing);
+    await t.pumpWidget(view('cost'));
+    await t.pump(const Duration(milliseconds: 30));
+    expect(tipped(), findsNothing);
+    await t.pumpAndSettle();
   });
 }

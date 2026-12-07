@@ -623,3 +623,189 @@ class _ScrollRevealState extends State<ScrollReveal>
                 offset: Offset(0, widget.distance * (1 - v)), child: child));
       });
 }
+
+/// One struck frame: the picture flashes, lines of speed run out from the
+/// point of impact and a ring leaves it, all inside a fifth of a second.
+/// For the rare moment something is finished by a single stroke (a wall
+/// that closes a room). Fills its parent; [origin] is in its coordinates.
+/// Under reduce motion it paints nothing. [onDone] fires once at the end.
+class ImpactFrame extends StatefulWidget {
+  const ImpactFrame(
+      {super.key, required this.origin, required this.color, this.onDone});
+  final Offset origin;
+  final Color color;
+  final VoidCallback? onDone;
+  @override
+  State<ImpactFrame> createState() => _ImpactFrameState();
+}
+
+class _ImpactFrameState extends State<ImpactFrame>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 260))
+    ..forward().whenComplete(() => widget.onDone?.call());
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Motion.reduced(context)
+      ? const SizedBox.shrink()
+      : IgnorePointer(
+          child: RepaintBoundary(
+              child: CustomPaint(
+                  painter: _ImpactPainter(_c, widget.origin, widget.color),
+                  child: const SizedBox.expand())));
+}
+
+class _ImpactPainter extends CustomPainter {
+  _ImpactPainter(this.t, this.origin, this.color) : super(repaint: t);
+  final Animation<double> t;
+  final Offset origin;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final v = t.value;
+    if (v >= 1) return;
+    // The held frame: two frames of flat tone over everything.
+    if (v < 0.22) {
+      canvas.drawRect(
+          Offset.zero & size, Paint()..color = color.withValues(alpha: 0.10));
+    }
+    final e = Curves.easeOutCubic.transform(v);
+    final reach = size.longestSide;
+    final fade = (1 - v) * (1 - v);
+    final line = Paint()
+      ..color = color.withValues(alpha: 0.55 * fade)
+      ..style = PaintingStyle.fill;
+    const rays = 18;
+    for (var i = 0; i < rays; i++) {
+      // Uneven on purpose: drawn by hand, not by a compass.
+      final a = (i + 0.37 * math.sin(i * 12.9898)) * 2 * math.pi / rays;
+      final near = 46 + 60 * e + 14 * math.sin(i * 78.233).abs();
+      final half = 0.012 + 0.008 * math.cos(i * 3.1).abs();
+      Offset at(double angle, double r) =>
+          origin + Offset(math.cos(angle), math.sin(angle)) * r;
+      canvas.drawPath(
+          Path()
+            ..moveTo(at(a, near).dx, at(a, near).dy)
+            ..lineTo(at(a - half, reach).dx, at(a - half, reach).dy)
+            ..lineTo(at(a + half, reach).dx, at(a + half, reach).dy)
+            ..close(),
+          line);
+    }
+    canvas.drawCircle(
+        origin,
+        18 + 44 * e,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 * (1 - e) + 0.5
+          ..color = color.withValues(alpha: 0.7 * fade));
+  }
+
+  @override
+  bool shouldRepaint(_ImpactPainter old) =>
+      old.origin != origin || old.color != color;
+}
+
+/// What a pen leaves while it draws: hairlines through its tip, so the
+/// point stays readable under a finger, and a tail of ink behind it that
+/// thins and dries in a third of a second. Fills its parent; [point] is in
+/// its coordinates, null while nothing is being drawn. It ticks only while
+/// there is ink to dry. Under reduce motion there are only the hairlines.
+class InkTrail extends StatefulWidget {
+  const InkTrail({super.key, required this.point, required this.color});
+  final Offset? point;
+  final Color color;
+  @override
+  State<InkTrail> createState() => _InkTrailState();
+}
+
+class _InkTrailState extends State<InkTrail>
+    with SingleTickerProviderStateMixin {
+  static const _life = 0.34;
+  final _ink = <(Offset, double)>[];
+  final _frame = ValueNotifier(0);
+  late final _ticker = createTicker(_tick);
+  double _now = 0;
+
+  void _tick(Duration elapsed) {
+    _now = elapsed.inMicroseconds / 1e6;
+    _ink.removeWhere((p) => _now - p.$2 > _life);
+    _frame.value++;
+    if (_ink.isEmpty) _ticker.stop();
+  }
+
+  @override
+  void didUpdateWidget(InkTrail old) {
+    super.didUpdateWidget(old);
+    final p = widget.point;
+    if (p == null || p == old.point || Motion.reduced(context)) return;
+    if (!_ticker.isActive) {
+      _now = 0;
+      _ink.clear();
+      _ticker.start();
+    }
+    _ink.add((p, _now));
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _frame.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+      child: RepaintBoundary(
+          child: CustomPaint(
+              painter: _InkPainter(
+                  _frame, _ink, () => _now, widget.point, widget.color, _life),
+              child: const SizedBox.expand())));
+}
+
+class _InkPainter extends CustomPainter {
+  _InkPainter(Listenable frame, this.ink, this.now, this.point, this.color,
+      this.life)
+      : super(repaint: frame);
+  final List<(Offset, double)> ink;
+  final double Function() now;
+  final Offset? point;
+  final Color color;
+  final double life;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = now();
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (var i = 1; i < ink.length; i++) {
+      final fresh = (1 - (t - ink[i].$2) / life).clamp(0.0, 1.0);
+      canvas.drawLine(
+          ink[i - 1].$1,
+          ink[i].$1,
+          stroke
+            ..strokeWidth = 0.6 + 5 * fresh
+            ..color = color.withValues(alpha: 0.5 * fresh));
+    }
+    final p = point;
+    if (p == null) return;
+    const gap = 16.0;
+    final hair = Paint()
+      ..strokeWidth = 1
+      ..color = color.withValues(alpha: 0.32);
+    canvas
+      ..drawLine(Offset(0, p.dy), Offset(p.dx - gap, p.dy), hair)
+      ..drawLine(Offset(p.dx + gap, p.dy), Offset(size.width, p.dy), hair)
+      ..drawLine(Offset(p.dx, 0), Offset(p.dx, p.dy - gap), hair)
+      ..drawLine(Offset(p.dx, p.dy + gap), Offset(p.dx, size.height), hair);
+  }
+
+  @override
+  bool shouldRepaint(_InkPainter old) =>
+      old.point != point || old.color != color;
+}

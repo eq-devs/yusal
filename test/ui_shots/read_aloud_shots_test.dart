@@ -113,6 +113,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Менің'));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('me-settings')));
+    await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('me-voice')), 200,
         scrollable: find.byType(Scrollable).first);
     await t.tap(find.byKey(const Key('me-voice')));

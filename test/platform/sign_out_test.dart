@@ -9,6 +9,8 @@ void main() {
     final (repos, _) = await launch(t, as: SeedIds.owner);
     await t.tap(find.text('我的').last);
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('me-settings')));
+    await t.pumpAndSettle();
     final signOut = find.byKey(const Key('me-sign-out'));
     await t.scrollUntilVisible(signOut, 300,
         scrollable: find.byType(Scrollable).last);

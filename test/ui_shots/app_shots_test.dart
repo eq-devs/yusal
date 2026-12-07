@@ -89,12 +89,15 @@ void main() {
       await t.pumpAndSettle();
       await snap('tab_$label');
     }
-    // The rest of the Me page, a screen at a time.
-    for (var i = 0; i < 3; i++) {
-      await t.drag(find.byType(Scrollable).first, const Offset(0, -700));
-      await t.pumpAndSettle();
-      await snap('me_more_$i');
-    }
+    // Settings, behind the Me page's gear, a screen at a time.
+    await t.tap(find.byKey(const Key('me-settings')));
+    await t.pumpAndSettle();
+    await snap('settings');
+    await t.drag(find.byType(Scrollable).last, const Offset(0, -700));
+    await t.pumpAndSettle();
+    await snap('settings_more');
+    await t.pageBack();
+    await t.pumpAndSettle();
     // A conversation, with its input at the bottom.
     if (find.byTooltip('消息').evaluate().isEmpty) return;
     await t.tap(find.byTooltip('消息').first);

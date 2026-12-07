@@ -107,7 +107,7 @@ String _groupEmpty(NoticeGroup g) => switch (g) {
 String noticeLine(AppNotification n) => n.actorName.isNotEmpty &&
         n.text.isNotEmpty &&
         noticeGroup(n.kind) == NoticeGroup.comments
-    ? '${n.actorName}${appLang == AppLang.zh ? '：' : ': '}${n.text}'
+    ? '${n.actorName}${appLang == AppLang.zh ? '：' : ': '}${reasonText(n.text)}'
     : noticeEvent(n);
 
 String _unreadLabel(int n) => tr3('$n 条未读', '$n оқылмаған', 'Непрочитанных: $n', '$n unread', ky: '$n окулбаган', uz: '$n ta oʻqilmagan');
@@ -379,7 +379,7 @@ class _NoticeRow extends StatelessWidget {
                                       : FontWeight.w700)),
                           if (n.text.isNotEmpty) ...[
                             const SizedBox(height: 2),
-                            Text(n.text,
+                            Text(reasonText(n.text),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: YText.body.copyWith(color: t.muted)),
@@ -716,7 +716,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
                   style: YText.caption.copyWith(color: t.muted))),
         YCard(
             key: const Key('notice-detail-quote'),
-            child: Text(n.text, style: YText.body)),
+            child: Text(reasonText(n.text), style: YText.body)),
       ],
       if (_answer case final a?) ...[
         const SizedBox(height: YSpace.md),

@@ -7,6 +7,7 @@ import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/notices/repository/notice_repository.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
+import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -303,5 +304,28 @@ void main() {
     expect(marked, findsWidgets);
     final y = t.getTopLeft(find.text('The stairs are too steep')).dy;
     expect(y, inInclusiveRange(0, t.view.physicalSize.height / t.view.devicePixelRatio));
+  });
+  testWidgets('a preset reason reads in words in the list, not as its code',
+      (t) async {
+    b.notice(SeedIds.owner, NoticeKind.accountRestored, RefType.account,
+        SeedIds.owner, text: 'code:spam');
+    await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
+    expect(find.textContaining('code:'), findsNothing);
+    expect(find.text('Advertising or spam'), findsOneWidget);
+  });
+
+  testWidgets('my appeals: an account appeal says My account, not my name',
+      (t) async {
+    b.appealsById['ap1'] = Appeal(
+        id: 'ap1',
+        accountId: SeedIds.owner,
+        target: 'account',
+        targetId: SeedIds.owner,
+        targetTitle: b.accounts[SeedIds.owner]!.displayName,
+        text: 'please',
+        createdAt: b.now);
+    await pump(t, const MyAppealsPage());
+    expect(find.text('My account'), findsOneWidget);
+    expect(find.text(b.accounts[SeedIds.owner]!.displayName), findsNothing);
   });
 }

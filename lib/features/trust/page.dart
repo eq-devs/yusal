@@ -152,7 +152,8 @@ class MyAppealsPage extends StatelessWidget {
                                   Row(children: [
                                     Expanded(
                                         child: Text(
-                                            a.targetTitle.isEmpty
+                                            // Your own account: not your name.
+                                            a.targetTitle.isEmpty || a.target == 'account'
                                                 ? tr3('我的账号', 'Аккаунтым',
                                                     'Мой аккаунт',
                                                     'My account', ky: 'Менин аккаунтум', uz: 'Mening akkauntim')

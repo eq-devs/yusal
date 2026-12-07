@@ -4,6 +4,7 @@ import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
+import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/vision/model/vision.dart';
 import 'package:yusal/features/vision/pages/preview.dart';
@@ -11,7 +12,8 @@ import 'package:yusal/features/vision/repository/vision_repository.dart';
 import 'package:yusal/features/vision/state/vision.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-/// 我的 → 愿景: what Yusal will add next. Each feature is a concept card,
+/// 我的 → 愿景: what Yusal will add next, laid out as the way from a
+/// drawing to a house. Each feature is a concept card,
 /// marked "coming soon", with a picture of the idea and one line; the only
 /// thing to do is answer "I need this" or "I don't need this" (tap the
 /// chosen answer again to take it back), which counts a vote.
@@ -24,6 +26,18 @@ class VisionPage extends StatefulWidget {
 class _VisionPageState extends State<VisionPage> {
   /// Taps not yet reflected by a reload, so the button answers at once.
   final _pending = <String, VisionChoice?>{};
+
+  final _stageKeys = [for (final _ in visionStages) GlobalKey()];
+
+  /// Brings a stage's features under the eye.
+  void _show(int stage) {
+    final at = _stageKeys[stage].currentContext;
+    if (at == null) return;
+    HapticFeedback.selectionClick();
+    Scrollable.ensureVisible(at,
+        duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+        curve: Motion.settle);
+  }
 
   Future<void> _choose(String id, VisionChoice? choice) async {
     HapticFeedback.selectionClick();
@@ -54,18 +68,125 @@ class _VisionPageState extends State<VisionPage> {
                               uz: 'Bu imkoniyatlarni hali loyihalayapmiz, ular hozircha ishlamaydi. Har biriga «Menga kerak» yoki «Kerak emas» deb belgilang: koʻpchilikka keraklisini birinchi qilamiz. Qayta bossangiz, javob bekor boʻladi.'),
                           style: YText.label.copyWith(color: t.muted)),
                       const SizedBox(height: YSpace.lg),
-                      for (final item in visionItems)
-                        Padding(
-                            padding: const EdgeInsets.only(bottom: YSpace.lg),
-                            child: _VisionCard(
-                                item: item,
-                                need: votes.need[item.id],
-                                no: votes.no[item.id],
-                                choice: _pending.containsKey(item.id)
-                                    ? _pending[item.id]
-                                    : votes.mine[item.id],
-                                onChanged: (v) => _choose(item.id, v))),
+                      _Journey(onOpen: _show),
+                      for (final (n, stage) in visionStages.indexed)
+                        if (stage.items.isNotEmpty) ...[
+                          Padding(
+                              key: _stageKeys[n],
+                              padding: const EdgeInsets.only(
+                                  top: YSpace.xl, bottom: YSpace.md),
+                              child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _StepDot(n: n + 1, done: false),
+                                    const SizedBox(width: YSpace.md),
+                                    Expanded(
+                                        child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                          Text(stage.title(),
+                                              style: YText.heading),
+                                          Text(stage.line(),
+                                              style: YText.label
+                                                  .copyWith(color: t.muted)),
+                                        ])),
+                                  ])),
+                          for (final item in visionItems)
+                            if (stage.items.contains(item.id))
+                              Padding(
+                                  padding: const EdgeInsets.only(
+                                      bottom: YSpace.lg),
+                                  child: _VisionCard(
+                                      item: item,
+                                      need: votes.need[item.id],
+                                      no: votes.no[item.id],
+                                      choice: _pending.containsKey(item.id)
+                                          ? _pending[item.id]
+                                          : votes.mine[item.id],
+                                      onChanged: (v) => _choose(item.id, v))),
+                        ],
                     ])));
+  }
+}
+
+/// A stage's number on the way: filled for what works today.
+class _StepDot extends StatelessWidget {
+  const _StepDot({required this.n, required this.done});
+  final int n;
+  final bool done;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return Container(
+        width: 28,
+        height: 28,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done ? t.accent : null,
+            border: done ? null : Border.all(color: t.line, width: 2)),
+        child: done
+            ? Icon(YIcons.check, size: 16, color: t.accentInk)
+            : Text('$n',
+                style: YText.caption.copyWith(
+                    color: t.muted,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: YText.tabular)));
+  }
+}
+
+/// The whole way from a drawing to a house on one card: what works today
+/// first, then each stage still to come with how many features it holds.
+/// A stage's row leads to its features below.
+class _Journey extends StatelessWidget {
+  const _Journey({required this.onOpen});
+  final ValueChanged<int> onOpen;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return YCard(
+        key: const Key('vision-journey'),
+        padding: const EdgeInsets.symmetric(vertical: YSpace.sm),
+        child: Column(children: [
+          for (final (n, stage) in visionStages.indexed)
+            InkWell(
+                key: Key('vision-stage-$n'),
+                onTap: stage.items.isEmpty ? null : () => onOpen(n),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: yTouch + 8),
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: YSpace.lg, vertical: YSpace.sm),
+                        child: Row(children: [
+                          _StepDot(n: n + 1, done: stage.items.isEmpty),
+                          const SizedBox(width: YSpace.md),
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(stage.title(), style: YText.bodyStrong),
+                                Text(stage.line(),
+                                    style: YText.caption
+                                        .copyWith(color: t.muted)),
+                              ])),
+                          const SizedBox(width: YSpace.sm),
+                          if (stage.items.isEmpty)
+                            StatusPill(
+                                tr3('现在可用', 'Қазір бар', 'Уже есть',
+                                    'Works today',
+                                    ky: 'Азыр бар', uz: 'Hozir bor'),
+                                color: t.ok)
+                          else ...[
+                            Text('${stage.items.length}',
+                                style: YText.label.copyWith(
+                                    color: t.muted,
+                                    fontFeatures: YText.tabular)),
+                            Icon(YIcons.chevronRight,
+                                size: 18, color: t.faint),
+                          ],
+                        ])))),
+        ]));
   }
 }
 

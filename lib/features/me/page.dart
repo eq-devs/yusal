@@ -21,6 +21,7 @@ import 'package:yusal/features/voice/widgets/voice_overlay.dart'
     show voiceBuiltIn, voicePlatform;
 import 'package:yusal/features/auth/pages/sign_in_methods.dart';
 import 'package:yusal/features/me/pages/feedback.dart';
+import 'package:yusal/features/me/pages/intro.dart';
 import 'package:yusal/features/me/pages/voice_settings.dart';
 import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/trust/repository/trust_repository.dart';
@@ -284,6 +285,15 @@ class MeSettingsPage extends ConsumerWidget {
                       uz: 'Tanishtiruv'),
                   onTap: () =>
                       OnboardingPage.show(context)),
+              SettingsRow(
+                  key: const Key('me-intro'),
+ tint: t.accent,
+                  icon: YIcons.discover,
+                  title: tr3('为什么用 Yusal', 'Неге Yusal', 'Зачем Yusal',
+                      'Why Yusal',
+                      ky: 'Эмне үчүн Yusal', uz: 'Nega Yusal'),
+                  onTap: () => pushPage<void>(
+                      context, (_) => const IntroPage())),
               SettingsRow(
                   key: const Key('me-feedback'),
  tint: t.info,

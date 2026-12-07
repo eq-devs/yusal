@@ -69,9 +69,10 @@ extension _PhoneLayout on _HouseEditorState {
         : dockDetent;
     final hint = tab == 'plan' && !selected ? phoneHint() : null;
     // What rides on top of the sheet, as a map's buttons ride on its
-    // sheet: undo and redo always, the hint and the layers over the bar.
-    // Out of the way at the top stop.
-    final Widget? above = detent == DockDetent.large
+    // sheet: over the plan undo and redo, and with nothing selected the
+    // hint and the layers. Out of the way at the top stop; the 3D views
+    // have their own buttons there.
+    final Widget? above = detent == DockDetent.large || tab != 'plan'
         ? null
         : Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
@@ -85,7 +86,7 @@ extension _PhoneLayout on _HouseEditorState {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     undoRedo(),
-                    if (tab == 'plan' && !selected) ...[
+                    if (!selected) ...[
                       const SizedBox(height: 8),
                       layersButton(),
                     ],
@@ -231,7 +232,9 @@ extension _PhoneLayout on _HouseEditorState {
         key: key,
         tooltip: tip,
         onPressed: onTap,
-        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        visualDensity: VisualDensity.compact,
+        // 36 wide, 44 tall: room for the view switch beside them.
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
         padding: EdgeInsets.zero,
         icon: Icon(data, size: 21));
     final title = mainTab
@@ -317,9 +320,9 @@ extension _PhoneLayout on _HouseEditorState {
               // Plan, 3D or inside: in the bar's actions, so nothing
               // floats over the drawing.
               if (mainTab) ...[viewSwitch(), const SizedBox(width: 2)],
-              // Beside a drawing undo and redo sit over the sheet, under
-              // the thumb; a page without one keeps them here.
-              if (!mainTab) ...[
+              // Over the plan undo and redo sit above the sheet, under the
+              // thumb; every other page keeps them here.
+              if (tab != 'plan') ...[
                 icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
                 icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
               ],
@@ -353,8 +356,13 @@ extension _PhoneLayout on _HouseEditorState {
                     customBorder: const StadiumBorder(),
                     onTap: on ? null : go ?? () => showTab(to),
                     child: ConstrainedBox(
-                        constraints:
-                            const BoxConstraints(minHeight: 36, minWidth: 40),
+                        // Wider to hit where the phone has the room.
+                        constraints: BoxConstraints(
+                            minHeight: 36,
+                            minWidth:
+                                MediaQuery.sizeOf(context).width >= 360
+                                    ? 40
+                                    : 30),
                         child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Center(

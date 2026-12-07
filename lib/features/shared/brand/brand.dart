@@ -33,7 +33,12 @@ const double _smallBelow = 32;
 /// version), for places like an unselected tab.
 class YusalMark extends StatelessWidget {
   const YusalMark(
-      {super.key, this.height = 32, this.color, this.spread = 0, this.pulse});
+      {super.key,
+      this.height = 32,
+      this.color,
+      this.spread = 0,
+      this.pulse,
+      this.spreads});
   final double height;
   final Color? color;
 
@@ -45,12 +50,16 @@ class YusalMark extends StatelessWidget {
   /// running); null: all three at full strength.
   final double? pulse;
 
+  /// The spread of each piece on its own: roof, left wall, right wall.
+  /// Overrides [spread] when given.
+  final (double, double, double)? spreads;
+
   @override
   Widget build(BuildContext context) {
     final small = height < _smallBelow;
     return _Brand(small ? _markSmall : _mark, _markSize, height,
         YTokens.of(context).dark, 'Yusal', color,
-        spread: spread, pulse: pulse);
+        spread: spread, pulse: pulse, spreads: spreads);
   }
 }
 
@@ -95,9 +104,10 @@ class YusalMarkIcon extends StatelessWidget {
 class _Brand extends StatelessWidget {
   const _Brand(
       this.parts, this.box, this.height, this.dark, this.label, this.mono,
-      {this.spread = 0, this.pulse});
+      {this.spread = 0, this.pulse, this.spreads});
   final double spread;
   final double? pulse;
+  final (double, double, double)? spreads;
   final List<(_Piece, List<double>)> parts;
   final Size box;
   final double height;
@@ -114,16 +124,25 @@ class _Brand extends StatelessWidget {
           height: height,
           child: CustomPaint(
               painter: _BrandPainter(parts, box, dark, mono,
-                  spread: spread, pulse: pulse))));
+                  spread: spread, pulse: pulse, spreads: spreads))));
 }
 
 final Map<List<(_Piece, List<double>)>, List<Path>> _paths = {};
 
 class _BrandPainter extends CustomPainter {
   _BrandPainter(this.parts, this.box, this.dark, this.mono,
-      {this.spread = 0, this.pulse});
+      {this.spread = 0, this.pulse, this.spreads});
   final double spread;
   final double? pulse;
+  final (double, double, double)? spreads;
+
+  double _spreadOf(_Piece p) => switch ((spreads, p)) {
+        ((final t, _, _), _Piece.top) => t,
+        ((_, final l, _), _Piece.left) => l,
+        ((_, _, final r), _Piece.right) => r,
+        (null, _) => spread,
+        _ => 0,
+      };
 
   /// Which way each piece leaves the house, in the drawing's own units.
   static Offset _way(_Piece p) => switch (p) {
@@ -170,10 +189,11 @@ class _BrandPainter extends CustomPainter {
       final paint = Paint()
         ..color = color.withValues(alpha: color.a * _strength(i))
         ..isAntiAlias = true;
-      if (spread == 0) {
+      final sp = _spreadOf(parts[i].$1);
+      if (sp == 0) {
         canvas.drawPath(paths[i], paint);
       } else {
-        canvas.drawPath(paths[i].shift(_way(parts[i].$1) * spread), paint);
+        canvas.drawPath(paths[i].shift(_way(parts[i].$1) * sp), paint);
       }
     }
     canvas.restore();
@@ -185,5 +205,6 @@ class _BrandPainter extends CustomPainter {
       old.dark != dark ||
       old.mono != mono ||
       old.spread != spread ||
+      old.spreads != spreads ||
       old.pulse != pulse;
 }

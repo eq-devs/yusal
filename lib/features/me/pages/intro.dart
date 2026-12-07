@@ -1,880 +1,534 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:yusal/constant/theme.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/me/pages/intro/copy.dart';
+import 'package:yusal/features/me/pages/intro/glass.dart';
+import 'package:yusal/features/me/pages/intro/house.dart';
+import 'package:yusal/features/me/pages/intro/kinetic.dart';
+import 'package:yusal/features/me/pages/intro/motion.dart';
+import 'package:yusal/features/me/pages/intro/tilt.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/intro_palette.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-/// A two-step intro, opened from Me, About: "This can get messy" over a
-/// cloud of floating message fragments from the many apps a house build
-/// runs through, then "everything you need in one app".
+export 'package:yusal/features/me/pages/intro/tilt.dart'
+    show FakeTiltSource, IntroTilt, TiltSource;
+
+part 'intro/scenes.dart';
+
+/// "Why Yusal" (Me, About): a house you can hold.
 ///
-/// A tap anywhere scatters the fragments off screen and the red badge
-/// lands on the one small card left in the middle, which stands for
-/// Yusal; another tap brings them back. The arrow goes to the second step,
-/// and from there closes. Under reduce motion everything fades in place.
+/// Six chapters over one demo house that lives on the stage the whole
+/// way: the mess of a build, drawing the walls, the house standing up in
+/// 3D, growing by voice, the people who build it, and the three logo
+/// pieces locking together. Swipe or Next changes chapter, a tap does the
+/// chapter's one action (each also plays by itself once), and tilting the
+/// phone only looks around: parallax, light on the glass, shadows and an
+/// orbit of the model. Skippable from the first frame. Under reduce
+/// motion the sensors stay off and everything fades.
 class IntroPage extends StatefulWidget {
-  const IntroPage({super.key});
+  const IntroPage({super.key, this.tilt});
+
+  /// Where tilt comes from; null: [source].
+  final TiltSource? tilt;
+
+  /// The default source: the phone's sensors. Tests swap it.
+  static TiltSource Function() source = SensorsTiltSource.new;
 
   @override
   State<IntroPage> createState() => _IntroPageState();
 }
 
-// ── Layout (every number of the scene in one place) ─────────────────────
-
-const double _headlineSize = 32;
-const double _eyebrowSize = 11;
-const double _bubbleText = 13;
-const double _smallText = 12;
-const double _badgeText = 10;
-const double _bubbleRadius = 18;
-const double _photoRadius = 10;
-const double _cardRadius = 10;
-const double _buttonRadius = 12;
-const double _chipRadius = 8;
-const _buttonSize = 44.0;
-const _cardSize = Size(56, 36);
-
-/// Where the arrow button sits, as a fraction of screen height.
-const _buttonY = 0.86;
-
-/// The small card that stands for the app, centre as fractions of screen.
-const _cardAt = Offset(0.5, 0.55);
-
-/// The headline block: top and height as fractions of screen height.
-const _headlineTop = 0.26;
-const _headlineHeight = 0.24;
-
-/// Spring for the scatter: SwiftUI's response 0.45 s, damping 0.75.
-final _spring = SpringDescription.withDampingRatio(
-    mass: 1, stiffness: math.pow(2 * math.pi / 0.45, 2).toDouble(), ratio: .75);
-
-/// What a fragment shows.
-enum FragmentKind {
-  grayBubble,
-  photo,
-  sticker,
-  blueBubble,
-  search,
-  typing,
-  checkbox,
-  link,
-  avatarRow,
-  badge,
-}
-
-/// One floating piece of the cloud. Positions are fractions of the screen
-/// (x is the piece's centre); an exploded position outside 0 to 1 is off
-/// screen. A null [exploded] docks the piece on the card's top-left
-/// corner instead of sending it away.
-@immutable
-class Fragment {
-  const Fragment({
-    required this.kind,
-    required this.home,
-    required this.exploded,
-    this.text,
-    this.rotation = 0,
-    this.blur = 0,
-    this.opacity = 1,
-    this.depth = 1,
-  });
-
-  final FragmentKind kind;
-  final String Function()? text;
-  final Offset home;
-  final Offset? exploded;
-
-  /// Degrees, clockwise.
-  final double rotation;
-
-  /// Gaussian blur, in points: the fake depth of field.
-  final double blur;
-  final double opacity;
-
-  /// 1 in front (crisp, moves most) to 0 far back (blurred, moves least).
-  final double depth;
-}
-
-/// The cloud. Tweak positions here.
-final fragments = <Fragment>[
-  Fragment(
-      kind: FragmentKind.grayBubble,
-      text: () => tr3('你好，屋顶多少钱？', 'Сәлем, шатыр қанша тұрады?',
-          'Привет, сколько стоит крыша?', 'Hi, how much for the roof?',
-          ky: 'Салам, чатыр канча турат?', uz: 'Salom, tom qancha turadi?'),
-      home: const Offset(.72, .11),
-      exploded: const Offset(1.05, -.25),
-      rotation: -3),
-  const Fragment(
-      kind: FragmentKind.photo,
-      home: Offset(.70, .18),
-      exploded: Offset(1.2, -.12),
-      rotation: -6),
-  const Fragment(
-      kind: FragmentKind.sticker,
-      home: Offset(.44, .17),
-      // Peeks in at the right edge.
-      exploded: Offset(.995, .25),
-      blur: 1,
-      depth: .5),
-  Fragment(
-      kind: FragmentKind.blueBubble,
-      text: () => tr3('图纸晚点发！', 'Сызбаны кейін жіберем!',
-          'Чертёж пришлю позже!', 'send the plan later!',
-          ky: 'Чиймени кийин жиберем!', uz: 'Chizmani keyin yuboraman!'),
-      home: const Offset(.18, .22),
-      // Peeks in from the left edge.
-      exploded: const Offset(-.11, .30),
-      rotation: 6),
-  Fragment(
-      kind: FragmentKind.search,
-      text: () => tr3('砖每平米价格', 'Кірпіш бағасы м²', 'цена кирпича за м²',
-          'brick price per m²',
-          ky: 'Кирпич баасы м²', uz: 'gʻisht narxi m²'),
-      home: const Offset(.68, .31),
-      exploded: const Offset(1.4, .05),
-      blur: 1.5,
-      opacity: .35,
-      depth: .2),
-  const Fragment(
-      kind: FragmentKind.typing,
-      home: Offset(.14, .35),
-      exploded: Offset(-.35, .25),
-      blur: .8,
-      opacity: .6,
-      depth: .4),
-  Fragment(
-      kind: FragmentKind.checkbox,
-      text: () => tr3('给电工打电话', 'Электрикке қоңырау шалу',
-          'Позвонить электрику', 'Call the electrician',
-          ky: 'Электрикке чалуу', uz: 'Elektrikka qoʻngʻiroq qilish'),
-      home: const Offset(.35, .54),
-      exploded: const Offset(-.45, .62),
-      blur: 2,
-      opacity: .3,
-      depth: .1),
-  Fragment(
-      kind: FragmentKind.link,
-      text: () => 'plans/house-v3.pdf',
-      home: const Offset(.72, .59),
-      exploded: const Offset(1.5, .72),
-      blur: .8,
-      opacity: .8,
-      depth: .5),
-  Fragment(
-      kind: FragmentKind.avatarRow,
-      text: () => tr3(
-          '看房能改到周六吗？',
-          'Нысанды сенбіге ауыстырсақ бола ма?',
-          'Перенесём осмотр на субботу?',
-          'Can we push the site visit to Saturday?',
-          ky: 'Объектини ишембиге жылдырсак болобу?',
-          uz: 'Obyektni shanbaga koʻchirsak boʻladimi?'),
-      home: const Offset(.50, .65),
-      exploded: const Offset(.5, 1.3),
-      rotation: 3),
-  const Fragment(
-      kind: FragmentKind.badge,
-      home: Offset(.12, .71),
-      // Lands on the card.
-      exploded: null),
-  Fragment(
-      kind: FragmentKind.blueBubble,
-      text: () => tr3(
-          '报价做好了**', 'Смета дайын**', 'смета готова**', 'quote is done**',
-          ky: 'Смета даяр**', uz: 'smeta tayyor**'),
-      home: const Offset(.80, .77),
-      exploded: const Offset(1.4, 1.15),
-      rotation: -5),
-];
-
-/// Holds a spring still for [delay] seconds: the stagger between pieces.
-class _Delayed extends Simulation {
-  _Delayed(this.inner, this.delay);
-  final Simulation inner;
-  final double delay;
-
-  @override
-  double x(double time) => inner.x(math.max(0, time - delay));
-  @override
-  double dx(double time) => time < delay ? 0 : inner.dx(time - delay);
-  @override
-  bool isDone(double time) => time >= delay && inner.isDone(time - delay);
-}
-
-class _IntroPageState extends State<IntroPage> with TickerProviderStateMixin {
-  int _step = 0;
-  bool _exploded = false;
-
-  /// 0 at home, 1 scattered; a spring may overshoot either end.
-  late final _fly = [
-    for (final _ in fragments) AnimationController.unbounded(vsync: this)
-  ];
-  late final _card = AnimationController.unbounded(vsync: this);
-
-  /// Seconds since the page opened, for the idle float.
+class _IntroPageState extends State<IntroPage>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  final _pages = PageController();
+  final _page = ValueNotifier<double>(0);
   final _clock = ValueNotifier<double>(0);
+  final _tilt = IntroTilt();
+  late final _frame = Listenable.merge([_clock, _page]);
   late final Ticker _ticker;
+  StreamSubscription<TiltSample>? _sensors;
+  TiltSource? _source;
 
-  /// Per piece: x and y amplitude, period and phase of the float.
-  late final List<List<double>> _float = [
-    for (final (i, f) in fragments.indexed)
-      () {
-        final r = math.Random(i * 7 + 3);
-        final weight = .5 + .5 * f.depth;
-        return [
-          (3 + 3 * r.nextDouble()) * weight,
-          (3 + 3 * r.nextDouble()) * weight,
-          3 + 2 * r.nextDouble(),
-          3 + 2 * r.nextDouble(),
-          r.nextDouble() * 2 * math.pi,
-          r.nextDouble() * 2 * math.pi,
-        ];
-      }()
-  ];
+  /// Seconds of page time; stands still while nothing moves.
+  double _now = 0;
+  double _base = 0;
+  double _last = 0;
+  double _busyUntil = 0;
+  bool _reduced = false;
+  bool _loops = false;
+  bool _started = false;
+  int _current = 0;
+
+  /// When each chapter came to rest the first time.
+  final _settled = List<double?>.filled(chapterCount, null);
+  final _tapped = <int>{};
+
+  // Chapter 1: messages a tap added.
+  final _adds = <double>[];
+  bool _tiltedOnce = false;
+
+  // Chapter 2: taps that started a wall, and whether all are drawn.
+  final _wallTaps = List<double?>.filled(5, null);
+  bool _wallsDone = false;
+  double? _levelSince;
+  bool _levelArmed = true;
+  double _levelLit = -1;
+
+  // Chapter 3: roof lifted (true) or seated, from a time.
+  final _roof = <(double, bool)>[];
+
+  // Chapter 4: when the voice example started.
+  double? _demoTap;
+
+  // Chapter 5: taps that brought the next card to the front.
+  final _cardTaps = <double>[];
+
+  // Chapter 6: when the pieces last came together.
+  double? _assembleTap;
+
+  // The rolling price.
+  int _figure = 0;
+  int _figureFrom = 0;
+  double _figureAt = -10;
 
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((e) =>
-        _clock.value = e.inMicroseconds / Duration.microsecondsPerSecond);
+    WidgetsBinding.instance.addObserver(this);
+    _ticker = createTicker(_tick);
+    _pages.addListener(_onPage);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = !Motion.loops(context);
-    if (still && _ticker.isActive) _ticker.stop();
-    if (!still && !_ticker.isActive) _ticker.start();
+    _reduced = Motion.reduced(context);
+    _loops = Motion.loops(context);
+    if (!_started) {
+      _started = true;
+      _settled[0] = 0;
+      _busyUntil = 8;
+    }
+    if (_reduced) {
+      _stopSensors();
+    } else {
+      _startSensors();
+    }
+    _wake();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _tilt.recenter();
+      if (!_reduced) _startSensors();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      _stopSensors();
+    }
+  }
+
+  void _startSensors() {
+    if (_sensors != null) return;
+    _source ??= widget.tilt ?? IntroPage.source();
+    _sensors = _source!.samples.listen((s) {
+      _tilt.add(s);
+      _wake(.6);
+    }, onError: (Object _) {
+      _tilt.live = false;
+      _stopSensors();
+    }, cancelOnError: true);
+  }
+
+  void _stopSensors() {
+    _sensors?.cancel();
+    _sensors = null;
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _stopSensors();
     _ticker.dispose();
+    _pages.dispose();
+    _page.dispose();
     _clock.dispose();
-    for (final c in _fly) {
-      c.dispose();
-    }
-    _card.dispose();
+    _tilt.dispose();
     super.dispose();
   }
 
-  void _go(AnimationController c, double to, double delay) {
-    if (Motion.reduced(context)) {
-      c.animateTo(to, duration: const Duration(milliseconds: 300));
+  // ── Time ───────────────────────────────────────────────────────────────
+
+  /// Keeps frames coming for [seconds] more.
+  void _wake([double seconds = 0]) {
+    _busyUntil = math.max(_busyUntil, _now + seconds);
+    if (!_ticker.isActive && mounted) {
+      _base = _now;
+      _ticker.start();
+    }
+  }
+
+  void _tick(Duration elapsed) {
+    final dt = math.max(0.0, _base + elapsed.inMicroseconds / 1e6 - _now);
+    _last = _now;
+    _now += dt;
+    final goal = _reduced ? Offset.zero : _tilt.target(_now, sway: _loops);
+    final moving = _tilt.step(dt, goal);
+    if (_tilt.x.abs() > .25 || _tilt.y.abs() > .25) _tiltedOnce = true;
+    _level();
+    _sync();
+    for (final (at, cue) in _cues()) {
+      if (at > _last && at <= _now) cue();
+    }
+    _clock.value = _now;
+    if (!_loops && !moving && _now > _busyUntil) {
+      _ticker.stop();
+    }
+  }
+
+  double _since(int i) {
+    final s = _settled[i];
+    if (s == null) return -1;
+    return _reduced ? 1e6 : _now - s;
+  }
+
+  /// Time since the chapter settled in real time, even under reduce
+  /// motion: for things that appear rather than move.
+  double _real(int i) {
+    final s = _settled[i];
+    return s == null ? -1 : _now - s;
+  }
+
+  void _onPage() {
+    final p = _pages.page ?? 0;
+    _page.value = p;
+    _wake(.1);
+    final i = p.round();
+    if ((p - i).abs() > .001) return;
+    if (i != _current) {
+      _current = i;
+      Haptic.tick();
+    }
+    for (var k = 0; k < i; k++) {
+      _settled[k] ??= -1e6;
+    }
+    if (i >= 2) _wallsDone = true;
+    if (_settled[i] == null) {
+      _settled[i] = _now;
+      _busyUntil = math.max(_busyUntil, _now + 8);
+    }
+  }
+
+  // ── Chapter state ──────────────────────────────────────────────────────
+
+  static const _stroke = .38;
+
+  /// When wall [i] starts drawing.
+  double _wallStart(int i) {
+    if (_wallsDone) return -1e6;
+    final s = _settled[1];
+    if (s == null) return 1e9;
+    if (i == 0) return s + (_reduced ? 0 : .3);
+    if (i == 1) return _wallStart(0) + (_reduced ? 1.6 : _stroke);
+    final auto = _wallStart(i - 1) + _stroke + 1.6;
+    return math.min(_wallTaps[i] ?? 1e9, auto);
+  }
+
+  double _wallDrawn(int i) {
+    final t = _now - _wallStart(i);
+    if (_reduced) return t >= 0 ? 1 : 0;
+    return IntroMotion.ease(t, _stroke, IntroMotion.easeInOut);
+  }
+
+  int get _wallsUp {
+    var n = 0;
+    for (var i = 0; i < 5; i++) {
+      if (_now >= _wallStart(i) + _stroke) n++;
+    }
+    return n;
+  }
+
+  double get _demoStart {
+    if (_demoTap case final t?) return t;
+    final s = _settled[3];
+    if (s == null) return 1e9;
+    return s < -1e5 ? -1e6 : s + 2.2;
+  }
+
+  double get _demo => _now - _demoStart;
+  bool get _extended => _demo >= 1.6;
+
+  /// The voice level of the example: one bump per word.
+  static const _peaks = [.7, .4, .9, .6, .5, .8];
+  static const _peakAt = [.12, .33, .56, .82, 1.01, 1.22];
+  double _voice(double t) {
+    if (t < 0 || t > 1.64) return 0;
+    var l = 0.0;
+    for (var k = 0; k < _peaks.length; k++) {
+      final d = (t - _peakAt[k]).abs();
+      if (d < .09) {
+        l = math.max(l, _peaks[k] * (.5 + .5 * math.cos(d / .09 * math.pi)));
+      }
+    }
+    if (t > 1.4) l *= 1 - span(t, 1.4, 1.64);
+    return l;
+  }
+
+  List<(double, bool)> get _roofEvents {
+    final s = _settled[2];
+    if (s == null) return const [];
+    return <(double, bool)>[
+      if (s > -1e5 && (_roof.isEmpty || _roof.first.$1 > s + 2.5)) ...[
+        (s + 2.5, true),
+        (s + 3.9, false),
+      ],
+      ..._roof,
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+  }
+
+  /// Roof lift in metres: auto once, then toggled by taps.
+  double get _lift {
+    var from = 0.0;
+    var target = 0.0;
+    var at = -1e9;
+    for (final (t, up) in _roofEvents) {
+      if (t > _now) break;
+      from = from + (target - from) * IntroMotion.settle.at(t - at);
+      at = t;
+      target = up ? 2.2 : 0;
+    }
+    if (_reduced) return target;
+    return from + (target - from) * IntroMotion.settle.at(_now - at);
+  }
+
+  bool get _roofUp {
+    var up = false;
+    for (final (t, u) in _roofEvents) {
+      if (t <= _now) up = u;
+    }
+    return up;
+  }
+
+  double get _assemble =>
+      _assembleTap ?? (_settled[5] == null ? 1e9 : _settled[5]!);
+
+  int get _priceNow =>
+      DemoHouse.price(_wallsDone ? 5 : _wallsUp, extended: _extended);
+
+  void _sync() {
+    final v = _priceNow;
+    if (v != _figure) {
+      _figureFrom = _figure;
+      _figure = v;
+      _figureAt = _now;
+    }
+  }
+
+  void _level() {
+    final l = _tilt.levelDeg;
+    if (_current != 1 || l == null) {
+      _levelSince = null;
       return;
     }
-    final v = c.velocity;
-    final sim = SpringSimulation(_spring, c.value, to, v);
-    // A piece caught in flight turns at once; one at rest waits its turn.
-    c.animateWith(v.abs() < .01 ? _Delayed(sim, delay) : sim);
-  }
-
-  void _setExploded(bool exploded) {
-    _exploded = exploded;
-    final to = exploded ? 1.0 : 0.0;
-    for (final (i, c) in _fly.indexed) {
-      // 0 to 60 ms, in a scattered order.
-      _go(c, to, ((i * 37) % 61) / 1000);
+    if (l.abs() < IntroDims.levelSnapDeg) {
+      _levelSince ??= _now;
+      if (_levelArmed && _now - _levelSince! > .4) {
+        _levelArmed = false;
+        _levelLit = _now;
+        Haptic.tick();
+      }
+    } else {
+      _levelSince = null;
+      if (l.abs() > IntroDims.levelRearmDeg) _levelArmed = true;
     }
-    _card.stop();
-    _go(_card, to, 0);
   }
 
-  void _toggle() {
-    if (_step != 0) return;
-    HapticFeedback.lightImpact();
-    setState(() => _setExploded(!_exploded));
+  /// The haptic beats of the chapter in view.
+  List<(double, VoidCallback)> _cues() {
+    switch (_current) {
+      case 1:
+        return [
+          for (var i = 0; i < 5; i++)
+            (_wallStart(i) + _stroke, i == 3 ? Haptic.tap : Haptic.tick),
+        ];
+      case 2:
+        final s = _settled[2];
+        if (s == null || s < -1e5) return const [];
+        return [
+          (s + .62, Haptic.thud),
+          for (final (t, up) in _roofEvents)
+            (up ? t : t + .4, up ? Haptic.tap : Haptic.thud),
+        ];
+      case 3:
+        final d = _demoStart;
+        return [
+          (d, Haptic.tap),
+          (d + 1.6, Haptic.thud),
+          (d + 1.9, Haptic.tick)
+        ];
+      case 4:
+        final s = _settled[4];
+        if (s == null || s < -1e5) return const [];
+        return [(s + .42, Haptic.thud)];
+      case 5:
+        final a = _assemble;
+        return [(a, Haptic.tap), (a + .11, Haptic.tap), (a + .26, Haptic.thud)];
+    }
+    return const [];
+  }
+
+  // ── Input ──────────────────────────────────────────────────────────────
+
+  void _act() {
+    final i = _current;
+    _tapped.add(i);
+    _wake(3);
+    switch (i) {
+      case 0:
+        if (_adds.length < 6) _adds.add(_now);
+        Haptic.tap();
+      case 1:
+        for (var k = 2; k < 5; k++) {
+          if (_wallStart(k) > _now) {
+            final prev = _wallStart(k - 1);
+            if (prev <= _now) {
+              _wallTaps[k] = math.max(_now, prev + _stroke);
+              _busyUntil = math.max(_busyUntil, _wallTaps[k]! + 3);
+            }
+            break;
+          }
+        }
+      case 2:
+        _roof.add((_now, !_roofUp));
+      case 3:
+        if (_demo < 0 || _demo > 2.6) _demoTap = _now;
+        _wake(4);
+      case 4:
+        _cardTaps.add(_now);
+        Haptic.tick();
+      case 5:
+        _assembleTap = _now;
+        _wake(2);
+    }
+    setState(() {});
   }
 
   void _next() {
-    HapticFeedback.lightImpact();
-    if (_step == 1) {
+    if (_current >= chapterCount - 1) {
+      Haptic.success();
       Navigator.of(context).maybePop();
       return;
     }
-    setState(() {
-      _step = 1;
-      if (!_exploded) _setExploded(true);
-    });
+    final to = _current + 1;
+    if (_reduced) {
+      _pages.jumpToPage(to);
+    } else {
+      _pages.animateToPage(to,
+          duration: const Duration(milliseconds: 550),
+          curve: IntroMotion.easeInOut);
+    }
   }
+
+  // ── Build ──────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     watchLang(context);
-    final reduced = Motion.reduced(context);
-    final (eyebrow, headline) = _step == 0
-        ? (
-            tr3('事情太多了', 'Шаруа көп', 'Столько всего', 'So much going on',
-                ky: 'Иш көп', uz: 'Ishlar koʻp'),
-            tr3('这会变得\n很乱', 'Бәрі\nшатасуы мүмкін', 'Всё легко\nзапутать',
-                'This can\nget messy',
-                ky: 'Баары\nчаташып кетет', uz: 'Hammasi\nchalkashadi'),
-          )
-        : (
-            tr3('答案就在眼前', 'Жауабы алдыңызда', 'Ответ перед вами',
-                'The answer is in front of you',
-                ky: 'Жообу алдыңызда', uz: 'Javob koʻz oldingizda'),
-            tr3(
-                '如果你需要的\n一切\n都在一个应用里',
-                'Керектің бәрі\nбір қолданбада\nболса ше',
-                'А если всё\nнужное будет\nв одном приложении',
-                'What if you had\neverything you need\nin one app',
-                ky: 'Керектин баары\nбир колдонмодо\nболсочу',
-                uz: 'Agar kerakli\nhamma narsa\nbitta ilovada boʻlsa'),
-          );
+    final pad = MediaQuery.paddingOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: IntroPalette.paper,
         body: LayoutBuilder(builder: (context, box) {
-          final size = box.biggest;
-          final cardCenter =
-              Offset(_cardAt.dx * size.width, _cardAt.dy * size.height);
-          final cardCorner =
-              cardCenter - Offset(_cardSize.width / 2, _cardSize.height / 2);
-          return GestureDetector(
-            key: const Key('intro-stage'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _toggle,
+          final w = box.maxWidth;
+          final h = box.maxHeight;
+          final typeTop = pad.top + IntroDims.topChrome;
+          final typeH = (h - pad.vertical) * IntroDims.typeFraction;
+          final stageTop = typeTop + typeH;
+          final stageH = h - pad.bottom - IntroDims.bottomChrome - stageTop;
+          final side =
+              math.max(120.0, math.min(w - 2 * IntroDims.stageMargin, stageH));
+          final stage = Rect.fromLTWH(
+              (w - side) / 2, stageTop + (stageH - side) / 2, side, side);
+          return MouseRegion(
+            onHover: (e) {
+              if (_tilt.live) return;
+              _tilt.pointer = Offset(
+                  ((e.localPosition.dx - w / 2) / (w / 2)).clamp(-1, 1),
+                  ((e.localPosition.dy - h / 2) / (h / 2)).clamp(-1, 1));
+              _wake(.6);
+            },
+            onExit: (_) => _tilt.pointer = null,
             child: Stack(children: [
-              Positioned.fill(child: GlowBackground(size: size)),
-              Positioned(
-                left: 24,
-                right: 24,
-                top: size.height * _headlineTop,
-                height: size.height * _headlineHeight,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
-                  switchInCurve: Curves.easeOut,
-                  switchOutCurve: Curves.easeIn,
-                  layoutBuilder: (current, previous) => Stack(
-                      alignment: Alignment.center,
-                      children: [...previous, if (current != null) current]),
-                  transitionBuilder: (child, a) =>
-                      _rise(child, a, child.key == ValueKey(_step), reduced),
-                  child: _Headline(
-                      key: ValueKey(_step),
-                      eyebrow: eyebrow,
-                      headline: headline),
+              Positioned.fill(child: IntroBackdrop(tilt: _tilt, page: _page)),
+              Positioned.fromRect(
+                rect: stage,
+                child: ExcludeSemantics(
+                  child: ListenableBuilder(
+                      listenable: _frame,
+                      builder: (context, _) =>
+                          _Stage(state: this, side: side, width: w)),
                 ),
               ),
-              // The card that stands for the app.
-              AnimatedBuilder(
-                animation: _card,
-                builder: (_, child) {
-                  final p = _card.value;
-                  final shown = reduced ? p.clamp(0.0, 1.0) : p;
-                  return Positioned(
-                    left: cardCorner.dx,
-                    top: cardCorner.dy,
-                    width: _cardSize.width,
-                    height: _cardSize.height,
-                    child: IgnorePointer(
-                      child: Opacity(
-                        opacity: shown.clamp(0.0, 1.0),
-                        child: Transform.scale(
-                            scale: reduced ? 1 : .8 + .2 * p, child: child),
-                      ),
+              Positioned.fill(
+                child: Semantics(
+                  button: true,
+                  label: introCopy(_current).action,
+                  onTap: _act,
+                  child: GestureDetector(
+                    key: const Key('intro-stage'),
+                    behavior: HitTestBehavior.translucent,
+                    onTap: _act,
+                    child: PageView.builder(
+                      key: const Key('intro-chapters'),
+                      controller: _pages,
+                      itemCount: chapterCount,
+                      itemBuilder: (context, i) => Stack(children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: typeTop,
+                          height: typeH,
+                          child: ListenableBuilder(
+                            listenable: _frame,
+                            builder: (context, _) =>
+                                _TypeBlock(state: this, index: i, width: w),
+                          ),
+                        ),
+                      ]),
                     ),
-                  );
-                },
-                child: const _AppCard(),
-              ),
-              for (final (i, f) in fragments.indexed)
-                _FragmentLayer(
-                  key: ValueKey('intro-fragment-$i'),
-                  fragment: f,
-                  fly: _fly[i],
-                  clock: _clock,
-                  float: _float[i],
-                  size: size,
-                  dock: cardCorner,
-                  reduced: reduced,
+                  ),
                 ),
+              ),
               Positioned(
-                left: (size.width - _buttonSize) / 2,
-                top: size.height * _buttonY - _buttonSize / 2,
-                child: _ArrowButton(last: _step == 1, onTap: _next),
+                top: pad.top,
+                right: 8,
+                height: IntroDims.topChrome,
+                child: ListenableBuilder(
+                    listenable: _page,
+                    builder: (context, _) => _Skip(page: _page.value)),
+              ),
+              Positioned(
+                left: IntroDims.stageMargin,
+                right: IntroDims.stageMargin,
+                bottom: pad.bottom + 16,
+                height: IntroDims.capsule,
+                child: ListenableBuilder(
+                    listenable: _frame,
+                    builder: (context, _) => _Capsule(state: this)),
               ),
             ]),
           );
         }),
-      ),
-    );
-  }
-}
-
-/// Places one fragment for the current scatter and float.
-class _FragmentLayer extends StatelessWidget {
-  const _FragmentLayer({
-    super.key,
-    required this.fragment,
-    required this.fly,
-    required this.clock,
-    required this.float,
-    required this.size,
-    required this.dock,
-    required this.reduced,
-  });
-
-  final Fragment fragment;
-  final AnimationController fly;
-  final ValueNotifier<double> clock;
-  final List<double> float;
-  final Size size;
-
-  /// Where a docking piece's centre lands.
-  final Offset dock;
-  final bool reduced;
-
-  @override
-  Widget build(BuildContext context) {
-    final f = fragment;
-    final home = Offset(f.home.dx * size.width, f.home.dy * size.height);
-    final away = f.exploded == null
-        ? dock
-        : Offset(f.exploded!.dx * size.width, f.exploded!.dy * size.height);
-    final child = FragmentView(fragment: f);
-    return AnimatedBuilder(
-      animation: Listenable.merge([fly, clock]),
-      child: child,
-      builder: (_, child) {
-        final p = fly.value;
-        Offset at;
-        var opacity = f.opacity;
-        var scale = 1.0;
-        if (reduced) {
-          // Fade out where it is, fade in where it goes.
-          at = p >= .5 ? away : home;
-          opacity *= (2 * p - 1).abs().clamp(0.0, 1.0);
-        } else {
-          at = Offset.lerp(home, away, p)!;
-          if (f.exploded != null) scale = 1 - .1 * p.clamp(0.0, 1.0);
-          // The badge stays still on the card; everything else drifts.
-          final drift = f.exploded == null ? 1 - p.clamp(0.0, 1.0) : 1.0;
-          final t = clock.value;
-          at += Offset(
-                  float[0] * math.sin(2 * math.pi * t / float[2] + float[4]),
-                  float[1] * math.sin(2 * math.pi * t / float[3] + float[5])) *
-              drift;
-        }
-        return Positioned(
-          left: at.dx,
-          top: at.dy,
-          child: IgnorePointer(
-            child: FractionalTranslation(
-              translation: const Offset(-.5, -.5),
-              child: Opacity(
-                opacity: opacity.clamp(0.0, 1.0),
-                child: Transform.rotate(
-                  angle: f.rotation * math.pi / 180,
-                  child: Transform.scale(scale: scale, child: child),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// Draws one fragment, with its blur.
-class FragmentView extends StatelessWidget {
-  const FragmentView({super.key, required this.fragment});
-  final Fragment fragment;
-
-  @override
-  Widget build(BuildContext context) {
-    final f = fragment;
-    final text = f.text?.call() ?? '';
-    Widget body = switch (f.kind) {
-      FragmentKind.grayBubble => _Bubble(
-          text: text, color: IntroPalette.bubbleGray, ink: IntroPalette.ink),
-      FragmentKind.blueBubble => _Bubble(
-          text: text, color: IntroPalette.bubbleBlue, ink: IntroPalette.white),
-      FragmentKind.photo => const _HousePhoto(),
-      FragmentKind.sticker => const _Sticker(),
-      FragmentKind.search => _IconRow(icon: YIcons.search, text: text),
-      FragmentKind.typing => const _Bubble(
-          text: '•  •  •',
-          color: IntroPalette.bubbleGray,
-          ink: IntroPalette.muted),
-      FragmentKind.checkbox => _IconRow(icon: YIcons.radioOff, text: text),
-      FragmentKind.link => _LinkChip(text: text),
-      FragmentKind.avatarRow => _AvatarRow(text: text),
-      FragmentKind.badge => const _Badge(),
-    };
-    if (f.blur > 0) {
-      body = ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: f.blur, sigmaY: f.blur),
-          child: body);
-    }
-    return RepaintBoundary(child: body);
-  }
-}
-
-TextStyle _body(Color color, {double size = _bubbleText}) => TextStyle(
-    fontFamily: 'Inter',
-    fontSize: size,
-    height: 1.25,
-    color: color,
-    fontWeight: FontWeight.w500,
-    decoration: TextDecoration.none);
-
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, required this.color, required this.ink});
-  final String text;
-  final Color color;
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        constraints: const BoxConstraints(maxWidth: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-            color: color, borderRadius: BorderRadius.circular(_bubbleRadius)),
-        child: Text(text, style: _body(ink)),
-      );
-}
-
-class _IconRow extends StatelessWidget {
-  const _IconRow({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 15, color: IntroPalette.muted),
-        const SizedBox(width: 6),
-        Text(text, style: _body(IntroPalette.muted)),
-      ]);
-}
-
-class _LinkChip extends StatelessWidget {
-  const _LinkChip({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-            color: IntroPalette.chipBlue,
-            borderRadius: BorderRadius.circular(_chipRadius)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(YIcons.link, size: 14, color: IntroPalette.bubbleBlue),
-          const SizedBox(width: 5),
-          Text(text, style: _body(IntroPalette.bubbleBlue, size: _smallText)),
-        ]),
-      );
-}
-
-class _AvatarRow extends StatelessWidget {
-  const _AvatarRow({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) =>
-      Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(
-          width: 20,
-          height: 20,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-              color: IntroPalette.emojiYellow, shape: BoxShape.circle),
-          child: const Text('🐶',
-              style: TextStyle(fontSize: _badgeText, height: 1)),
-        ),
-        const SizedBox(width: 6),
-        Container(
-          constraints: const BoxConstraints(maxWidth: 260),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-              color: IntroPalette.bubbleLight,
-              borderRadius: BorderRadius.circular(_bubbleRadius)),
-          child: Text(text, style: _body(IntroPalette.ink, size: _smallText)),
-        ),
-      ]);
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        key: const Key('intro-badge'),
-        width: 16,
-        height: 16,
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-            color: IntroPalette.badge, shape: BoxShape.circle),
-        child: Text('0',
-            style: _body(IntroPalette.white, size: _badgeText)
-                .copyWith(fontWeight: FontWeight.w700, height: 1)),
-      );
-}
-
-/// A pink and purple blob with two eyes.
-class _Sticker extends StatelessWidget {
-  const _Sticker();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 24,
-        height: 24,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [IntroPalette.stickerPink, IntroPalette.stickerPurple]),
-        ),
-        child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [_Eye(), SizedBox(width: 4), _Eye()]),
-      );
-}
-
-class _Eye extends StatelessWidget {
-  const _Eye();
-  @override
-  Widget build(BuildContext context) => Container(
-      width: 4,
-      height: 5,
-      decoration: const BoxDecoration(
-          color: IntroPalette.white, shape: BoxShape.circle));
-}
-
-/// A placeholder photo: a white house with a green roof on warm orange.
-class _HousePhoto extends StatelessWidget {
-  const _HousePhoto();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 150,
-        height: 95,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(_photoRadius),
-          gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [IntroPalette.photoTop, IntroPalette.photoBottom]),
-          boxShadow: const [
-            BoxShadow(
-                color: IntroPalette.shadow,
-                blurRadius: 14,
-                offset: Offset(0, 6))
-          ],
-        ),
-        child: const CustomPaint(painter: _HousePainter()),
-      );
-}
-
-class _HousePainter extends CustomPainter {
-  const _HousePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final base = h * .82;
-    canvas
-      ..drawOval(
-          Rect.fromCenter(
-              center: Offset(w * .5, base), width: w * .55, height: h * .08),
-          Paint()..color = IntroPalette.shadow)
-      ..drawRect(Rect.fromLTRB(w * .32, h * .45, w * .68, base),
-          Paint()..color = IntroPalette.white)
-      ..drawPath(
-          Path()
-            ..moveTo(w * .27, h * .47)
-            ..lineTo(w * .5, h * .18)
-            ..lineTo(w * .73, h * .47)
-            ..close(),
-          Paint()..color = IntroPalette.roof)
-      ..drawRect(Rect.fromLTRB(w * .46, h * .6, w * .54, base),
-          Paint()..color = IntroPalette.door);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// The small white card left in the middle: the app.
-class _AppCard extends StatelessWidget {
-  const _AppCard();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        key: const Key('intro-card'),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: IntroPalette.white,
-          borderRadius: BorderRadius.circular(_cardRadius),
-          boxShadow: const [
-            BoxShadow(
-                color: IntroPalette.shadowSoft,
-                blurRadius: 16,
-                offset: Offset(0, 6))
-          ],
-        ),
-        child: const YusalMark(height: 18),
-      );
-}
-
-/// The headline swap: the new text comes up from 8 pt below, sharpening,
-/// while the old one rises 8 pt and blurs away. Under reduce motion it
-/// only fades.
-Widget _rise(Widget child, Animation<double> a, bool incoming, bool reduced) {
-  if (reduced) return FadeTransition(opacity: a, child: child);
-  return AnimatedBuilder(
-    animation: a,
-    child: child,
-    builder: (_, child) {
-      // a runs 0 to 1 for the new text and 1 to 0 for the old one.
-      final gone = 1 - a.value;
-      final dy = (incoming ? 8 : -8) * gone;
-      final blur = 6 * gone;
-      return Opacity(
-        opacity: a.value.clamp(0.0, 1.0),
-        child: Transform.translate(
-          offset: Offset(0, dy),
-          child: blur < .05
-              ? child
-              : ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-                  child: child),
-        ),
-      );
-    },
-  );
-}
-
-/// Eyebrow and headline; a new one rises in, sharpening, as the old one
-/// rises out and blurs.
-class _Headline extends StatelessWidget {
-  const _Headline({
-    super.key,
-    required this.eyebrow,
-    required this.headline,
-  });
-
-  final String eyebrow;
-  final String headline;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(eyebrow,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontFamily: 'Georgia',
-                fontFamilyFallback: ['New York', 'Times New Roman', 'serif'],
-                fontStyle: FontStyle.italic,
-                fontSize: _eyebrowSize,
-                color: IntroPalette.eyebrow,
-                decoration: TextDecoration.none)),
-        const SizedBox(height: 10),
-        Text(headline,
-            key: const Key('intro-headline'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: _headlineSize,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
-                letterSpacing: -.6,
-                color: IntroPalette.ink,
-                decoration: TextDecoration.none)),
-      ]),
-    );
-    return text;
-  }
-}
-
-class _ArrowButton extends StatelessWidget {
-  const _ArrowButton({required this.last, required this.onTap});
-  final bool last;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: last
-            ? tr3('完成', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor')
-            : tr3('下一步', 'Келесі', 'Далее', 'Next',
-                ky: 'Кийинки', uz: 'Keyingi'),
-        child: GestureDetector(
-          key: const Key('intro-next'),
-          onTap: onTap,
-          child: Container(
-            width: _buttonSize,
-            height: _buttonSize,
-            decoration: BoxDecoration(
-                color: IntroPalette.ink,
-                borderRadius: BorderRadius.circular(_buttonRadius)),
-            child: const Icon(YIcons.arrowRight,
-                size: 18, color: IntroPalette.white),
-          ),
-        ),
-      );
-}
-
-/// The soft warm glow behind the headline: pale yellow fading to a faint
-/// pink toward the bottom left, heavily blurred.
-class GlowBackground extends StatelessWidget {
-  const GlowBackground({super.key, required this.size});
-  final Size size;
-
-  @override
-  Widget build(BuildContext context) {
-    final d = size.width * 1.1;
-    return IgnorePointer(
-      child: Opacity(
-        opacity: .6,
-        child: ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(
-              sigmaX: 40, sigmaY: 40, tileMode: TileMode.decal),
-          child: Stack(children: [
-            Positioned(
-              left: size.width * .5 - d * .62,
-              top: size.height * .40 - d * .2,
-              width: d * .8,
-              height: d * .8,
-              child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(colors: [
-                        IntroPalette.glowCool,
-                        IntroPalette.glowCoolClear,
-                      ]))),
-            ),
-            Positioned(
-              left: size.width * .5 - d / 2,
-              top: size.height * .38 - d / 2,
-              width: d,
-              height: d,
-              child: const DecoratedBox(
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(colors: [
-                        IntroPalette.glowWarm,
-                        IntroPalette.glowWarmClear,
-                      ]))),
-            ),
-          ]),
-        ),
       ),
     );
   }

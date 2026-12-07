@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/ui/onboarding.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/motion/pointer.dart' show Magnetic;
@@ -168,6 +169,16 @@ class MePage extends ConsumerWidget {
                                 SettingsGroup(
                                     title: tr3('帮助与条款', 'Көмек және шарттар', 'Помощь и условия', 'Help and terms', ky: 'Жардам жана шарттар', uz: 'Yordam va shartlar'),
                                     children: [
+                                      SettingsRow(
+                                          key: const Key('me-onboarding'),
+                                          icon: YIcons.idea,
+                                          title: tr3('新手引导', 'Таныстыру',
+                                              'Знакомство с приложением',
+                                              'Getting started',
+                                              ky: 'Тааныштыруу',
+                                              uz: 'Tanishtiruv'),
+                                          onTap: () =>
+                                              OnboardingPage.show(context)),
                                       SettingsRow(
                                           key: const Key('me-feedback'),
                                           icon: YIcons.chat,

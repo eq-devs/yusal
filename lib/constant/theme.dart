@@ -269,6 +269,27 @@ TextStyle display(
         height: height,
         letterSpacing: -0.02 * size);
 
+/// A headline whose weight can be any value from 100 to 900 and so can
+/// move: [display]'s face with its weight as an axis.
+TextStyle displayVariable(
+        {double size = 24,
+        required double weight,
+        Color? color,
+        double height = 1.15}) =>
+    TextStyle(
+        fontFamily: 'InterVariable',
+        fontFamilyFallback: const [fontDisplay, fontBody, ...bodyFallback],
+        fontSize: size,
+        // The nearest named weight, for the fallback faces.
+        fontWeight: FontWeight.values[((weight / 100).round() - 1).clamp(0, 8)],
+        fontVariations: [
+          FontVariation('wght', weight.clamp(100, 900)),
+          FontVariation('opsz', size.clamp(14, 32)),
+        ],
+        color: color,
+        height: height,
+        letterSpacing: -0.02 * size);
+
 ThemeData buildPlatformTheme(YTokens t) {
   final scheme = ColorScheme(
       brightness: t.dark ? Brightness.dark : Brightness.light,

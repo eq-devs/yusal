@@ -237,6 +237,32 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
   final text = TextEditingController();
   bool busy = false;
 
+  /// The letters after an "@" being typed at the caret, or null.
+  String? mention;
+
+  @override
+  void initState() {
+    super.initState();
+    text.addListener(_typed);
+  }
+
+  void _typed() {
+    final at = mentionAt(text.value);
+    if (at != mention) setState(() => mention = at);
+  }
+
+  /// Puts [name] where the "@…" being typed is, with a space after it.
+  void _pick(String name) {
+    final caret = text.selection.baseOffset;
+    final before = text.text.substring(0, caret);
+    final start = before.lastIndexOf('@');
+    if (start < 0) return;
+    final head = '${before.substring(0, start)}@$name ';
+    text.value = TextEditingValue(
+        text: head + text.text.substring(caret),
+        selection: TextSelection.collapsed(offset: head.length));
+  }
+
   @override
   void dispose() {
     text.dispose();
@@ -281,6 +307,8 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
                   'What do you think about the layout, price, build…',
                   ky: 'План, баа, курулуш жөнүндө эмне ойлойсуз…',
                   uz: 'Reja, narx, qurilish haqida nima deb oʻylaysiz…'))),
+      if (mention != null)
+        _MentionChoices(post: widget.post, typed: mention!, onPick: _pick),
       const SizedBox(height: YSpace.md),
       Align(
           alignment: Alignment.centerRight,
@@ -325,12 +353,23 @@ class _CritiqueTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
       padding: EdgeInsets.only(top: reply ? 10 : 16),
-      child: Live<Account?>(
-          provider: accountProvider(c.authorId),
-          // The words show while the author loads, and if they never do.
-          loading: _tile(context, null, known: false),
-          error: (context, _) => _tile(context, null, known: false),
-          builder: _tile));
+      // A comment is answered by pulling it aside, as in a chat; the
+      // Reply button under it does the same.
+      child: SwipeActions(
+          enabled: canReply,
+          actions: () => [
+                PeekAction(
+                    label: tr3('回复', 'Жауап беру', 'Ответить', 'Reply',
+                        ky: 'Жооп берүү', uz: 'Javob berish'),
+                    icon: YIcons.chat,
+                    onTap: () => _reply(context)),
+              ],
+          child: Live<Account?>(
+              provider: accountProvider(c.authorId),
+              // The words show while the author loads, and if they never do.
+              loading: _tile(context, null, known: false),
+              error: (context, _) => _tile(context, null, known: false),
+              builder: _tile)));
 
   PostComment get c => comment;
 
@@ -485,3 +524,62 @@ Future<void> openCritiqueSheet(BuildContext context, HousePost post) =>
                           mine: me?.id == p.ownerId,
                           meId: me?.id);
                     }))));
+
+/// The letters typed after an "@" that the caret stands at the end of
+/// (empty right after the "@"), or null when no name is being typed: the
+/// "@" must start the text or follow a space, as in an address it does
+/// not.
+String? mentionAt(TextEditingValue value) {
+  final caret = value.selection.baseOffset;
+  if (caret < 0 || !value.selection.isCollapsed) return null;
+  final m = RegExp(r'(?:^|\s)@([^\s@]{0,24})$')
+      .firstMatch(value.text.substring(0, caret));
+  return m?.group(1);
+}
+
+/// People to name while an "@" is being typed: the author of the house
+/// and everyone who has commented on it, narrowed by the letters so far.
+/// A tap writes the name out.
+class _MentionChoices extends StatelessWidget {
+  const _MentionChoices(
+      {required this.post, required this.typed, required this.onPick});
+  final HousePost post;
+  final String typed;
+  final ValueChanged<String> onPick;
+  @override
+  Widget build(BuildContext context) {
+    final me = context.session.currentAccount?.id;
+    final q = typed.toLowerCase();
+    return Live<PostPageData>(
+        provider: postPageProvider(post.id),
+        loading: const SizedBox.shrink(),
+        error: (_, __) => const SizedBox.shrink(),
+        builder: (context, data) {
+          final ids = <String>{
+            post.ownerId,
+            for (final c in data.$3) c.authorId
+          }..remove(me);
+          return Padding(
+              padding: const EdgeInsets.only(top: YSpace.sm),
+              child: Wrap(
+                  key: const Key('mention-choices'),
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final id in ids.take(8))
+                      Live<Account?>(
+                          provider: accountProvider(id),
+                          loading: const SizedBox.shrink(),
+                          error: (_, __) => const SizedBox.shrink(),
+                          builder: (context, a) => a == null ||
+                                  a.displayName.isEmpty ||
+                                  !a.displayName.toLowerCase().contains(q)
+                              ? const SizedBox.shrink()
+                              : ActionChip(
+                                  avatar: Avatar(a.displayName, size: 22),
+                                  label: Text(a.displayName),
+                                  onPressed: () => onPick(a.displayName))),
+                  ]));
+        });
+  }
+}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -148,6 +149,51 @@ class _HousesView extends StatelessWidget {
                       final columns = c.maxWidth >= 720 ? 2 : 1;
                       final w =
                           (c.maxWidth - YSpace.md * (columns - 1)) / columns;
+                      // One column: each card has a grip to drag it to
+                      // another place; the order is kept.
+                      if (columns == 1 && projects.length > 1) {
+                        return ReorderableListView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            buildDefaultDragHandles: false,
+                            itemCount: projects.length,
+                            proxyDecorator: (child, _, lift) => ScaleTransition(
+                                scale: Tween(begin: 1.0, end: 1.03).animate(
+                                    CurvedAnimation(
+                                        parent: lift, curve: Motion.settle)),
+                                child: Material(
+                                    type: MaterialType.transparency,
+                                    child: child)),
+                            onReorderStart: (_) => Haptic.tap(),
+                            onReorderItem: (from, to) {
+                              final ids = [for (final e in projects) e.id];
+                              ids.insert(to, ids.removeAt(from));
+                              Haptic.tick();
+                              list.reorder(ids);
+                            },
+                            itemBuilder: (context, i) => Padding(
+                                key: ValueKey(projects[i].id),
+                                padding:
+                                    const EdgeInsets.only(bottom: YSpace.md),
+                                child: _DesignCard(
+                                    entry: projects[i],
+                                    list: list,
+                                    grip: ReorderableDragStartListener(
+                                        index: i,
+                                        child: Tooltip(
+                                            message: tr3('拖动排序', 'Сүйреп реттеу',
+                                                'Перетащите, чтобы переставить',
+                                                'Drag to reorder',
+                                                ky: 'Иреттөө үчүн сүйрөңүз',
+                                                uz: 'Tartiblash uchun torting'),
+                                            child: SizedBox.square(
+                                                key: Key(
+                                                    'design-grip-${projects[i].id}'),
+                                                dimension: 44,
+                                                child: Icon(YIcons.move,
+                                                    size: 20,
+                                                    color: t.faint)))))));
+                      }
                       return FlipScope(child: Wrap(
                           spacing: YSpace.md,
                           runSpacing: YSpace.md,
@@ -168,12 +214,71 @@ class _HousesView extends StatelessWidget {
   }
 }
 
+/// The design whose name is being typed over in its card, if any.
+final _renaming = ValueNotifier<String?>(null);
+
+/// A design's name as a field, in the place of the name: Return or a tap
+/// elsewhere keeps what was typed, Escape leaves the old name.
+class _NameField extends StatefulWidget {
+  const _NameField({required this.name, required this.onDone});
+  final String name;
+
+  /// The new name, or null to leave it as it was.
+  final ValueChanged<String?> onDone;
+  @override
+  State<_NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<_NameField> {
+  late final _text = TextEditingController(text: widget.name)
+    ..selection =
+        TextSelection(baseOffset: 0, extentOffset: widget.name.length);
+  bool _done = false;
+
+  void _finish(String? name) {
+    if (_done) return;
+    _done = true;
+    widget.onDone(name);
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () => _finish(null)
+      },
+      child: TextField(
+          key: const Key('design-name-field'),
+          controller: _text,
+          autofocus: true,
+          maxLength: 60,
+          style: YText.bodyStrong,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+              isDense: true,
+              counterText: '',
+              contentPadding: const EdgeInsets.symmetric(vertical: 6),
+              hintText: tr3('设计名称', 'Жоба атауы', 'Название проекта',
+                  'Design name',
+                  ky: 'Долбоордун аталышы', uz: 'Loyiha nomi')),
+          onSubmitted: _finish,
+          onTapOutside: (_) => _finish(_text.text)));
+}
+
 /// One of my designs: its drawing, name and size, the two things people
 /// do most (continue, share) and a menu for the rest.
 class _DesignCard extends StatelessWidget {
-  const _DesignCard({required this.entry, required this.list});
+  const _DesignCard({required this.entry, required this.list, this.grip});
   final ProjectEntry entry;
   final DesignList list;
+
+  /// What the card is dragged by to another place in the list.
+  final Widget? grip;
 
   @override
   Widget build(BuildContext context) {
@@ -192,6 +297,8 @@ class _DesignCard extends StatelessWidget {
               context, (_) => pageFor(ToBackup(highlight: entry.id)));
         case 'export':
           await list.export(entry, anchor);
+        case 'rename':
+          _renaming.value = entry.id;
         case 'delete':
           await list.delete(entry);
       }
@@ -211,6 +318,8 @@ class _DesignCard extends StatelessWidget {
                     icon: Icon(YIcons.more, color: t.muted),
                     onSelected: (action) => run(action, anchor),
                     itemBuilder: (_) => [
+                          _item('rename', YIcons.edit,
+                              tr3('重命名', 'Атауын өзгерту', 'Переименовать', 'Rename', ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish')),
                           _item('post', YIcons.share,
                               tr3('发布作品', 'Жобаны жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
                           _item(
@@ -233,6 +342,12 @@ class _DesignCard extends StatelessWidget {
                       ky: 'Ачуу', uz: 'Ochish'),
                   icon: YIcons.home,
                   onTap: () => list.open(entry)),
+              PeekAction(
+                  label: tr3('重命名', 'Атауын өзгерту', 'Переименовать',
+                      'Rename',
+                      ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish'),
+                  icon: YIcons.edit,
+                  onTap: () => run('rename', context)),
               PeekAction(
                   label: tr3('发布作品', 'Жобаны жариялау', 'Опубликовать',
                       'Publish',
@@ -291,8 +406,20 @@ class _DesignCard extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  // A name too long for the card slides past.
-                  Marquee(doc.meta.name, style: YText.bodyStrong),
+                  // A name too long for the card slides past. Renaming
+                  // happens right here, where the name is.
+                  ValueListenableBuilder<String?>(
+                      valueListenable: _renaming,
+                      builder: (context, id, _) => id != entry.id
+                          ? Marquee(doc.meta.name, style: YText.bodyStrong)
+                          : _NameField(
+                              name: doc.meta.name,
+                              onDone: (name) async {
+                                _renaming.value = null;
+                                if (name != null) {
+                                  await list.rename(entry, name);
+                                }
+                              })),
                   const SizedBox(height: 2),
                   Text(
                       '${m(doc.footprint.width)} × ${m(doc.footprint.depth)} $unitM · ${switch (floors) {
@@ -311,6 +438,7 @@ class _DesignCard extends StatelessWidget {
                       style: YText.caption.copyWith(
                           color: t.muted, fontFeatures: YText.tabular)),
                 ])),
+            if (grip != null) grip!,
             moreMenu,
           ]),
           const SizedBox(height: YSpace.md),

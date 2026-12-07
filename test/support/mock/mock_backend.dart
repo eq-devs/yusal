@@ -381,6 +381,7 @@ class MockBackend implements Backend, ClockSource {
           if (f.region != null && p.region != f.region) return false;
           if (f.openForBuilders && !p.openForBuilders) return false;
           if (f.askingFeedback && !_asksFeedback(p)) return false;
+          if (f.tag != null && !p.tags.contains(f.tag)) return false;
           if (q.isNotEmpty &&
               !p.title.toLowerCase().contains(q) &&
               !p.story.toLowerCase().contains(q)) {
@@ -397,7 +398,22 @@ class MockBackend implements Backend, ClockSource {
           case FeedSort.topRated:
             list.sort((a, b) => (b.rating ?? 0).compareTo(a.rating ?? 0));
         }
-        return list;
+        return list
+            .skip((f.page - 1) * f.pageSize)
+            .take(f.pageSize)
+            .toList();
+      });
+
+  @override
+  Future<List<String>> suggest(String query) => _read(() {
+        final q = query.trim().toLowerCase();
+        if (q.runes.length < 2) return const <String>[];
+        final found = [
+          for (final p in posts.values)
+            if (_postVisible(p) && p.title.toLowerCase().contains(q)) p
+        ]..sort((a, b) => (b.likeCount * 2 + b.commentCount)
+            .compareTo(a.likeCount * 2 + a.commentCount));
+        return {for (final p in found) p.title}.take(8).toList();
       });
 
   @override

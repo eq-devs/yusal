@@ -51,17 +51,26 @@ class ProjectStore {
   /// The app's design store: each account sees its own designs. Tests put
   /// an in-memory store here. `main` gives it the editor's
   /// [previewRenderer].
-  static ProjectStore app = ProjectStore(owners: PrefsProjectOwners())
+  static ProjectStore app =
+      ProjectStore(owners: PrefsProjectOwners(), keepOrder: true)
     ..currentOwner = () => ApiClient.app.currentAccount?.id;
 
   ProjectStore(
-      {ProjectFileSystem? fileSystem, this.previewRenderer, this.owners})
+      {ProjectFileSystem? fileSystem,
+      this.previewRenderer,
+      this.owners,
+      this.keepOrder = false})
       : files = fileSystem ?? ProjectFiles();
   final ProjectFileSystem files;
   Future<List<int>?> Function(HouseDocument)? previewRenderer;
 
   /// Null keeps no owners: every design is listed (tests, tools).
   final ProjectOwners? owners;
+
+  /// Whether an order arranged by hand is kept in the device's
+  /// preferences. Off, the order lasts while this store does (tests).
+  final bool keepOrder;
+  List<String> _order = const [];
 
   /// The signed-in account, read on every listing. Null shows the designs
   /// made while signed out. A design made signed out joins the first
@@ -158,6 +167,17 @@ class ProjectStore {
     }
     list.sort((a, b) => DateTime.parse(b.document.meta.updatedAt)
         .compareTo(DateTime.parse(a.document.meta.updatedAt)));
+    // An order arranged by hand wins over "last changed first"; designs
+    // made since it was arranged come first, newest on top.
+    final order = await _loadOrder();
+    if (order.isNotEmpty) {
+      final place = {for (final (i, id) in order.indexed) id: i};
+      final arranged = [for (final e in list) if (place[e.id] != null) e]
+        ..sort((a, b) => place[a.id]!.compareTo(place[b.id]!));
+      list
+        ..removeWhere((e) => place[e.id] != null)
+        ..addAll(arranged);
+    }
     _entries = list;
     await _index();
     return list;
@@ -178,6 +198,44 @@ class ProjectStore {
     _entries.add(ProjectEntry(projectId, doc, preview: preview));
     await _index();
     return projectId;
+  }
+
+  static const _orderKey = 'project-order';
+
+  Future<List<String>> _loadOrder() async {
+    if (!keepOrder) return _order;
+    try {
+      return (await SharedPreferences.getInstance()).getStringList(_orderKey) ??
+          const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Keeps the order the designs were dragged into, as their ids from
+  /// first to last. Kept on this device; a failure leaves the old order.
+  Future<void> saveOrder(List<String> ids) async {
+    _order = ids;
+    if (!keepOrder) return;
+    try {
+      await (await SharedPreferences.getInstance())
+          .setStringList(_orderKey, ids);
+    } catch (_) {}
+  }
+
+  /// Gives design [id] a new name; nothing else of it changes.
+  Future<void> renameProject(String id, String name) async {
+    final entry = _entries.where((e) => e.id == id).firstOrNull;
+    if (entry == null) return;
+    final doc = entry.document;
+    await saveProject(
+        id,
+        composeDocument(
+            Meta(
+                name: name,
+                createdAt: doc.meta.createdAt,
+                updatedAt: doc.meta.updatedAt),
+            extractDesignState(doc)));
   }
 
   Future<HouseDocument> saveProject(String id, HouseDocument doc) async {

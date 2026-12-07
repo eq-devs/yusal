@@ -40,8 +40,51 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   FeedFilter filter = const FeedFilter();
 
-  /// A tag picked from the row of tags: narrows the houses on screen.
-  String? _tag;
+  /// Houses of the pages after the first, for the first page they follow
+  /// ([_first], by identity: a reload or another filter starts over).
+  List<HousePost>? _first;
+  final _later = <HousePost>[];
+  final _laterLiked = <String>{};
+  int _pages = 1;
+  bool _more = false;
+  bool _loadingMore = false;
+
+  /// The tags seen in this feed, most used first: the row of tags keeps
+  /// showing them while one of them narrows the feed.
+  List<String> _tags = const [];
+
+  FeedQuery get _query => (
+        filter.region,
+        filter.sort,
+        filter.query,
+        filter.openForBuilders,
+        filter.askingFeedback,
+        _retry,
+        filter.tag
+      );
+
+  /// Fetches the next page when the list is within a screen of its end.
+  Future<void> _loadMore() async {
+    if (!_more || _loadingMore || _first == null) return;
+    final first = _first;
+    setState(() => _loadingMore = true);
+    try {
+      final (posts, liked, full) =
+          await context.read(feedPageProvider((_query, _pages + 1)).future);
+      if (!mounted || !identical(first, _first)) return;
+      final seen = {for (final p in first!) p.id, for (final p in _later) p.id};
+      setState(() {
+        _pages++;
+        _later.addAll([for (final p in posts) if (seen.add(p.id)) p]);
+        _laterLiked.addAll(liked);
+        _more = full;
+      });
+    } catch (_) {
+      // The end of the list offers to try again; nothing is lost.
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
   final search = TextEditingController();
   Timer? _searchTimer;
 
@@ -52,6 +95,8 @@ class _HomePageState extends State<HomePage> {
 
   void _toggleSearch() {
     if (_searching && search.text.isNotEmpty) {
+      // What was looked for is offered again next time.
+      SearchSuggestions.remember(search.text);
       search.clear();
       searchChanged('');
     }
@@ -76,6 +121,7 @@ class _HomePageState extends State<HomePage> {
                 ? false
                 : _fabFolded.value;
     _fabFolded.value = next;
+    if (n.metrics.extentAfter < 700) _loadMore();
     return false;
   }
 
@@ -88,6 +134,7 @@ class _HomePageState extends State<HomePage> {
           sort: filter.sort,
           openForBuilders: filter.openForBuilders,
           askingFeedback: filter.askingFeedback,
+          tag: filter.tag,
           query: value.trim()));
     });
   }
@@ -107,6 +154,7 @@ class _HomePageState extends State<HomePage> {
         sort: f.sort,
         openForBuilders: f.openForBuilders,
         askingFeedback: f.askingFeedback,
+        tag: f.tag,
         query: search.text.trim()));
   }
 
@@ -206,6 +254,20 @@ class _HomePageState extends State<HomePage> {
                                                     'House or district',
                                                     ky: 'Үй же район',
                                                     uz: 'Uy yoki tuman')),
+                                              SearchSuggestions(
+                                                  controller: search,
+                                                  onPick: (title) {
+                                                    search.value =
+                                                        TextEditingValue(
+                                                            text: title,
+                                                            selection: TextSelection
+                                                                .collapsed(
+                                                                    offset: title
+                                                                        .length));
+                                                    SearchSuggestions.remember(
+                                                        title);
+                                                    set(filter);
+                                                  }),
                                             ],
                                             if (!_searching) ...[
                                               const SizedBox(height: 12),
@@ -224,12 +286,14 @@ class _HomePageState extends State<HomePage> {
                                                       FeedFilter(
                                                           region: filter.region,
                                                           sort: filter.sort,
+                                                          tag: filter.tag,
                                                           askingFeedback: !filter
                                                               .askingFeedback)),
                                                   onBuilders: () => set(
                                                       FeedFilter(
                                                           region: filter.region,
                                                           sort: filter.sort,
+                                                          tag: filter.tag,
                                                           openForBuilders: !filter
                                                               .openForBuilders))),
                                             ],
@@ -290,6 +354,7 @@ class _HomePageState extends State<HomePage> {
                                                                   region: filter
                                                                       .region,
                                                                   sort: sort,
+                                                                  tag: filter.tag,
                                                                   openForBuilders:
                                                                       filter
                                                                           .openForBuilders,
@@ -345,6 +410,7 @@ class _HomePageState extends State<HomePage> {
                                                           set(FeedFilter(
                                                               region: r.$1,
                                                               sort: filter.sort,
+                                                              tag: filter.tag,
                                                               query:
                                                                   filter.query,
                                                               openForBuilders:
@@ -372,7 +438,7 @@ class _HomePageState extends State<HomePage> {
                                                                 HomePage.grid =
                                                                     !HomePage.grid)),
                                       ]))),
-                              Live<(List<HousePost>, Set<String>)>(
+                              Live<FeedPage>(
                                   refresh: _refresh,
                                   provider: feedProvider((
                                     filter.region,
@@ -380,7 +446,8 @@ class _HomePageState extends State<HomePage> {
                                     filter.query,
                                     filter.openForBuilders,
                                     filter.askingFeedback,
-                                    _retry
+                                    _retry,
+                                    filter.tag
                                   )),
                                   error: (context, error) => SliverToBoxAdapter(
                                       child: Padding(
@@ -475,23 +542,36 @@ class _HomePageState extends State<HomePage> {
             }));
   }
 
-  Widget feed(BuildContext context, (List<HousePost>, Set<String>) data) {
+  Widget feed(BuildContext context, FeedPage data) {
     final wide = MediaQuery.sizeOf(context).width >= 700;
 
-    final (all, liked) = data;
-    // What these houses are tagged with, most used first.
-    final counts = <String, int>{};
-    for (final p in all) {
-      for (final tag in p.tags) {
-        counts[tag] = (counts[tag] ?? 0) + 1;
-      }
+    if (!identical(_first, data.$1)) {
+      // A new first page: the later ones belonged to the old one.
+      _first = data.$1;
+      _later.clear();
+      _laterLiked.clear();
+      _pages = 1;
+      _more = data.$3;
     }
-    final tags = counts.keys.toList()
-      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
-    if (!counts.containsKey(_tag)) _tag = null;
-    final posts = _tag == null
-        ? all
-        : [for (final p in all) if (p.tags.contains(_tag)) p];
+    final picked = filter.tag;
+    final posts = [
+      for (final p in [...data.$1, ..._later])
+        // Also here: a server from before tags sends every house.
+        if (picked == null || p.tags.contains(picked)) p
+    ];
+    final liked = {...data.$2, ..._laterLiked};
+    if (picked == null) {
+      // What these houses are tagged with, most used first.
+      final counts = <String, int>{};
+      for (final p in posts) {
+        for (final tag in p.tags) {
+          counts[tag] = (counts[tag] ?? 0) + 1;
+        }
+      }
+      _tags = counts.keys.toList()
+        ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    }
+    final tags = _tags;
     if (posts.isEmpty) {
       return SliverToBoxAdapter(
           child: EmptyState(
@@ -554,14 +634,20 @@ class _HomePageState extends State<HomePage> {
                             child: Center(
                                 child: Semantics(
                                     button: true,
-                                    selected: tag == _tag,
+                                    selected: tag == picked,
                                     child: GestureDetector(
                                         key: Key('hot-tag-$tag'),
                                         behavior: HitTestBehavior.opaque,
-                                        onTap: () => setState(() =>
-                                            _tag = tag == _tag ? null : tag),
+                                        onTap: () => set(FeedFilter(
+                                            region: filter.region,
+                                            sort: filter.sort,
+                                            openForBuilders:
+                                                filter.openForBuilders,
+                                            askingFeedback:
+                                                filter.askingFeedback,
+                                            tag: tag == picked ? null : tag)),
                                         child: BrutalTag(postTagName(tag),
-                                            color: tag == _tag
+                                            color: tag == picked
                                                 ? YTokens.of(context).accentSoft
                                                 : null))))),
                     ]))),
@@ -583,6 +669,22 @@ class _HomePageState extends State<HomePage> {
                 itemCount: posts.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 28),
                 itemBuilder: (context, i) => card(posts[i]))),
+      // More to come: the next page arrives as the list nears its end;
+      // the button is for when that fetch failed.
+      if (_more)
+        SliverToBoxAdapter(
+            child: Padding(
+                key: const Key('feed-more'),
+                padding: EdgeInsets.fromLTRB(
+                    20, 0, 20, 24 + MediaQuery.paddingOf(context).bottom),
+                child: _loadingMore
+                    ? const SkeletonList(count: 1, cover: 120)
+                    : Center(
+                        child: TextButton(
+                            onPressed: _loadMore,
+                            child: Text(tr3('加载更多', 'Тағы жүктеу',
+                                'Показать ещё', 'Load more',
+                                ky: 'Дагы жүктөө', uz: 'Yana yuklash')))))),
     ]);
   }
 }
@@ -626,8 +728,37 @@ class _Hero extends StatelessWidget {
                     width: double.infinity,
                     child: TextReveal(
                         delay: const Duration(milliseconds: 120),
-                        child: GradientText(title,
-                            style: display(size: 28, height: 1.2))))),
+                        // The headline also gains its weight as it is
+                        // uncovered: light at first, then set.
+                        // Its room is that of the final weight from the
+                        // start, so nothing below it moves.
+                        child: LayoutBuilder(builder: (context, c) {
+                          final set = TextPainter(
+                              text: TextSpan(
+                                  text: title,
+                                  style: displayVariable(
+                                      size: 28, weight: 620, height: 1.2)),
+                              textDirection: Directionality.of(context),
+                              textScaler: MediaQuery.textScalerOf(context))
+                            ..layout(maxWidth: c.maxWidth);
+                          final room = set.height;
+                          set.dispose();
+                          return SizedBox(
+                              height: room,
+                              child: TweenAnimationBuilder<double>(
+                                  tween: Tween(
+                                      begin:
+                                          Motion.reduced(context) ? 620 : 260,
+                                      end: 620),
+                                  duration: const Duration(milliseconds: 1100),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, weight, _) => GradientText(
+                                      title,
+                                      style: displayVariable(
+                                          size: 28,
+                                          weight: weight,
+                                          height: 1.2))));
+                        })))),
           ])));
 }
 

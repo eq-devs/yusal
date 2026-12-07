@@ -23,6 +23,12 @@ abstract interface class DesignList {
   /// [anchor] is where the share sheet points on a tablet.
   Future<void> export(ProjectEntry entry, BuildContext anchor);
   Future<void> delete(ProjectEntry entry);
+
+  /// Gives the design a new name, here in the list.
+  Future<void> rename(ProjectEntry entry, String name);
+
+  /// Puts the designs in the order of [ids] and keeps it.
+  Future<void> reorder(List<String> ids);
   Future<void> deleteCorrupt(String id);
 
   /// The example house's plan, for an empty state or a template row,
@@ -701,6 +707,30 @@ class _HouseHomeState extends ConsumerState<HouseHome>
           'Не удалось экспортировать. Повторите.',
           "Couldn't export. Try again.", ky: 'Экспорттоо мүмкүн болбоду. Кайра аракет кылыңыз.', uz: 'Eksport qilib boʻlmadi. Qayta urining.'));
     }
+  }
+
+  @override
+  Future<void> rename(ProjectEntry entry, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty || clean == entry.document.meta.name) return;
+    try {
+      await store.renameProject(entry.id, clean);
+      await refresh();
+    } catch (_) {
+      message(tr3('改名失败，请重试', 'Атауын өзгерту сәтсіз', 'Не удалось переименовать',
+          "Couldn't rename",
+          ky: 'Атын өзгөртүү мүмкүн болбоду', uz: 'Nomini oʻzgartirib boʻlmadi'));
+    }
+  }
+
+  @override
+  Future<void> reorder(List<String> ids) async {
+    final byId = {for (final e in projects) e.id: e};
+    setState(() => projects = [
+          for (final id in ids)
+            if (byId[id] != null) byId[id]!
+        ]);
+    await store.saveOrder(ids);
   }
 
   @override

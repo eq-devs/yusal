@@ -478,14 +478,28 @@ const feedbackTopics = [
 /// Feed ordering.
 enum FeedSort { newest, popular, topRated }
 
+/// Houses the feed asks for at a time; the next page is fetched as the
+/// list nears its end.
+const feedPageSize = 20;
+
 class FeedFilter {
   const FeedFilter(
       {this.region,
       this.sort = FeedSort.newest,
       this.query = '',
       this.openForBuilders = false,
-      this.askingFeedback = false});
+      this.askingFeedback = false,
+      this.tag,
+      this.page = 1,
+      this.pageSize = feedPageSize});
   final String? region;
+
+  /// Only houses carrying this tag (a [postTags] code).
+  final String? tag;
+
+  /// Which page of the feed, from 1, and how many houses a page holds.
+  final int page;
+  final int pageSize;
   final FeedSort sort;
   final String query;
   final bool openForBuilders;

@@ -12,6 +12,10 @@ import 'package:yusal/utils/json.dart';
 
 abstract interface class PostRepository {
   Future<List<HousePost>> feed(FeedFilter filter);
+  /// Titles of published houses that contain [query], most popular
+  /// first, for the search field to offer. Never fails: no connection, or
+  /// a server that does not know the question yet, suggests nothing.
+  Future<List<String>> suggest(String query);
   Future<HousePost?> post(String id);
   Future<List<HousePost>> myPosts();
   Future<List<HousePost>> postsBy(String accountId);
@@ -139,9 +143,24 @@ final class HttpPostRepository implements PostRepository {
       if (f.query.trim().isNotEmpty) 'q': f.query.trim(),
       if (f.openForBuilders) 'open_for_builders': 'true',
       if (f.askingFeedback) 'asking_feedback': 'true',
-      'page_size': '100',
+      if (f.tag != null) 'tag': f.tag!,
+      'page': '${f.page}',
+      'page_size': '${f.pageSize}',
     }) as Map<String, dynamic>;
     return _posts(data['items'] as List, previews: false);
+  }
+
+  @override
+  Future<List<String>> suggest(String query) async {
+    final q = query.trim();
+    if (q.runes.length < 2) return const [];
+    try {
+      final data = await api.request('GET', '/client/posts/suggest',
+          query: {'q': q}) as Map<String, dynamic>;
+      return [for (final t in data['items'] as List) t as String];
+    } catch (_) {
+      return const [];
+    }
   }
 
   @override

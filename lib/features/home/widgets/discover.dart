@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/features/home/repository/post_repository.dart';
+import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/home/widgets/house_card.dart';
 import 'package:yusal/features/editor/widgets/plan_viewer.dart';
@@ -332,5 +337,119 @@ class _Tile extends StatelessWidget {
                         : Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: body)))));
+  }
+}
+
+/// What the search field offers under itself while it is being typed in:
+/// with nothing typed, the last few searches; from two letters on, titles
+/// of houses that contain them. A tap fills the field and searches.
+class SearchSuggestions extends StatefulWidget {
+  const SearchSuggestions(
+      {super.key, required this.controller, required this.onPick});
+  final TextEditingController controller;
+  final ValueChanged<String> onPick;
+
+  static const _key = 'recent-searches';
+
+  /// Keeps [query] as the most recent search; the five latest are kept.
+  static Future<void> remember(String query) async {
+    final q = query.trim();
+    if (q.runes.length < 2) return;
+    final prefs = await SharedPreferences.getInstance();
+    final list = prefs.getStringList(_key) ?? const [];
+    await prefs.setStringList(
+        _key, [q, ...list.where((s) => s != q)].take(5).toList());
+  }
+
+  @override
+  State<SearchSuggestions> createState() => _SearchSuggestionsState();
+}
+
+class _SearchSuggestionsState extends State<SearchSuggestions> {
+  List<String> _recent = const [];
+  List<String> _titles = const [];
+  String _asked = '';
+  Timer? _wait;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_typed);
+    SharedPreferences.getInstance().then((prefs) {
+      if (!mounted) return;
+      setState(() => _recent =
+          prefs.getStringList(SearchSuggestions._key) ?? const []);
+    });
+  }
+
+  void _typed() {
+    final q = widget.controller.text.trim();
+    if (q == _asked) return;
+    _asked = q;
+    _wait?.cancel();
+    if (q.runes.length < 2) {
+      setState(() => _titles = const []);
+      return;
+    }
+    _wait = Timer(const Duration(milliseconds: 180), () async {
+      final titles = await context.read(postRepositoryProvider).suggest(q);
+      // An answer to letters since typed over is dropped.
+      if (!mounted || q != _asked) return;
+      setState(() => _titles = titles);
+    });
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    widget.controller.removeListener(_typed);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final typed = widget.controller.text.trim();
+    final rows = typed.isEmpty
+        ? _recent
+        // The title already in the field needs no offer.
+        : [for (final s in _titles) if (s != typed) s];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Column(
+            key: const Key('search-suggestions'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, row) in rows.take(6).indexed)
+                Stagger(
+                    index: i,
+                    child: InkWell(
+                        borderRadius: BorderRadius.circular(YRadius.row),
+                        onTap: () => widget.onPick(row),
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(children: [
+                                  Icon(
+                                      typed.isEmpty
+                                          ? YIcons.clock
+                                          : YIcons.search,
+                                      size: 18,
+                                      color: t.faint),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                      child: Text(row,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              color: t.ink,
+                                              fontSize: YFont.body))),
+                                  Icon(YIcons.arrowNw,
+                                      size: 16, color: t.faint),
+                                ]))))),
+            ]));
   }
 }

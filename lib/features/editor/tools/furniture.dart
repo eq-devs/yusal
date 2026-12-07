@@ -264,6 +264,20 @@ extension _FurnitureTool on _HouseEditorState {
           PlanRect(f.x - 300.0, f.y - 300.0, f.right + 300.0, f.top + 300.0)
     ];
     const inset = 450.0;
+    // Like a photo of a room: stand at the middle of one side and look
+    // across along the room's length, so the room is in view rather than
+    // the corner across a diagonal. The longest clear look wins.
+    final sides = [
+      (x: cx, y: r.bottom + inset, yaw: 0.0, depth: r.top - r.bottom),
+      (x: cx, y: r.top - inset, yaw: math.pi, depth: r.top - r.bottom),
+      (x: r.left + inset, y: cy, yaw: -math.pi / 2, depth: r.right - r.left),
+      (x: r.right - inset, y: cy, yaw: math.pi / 2, depth: r.right - r.left),
+    ]..sort((a, b) => b.depth.compareTo(a.depth));
+    for (final side in sides) {
+      if (side.depth < 2 * inset + 600) continue;
+      if (obstacles.any((o) => o.contains(side.x, side.y))) continue;
+      return (x: side.x, y: side.y, yaw: side.yaw);
+    }
     const steps = 8;
     var best = (x: cx, y: cy);
     var bestScore = -double.infinity;

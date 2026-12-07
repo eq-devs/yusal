@@ -27,9 +27,7 @@ void main() {
         child: MaterialApp(
             home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('plan-add')));
-    await t.pumpAndSettle();
-    await t.tap(find.byTooltip('加房间'));
+    await t.tap(find.byKey(const Key('plan-add-room')));
     await t.pumpAndSettle();
 
     // Picking a use fills in its usual size.
@@ -60,7 +58,9 @@ void main() {
     expect(room.type, RoomType.bathroom);
     final axes = resolveFloorAxes(saved, saved.floors.single.id)!;
     final r = resolveRect(axes, room.regions.single).rect!;
-    expect((r.left, r.bottom, r.right, r.top), (10000, 7600, 12000, 10000));
+    // 2.0 × 2.4 clear: the outer wall (240) and half an inner wall (60)
+    // come on top.
+    expect((r.left, r.bottom, r.right, r.top), (9700, 7300, 12000, 10000));
     expect(t.takeException(), isNull);
     await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
     await t.pumpAndSettle();

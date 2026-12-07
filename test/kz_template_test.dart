@@ -46,10 +46,12 @@ void main() {
     final takeoff = foundationTakeoff(doc, derived);
     // Exterior perimeter on centrelines (~42.4 m) plus the 13 m spine.
     expect(takeoff.mainLength / 1000, inInclusiveRange(50, 58));
-    expect(takeoff.concrete / 1e9, inInclusiveRange(17, 22));
+    // With the partitions' own footings, on by default.
+    expect(takeoff.concrete / 1e9, inInclusiveRange(22, 28));
     final issues = constructionChecks(doc, derived);
-    expect(
-        issues.map((i) => i.code), containsAll(['C01', 'C02', 'C03', 'C05']));
+    expect(issues.map((i) => i.code), containsAll(['C02', 'C03', 'C05']));
+    expect(issues.map((i) => i.code), isNot(contains('C01')),
+        reason: 'partitions stand on footings of their own');
     expect(issues.map((i) => i.code), contains('C07'),
         reason: 'bedroom 1 opens onto the living room');
     expect(

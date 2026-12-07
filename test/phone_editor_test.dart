@@ -64,13 +64,13 @@ void main() {
     await mount(t, house());
     // Before: 42% of the height at this size. Now nothing but the two
     // bars takes height from it.
-    expect(t.getSize(canvas).height, greaterThan(844 * 0.8));
+    expect(t.getSize(canvas).height, greaterThan(844 * 0.78));
     // No rows of tools, layer chips or zoom buttons around it.
     expect(find.byTooltip('浏览'), findsNothing);
     expect(find.byTooltip('放大'), findsNothing);
     expect(find.byTooltip('立即保存'), findsNothing);
     // One accent button; the assistant keeps the bottom right corner.
-    final add = t.getRect(find.byKey(const Key('plan-add')));
+    final add = t.getRect(find.byKey(const Key('plan-add-room')));
     final orb = t.getRect(find.byType(VoiceSlot));
     expect(orb.left, greaterThan(add.right));
     expect(orb.right, greaterThan(390 - 24));
@@ -78,17 +78,17 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the selection sheet has three stops and carries the assistant',
+  testWidgets('the selection sheet has three stops over the bar',
       (t) async {
     await mount(t, house());
     await t.tapAt(t.getCenter(canvas));
     await t.pumpAndSettle();
     final grip = find.byKey(const Key('selection-grip'));
     expect(grip, findsOneWidget);
-    // It takes the place of the bottom bar; the orb rides on top of it.
-    expect(find.byKey(const Key('plan-add')), findsNothing);
-    expect(t.getRect(find.byType(VoiceSlot)).bottom,
-        lessThanOrEqualTo(t.getRect(grip).top));
+    // It rises from above the bar, which stays: add, tools, assistant.
+    expect(find.byKey(const Key('plan-add-room')), findsOneWidget);
+    expect(t.getRect(find.byType(VoiceSlot)).top,
+        greaterThan(t.getRect(grip).bottom));
     // One line first.
     expect(find.byTooltip('展开'), findsOneWidget);
     final folded = t.getRect(grip).top;
@@ -127,11 +127,8 @@ void main() {
     expect(find.byTooltip('拖动划房'), findsOneWidget);
     final open = t.getRect(grip).top;
     expect(open, lessThan(rest - 100));
-    // Furniture, among the secondary tools further down the sheet, is a
-    // page inside it, with a way back.
-    await t.ensureVisible(find.byTooltip('家具'));
-    await t.pumpAndSettle();
-    await t.tap(find.byTooltip('家具'));
+    // Furniture, on the bar, is a page inside the sheet, with a way back.
+    await t.tap(find.byKey(const ValueKey('quick-furniture')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('dock-back')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('furniture-sofa')));

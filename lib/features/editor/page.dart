@@ -72,7 +72,6 @@ import 'package:yusal/features/voice/actions/engine.dart';
 import 'package:yusal/features/voice/actions/houses.dart';
 import 'package:yusal/features/voice/model/scene.dart';
 import 'package:yusal/features/voice/state/screen.dart';
-import 'package:yusal/features/voice/state/session.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/model/house_wish.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -1505,11 +1504,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
   }
 
-  void placeOpening(Map<String, dynamic> arguments) {
+  void placeOpening(Map<String, dynamic> arguments, {Offset? at}) {
     final before = history.present;
     final ids = {for (final o in floor.openings) o.id};
     action('AddOpening', arguments);
-    if (history.present == before) return;
+    if (history.present == before) {
+      if (at != null) showOpeningInTheWay(at);
+      return;
+    }
     // Select it at once: its card says how to change or delete it.
     final added = floor.openings.where((o) => !ids.contains(o.id)).firstOrNull;
     if (added != null) selectOpening(added);
@@ -1524,8 +1526,47 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         undo: undo);
   }
 
+  /// A new door or window did not fit because one is already there (a
+  /// kitchen's wall often has its window): pick that one and say what can
+  /// be done with it, instead of only "overlaps".
+  bool showOpeningInTheWay(Offset world) {
+    final near = derived.floors[floorIndex].openings.where((p) {
+      final along = p.axis.dir == AxisDir.H ? world.dx : world.dy;
+      final cross = p.axis.dir == AxisDir.H ? world.dy : world.dx;
+      return (cross - p.axis.pos).abs() < 400 &&
+          along > p.start - 1500 &&
+          along < p.end + 1500;
+    }).toList()
+      ..sort((a, b) {
+        double gap(dynamic p) {
+          final along = p.axis.dir == AxisDir.H ? world.dx : world.dy;
+          return along < p.start
+              ? p.start - along
+              : along > p.end
+                  ? along - p.end
+                  : 0.0;
+        }
+
+        return gap(a).compareTo(gap(b));
+      });
+    final hit = near.firstOrNull;
+    if (hit == null) return false;
+    // Out of placing mode: the card of the one that is there takes over.
+    update(resetInteraction);
+    selectOpening(hit.opening);
+    final name = openingNames[hit.opening.kind];
+    notify(tr3(
+        '这里已经有一扇$name，已选中它：可以改宽度、拖动它，或在别的墙上再加',
+        'Мұнда $name бар, ол таңдалды: енін өзгертіңіз, сүйреңіз не басқа қабырғаға қосыңыз',
+        'Здесь уже есть: $name. Выбрано: измените ширину, перетащите или добавьте на другой стене',
+        'There is already a ${name?.toLowerCase()} here; it is selected: change its width, drag it, or add one on another wall',
+        ky: 'Бул жерде $name бар, ал тандалды: туурасын өзгөртүңүз, сүйрөңүз же башка дубалга кошуңуз',
+        uz: 'Bu yerda $name bor, u tanlandi: enini oʻzgartiring, suring yoki boshqa devorga qoʻshing'));
+    return true;
+  }
+
   /// Short floating message above the tool card; [undo] adds an undo button.
-  void notify(String message, {VoidCallback? undo}) {
+  void notify(String message, {VoidCallback? undo, Duration? duration}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -1534,7 +1575,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
               content: Text(coreMessage(message)),
               behavior: SnackBarBehavior.floating,
               margin: EdgeInsets.fromLTRB(16, 0, 16, snackLift),
-              duration: Duration(milliseconds: undo == null ? 2500 : 6000),
+              duration: duration ??
+                  Duration(milliseconds: undo == null ? 4000 : 6000),
               // Undo also stays in the header, so the message need not linger.
               persist: false,
               action: undo == null
@@ -2760,12 +2802,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
               'Toʻq sariq ＋ ni bosib turib ichkariga suring: qoʻyib yuborsangiz, devor quriladi')
       : showStartCoach
           ? tr3(
-              '先点「墙体」，再按住 ＋ 往里拖',
-              'Алдымен «Қабырға» батырмасын, сосын ＋ белгісін ішке тартыңыз',
-              'Сначала нажмите «Стена», затем зажмите ＋ и тяните внутрь',
-              'First tap “Wall”, then hold ＋ and drag inward',
-              ky: 'Алгач «Дубал» дегенди басып, анан ＋ белгисин кармап ичкери сүйрөңүз',
-              uz: 'Avval “Devor” ni bosing, keyin ＋ ni bosib turib ichkariga suring')
+              '点下面的「加房间」，一间一间放进去',
+              'Төмендегі «Бөлме қосу» батырмасымен бөлмелерді бір-бірлеп қойыңыз',
+              'Нажмите внизу «Добавить комнату» и ставьте комнаты по одной',
+              'Tap “Add a room” below and put the rooms in one by one',
+              ky: 'Төмөндөгү «Бөлмө кошуу» баскычы менен бөлмөлөрдү бир-бирден коюңуз',
+              uz: 'Pastdagi “Xona qoʻshish” ni bosib, xonalarni birma-bir qoʻying')
           : null;
 
   /// Dashed arrow from one outer plus into the house for the first wall.
@@ -2788,7 +2830,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   }
 
   /// In-canvas label for the wall being drawn, resized or moved.
+  /// What walls take from a room slid into a corner: the whole outer
+  /// wall on one side, half an inner wall on the other.
+  int get stampWalls =>
+      history.present.defaults.outerWallThickness +
+      history.present.defaults.innerWallThickness ~/ 2;
+
   String? get wallDraftLabel {
+    if (roomStamp case final s? when !stampStair && spatialPreview != null) {
+      String m(int v) => dec((v / 1000).toStringAsFixed(2));
+      return '${tr3('净', 'таза', 'в свету', 'clear', ky: 'таза', uz: 'sof')} '
+          '${m(s.w - stampWalls)} × ${m(s.d - stampWalls)} $unitM';
+    }
     if (tool == EditorTool.drawWall &&
         drawingEnd != null &&
         drawingOrigin != null) {

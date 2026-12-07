@@ -1322,7 +1322,7 @@ extension _OtherTabs on _HouseEditorState {
         (
           level: r.level == 'important' ? Level.crit : Level.warn,
           title:
-              '${r.ruleId} · ${tr(ruleTitles[r.ruleId]!.$1, ruleTitles[r.ruleId]!.$2)}',
+              tr(ruleTitles[r.ruleId]!.$1, ruleTitles[r.ruleId]!.$2),
           text: coreMessage(r.message),
           where: where(r.floorId, r.objectIds),
           floorId: r.floorId,
@@ -1357,14 +1357,26 @@ extension _OtherTabs on _HouseEditorState {
           Level.chk => tr3('需确认', 'Тексеру керек', 'Нужно проверить', 'Needs checking', ky: 'Текшерүү керек', uz: 'Tekshirish kerak'),
           Level.ok => tr3('做得好', 'Жақсы шешім', 'Удачное решение', 'Good choice', ky: 'Жакшы тандоо', uz: 'Yaxshi tanlov'),
         };
+    // The same number as the "issues" chip on the plan: what asks for a
+    // change. The rest only asks to be checked, or says what is good.
+    final toFix = items.where((i) => i.level == Level.crit || i.level == Level.warn).length;
     return page([
+      Text(
+          key: const Key('issues-to-fix'),
+          toFix == 0
+              ? tr3('没有需要改的问题', 'Түзететін мәселе жоқ', 'Нечего исправлять', 'Nothing to fix', ky: 'Оңдой турган маселе жок', uz: 'Tuzatadigan muammo yoʻq')
+              : tr3('$toFix 个问题需要改', 'Түзетуге $toFix мәселе', 'Замечаний к исправлению: $toFix', 'Issues to fix: $toFix', ky: 'Оңдоочу маселелер: $toFix', uz: 'Tuzatiladigan muammolar: $toFix'),
+          style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: toFix == 0 ? t.ink : t.warnText)),
       Wrap(
           spacing: 8,
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             PillToggle(
-                label: '${tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi')} ${items.length}',
+                label: tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi'),
                 checkbox: false,
                 selected: issueFilter == null,
                 onChanged: (_) => update(() => issueFilter = null)),

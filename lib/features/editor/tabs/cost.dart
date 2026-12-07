@@ -390,7 +390,9 @@ extension _CostTab on _HouseEditorState {
                     ky: 'Бардыгы (жумуш жана күтүлбөгөн чыгымдар менен)',
                     uz: 'Jami (ish haqi va kutilmagan xarajatlar bilan)')),
             Kv(
-                '${cash(e.low)} – ${groupDigits(e.high)}',
+                // Two whole figures: never broken inside a number.
+                '${cash(e.low).replaceAll(' ', '\u00A0')} –\n'
+                '${groupDigits(e.high).replaceAll(' ', '\u00A0')}',
                 tr3(
                     '可能的区间 (±${(e.spreadShare * 100).round()}%)',
                     'Ықтимал аралық (±${(e.spreadShare * 100).round()}%)',

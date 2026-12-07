@@ -247,4 +247,7 @@ Map<String, String> wishRoomNames() => {
           ky: 'Тепкич холлу', uz: 'Zinapoya xolli'),
       'family': tr3('起居室', 'Отбасы бөлмесі', 'Общая комната', 'Common room',
           ky: 'Жалпы бөлмө', uz: 'Umumiy xona'),
+      'master': tr3('主卧', 'Негізгі жатын бөлме', 'Главная спальня',
+          'Main bedroom',
+          ky: 'Негизги уктоочу бөлмө', uz: 'Asosiy yotoqxona'),
     };

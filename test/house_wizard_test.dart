@@ -25,7 +25,7 @@ void main() {
     expect(wish.sentence(), startsWith('Спроектируй дом 10,5×8 метров'));
   });
 
-  testWidgets('the start sheet asks a few questions and hands them over',
+  testWidgets('the start sheet asks a few questions and draws them even with the assistant on',
       (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
@@ -69,11 +69,12 @@ void main() {
     await t.tap(find.byKey(const Key('wizard-go')));
     await t.pumpAndSettle();
 
-    expect(backend.said.single.text,
-        '帮我设计一栋 9.5×10 米的 2 层房子：4 间卧室、1 个卫生间、客厅和厨房，还要门厅、锅炉房、储藏间。每个房间都要有门，卧室、客厅和厨房要有窗。');
-    expect(backend.said.single.spoken, isFalse);
-    // The answer shows beside the orb, as for a typed sentence.
-    expect(find.text('画好了。'), findsOneWidget);
+    // Drawn here, offline and at once: the assistant is not asked.
+    expect(backend.said, isEmpty);
+    expect(
+        find.text('选一个方案').evaluate().isNotEmpty ||
+            find.byType(HouseEditor).evaluate().isNotEmpty,
+        isTrue);
     expect(t.takeException(), isNull);
   });
 

@@ -148,8 +148,7 @@ void main() {
 
   testWidgets('a room of a set size is slid to a wall and put down', (t) async {
     final session = await mount(t, house());
-    await openAdd(t);
-    await t.tap(find.byTooltip('加房间'));
+    await t.tap(find.byKey(const Key('plan-add-room')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('add-room-kitchen')));
     await t.pump();
@@ -179,7 +178,8 @@ void main() {
         doc.floors.single.rooms.singleWhere((r) => r.type == RoomType.kitchen);
     final axes = resolveFloorAxes(doc, doc.floors.single.id)!;
     final r = resolveRect(axes, kitchen.regions.single).rect!;
-    expect((r.left, r.bottom, r.right, r.top), (7000, 8400, 10000, 12000));
+    // A 3.0 × 3.6 m clear kitchen, its walls around it.
+    expect((r.left, r.bottom, r.right, r.top), (6700, 8100, 10000, 12000));
     // Its folded card is up, ready for a door.
     expect(find.byKey(const Key('room-door')), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -221,8 +221,7 @@ void main() {
   });
 
   Future<void> pickStair(WidgetTester t) async {
-    await openAdd(t);
-    await t.tap(find.byKey(const ValueKey('add-stair')));
+    await t.tap(find.byKey(const ValueKey('quick-stair')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
   }

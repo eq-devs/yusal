@@ -572,12 +572,16 @@ class PlainTable extends StatelessWidget {
     return LayoutBuilder(builder: (context, c) {
       // Text columns wrap at under half the width so two fit a phone.
       if (c.maxWidth.isFinite) wrap = (c.maxWidth * 0.42).clamp(110.0, 220.0);
-      return _SidewaysHint(
-          child: ConstrainedBox(
-              constraints: BoxConstraints(
-                  minWidth: c.maxWidth.isFinite ? c.maxWidth : 0),
-              child: Table(
-                  defaultColumnWidth: const IntrinsicColumnWidth(flex: 1),
+      // A name and up to three figures fit a phone: the name column takes
+      // what the figures leave and wraps, so nothing hides off the side
+      // (a table scrolled sideways cut the names off on the left).
+      final fits = c.maxWidth.isFinite && columns <= 4;
+      if (fits) wrap = c.maxWidth;
+      final table = Table(
+          columnWidths: fits ? const {0: FlexColumnWidth()} : null,
+          defaultColumnWidth: fits
+              ? const IntrinsicColumnWidth()
+              : const IntrinsicColumnWidth(flex: 1),
                   defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   border: TableBorder(horizontalInside: border, bottom: border),
                   children: [
@@ -597,7 +601,13 @@ class PlainTable extends StatelessWidget {
                               i < row.length ? row[i] : const TableCellData(''),
                               i)
                       ])
-                  ])));
+                  ]);
+      if (fits) return table;
+      return _SidewaysHint(
+          child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  minWidth: c.maxWidth.isFinite ? c.maxWidth : 0),
+              child: table));
     });
   }
 }

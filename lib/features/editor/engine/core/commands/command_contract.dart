@@ -189,6 +189,20 @@ CommandResult _executeCommand(
           ? apply(result.document!)
           : Rejected('WALL_CONFLICT', result.error!);
     }
+    // A room's clear size, typed on its card; not one of the catalog's
+    // commands, so the assistant does not see it.
+    if (command.kind == 'ResizeRoom') {
+      final result = resizeRoom(
+          doc,
+          args['floorId'] as String,
+          args['roomId'] as String,
+          args['width'] as int,
+          args['depth'] as int,
+          context.newId);
+      return result.accepted
+          ? apply(result.document!)
+          : Rejected('WALL_CONFLICT', result.error!);
+    }
     if (command.kind == 'MoveDrawnWall') {
       final result = moveDrawnWall(doc, args, context.newId);
       return result.accepted

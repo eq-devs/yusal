@@ -143,6 +143,7 @@ Future<HouseWish?> showHouseWizard(BuildContext context, {bool draft = false}) {
                     controller: c,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (_) => update(() {}),
                     decoration: InputDecoration(labelText: label)));
             return SafeArea(
                 child: SingleChildScrollView(
@@ -191,6 +192,31 @@ Future<HouseWish?> showHouseWizard(BuildContext context, {bool draft = false}) {
                                 tr3('长', 'Ұзындығы', 'Длина', 'Length',
                                     ky: 'Узундугу', uz: 'Uzunligi')),
                           ]),
+                          // The area people think in, from the two sizes.
+                          Builder(builder: (context) {
+                            final w = parseNumber(width.text);
+                            final d = parseNumber(depth.text);
+                            if (w == null || d == null) {
+                              return const SizedBox.shrink();
+                            }
+                            final area = dec((w * d).toStringAsFixed(0));
+                            return Padding(
+                                padding: const EdgeInsets.only(top: 6),
+                                child: Text(
+                                    key: const Key('wish-area'),
+                                    tr3(
+                                        '占地约 $area m²（按外墙外边算）',
+                                        'Шамамен $area m² (сыртқы қабырға бойынша)',
+                                        'Около $area m² (по наружным стенам)',
+                                        'About $area m² (outside the walls)',
+                                        ky: 'Болжол менен $area m² (тышкы дубал боюнча)',
+                                        uz: 'Taxminan $area m² (tashqi devor boʻyicha)'),
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant)));
+                          }),
                           title(tr3('几层', 'Қабат саны', 'Этажей', 'Floors',
                               ky: 'Кабаттар', uz: 'Qavatlar')),
                           pick('floors', [1, 2], floors, (v) => floors = v),

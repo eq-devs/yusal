@@ -758,7 +758,7 @@ extension _EditorDialogs on _HouseEditorState {
                                             decimal: true),
                                     decoration: InputDecoration(
                                         labelText: tr3(
-                                            '宽（米）', 'Ені (м)', 'Ширина (м)', 'Width (m)', ky: 'Туурасы (м)', uz: 'Eni (m)')))),
+                                            '净宽（米）', 'Таза ені (м)', 'Ширина в свету (м)', 'Clear width (m)', ky: 'Таза туурасы (м)', uz: 'Sof eni (m)')))),
                             const SizedBox(width: 12),
                             Expanded(
                                 child: TextField(
@@ -767,9 +767,9 @@ extension _EditorDialogs on _HouseEditorState {
                                         const TextInputType.numberWithOptions(
                                             decimal: true),
                                     decoration: InputDecoration(
-                                        labelText: tr3('长（米）', 'Ұзындығы (м)',
-                                            'Длина (м)',
-                                            'Length (m)', ky: 'Узундугу (м)', uz: 'Uzunligi (m)')))),
+                                        labelText: tr3('净长（米）', 'Таза ұзындығы (м)',
+                                            'Длина в свету (м)',
+                                            'Clear length (m)', ky: 'Таза узундугу (м)', uz: 'Sof uzunligi (m)')))),
                           ]),
                           const SizedBox(height: 12),
                           Text(tr3('放在房子的哪个角', 'Үйдің қай бұрышына',
@@ -837,8 +837,10 @@ extension _EditorDialogs on _HouseEditorState {
                                   '放到图上', 'Сызбаға қою', 'Поставить на план', 'Place on the plan', ky: 'Планга коюу', uz: 'Rejaga joylash'))),
                         ])))));
     if (args != null && mounted) {
-      startStamp(args['roomType'] as RoomType, args['w'] as int,
-          args['d'] as int, args['corner'] as String);
+      // Typed sizes are clear sizes, as on the room's own card: the walls
+      // around it come on top.
+      startStamp(args['roomType'] as RoomType, (args['w'] as int) + stampWalls,
+          (args['d'] as int) + stampWalls, args['corner'] as String);
     }
   }
 
@@ -1040,6 +1042,114 @@ extension _EditorDialogs on _HouseEditorState {
       if (solid == null) 'anchor': wall.ref.anchor,
       'pos': wall.axis.pos + (choice.moveHigh ? delta : -delta),
     });
+  }
+
+  /// A room's clear size, typed: the wall on its right (else its left)
+  /// moves for the width and the one above (else below) for the depth;
+  /// the neighbour on that side gives or takes the difference. A room
+  /// with outer walls on both sides changes the house's size instead.
+  Future<void> editRoomSize(Room room) async {
+    final stats = roomStats(room, derived.floors[floorIndex], floor.height);
+    final width = TextEditingController(
+        text: dec((stats.clearWidth / 1000).toStringAsFixed(2)));
+    final depth = TextEditingController(
+        text: dec((stats.clearDepth / 1000).toStringAsFixed(2)));
+    final t = Tokens.of(context);
+    final size = await showDialog<(int, int)>(
+        context: context,
+        builder: (context) {
+          void done() {
+            final w = parseNumber(width.text);
+            final d = parseNumber(depth.text);
+            if (w == null || d == null || w < 0.6 || d < 0.6) return;
+            Navigator.pop(context, ((w * 1000).round(), (d * 1000).round()));
+          }
+
+          Widget field(Key key, TextEditingController c, String label) =>
+              TextField(
+                  key: key,
+                  controller: c,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: label, suffixText: unitM),
+                  onSubmitted: (_) => done());
+          return AlertDialog(
+              title: Text(tr3('房间大小', 'Бөлме өлшемі', 'Размер комнаты',
+                  'Room size',
+                  ky: 'Бөлмөнүн өлчөмү', uz: 'Xona oʻlchami')),
+              content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    field(const Key('room-size-width'), width,
+                        tr3('净宽', 'Таза ені', 'Ширина в свету', 'Clear width', ky: 'Таза туурасы', uz: 'Sof eni')),
+                    const SizedBox(height: 8),
+                    field(const Key('room-size-depth'), depth,
+                        tr3('净深', 'Таза тереңдігі', 'Глубина в свету', 'Clear depth', ky: 'Таза тереңдиги', uz: 'Sof chuqurligi')),
+                    const SizedBox(height: 12),
+                    Text(
+                        tr3(
+                            '净尺寸是墙里面量的。隔壁的房间会跟着变大或变小，挡路的门窗会自动挪开。',
+                            'Таза өлшем қабырғаның ішінен өлшенеді. Көрші бөлме үлкейеді не кішірейеді, кедергі есік-терезе өзі жылжиды.',
+                            'Размеры в свету — между внутренними поверхностями стен. Соседняя комната станет больше или меньше, мешающие окна и двери сдвинутся сами.',
+                            'Clear sizes are measured inside the walls. The room next door grows or shrinks, and doors or windows in the way slide aside.',
+                            ky: 'Таза өлчөм дубалдын ичинен өлчөнөт. Коңшу бөлмө чоңоёт же кичирейет, тоскоол болгон эшик-терезелер өзү жылат.',
+                            uz: 'Sof oʻlcham devor ichidan oʻlchanadi. Qoʻshni xona kattalashadi yoki kichrayadi, xalaqit bergan eshik-derazalar oʻzi suriladi.'),
+                        style: TextStyle(fontSize: 13, color: t.muted)),
+                  ]),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                FilledButton(
+                    key: const Key('room-size-ok'),
+                    onPressed: done,
+                    child: Text(tr3('好了', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor'))),
+              ]);
+        });
+    if (size == null || !mounted) return;
+    if (size.$1 == stats.clearWidth.round() &&
+        size.$2 == stats.clearDepth.round()) {
+      return;
+    }
+    Map<String, double> areas() => {
+          for (final r in floor.rooms)
+            if (r.id != room.id)
+              r.id: roomStats(r, derived.floors[floorIndex], floor.height).area
+        };
+    final before = areas();
+    final result = action('ResizeRoom', {
+      'floorId': floor.id,
+      'roomId': room.id,
+      'width': size.$1,
+      'depth': size.$2,
+    });
+    if (result is! Applied) return;
+    // Say what happened next door: the room that gave or took the space.
+    final after = areas();
+    final changes = [
+      for (final r in floor.rooms)
+        if (before[r.id] != null &&
+            after[r.id] != null &&
+            (after[r.id]! - before[r.id]!).abs() >= 0.1e6)
+          '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} m²'
+    ];
+    if (changes.isNotEmpty) {
+      // Rooms that shrank next door are easy to miss: it stays a while.
+      notify(changes.join(' · '),
+          undo: undo, duration: const Duration(seconds: 12));
+      // And they are marked on the plan, as an issue would be.
+      final shrunk = [
+        for (final r in floor.rooms)
+          if (before[r.id] != null &&
+              after[r.id] != null &&
+              before[r.id]! - after[r.id]! >= 0.1e6)
+            ...derived.floors[floorIndex].base.roomGeometry
+                .where((g) => g.id == r.id)
+                .expand((g) => g.clearRects)
+      ];
+      if (shrunk.isNotEmpty) update(() => flash(shrunk));
+    }
   }
 
   /// The drawing set as a PDF, or the current floor's plan as a PNG,

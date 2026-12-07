@@ -119,16 +119,15 @@ HouseDocument recognizeWallRooms(
                 (axes.h[c.j + 1].pos - axes.h[c.j].pos));
     return area(b).compareTo(area(a));
   });
-  final used = <String>{};
-  final rooms = <Room>[];
-  // Worked out once a room, not once a room for every group.
+  // Each old room goes to the space it best matches, best matches first
+  // (seeds, then shared area), not to the first big space that touches
+  // it: a wall moved between two rooms must not hand one room's name to
+  // its neighbour's space.
   final roomCells = <String, Set<Cell>>{};
-  for (final group in groups) {
-    Room? prior;
-    var best = 0.0;
-    var bestSeeds = -1;
+  final pairs = <({int group, Room room, int seeds, double overlap})>[];
+  for (var g = 0; g < groups.length; g++) {
+    final group = groups[g];
     for (final room in floor.rooms) {
-      if (used.contains(room.id)) continue;
       final cells =
           roomCells[room.id] ??= regionCells(axes, room.regions).cells;
       var overlap = 0.0;
@@ -141,21 +140,32 @@ HouseDocument recognizeWallRooms(
         final j = axes.h.indexWhere((a) => a.pos > p.y) - 1;
         return group.contains(Cell(i, j));
       }).length;
-      if ((seeds > bestSeeds || seeds == bestSeeds && overlap > best) &&
-          (seeds > 0 || overlap > 0)) {
-        best = overlap;
-        bestSeeds = seeds;
-        prior = room;
+      if (seeds > 0 || overlap > 0) {
+        pairs.add((group: g, room: room, seeds: seeds, overlap: overlap));
       }
     }
+  }
+  pairs.sort((a, b) => a.seeds != b.seeds
+      ? b.seeds.compareTo(a.seeds)
+      : a.overlap != b.overlap
+          ? b.overlap.compareTo(a.overlap)
+          : a.group.compareTo(b.group));
+  final owner = <int, Room>{};
+  final taken = <String>{};
+  for (final p in pairs) {
+    if (owner.containsKey(p.group) || taken.contains(p.room.id)) continue;
+    owner[p.group] = p.room;
+    taken.add(p.room.id);
+  }
+  final rooms = <Room>[];
+  for (var g = 0; g < groups.length; g++) {
+    final prior = owner[g];
     if (prior == null && keepUnassigned) continue;
-    final id = prior?.id ?? newId();
-    used.add(id);
     rooms.add(Room(
-        id: id,
+        id: prior?.id ?? newId(),
         name: prior?.name ?? roomNames[RoomType.custom]!,
         type: prior?.type ?? RoomType.custom,
-        regions: canonicalizeCells(axes, group).regions));
+        regions: canonicalizeCells(axes, groups[g]).regions));
   }
   return _replaceFloor(
       doc,
@@ -389,7 +399,20 @@ EditResult moveDrawnWall(HouseDocument original, Map<String, dynamic> args,
         }
         current = result.document!;
       }
-      if (error == null) return EditResult(current, null);
+      // A wall moved must not open one room into the next: every room
+      // the floor had is still there, on its own.
+      if (error == null) {
+        final before = {for (final r in floor.rooms) r.id};
+        final after = {
+          for (final r
+              in current.floors.firstWhere((f) => f.id == floorId).rooms)
+            r.id
+        };
+        if (before.difference(after).isEmpty || args['joinRooms'] == true) {
+          return EditResult(current, null);
+        }
+        error = '这样移动会把两个房间连成一间，请少移一些或先调整旁边的墙';
+      }
       firstError ??= error;
       if (grow.isEmpty) break;
     }
@@ -406,7 +429,7 @@ EditResult editDrawnWall(HouseDocument original, String kind,
   try {
     final floorId = args['floorId'] as String;
     var doc = enableWallDrawing(original, floorId, newId);
-    final floor = doc.floors.firstWhere((f) => f.id == floorId);
+    var floor = doc.floors.firstWhere((f) => f.id == floorId);
     final oldAxes = resolveFloorAxes(doc, floorId)!;
     List<OpeningPlacement>? openingsBefore;
     List<OpeningPlacement> originalOpenings() =>
@@ -538,17 +561,40 @@ EditResult editDrawnWall(HouseDocument original, String kind,
           return const EditResult(null, '墙体不能穿过楼梯');
         }
       }
-      for (final opening in identical(doc, original)
+      final placed = identical(doc, original)
           ? originalOpenings()
-          : deriveOpenings(doc, deriveFloorBase(doc, floorId), floorId)) {
+          : deriveOpenings(doc, deriveFloorBase(doc, floorId), floorId);
+      final moved = <String, (OpeningPosition, int?)>{};
+      for (final opening in placed) {
         if (opening.status == 'ok' &&
             opening.axis.dir != direction &&
             carrier > opening.start &&
             carrier < opening.end &&
             lo <= opening.axis.pos &&
             hi >= opening.axis.pos) {
-          return const EditResult(null, '接墙位置不能穿过已有门窗，请换一个位置');
+          // The new wall would meet the wall it runs into where a door or
+          // window is: the opening slides along its wall to clear it, to
+          // the side most of it is on, else the other side.
+          final shift = _clearOpening(opening, placed, carrier,
+              (prior?.value ?? doc.defaults.innerWallThickness) / 2, oldAxes);
+          if (shift == null) {
+            return EditResult(
+                null,
+                opening.opening is DoorOpening
+                    ? '墙会碰到一扇门，门旁边没有地方挪开，请先移走这扇门'
+                    : '墙会碰到一扇窗，窗旁边没有地方挪开，请先移走这扇窗');
+          }
+          moved[opening.opening.id] = shift;
         }
+      }
+      if (moved.isNotEmpty) {
+        floor = floor.copyWith(openings: [
+          for (final o in floor.openings)
+            if (moved[o.id] case (final at, final width)?)
+              openingMovedTo(o, at, width: width)
+            else
+              o
+        ]);
       }
       walls.add(SolidWall(
           id: prior?.id ?? newId(),
@@ -772,4 +818,357 @@ EditResult setDrawnWallHeight(HouseDocument original, Map<String, dynamic> args,
     });
   }
   return (openings: opens, removed: removed, error: null);
+}
+
+/// Where [opening] goes so a wall of half thickness [half] on [carrier]
+/// meets its wall beside it rather than through it: 100 mm clear of the
+/// wall's face, on the side most of it is on, else the other side, else
+/// (a window) narrowed to fit on its own side, with its new width; null
+/// when neither side has room on its wall or another opening is there.
+(OpeningPosition, int?)? _clearOpening(OpeningPlacement opening,
+    List<OpeningPlacement> all, num carrier, double half, ResolvedAxes axes) {
+  final chain = resolveAnchor(axes, opening.opening.anchor).chain!;
+  final width = opening.end - opening.start;
+  final centre = (opening.start + opening.end) / 2;
+  final below = carrier - half - 100 - width;
+  final above = carrier + half + 100;
+  for (final start in centre < carrier ? [below, above] : [above, below]) {
+    final end = start + width;
+    if (start < chain.startPos + 100 || end > chain.endPos - 100) continue;
+    final clash = all.any((o) =>
+        o.opening.id != opening.opening.id &&
+        o.axis.id == opening.axis.id &&
+        o.start < end + 100 &&
+        start - 100 < o.end);
+    if (clash) continue;
+    return (FromStartPosition((start - chain.startPos).round()), null);
+  }
+  // No room to slide it whole: a window narrows to the room it has on
+  // its own side of the wall (down to 600 mm); a door keeps its width.
+  if (opening.opening is DoorOpening) return null;
+  final ownSide = centre < carrier;
+  var lo = ownSide ? chain.startPos + 100.0 : carrier + half + 100;
+  var hi = ownSide ? carrier - half - 100 : chain.endPos - 100.0;
+  for (final o in all) {
+    if (o.opening.id == opening.opening.id || o.axis.id != opening.axis.id) {
+      continue;
+    }
+    if (o.end + 100 <= centre && o.end + 100 > lo) lo = o.end + 100;
+    if (o.start - 100 >= centre && o.start - 100 < hi) hi = o.start - 100;
+  }
+  final room = ((hi - lo) / 10).floor() * 10;
+  if (room < 600) return null;
+  final narrower = math.min(room, width.round());
+  final start = ownSide ? hi - narrower : lo;
+  return (FromStartPosition((start - chain.startPos).round()), narrower);
+}
+
+/// Room [roomId] on [floorId] at [width] × [depth] mm clear. Each size
+/// moves one side, the right (else left) and the top (else bottom): a new
+/// wall goes up on the new line first, the walls at the side's ends reach
+/// it, the doors and windows of the old line move onto it, and only then
+/// does the old line come down, so the room is never open to the next one
+/// for long; every room keeps its name and use by where it lies. Refused,
+/// with why, when a room would be lost or a step is refused.
+EditResult resizeRoom(HouseDocument original, String floorId, String roomId,
+    int width, int depth, String Function() newId) {
+  try {
+    var doc = enableWallDrawing(original, floorId, newId);
+    final rooms = {
+      for (final r in doc.floors.firstWhere((f) => f.id == floorId).rooms) r.id
+    };
+    for (final horizontal in [true, false]) {
+      final step = _resizeSide(
+          doc, floorId, roomId, horizontal, horizontal ? width : depth, newId);
+      if (step.error != null) return step;
+      doc = step.document!;
+    }
+    final after = {
+      for (final r in doc.floors.firstWhere((f) => f.id == floorId).rooms) r.id
+    };
+    if (!after.containsAll(rooms)) {
+      return const EditResult(null, '这样移动会把两个房间连成一间，请少移一些或先调整旁边的墙');
+    }
+    final errors = validateHouse(doc);
+    if (errors.isNotEmpty) return EditResult(null, errors.first.message);
+    return EditResult(doc, null);
+  } on FormatException catch (e) {
+    return EditResult(null, e.message);
+  }
+}
+
+EditResult _resizeSide(HouseDocument doc, String floorId, String roomId,
+    bool horizontal, int target, String Function() newId) {
+  final base = deriveFloorBase(doc, floorId);
+  final g = base.roomGeometry.where((x) => x.id == roomId).firstOrNull;
+  if (g == null || g.clearRects.isEmpty) {
+    return const EditResult(null, '找不到要编辑的对象');
+  }
+  final clear = g.clearRects.reduce((a, b) => a.area >= b.area ? a : b);
+  final now = (horizontal ? clear.right - clear.left : clear.top - clear.bottom)
+      .round();
+  final delta = target - now;
+  if (delta == 0) return EditResult(doc, null);
+  // The moving line: inner walls whose face is the room's right (top)
+  // side, else its left (bottom) side.
+  final dir = horizontal ? AxisDir.V : AxisDir.H;
+  final lo = horizontal ? clear.bottom : clear.left;
+  final hi = horizontal ? clear.top : clear.right;
+  WallSegment? onFace(double face, int sign) => base.wallSegments
+      .where((w) =>
+          w.axis.kind != 'boundary' &&
+          w.axis.dir == dir &&
+          (w.axis.pos - sign * w.thickness / 2 - face).abs() < 2 &&
+          w.start.pos < hi - 1 &&
+          w.end.pos > lo + 1)
+      .firstOrNull;
+  final high = onFace(horizontal ? clear.right : clear.top, 1);
+  final low =
+      high == null ? onFace(horizontal ? clear.left : clear.bottom, -1) : null;
+  final line = high ?? low;
+  if (line == null) {
+    return const EditResult(null, '这间房两边都是外墙，请改房屋的长宽');
+  }
+  final from = line.axis.pos;
+  final to = from + (high != null ? delta : -delta);
+  // Where the side runs: between the wall lines just outside the room.
+  final across = horizontal ? base.axes.h : base.axes.v;
+  final a = across
+      .where((x) => x.pos <= lo)
+      .map((x) => x.pos)
+      .fold<int>(across.first.pos, math.max);
+  final b = across
+      .where((x) => x.pos >= hi)
+      .map((x) => x.pos)
+      .fold<int>(across.last.pos, math.min);
+  Map<String, dynamic> span(int carrier, int s, int e, [String? id]) => {
+        'floorId': floorId,
+        if (id != null) 'wallId': id,
+        'x0': horizontal ? carrier : s,
+        'y0': horizontal ? s : carrier,
+        'x1': horizontal ? carrier : e,
+        'y1': horizontal ? e : carrier,
+      };
+  final before = doc;
+  var current = doc;
+  String? run(String kind, Map<String, dynamic> args) {
+    final r = editDrawnWall(current, kind, args, newId);
+    if (!r.accepted) return r.error;
+    current = r.document!;
+    return null;
+  }
+
+  ({String id, int start, int end})? chainAt(AxisDir d, int pos, double at) {
+    final f = current.floors.firstWhere((f) => f.id == floorId);
+    final axes = resolveFloorAxes(current, floorId)!;
+    for (final w in f.wallOverrides.whereType<SolidWall>()) {
+      final c = resolveAnchor(axes, w.anchor).chain!;
+      if (c.carrier.dir == d &&
+          c.carrier.pos == pos &&
+          c.startPos <= at &&
+          c.endPos >= at) {
+        return (id: w.id, start: c.startPos, end: c.endPos);
+      }
+    }
+    return null;
+  }
+
+  // 1. The new line.
+  var error = run('AddDrawnWall', span(to, a, b));
+  if (error != null) return EditResult(null, error);
+  // 2. Growing, the walls at the side's two ends reach the new line.
+  final cross = horizontal ? AxisDir.H : AxisDir.V;
+  final near = math.min(from, to);
+  final far = math.max(from, to);
+  for (final end in [a, b]) {
+    final edge = end == across.first.pos || end == across.last.pos;
+    if (edge) continue;
+    final covered = chainAt(cross, end, (near + far) / 2);
+    if (delta > 0) {
+      if (covered != null) continue;
+      // The wall that ends on the old line grows on to the new one; a
+      // short piece of its own (under 0.30 m) would not be allowed.
+      final ending = chainAt(cross, end, from.toDouble());
+      if (ending != null && (ending.end == from || ending.start == from)) {
+        final s = ending.start == from ? to : ending.start;
+        final e = ending.end == from ? to : ending.end;
+        error = run('UpdateDrawnWall', {
+          'floorId': floorId,
+          'wallId': ending.id,
+          'x0': horizontal ? s : end,
+          'y0': horizontal ? end : s,
+          'x1': horizontal ? e : end,
+          'y1': horizontal ? end : e,
+        });
+      } else {
+        error = run('AddDrawnWall', {
+          'floorId': floorId,
+          'x0': horizontal ? from : end,
+          'y0': horizontal ? end : from,
+          'x1': horizontal ? to : end,
+          'y1': horizontal ? end : to,
+        });
+      }
+    }
+    // Shrinking, the walls at the ends stay as they are: past the new line
+    // they still part the neighbours on either side.
+    if (error != null) return EditResult(null, error);
+  }
+  // 2b. Growing, the room takes in a strip of its neighbours: walls that
+  //     ran across that strip stop at the new line.
+  if (delta > 0) {
+    for (var guard = 0; guard < 8; guard++) {
+      final f = current.floors.firstWhere((f) => f.id == floorId);
+      final axes = resolveFloorAxes(current, floorId)!;
+      ({String id, int pos, int start, int end})? inside;
+      for (final w in f.wallOverrides.whereType<SolidWall>()) {
+        final c = resolveAnchor(axes, w.anchor).chain!;
+        if (c.carrier.dir == cross &&
+            c.carrier.pos > a &&
+            c.carrier.pos < b &&
+            c.startPos < far &&
+            c.endPos > near) {
+          inside =
+              (id: w.id, pos: c.carrier.pos, start: c.startPos, end: c.endPos);
+          break;
+        }
+      }
+      if (inside == null) break;
+      Map<String, dynamic> part(int s, int e, [String? id]) => {
+            'floorId': floorId,
+            if (id != null) 'wallId': id,
+            'x0': horizontal ? s : inside!.pos,
+            'y0': horizontal ? inside!.pos : s,
+            'x1': horizontal ? e : inside!.pos,
+            'y1': horizontal ? inside!.pos : e,
+          };
+      if (inside.start >= near && inside.end <= far) {
+        error = run('DeleteDrawnWall', {
+          'floorId': floorId,
+          'wallId': inside.id,
+          'deleteHostedObjects': true
+        });
+      } else if (inside.start < near && inside.end > far) {
+        error = run('UpdateDrawnWall', part(inside.start, near, inside.id)) ??
+            run('AddDrawnWall', part(far, inside.end));
+      } else if (inside.start < near) {
+        error = run('UpdateDrawnWall', part(inside.start, near, inside.id));
+      } else {
+        error = run('UpdateDrawnWall', part(far, inside.end, inside.id));
+      }
+      if (error != null) return EditResult(null, error);
+    }
+  }
+  // 3. Doors and windows of the old line, between a and b, move across.
+  final newAxes = resolveFloorAxes(current, floorId)!;
+  final newWall = current.floors
+      .firstWhere((f) => f.id == floorId)
+      .wallOverrides
+      .whereType<SolidWall>()
+      .firstWhere((w) {
+    final c = resolveAnchor(newAxes, w.anchor).chain!;
+    return c.carrier.dir == dir &&
+        c.carrier.pos == to &&
+        c.startPos <= a &&
+        c.endPos >= b;
+  });
+  final newChain = resolveAnchor(newAxes, newWall.anchor).chain!;
+  for (final o
+      in deriveOpenings(current, deriveFloorBase(current, floorId), floorId)) {
+    if (o.axis.dir != dir || o.axis.pos != from || o.start < a || o.end > b) {
+      continue;
+    }
+    current = moveOpeningOnto(current, o.opening.id, newWall.anchor,
+        FromStartPosition((o.start - newChain.startPos).round()));
+  }
+  // 4. The old line comes down between a and b.
+  for (var guard = 0; guard < 8; guard++) {
+    final f = current.floors.firstWhere((f) => f.id == floorId);
+    final axes = resolveFloorAxes(current, floorId)!;
+    ({String id, int start, int end})? old;
+    for (final w in f.wallOverrides.whereType<SolidWall>()) {
+      final c = resolveAnchor(axes, w.anchor).chain!;
+      if (c.carrier.dir == dir &&
+          c.carrier.pos == from &&
+          c.startPos < b &&
+          c.endPos > a) {
+        old = (id: w.id, start: c.startPos, end: c.endPos);
+        break;
+      }
+    }
+    if (old == null) break;
+    if (old.start >= a && old.end <= b) {
+      error = run('DeleteDrawnWall',
+          {'floorId': floorId, 'wallId': old.id, 'deleteHostedObjects': true});
+    } else if (old.start < a && old.end > b) {
+      error = run('UpdateDrawnWall', span(from, old.start, a, old.id)) ??
+          run('AddDrawnWall', span(from, b, old.end));
+    } else if (old.start < a) {
+      error = run('UpdateDrawnWall', span(from, old.start, a, old.id));
+    } else {
+      error = run('UpdateDrawnWall', span(from, b, old.end, old.id));
+    }
+    if (error != null) return EditResult(null, error);
+  }
+  return EditResult(relabelRooms(before, current, floorId, newId), null);
+}
+
+/// [after] with the rooms of [floorId] named after [before]'s by where
+/// they lie: each old room goes to the new space it shares most area
+/// with, largest shares first; a space no old room matches keeps what it
+/// was given.
+HouseDocument relabelRooms(HouseDocument before, HouseDocument after,
+    String floorId, String Function() newId) {
+  List<PlanRect> rects(HouseDocument d, String id) =>
+      deriveFloorBase(d, floorId)
+          .roomGeometry
+          .where((g) => g.id == id)
+          .expand((g) => g.clearRects)
+          .toList();
+  double shared(List<PlanRect> x, List<PlanRect> y) {
+    var total = 0.0;
+    for (final p in x) {
+      for (final q in y) {
+        final w = math.min(p.right, q.right) - math.max(p.left, q.left);
+        final h = math.min(p.top, q.top) - math.max(p.bottom, q.bottom);
+        if (w > 0 && h > 0) total += w * h;
+      }
+    }
+    return total;
+  }
+
+  final old = before.floors.firstWhere((f) => f.id == floorId).rooms;
+  final now = after.floors.firstWhere((f) => f.id == floorId);
+  final pairs = <({Room from, int to, double area})>[];
+  for (var i = 0; i < now.rooms.length; i++) {
+    final mine = rects(after, now.rooms[i].id);
+    for (final r in old) {
+      final area = shared(rects(before, r.id), mine);
+      if (area > 0) pairs.add((from: r, to: i, area: area));
+    }
+  }
+  pairs.sort((x, y) => y.area.compareTo(x.area));
+  final given = <int, Room>{};
+  final used = <String>{};
+  for (final p in pairs) {
+    if (given.containsKey(p.to) || used.contains(p.from.id)) continue;
+    given[p.to] = p.from;
+    used.add(p.from.id);
+  }
+  final rooms = [
+    for (var i = 0; i < now.rooms.length; i++)
+      if (given[i] case final prior?)
+        Room(
+            id: prior.id,
+            name: prior.name,
+            type: prior.type,
+            regions: now.rooms[i].regions)
+      else
+        Room(
+            id: used.contains(now.rooms[i].id) ? newId() : now.rooms[i].id,
+            name: now.rooms[i].name,
+            type: now.rooms[i].type,
+            regions: now.rooms[i].regions)
+  ];
+  return _replaceFloor(after, now.copyWith(rooms: rooms));
 }

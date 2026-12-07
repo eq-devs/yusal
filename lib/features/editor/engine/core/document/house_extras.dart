@@ -238,7 +238,7 @@ class FoundationSpec {
     this.barDia = 12,
     this.stirrupDia = 8,
     this.stirrupStep = 300,
-    this.partitions = false,
+    this.partitions = true,
     this.partitionWidth = 300,
     this.partitionHeight = 600,
     this.partitionBars = 4,
@@ -398,7 +398,7 @@ class FoundationSpec {
       spec = spec.withInt(f, r.integer(m[f], '$p/$f', spec.ints[f]!));
     }
     return spec.copyWith(
-        partitions: r.flag(m['partitions'], '$p/partitions', false),
+        partitions: r.flag(m['partitions'], '$p/partitions', spec.partitions),
         concrete: r.text(m['concrete'], '$p/concrete', spec.concrete),
         type: m['type'] == null
             ? FoundationType.strip

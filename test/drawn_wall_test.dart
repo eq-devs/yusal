@@ -188,7 +188,7 @@ void main() {
     expect(deleted.floors.first.wallOverrides, isEmpty);
     expect(deleted.floors.first.explicitWalls, true);
   });
-  test('new branches cannot cross an existing door opening', () {
+  test('a new branch through a door slides the door aside', () {
     var s = add(initial(), 2000, 3000, 6000, 3000);
     final wall = s.floors.first.wallOverrides.whereType<SolidWall>().single;
     s = (edit(s, 'AddOpening', {
@@ -201,9 +201,13 @@ void main() {
     final opening = deriveHouse(doc(s)).floors.first.openings.single;
     expect(opening.status, 'ok');
     final x = ((opening.start + opening.end) / 2).round();
-    expect(edit(s, 'AddDrawnWall', {'x0': x, 'y0': 3000, 'x1': x, 'y1': 6000}),
-        isA<Rejected>());
-    expect(s.floors.first.wallOverrides.whereType<SolidWall>().length, 1);
+    final r = edit(s, 'AddDrawnWall', {'x0': x, 'y0': 3000, 'x1': x, 'y1': 6000});
+    expect(r, isA<Applied>());
+    s = (r as Applied).newState;
+    expect(s.floors.first.wallOverrides.whereType<SolidWall>().length, 2);
+    final moved = deriveHouse(doc(s)).floors.first.openings.single;
+    expect(moved.status, 'ok');
+    expect(moved.start > x || moved.end < x, isTrue);
   });
   test('room tools preserve unfinished walls and merge only actual boundaries',
       () {

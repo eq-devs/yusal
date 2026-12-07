@@ -819,10 +819,6 @@ Future<String?> askText(BuildContext context, String title,
           ]))));
 }
 
-/// Number field helper: parses "1 200,5" style input.
-double? parseNum(String text) =>
-    double.tryParse(text.replaceAll(RegExp(r'[\s ]'), '').replaceAll(',', '.'));
-
 /// Stars for a 1–5 score.
 class Stars extends StatelessWidget {
   const Stars(this.value, {super.key, this.size = 14});

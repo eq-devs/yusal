@@ -6,7 +6,8 @@ part of '../page.dart';
 /// else is one tap away on a sheet, and the other pages open over the
 /// drawing with a way back.
 extension _PhoneLayout on _HouseEditorState {
-  static const bottomBar = 68.0;
+  /// Two rows: "add room" and the assistant, then the common tools.
+  static const bottomBar = 118.0;
 
   /// Taller with large text, so the name and the floor both fit.
   double get topBar =>
@@ -47,6 +48,10 @@ extension _PhoneLayout on _HouseEditorState {
                     right: 0,
                     bottom: -down,
                     child: phoneDock(card, c.maxHeight - topBar + down)),
+              // Plan, 3D or inside: a switch in the drawing's corner, the
+              // same on all three, as a map's "satellite" switch.
+              if (main)
+                Positioned(top: topBar + 8, right: 12, child: viewSwitch()),
             ]));
   }
 
@@ -69,14 +74,9 @@ extension _PhoneLayout on _HouseEditorState {
     // What rides on top of the sheet, as a map's buttons ride on its
     // sheet: the assistant over a card, the hint and the layers over the
     // bar. Out of the way at the top stop.
-    final Widget? above = detent == DockDetent.large
+    final Widget? above = detent == DockDetent.large || selected
         ? null
-        : selected
-            ? const Padding(
-                padding: EdgeInsets.only(right: 12, bottom: 8),
-                child: Align(
-                    alignment: Alignment.centerRight, child: VoiceSlot()))
-            : tab == 'plan'
+        : tab == 'plan'
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(12, 0, 14, 10),
                     child: Row(
@@ -87,6 +87,9 @@ extension _PhoneLayout on _HouseEditorState {
                           layersButton(),
                         ]))
                 : null;
+    // With something selected its card rises from above the bar, which
+    // stays as it was: adding, the tools and the assistant never go away.
+    final bar = _PhoneLayout.bottomBar - 18 + down;
     final sheet = DecoratedBox(
         decoration: BoxDecoration(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -104,8 +107,8 @@ extension _PhoneLayout on _HouseEditorState {
                 : 'bar:$tab:${tab == 'plan' ? dockPage : ''}',
             gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
             detent: detent,
-            maxHeight: math.max(200, room),
-            bottomPadding: down,
+            maxHeight: math.max(200, selected ? room - bar : room),
+            bottomPadding: selected ? 0 : down,
             color: t.panel,
             gripColor: t.line,
             reduceMotion: Motion.reduced(context),
@@ -136,6 +139,14 @@ extension _PhoneLayout on _HouseEditorState {
                 duration: Motion.fast,
                 child: above ?? const SizedBox.shrink()),
           sheet,
+          if (selected)
+            DecoratedBox(
+                decoration: BoxDecoration(
+                    color: t.panel,
+                    border: Border(top: BorderSide(color: t.line))),
+                child: Padding(
+                    padding: EdgeInsets.only(top: 6, bottom: down),
+                    child: phoneToolbar())),
         ]);
   }
 
@@ -143,7 +154,8 @@ extension _PhoneLayout on _HouseEditorState {
   Widget phonePlan() {
     return Stack(key: planSheetKey, clipBehavior: Clip.none, children: [
       Positioned.fill(child: planCanvas()),
-      Positioned(top: 8, left: 12, right: 12, child: statusChip()),
+      // Under the view switch in the corner.
+      Positioned(top: 56, left: 12, right: 12, child: statusChip()),
       if (wallMenuCard() case final menu?) menu,
       if (loupe() case final l?) l,
     ]);
@@ -253,144 +265,205 @@ extension _PhoneLayout on _HouseEditorState {
             ])));
   }
 
-  /// The sheet's bar: plan or 3D, the one "add" button, the assistant.
-  Widget phoneToolbar() {
+  /// Plan, 3D or the walk-through: one thumb slides between them.
+  Widget viewSwitch() {
     final t = Tokens.of(context);
     final flat = tab == 'plan';
     Widget segment(String key, String label, bool on, String to,
             {IconData? icon, VoidCallback? go}) =>
         Semantics(
-        button: true,
-        selected: on,
-        label: icon == null ? null : label,
-        child: SizedBox(
+            button: true,
+            selected: on,
+            label: icon == null ? null : label,
             child: Material(
                 color: Colors.transparent,
                 child: InkWell(
                     key: ValueKey(key),
                     customBorder: const StadiumBorder(),
                     onTap: on ? null : go ?? () => showTab(to),
-                    child: Padding(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: icon == null ? 14 : 12,
-                            vertical: icon == null ? 9 : 7),
-                        child: icon != null
-                            ? Tooltip(
-                                message: label,
-                                excludeFromSemantics: true,
-                                child: Icon(icon,
-                                    size: 21, color: on ? t.ink : t.muted))
-                            : Text(label,
-                                style: TextStyle(
-                                    fontSize: 14,
-                                    height: 1.2,
-                                    color: on ? t.ink : t.muted,
-                                    fontWeight: on
-                                        ? FontWeight.w700
-                                        : FontWeight.w500)))))));
-    final views = Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(
-            color: softFill(t), borderRadius: BorderRadius.circular(999)),
-        // One thumb slides between plan, 3D and the walk-through.
-        child: ThumbRow(
-            selected: flat
-                ? 0
-                : tab == 'ext'
-                    ? 1
-                    : tab == 'walk'
-                        ? 2
-                        : -1,
-            color: t.panel,
-            radius: 999,
-            shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
-            children: [
-          segment('quick-2d',
-              tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'), flat, 'plan'),
-          segment('quick-3d', '3D', tab == 'ext', 'ext'),
-          // Inside the house: the walk-through, one tap away like the
-          // other two views.
-          segment(
-              'quick-walk',
-              tr3('室内漫游', 'Ішкі серуен', 'Прогулка по дому',
-                  'Walk through the house',
-                  ky: 'Үйдүн ичин кыдыруу', uz: 'Uy ichini aylanish'),
-              tab == 'walk',
-              'walk',
-              icon: YIcons.walk,
-              go: walkHere),
-        ]));
-    final addLabel = tr3('添加', 'Қосу', 'Добавить', 'Add', ky: 'Кошуу', uz: 'Qoʻshish');
-    final open = flat && dockDetent != DockDetent.small;
-    // Three views, "add" and the assistant share one row: in a long
-    // language, with large text or on a small phone "add" keeps only its
-    // plus sign rather than push the row off the screen.
-    final scaler = MediaQuery.textScalerOf(context);
-    double textWidth(String text) => (TextPainter(
-            text: TextSpan(
-                text: text,
-                style:
-                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-            textDirection: TextDirection.ltr,
-            textScaler: scaler,
-            maxLines: 1)
-          ..layout())
-        .width;
-    final viewsWidth = 6 +
-        textWidth(tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja')) +
-        28 +
-        textWidth('3D') +
-        28 +
-        21 +
-        24;
-    final addWidth = 40 + 20 + 8 + textWidth(addLabel);
-    final addFits = 24 + viewsWidth + addWidth + 44 + 24 <=
-        MediaQuery.sizeOf(context).width;
-    return SizedBox(
-        height: _PhoneLayout.bottomBar - 18,
+                    child: ConstrainedBox(
+                        constraints:
+                            const BoxConstraints(minHeight: 36, minWidth: 40),
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Center(
+                                widthFactor: 1,
+                                child: icon != null
+                                    ? Tooltip(
+                                        message: label,
+                                        excludeFromSemantics: true,
+                                        child: Icon(icon,
+                                            size: 20,
+                                            color: on ? t.ink : t.muted))
+                                    : Text(label,
+                                        style: TextStyle(
+                                            fontSize: 13.5,
+                                            height: 1.2,
+                                            color: on ? t.ink : t.muted,
+                                            fontWeight: on
+                                                ? FontWeight.w700
+                                                : FontWeight.w500))))))));
+    return Material(
+        color: t.panel.withValues(alpha: 0.96),
+        elevation: 2,
+        shadowColor: Colors.black.withValues(alpha: 0.12),
+        shape: const StadiumBorder(),
         child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-            child: Row(children: [
-              views,
-              const Spacer(),
-              // The one accent on the page: everything that can be put
-              // into the house starts here.
-              if (flat)
-                Tooltip(
-                    message: addLabel,
-                    // Open, the same button puts the tools away.
-                    child: Builder(builder: (context) {
-                      final plus = AnimatedRotation(
-                          turns: open ? 0.125 : 0,
-                          duration:
-                              Motion.reduced(context) ? Duration.zero : Motion.fast,
-                          child: Icon(YIcons.add, size: addFits ? 20 : 22));
-                      return addFits
-                          ? FilledButton.icon(
-                              key: const Key('plan-add'),
-                              style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 46),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 20)),
-                              onPressed: moreTools,
-                              icon: plus,
-                              label: Text(addLabel))
-                          : Semantics(
-                              label: addLabel,
-                              button: true,
-                              excludeSemantics: true,
-                              child: FilledButton(
-                                  key: const Key('plan-add'),
-                                  style: FilledButton.styleFrom(
-                                      minimumSize: const Size(46, 46),
-                                      padding: EdgeInsets.zero,
-                                      shape: const CircleBorder()),
-                                  onPressed: moreTools,
-                                  child: plus));
-                    })),
-              const Spacer(),
-              const VoiceSlot(),
-            ])));
+            padding: const EdgeInsets.all(3),
+            child: ThumbRow(
+                selected: flat
+                    ? 0
+                    : tab == 'ext'
+                        ? 1
+                        : tab == 'walk'
+                            ? 2
+                            : -1,
+                color: softFill(t),
+                radius: 999,
+                shadow: Colors.transparent,
+                children: [
+                  segment('quick-2d',
+                      tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'), flat, 'plan'),
+                  segment('quick-3d', '3D', tab == 'ext', 'ext'),
+                  segment(
+                      'quick-walk',
+                      tr3('室内漫游', 'Ішкі серуен', 'Прогулка по дому',
+                          'Walk through the house',
+                          ky: 'Үйдүн ичин кыдыруу', uz: 'Uy ichini aylanish'),
+                      tab == 'walk',
+                      'walk',
+                      icon: YIcons.walk,
+                      go: walkHere),
+                ])));
+  }
+
+  /// The bar under the drawing, the same on the plan and in 3D: "add a
+  /// room" (the main way a house is drawn) beside the assistant, and under
+  /// them the other common things to put in, with everything else behind
+  /// "more".
+  Widget phoneToolbar() {
+    final t = Tokens.of(context);
+    final flat = tab == 'plan';
+    // From 3D a tool takes the plan back first; a selection is let go,
+    // so the tool acts on the plan, not on what was picked.
+    void pick(String key) {
+      if (!flat) showTab('plan');
+      // One tool at a time: what was in hand (a door, a stamp) is put down.
+      update(() {
+        resetInteraction();
+        roomStamp = null;
+        stampStair = false;
+      });
+      dockChoice('tool:$key');
+    }
+
+    final open = flat && dockDetent != DockDetent.small && dockPage == 'add';
+    Widget quick(String key, IconData icon, String label, bool on,
+            VoidCallback onTap) =>
+        Expanded(
+            child: Semantics(
+                button: true,
+                selected: on,
+                child: Material(
+                    color: on ? t.ink : Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    child: InkWell(
+                        key: ValueKey(key),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: onTap,
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 46),
+                            child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(icon,
+                                      size: 20, color: on ? t.panel : t.ink),
+                                  const SizedBox(height: 2),
+                                  Text(label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textScaler: MediaQuery.textScalerOf(context)
+                                          .clamp(maxScaleFactor: 1.2),
+                                      style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: on ? t.panel : t.ink)),
+                                ]))))));
+    final stamp = flat && stamping && !stampStair;
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Expanded(
+                // The one accent on the page: a house is drawn room by room.
+                child: FilledButton.icon(
+                    key: const Key('plan-add-room'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                        backgroundColor: stamp ? t.ink : null,
+                        foregroundColor: stamp ? t.panel : null,
+                        padding: const EdgeInsets.symmetric(horizontal: 16)),
+                    onPressed: () => pick('room'),
+                    icon: const Icon(YIcons.houseAdd, size: 20),
+                    label: Text(
+                        tr3('加房间', 'Бөлме қосу', 'Добавить комнату',
+                            'Add a room',
+                            ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis))),
+            const SizedBox(width: 12),
+            const VoiceSlot(),
+          ]),
+          const SizedBox(height: 4),
+          Row(children: [
+            quick(
+                'quick-door',
+                YIcons.door,
+                tr3('门', 'Есік', 'Дверь', 'Door', ky: 'Эшик', uz: 'Eshik'),
+                flat &&
+                    tool == EditorTool.placeOpening &&
+                    placingOpening == OpeningKind.door,
+                () => pick('door')),
+            quick(
+                'quick-window',
+                YIcons.window,
+                tr3('窗', 'Терезе', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
+                flat &&
+                    tool == EditorTool.placeOpening &&
+                    placingOpening == OpeningKind.window,
+                () => pick('window')),
+            quick(
+                'quick-stair',
+                YIcons.stairs,
+                tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs', ky: 'Тепкич', uz: 'Zinapoya'),
+                flat && stairStamping,
+                () => pick('stair')),
+            quick(
+                'quick-furniture',
+                YIcons.chair,
+                tr3('家具', 'Жиһаз', 'Мебель', 'Furniture', ky: 'Эмерек', uz: 'Mebel'),
+                flat &&
+                    (tool == EditorTool.placeFurniture ||
+                        (dockPage == 'furniture' &&
+                            dockDetent != DockDetent.small)),
+                () => pick('furniture')),
+            // Every other tool: drawing walls, splitting, measuring, …
+            quick(
+                'plan-add',
+                YIcons.more,
+                tr3('更多', 'Тағы', 'Ещё', 'More', ky: 'Дагы', uz: 'Yana'),
+                open, () {
+              if (!flat) showTab('plan');
+              update(() {
+                resetInteraction();
+                roomStamp = null;
+                stampStair = false;
+              });
+              moreTools();
+            }),
+          ]),
+        ]));
   }
 
   /// What the tool in hand wants next, with its own buttons; while just
@@ -402,6 +475,43 @@ extension _PhoneLayout on _HouseEditorState {
     var children = hintChildren(t, coach);
     if (idle) children = [for (final c in children) if (c is! Expanded) c];
     if (children.isEmpty) return null;
+    // A first-time hint takes its own line; the issue and cost chips go
+    // under it, where they never push it off a small screen.
+    if (coach) {
+      final cut = children.indexWhere((c) => c is Expanded) + 1;
+      final chips = children.sublist(cut);
+      return Align(
+          alignment: Alignment.bottomLeft,
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Material(
+                    color: t.panel.withValues(alpha: 0.96),
+                    elevation: 2,
+                    shadowColor: Colors.black.withValues(alpha: 0.12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18)),
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                        child: Row(children: children.sublist(0, cut)))),
+                if (chips.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Material(
+                      color: t.panel.withValues(alpha: 0.96),
+                      elevation: 2,
+                      shadowColor: Colors.black.withValues(alpha: 0.12),
+                      shape: const StadiumBorder(),
+                      child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: chips)))),
+                ],
+              ]));
+    }
     return Align(
         alignment: Alignment.bottomLeft,
         child: Material(
@@ -493,7 +603,6 @@ extension _PhoneLayout on _HouseEditorState {
   /// groups: the other pages, the house, copies and files, the app.
   Future<void> phoneMore() async {
     final t = Tokens.of(context);
-    final app = ref.read(settingsProvider);
     final labels = {for (final (key, label) in editorTabs) key: label};
     const pageIcons = {
       'site': YIcons.terrain,
@@ -559,8 +668,6 @@ extension _PhoneLayout on _HouseEditorState {
                     // The issue list, also opened from the hint on the plan.
                     row('checks', YIcons.contract,
                         tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish')),
-                    row('size', YIcons.fit,
-                        tr3('房屋长宽', 'Үйдің ені мен ұзындығы', 'Ширина и длина дома', 'House width and length', ky: 'Үйдүн туурасы жана узундугу', uz: 'Uy eni va uzunligi')),
                     row('settings', YIcons.filter,
                         tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar')),
                     group(tr3('方案与导出', 'Нұсқалар мен экспорт', 'Варианты и экспорт', 'Options and export', ky: 'Варианттар жана экспорт', uz: 'Variantlar va eksport')),
@@ -568,25 +675,41 @@ extension _PhoneLayout on _HouseEditorState {
                         tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру', 'Копировать как новый вариант', 'Copy as a new option', ky: 'Жаңы вариант катары көчүрүү', uz: 'Yangi variant sifatida nusxalash')),
                     row('compare', YIcons.swap,
                         tr3('方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish')),
-                    row('pdf', YIcons.doc,
-                        tr3('导出图纸 PDF', 'Сызбаларды PDF ету', 'Экспорт чертежей в PDF', 'Export drawings to PDF', ky: 'Чиймелерди PDF форматына экспорттоо', uz: 'Chizmalarni PDF ga eksport qilish')),
-                    row('png', YIcons.image,
-                        tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету', 'Экспорт плана этажа в PNG', 'Export floor plan to PNG', ky: 'Кабат планын PNG форматына экспорттоо', uz: 'Qavat rejasini PNG ga eksport qilish')),
-                    row('export', YIcons.share,
-                        tr3('导出 .house', '.house файлын шығару', 'Экспорт .house', 'Export .house', ky: '.house экспорттоо', uz: '.house eksport qilish')),
+                    // PDF, PNG and the .house file: one row, then which.
+                    row('exports', YIcons.share,
+                        tr3('导出…', 'Экспорт…', 'Экспорт…', 'Export…', ky: 'Экспорт…', uz: 'Eksport…')),
                     group(tr3('应用', 'Қолданба', 'Приложение', 'App', ky: 'Колдонмо', uz: 'Ilova')),
                     row('lang', YIcons.globe, 'Тіл / Язык / 语言 / Language'),
-                    row(
-                        'theme',
-                        YIcons.theme,
-                        switch (app.theme) {
-                          ThemeChoice.auto => tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day', ky: '☀ Күндүз', uz: '☀ Kunduzi'),
-                          ThemeChoice.day => tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun'),
-                          ThemeChoice.night => tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto', ky: '◐ Авто', uz: '◐ Avto'),
-                        }),
                     const SizedBox(height: 8),
                   ]))));
         }));
+    if (choice == null || !mounted) return;
+    if (choice == 'exports') return exportOptions();
+    menuAction(choice);
+  }
+
+  /// The ways out of the app: drawings, a picture of the floor, the file.
+  Future<void> exportOptions() async {
+    Widget row(String value, IconData icon, String text) => Builder(
+        builder: (context) => ListTile(
+            key: ValueKey('more-$value'),
+            contentPadding: tilePad,
+            leading: Icon(icon, size: 22),
+            title: Text(text),
+            onTap: () => Navigator.pop(context, value)));
+    final choice = await showMotionSheet<String>(
+        context: context,
+        builder: (context) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          sheetTitle(tr3('导出', 'Экспорт', 'Экспорт', 'Export', ky: 'Экспорт', uz: 'Eksport')),
+          row('pdf', YIcons.doc,
+              tr3('图纸 PDF', 'Сызбалар PDF', 'Чертежи в PDF', 'Drawings as PDF', ky: 'Чиймелер PDF', uz: 'Chizmalar PDF')),
+          row('png', YIcons.image,
+              tr3('本层平面图 PNG', 'Қабат жоспары PNG', 'План этажа в PNG', 'This floor plan as PNG', ky: 'Кабат планы PNG', uz: 'Qavat rejasi PNG')),
+          row('export', YIcons.share,
+              tr3('设计文件 .house', 'Жоба файлы .house', 'Файл проекта .house', 'Design file .house', ky: 'Долбоор файлы .house', uz: 'Loyiha fayli .house')),
+          const SizedBox(height: 8),
+        ])));
     if (choice == null || !mounted) return;
     menuAction(choice);
   }
@@ -672,30 +795,13 @@ extension _PhoneLayout on _HouseEditorState {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          grid([
-            (w) => addTile('room', YIcons.houseAdd, '加房间',
-                on: stamping && !stampStair, width: w),
-            (w) => addTile('wall', YIcons.add, '墙体',
-                on: tool == EditorTool.drawWall, width: w),
-            (w) => addTile('door', YIcons.door, '拖入门',
-                on: tool == EditorTool.placeOpening &&
-                    placingOpening == OpeningKind.door,
-                width: w),
-            (w) => addTile('window', YIcons.window, '拖入窗',
-                on: tool == EditorTool.placeOpening &&
-                    placingOpening == OpeningKind.window,
-                width: w),
-            (w) => addTile(
-                'stair',
-                YIcons.stairs,
-                tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs', ky: 'Тепкич', uz: 'Zinapoya'),
-                on: stairStamping,
-                width: w),
-            (w) => addTile('measure', YIcons.ruler, measureLabel,
-                on: tool == EditorTool.measure, width: w),
-          ]),
+          // Rooms, doors, windows, stairs and furniture are on the bar.
           label(tr3('更多工具', 'Басқа құралдар', 'Другие инструменты', 'More tools', ky: 'Дагы аспаптар', uz: 'Boshqa asboblar')),
           grid([
+            (w) => addTile('wall', YIcons.add, '墙体',
+                on: tool == EditorTool.drawWall, width: w),
+            (w) => addTile('measure', YIcons.ruler, measureLabel,
+                on: tool == EditorTool.measure, width: w),
             (w) => addTile('split', YIcons.split, '拉线分房',
                 on: tool == EditorTool.split, width: w),
             (w) => addTile('box', YIcons.room, '拖动划房',
@@ -709,10 +815,6 @@ extension _PhoneLayout on _HouseEditorState {
                 width: w),
             (w) => addTile('resize', YIcons.expand, '房屋尺寸',
                 on: tool == EditorTool.resize, width: w),
-            // Furniture is a finishing touch, not part of designing the
-            // house itself, so it waits among the secondary tools.
-            (w) => addTile('furniture', YIcons.chair, '家具',
-                on: tool == EditorTool.placeFurniture, width: w),
             (w) => addTile('trace', YIcons.image, traceTitle,
                 on: tool == EditorTool.trace, width: w),
           ]),

@@ -141,7 +141,8 @@ extension _SceneTab on _HouseEditorState {
                         ],
                       ))),
             if (scenePicked != null && !walk && !costView)
-              Positioned(left: 10, top: 10, right: 10, child: pickedChip()),
+              Positioned(
+                left: 10, top: phone ? 56 : 10, right: 10, child: pickedChip()),
             // Turned or zoomed away, the house comes back with one press.
             if (cost)
               Positioned(

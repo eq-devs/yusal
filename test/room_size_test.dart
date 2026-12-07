@@ -1,0 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/service/storage/project_store.dart';
+
+import 'storage_test.dart' show MemoryFiles;
+
+void main() {
+  var sequence = 0;
+  String next() => 'rs_${sequence++}';
+  final ctx = CommandContext(newId: next, now: () => '2026-12-07T00:00:00Z');
+  HouseDocument run(HouseDocument doc, String kind, Map<String, dynamic> args) {
+    final r =
+        executeCommand(extractDesignState(doc), DesignCommand(kind, args), ctx);
+    expect(r, isA<Applied>(), reason: '$kind: $r');
+    return composeDocument(doc.meta, (r as Applied).newState);
+  }
+
+  /// Two rooms side by side, split at x = 5000, and a window on the front
+  /// wall where the split would land if it moved a metre right.
+  HouseDocument house() {
+    var doc = createHouse(
+        name: '尺寸',
+        width: 10000,
+        depth: 8000,
+        columns: 1,
+        rows: 1,
+        initialRoom: true,
+        timestamp: ctx.now(),
+        newId: next);
+    final floorId = doc.floors.first.id;
+    doc = run(doc, 'AddDrawnWall',
+        {'floorId': floorId, 'x0': 5000, 'y0': 0, 'x1': 5000, 'y1': 8000});
+    final front = deriveFloorBase(doc, floorId).wallSegments.firstWhere((w) =>
+        w.axis.kind == 'boundary' &&
+        w.axis.dir == AxisDir.H &&
+        w.axis.pos == 0 &&
+        w.start.pos >= 4900);
+    return run(doc, 'AddOpening', {
+      'floorId': floorId,
+      'anchor': front.ref.anchor,
+      'kind': OpeningKind.window,
+      'tapT': 6000 - front.start.pos,
+      'centerAtTap': true,
+    });
+  }
+
+  final canvas = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is FloorPlanPainter);
+  Offset point(WidgetTester t, double x, double y) =>
+      t.getTopLeft(canvas) +
+      (t.widget<CustomPaint>(canvas).painter! as FloorPlanPainter)
+          .point(x, y, t.getSize(canvas));
+
+  testWidgets('a room is sized from its card; a window in the way slides',
+      (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final doc = house();
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(doc);
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
+    await t.pumpAndSettle();
+    addTearDown(() async {
+      await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
+      await t.pumpAndSettle();
+    });
+    await t.tapAt(point(t, 2500, 4000));
+    await t.pumpAndSettle();
+    // The bar stays under the card.
+    expect(find.byKey(const Key('plan-add-room')), findsOneWidget);
+    await t.tap(find.byKey(const Key('room-size')));
+    await t.pumpAndSettle();
+    final width = t.widget<TextField>(find.byKey(const Key('room-size-width')));
+    final before = double.parse(width.controller!.text.replaceAll(',', '.'));
+    await t.enterText(find.byKey(const Key('room-size-width')),
+        (before + 1).toStringAsFixed(2));
+    await t.tap(find.byKey(const Key('room-size-ok')));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(milliseconds: 1600));
+    await t.pumpAndSettle();
+    final saved = await store.openProject(id);
+    final floor = saved.floors.first;
+    final base = deriveFloorBase(saved, floor.id);
+    expect(
+        base.wallSegments.any((w) =>
+            w.axis.kind != 'boundary' &&
+            w.axis.dir == AxisDir.V &&
+            w.axis.pos == 6000),
+        isTrue,
+        reason: 'the wall moved a metre right');
+    final placed = deriveOpenings(saved, base, floor.id);
+    expect(placed, hasLength(1));
+    expect(placed.single.status, 'ok');
+    expect(placed.single.start > 6000 || placed.single.end < 6000, isTrue,
+        reason: 'the window slid clear of the wall');
+    expect(t.takeException(), isNull);
+  });
+}

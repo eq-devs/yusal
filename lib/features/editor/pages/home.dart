@@ -255,8 +255,10 @@ class _HouseHomeState extends ConsumerState<HouseHome>
 
   /// "＋ → 从零画" opens the size dialog straight away: one step to a
   /// house, not two choosers in a row.
+  /// "Design my house": how to start, the questions first (how big, how
+  /// many floors and bedrooms), then sizes, a sketch or a template.
   void _onCreateRequest() {
-    if (mounted) create();
+    if (mounted) createFromTemplate();
   }
 
   @override
@@ -468,13 +470,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                     'Сұрақтарға жауап беріп, жоба алу',
                                     'Ответить на вопросы и получить проект',
                                     'Answer questions and get a design', ky: 'Суроолорго жооп берип, долбоор алыңыз', uz: 'Savollarga javob bering va loyiha oling'),
-                                VoiceSession.current != null
-                                    ? tr3(
-                                        '选好大小、层数和房间，助手画出第一版',
-                                        'Өлшемін, қабатын, бөлмелерін таңдаңыз — көмекші сызады',
-                                        'Выберите размер, этажи и комнаты — помощник начертит',
-                                        'Choose the size, floors and rooms and the assistant draws it', ky: 'Өлчөмдү, кабаттарды жана бөлмөлөрдү тандаңыз, жардамчы чийип берет', uz: 'Oʻlcham, qavatlar va xonalarni tanlang, yordamchi chizib beradi')
-                                    : tr3(
+                                tr3(
                                         '选好大小、层数和房间，马上画出第一版',
                                         'Өлшемін, қабатын, бөлмелерін таңдаңыз — бірден сызылады',
                                         'Выберите размер, этажи и комнаты — сразу начертим',
@@ -532,14 +528,10 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     if (key == 'blank') return create();
     if (key == 'sketch') return create(sketch: true);
     if (key == 'wizard') {
-      final assistant = VoiceSession.current;
-      final wish = await showHouseWizard(context, draft: assistant == null);
+      final wish = await showHouseWizard(context, draft: true);
       if (wish == null) return;
-      if (assistant != null) {
-        assistant.say(wish.sentence(), spoken: false);
-        return;
-      }
-      // No assistant: the first version is drawn here, at once.
+      // Drawn here, at once and offline, by the same layout the
+      // assistant's plan_house uses; the assistant can change it after.
       final plans = housePlans(wish.brief,
           name: tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house', ky: 'Менин үйүм', uz: 'Mening uyim'),
           timestamp: DateTime.now().toUtc().toIso8601String(),

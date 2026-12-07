@@ -384,16 +384,22 @@ class _PostPageState extends ConsumerState<PostPage> {
                                         _Story(text: p.story),
                                       ],
                                       const SizedBox(height: 20),
-                                      _FactSheet(post: p, snapshot: snap),
+                                      ScrollReveal(
+                                          child: _FactSheet(
+                                              post: p, snapshot: snap)),
                                       const SizedBox(height: 16),
                                       FeedbackAsk(post: p),
-                                      PlanAttachment(snapshot: snap),
+                                      ScrollReveal(
+                                          child:
+                                              PlanAttachment(snapshot: snap)),
                                       // Facts from the design.
                                       if (snap != null &&
                                           snap.lines.isNotEmpty) ...[
                                         SectionTitle(tr3(
                                             '工程量', 'Көлемдер', 'Объёмы работ', 'Quantities', ky: 'Көлөмдөр', uz: 'Miqdorlar')),
-                                        _Quantities(snapshot: snap),
+                                        ScrollReveal(
+                                            child:
+                                                _Quantities(snapshot: snap)),
                                       ],
                                       // Critiques.
                                       CritiqueSection(

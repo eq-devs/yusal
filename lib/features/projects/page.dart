@@ -288,10 +288,8 @@ class _DesignCard extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                  Text(doc.meta.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: YText.bodyStrong),
+                  // A name too long for the card slides past.
+                  Marquee(doc.meta.name, style: YText.bodyStrong),
                   const SizedBox(height: 2),
                   Text(
                       '${m(doc.footprint.width)} × ${m(doc.footprint.depth)} $unitM · ${switch (floors) {

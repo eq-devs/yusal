@@ -264,16 +264,20 @@ class NotificationSettingsPage extends StatelessWidget {
 
 /// Entry rows for "我的": push settings and appeals.
 /// The row into notification settings, for the profile's settings.
-Widget notificationSettingsRow(BuildContext context) => SettingsRow(
+Widget notificationSettingsRow(BuildContext context, {Color? tint}) =>
+    SettingsRow(
           key: const Key('me-notification-settings'),
+          tint: tint,
           icon: YIcons.bell,
           title: tr3('通知设置', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'),
           onTap: () =>
               pushPage<void>(context, (_) => const NotificationSettingsPage()));
 
 /// The row into my appeals, for the profile's help group.
-Widget appealsRow(BuildContext context, Account account) => SettingsRow(
+Widget appealsRow(BuildContext context, Account account, {Color? tint}) =>
+    SettingsRow(
           key: const Key('me-appeals'),
+          tint: tint,
           icon: YIcons.gavel,
           title: tr3('我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
           subtitle: account.restricted

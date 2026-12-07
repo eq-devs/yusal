@@ -107,8 +107,13 @@ class SettingsRow extends StatelessWidget {
       this.value,
       this.onTap,
       this.danger = false,
-      this.trailing});
+      this.trailing,
+      this.tint});
   final IconData icon;
+
+  /// A colour of its own for the icon, on a small tile: in a long list
+  /// of settings the eye finds a row by its colour before its words.
+  final Color? tint;
   final String title;
   final String? subtitle;
   final String? value;
@@ -127,8 +132,19 @@ class SettingsRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: YSpace.lg, vertical: YSpace.sm),
                 child: Row(children: [
-                  Icon(icon, size: 22, color: danger ? t.crit : t.muted),
-                  const SizedBox(width: YSpace.lg - 2),
+                  if (tint case final tint?)
+                    ExcludeSemantics(
+                        child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                                color: tint,
+                                borderRadius:
+                                    BorderRadius.circular(YRadius.row)),
+                            child: Icon(icon, size: 18, color: t.card)))
+                  else
+                    Icon(icon, size: 22, color: danger ? t.crit : t.muted),
+                  SizedBox(width: tint == null ? YSpace.lg - 2 : YSpace.md),
                   Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

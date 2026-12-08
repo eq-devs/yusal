@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
@@ -69,6 +70,7 @@ class BackupPage extends StatelessWidget {
                               if (rows.isEmpty)
                                 EmptyState(
                                     icon: YIcons.doc,
+                                    art: const PlanFan(badge: YIcons.cloud),
                                     title: tr3(
                                         '还没有设计', 'Жоба жоқ', 'Нет проектов', 'No designs', ky: 'Долбоорлор жок', uz: 'Loyihalar yoʻq')),
                               for (final row in rows)

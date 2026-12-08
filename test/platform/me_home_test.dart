@@ -66,12 +66,21 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('with nothing published the next step is to publish', (t) async {
+  testWidgets(
+      'with nothing published, example plans and the way to My houses '
+      'stand where the houses will be', (t) async {
     final went = await mount(t, _Posts(0)..signInAs(SeedIds.owner));
-    expect(find.text('把你的房子发出来'), findsOneWidget);
-    await t.tap(find.byKey(const Key('me-next')));
+    // Asked once, under My posts, not also in a card at the top.
+    expect(find.byKey(const Key('me-next')), findsNothing);
+    expect(find.byKey(const Key('me-posts-empty')), findsOneWidget);
+    expect(find.text('把你的第一栋房子发出来'), findsOneWidget);
+    final go = find.byKey(const Key('me-posts-empty-go'));
+    await t.ensureVisible(go);
+    await t.pumpAndSettle();
+    await t.tap(go);
     await t.pumpAndSettle();
     expect(went, [ShellTab.houses]);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('unread notices come first and open the notices', (t) async {

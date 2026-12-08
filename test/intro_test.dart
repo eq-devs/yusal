@@ -120,7 +120,7 @@ void main() {
     expect(find.byType(IntroPage), findsNothing);
   });
 
-  testWidgets('walks six chapters; the last button starts designing',
+  testWidgets('walks seven chapters; the last button starts designing',
       (t) async {
     final fake = await _open(t);
     expect(fake.listeners, 1);
@@ -142,8 +142,9 @@ void main() {
       ('DESIGN', '2-draw'),
       ('3D', '3-stand-up'),
       ('VOICE', '4-say-it'),
-      ('BUILDERS AND COMMUNITY', '5-people'),
-      ('YUSAL', '6-together'),
+      ('COST', '5-cost'),
+      ('BUILDERS AND COMMUNITY', '6-people'),
+      ('YUSAL', '7-together'),
     ]) {
       await _next(t);
       expect(find.text(eyebrow), findsOneWidget);
@@ -169,6 +170,34 @@ void main() {
     await _next(t);
     expect(_price(t), '7 170 000 ₸');
     await _save(t, '4b-voice-done');
+  });
+
+  testWidgets('the bill adds up to the estimate; a tap changes the material',
+      (t) async {
+    await _open(t);
+    for (var i = 0; i < 4; i++) {
+      await _next(t);
+    }
+    String total() => t
+        .widget<Semantics>(find
+            .descendant(
+                of: find.byKey(const Key('intro-total')),
+                matching: find.byType(Semantics))
+            .first)
+        .properties
+        .label!;
+    // The same figure the house reached by voice.
+    expect(total(), '7 170 000 ₸');
+    expect(find.textContaining('brick', findRichText: true), findsOneWidget);
+    await t.tapAt(const Offset(200, 500));
+    await _wait(t, .5);
+    await _save(t, '5b-cost-rolling');
+    await t.pumpAndSettle();
+    expect(total(), '6 810 000 ₸');
+    expect(find.textContaining('gas block', findRichText: true), findsOneWidget);
+    await t.tapAt(const Offset(200, 500));
+    await t.pumpAndSettle();
+    expect(total(), '7 170 000 ₸');
   });
 
   testWidgets('a tap in chapter 2 draws the next wall at once', (t) async {
@@ -227,7 +256,7 @@ void main() {
       (t) async {
     final fake = await _open(t, reduced: true);
     expect(fake.listeners, 0);
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 6; i++) {
       await _next(t);
     }
     expect(find.text('YUSAL'), findsOneWidget);
@@ -237,11 +266,11 @@ void main() {
   testWidgets('flat like the rest of the app: no blur on any chapter',
       (t) async {
     await _open(t);
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 7; i++) {
       expect(find.byType(BackdropFilter), findsNothing, reason: 'chapter $i');
       expect(find.byType(ImageFiltered), findsNothing, reason: 'chapter $i');
       expect(find.byType(ShaderMask), findsNothing, reason: 'chapter $i');
-      if (i < 5) await _next(t);
+      if (i < 6) await _next(t);
     }
   });
 
@@ -269,7 +298,7 @@ void main() {
       t.platformDispatcher.textScaleFactorTestValue = 1.5;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       await _open(t, size: const Size(320, 568));
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 6; i++) {
         await _next(t);
       }
       expect(t.takeException(), isNull);

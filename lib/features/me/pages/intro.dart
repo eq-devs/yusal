@@ -25,9 +25,9 @@ part 'intro/scenes.dart';
 
 /// "Why Yusal" (Me, About): a house you can hold.
 ///
-/// Six chapters over one demo house that lives on the stage the whole
+/// Seven chapters over one demo house that lives on the stage the whole
 /// way: the mess of a build, drawing the walls, the house standing up in
-/// 3D, growing by voice, the people who build it, and the three logo
+/// 3D, growing by voice, what it costs, the people who build it, and the three logo
 /// pieces locking together. Swipe or Next changes chapter, a tap does the
 /// chapter's one action (each also plays by itself once), and tilting the
 /// phone only looks around: parallax, light on the glass, shadows and an
@@ -88,10 +88,13 @@ class _IntroPageState extends State<IntroPage>
   // Chapter 4: when the voice example started.
   double? _demoTap;
 
-  // Chapter 5: taps that brought the next card to the front.
+  // Chapter 5: taps that changed the wall material, brick and back.
+  final _costTaps = <double>[];
+
+  // Chapter 6: taps that brought the next card to the front.
   final _cardTaps = <double>[];
 
-  // Chapter 6: when the pieces last came together.
+  // Chapter 7: when the pieces last came together.
   double? _assembleTap;
 
   // The rolling price.
@@ -318,7 +321,7 @@ class _IntroPageState extends State<IntroPage>
   }
 
   double get _assemble =>
-      _assembleTap ?? (_settled[5] == null ? 1e9 : _settled[5]!);
+      _assembleTap ?? (_settled[6] == null ? 1e9 : _settled[6]!);
 
   int get _priceNow =>
       DemoHouse.price(_wallsDone ? 5 : _wallsUp, extended: _extended);
@@ -375,10 +378,12 @@ class _IntroPageState extends State<IntroPage>
           (d + 1.9, Haptic.tick)
         ];
       case 4:
-        final s = _settled[4];
+        return [for (final c in _costTaps) (c + .3, Haptic.thud)];
+      case 5:
+        final s = _settled[5];
         if (s == null || s < -1e5) return const [];
         return [(s + .42, Haptic.thud)];
-      case 5:
+      case 6:
         final a = _assemble;
         return [(a, Haptic.tap), (a + .11, Haptic.tap), (a + .26, Haptic.thud)];
     }
@@ -412,9 +417,12 @@ class _IntroPageState extends State<IntroPage>
         if (_demo < 0 || _demo > 2.6) _demoTap = _now;
         _wake(4);
       case 4:
+        _costTaps.add(_now);
+        Haptic.tap();
+      case 5:
         _cardTaps.add(_now);
         Haptic.tick();
-      case 5:
+      case 6:
         _assembleTap = _now;
         _wake(2);
     }

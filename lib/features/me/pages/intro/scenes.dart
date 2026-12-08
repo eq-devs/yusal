@@ -90,7 +90,7 @@ HouseScene _sceneOf(_IntroPageState st, double s) {
     side: s,
     center: Offset(.5, lerpD(.46 + .10 * u - .06 * e4, .20, e5)),
     scale: lerpD(1 - .14 * u, .42, e5),
-    opacity: span(p, .3, 1) * (1 - span(p, 4, 4.5)),
+    opacity: span(p, .3, 1) * (1 - span(p, 5, 5.5)),
     yaw: lerpD(0, IntroDims.cameraYaw, u) +
         orbit * (5 * x * (1 - u) + IntroDims.orbitYaw * x * u),
     pitch: lerpD(90, IntroDims.cameraPitch, u) -
@@ -140,8 +140,9 @@ class _Stage extends StatelessWidget {
       if ((p - 1).abs() < .3 && !st._reduced) _vial(st, s, p),
       if (p > .5 && p < 3.5) _pricePill(st, s, p),
       if (p > 2.4 && p < 3.6) ..._voice(st, s, p),
-      if (p > 3 && p < 4.6) ..._cards(st, s, p),
-      if (p > 4.3) ..._logo(st, s, p),
+      if (p > 3.3 && p < 4.7) _cost(st, s, p),
+      if (p > 4 && p < 5.6) ..._cards(st, s, p),
+      if (p > 5.3) ..._logo(st, s, p),
       _hint(st, s, p),
     ]);
   }
@@ -502,15 +503,19 @@ Widget _pricePill(_IntroPageState st, double s, double p) {
 /// right: the old digit leaves upward as the new one comes up from below.
 class _RollingFigure extends StatelessWidget {
   const _RollingFigure(
-      {super.key, required this.from, required this.to, required this.t});
+      {super.key,
+      required this.from,
+      required this.to,
+      required this.t,
+      this.size = IntroDims.pillFigure});
   final String from;
   final String to;
   final double t;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        _ui(IntroDims.pillFigure, weight: FontWeight.w700, tabular: true);
+    final style = _ui(size, weight: FontWeight.w700, tabular: true);
     final n = math.max(from.length, to.length);
     final a = from.padLeft(n);
     final b = to.padLeft(n);
@@ -521,7 +526,7 @@ class _RollingFigure extends StatelessWidget {
             textScaler: scaler)
           ..layout())
         .width;
-    final line = scaler.scale(IntroDims.pillFigure) * 1.2;
+    final line = scaler.scale(size) * 1.2;
     return Semantics(
       label: to,
       child: ExcludeSemantics(
@@ -614,7 +619,184 @@ List<Widget> _voice(_IntroPageState st, double s, double p) {
   ];
 }
 
-// Chapter 5: people.
+// Chapter 5: what it costs.
+
+/// The bill of the house on the stage: quantities read off the drawing,
+/// times a price each. A tap changes what the walls are made of, and
+/// every figure that depends on it rolls to its new value.
+Widget _cost(_IntroPageState st, double s, double p) {
+  final op = span(p, 3.4, 4) * (1 - span(p, 4, 4.5));
+  if (op <= 0) return const SizedBox.shrink();
+  final t = st._since(4);
+  final now = st._now;
+  final taps = st._costTaps.length;
+  final block = taps.isOdd;
+  final since = taps == 0 || st._reduced ? 10.0 : now - st._costTaps.last;
+  const metres = 45;
+  const area = 60;
+  int walls(bool b) => metres * (b ? 38000 : DemoHouse.wallPrice);
+  const floors = area * DemoHouse.areaPrice;
+  int total(bool b) => walls(b) + floors;
+  final was = taps == 0 ? block : !block;
+  double rise(int r) => t < 0
+      ? 0.0
+      : (st._reduced ? 1.0 : IntroMotion.settle.at(t - .15 - .1 * r))
+          .clamp(0.0, 1.0);
+  final share = lerpD(walls(was) / total(was), walls(block) / total(block),
+      IntroMotion.ease(since - .1, .5, IntroMotion.easeInOut));
+  Widget figure(int from, int to, {Key? key, bool big = false}) =>
+      _RollingFigure(
+          key: key,
+          from: _money(from),
+          to: _money(to),
+          t: since,
+          size: big ? IntroDims.pillFigure : IntroDims.pillLabel);
+  Widget line(int r, String name, String detail, Widget amount, double part,
+          Color color) =>
+      Opacity(
+        opacity: rise(r),
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - rise(r))),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(
+                child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                          text: name,
+                          style: _ui(IntroDims.pillLabel,
+                              weight: FontWeight.w600)),
+                      TextSpan(
+                          text: '  $detail',
+                          style: _ui(IntroDims.stageLabel,
+                              color: IntroPalette.inkSoft)),
+                    ]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ),
+              const SizedBox(width: 8),
+              amount,
+            ]),
+            const SizedBox(height: 6),
+            Container(
+              height: 6,
+              decoration: BoxDecoration(
+                  color: IntroPalette.surface,
+                  borderRadius:
+                      const BorderRadius.all(Radius.circular(IntroDims.rBar))),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: (part * rise(r)).clamp(0.0, 1.0),
+                child: Container(
+                    decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: const BorderRadius.all(
+                            Radius.circular(IntroDims.rBar)))),
+              ),
+            ),
+          ]),
+        ),
+      );
+  final enter = t < 0 ? 0.0 : (st._reduced ? 1.0 : IntroMotion.settle.at(t));
+  final k = st._reduced ? 0.0 : 1.0;
+  return _at(
+    Offset(.5 * s, (.66 + .08 * (1 - enter)) * s) +
+        st._tilt.layer(IntroDims.layerPanes),
+    Opacity(
+      opacity: op * span(enter, 0, .3),
+      child: Transform(
+        alignment: Alignment.center,
+        transform: _tiltMatrix(st._tilt.x * 5 * k, -st._tilt.y * 4 * k),
+        child: SizedBox(
+          key: const Key('intro-cost'),
+          width: .9 * s,
+          height: .52 * s,
+          child: IntroCard(
+            radius: IntroDims.rCard,
+            elevation: 1,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: 300,
+                height: 172,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: MediaQuery.withNoTextScaling(
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          line(
+                              0,
+                              introStages()[1],
+                              '$metres m · ${block ? introBlock : introBrick}',
+                              figure(walls(was), walls(block)),
+                              share,
+                              IntroPalette.taupe),
+                          line(
+                              1,
+                              introFloors,
+                              '$area m²',
+                              Text(_money(floors),
+                                  style: _ui(IntroDims.pillLabel,
+                                      weight: FontWeight.w700, tabular: true)),
+                              1 - share,
+                              IntroPalette.sand),
+                          Opacity(
+                            opacity: rise(2),
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                      height: 1, color: IntroPalette.line),
+                                  const SizedBox(height: 10),
+                                  Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(introEstimate,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: _ui(
+                                                        IntroDims.stageLabel,
+                                                        color: IntroPalette
+                                                            .inkSoft)),
+                                                Text(
+                                                    '${_money(total(block) ~/ area)} / m²',
+                                                    maxLines: 1,
+                                                    style: _ui(
+                                                        IntroDims.stageLabel,
+                                                        color: IntroPalette
+                                                            .inkSoft,
+                                                        tabular: true)),
+                                              ]),
+                                        ),
+                                        figure(total(was), total(block),
+                                            key: const Key('intro-total'),
+                                            big: true),
+                                      ]),
+                                ]),
+                          ),
+                        ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+// Chapter 6: people.
 
 const _slots = [
   // x, y, rotation, elevation
@@ -624,9 +806,9 @@ const _slots = [
 ];
 
 List<Widget> _cards(_IntroPageState st, double s, double p) {
-  final op = span(p, 3.3, 4) * (1 - span(p, 4, 4.5));
+  final op = span(p, 4.3, 5) * (1 - span(p, 5, 5.5));
   if (op <= 0) return const [];
-  final t = st._since(4);
+  final t = st._since(5);
   final now = st._now;
   final x = st._tilt.x;
   final y = st._tilt.y;
@@ -810,7 +992,7 @@ class _ContractCard extends StatelessWidget {
     final st = state;
     final fill = st._reduced
         ? .6
-        : .6 * IntroMotion.ease(st._since(4) - .6, .6, IntroMotion.easeInOut);
+        : .6 * IntroMotion.ease(st._since(5) - .6, .6, IntroMotion.easeInOut);
     final names = introStages();
     Widget bar(double v) => Container(
           height: 6,
@@ -851,7 +1033,7 @@ class _ContractCard extends StatelessWidget {
   }
 }
 
-// Chapter 6: together.
+// Chapter 7: together.
 
 /// How far home logo piece [j] is (0 apart, 1 locked): left 0, roof 1,
 /// right 2, at 0, 260 and 110 ms.
@@ -867,7 +1049,7 @@ double _lockOf(_IntroPageState st, int j) {
 }
 
 List<Widget> _logo(_IntroPageState st, double s, double p) {
-  final op = span(p, 4.4, 5);
+  final op = span(p, 5.4, 6);
   final t = st._reduced ? 1e6 : st._now - st._assemble;
   final h = .46 * s;
   final x = st._reduced ? 0.0 : st._tilt.x;
@@ -1017,6 +1199,19 @@ class _TypeBlock extends StatelessWidget {
         final wave = 550 + 250 * math.sin(2 * math.pi * (now / .9 - i / 6));
         return GlyphPose(weight: lerpD(700, wave, st._reduced ? 0 : a));
       case 4:
+        // The word gains weight as the bill adds up, and takes a knock
+        // each time the total changes.
+        final k = t < 0 ? 0.0 : IntroMotion.settle.at(t - .3 - .04 * i);
+        final hit = st._costTaps.isEmpty || st._reduced
+            ? 0.0
+            : IntroMotion.bump(now - st._costTaps.last - .3 - .03 * i,
+                height: 5);
+        return GlyphPose(
+          weight: 300 + 500 * k.clamp(0.0, 1.0),
+          opacity: .55 + .45 * k.clamp(0.0, 1.0),
+          dy: -hit,
+        );
+      case 5:
         final ts = t - .42;
         final k =
             t < 0 ? 0.0 : IntroMotion.ease(ts, .42, IntroMotion.easeInOut);
@@ -1163,7 +1358,7 @@ class _Skip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final op = 1 - span(page, 4, 5);
+    final op = 1 - span(page, 5, 6);
     return IgnorePointer(
       ignoring: op < .1,
       child: Opacity(
@@ -1204,13 +1399,13 @@ class _Capsule extends StatelessWidget {
   Widget build(BuildContext context) {
     final st = state;
     final p = st._page.value;
-    final t5 = st._since(5);
+    final t5 = st._since(6);
     final grow = (t5 < 0
             ? 0.0
             : st._reduced
                 ? 1.0
                 : IntroMotion.settle.at(t5 - .52).clamp(0.0, 1.0)) *
-        span(p, 4.6, 5);
+        span(p, 5.6, 6);
     return LayoutBuilder(builder: (context, box) {
       final bw = lerpD(IntroDims.next, box.maxWidth, grow);
       return Stack(children: [

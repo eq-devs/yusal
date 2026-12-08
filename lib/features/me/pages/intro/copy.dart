@@ -12,7 +12,7 @@ typedef IntroCopy = ({
   String action,
 });
 
-const chapterCount = 6;
+const chapterCount = 7;
 
 IntroCopy introCopy(int i) => switch (i) {
       0 => (
@@ -100,6 +100,32 @@ IntroCopy introCopy(int i) => switch (i) {
               ky: 'Үн мисалын ойнотуу', uz: 'Ovoz misolini koʻrsatish'),
         ),
       4 => (
+          eyebrow:
+              tr3('造价', 'СМЕТА', 'СМЕТА', 'COST', ky: 'СМЕТА', uz: 'SMETA'),
+          before: tr3('开工前，先知道', '', 'Узнайте ', 'Know the ', ky: '', uz: ''),
+          word: tr3('花多少', 'Бағасын', 'цену', 'cost',
+              ky: 'Баасын', uz: 'Narxini'),
+          after: tr3('。', ' құрылысқа дейін біліңіз.', ' до начала стройки.',
+              ' before you build.',
+              ky: ' курулушка чейин билиңиз.',
+              uz: ' qurilishdan oldin biling.'),
+          support: tr3(
+              '工程量从图纸自动算出；换一种材料，总价马上跟着变。',
+              'Көлемдер сызбадан есептеледі; материалды ауыстырсаңыз, жиынтық өзгереді.',
+              'Объёмы считаются по чертежу; смените материал — итог пересчитается.',
+              'Quantities come from your drawing; change a material and the total follows.',
+              ky: 'Көлөмдөр чиймеден эсептелет; материалды алмаштырсаңыз, жыйынтык өзгөрөт.',
+              uz: 'Hajmlar chizmadan hisoblanadi; materialni almashtirsangiz, jami oʻzgaradi.'),
+          hint: tr3('点一下换材料', 'Материалды ауыстыру үшін басыңыз',
+              'Нажмите, чтобы сменить материал', 'Tap to change the material',
+              ky: 'Материалды алмаштыруу үчүн басыңыз',
+              uz: 'Materialni almashtirish uchun bosing'),
+          action: tr3('更换墙体材料', 'Қабырға материалын ауыстыру',
+              'Сменить материал стен', 'Change the wall material',
+              ky: 'Дубал материалын алмаштыруу',
+              uz: 'Devor materialini almashtirish'),
+        ),
+      5 => (
           eyebrow: tr3('师傅与社区', 'ШЕБЕРЛЕР МЕН ҚАУЫМ', 'СТРОИТЕЛИ И СООБЩЕСТВО',
               'BUILDERS AND COMMUNITY',
               ky: 'УСТАЛАР ЖАНА КООМ', uz: 'USTALAR VA HAMJAMIYAT'),
@@ -192,9 +218,19 @@ String get introNext =>
 String get introStart =>
     tr3('开始设计', 'Жобалауды бастау', 'Начать проект', 'Start designing',
         ky: 'Долбоорду баштоо', uz: 'Loyihalashni boshlash');
-String introPageOf(int n) =>
-    tr3('第 $n 页，共 6 页', '6 беттің $n-беті', 'Страница $n из 6', 'Page $n of 6',
-        ky: '6 барактын $n-барагы', uz: '6 sahifadan $n-sahifa');
+String introPageOf(int n) => tr3(
+    '第 $n 页，共 $chapterCount 页',
+    '$chapterCount беттің $n-беті',
+    'Страница $n из $chapterCount',
+    'Page $n of $chapterCount',
+    ky: '$chapterCount барактын $n-барагы',
+    uz: '$chapterCount sahifadan $n-sahifa');
+String get introFloors =>
+    tr3('地面', 'Едендер', 'Полы', 'Floors', ky: 'Полдор', uz: 'Pollar');
+String get introBrick =>
+    tr3('砖', 'кірпіш', 'кирпич', 'brick', ky: 'кирпич', uz: 'gʻisht');
+String get introBlock => tr3('加气块', 'газоблок', 'газоблок', 'gas block',
+    ky: 'газоблок', uz: 'gazoblok');
 String get introTilt => tr3(
     '倾斜手机看看', 'Телефонды еңкейтіңіз', 'Наклоните телефон', 'Tilt your phone',
     ky: 'Телефонду ийиңиз', uz: 'Telefonni egib koʻring');

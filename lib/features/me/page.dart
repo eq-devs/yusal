@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/features/shared/motion/morph_confirm.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:yusal/features/shared/ui/onboarding.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/motion/pointer.dart' show Magnetic;
@@ -274,17 +273,6 @@ class MeSettingsPage extends ConsumerWidget {
             title: tr3('关于', 'Қолданба туралы', 'О приложении', 'About', ky: 'Колдонмо жөнүндө', uz: 'Ilova haqida'),
             children: [
               _VisionEntry(tint: t.warn),
-              SettingsRow(
-                  key: const Key('me-onboarding'),
- tint: t.ok,
-                  icon: YIcons.idea,
-                  title: tr3('新手引导', 'Таныстыру',
-                      'Знакомство с приложением',
-                      'Getting started',
-                      ky: 'Тааныштыруу',
-                      uz: 'Tanishtiruv'),
-                  onTap: () =>
-                      OnboardingPage.show(context)),
               SettingsRow(
                   key: const Key('me-intro'),
  tint: t.accent,

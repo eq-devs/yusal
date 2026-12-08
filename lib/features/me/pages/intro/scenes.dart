@@ -147,158 +147,6 @@ class _Stage extends StatelessWidget {
   }
 }
 
-// Chapter 1: the mess.
-
-const _chipLayout = [
-  // x, y, rotation, depth
-  (.66, .10, -3.0, 1.0),
-  (.24, .26, 6.0, .9),
-  (.70, .36, 2.0, .4),
-  (.14, .50, 0.0, .5),
-  (.30, .60, 0.0, .3),
-  (.74, .71, 0.0, .6),
-  (.48, .82, 2.0, .8),
-];
-const _poolLayout = [
-  (.50, .44),
-  (.20, .74),
-  (.82, .50),
-  (.34, .12),
-  (.60, .54),
-  (.12, .34),
-];
-
-List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
-  final p = st._page.value;
-  final now = st._now;
-  final x = st._tilt.x;
-  final y = st._tilt.y;
-  final texts = chapterOneChips();
-  final pool = chapterOnePool();
-  final out = <Widget>[];
-  Widget place(
-      int i, double cx, double cy, double rot, double depth, Widget chip,
-      {double appear = 1}) {
-    var c = Offset(cx * s, cy * s);
-    var r = rot;
-    if (!st._reduced) {
-      c += Offset(x, .75 * y) * 34 * depth;
-      r += x * 4 * depth;
-      if (st._loops) {
-        c += Offset(math.sin(2 * math.pi * now / 7.5 + i),
-                math.sin(2 * math.pi * now / 6 + 1.3 * i)) *
-            3 *
-            depth;
-      }
-    }
-    c += Offset(-p * (.6 + .9 * depth) * w, 0);
-    // Depth reads from size and strength, not from blur: far messages
-    // are smaller and fainter.
-    final fade =
-        (1 - span(p, .6, 1)) * appear.clamp(0.0, 1.0) * (.35 + .65 * depth);
-    return _at(
-        c,
-        Opacity(
-            opacity: fade,
-            child: Transform.rotate(
-                angle: r * _deg,
-                child: Transform.scale(
-                    scale: (.6 + .4 * appear) * (.86 + .14 * depth),
-                    child: chip))));
-  }
-
-  for (final (i, (cx, cy, rot, depth)) in _chipLayout.indexed) {
-    out.add(place(
-        i,
-        cx,
-        cy,
-        rot,
-        depth,
-        _Chip(
-          text: texts[i],
-          icon: switch (i) {
-            2 => YIcons.search,
-            4 => YIcons.radioOff,
-            5 => YIcons.link,
-            _ => null
-          },
-          sent: i == 1,
-        )));
-  }
-  for (final (k, at) in st._adds.indexed) {
-    final (cx, cy) = _poolLayout[k];
-    final appear = st._reduced
-        ? span(now - at, 0, IntroMotion.fade)
-        : IntroMotion.snap.at(now - at);
-    out.add(place(10 + k, cx, cy, k.isEven ? -4 : 5, .9,
-        _Chip(text: pool[k], sent: k.isOdd),
-        appear: appear));
-  }
-  // The badge.
-  final count = 12 + st._adds.length;
-  final bump = st._adds.isEmpty ? 0.0 : IntroMotion.bump(now - st._adds.last);
-  out.add(place(
-      99,
-      .86,
-      .20,
-      0,
-      1,
-      Transform.scale(
-        scale: 1 + bump,
-        child: Container(
-          key: const Key('intro-badge'),
-          height: 26,
-          constraints: const BoxConstraints(minWidth: 26),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-              color: IntroPalette.badge,
-              borderRadius:
-                  const BorderRadius.all(Radius.circular(IntroDims.rHint))),
-          child: Text('$count',
-              style: _ui(IntroDims.badgeFigure,
-                  weight: FontWeight.w700, color: IntroPalette.onBadge)),
-        ),
-      )));
-  return out;
-}
-
-/// A message as the app's chat draws one: someone else's on the soft
-/// surface, yours in the accent; a search, a to-do or a link is a small
-/// hairline card.
-class _Chip extends StatelessWidget {
-  const _Chip({required this.text, this.icon, this.sent = false});
-  final String text;
-  final IconData? icon;
-  final bool sent;
-
-  @override
-  Widget build(BuildContext context) {
-    final card = icon != null;
-    final fg = sent ? IntroPalette.onOrange : IntroPalette.ink;
-    return SizedBox(
-      height: IntroDims.chipHeight,
-      child: IntroCard(
-        radius: card ? IntroDims.rLabel : IntroDims.rChip,
-        color: sent
-            ? IntroPalette.orange
-            : (card ? IntroPalette.card : IntroPalette.surface),
-        hairline: card,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: IntroPalette.inkSoft),
-              const SizedBox(width: 6),
-            ],
-            Text(text, maxLines: 1, style: _ui(IntroDims.chip, color: fg)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 // Chapter 2: draw.
 
 Widget _sheet(_IntroPageState st, double s, double p) {
@@ -932,6 +780,7 @@ Widget _hint(_IntroPageState st, double s, double p) {
   if (!tiltHint && (t < 2.5 || st._tapped.contains(j))) {
     return const SizedBox.shrink();
   }
+  if (j == 0 && !tiltHint) return _tidyHint(st, s, t);
   final label = tiltHint ? introTilt : introCopy(j).hint;
   final breath =
       st._loops ? .02 + .02 * math.sin(2 * math.pi * st._now / 2.4) : 0.0;
@@ -961,6 +810,36 @@ Widget _hint(_IntroPageState st, double s, double p) {
   );
 }
 
+/// Chapter 1's hint names what a tap does now: tidy up, or bring the
+/// mess back. It steps aside while the change runs.
+Widget _tidyHint(_IntroPageState st, double s, double t) {
+  if (t < 2) return const SizedBox.shrink();
+  final tau = st._tidy;
+  final at = tau <= 0 || tau >= _IntroPageState._tidyEnd;
+  final label = st._tidied ? introTidy().hint : introCopy(0).hint;
+  return _at(
+    Offset(.5 * s, .96 * s),
+    Opacity(
+      opacity: IntroMotion.ease(t - 2, .2) * (at ? 1 : 0),
+      child: SizedBox(
+        key: const Key('intro-hint'),
+        height: 30,
+        child: IntroCard(
+          radius: IntroDims.rHint,
+          color: IntroPalette.surface,
+          hairline: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Center(
+                widthFactor: 1,
+                child: Text(label, style: _ui(IntroDims.pillLabel))),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 // ── Type ────────────────────────────────────────────────────────────────
 
 class _TypeBlock extends StatelessWidget {
@@ -981,15 +860,18 @@ class _TypeBlock extends StatelessWidget {
         const rot = [-6.0, 4.0, -3.0, 7.0, -5.0];
         const dy = [2.0, -4.0, 3.0, -2.0, 5.0];
         final k = IntroMotion.snap.at(t - .035 * i);
-        var extra = 0.0;
-        for (final a in st._adds) {
-          extra += 2 * (st._reduced ? 1 : IntroMotion.snap.at(now - a));
-        }
+        final tau = st._tidy;
+        // Crossed out left to right, then each glyph drops away.
+        final strike = span(tau, .08 + .3 * i / n, .08 + .3 * (i + 1) / n);
+        final fall = st._reduced
+            ? (tau > 0 ? 1.0 : 0.0)
+            : IntroMotion.ease(tau - .4 - .035 * i, .38, IntroMotion.easeIn);
         final sign = i.isEven ? 1 : -1;
         return GlyphPose(
-          rotate: rot[i % 5] + x * 5 * sign + extra * sign,
-          dy: dy[i % 5] + y * 4 - 28 * (1 - k),
-          opacity: st._reduced ? 1 : span(t - .035 * i, 0, .12),
+          rotate: rot[i % 5] + x * 5 * sign + 28 * sign * fall,
+          dy: dy[i % 5] + y * 4 - 28 * (1 - k) + 34 * fall,
+          opacity: (st._reduced ? 1 : span(t - .035 * i, 0, .12)) * (1 - fall),
+          strike: (IntroPalette.orange, strike),
         );
       case 1:
         var w = 200.0;
@@ -1057,6 +939,20 @@ class _TypeBlock extends StatelessWidget {
     }
   }
 
+  /// The word that replaces the mess: each glyph rises into its place,
+  /// light to bold, and lines up straight.
+  GlyphPose _tidyPose(int i, int n) {
+    final st = state;
+    final tau = st._tidy;
+    final at = tau - .62 - .045 * i;
+    final k = st._reduced ? (tau > 0 ? 1.0 : 0.0) : IntroMotion.settle.at(at);
+    return GlyphPose(
+      dy: 20 * (1 - k),
+      weight: 300 + 500 * k.clamp(0.0, 1.0),
+      opacity: st._reduced ? k : span(at, 0, .16),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final st = state;
@@ -1064,14 +960,43 @@ class _TypeBlock extends StatelessWidget {
     if (d.abs() >= 1) return const SizedBox.shrink();
     final copy = introCopy(index);
     final cjk = appLang == AppLang.zh;
+    final tidy = index == 0 ? introTidy() : null;
+    final tau = index == 0 ? st._tidy : 0.0;
+    Widget supportText(String text) => Text(text,
+        textAlign: TextAlign.center,
+        style: _ui(IntroDims.support,
+            weight: FontWeight.w400,
+            color: IntroPalette.inkSoft,
+            height: 1.35));
+    Widget eyebrowText(String text) => Text(text,
+        textAlign: TextAlign.center,
+        style: _ui(IntroDims.eyebrow,
+                weight: FontWeight.w600,
+                color: IntroPalette.orangeDeep,
+                height: 1.3)
+            .copyWith(letterSpacing: IntroDims.eyebrowTracking));
+    // Two lines in one place: the old one out, then the new one in, both
+    // always laid out so nothing around them moves.
+    Widget swap(Widget a, Widget b, double at) {
+      final out = 1 - span(tau, at - .15, at);
+      final into = span(tau, at, at + .2);
+      return Stack(alignment: Alignment.topCenter, children: [
+        Opacity(opacity: out, child: a),
+        Opacity(
+            opacity: into,
+            child: Transform.translate(
+                offset: Offset(0, 6 * (1 - into)), child: b)),
+      ]);
+    }
+
     Widget support = index == 3
         ? _transcript(copy.support, cjk)
-        : Text(copy.support,
-            textAlign: TextAlign.center,
-            style: _ui(IntroDims.support,
-                weight: FontWeight.w400,
-                color: IntroPalette.inkSoft,
-                height: 1.35));
+        : tidy != null
+            ? swap(supportText(copy.support), supportText(tidy.support), .8)
+            : supportText(copy.support);
+    final eyebrow = tidy != null
+        ? swap(eyebrowText(copy.eyebrow), eyebrowText(tidy.eyebrow), .55)
+        : eyebrowText(copy.eyebrow);
     Widget block = Padding(
       padding: const EdgeInsets.symmetric(horizontal: IntroDims.sideMargin),
       child: LayoutBuilder(
@@ -1080,13 +1005,7 @@ class _TypeBlock extends StatelessWidget {
           child: SizedBox(
             width: box.maxWidth,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(copy.eyebrow,
-                  textAlign: TextAlign.center,
-                  style: _ui(IntroDims.eyebrow,
-                          weight: FontWeight.w600,
-                          color: IntroPalette.orangeDeep,
-                          height: 1.3)
-                      .copyWith(letterSpacing: IntroDims.eyebrowTracking)),
+              eyebrow,
               const SizedBox(height: 8),
               KineticHeadline(
                 before: copy.before,
@@ -1094,6 +1013,11 @@ class _TypeBlock extends StatelessWidget {
                 after: copy.after,
                 cjk: cjk,
                 pose: _pose,
+                next: tidy?.word,
+                nextPose: _tidyPose,
+                swap: st._reduced
+                    ? (tau > 0 ? 1 : 0)
+                    : IntroMotion.ease(tau - .45, .45, IntroMotion.easeInOut),
               ),
               const SizedBox(height: 8),
               support,

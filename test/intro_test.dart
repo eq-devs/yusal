@@ -25,14 +25,20 @@ Widget _host({bool reduced = false, TiltSource? tilt}) => MaterialApp(
                 child: const Text('open')))));
 
 Future<FakeTiltSource> _open(WidgetTester t,
-    {bool reduced = false, Size size = const Size(390, 844)}) async {
+    {bool reduced = false,
+    Size size = const Size(390, 844),
+    bool settle = true}) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final fake = FakeTiltSource();
   await t.pumpWidget(_host(reduced: reduced, tilt: fake));
   await t.tap(find.text('open'));
-  await t.pumpAndSettle();
+  if (settle) {
+    await t.pumpAndSettle();
+  } else {
+    await t.pump();
+  }
   return fake;
 }
 
@@ -44,6 +50,16 @@ Future<void> _next(WidgetTester t) async {
 Future<void> _save(WidgetTester t, String name) async {
   final out = Platform.environment['SHOTS_OUT'];
   if (out == null) return;
+  // Shadows as a phone draws them, soft, for the picture only.
+  void repaint(RenderObject r) {
+    r
+      ..markNeedsPaint()
+      ..visitChildren(repaint);
+  }
+
+  debugDisableShadows = false;
+  repaint(_shot.currentContext!.findRenderObject()!);
+  await t.pump();
   await t.runAsync(() async {
     final boundary =
         _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -51,6 +67,9 @@ Future<void> _save(WidgetTester t, String name) async {
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     File('$out/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
   });
+  debugDisableShadows = true;
+  repaint(_shot.currentContext!.findRenderObject()!);
+  await t.pump();
 }
 
 Future<void> _font(String family, List<String> files) async {
@@ -111,13 +130,12 @@ void main() {
       (t) async {
     final fake = await _open(t);
     expect(fake.listeners, 1);
-    await _save(t, '1-mess');
-    await t.tapAt(const Offset(200, 500));
+    // Chapter 1 has tidied itself up by now; a tap brings the mess back.
+    expect(find.byKey(const Key('intro-tidy')), findsOneWidget);
     await t.tapAt(const Offset(200, 500));
     await t.pumpAndSettle();
-    expect(find.text('13'), findsNothing);
-    expect(find.text('14'), findsOneWidget);
-    await _save(t, '1b-mess-more');
+    expect(find.byKey(const Key('intro-tidy')), findsNothing);
+    expect(find.byKey(const Key('intro-badge')), findsNothing);
     for (final (eyebrow, shot) in [
       ('DESIGN', '2-draw'),
       ('3D', '3-stand-up'),
@@ -135,13 +153,47 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('chapter 1: eight apps and their badges, then one Yusal',
+      (t) async {
+    await _open(t, settle: false);
+    await _wait(t, 3.9);
+    expect(find.text('27'), findsOneWidget);
+    expect(find.text('8 apps · 62 alerts'), findsOneWidget);
+    expect(
+        find.text('Can we push the site visit to Saturday?'), findsOneWidget);
+    expect(find.byKey(const Key('intro-tidy')), findsNothing);
+    await _save(t, '1-mess');
+    // It tidies up by itself.
+    await _wait(t, 1.3);
+    await _save(t, '1a-tidying');
+    await _wait(t, 2);
+    expect(find.text('WITH YUSAL'), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('intro-badge')), matching: find.text('3')),
+        findsOneWidget);
+    expect(find.byKey(const Key('intro-tidy')), findsOneWidget);
+    final head = t.widget<Semantics>(find
+        .ancestor(
+            of: find.byKey(const Key('intro-headline')),
+            matching: find.byType(Semantics))
+        .first);
+    expect(head.properties.label, 'Building a house is simple.');
+    await _save(t, '1b-tidy');
+    await t.pumpAndSettle();
+  });
+
   testWidgets('drawing adds up the walls; the voice adds a room', (t) async {
     await _open(t);
     await _next(t);
     expect(_price(t), '5 644 000 ₸');
     await _next(t);
-    // The roof lifts once by itself to show the rooms.
-    await _save(t, '3b-roof');
+    // A tap lifts the roof off to show the rooms.
+    await t.tapAt(const Offset(200, 500));
+    await _wait(t, 1.2);
+    await _save(t, '3b-roof-off');
+    await t.tapAt(const Offset(200, 500));
+    await t.pumpAndSettle();
     await _next(t);
     expect(_price(t), '7 170 000 ₸');
     await _save(t, '4b-voice-done');
@@ -163,7 +215,7 @@ void main() {
   testWidgets('tilt moves the near layers, never the chrome, then re-centres',
       (t) async {
     final fake = await _open(t);
-    final chip = find.text('Hi, how much for the roof?');
+    final chip = find.byKey(const Key('intro-yusal'));
     final rest = t.getCenter(chip);
     final skip = t.getRect(find.byKey(const Key('intro-skip')));
     final next = t.getRect(find.byKey(const Key('intro-next')));

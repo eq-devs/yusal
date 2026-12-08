@@ -38,6 +38,21 @@ abstract final class IntroPalette {
   static Color get badge => _t.crit;
   static Color get onBadge => onFill(_t.crit);
   static List<BoxShadow> get rest => _t.restShadow;
+
+  /// The other apps of chapter one, in the app's own muted signal colours.
+  static Color get ok => _t.ok;
+  static Color get info => _t.info;
+  static Color get warn => _t.warn;
+
+  /// An app icon's tile: white by day, the raised surface at night.
+  static Color get tile => _t.elevated;
+
+  /// The model's walls: the card by day; at night a step lighter than
+  /// the card, so the house stands off the dark page.
+  static Color get wall => _t.dark ? Color.lerp(_t.card, _t.ink, .2)! : _t.card;
+
+  /// What a face of the model darkens toward as it turns from the light.
+  static Color get shade => YusalBrand.ink;
   static bool get dark => _t.dark;
 }
 

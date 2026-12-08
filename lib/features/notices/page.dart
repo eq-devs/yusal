@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -322,6 +323,7 @@ class NoticeGroupPage extends StatelessWidget {
               return list.isEmpty
                   ? EmptyState(
                       icon: _groupIcon(group),
+                      art: PlanFan(badge: _groupIcon(group)),
                       title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh'),
                       body: _groupEmpty(group))
                   : BrandRefresh(

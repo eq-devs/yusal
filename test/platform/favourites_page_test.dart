@@ -19,7 +19,7 @@ void main() {
         child: const MaterialApp(home: FavouritesPage())));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('fav-house-post_aigerim')), findsOneWidget);
-    expect(find.text('还没有收藏'), findsNothing);
+    expect(find.text('把喜欢的房子收藏起来'), findsNothing);
   });
 
   testWidgets('with nothing saved, the page says where to save from',
@@ -34,6 +34,36 @@ void main() {
         store: ProjectStore(fileSystem: MemoryFiles()),
         child: const MaterialApp(home: FavouritesPage())));
     await t.pumpAndSettle();
-    expect(find.text('还没有收藏'), findsOneWidget);
+    expect(find.text('把喜欢的房子收藏起来'), findsOneWidget);
+    // Opened on its own, nothing hands it the feed: no button to it.
+    expect(find.byKey(const Key('fav-empty-browse')), findsNothing);
+  });
+
+  testWidgets('with nothing saved, the empty page leads back to the feed',
+      (t) async {
+    appLang = AppLang.zh;
+    final b = MockBackend(latency: Duration.zero)..signInAs(SeedIds.roofTeam);
+    for (final id in await b.likedPosts()) {
+      await b.toggleLike(id);
+    }
+    var browsed = 0;
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: MaterialApp(
+            home: Builder(
+                builder: (context) => TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) =>
+                                FavouritesPage(onBrowse: () => browsed++))),
+                    child: const Text('open'))))));
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('fav-empty-browse')));
+    await t.pumpAndSettle();
+    expect(browsed, 1);
+    expect(find.byType(FavouritesPage), findsNothing);
+    expect(t.takeException(), isNull);
   });
 }

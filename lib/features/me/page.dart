@@ -29,6 +29,7 @@ import 'package:yusal/features/me/state/me.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/notices/state/notices.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/widgets/plan_fan.dart';
 
 /// Last tab: who I am, what my houses gathered, what I saved and what I
 /// published. Settings and the account are behind the gear.
@@ -103,8 +104,16 @@ class MePage extends ConsumerWidget {
                                         icon: YIcons.heart,
                                         title:
                                             tr3('收藏', 'Таңдаулы', 'Избранное', 'Favourites', ky: 'Тандалгандар', uz: 'Sevimlilar'),
-                                        onTap: () => pushPage<void>(context,
-                                            (_) => const FavouritesPage())),
+                                        onTap: () {
+                                          final nav = ShellNav.maybeOf(context);
+                                          pushPage<void>(
+                                              context,
+                                              (_) => FavouritesPage(
+                                                  onBrowse: nav == null
+                                                      ? null
+                                                      : () => nav.go(
+                                                          ShellTab.explore)));
+                                        }),
                                     SettingsRow(
                                         icon: YIcons.cloud,
                                         title: tr3('设计备份与恢复', 'Сақтық көшірме',
@@ -562,18 +571,11 @@ class _MyPosts extends StatelessWidget {
   const _MyPosts();
   @override
   Widget build(BuildContext context) {
-    final t = YTokens.of(context);
     return Live<List<HousePost>>(
         provider: myPostsProvider,
         loading: const Skeleton(height: 150, radius: YRadius.card),
         builder: (context, list) => list.isEmpty
-            ? Text(
-                tr3(
-                    '还没有发布过设计。在“我的房子”里打开设计的菜单，选“发布作品”。',
-                    'Әлі жарияланбаған. «Үйлерім» бөлімінде жоба мәзірінен «Жобаны жариялау» таңдаңыз.',
-                    'Пока ничего не опубликовано. В «Моих домах» откройте меню проекта и выберите «Опубликовать».',
-                    "Nothing published yet. In “My houses”, open a design's menu and choose “Publish”.", ky: 'Азырынча эч нерсе жарыяланган жок. «Менин үйлөрүм» бөлүмүндө долбоордун менюсун ачып, «Жарыялоону» тандаңыз.', uz: 'Hozircha hech narsa eʼlon qilinmagan. “Mening uylarim” boʻlimida loyiha menyusini ochib, “Eʼlon qilish” ni tanlang.'),
-                style: YText.label.copyWith(color: t.muted))
+            ? const _NoPosts()
             // A row that is as tall as its cards: a person has a handful
             // of published houses, so nothing needs to be lazy, and no
             // height has to be guessed for every language and text size.
@@ -606,15 +608,45 @@ class _MyPosts extends StatelessWidget {
               context, (_) => pageFor(ToPost(post.id, preview: post))));
 }
 
-/// The one thing worth doing now, above everything else: unread notices
-/// first, else publishing a first house. Nothing to do, nothing shown.
+/// Nothing published yet: example plans fanned out where my houses will
+/// be, and the way to My houses, where a design is published from.
+class _NoPosts extends StatelessWidget {
+  const _NoPosts();
+  @override
+  Widget build(BuildContext context) {
+    final nav = ShellNav.maybeOf(context);
+    return EmptyState(
+        key: const Key('me-posts-empty'),
+        icon: YIcons.houseAdd,
+        art: const PlanFan(),
+        title: tr3('把你的第一栋房子发出来', 'Алғашқы үйіңізді жариялаңыз',
+            'Опубликуйте свой первый дом', 'Publish your first house',
+            ky: 'Биринчи үйүңүздү жарыялаңыз', uz: 'Birinchi uyingizni eʼlon qiling'),
+        body: tr3('听听大家的意见，再动工', 'Құрылысқа дейін пікір жинаңыз',
+            'Соберите мнения до начала стройки',
+            'Hear what people think before you build',
+            ky: 'Курулушка чейин пикир чогултуңуз',
+            uz: 'Qurilishdan oldin fikr yigʻing'),
+        action: nav == null
+            ? null
+            : FilledButton(
+                key: const Key('me-posts-empty-go'),
+                onPressed: () => nav.go(ShellTab.houses),
+                child: Text(tr3('去我的房子', 'Үйлеріме өту', 'Открыть мои дома',
+                    'Open My houses',
+                    ky: 'Үйлөрүмө өтүү', uz: 'Uylarimni ochish'))));
+  }
+}
+
+/// The one thing worth doing now, above everything else: unread notices.
+/// Nothing to do, nothing shown. (Publishing a first house is asked
+/// where the houses will be, under "My posts".)
 class _NextStep extends ConsumerWidget {
   const _NextStep();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = YTokens.of(context);
     final unread = ref.watch(unreadProvider).valueOrNull ?? 0;
-    final posts = ref.watch(myPostsProvider).valueOrNull;
     final String title;
     final String body;
     final IconData icon;
@@ -630,19 +662,6 @@ class _NextStep extends ConsumerWidget {
           ky: 'Үйүңүз жөнүндө эмне дешкенин көрүңүз',
           uz: 'Uyingiz haqida nima deyishganini koʻring');
       onTap = () => pushPage<void>(context, (_) => const NoticesPage());
-    } else if (posts != null && posts.isEmpty) {
-      final nav = ShellNav.maybeOf(context);
-      if (nav == null) return const SizedBox.shrink();
-      icon = YIcons.houseAdd;
-      title = tr3('把你的房子发出来', 'Үйіңізді жариялаңыз', 'Опубликуйте свой дом',
-          'Publish your house',
-          ky: 'Үйүңүздү жарыялаңыз', uz: 'Uyingizni eʼlon qiling');
-      body = tr3('听听大家的意见，再动工', 'Құрылысқа дейін пікір жинаңыз',
-          'Соберите мнения до начала стройки',
-          'Hear what people think before you build',
-          ky: 'Курулушка чейин пикир чогултуңуз',
-          uz: 'Qurilishdan oldin fikr yigʻing');
-      onTap = () => nav.go(ShellTab.houses);
     } else {
       return const SizedBox.shrink();
     }
@@ -670,7 +689,11 @@ class _NextStep extends ConsumerWidget {
 
 /// The houses I hearted, on the feed or on a house page.
 class FavouritesPage extends StatelessWidget {
-  const FavouritesPage({super.key});
+  const FavouritesPage({super.key, this.onBrowse});
+
+  /// Opens the feed, for the empty page's way to find houses. The shell
+  /// is not above a pushed page, so the page that opens this hands it in.
+  final VoidCallback? onBrowse;
   @override
   Widget build(BuildContext context) {
     watchLang(context);
@@ -682,7 +705,22 @@ class FavouritesPage extends StatelessWidget {
               if (houses.isEmpty) {
                 return EmptyState(
                     icon: YIcons.heart,
-                    title: tr3('还没有收藏', 'Бос', 'Пусто', 'Empty', ky: 'Бош', uz: 'Boʻsh'),
+                    art: const PlanFan(badge: YIcons.heart),
+                    title: tr3('把喜欢的房子收藏起来', 'Ұнаған үйлерді сақтаңыз',
+                        'Сохраняйте понравившиеся дома', 'Save houses you like',
+                        ky: 'Жаккан үйлөрдү сактаңыз', uz: 'Yoqqan uylarni saqlang'),
+                    action: onBrowse == null
+                        ? null
+                        : FilledButton(
+                        key: const Key('fav-empty-browse'),
+                        onPressed: () {
+                          // Pushed above the shell: back to it, on the feed.
+                          Navigator.of(context).pop();
+                          onBrowse!();
+                        },
+                        child: Text(tr3('去看看房子', 'Үйлерді қарау',
+                            'Смотреть дома', 'Browse houses',
+                            ky: 'Үйлөрдү көрүү', uz: 'Uylarni koʻrish'))),
                     body: tr3(
                         '在房子上点 ♡，就会出现在这里',
                         'Үйдегі ♡ белгісін басыңыз',

@@ -410,9 +410,14 @@ class EmptyState extends StatelessWidget {
       required this.icon,
       required this.title,
       this.yicon,
+      this.art,
       this.body,
       this.action});
   final IconData icon;
+
+  /// A picture of what will go here (a fan of example plans), drawn
+  /// instead of the icon on its lump of clay.
+  final Widget? art;
 
   /// A logo-book icon, drawn instead of [icon].
   final YIcon? yicon;
@@ -431,12 +436,17 @@ class EmptyState extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           // The picture sits on a lump of clay over a field of printed
           // dots: an empty page still has something made on it.
-          HalftoneDots(
-              child: ClayBadge(
-                  child: yicon != null
-                      ? YusalIcon(yicon!, size: 40, color: t.ink, mono: true)
-                      : Icon(icon, size: 40, color: t.ink))),
-          const SizedBox(height: 6),
+          if (art != null) ...[
+            art!,
+            const SizedBox(height: YSpace.md),
+          ] else ...[
+            HalftoneDots(
+                child: ClayBadge(
+                    child: yicon != null
+                        ? YusalIcon(yicon!, size: 40, color: t.ink, mono: true)
+                        : Icon(icon, size: 40, color: t.ink))),
+            const SizedBox(height: 6),
+          ],
           Text(title,
               textAlign: TextAlign.center,
               style: const TextStyle(

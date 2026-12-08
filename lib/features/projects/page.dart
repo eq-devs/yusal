@@ -4,13 +4,13 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
-import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
@@ -508,43 +508,23 @@ class _FirstDesign extends StatelessWidget {
   final DesignList list;
   @override
   Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    // The first thing a new designer sees: the card is lit by warm pools
-    // of colour on paper grain instead of a flat white.
-    return MeshBackdrop(
-        child: YCard(
+    // The first thing a new designer sees: three example plans fanned
+    // out like a hand of cards, and the one to open.
+    return EmptyState(
         key: const Key('designs-empty'),
-        color: Colors.transparent,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-              height: 180,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                  color: Tokens.light.room,
-                  borderRadius: BorderRadius.circular(YRadius.control)),
-              // A drawing is a sheet of paper: light in both themes.
-              child: Theme(
-                  data: Theme.of(context).copyWith(
-                      extensions: [YTokens.of(context), Tokens.light]),
-                  child: Builder(builder: list.examplePreview))),
-          const SizedBox(height: YSpace.lg),
-          GradientText(tr3('还没有设计', 'Әзірге жоба жоқ', 'Проектов пока нет', 'No designs yet', ky: 'Азырынча долбоор жок', uz: 'Hozircha loyiha yoʻq'),
-              style: YText.heading),
-          const SizedBox(height: YSpace.xs),
-          Text(
-              tr3(
-                  '输入长宽就能开始；或者打开这栋哈萨克乡村住宅 10 × 13 米，每一处都可以改。',
-                  'Ені мен ұзындығын енгізіп бастаңыз немесе 10 × 13 м қазақ ауыл үйінің үлгісін ашып, кез келген жерін өзгертіңіз.',
-                  'Начните с ширины и длины — или откройте пример сельского дома 10 × 13 м и меняйте в нём что угодно.',
-                  'Start with width and length, or open the 10 × 13 m village house example and change anything in it.', ky: 'Туурасы менен узундугунан баштаңыз же 10 × 13 м айыл үйүнүн мисалын ачып, каалаганыңызды өзгөртүңүз.', uz: 'Eni va uzunligidan boshlang yoki 10 × 13 m qishloq uyi namunasini ochib, xohlaganingizni oʻzgartiring.'),
-              style: YText.label.copyWith(color: t.muted)),
-          const SizedBox(height: YSpace.lg),
-          OutlinedButton.icon(
-              key: const Key('designs-open-example'),
-              onPressed: () => list.createFromTemplate('kz'),
-              icon: const Icon(YIcons.openExternal, size: 18),
-              label: Text(tr3('打开这个示例', 'Үлгіні ашу', 'Открыть пример', 'Open the example', ky: 'Мисалды ачуу', uz: 'Namunani ochish'))),
-        ])));
+        icon: YIcons.houseAdd,
+        art: const PlanFan(scale: 1.15),
+        title: tr3('还没有设计', 'Әзірге жоба жоқ', 'Проектов пока нет', 'No designs yet', ky: 'Азырынча долбоор жок', uz: 'Hozircha loyiha yoʻq'),
+        body: tr3(
+            '输入长宽就能开始；或者打开这栋哈萨克乡村住宅 10 × 13 米，每一处都可以改。',
+            'Ені мен ұзындығын енгізіп бастаңыз немесе 10 × 13 м қазақ ауыл үйінің үлгісін ашып, кез келген жерін өзгертіңіз.',
+            'Начните с ширины и длины — или откройте пример сельского дома 10 × 13 м и меняйте в нём что угодно.',
+            'Start with width and length, or open the 10 × 13 m village house example and change anything in it.', ky: 'Туурасы менен узундугунан баштаңыз же 10 × 13 м айыл үйүнүн мисалын ачып, каалаганыңызды өзгөртүңүз.', uz: 'Eni va uzunligidan boshlang yoki 10 × 13 m qishloq uyi namunasini ochib, xohlaganingizni oʻzgartiring.'),
+        action: OutlinedButton.icon(
+            key: const Key('designs-open-example'),
+            onPressed: () => list.createFromTemplate('kz'),
+            icon: const Icon(YIcons.openExternal, size: 18),
+            label: Text(tr3('打开这个示例', 'Үлгіні ашу', 'Открыть пример', 'Open the example', ky: 'Мисалды ачуу', uz: 'Namunani ochish'))));
   }
 }
 

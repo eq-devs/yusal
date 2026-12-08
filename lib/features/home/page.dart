@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:yusal/features/home/state/feed.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -526,7 +527,7 @@ class _HomePageState extends State<HomePage> {
       return SliverToBoxAdapter(
           child: EmptyState(
               icon: YIcons.home,
-              yicon: YIcon.home,
+              art: const PlanFan(),
               title: tr3('还没有符合条件的房子', 'Үй табылмады', 'Домов не найдено',
                   'No houses found',
                   ky: 'Үйлөр табылган жок', uz: 'Uylar topilmadi'),

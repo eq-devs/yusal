@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
@@ -195,7 +194,7 @@ class HousePainter extends CustomPainter {
 
     if (s.opacity < 1) {
       canvas.saveLayer(Offset.zero & size,
-          Paint()..color = IntroPalette.white.withValues(alpha: s.opacity));
+          Paint()..color = IntroPalette.card.withValues(alpha: s.opacity));
     }
     _ground(canvas);
     _shadows(canvas);
@@ -217,10 +216,10 @@ class HousePainter extends CustomPainter {
     final quad = Path()
       ..addPolygon([_pt(l, t), _pt(r, t), _pt(r, b), _pt(l, b)], true);
     canvas.drawPath(quad,
-        Paint()..color = IntroPalette.white.withValues(alpha: .42 * s.ground));
+        Paint()..color = IntroPalette.surface.withValues(alpha: s.ground));
     final grid = Paint()
       ..strokeWidth = 1
-      ..color = IntroPalette.ink.withValues(alpha: .06 * s.ground);
+      ..color = IntroPalette.line.withValues(alpha: s.ground);
     for (var x = l.ceilToDouble(); x <= r; x++) {
       canvas.drawLine(_pt(x, t), _pt(x, b), grid);
     }
@@ -232,7 +231,7 @@ class HousePainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = IntroPalette.white.withValues(alpha: .8 * s.ground));
+          ..color = IntroPalette.line.withValues(alpha: s.ground));
   }
 
   double get _stand =>
@@ -250,7 +249,7 @@ class HousePainter extends CustomPainter {
       canvas.drawPath(
           Path()..addPolygon(_inflate(pts, 6), true),
           Paint()
-            ..color = IntroPalette.shadow.withValues(alpha: .20 * stand * on)
+            ..color = IntroPalette.shadow.withValues(alpha: .12 * stand * on)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
       final shear = Offset(.35 - .5 * s.tiltX, .25 - .3 * s.tiltY) *
           IntroDims.wallHeight *
@@ -262,7 +261,7 @@ class HousePainter extends CustomPainter {
       canvas.drawPath(
           Path()..addPolygon(_hull(cast), true),
           Paint()
-            ..color = IntroPalette.shadow.withValues(alpha: .10 * stand * on)
+            ..color = IntroPalette.shadow.withValues(alpha: .06 * stand * on)
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8));
     }
   }
@@ -310,8 +309,9 @@ class HousePainter extends CustomPainter {
   void _faces(Canvas canvas) {
     final faces =
         <({List<_P3> pts, Color top, Color bottom, double a, bool roof})>[];
-    final wallTop = IntroPalette.white.withValues(alpha: .94);
-    final wallBottom = Color.lerp(IntroPalette.white, IntroPalette.sand, .8)!;
+    // Flat faces, as the app draws: card-white walls, the accent roof.
+    final wallTop = IntroPalette.card;
+    final wallBottom = IntroPalette.card;
     void wall(Offset a, Offset b, double h, double alpha) {
       if (h <= .02 || alpha <= 0) return;
       faces.add((
@@ -343,7 +343,7 @@ class HousePainter extends CustomPainter {
       final up = s.roofDrop + s.roofLift;
       final eave = h0 + up;
       final ridge = h0 + 1.6 + up;
-      final orange = IntroPalette.orange.withValues(alpha: .88);
+      final orange = IntroPalette.orange;
       void roofQuad(List<_P3> pts) => faces
           .add((pts: pts, top: orange, bottom: orange, a: s.roof, roof: true));
       roofQuad([
@@ -405,25 +405,17 @@ class HousePainter extends CustomPainter {
       final f = p.face;
       final pts = [for (final q in p.pts) q.at];
       final path = Path()..addPolygon(pts, true);
-      final topY = pts.map((e) => e.dy).reduce(math.min);
-      final bottomY = pts.map((e) => e.dy).reduce(math.max);
       canvas.drawPath(
-          path,
-          Paint()
-            ..shader = ui.Gradient.linear(
-                Offset(0, topY), Offset(0, math.max(bottomY, topY + 1)), [
-              f.top.withValues(alpha: f.top.a * f.a),
-              f.bottom.withValues(alpha: f.bottom.a * f.a),
-            ]));
-      // Faces turned from the light are a touch darker; lit roof a touch
-      // lighter.
+          path, Paint()..color = f.top.withValues(alpha: f.top.a * f.a));
+      // Faces turned from the light are a touch darker.
       final lit = _lit(f.pts);
       canvas.drawPath(
           path,
           Paint()
             ..color = lit
-                ? IntroPalette.white.withValues(alpha: (f.roof ? .12 : 0) * f.a)
-                : IntroPalette.ink.withValues(alpha: .06 * f.a));
+                ? IntroPalette.ink.withValues(alpha: 0)
+                : IntroPalette.ink
+                    .withValues(alpha: (f.roof ? .10 : .07) * f.a));
       final edge = Paint()
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round;
@@ -497,7 +489,7 @@ class HousePainter extends CustomPainter {
           center: at, width: tp.width + 10, height: tp.height + 4);
       canvas.drawRRect(
           RRect.fromRectAndRadius(box, const Radius.circular(IntroDims.rLabel)),
-          Paint()..color = IntroPalette.white.withValues(alpha: .8 * a));
+          Paint()..color = IntroPalette.surface.withValues(alpha: a));
       tp.paint(canvas, box.topLeft + const Offset(5, 2));
     }
 

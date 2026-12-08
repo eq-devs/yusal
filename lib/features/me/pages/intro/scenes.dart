@@ -11,7 +11,7 @@ Widget _at(Offset c, Widget child) => Positioned(
 
 TextStyle _ui(double size,
         {FontWeight weight = FontWeight.w500,
-        Color color = IntroPalette.ink,
+        Color? color,
         double height = 1.2,
         bool tabular = false}) =>
     TextStyle(
@@ -19,7 +19,7 @@ TextStyle _ui(double size,
         fontFamilyFallback: bodyFallback,
         fontSize: size,
         fontWeight: weight,
-        color: color,
+        color: color ?? IntroPalette.ink,
         height: height,
         decoration: TextDecoration.none,
         fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null);
@@ -150,14 +150,14 @@ class _Stage extends StatelessWidget {
 // Chapter 1: the mess.
 
 const _chipLayout = [
-  // x, y, rotation, depth, pre-blur
-  (.66, .10, -3.0, 1.0, 0.0),
-  (.24, .26, 6.0, .9, 0.0),
-  (.70, .36, 2.0, .4, 2.5),
-  (.14, .50, 0.0, .5, 2.0),
-  (.36, .62, 0.0, .3, 3.0),
-  (.72, .66, 0.0, .6, 1.0),
-  (.48, .82, 2.0, .8, 0.0),
+  // x, y, rotation, depth
+  (.66, .10, -3.0, 1.0),
+  (.24, .26, 6.0, .9),
+  (.70, .36, 2.0, .4),
+  (.14, .50, 0.0, .5),
+  (.30, .60, 0.0, .3),
+  (.74, .71, 0.0, .6),
+  (.48, .82, 2.0, .8),
 ];
 const _poolLayout = [
   (.50, .44),
@@ -176,8 +176,8 @@ List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
   final texts = chapterOneChips();
   final pool = chapterOnePool();
   final out = <Widget>[];
-  Widget place(int i, double cx, double cy, double rot, double depth,
-      double blur, Widget chip,
+  Widget place(
+      int i, double cx, double cy, double rot, double depth, Widget chip,
       {double appear = 1}) {
     var c = Offset(cx * s, cy * s);
     var r = rot;
@@ -192,33 +192,29 @@ List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
       }
     }
     c += Offset(-p * (.6 + .9 * depth) * w, 0);
-    final fade = (1 - span(p, .6, 1)) * appear.clamp(0.0, 1.0);
-    Widget child = chip;
-    if (blur > 0) {
-      child = ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-          child: child);
-    }
+    // Depth reads from size and strength, not from blur: far messages
+    // are smaller and fainter.
+    final fade =
+        (1 - span(p, .6, 1)) * appear.clamp(0.0, 1.0) * (.35 + .65 * depth);
     return _at(
         c,
         Opacity(
             opacity: fade,
             child: Transform.rotate(
                 angle: r * _deg,
-                child:
-                    Transform.scale(scale: .6 + .4 * appear, child: child))));
+                child: Transform.scale(
+                    scale: (.6 + .4 * appear) * (.86 + .14 * depth),
+                    child: chip))));
   }
 
-  for (final (i, (cx, cy, rot, depth, blur)) in _chipLayout.indexed) {
+  for (final (i, (cx, cy, rot, depth)) in _chipLayout.indexed) {
     out.add(place(
         i,
         cx,
         cy,
         rot,
         depth,
-        blur,
         _Chip(
-          tilt: st._tilt,
           text: texts[i],
           icon: switch (i) {
             2 => YIcons.search,
@@ -227,8 +223,6 @@ List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
             _ => null
           },
           sent: i == 1,
-          real: depth >= .8,
-          elevation: .4 + .6 * depth,
         )));
   }
   for (final (k, at) in st._adds.indexed) {
@@ -236,8 +230,8 @@ List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
     final appear = st._reduced
         ? span(now - at, 0, IntroMotion.fade)
         : IntroMotion.snap.at(now - at);
-    out.add(place(10 + k, cx, cy, k.isEven ? -4 : 5, .9, 0,
-        _Chip(tilt: st._tilt, text: pool[k], real: false, elevation: .94),
+    out.add(place(10 + k, cx, cy, k.isEven ? -4 : 5, .9,
+        _Chip(text: pool[k], sent: k.isOdd),
         appear: appear));
   }
   // The badge.
@@ -249,7 +243,6 @@ List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
       .20,
       0,
       1,
-      0,
       Transform.scale(
         scale: 1 + bump,
         child: Container(
@@ -258,63 +251,52 @@ List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
           constraints: const BoxConstraints(minWidth: 26),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
               color: IntroPalette.badge,
-              borderRadius: BorderRadius.all(Radius.circular(IntroDims.rHint))),
+              borderRadius:
+                  const BorderRadius.all(Radius.circular(IntroDims.rHint))),
           child: Text('$count',
               style: _ui(IntroDims.badgeFigure,
-                  weight: FontWeight.w700, color: IntroPalette.white)),
+                  weight: FontWeight.w700, color: IntroPalette.onBadge)),
         ),
       )));
   return out;
 }
 
+/// A message as the app's chat draws one: someone else's on the soft
+/// surface, yours in the accent; a search, a to-do or a link is a small
+/// hairline card.
 class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.tilt,
-    required this.text,
-    required this.real,
-    required this.elevation,
-    this.icon,
-    this.sent = false,
-  });
-  final IntroTilt tilt;
+  const _Chip({required this.text, this.icon, this.sent = false});
   final String text;
   final IconData? icon;
   final bool sent;
-  final bool real;
-  final double elevation;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        height: IntroDims.chipHeight,
-        child: IntroGlass(
-          tilt: tilt,
-          radius: IntroDims.rChip,
-          real: real,
-          elevation: elevation,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (sent) ...[
-                Container(
-                    width: 3,
-                    height: 16,
-                    decoration: const BoxDecoration(
-                        color: IntroPalette.sentBar,
-                        borderRadius:
-                            BorderRadius.all(Radius.circular(IntroDims.rBar)))),
-                const SizedBox(width: 8),
-              ],
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: IntroPalette.ink),
-                const SizedBox(width: 6),
-              ],
-              Text(text, maxLines: 1, style: _ui(IntroDims.chip)),
-            ]),
-          ),
+  Widget build(BuildContext context) {
+    final card = icon != null;
+    final fg = sent ? IntroPalette.onOrange : IntroPalette.ink;
+    return SizedBox(
+      height: IntroDims.chipHeight,
+      child: IntroCard(
+        radius: card ? IntroDims.rLabel : IntroDims.rChip,
+        color: sent
+            ? IntroPalette.orange
+            : (card ? IntroPalette.card : IntroPalette.surface),
+        hairline: card,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: IntroPalette.inkSoft),
+              const SizedBox(width: 6),
+            ],
+            Text(text, maxLines: 1, style: _ui(IntroDims.chip, color: fg)),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 // Chapter 2: draw.
@@ -337,8 +319,7 @@ Widget _sheet(_IntroPageState st, double s, double p) {
         child: SizedBox(
           width: .92 * s,
           height: .80 * s,
-          child: IntroGlass(
-            tilt: st._tilt,
+          child: IntroCard(
             radius: IntroDims.rSheet,
             elevation: 1,
             child: CustomPaint(
@@ -364,8 +345,9 @@ class _GridPainter extends CustomPainter {
           Offset(x, size.height),
           Paint()
             ..strokeWidth = 1
-            ..color =
-                IntroPalette.ink.withValues(alpha: n % 5 == 0 ? .10 : .06));
+            ..color = n % 5 == 0
+                ? IntroPalette.line
+                : IntroPalette.line.withValues(alpha: .55));
     }
     n = 0;
     for (var y = size.height / 2 % step; y < size.height; y += step, n++) {
@@ -374,8 +356,9 @@ class _GridPainter extends CustomPainter {
           Offset(size.width, y),
           Paint()
             ..strokeWidth = 1
-            ..color =
-                IntroPalette.ink.withValues(alpha: n % 5 == 0 ? .10 : .06));
+            ..color = n % 5 == 0
+                ? IntroPalette.line
+                : IntroPalette.line.withValues(alpha: .55));
     }
   }
 
@@ -383,7 +366,7 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(_GridPainter old) => old.s != s;
 }
 
-/// The finger drawing: a glass ring around the pen's dot.
+/// The finger drawing: a ring around the pen's dot.
 List<Widget> _pen(_IntroPageState st, double s, double p, HousePainter painter,
     HouseScene scene) {
   final i = scene.activeWall;
@@ -400,17 +383,15 @@ List<Widget> _pen(_IntroPageState st, double s, double p, HousePainter painter,
         opacity: op,
         child: SizedBox.square(
           dimension: 28,
-          child: IntroGlass(
-            tilt: st._tilt,
+          child: IntroCard(
             radius: 14,
-            real: false,
             shape: BoxShape.circle,
             elevation: .6,
             child: Center(
               child: Container(
                   width: 10,
                   height: 10,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                       color: IntroPalette.orange, shape: BoxShape.circle)),
             ),
           ),
@@ -427,8 +408,8 @@ Widget _vial(_IntroPageState st, double s, double p) {
   final op = 1 - span((p - 1).abs(), 0, .3);
   final off = level == null ? 0.0 : (-level / 20).clamp(-1.0, 1.0) * .10 * s;
   final lit = 1 - span(st._now - st._levelLit, 1.0, 1.2);
-  final bubble = Color.lerp(IntroPalette.white.withValues(alpha: .8),
-      IntroPalette.orange, lit.clamp(0.0, 1.0))!;
+  final bubble = Color.lerp(
+      IntroPalette.inkSoft, IntroPalette.orange, lit.clamp(0.0, 1.0))!;
   return _at(
     Offset(.5 * s, .11 * s) + st._tilt.layer(IntroDims.layerPanes),
     Opacity(
@@ -436,31 +417,23 @@ Widget _vial(_IntroPageState st, double s, double p) {
       child: SizedBox(
         width: .26 * s,
         height: 20,
-        child: IntroGlass(
-          tilt: st._tilt,
+        child: IntroCard(
           radius: 10,
-          real: false,
           elevation: .4,
           child: Stack(alignment: Alignment.center, children: [
             for (final dx in [-9.0, 9.0])
               Transform.translate(
                   offset: Offset(dx, 0),
                   child: Container(
-                      width: 1,
-                      height: 12,
-                      color: IntroPalette.ink.withValues(alpha: .3))),
+                      width: 1, height: 12, color: IntroPalette.line)),
             Transform.translate(
               offset: Offset(off, 0),
               child: Container(
                 key: const Key('intro-level'),
                 width: 14,
                 height: 14,
-                decoration: BoxDecoration(
-                    color: bubble,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                        color: IntroPalette.white
-                            .withValues(alpha: IntroDims.rimLight))),
+                decoration:
+                    BoxDecoration(color: bubble, shape: BoxShape.circle),
               ),
             ),
           ]),
@@ -482,8 +455,7 @@ Widget _pricePill(_IntroPageState st, double s, double p) {
         scale: 1 + (st._reduced ? 0 : bump),
         child: SizedBox(
           height: 40,
-          child: IntroGlass(
-            tilt: st._tilt,
+          child: IntroCard(
             radius: IntroDims.rPill,
             elevation: .6,
             child: Padding(
@@ -588,10 +560,10 @@ List<Widget> _voice(_IntroPageState st, double s, double p) {
             Container(
               width: 4,
               height: st._reduced ? 12 : 6 + 24 * level * k,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                   color: IntroPalette.orange,
                   borderRadius:
-                      BorderRadius.all(Radius.circular(IntroDims.rBar))),
+                      const BorderRadius.all(Radius.circular(IntroDims.rBar))),
             ),
           ],
         ]),
@@ -605,13 +577,15 @@ List<Widget> _voice(_IntroPageState st, double s, double p) {
           scale: 1 + breath + press,
           child: SizedBox.square(
             dimension: IntroDims.micOrb,
-            child: IntroGlass(
-              tilt: st._tilt,
+            child: IntroCard(
               radius: IntroDims.micOrb / 2,
               shape: BoxShape.circle,
-              elevation: 1.3,
-              child: const Center(
-                  child: Icon(YIcons.mic, size: 26, color: IntroPalette.ink)),
+              color: IntroPalette.orange,
+              hairline: false,
+              elevation: 1,
+              child: Center(
+                  child:
+                      Icon(YIcons.mic, size: 26, color: IntroPalette.onOrange)),
             ),
           ),
         ),
@@ -684,8 +658,7 @@ List<Widget> _cards(_IntroPageState st, double s, double p) {
             child: SizedBox(
               width: .56 * s,
               height: .40 * s,
-              child: IntroGlass(
-                tilt: st._tilt,
+              child: IntroCard(
                 radius: IntroDims.rCard,
                 elevation: elev,
                 child: FittedBox(
@@ -728,15 +701,15 @@ class _CommunityCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
             decoration: BoxDecoration(
-                color: IntroPalette.white.withValues(alpha: .8),
+                color: IntroPalette.surface,
                 borderRadius:
-                    const BorderRadius.all(Radius.circular(IntroDims.rLabel))),
+                    const BorderRadius.all(Radius.circular(IntroDims.rChip))),
             child:
                 Text(introMove, maxLines: 1, style: _ui(IntroDims.stageLabel)),
           ),
           const Spacer(),
           Row(children: [
-            const Icon(YIcons.heartFill, size: 14, color: IntroPalette.badge),
+            Icon(YIcons.heartFill, size: 14, color: IntroPalette.badge),
             const SizedBox(width: 4),
             Text('128',
                 style: _ui(IntroDims.stageLabel, weight: FontWeight.w600)),
@@ -774,8 +747,6 @@ class _BuilderCard extends StatelessWidget {
     final st = state;
     final t = st._since(4) - .42;
     final stamp = st._reduced ? 1.0 : IntroMotion.lock.at(t);
-    final angle =
-        st._reduced ? 35 * _deg : (st._tilt.x * 140 + st._tilt.y * 90) * _deg;
     return Stack(clipBehavior: Clip.none, children: [
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -783,9 +754,10 @@ class _BuilderCard extends StatelessWidget {
             width: 40,
             height: 40,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
                 color: IntroPalette.taupe, shape: BoxShape.circle),
-            child: const Icon(YIcons.hire, size: 20, color: IntroPalette.white),
+            child:
+                Icon(YIcons.hire, size: 20, color: onFill(IntroPalette.taupe)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -802,7 +774,7 @@ class _BuilderCard extends StatelessWidget {
         const Spacer(),
         Row(children: [
           for (var i = 0; i < 5; i++)
-            const Icon(YIcons.starFill, size: 12, color: IntroPalette.orange),
+            Icon(YIcons.starFill, size: 12, color: IntroPalette.orange),
           const SizedBox(width: 6),
           Text(dec('4.9'),
               style: _ui(IntroDims.pillLabel, weight: FontWeight.w700)),
@@ -823,38 +795,11 @@ class _BuilderCard extends StatelessWidget {
                 height: IntroDims.seal,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: SweepGradient(
-                    transform: GradientRotation(angle),
-                    colors: [
-                      IntroPalette.orange.withValues(alpha: .85),
-                      IntroPalette.sand.withValues(alpha: .85),
-                      IntroPalette.white.withValues(alpha: .85),
-                      IntroPalette.taupe.withValues(alpha: .85),
-                      IntroPalette.orange.withValues(alpha: .85),
-                    ],
-                  ),
-                  border: Border.all(
-                      color: IntroPalette.white
-                          .withValues(alpha: IntroDims.rimLight)),
+                  color: IntroPalette.orange,
+                  border: Border.all(color: IntroPalette.card, width: 3),
                 ),
-                child: Stack(alignment: Alignment.center, children: [
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          center: Alignment(st._tilt.x, st._tilt.y),
-                          radius: .7,
-                          colors: [
-                            IntroPalette.white.withValues(alpha: .5),
-                            IntroPalette.white.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const Icon(YIcons.check, size: 22, color: IntroPalette.white),
-                ]),
+                child:
+                    Icon(YIcons.check, size: 22, color: IntroPalette.onOrange),
               ),
             ),
           ),
@@ -878,17 +823,17 @@ class _ContractCard extends StatelessWidget {
     Widget bar(double v) => Container(
           height: 6,
           decoration: BoxDecoration(
-              color: IntroPalette.ink.withValues(alpha: .08),
+              color: IntroPalette.surface,
               borderRadius:
                   const BorderRadius.all(Radius.circular(IntroDims.rBar))),
           alignment: Alignment.centerLeft,
           child: FractionallySizedBox(
             widthFactor: v.clamp(0.0, 1.0),
             child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                     color: IntroPalette.orange,
-                    borderRadius:
-                        BorderRadius.all(Radius.circular(IntroDims.rBar)))),
+                    borderRadius: const BorderRadius.all(
+                        Radius.circular(IntroDims.rBar)))),
           ),
         );
     Widget row(String name, Widget trailing) => Padding(
@@ -904,7 +849,7 @@ class _ContractCard extends StatelessWidget {
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       row(
           names[0],
-          const Align(
+          Align(
               alignment: Alignment.centerRight,
               child: Icon(YIcons.checkCircle,
                   size: 16, color: IntroPalette.orangeDeep))),
@@ -941,31 +886,10 @@ List<Widget> _logo(_IntroPageState st, double s, double p) {
   final seat = t - .55;
   final squash =
       seat > 0 && seat < .25 ? 1 - .03 * math.sin(math.pi * seat / .25) : 1.0;
-  final sweep = span(t, .52, 1.12);
-  final band = t < 1.12
-      ? lerpD(-1.2, 1.2, IntroMotion.easeInOut.transform(sweep))
-      : x * .6;
   final labels = 1 - span(t, .52, .76);
   final names = introPieces();
   final float = st._loops ? 3 * math.sin(2 * math.pi * st._now / 6) : 0.0;
   return [
-    _at(
-      Offset(.5 * s, .44 * s + h * .52) +
-          Offset(4 - 10 * x, 6 - 7 * y) * (st._reduced ? 0 : 1),
-      Opacity(
-        opacity: op * .9,
-        child: ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 6),
-          child: Container(
-            width: h * 1.1,
-            height: h * .16,
-            decoration: BoxDecoration(
-                color: IntroPalette.shadow.withValues(alpha: .18),
-                borderRadius: BorderRadius.all(Radius.elliptical(h, h * .1))),
-          ),
-        ),
-      ),
-    ),
     _at(
       Offset(.5 * s, .44 * s + float),
       Opacity(
@@ -974,23 +898,10 @@ List<Widget> _logo(_IntroPageState st, double s, double p) {
           alignment: Alignment.center,
           transform: _tiltMatrix(x * 10, -y * 8, persp: .0015)
             ..scaleByDouble(1, squash, 1, 1),
-          child: ShaderMask(
-            blendMode: BlendMode.srcATop,
-            shaderCallback: (r) => LinearGradient(
-              begin: Alignment(band - .6, -.5),
-              end: Alignment(band + .6, .5),
-              colors: [
-                IntroPalette.white.withValues(alpha: 0),
-                IntroPalette.white
-                    .withValues(alpha: t >= .52 && t < 1.12 ? .55 : .22),
-                IntroPalette.white.withValues(alpha: 0),
-              ],
-            ).createShader(r),
-            child: YusalMark(
-                key: const Key('intro-logo'),
-                height: h,
-                spreads: (roof, left, right)),
-          ),
+          child: YusalMark(
+              key: const Key('intro-logo'),
+              height: h,
+              spreads: (roof, left, right)),
         ),
       ),
     ),
@@ -1001,21 +912,9 @@ List<Widget> _logo(_IntroPageState st, double s, double p) {
           Offset(lx * s, ly * s) + st._tilt.layer(IntroDims.layerPanes),
           Opacity(
             opacity: op * labels,
-            child: SizedBox(
-              height: 26,
-              child: IntroGlass(
-                tilt: st._tilt,
-                radius: 13,
-                real: false,
-                elevation: .4,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Center(
-                      widthFactor: 1,
-                      child: Text(names[i], style: _ui(IntroDims.stageLabel))),
-                ),
-              ),
-            ),
+            child: Text(names[i],
+                style: _ui(IntroDims.pillLabel,
+                    weight: FontWeight.w600, color: IntroPalette.inkSoft)),
           ),
         ),
   ];
@@ -1045,10 +944,10 @@ Widget _hint(_IntroPageState st, double s, double p) {
         child: SizedBox(
           key: const Key('intro-hint'),
           height: 30,
-          child: IntroGlass(
-            tilt: st._tilt,
+          child: IntroCard(
             radius: IntroDims.rHint,
-            real: false,
+            color: IntroPalette.surface,
+            hairline: false,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Center(
@@ -1143,7 +1042,7 @@ class _TypeBlock extends StatelessWidget {
         const dx = [-14.0, 0.0, 14.0];
         const rot = [-6.0, 4.0, -3.0];
         const dy = [5.0, -6.0, 4.0];
-        const bars = [
+        final bars = [
           IntroPalette.sand,
           IntroPalette.orange,
           IntroPalette.taupe
@@ -1204,11 +1103,6 @@ class _TypeBlock extends StatelessWidget {
       ),
     );
     final ad = d.abs();
-    if (ad > .01 && !st._reduced) {
-      block = ImageFiltered(
-          imageFilter: ui.ImageFilter.blur(sigmaX: 6 * ad, sigmaY: 6 * ad),
-          child: block);
-    }
     return Transform.translate(
       offset: Offset(d * .65 * width, 0) +
           (st._reduced ? Offset.zero : st._tilt.layer(IntroDims.layerType)),
@@ -1231,7 +1125,7 @@ class _TypeBlock extends StatelessWidget {
           margin: const EdgeInsets.only(right: 6),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(
-              color: IntroPalette.white.withValues(alpha: .8),
+              color: IntroPalette.surface,
               borderRadius:
                   const BorderRadius.all(Radius.circular(IntroDims.rLabel))),
           child: Text(introExample, style: _ui(IntroDims.stageLabel)),
@@ -1296,8 +1190,7 @@ class _Skip extends StatelessWidget {
                 child: Semantics(
                   button: true,
                   child: Text(introSkip,
-                      style:
-                          _ui(IntroDims.button, color: IntroPalette.inkSoft)),
+                      style: _ui(YFont.label, weight: FontWeight.w600)),
                 ),
               ),
             ),
@@ -1308,6 +1201,9 @@ class _Skip extends StatelessWidget {
   }
 }
 
+/// The bottom of the page, flat like the app's own: the page dots, and
+/// the one main action in the accent, a round Next that grows into the
+/// "Start designing" pill on the last chapter.
 class _Capsule extends StatelessWidget {
   const _Capsule({required this.state});
   final _IntroPageState state;
@@ -1323,88 +1219,83 @@ class _Capsule extends StatelessWidget {
                 ? 1.0
                 : IntroMotion.settle.at(t5 - .52).clamp(0.0, 1.0)) *
         span(p, 4.6, 5);
-    return IntroGlass(
-      tilt: st._tilt,
-      radius: IntroDims.rCapsule,
-      elevation: 1,
-      child: LayoutBuilder(builder: (context, box) {
-        final inner = box.maxWidth - 16;
-        final bw = lerpD(IntroDims.next, inner, grow);
-        return Stack(children: [
-          Center(
-            child: Opacity(
-              opacity: 1 - grow,
-              child: Semantics(
-                label: introPageOf(st._current + 1),
+    return LayoutBuilder(builder: (context, box) {
+      final bw = lerpD(IntroDims.next, box.maxWidth, grow);
+      return Stack(children: [
+        Positioned(
+          left: 4,
+          top: 0,
+          bottom: 0,
+          child: Opacity(
+            opacity: 1 - grow,
+            child: Semantics(
+              label: introPageOf(st._current + 1),
+              child: ExcludeSemantics(
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  for (var k = 0; k < chapterCount; k++) ...[
+                    if (k > 0) const SizedBox(width: 6),
+                    () {
+                      final on = 1 - span((p - k).abs(), 0, 1);
+                      return Container(
+                        width: 6 + 16 * on,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: Color.lerp(
+                              IntroPalette.line, IntroPalette.ink, on),
+                          borderRadius: const BorderRadius.all(
+                              Radius.circular(IntroDims.rBar)),
+                        ),
+                      );
+                    }(),
+                  ],
+                ]),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: (box.maxHeight - IntroDims.next) / 2,
+          width: bw,
+          height: IntroDims.next,
+          child: Semantics(
+            button: true,
+            label: grow > .5 ? introStart : introNext,
+            child: GestureDetector(
+              key: const Key('intro-next'),
+              onTap: st._next,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                    color: IntroPalette.orange,
+                    borderRadius: const BorderRadius.all(
+                        Radius.circular(IntroDims.rButton))),
                 child: ExcludeSemantics(
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (var k = 0; k < chapterCount; k++) ...[
-                      if (k > 0) const SizedBox(width: 6),
-                      () {
-                        final on = 1 - span((p - k).abs(), 0, 1);
-                        return Container(
-                          width: 6 + 16 * on,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: Color.lerp(
-                                IntroPalette.taupe.withValues(alpha: .45),
-                                IntroPalette.orange,
-                                on),
-                            borderRadius: const BorderRadius.all(
-                                Radius.circular(IntroDims.rBar)),
-                          ),
-                        );
-                      }(),
-                    ],
+                  child: Stack(alignment: Alignment.center, children: [
+                    Opacity(
+                        opacity: 1 - grow,
+                        child: Icon(YIcons.arrowRight,
+                            size: 20, color: IntroPalette.onOrange)),
+                    Opacity(
+                      opacity: grow,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(introStart,
+                              maxLines: 1,
+                              style: _ui(IntroDims.button,
+                                  weight: FontWeight.w700,
+                                  color: IntroPalette.onOrange)),
+                        ),
+                      ),
+                    ),
                   ]),
                 ),
               ),
             ),
           ),
-          Positioned(
-            right: 8,
-            top: (box.maxHeight - IntroDims.next) / 2,
-            width: bw,
-            height: IntroDims.next,
-            child: Semantics(
-              button: true,
-              label: grow > .5 ? introStart : introNext,
-              child: GestureDetector(
-                key: const Key('intro-next'),
-                onTap: st._next,
-                child: DecoratedBox(
-                  decoration: const BoxDecoration(
-                      color: IntroPalette.ink,
-                      borderRadius:
-                          BorderRadius.all(Radius.circular(IntroDims.rButton))),
-                  child: ExcludeSemantics(
-                    child: Stack(alignment: Alignment.center, children: [
-                      Opacity(
-                          opacity: 1 - grow,
-                          child: const Icon(YIcons.arrowRight,
-                              size: 20, color: IntroPalette.white)),
-                      Opacity(
-                        opacity: grow,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(introStart,
-                                maxLines: 1,
-                                style: _ui(IntroDims.button,
-                                    weight: FontWeight.w600,
-                                    color: IntroPalette.white)),
-                          ),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ]);
-      }),
-    );
+        ),
+      ]);
+    });
   }
 }

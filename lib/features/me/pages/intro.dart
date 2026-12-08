@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -8,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/me/pages/intro/copy.dart';
-import 'package:yusal/features/me/pages/intro/glass.dart';
+import 'package:yusal/features/me/pages/intro/card.dart';
 import 'package:yusal/features/me/pages/intro/house.dart';
 import 'package:yusal/features/me/pages/intro/kinetic.dart';
 import 'package:yusal/features/me/pages/intro/motion.dart';
@@ -443,9 +442,12 @@ class _IntroPageState extends State<IntroPage>
   @override
   Widget build(BuildContext context) {
     watchLang(context);
+    IntroPalette.use(YTokens.of(context));
     final pad = MediaQuery.paddingOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: IntroPalette.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: IntroPalette.paper,
         body: LayoutBuilder(builder: (context, box) {
@@ -469,7 +471,6 @@ class _IntroPageState extends State<IntroPage>
             },
             onExit: (_) => _tilt.pointer = null,
             child: Stack(children: [
-              Positioned.fill(child: IntroBackdrop(tilt: _tilt, page: _page)),
               Positioned.fromRect(
                 rect: stage,
                 child: ExcludeSemantics(

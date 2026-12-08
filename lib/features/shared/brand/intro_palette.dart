@@ -1,84 +1,85 @@
 import 'package:flutter/widgets.dart';
+import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/shared/brand/brand.dart';
 
-/// The colours of the "Why Yusal" intro (Me, About): a fixed light scene
-/// on the brand's cream ground, whatever the app theme.
+/// The colours of the "Why Yusal" intro (Me, About): the app's own
+/// tokens, so the intro is the same flat, hairline-carded surface as every
+/// other page, by day and at night. The page sets them with [use] as it
+/// builds.
 abstract final class IntroPalette {
-  /// Brand cream, the ground.
-  static const paper = Color(0xffF7F3EE);
+  static YTokens _t = YTokens.light;
 
-  /// 15.4:1 on paper; the only text colour on glass.
-  static const ink = Color(0xff1E1C19);
+  /// Takes the colours of the theme the page is built in.
+  // A call, not a setter: it reads as an action at the top of a build.
+  // ignore: use_setters_to_change_properties
+  static void use(YTokens t) => _t = t;
 
-  /// 5.73:1 on paper; never on glass.
-  static const inkSoft = Color(0xff6B5D54);
+  static Color get paper => _t.bg;
+  static Color get ink => _t.ink;
+  static Color get inkSoft => _t.muted;
+  static Color get line => _t.line;
+  static Color get surface => _t.surface;
+  static Color get card => _t.card;
 
-  /// Shapes only, never text (2.68:1 on paper).
-  static const orange = Color(0xffF96A10);
+  /// The app's one accent: the main action, the roof, a sent message.
+  static Color get orange => _t.accent;
+  static Color get onOrange => _t.accentInk;
+  static Color get accentSoft => _t.accentSoft;
 
-  /// 4.79:1 on paper: the eyebrow and the roof's edges.
-  static const orangeDeep = Color(0xffB8480A);
-  static const sand = Color(0xffF2D2B2);
-  static const taupe = Color(0xff958276);
-  static const white = Color(0xffFFFFFF);
+  /// The accent as small text.
+  static Color get orangeDeep => _t.accentText;
 
-  /// Warm umber for every shadow, used at 8 to 20 %.
-  static const shadow = Color(0xff3D2A1C);
-  static const badge = Color(0xffFF3B30);
+  /// The puzzle house's two walls; the same in both themes.
+  static Color get sand => YusalBrand.sand;
+  static Color get taupe => YusalBrand.taupe;
 
-  /// A 3 pt bar on the leading edge of a "sent" chip; never behind text.
-  static const sentBar = Color(0xff0A84FF);
+  /// Behind shadows, at low alpha.
+  static Color get shadow => _t.ink;
+  static Color get badge => _t.crit;
+  static Color get onBadge => onFill(_t.crit);
+  static List<BoxShadow> get rest => _t.restShadow;
+  static bool get dark => _t.dark;
 }
 
 /// Every size of the intro, in one place.
 abstract final class IntroDims {
   // Type.
-  static const eyebrow = 12.0;
-  static const headline = 34.0;
-  static const support = 16.0;
-  static const pillLabel = 13.0;
-  static const pillFigure = 17.0;
+  static const eyebrow = YFont.caption;
+  static const headline = 28.0;
+  static const support = YFont.body;
+  static const pillLabel = YFont.small;
+  static const pillFigure = YFont.heading;
   static const stageLabel = 11.0;
-  static const button = 17.0;
-  static const chip = 13.0;
+  static const button = YFont.button;
+  static const chip = YFont.small;
   static const badgeFigure = 12.0;
-  static const headlineTracking = -0.8;
-  static const eyebrowTracking = 1.2;
+  static const headlineTracking = -0.56;
+  static const eyebrowTracking = 0.0;
 
   // Radii.
-  static const rSheet = 28.0;
-  static const rCard = 22.0;
-  static const rPill = 20.0;
-  static const rChip = 18.0;
-  static const rHint = 15.0;
+  static const rSheet = YRadius.sheet;
+  static const rCard = YRadius.card;
+  static const rPill = YRadius.pill;
+  static const rChip = YRadius.bubble;
+  static const rHint = YRadius.pill;
   static const rCapsule = 32.0;
-  static const rButton = 24.0;
-  static const rLabel = 6.0;
+  static const rButton = YRadius.pill;
+  static const rLabel = YRadius.row;
   static const rBar = 3.0;
 
   // Sizes.
   static const topChrome = 52.0;
   static const bottomChrome = 96.0;
   static const capsule = 64.0;
-  static const next = 48.0;
-  static const hit = 44.0;
-  static const sideMargin = 24.0;
-  static const stageMargin = 16.0;
+  static const next = yButton;
+  static const hit = yTouch;
+  static const sideMargin = YSpace.gutter;
+  static const stageMargin = YSpace.lg;
   static const typeFraction = 0.27;
   static const wallStroke = 5.0;
   static const micOrb = 64.0;
   static const seal = 44.0;
   static const chipHeight = 36.0;
-
-  // Glass.
-  static const blurSigma = 18.0;
-  static const orbBlurSigma = 60.0;
-  static const tintOpacity = 0.42;
-  static const fauxTintOpacity = 0.62;
-  static const sheenOpacity = 0.24;
-  static const glareOpacity = 0.18;
-  static const rimLight = 0.85;
-  static const rimDark = 0.12;
-  static const solidOpacity = 0.96;
 
   // Tilt.
   static const fullScaleDeg = 14.0;

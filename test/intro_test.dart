@@ -12,27 +12,25 @@ import 'package:yusal/service/settings/settings.dart';
 
 final _shot = GlobalKey();
 
-Widget _host({bool reduced = false, bool contrast = false, TiltSource? tilt}) =>
-    MaterialApp(
-        theme: buildPlatformTheme(YTokens.light),
-        builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(disableAnimations: reduced, highContrast: contrast),
-            child: RepaintBoundary(key: _shot, child: child)),
-        home: Builder(
-            builder: (context) => Scaffold(
-                body: TextButton(
-                    onPressed: () =>
-                        pushPage<void>(context, (_) => IntroPage(tilt: tilt)),
-                    child: const Text('open')))));
+Widget _host({bool reduced = false, TiltSource? tilt}) => MaterialApp(
+    theme: buildPlatformTheme(YTokens.light),
+    builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+        child: RepaintBoundary(key: _shot, child: child)),
+    home: Builder(
+        builder: (context) => Scaffold(
+            body: TextButton(
+                onPressed: () =>
+                    pushPage<void>(context, (_) => IntroPage(tilt: tilt)),
+                child: const Text('open')))));
 
 Future<FakeTiltSource> _open(WidgetTester t,
-    {bool reduced = false, bool contrast = false, Size size = const Size(390, 844)}) async {
+    {bool reduced = false, Size size = const Size(390, 844)}) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final fake = FakeTiltSource();
-  await t.pumpWidget(_host(reduced: reduced, contrast: contrast, tilt: fake));
+  await t.pumpWidget(_host(reduced: reduced, tilt: fake));
   await t.tap(find.text('open'));
   await t.pumpAndSettle();
   return fake;
@@ -65,7 +63,8 @@ Future<void> _font(String family, List<String> files) async {
 
 String _price(WidgetTester t) {
   final row = find.byKey(const Key('intro-price'));
-  return t.widget<Semantics>(
+  return t
+      .widget<Semantics>(
           find.descendant(of: row, matching: find.byType(Semantics)).first)
       .properties
       .label!;
@@ -211,19 +210,33 @@ void main() {
     expect(find.bySemanticsLabel('Start designing'), findsOneWidget);
   });
 
-  testWidgets('at most four real glass blurs on any chapter', (t) async {
+  testWidgets('flat like the rest of the app: no blur on any chapter',
+      (t) async {
     await _open(t);
     for (var i = 0; i < 6; i++) {
-      expect(find.byType(BackdropFilter).evaluate().length,
-          lessThanOrEqualTo(4),
-          reason: 'chapter ${i + 1}');
+      expect(find.byType(BackdropFilter), findsNothing, reason: 'chapter $i');
+      expect(find.byType(ImageFiltered), findsNothing, reason: 'chapter $i');
+      expect(find.byType(ShaderMask), findsNothing, reason: 'chapter $i');
       if (i < 5) await _next(t);
     }
   });
 
-  testWidgets('increased contrast: solid panes, no blur', (t) async {
-    await _open(t, contrast: true);
-    expect(find.byType(BackdropFilter), findsNothing);
+  testWidgets('takes the night theme like every other page', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+        theme: buildPlatformTheme(YTokens.night),
+        builder: (context, child) => RepaintBoundary(key: _shot, child: child),
+        home: IntroPage(tilt: FakeTiltSource())));
+    await t.pumpAndSettle();
+    final scaffold = t.widget<Scaffold>(find.byType(Scaffold));
+    expect(scaffold.backgroundColor, YTokens.night.bg);
+    await _save(t, 'night-1');
+    for (var i = 0; i < 2; i++) {
+      await _next(t);
+    }
+    await _save(t, 'night-3');
   });
 
   for (final lang in AppLang.values) {

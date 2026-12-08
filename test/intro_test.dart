@@ -135,7 +135,7 @@ void main() {
     await t.tapAt(const Offset(200, 500));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('intro-tidy')), findsNothing);
-    expect(find.byKey(const Key('intro-badge')), findsNothing);
+    expect(find.byKey(const Key('intro-badge')), findsOneWidget);
     for (final (eyebrow, shot) in [
       ('DESIGN', '2-draw'),
       ('3D', '3-stand-up'),
@@ -153,25 +153,33 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('chapter 1: eight apps and their badges, then one Yusal',
+  testWidgets('chapter 1: loose things at six depths, then one card',
       (t) async {
-    await _open(t, settle: false);
-    await _wait(t, 3.9);
-    expect(find.text('27'), findsOneWidget);
-    expect(find.text('8 apps · 62 alerts'), findsOneWidget);
-    expect(
-        find.text('Can we push the site visit to Saturday?'), findsOneWidget);
+    final fake = await _open(t, settle: false);
+    await _wait(t, 3.5);
+    // Six quiet things, one badge: no wall of alerts.
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('Hi, how much for the roof?'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      expect(find.byKey(Key('intro-thing-$i')), findsOneWidget);
+    }
     expect(find.byKey(const Key('intro-tidy')), findsNothing);
     await _save(t, '1-mess');
+    if (Platform.environment['SHOTS_OUT'] != null) {
+      // The same moment with the phone turned: near and far part.
+      await _turn(t, fake, .6, frames: 15);
+      await _save(t, '1-mess-tilted');
+      for (var i = 0; i < 20; i++) {
+        fake.rate(0, -.45);
+        await t.pump(const Duration(milliseconds: 20));
+      }
+    }
     // It tidies up by itself.
     await _wait(t, 1.3);
     await _save(t, '1a-tidying');
     await _wait(t, 2);
     expect(find.text('WITH YUSAL'), findsOneWidget);
-    expect(
-        find.descendant(
-            of: find.byKey(const Key('intro-badge')), matching: find.text('3')),
-        findsOneWidget);
+    expect(find.byKey(const Key('intro-badge')), findsNothing);
     expect(find.byKey(const Key('intro-tidy')), findsOneWidget);
     final head = t.widget<Semantics>(find
         .ancestor(
@@ -228,6 +236,9 @@ void main() {
     final moved = t.getCenter(find.byKey(const Key('intro-headline'))) - head;
     expect(moved.distance, lessThanOrEqualTo(5.5));
     await _save(t, '1c-tilted');
+    // Real depth: the card behind the icon goes the other way.
+    final card = find.byKey(const Key('intro-tidy'));
+    expect(t.getCenter(card).dx, lessThan(195));
     // Held still, it drifts back to centre.
     for (var i = 0; i < 9 * 50; i++) {
       fake.rate(0, 0);

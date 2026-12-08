@@ -1,78 +1,63 @@
 part of '../intro.dart';
 
-// Chapter 1: the problem, then the answer.
+// Chapter 1: the problem, then the answer, as a scene with real depth.
 //
-// The problem: a build lives in eight apps. They come up one by one, each
-// red badge pops in, the tally counts the noise, and notifications pile
-// up in a stack. The answer, by a tap or by itself after a few seconds:
-// every app falls into the Yusal icon (accelerating, as if pulled), the
-// sixty-two badges merge into one and count down to the three that need
-// you, and the same things come back out as four calm rows. A tap again
-// plays it backwards.
+// The problem is six quiet things, a plan, a quote, a message, a missed
+// call, a photo and one app with its red badge, floating loose at six
+// depths. Nothing blinks and nothing counts: the phone itself shows the
+// mess. Tilt it and the near things swing one way while the far ones go
+// the other, each over its own soft shadow, and they slide a little
+// downhill, like papers on a tray.
+//
+// The answer, by a tap or by itself after a few seconds: everything
+// falls into the Yusal icon, and one card opens under it with the plan,
+// the estimate and the builder. The card is layered too, but it holds
+// still when the phone tips: order is what does not slide.
 
-const _appCounts = [12, 3, 27, 5, 1, 8, 2, 4];
-const _appGlyphs = [
-  YIcons.chat,
-  YIcons.phone,
-  YIcons.image,
-  YIcons.doc,
-  YIcons.budget,
-  YIcons.inbox,
-  YIcons.calendar,
-  YIcons.location,
-];
+const _home = Offset(.5, .13);
+const _homeSize = .17;
+const _cardY = .58;
 
-/// Each app's tile and glyph: the app's muted signal colours, never the
-/// accent, which is Yusal's.
-(Color, Color) _appColors(int i) {
-  final c = switch (i) {
-    0 => IntroPalette.ok,
-    1 => IntroPalette.info,
-    2 => IntroPalette.warn,
-    3 => IntroPalette.sand,
-    4 => IntroPalette.taupe,
-    5 => IntroPalette.inkSoft,
-    6 => IntroPalette.tile,
-    _ => Color.lerp(IntroPalette.ok, IntroPalette.info, .5)!,
-  };
-  return (c, i == 6 ? IntroPalette.badge : onFill(c));
-}
+/// The depth the eye rests on: things nearer move with the tilt, things
+/// farther move against it.
+const _focus = .45;
 
-/// Where app [i] sits, as fractions of the stage.
-Offset _appAt(int i) =>
-    Offset(const [.14, .38, .62, .86][i % 4], i < 4 ? .12 : .37);
-
-const _appSize = .155;
-const _home = Offset(.5, .19);
-const _homeSize = .22;
-const _stackY = .735;
-const _cardY = .675;
-
-/// The alerts the Yusal badge keeps: what needs you.
-const _keep = 3;
-
-/// How far app [i] has fallen into Yusal, 0..1, at tidy time [tau].
-double _fall(double tau, int i) {
-  // The far corners leave first, so the grid empties from the outside in.
-  const order = [0, 4, 6, 2, 1, 5, 7, 3];
-  return IntroMotion.ease(tau - .06 - .035 * order[i], .42, IntroMotion.easeIn);
-}
+/// How far thing [i] of [n] has fallen into Yusal, 0..1, at tidy time
+/// [tau]. The nearest leave first.
+double _fall(double tau, int i) =>
+    IntroMotion.ease(tau - .06 - .05 * i, .42, IntroMotion.easeIn);
 
 /// Places [child] centred at [c] (stage fractions) at [depth] (0 far,
-/// 1 near): tilt shifts near things more, and the page slides it away.
+/// 1 near). [loose] 0..1 is how freely it swings and slides.
 Widget _float(_IntroPageState st, double s, double w, Offset c, double depth,
     Widget child,
-    {double opacity = 1, double scale = 1, double rotate = 0, Key? key}) {
+    {double opacity = 1,
+    double scale = 1,
+    double rotate = 0,
+    double loose = 0,
+    Key? key}) {
   final p = st._page.value;
   var at = Offset(c.dx * s, c.dy * s);
   var r = rotate;
+  final d = depth - _focus;
   if (!st._reduced) {
     final x = st._tilt.x;
     final y = st._tilt.y;
-    at += Offset(x, IntroDims.verticalFactor * y) * 30 * depth;
-    r += x * 3 * depth;
+    at += Offset(x, IntroDims.verticalFactor * y) * (.17 * s) * d;
+    r += x * 9 * d * loose;
+    // Loose things slide toward the low side of the phone.
+    final level = st._tilt.levelDeg;
+    if (level != null && loose > 0) {
+      at += Offset((level / 18).clamp(-1.0, 1.0) * .05 * s * depth * loose, 0);
+    }
+    if (st._loops && loose > 0) {
+      final ph = depth * 9;
+      at += Offset(math.sin(2 * math.pi * st._now / 7.5 + ph),
+              math.sin(2 * math.pi * st._now / 6 + 1.3 * ph)) *
+          (3 * depth * loose);
+    }
   }
-  at += Offset(-p * (.6 + .9 * depth) * w, 0);
+  at += Offset(-p * (.5 + 1.1 * depth) * w, 0);
   final op = opacity.clamp(0.0, 1.0) * (1 - span(p, .6, 1));
   if (op <= 0 || scale <= 0) return const SizedBox.shrink();
   return _at(
@@ -85,209 +70,237 @@ Widget _float(_IntroPageState st, double s, double w, Offset c, double depth,
               child: Transform.scale(scale: scale, child: child))));
 }
 
+/// The soft shadow under a thing at [depth]: wider and farther off the
+/// nearer it floats, and it slides away from the tilt, as if the light
+/// stayed put above the phone.
+List<BoxShadow> _ambient(_IntroPageState st, double depth) {
+  final x = st._reduced ? 0.0 : st._tilt.x;
+  final y = st._reduced ? 0.0 : st._tilt.y;
+  return [
+    BoxShadow(
+        color: IntroPalette.shadow.withValues(alpha: .05),
+        blurRadius: 2,
+        offset: const Offset(0, 1)),
+    BoxShadow(
+        color: IntroPalette.shadow.withValues(alpha: .05 + .06 * depth),
+        blurRadius: 8 + 26 * depth,
+        offset: Offset(-x * 12 * depth, 3 + 12 * depth - y * 8 * depth)),
+  ];
+}
+
+/// A floating card: the app's hairline card over [_ambient].
+Widget _sheetOf(_IntroPageState st, double depth, Widget child,
+        {double? radius, Color? color}) =>
+    DecoratedBox(
+      decoration: BoxDecoration(
+        color: color ?? IntroPalette.card,
+        borderRadius:
+            BorderRadius.all(Radius.circular(radius ?? IntroDims.rCard)),
+        border: Border.all(color: IntroPalette.line),
+        boxShadow: _ambient(st, depth),
+      ),
+      child: child,
+    );
+
 List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
   final t = st._since(0);
   final tau = st._tidy;
-  final names = introApps();
-  final out = <Widget>[];
-  final ic = _appSize * s;
-  var shownApps = 0;
-  var shownAlerts = 0;
+  final texts = introBanners();
+  final ic = .16 * s;
 
-  // The apps, each with its badge.
-  for (var i = 0; i < 8; i++) {
-    final appear = st._reduced ? 1.0 : IntroMotion.settle.at(t - .03 * i);
-    final pop = st._reduced ? 1.0 : IntroMotion.lock.at(t - .45 - .07 * i);
-    if (appear > .5) shownApps++;
-    if (pop > .5) shownAlerts += _appCounts[i];
-    final f = _fall(tau, i);
-    final from = _appAt(i);
-    // A slight arc on the way in, like something pulled, not slid.
-    final side = from.dx < .5 ? -1.0 : 1.0;
-    final c = Offset.lerp(from, _home, f)! +
-        Offset(side * .05 * math.sin(math.pi * f), 0);
-    final (fill, glyph) = _appColors(i);
-    out.add(_float(
-      st,
-      s,
-      w,
-      c,
-      i < 4 ? .55 : .7,
+  // Far to near: x, y, rotation, depth, and the thing itself.
+  final things = <(double, double, double, double, Widget)>[
+    (
+      .30,
+      .21,
+      -8,
+      .12,
       SizedBox(
-        width: ic * 1.6,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Stack(clipBehavior: Clip.none, children: [
-            _AppTile(
-                size: ic,
-                fill: fill,
-                hairline: i == 6,
-                child: Icon(_appGlyphs[i], size: ic * .48, color: glyph)),
-            if (pop > 0)
-              Positioned(
-                right: -ic * .14,
-                top: -ic * .14,
-                child: Transform.scale(
-                    scale: pop.clamp(0.0, 1.3),
-                    child: _Badge(count: _appCounts[i], size: ic * .4)),
-              ),
-          ]),
-          SizedBox(height: ic * .1),
-          Opacity(
-            opacity: 1 - span(f, 0, .3),
-            child: SizedBox(
-              width: ic * 1.6,
-              height: ic * .3,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(names[i],
-                    maxLines: 1,
-                    style:
-                        _ui(IntroDims.stageLabel, color: IntroPalette.inkSoft)),
-              ),
-            ),
+        width: .44 * s,
+        height: .31 * s,
+        child: _sheetOf(
+          st,
+          .12,
+          Padding(
+            padding: EdgeInsets.all(.035 * s),
+            child: CustomPaint(painter: _MiniPlanPainter()),
           ),
-        ]),
+        ),
       ),
-      key: Key('intro-app-$i'),
-      opacity: span(appear, 0, .4) * (1 - span(f, .55, 1)),
-      scale: (.7 + .3 * appear) * (1 - .72 * f),
-    ));
-  }
-
-  // The tally: how many apps, how many alerts.
-  out.add(_float(
-    st,
-    s,
-    w,
-    const Offset(.5, .565),
-    .5,
-    Text(introTally(shownApps, shownAlerts),
-        style: _ui(IntroDims.pillLabel,
-            weight: FontWeight.w600,
-            color: IntroPalette.inkSoft,
-            tabular: true)),
-    opacity: span(t, .3, .6) * (1 - span(tau, 0, .25)),
-  ));
-
-  return out
-    ..addAll(_banners(st, s, w, t, tau))
-    ..add(_tidyCard(st, s, w, tau))
-    ..add(_yusalIcon(st, s, w, tau));
-}
-
-/// The notifications, stacked as the system stacks them: the newest in
-/// front, older ones tucked behind, a little smaller, a little lower.
-List<Widget> _banners(
-    _IntroPageState st, double s, double w, double t, double tau) {
-  final items = introBanners();
-  final names = introApps();
-  final n = items.length;
-  double arrival(int j) => .95 + .6 * j;
-  final arrived = [
-    for (var j = 0; j < n; j++)
-      st._reduced
-          ? (t >= arrival(j) ? 1.0 : 0.0)
-          : IntroMotion.snap.at(t - arrival(j))
-  ];
-  final out = <Widget>[];
-  for (var j = 0; j < n; j++) {
-    final a = arrived[j];
-    if (a <= 0) continue;
-    // How many newer ones are in front of this one.
-    var k = 0.0;
-    for (var m = j + 1; m < n; m++) {
-      k += arrived[m].clamp(0.0, 1.0);
-    }
-    if (k >= 3) continue;
-    final f = IntroMotion.ease(tau - .03 * (n - 1 - j), .4, IntroMotion.easeIn);
-    final rest = Offset(.5, _stackY + .032 * k - .07 * (1 - a));
-    final c = Offset.lerp(rest, _home, f)!;
-    final (app, text) = items[j];
-    final (fill, glyph) = _appColors(app);
-    out.add(_float(
-      st,
-      s,
-      w,
-      c,
-      .9 - .1 * k,
+    ),
+    (
+      .17,
+      .74,
+      -10,
+      .3,
+      DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(ic * .225),
+            boxShadow: _ambient(st, .3)),
+        child: _AppTile(
+            size: ic,
+            fill: IntroPalette.sand,
+            child: Icon(YIcons.image,
+                size: ic * .46, color: onFill(IntroPalette.sand))),
+      ),
+    ),
+    (
+      .74,
+      .17,
+      7,
+      .45,
       SizedBox(
-        width: .92 * s,
-        height: .17 * s,
-        child: IntroCard(
-          radius: IntroDims.rCard,
-          elevation: 1,
-          // Behind the front one only the card's edge shows.
-          child: Opacity(
-            opacity: (1 - k).clamp(0.0, 1.0),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: 320,
-                height: 58,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(children: [
-                    _AppTile(
-                        size: 32,
-                        fill: fill,
-                        hairline: app == 6,
-                        child: Icon(_appGlyphs[app], size: 16, color: glyph)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Expanded(
-                                child: Text(names[app],
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: _ui(IntroDims.stageLabel,
-                                        weight: FontWeight.w600)),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(introNow,
-                                  style: _ui(IntroDims.stageLabel,
-                                      color: IntroPalette.inkSoft)),
-                            ]),
-                            const SizedBox(height: 2),
-                            Text(text,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: _ui(IntroDims.pillLabel)),
-                          ]),
-                    ),
-                  ]),
-                ),
+        width: .30 * s,
+        height: .21 * s,
+        child: _sheetOf(
+          st,
+          .45,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              width: 104,
+              height: 72,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      // A drawing of a quote, so it keeps its size.
+                      Text('? ₸',
+                          textScaler: TextScaler.noScaling,
+                          style: _ui(IntroDims.pillFigure,
+                              weight: FontWeight.w700)),
+                      for (final f in [1.0, .6])
+                        FractionallySizedBox(
+                          widthFactor: f,
+                          child: Container(
+                              height: 5,
+                              decoration: BoxDecoration(
+                                  color: IntroPalette.surface,
+                                  borderRadius: const BorderRadius.all(
+                                      Radius.circular(IntroDims.rBar)))),
+                        ),
+                    ]),
               ),
             ),
           ),
         ),
       ),
-      opacity: span(a, 0, .5) * (1 - .3 * k) * (1 - span(f, .5, 1)),
-      scale: (1 - .05 * k) * (1 - .7 * f),
+    ),
+    (
+      .60,
+      .75,
+      4,
+      .62,
+      SizedBox(
+        height: IntroDims.chipHeight,
+        child: _sheetOf(
+          st,
+          .62,
+          radius: IntroDims.rPill,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(YIcons.phone, size: 14, color: IntroPalette.badge),
+              const SizedBox(width: 6),
+              Text(texts[1].$2, maxLines: 1, style: _ui(IntroDims.chip)),
+            ]),
+          ),
+        ),
+      ),
+    ),
+    (
+      .37,
+      .50,
+      -3,
+      .8,
+      SizedBox(
+        height: IntroDims.chipHeight + 4,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+              color: IntroPalette.surface,
+              borderRadius:
+                  const BorderRadius.all(Radius.circular(IntroDims.rChip)),
+              boxShadow: _ambient(st, .8)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Center(
+              widthFactor: 1,
+              child: Text(texts[0].$2, maxLines: 1, style: _ui(IntroDims.chip)),
+            ),
+          ),
+        ),
+      ),
+    ),
+    (
+      .83,
+      .47,
+      6,
+      1,
+      Stack(clipBehavior: Clip.none, children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(ic * 1.15 * .225),
+              boxShadow: _ambient(st, 1)),
+          child: _AppTile(
+              size: ic * 1.15,
+              fill: IntroPalette.ok,
+              child: Icon(YIcons.chat,
+                  size: ic * .55, color: onFill(IntroPalette.ok))),
+        ),
+        Positioned(
+          right: -ic * .15,
+          top: -ic * .15,
+          child: Transform.scale(
+            scale:
+                st._reduced ? 1 : IntroMotion.lock.at(t - 1.1).clamp(0.0, 1.3),
+            child: _Badge(
+                key: const Key('intro-badge'), count: 12, size: ic * .42),
+          ),
+        ),
+      ]),
+    ),
+  ];
+
+  final loose = 1 - span(tau, 0, .3);
+  final out = <Widget>[];
+  final n = things.length;
+  for (final (i, (x, y, rot, depth, child)) in things.indexed) {
+    final appear = st._reduced ? 1.0 : IntroMotion.settle.at(t - .1 - .09 * i);
+    final f = _fall(tau, n - 1 - i);
+    final from = Offset(x, y);
+    final side = x < .5 ? -1.0 : 1.0;
+    final c = Offset.lerp(from, _home, f)! +
+        Offset(side * .05 * math.sin(math.pi * f), .04 * (1 - appear));
+    out.add(_float(
+      st,
+      s,
+      w,
+      c,
+      depth,
+      child,
+      key: Key('intro-thing-$i'),
+      // Distance reads from size and strength, never from blur.
+      opacity:
+          span(appear, 0, .4) * (.62 + .38 * depth) * (1 - span(f, .55, 1)),
+      scale: (.9 + .1 * appear) * (.86 + .2 * depth) * (1 - .75 * f),
+      rotate: rot * (1 - f),
+      loose: loose,
     ));
   }
-  return out;
+  return out
+    ..add(_tidyCard(st, s, w, tau))
+    ..add(_yusalIcon(st, s, w, tau));
 }
 
-/// The Yusal icon: rises as the first apps reach it, swallows them with
-/// a small kick, and keeps one badge that counts down to what needs you.
+/// The Yusal icon: rises as the first things reach it and takes them in
+/// with a small kick.
 Widget _yusalIcon(_IntroPageState st, double s, double w, double tau) {
   final appear =
       st._reduced ? (tau > 0 ? 1.0 : 0.0) : IntroMotion.settle.at(tau - .22);
   if (appear <= 0) return const SizedBox.shrink();
-  var swallowed = 0;
-  for (var i = 0; i < 8; i++) {
-    if (_fall(tau, i) >= 1) swallowed += _appCounts[i];
-  }
-  final down = IntroMotion.ease(tau - 1.05, .55, IntroMotion.easeInOut);
-  final count = swallowed == 0
-      ? 0
-      : lerpD(swallowed.toDouble(), _keep.toDouble(), down).round();
   final kick = st._reduced ? 0.0 : IntroMotion.bump(tau - .72, height: .09);
-  final badge = st._reduced ? 1.0 : IntroMotion.lock.at(tau - .5);
   final hs = _homeSize * s;
   final x = st._reduced ? 0.0 : st._tilt.x;
   final y = st._reduced ? 0.0 : st._tilt.y;
@@ -297,167 +310,147 @@ Widget _yusalIcon(_IntroPageState st, double s, double w, double tau) {
     w,
     _home,
     1,
-    Column(mainAxisSize: MainAxisSize.min, children: [
-      Transform(
-        alignment: Alignment.center,
-        transform: _tiltMatrix(x * 12, -y * 10, persp: .002),
-        child: Stack(clipBehavior: Clip.none, children: [
-          // An ambient shadow that slides away from the tilt, as if the
-          // light were fixed above the phone.
-          Container(
-            key: const Key('intro-yusal'),
-            width: hs,
-            height: hs,
-            decoration: BoxDecoration(
-              color: IntroPalette.tile,
-              borderRadius: BorderRadius.circular(hs * .225),
-              border: Border.all(color: IntroPalette.line),
-              boxShadow: [
-                BoxShadow(
-                    color: IntroPalette.shadow.withValues(alpha: .06),
-                    blurRadius: 2,
-                    offset: const Offset(0, 1)),
-                BoxShadow(
-                    color: IntroPalette.shadow.withValues(alpha: .10),
-                    blurRadius: hs * .35,
-                    offset: Offset(-x * 6, hs * .12 - y * 4)),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: YusalMark(height: hs * .58),
-          ),
-          if (swallowed > 0)
-            Positioned(
-              right: -hs * .12,
-              top: -hs * .12,
-              child: Transform.scale(
-                scale: badge.clamp(0.0, 1.3),
-                child: Semantics(
-                  label: '$count',
-                  child: _Badge(
-                      key: const Key('intro-badge'),
-                      count: count,
-                      size: hs * .32),
-                ),
-              ),
-            ),
-        ]),
-      ),
-      SizedBox(height: hs * .1),
-      SizedBox(
-        width: hs * 1.6,
-        height: hs * .24,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text('Yusal',
-              style: _ui(IntroDims.pillLabel, weight: FontWeight.w600)),
+    Transform(
+      alignment: Alignment.center,
+      transform: _tiltMatrix(x * 12, -y * 10, persp: .002),
+      child: Container(
+        key: const Key('intro-yusal'),
+        width: hs,
+        height: hs,
+        decoration: BoxDecoration(
+          color: IntroPalette.tile,
+          borderRadius: BorderRadius.circular(hs * .225),
+          border: Border.all(color: IntroPalette.line),
+          boxShadow: _ambient(st, 1),
         ),
+        alignment: Alignment.center,
+        child: YusalMark(height: hs * .58),
       ),
-    ]),
+    ),
     opacity: span(appear, 0, .3),
     scale: (.55 + .45 * appear) * (1 + kick),
   );
 }
 
-/// What was spread over eight apps, as four rows of one card: the same
-/// grouped list as the app's settings.
+/// What was loose, in one card: the plan itself, and under it the
+/// estimate and the builder. Its layers part a little with the tilt.
 Widget _tidyCard(_IntroPageState st, double s, double w, double tau) {
   final rise =
-      st._reduced ? (tau > 0 ? 1.0 : 0.0) : IntroMotion.settle.at(tau - .85);
+      st._reduced ? (tau > 0 ? 1.0 : 0.0) : IntroMotion.settle.at(tau - .8);
   if (rise <= 0) return const SizedBox.shrink();
+  double part(int r) => st._reduced
+      ? 1.0
+      : IntroMotion.settle.at(tau - 1.0 - .09 * r).clamp(0.0, 1.0);
+  final cw = .88 * s;
+  final ch = .62 * s;
+  final planH = ch * .74;
+  final k = st._reduced ? Offset.zero : Offset(st._tilt.x, .75 * st._tilt.y);
+  final plan = HousePainter(HouseScene(
+    side: cw,
+    center: Offset(.5, planH / 2 / cw),
+    scale: .98,
+    drawn: List.filled(5, 1),
+    fillWhole: 1,
+    fillSplit: 1,
+    labels: part(0),
+  ));
   final rows = introTidyRows();
-  // Each row comes from the app it replaces.
-  const from = [5, 4, 1, 0];
-  final glyphs = [YIcons.plan, YIcons.budget, YIcons.hire, YIcons.chat];
-  Widget row(int r) {
-    final k = st._reduced
-        ? 1.0
-        : IntroMotion.settle.at(tau - .95 - .07 * r).clamp(0.0, 1.0);
-    final (label, value) = rows[r];
-    final (fill, glyph) = _appColors(from[r]);
-    final tint = r == 0 ? IntroPalette.orange : fill;
-    final ink = r == 0 ? IntroPalette.onOrange : glyph;
-    final Widget trailing = switch (r) {
-      1 => Text(_money(DemoHouse.price(5)),
-          style:
-              _ui(IntroDims.pillLabel, weight: FontWeight.w700, tabular: true)),
-      2 => Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(YIcons.verified, size: 14, color: IntroPalette.orangeDeep),
-          const SizedBox(width: 4),
-          Text(value,
-              style: _ui(IntroDims.pillLabel,
-                  weight: FontWeight.w600, color: IntroPalette.orangeDeep)),
-        ]),
-      3 => Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(value,
-              style: _ui(IntroDims.pillLabel, color: IntroPalette.inkSoft)),
-          const SizedBox(width: 6),
-          const _Badge(count: _keep, size: 18),
-        ]),
-      _ => Text(value,
-          style: _ui(IntroDims.pillLabel,
-              color: IntroPalette.inkSoft, tabular: true)),
-    };
-    return Opacity(
-      opacity: k,
-      child: Transform.translate(
-        offset: Offset(0, 10 * (1 - k)),
-        child: SizedBox(
-          height: 36,
-          child: Row(children: [
-            _AppTile(
-                size: 26,
-                fill: tint,
-                child: Icon(glyphs[r], size: 14, color: ink)),
-            const SizedBox(width: 10),
-            Expanded(
-                child: Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _ui(IntroDims.pillLabel, weight: FontWeight.w600))),
-            const SizedBox(width: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 150),
-              child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-
   return _float(
     st,
     s,
     w,
     Offset(.5, _cardY + .06 * (1 - rise)),
-    .7,
+    .3,
     SizedBox(
-      width: .92 * s,
-      height: .46 * s,
-      child: IntroCard(
-        radius: IntroDims.rCard,
-        elevation: 1,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: SizedBox(
-            width: 300,
-            height: 156,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-              child: Column(children: [
-                for (var r = 0; r < 4; r++) ...[
-                  if (r > 0)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 36),
-                      child: Container(height: 1, color: IntroPalette.line),
-                    ),
-                  row(r),
-                ],
-              ]),
+      width: cw,
+      height: ch,
+      child: _sheetOf(
+        st,
+        .5,
+        Column(children: [
+          SizedBox(
+            height: planH,
+            child: Opacity(
+              opacity: part(0),
+              child: Transform.translate(
+                offset: k * 7,
+                child: Center(
+                  child: SizedBox(
+                    width: cw,
+                    height: planH,
+                    child: CustomPaint(painter: plan),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
+          Container(height: 1, color: IntroPalette.line),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: .045 * s),
+              child: Opacity(
+                opacity: part(1),
+                child: Transform.translate(
+                  offset: Offset(0, 8 * (1 - part(1))),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SizedBox(
+                      width: 290,
+                      child: Row(children: [
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(rows[1].$1,
+                                      style: _ui(IntroDims.stageLabel,
+                                          color: IntroPalette.inkSoft)),
+                                  Text(_money(DemoHouse.price(5)),
+                                      style: _ui(IntroDims.pillFigure,
+                                          weight: FontWeight.w700,
+                                          tabular: true)),
+                                ]),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(rows[2].$1,
+                                      style: _ui(IntroDims.stageLabel,
+                                          color: IntroPalette.inkSoft)),
+                                  Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(YIcons.verified,
+                                            size: 15,
+                                            color: IntroPalette.orangeDeep),
+                                        const SizedBox(width: 4),
+                                        Text(rows[2].$2,
+                                            style: _ui(IntroDims.pillLabel,
+                                                weight: FontWeight.w600,
+                                                color:
+                                                    IntroPalette.orangeDeep)),
+                                      ]),
+                                ]),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ]),
       ),
     ),
     key: const Key('intro-tidy'),
@@ -467,15 +460,10 @@ Widget _tidyCard(_IntroPageState st, double s, double w, double tau) {
 
 /// An app icon's rounded square, in the proportions of the system's.
 class _AppTile extends StatelessWidget {
-  const _AppTile(
-      {required this.size,
-      required this.fill,
-      required this.child,
-      this.hairline = false});
+  const _AppTile({required this.size, required this.fill, required this.child});
   final double size;
   final Color fill;
   final Widget child;
-  final bool hairline;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -485,7 +473,6 @@ class _AppTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: fill,
           borderRadius: BorderRadius.circular(size * .225),
-          border: hairline ? Border.all(color: IntroPalette.line) : null,
         ),
         child: child,
       );

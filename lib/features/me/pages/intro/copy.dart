@@ -24,12 +24,12 @@ IntroCopy introCopy(int i) => switch (i) {
               ky: 'баш аламан', uz: 'tartibsizlik'),
           after: tr3('。', '.', '.', '.', ky: '.', uz: '.'),
           support: tr3(
-              '聊天、报价、图纸和价格，散落在八个应用里。',
-              'Чаттар, сметалар, сызбалар мен бағалар сегіз қолданбада шашылып жатыр.',
-              'Чаты, сметы, чертежи и цены разбросаны по восьми приложениям.',
-              'Chats, quotes, drawings and prices, scattered over eight apps.',
-              ky: 'Чаттар, сметалар, чиймелер жана баалар сегиз колдонмодо чачылып жатат.',
-              uz: 'Chatlar, smetalar, chizmalar va narxlar sakkiz ilovaga sochilgan.'),
+              '聊天、报价、图纸和价格，散落在不同地方。',
+              'Чаттар, сметалар, сызбалар мен бағалар әр жерде шашылып жатыр.',
+              'Чаты, сметы, чертежи и цены — всё в разных местах.',
+              'Chats, quotes, drawings and prices, all in different places.',
+              ky: 'Чаттар, сметалар, чиймелер жана баалар ар кайсы жерде.',
+              uz: 'Chatlar, smetalar, chizmalar va narxlar turli joylarda.'),
           hint: tr3('点一下整理', 'Ретке келтіру үшін басыңыз',
               'Нажмите, чтобы навести порядок', 'Tap to tidy up',
               ky: 'Иретке келтирүү үчүн басыңыз',
@@ -171,24 +171,8 @@ IntroCopy introCopy(int i) => switch (i) {
           ky: 'Баш аламанды көрсөтүү', uz: 'Tartibsizlikni koʻrsatish'),
     );
 
-/// The eight apps a build is spread over, in chapter 1's grid order.
-List<String> introApps() => [
-      tr3('聊天', 'Чаттар', 'Чаты', 'Chats', ky: 'Чаттар', uz: 'Chatlar'),
-      tr3('电话', 'Қоңыраулар', 'Звонки', 'Calls',
-          ky: 'Чалуулар', uz: 'Qoʻngʻiroqlar'),
-      tr3('照片', 'Фото', 'Фото', 'Photos', ky: 'Сүрөттөр', uz: 'Rasmlar'),
-      tr3('备忘录', 'Жазбалар', 'Заметки', 'Notes',
-          ky: 'Эскертмелер', uz: 'Qaydlar'),
-      tr3('计算器', 'Калькулятор', 'Калькулятор', 'Calculator',
-          ky: 'Калькулятор', uz: 'Kalkulyator'),
-      tr3('文件', 'Файлдар', 'Файлы', 'Files', ky: 'Файлдар', uz: 'Fayllar'),
-      tr3('日历', 'Күнтізбе', 'Календарь', 'Calendar',
-          ky: 'Календарь', uz: 'Taqvim'),
-      tr3('地图', 'Карталар', 'Карты', 'Maps', ky: 'Карталар', uz: 'Xaritalar'),
-    ];
-
-/// The notifications that pile up in chapter 1, oldest first: the app
-/// each comes from (an index into [introApps]) and what it says.
+/// What people send each other in chapter 1's mess; the number is the
+/// order they were written in.
 List<(int, String)> introBanners() => [
       (
         0,
@@ -221,18 +205,6 @@ List<(int, String)> introBanners() => [
             uz: 'Obyektni shanbaga koʻchirsak boʻladimi?')
       ),
     ];
-
-String get introNow =>
-    tr3('现在', 'қазір', 'сейчас', 'now', ky: 'азыр', uz: 'hozir');
-
-/// The tally under the eight apps.
-String introTally(int apps, int alerts) => tr3(
-    '$apps 个应用 · $alerts 条提醒',
-    'Қолданба: $apps · Хабарлама: $alerts',
-    'Приложений: $apps · Уведомлений: $alerts',
-    '$apps apps · $alerts alerts',
-    ky: 'Колдонмо: $apps · Билдирүү: $alerts',
-    uz: 'Ilova: $apps · Bildirishnoma: $alerts');
 
 /// The rows of the tidy card: the plan, the estimate, the builder and
 /// the chats, each with its value.

@@ -395,8 +395,7 @@ class _IntroPageState extends State<IntroPage>
         final s = _settled[0];
         if (s == null || s < -1e5) return const [];
         return [
-          (s + .45, Haptic.tap),
-          for (var j = 0; j < 5; j++) (s + .95 + .6 * j, Haptic.tick),
+          (s + 1.1, Haptic.tick),
           for (final (k, e) in _tidyEvents.indexed)
             if (k.isEven) ...[(e + .5, Haptic.tick), (e + .72, Haptic.thud)],
         ];

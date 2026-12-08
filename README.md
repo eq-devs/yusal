@@ -1,4 +1,4 @@
-# Yusal · 房屋设计、作品展示与施工找人
+# Ūisal · 房屋设计、作品展示与施工找人
 
 当前入口：**首页 · 项目 · 消息 · 我的**。以房屋项目为中心，保留离线设计；发布作品与找施工方是独立操作，询价不要求先公开作品。
 
@@ -147,6 +147,6 @@ This is a runnable implementation candidate. Full acceptance of every matrix in 
 
 登录只有 Google 和 Apple，第一次接入需要：
 
-1. Google Cloud Console 为 Yusal 建 OAuth 客户端：Web（作为 `GOOGLE_SERVER_CLIENT_ID`，也要写进后端的 `GOOGLE_CLIENT_IDS`）、iOS（bundle ID 与 Xcode 一致）、Android（包名 + 签名 SHA-1）。
+1. Google Cloud Console 为 Ūisal 建 OAuth 客户端：Web（作为 `GOOGLE_SERVER_CLIENT_ID`，也要写进后端的 `GOOGLE_CLIENT_IDS`）、iOS（bundle ID 与 Xcode 一致）、Android（包名 + 签名 SHA-1）。
 2. iOS：在 `ios/Runner/Info.plist` 的 `CFBundleURLTypes` 里加 iOS 客户端 ID 的反写形式（`com.googleusercontent.apps.xxxx`）。
 3. Apple：在 Xcode 给 Runner 打开 “Sign in with Apple” capability；后端 `APPLE_CLIENT_IDS` 填 bundle ID。

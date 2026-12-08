@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 
 const String _f = 'YusalIcons';
 
-/// The Yusal icons as [IconData], in one colour: use them wherever an
+/// The Ūisal icons as [IconData], in one colour: use them wherever an
 /// `Icons.x` would go. [YusalIcon] draws the same icons with their one
 /// orange piece.
 abstract final class YIcons {
@@ -355,7 +355,7 @@ abstract final class YIcons {
   static const IconData offline = IconData(0xe0ab, fontFamily: _f);
 }
 
-/// The Yusal icons with their layers, for [YusalIcon].
+/// The Ūisal icons with their layers, for [YusalIcon].
 enum YIcon {
   /// 我的家
   home(YIcons.home, IconData(0xe400, fontFamily: _f), IconData(0xe800, fontFamily: _f)),

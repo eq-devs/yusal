@@ -413,7 +413,7 @@ class _PeekRoute extends PopupRoute<void> {
   }
 }
 
-/// Pull to refresh in the brand's own hand: the three pieces of the Yusal
+/// Pull to refresh in the brand's own hand: the three pieces of the Ūisal
 /// mark drift together as the page is pulled and lock into a house, with a
 /// tap, at the point where letting go reloads. While the reload runs the
 /// pieces light up in turn; when it is done the mark leaves.

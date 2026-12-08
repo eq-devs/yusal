@@ -12,7 +12,7 @@ import 'package:yusal/features/vision/repository/vision_repository.dart';
 import 'package:yusal/features/vision/state/vision.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-/// 我的 → 愿景: what Yusal will add next, laid out as the way from a
+/// 我的 → 愿景: what Ūisal will add next, laid out as the way from a
 /// drawing to a house. Each feature is a concept card,
 /// marked "coming soon", with a picture of the idea and one line; the only
 /// thing to do is answer "I need this" or "I don't need this" (tap the

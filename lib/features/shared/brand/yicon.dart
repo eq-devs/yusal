@@ -5,7 +5,7 @@ import 'package:yusal/features/shared/brand/yicons.dart';
 
 export 'package:yusal/features/shared/brand/yicons.dart';
 
-/// One of the Yusal icons in two colours, drawn like an [Icon]: it takes its
+/// One of the Ūisal icons in two colours, drawn like an [Icon]: it takes its
 /// size and colour from the surrounding [IconTheme], and its one orange
 /// piece from the theme accent.
 ///

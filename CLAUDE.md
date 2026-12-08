@@ -1,4 +1,4 @@
-# Yusal
+# Ūisal
 
 Flutter app for designing your home (simple CAD), plus a community and hiring platform.
 All pull requests target the `dev` branch.

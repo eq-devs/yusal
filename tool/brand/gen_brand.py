@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Regenerates lib/features/shared/brand/brand_data.dart from the logo SVGs.
 
-Sources (tool/brand/svg, exported from the Yusal "puzzle house" logo book):
+Sources (tool/brand/svg, exported from the Ūisal "puzzle house" logo book):
   mark.svg            the three-piece mark, gap 1g
   mark-small.svg      the small-size mark, gap 1.6g (for heights under 32)
-  lockup-h-light.svg  mark + "Yusal" wordmark (wordmark path carries a
+  lockup-h-light.svg  mark + "Ūisal" wordmark (wordmark path carries a
                       translate/scale transform)
 
 Each SVG <path> becomes a flat op list read by pathFromOps():

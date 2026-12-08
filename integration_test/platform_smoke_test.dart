@@ -18,7 +18,7 @@ void main() {
     final previous = await LastOpenProject.read();
     await LastOpenProject.write(null);
     final id = await store.createProject(createHouse(
-        name: 'Yusal smoke test',
+        name: 'Ūisal smoke test',
         width: 10000,
         depth: 13000,
         columns: 1,
@@ -27,7 +27,7 @@ void main() {
         newId: () => 'smoke_${sequence++}'));
     try {
       appLang = AppLang.zh;
-      expect((await store.openProject(id)).meta.name, 'Yusal smoke test');
+      expect((await store.openProject(id)).meta.name, 'Ūisal smoke test');
       await t.pumpWidget(
           testApp(MockBackend(latency: Duration.zero), store: store));
       await t.pumpAndSettle();
@@ -35,7 +35,7 @@ void main() {
       await t.pumpAndSettle();
       // The design list is read from disk off the test clock.
       for (var i = 0;
-          i < 50 && find.text('Yusal smoke test').evaluate().isEmpty;
+          i < 50 && find.text('Ūisal smoke test').evaluate().isEmpty;
           i++) {
         await t.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 100)));
@@ -43,7 +43,7 @@ void main() {
       }
       final row = find
           .ancestor(
-              of: find.text('Yusal smoke test'), matching: find.byType(Row))
+              of: find.text('Ūisal smoke test'), matching: find.byType(Row))
           .first;
       final menu = find.descendant(of: row, matching: find.byTooltip('项目操作'));
       // Publishing is in the design's menu.

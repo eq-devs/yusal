@@ -23,7 +23,7 @@ export 'package:yusal/features/me/pages/intro/tilt.dart'
 
 part 'intro/scenes.dart';
 
-/// "Why Yusal" (Me, About): a house you can hold.
+/// "Why Ūisal" (Me, About): a house you can hold.
 ///
 /// Seven chapters over one demo house that lives on the stage the whole
 /// way: the mess of a build, drawing the walls, the house standing up in

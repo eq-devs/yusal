@@ -17,10 +17,10 @@ const chapterCount = 6;
 IntroCopy introCopy(int i) => switch (i) {
       0 => (
           eyebrow: tr3('之前', 'БҰРЫН', 'ДО', 'BEFORE', ky: 'МУРУН', uz: 'AVVAL'),
-          before: tr3(
-              '盖房子，', 'Үй салу — ', 'Стройка — это ', 'Building a house is ',
+          before: tr3('盖房子总是', 'Үй салғанда бәрі ', 'Стройка — это ',
+              'Building a house gets ',
               ky: 'Үй куруу — бул ', uz: 'Uy qurish — bu '),
-          word: tr3('一团乱', 'әуре', 'хаос', 'messy',
+          word: tr3('一团乱', 'шатасады', 'хаос', 'messy',
               ky: 'баш аламан', uz: 'tartibsizlik'),
           after: tr3('。', '.', '.', '.', ky: '.', uz: '.'),
           support: tr3(
@@ -30,12 +30,11 @@ IntroCopy introCopy(int i) => switch (i) {
               'Chats, quotes, drawings and prices, all in different places.',
               ky: 'Чаттар, сметалар, чиймелер жана баалар ар кайсы жерде.',
               uz: 'Chatlar, smetalar, chizmalar va narxlar turli joylarda.'),
-          hint: tr3('点一下整理', 'Ретке келтіру үшін басыңыз',
-              'Нажмите, чтобы навести порядок', 'Tap to tidy up',
-              ky: 'Иретке келтирүү үчүн басыңыз',
-              uz: 'Tartibga keltirish uchun bosing'),
-          action: tr3('整理一下', 'Ретке келтіру', 'Навести порядок', 'Tidy it up',
-              ky: 'Иретке келтирүү', uz: 'Tartibga keltirish'),
+          hint: tr3('点一下，更乱', 'Тағы басыңыз', 'Нажмите ещё', 'Tap for more',
+              ky: 'Дагы басыңыз', uz: 'Yana bosing'),
+          action: tr3(
+              '添加一条消息', 'Хабар қосу', 'Добавить сообщение', 'Add a message',
+              ky: 'Билдирүү кошуу', uz: 'Xabar qoʻshish'),
         ),
       1 => (
           eyebrow: tr3('设计', 'ЖОБАЛАУ', 'ПРОЕКТ', 'DESIGN',
@@ -112,12 +111,12 @@ IntroCopy introCopy(int i) => switch (i) {
           after: tr3('的人一起建。', ' адамдармен бірге салыңыз.', '.', '.',
               ky: ' адамдар менен куруңуз.', uz: ' odamlar bilan quring.'),
           support: tr3(
-              '认证师傅、清楚的合同，还有盖过房的邻居。',
-              'Тексерілген шеберлер, түсінікті келісімшарттар және үй салған көршілер.',
-              'Проверенные строители, понятные договоры и соседи, которые уже строили.',
-              'Verified builders, clear contracts, and neighbours who have done it.',
-              ky: 'Текшерилген усталар, түшүнүктүү келишимдер жана үй салган коңшулар.',
-              uz: 'Tekshirilgan ustalar, aniq shartnomalar va uy qurgan qoʻshnilar.'),
+              '靠谱的师傅、清楚的合同，还有盖过房的邻居。',
+              'Тәжірибелі шеберлер, түсінікті келісімшарттар және үй салған көршілер.',
+              'Опытные строители, понятные договоры и соседи, которые уже строили.',
+              'Experienced builders, clear contracts, and neighbours who have done it.',
+              ky: 'Тажрыйбалуу усталар, түшүнүктүү келишимдер жана үй салган коңшулар.',
+              uz: 'Tajribali ustalar, aniq shartnomalar va uy qurgan qoʻshnilar.'),
           hint: tr3('点一下翻看', 'Парақтау үшін басыңыз', 'Нажмите, чтобы листать',
               'Tap to flip through',
               ky: 'Барактоо үчүн басыңыз', uz: 'Varaqlash uchun bosing'),
@@ -144,84 +143,46 @@ IntroCopy introCopy(int i) => switch (i) {
         ),
     };
 
-/// Chapter 1 once Yusal has tidied it: the key word that replaces the
-/// mess, and the words around it.
-({
-  String eyebrow,
-  String word,
-  String support,
-  String hint,
-  String action
-}) introTidy() => (
-      eyebrow: tr3('有了 YUSAL', 'YUSAL-МЕН', 'С YUSAL', 'WITH YUSAL',
-          ky: 'YUSAL МЕНЕН', uz: 'YUSAL BILAN'),
-      word: tr3('很简单', 'оңай', 'просто', 'simple', ky: 'жеңил', uz: 'oson'),
-      support: tr3(
-          '图纸、估价、师傅和聊天放在一处，随时同步。',
-          'Жоспар, смета, шеберлер мен чаттар бір жерде, әрдайым үйлесімді.',
-          'План, смета, строители и чаты в одном месте и всегда в синхроне.',
-          'Plan, estimate, builders and chats in one place, always in sync.',
-          ky: 'План, смета, усталар жана чаттар бир жерде, дайыма шайкеш.',
-          uz: 'Reja, smeta, ustalar va chatlar bir joyda, doim sinxron.'),
-      hint: tr3('点一下回到混乱', 'Шатасуды қайта көру үшін басыңыз',
-          'Нажмите, чтобы вернуть хаос', 'Tap to see the mess again',
-          ky: 'Баш аламанды кайра көрүү үчүн басыңыз',
-          uz: 'Tartibsizlikni qayta koʻrish uchun bosing'),
-      action: tr3('回到混乱', 'Шатасуды көрсету', 'Вернуть хаос', 'Show the mess',
-          ky: 'Баш аламанды көрсөтүү', uz: 'Tartibsizlikni koʻrsatish'),
-    );
-
-/// What people send each other in chapter 1's mess; the number is the
-/// order they were written in.
-List<(int, String)> introBanners() => [
-      (
-        0,
-        tr3('你好，屋顶多少钱？', 'Сәлем, шатыр қанша тұрады?',
-            'Привет, сколько стоит крыша?', 'Hi, how much for the roof?',
-            ky: 'Салам, чатыр канча турат?', uz: 'Salom, tom qancha turadi?')
-      ),
-      (
-        1,
-        tr3('未接来电：电工', 'Өткізілген қоңырау: электрик',
-            'Пропущенный звонок: электрик', 'Missed call: electrician',
-            ky: 'Кабыл алынбаган чалуу: электрик',
-            uz: 'Javobsiz qoʻngʻiroq: elektrik')
-      ),
-      (5, 'plans/house-v3-final-2.pdf'),
-      (
-        3,
-        tr3('砖每平米价格？', 'Кірпіш бағасы м²?', 'Цена кирпича за м²?',
-            'Brick price per m²?',
-            ky: 'Кирпич баасы м²?', uz: 'Gʻisht narxi m²?')
-      ),
-      (
-        6,
-        tr3(
-            '看房能改到周六吗？',
-            'Нысанды сенбіге ауыстырсақ бола ма?',
-            'Перенесём осмотр на субботу?',
-            'Can we push the site visit to Saturday?',
-            ky: 'Объектини ишембиге жылдырсак болобу?',
-            uz: 'Obyektni shanbaga koʻchirsak boʻladimi?')
-      ),
+/// The messages of chapter 1, then the pool a tap adds from.
+List<String> chapterOneChips() => [
+      tr3('你好，屋顶多少钱？', 'Сәлем, шатыр қанша тұрады?',
+          'Привет, сколько стоит крыша?', 'Hi, how much for the roof?',
+          ky: 'Салам, чатыр канча турат?', uz: 'Salom, tom qancha turadi?'),
+      tr3('图纸晚点发！', 'Сызбаны кейін жіберем!', 'Чертёж пришлю позже!',
+          'send the plan later!',
+          ky: 'Чиймени кийин жиберем!', uz: 'Chizmani keyin yuboraman!'),
+      tr3('砖每平米价格', 'Кірпіш бағасы м²', 'цена кирпича за м²',
+          'brick price per m²',
+          ky: 'Кирпич баасы м²', uz: 'gʻisht narxi m²'),
+      '•  •  •',
+      tr3('给电工打电话', 'Электрикке қоңырау шалу', 'Позвонить электрику',
+          'Call the electrician',
+          ky: 'Электрикке чалуу', uz: 'Elektrikka qoʻngʻiroq qilish'),
+      'plans/house-v3.pdf',
+      tr3(
+          '看房能改到周六吗？',
+          'Нысанды сенбіге ауыстырсақ бола ма?',
+          'Перенесём осмотр на субботу?',
+          'Can we push the site visit to Saturday?',
+          ky: 'Объектини ишембиге жылдырсак болобу?',
+          uz: 'Obyektni shanbaga koʻchirsak boʻladimi?'),
     ];
 
-/// The rows of the tidy card: the plan, the estimate, the builder and
-/// the chats, each with its value.
-List<(String, String)> introTidyRows() => [
-      (
-        tr3('图纸', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'),
-        tr3('2 个房间 · 48 m²', '2 бөлме · 48 m²', '2 комнаты · 48 m²',
-            '2 rooms · 48 m²',
-            ky: '2 бөлмө · 48 m²', uz: '2 xona · 48 m²')
-      ),
-      (tr3('估价', 'Смета', 'Смета', 'Estimate', ky: 'Смета', uz: 'Smeta'), ''),
-      (introBricklayer, introVerified),
-      (
-        tr3('聊天', 'Чаттар', 'Чаты', 'Chats', ky: 'Чаттар', uz: 'Chatlar'),
-        tr3('3 条需要你', '3 жауап күтеді', '3 ждут ответа', '3 need you',
-            ky: '3 жооп күтөт', uz: '3 tasi sizni kutmoqda')
-      ),
+List<String> chapterOnePool() => [
+      tr3('图纸在哪？', 'Сызбалар қайда?', 'Где чертежи?', 'Where are the drawings?',
+          ky: 'Чиймелер кайда?', uz: 'Chizmalar qayerda?'),
+      tr3('水泥又涨价了', 'Цемент тағы қымбаттады', 'Цемент опять подорожал',
+          'Cement went up again',
+          ky: 'Цемент дагы кымбаттады', uz: 'Sement yana qimmatladi'),
+      tr3('钥匙在谁那？', 'Кілт кімде?', 'У кого ключ?', 'Who has the key?',
+          ky: 'Ачкыч кимде?', uz: 'Kalit kimda?'),
+      tr3('晚到 20 分钟', '20 минут кешігем', 'Опоздаю на 20 минут',
+          'Running 20 min late',
+          ky: '20 мүнөт кечигем', uz: '20 daqiqa kechikaman'),
+      'budget_final_v2.xlsx',
+      tr3('银行打电话了吗？', 'Банкке хабарластың ба?', 'Ты звонил в банк?',
+          'Did you call the bank?',
+          ky: 'Банкка чалдыңбы?', uz: 'Bankka qoʻngʻiroq qildingmi?'),
     ];
 
 String get introSkip =>
@@ -263,5 +224,3 @@ List<String> introPieces() => [
       tr3('师傅', 'Шеберлер', 'Строители', 'Builders',
           ky: 'Усталар', uz: 'Ustalar'),
     ];
-String get introVerified => tr3('已认证', 'Тексерілген', 'Проверен', 'Verified',
-    ky: 'Текшерилген', uz: 'Tasdiqlangan');

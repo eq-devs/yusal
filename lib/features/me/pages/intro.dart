@@ -21,7 +21,6 @@ import 'package:yusal/service/settings/settings.dart';
 export 'package:yusal/features/me/pages/intro/tilt.dart'
     show FakeTiltSource, IntroTilt, TiltSource;
 
-part 'intro/mess.dart';
 part 'intro/scenes.dart';
 
 /// "Why Yusal" (Me, About): a house you can hold.
@@ -72,8 +71,8 @@ class _IntroPageState extends State<IntroPage>
   final _settled = List<double?>.filled(chapterCount, null);
   final _tapped = <int>{};
 
-  // Chapter 1: taps that tidied the mess up, or brought it back.
-  final _tidyTaps = <double>[];
+  // Chapter 1: messages a tap added.
+  final _adds = <double>[];
   bool _tiltedOnce = false;
 
   // Chapter 2: taps that started a wall, and whether all are drawn.
@@ -257,42 +256,6 @@ class _IntroPageState extends State<IntroPage>
     return n;
   }
 
-  /// Seconds the tidy-up lasts, forward; backward runs 1.6 times faster.
-  static const _tidyEnd = 2.0;
-
-  /// When chapter 1 tidies up or falls apart again: once by itself, a few
-  /// seconds in, unless a tap got there first; then every tap.
-  List<double> get _tidyEvents {
-    final s = _settled[0];
-    if (s == null) return const [];
-    final auto = s + 4.6;
-    return [
-      if (s > -1e5 && (_tidyTaps.isEmpty || _tidyTaps.first > auto)) auto,
-      ..._tidyTaps,
-    ];
-  }
-
-  /// Where the tidy-up is, in seconds of its timeline (0: the mess).
-  double get _tidy {
-    var tau = 0.0;
-    var on = false;
-    var at = -1e9;
-    double run(double dt) {
-      if (_reduced) return on ? _tidyEnd : 0;
-      return on ? math.min(_tidyEnd, tau + dt) : math.max(0.0, tau - 1.6 * dt);
-    }
-
-    for (final e in _tidyEvents) {
-      if (e > _now) break;
-      tau = run(e - at);
-      on = !on;
-      at = e;
-    }
-    return run(_now - at);
-  }
-
-  bool get _tidied => _tidyEvents.where((e) => e <= _now).length.isOdd;
-
   double get _demoStart {
     if (_demoTap case final t?) return t;
     final s = _settled[3];
@@ -391,14 +354,6 @@ class _IntroPageState extends State<IntroPage>
   /// The haptic beats of the chapter in view.
   List<(double, VoidCallback)> _cues() {
     switch (_current) {
-      case 0:
-        final s = _settled[0];
-        if (s == null || s < -1e5) return const [];
-        return [
-          (s + 1.1, Haptic.tick),
-          for (final (k, e) in _tidyEvents.indexed)
-            if (k.isEven) ...[(e + .5, Haptic.tick), (e + .72, Haptic.thud)],
-        ];
       case 1:
         return [
           for (var i = 0; i < 5; i++)
@@ -438,7 +393,7 @@ class _IntroPageState extends State<IntroPage>
     _wake(3);
     switch (i) {
       case 0:
-        _tidyTaps.add(_now);
+        if (_adds.length < 6) _adds.add(_now);
         Haptic.tap();
       case 1:
         for (var k = 2; k < 5; k++) {
@@ -528,9 +483,7 @@ class _IntroPageState extends State<IntroPage>
               Positioned.fill(
                 child: Semantics(
                   button: true,
-                  label: _current == 0 && _tidied
-                      ? introTidy().action
-                      : introCopy(_current).action,
+                  label: introCopy(_current).action,
                   onTap: _act,
                   child: GestureDetector(
                     key: const Key('intro-stage'),

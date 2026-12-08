@@ -59,7 +59,7 @@ flutter:
     # The 3D view's GPU shaders, compiled by hook/build.dart.
     - build/shaderbundles/scene.shaderbundle
   fonts:
-    # Inter and Inter Display, per the Yusal logo book; full Kazakh and
+    # Inter and Inter Display, per the Ūisal logo book; full Kazakh and
     # Russian Cyrillic.
     - family: Inter
       fonts:
@@ -81,7 +81,7 @@ flutter:
     - family: InterVariable
       fonts:
         - asset: assets/fonts/InterVariable.ttf
-    # The Yusal icon set, built by tool/brand/gen_yicons.py.
+    # The Ūisal icon set, built by tool/brand/gen_yicons.py.
     - family: YusalIcons
       fonts:
         - asset: assets/fonts/YusalIcons.ttf

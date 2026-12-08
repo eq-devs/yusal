@@ -5,7 +5,7 @@ import 'package:yusal/features/shared/brand/path_ops.dart';
 
 part 'brand_data.dart';
 
-/// Brand colours from the Yusal "puzzle house" logo book.
+/// Brand colours from the Ūisal "puzzle house" logo book.
 abstract final class YusalBrand {
   /// The roof piece: design. Also the app's one accent.
   static const orange = Color(0xffF96A10);
@@ -58,12 +58,12 @@ class YusalMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final small = height < _smallBelow;
     return _Brand(small ? _markSmall : _mark, _markSize, height,
-        YTokens.of(context).dark, 'Yusal', color,
+        YTokens.of(context).dark, 'Ūisal', color,
         spread: spread, pulse: pulse, spreads: spreads);
   }
 }
 
-/// The mark and the "Yusal" wordmark side by side (the horizontal lockup).
+/// The mark and the "Ūisal" wordmark side by side (the horizontal lockup).
 class YusalLogo extends StatelessWidget {
   const YusalLogo({super.key, this.height = 30});
   final double height;
@@ -72,7 +72,7 @@ class YusalLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final small = height < _smallBelow;
     return _Brand(small ? _lockupSmall : _lockup, _lockupSize, height,
-        YTokens.of(context).dark, 'Yusal', null);
+        YTokens.of(context).dark, 'Ūisal', null);
   }
 }
 

@@ -41,7 +41,7 @@ void seedMockData(MockBackend b) {
   account(SeedIds.electrician, '+77010000005', 'Ерлан');
   account(SeedIds.roofTeam, '+77010000006', 'Самат');
   account(SeedIds.admin, '+77010000009',
-      _l('Yusal 审核', 'Yusal модераторы', 'Модератор Yusal'),
+      _l('Ūisal 审核', 'Ūisal модераторы', 'Модератор Ūisal'),
       admin: true);
 
   // Snapshots and house posts: the feed everyone sees first.

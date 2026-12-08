@@ -289,9 +289,9 @@ class MeSettingsPage extends ConsumerWidget {
                   key: const Key('me-intro'),
  tint: t.accent,
                   icon: YIcons.discover,
-                  title: tr3('为什么用 Yusal', 'Неге Yusal', 'Зачем Yusal',
-                      'Why Yusal',
-                      ky: 'Эмне үчүн Yusal', uz: 'Nega Yusal'),
+                  title: tr3('为什么用 Ūisal', 'Неге Ūisal', 'Зачем Ūisal',
+                      'Why Ūisal',
+                      ky: 'Эмне үчүн Ūisal', uz: 'Nega Ūisal'),
                   onTap: () => pushPage<void>(
                       context, (_) => const IntroPage())),
               SettingsRow(
@@ -441,7 +441,7 @@ class _Version extends StatelessWidget {
           ? const SizedBox.shrink()
           : Padding(
               padding: const EdgeInsets.only(top: YSpace.lg),
-              child: Text('Yusal ${v.data}',
+              child: Text('Ūisal ${v.data}',
                   key: const Key('me-version'),
                   textAlign: TextAlign.center,
                   style: YText.caption
@@ -755,7 +755,7 @@ class PrivacyPage extends StatelessWidget {
   }
 }
 
-/// "愿景": what Yusal will add next, each as a coming-soon concept people
+/// "愿景": what Ūisal will add next, each as a coming-soon concept people
 /// can vote for.
 class _VisionEntry extends StatelessWidget {
   const _VisionEntry({this.tint});

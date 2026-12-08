@@ -167,7 +167,7 @@ class _PlatformShellState extends State<PlatformShell>
       ),
       (
         const YusalMarkIcon(),
-        // Selected, the tab becomes the three-colour Yusal mark.
+        // Selected, the tab becomes the three-colour Ūisal mark.
         const YusalMarkIcon(selected: true),
         tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses', ky: 'Үйлөрүм', uz: 'Uylarim')
       ),

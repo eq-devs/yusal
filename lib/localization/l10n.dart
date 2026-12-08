@@ -287,10 +287,10 @@ String failureText(Object e) {
     ApiCodes.badCredentials =>
       tr3('邮箱或密码不正确', 'Пошта не құпиясөз қате', 'Неверная почта или пароль', 'Wrong email or password', ky: 'Email же сырсөз туура эмес', uz: 'Email yoki parol notoʻgʻri'),
     ApiCodes.providerTaken => tr3(
-        '这个账号已经绑定在另一个 Yusal 账号上',
-        'Бұл кіру басқа Yusal аккаунтына тіркелген',
-        'Этот вход уже привязан к другому аккаунту Yusal',
-        'This sign-in is already linked to another Yusal account', ky: 'Бул кирүү ыкмасы башка Yusal аккаунтуна байланган', uz: 'Bu kirish usuli boshqa Yusal akkauntiga ulangan'),
+        '这个账号已经绑定在另一个 Ūisal 账号上',
+        'Бұл кіру басқа Ūisal аккаунтына тіркелген',
+        'Этот вход уже привязан к другому аккаунту Ūisal',
+        'This sign-in is already linked to another Ūisal account', ky: 'Бул кирүү ыкмасы башка Ūisal аккаунтуна байланган', uz: 'Bu kirish usuli boshqa Ūisal akkauntiga ulangan'),
     ApiCodes.providerLinked => tr3(
         '已经绑定了同类账号，请先解绑',
         'Осы түрі қосылған, алдымен ажыратыңыз',

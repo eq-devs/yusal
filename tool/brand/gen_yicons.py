@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the Yusal icon font and its Dart bindings from tool/brand/icons.json
+"""Builds the Ūisal icon font and its Dart bindings from tool/brand/icons.json
 (the logo book's icon set: 24 grid, 2u round strokes, one orange piece).
 
 Writes
@@ -114,7 +114,7 @@ src = [
     '',
     "const String _f = 'YusalIcons';",
     '',
-    '/// The Yusal icons as [IconData], in one colour: use them wherever an',
+    '/// The Ūisal icons as [IconData], in one colour: use them wherever an',
     '/// `Icons.x` would go. [YusalIcon] draws the same icons with their one',
     '/// orange piece.',
     'abstract final class YIcons {',
@@ -123,7 +123,7 @@ for n, label, layers in rows:
     src += [f'  /// {label}',
             f'  static const IconData {n} = IconData({hx(layers["full"])}, fontFamily: _f);']
 src += ['}', '',
-        '/// The Yusal icons with their layers, for [YusalIcon].',
+        '/// The Ūisal icons with their layers, for [YusalIcon].',
         'enum YIcon {']
 for n, label, layers in rows:
     ink = f'IconData({hx(layers["ink"])}, fontFamily: _f)' if 'ink' in layers else 'null'

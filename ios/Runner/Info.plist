@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Yusal</string>
+	<string>Ūisal</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -108,9 +108,9 @@
 		</dict>
 	</array>
 	<key>NSMotionUsageDescription</key>
-	<string>Yusal uses the phone's motion so you can look around a house model by tilting it.</string>
+	<string>Ūisal uses the phone's motion so you can look around a house model by tilting it.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Yusal records your voice when you tap the microphone, to carry out a spoken request.</string>
+	<string>Ūisal records your voice when you tap the microphone, to carry out a spoken request.</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>UIBackgroundModes</key>

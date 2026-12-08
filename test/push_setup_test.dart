@@ -149,7 +149,7 @@ void main() {
     m.taps.add({'notice_id': 'n2'});
     await t.pump();
     expect(opened, ['n1', 'n2', 'n2']);
-    m.arrivals.add((title: 'Yusal', body: 'hi', data: {'notice_id': 'n3'}));
+    m.arrivals.add((title: 'Ūisal', body: 'hi', data: {'notice_id': 'n3'}));
     await t.pump();
     await t.pumpAndSettle();
     expect(arrived, 1);

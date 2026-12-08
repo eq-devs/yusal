@@ -2,7 +2,7 @@
 
 Living checklist for the engine and editor work on branch `engine/redesign`
 (started 2026-11-26 from `dev` at `0f78537`). Source: the technical audit
-"Yusal House Design Engine — Technical Audit & Improvement Plan". Ids (R1,
+"Ūisal House Design Engine — Technical Audit & Improvement Plan". Ids (R1,
 P3, U2 …) are the audit's.
 
 Baselines from `0f78537` are in `docs/perf/` (compiled engine bench on an

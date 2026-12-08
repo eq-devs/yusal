@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/theme.dart';
 
-/// Drafting palette from the Yusal logo book: white sheets, ink wall cuts
+/// Drafting palette from the Ūisal logo book: white sheets, ink wall cuts
 /// and one orange accent. The page, panel and hairline colours are those
 /// of the platform pages ([YTokens]), so the design tool and the rest of
 /// the app are one surface; the rest is for the drawing itself.
@@ -113,7 +113,7 @@ class Tokens extends ThemeExtension<Tokens> {
       other is Tokens && t >= 0.5 ? other : this;
 }
 
-/// UI text: Inter, the Yusal logo book's typeface, with full Kazakh and
+/// UI text: Inter, the Ūisal logo book's typeface, with full Kazakh and
 /// Russian Cyrillic.
 const fontBody = 'Inter';
 

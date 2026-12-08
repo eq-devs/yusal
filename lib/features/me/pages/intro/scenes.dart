@@ -76,6 +76,9 @@ HouseScene _sceneOf(_IntroPageState st, double s) {
 
   final e4 = IntroMotion.easeInOut.transform(span(p, 2, 3));
   final e5 = IntroMotion.easeInOut.transform(span(p, 3, 4));
+  final e6 = IntroMotion.easeInOut.transform(span(p, 4, 5));
+  // Chapter 5 opens the house up: the roof off, a closer look.
+  final open = e5 * (1 - e6);
   final look = Offset.lerp(const Offset(4, 3), const Offset(6, 3.6), e4)!;
 
   int? active;
@@ -88,14 +91,15 @@ HouseScene _sceneOf(_IntroPageState st, double s) {
   final orbit = st._reduced ? 0.0 : 1.0;
   return HouseScene(
     side: s,
-    center: Offset(.5, lerpD(.46 + .10 * u - .06 * e4, .20, e5)),
-    scale: lerpD(1 - .14 * u, .42, e5),
+    center:
+        Offset(.5, lerpD(lerpD(.46 + .10 * u - .06 * e4, .43, e5), .20, e6)),
+    scale: lerpD(lerpD(1 - .14 * u, .70, e5), .42, e6),
     opacity: span(p, .3, 1) * (1 - span(p, 5, 5.5)),
     yaw: lerpD(0, IntroDims.cameraYaw, u) +
-        orbit * (5 * x * (1 - u) + IntroDims.orbitYaw * x * u),
+        orbit * (5 * x * (1 - u) + (IntroDims.orbitYaw + 14 * open) * x * u),
     pitch: lerpD(90, IntroDims.cameraPitch, u) -
         orbit * (5 * y * (1 - u) + IntroDims.orbitPitch * y * u) +
-        18 * (lift / 2.2) * u,
+        18 * (math.max(lift, 1.2 * open) / 2.2) * u,
     look: look,
     drawn: drawn,
     heights: heights,
@@ -106,7 +110,7 @@ HouseScene _sceneOf(_IntroPageState st, double s) {
     extensionFloor: extFloor,
     roof: roof,
     roofDrop: drop,
-    roofLift: lift,
+    roofLift: math.max(lift, 1.2 * open),
     squash: squash,
     ground: span(p, 1, 2) * (1 - span(p, 3, 3.6)),
     labels: math.max(1 - u, lift / 2.2) * (1 - e5),
@@ -140,7 +144,7 @@ class _Stage extends StatelessWidget {
       if ((p - 1).abs() < .3 && !st._reduced) _vial(st, s, p),
       if (p > .5 && p < 3.5) _pricePill(st, s, p),
       if (p > 2.4 && p < 3.6) ..._voice(st, s, p),
-      if (p > 3.3 && p < 4.7) _cost(st, s, p),
+      if (p > 3.3 && p < 4.7) ..._cost(st, s, p, painter),
       if (p > 4 && p < 5.6) ..._cards(st, s, p),
       if (p > 5.3) ..._logo(st, s, p),
       _hint(st, s, p),
@@ -621,179 +625,214 @@ List<Widget> _voice(_IntroPageState st, double s, double p) {
 
 // Chapter 5: what it costs.
 
-/// The bill of the house on the stage: quantities read off the drawing,
-/// times a price each. A tap changes what the walls are made of, and
-/// every figure that depends on it rolls to its new value.
-Widget _cost(_IntroPageState st, double s, double p) {
-  final op = span(p, 3.4, 4) * (1 - span(p, 4, 4.5));
-  if (op <= 0) return const SizedBox.shrink();
+/// The parts of the house and what each costs: its name, the point of
+/// the model its price hangs from (plan metres and a height), where the
+/// tag sits on the stage, and the price.
+List<(String, Offset, double, Offset, int)> _parts(bool block, double lift) => [
+      (
+        introStages()[2],
+        Offset(6.5, 4.6 - 1.6 * lift),
+        IntroDims.wallHeight + lift + .7,
+        const Offset(.80, .07),
+        1920000
+      ),
+      (
+        introFloors,
+        const Offset(1.6, 1.6),
+        .15,
+        const Offset(.17, .13),
+        900000
+      ),
+      (
+        introOpenings,
+        const Offset(10, 6.1),
+        1.5,
+        const Offset(.87, .50),
+        780000
+      ),
+      (
+        introStages()[1],
+        const Offset(2.4, 6.1),
+        1.5,
+        const Offset(.15, .60),
+        45 * (block ? 38000 : DemoHouse.wallPrice)
+      ),
+      (
+        introStages()[0],
+        const Offset(6, 6.45),
+        .05,
+        const Offset(.52, .70),
+        1500000
+      ),
+    ];
+
+/// The house opened up, a price hanging from every part. Tilting the
+/// phone turns the model and moves the eye: the part you lean toward
+/// steps forward, its tag and its line in the accent. A tap changes what
+/// the walls are made of, and the walls' price and the total roll.
+List<Widget> _cost(
+    _IntroPageState st, double s, double p, HousePainter painter) {
+  final op = span(p, 3.5, 4) * (1 - span(p, 4, 4.4));
+  if (op <= 0) return const [];
   final t = st._since(4);
   final now = st._now;
   final taps = st._costTaps.length;
   final block = taps.isOdd;
-  final since = taps == 0 || st._reduced ? 10.0 : now - st._costTaps.last;
-  const metres = 45;
-  const area = 60;
-  int walls(bool b) => metres * (b ? 38000 : DemoHouse.wallPrice);
-  const floors = area * DemoHouse.areaPrice;
-  int total(bool b) => walls(b) + floors;
   final was = taps == 0 ? block : !block;
+  final since = taps == 0 || st._reduced ? 10.0 : now - st._costTaps.last;
+  final lift = painter.s.roofLift;
+  final parts = _parts(block, lift);
+  final before = _parts(was, lift);
+  int sum(List<(String, Offset, double, Offset, int)> l) =>
+      l.fold(0, (a, e) => a + e.$5);
+  final live = !st._reduced;
+  final near = st._tilt.layer(IntroDims.layerNear);
+  // Where the eye is: the middle of the stage, moved by the tilt.
+  final eye = Offset(.5 * s, .40 * s) +
+      (live ? Offset(st._tilt.x, st._tilt.y) * .34 * s : Offset.zero);
+  final tags = [for (final e in parts) Offset(e.$4.dx * s, e.$4.dy * s) + near];
+  final focus = [
+    for (final at in tags)
+      live ? 1 - span((at - eye).distance, .16 * s, .40 * s) : 0.0
+  ];
+  var best = -1;
+  for (var i = 0; i < focus.length; i++) {
+    if (focus[i] > .55 && (best < 0 || focus[i] > focus[best])) best = i;
+  }
+  st._costFocus(best);
   double rise(int r) => t < 0
       ? 0.0
-      : (st._reduced ? 1.0 : IntroMotion.settle.at(t - .15 - .1 * r))
+      : (st._reduced ? 1.0 : IntroMotion.settle.at(t - .25 - .09 * r))
           .clamp(0.0, 1.0);
-  final share = lerpD(walls(was) / total(was), walls(block) / total(block),
-      IntroMotion.ease(since - .1, .5, IntroMotion.easeInOut));
-  Widget figure(int from, int to, {Key? key, bool big = false}) =>
-      _RollingFigure(
-          key: key,
-          from: _money(from),
-          to: _money(to),
-          t: since,
-          size: big ? IntroDims.pillFigure : IntroDims.pillLabel);
-  Widget line(int r, String name, String detail, Widget amount, double part,
-          Color color) =>
+  final anchors = [
+    for (final e in parts) painter.planPoint(e.$2, painter.baseHeight + e.$3)
+  ];
+  final out = <Widget>[
+    Positioned.fill(
+      child: IgnorePointer(
+        child: CustomPaint(
+          painter: _LeaderPainter(
+              anchors: anchors,
+              tags: tags,
+              shown: [for (var i = 0; i < parts.length; i++) rise(i) * op],
+              focus: focus),
+        ),
+      ),
+    ),
+  ];
+  for (final (i, e) in parts.indexed) {
+    final f = focus[i];
+    final edge = Color.lerp(IntroPalette.line, IntroPalette.orange, f)!;
+    out.add(_at(
+      tags[i] + Offset(0, 8 * (1 - rise(i))),
       Opacity(
-        opacity: rise(r),
-        child: Transform.translate(
-          offset: Offset(0, 10 * (1 - rise(r))),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Row(children: [
-              Expanded(
-                child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                          text: name,
-                          style: _ui(IntroDims.pillLabel,
-                              weight: FontWeight.w600)),
-                      TextSpan(
-                          text: '  $detail',
+        opacity: op * rise(i),
+        child: Transform.scale(
+          scale: 1 + .08 * f,
+          child: DecoratedBox(
+            key: Key('intro-part-$i'),
+            decoration: BoxDecoration(
+              color: IntroPalette.card,
+              borderRadius:
+                  const BorderRadius.all(Radius.circular(IntroDims.rLabel)),
+              border: Border.all(color: edge, width: 1 + .5 * f),
+              boxShadow: IntroPalette.rest,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              child: MediaQuery.withNoTextScaling(
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          i == 3
+                              ? '${e.$1} · ${block ? introBlock : introBrick}'
+                              : e.$1,
                           style: _ui(IntroDims.stageLabel,
                               color: IntroPalette.inkSoft)),
+                      _RollingFigure(
+                          from: _money(before[i].$5),
+                          to: _money(e.$5),
+                          t: since,
+                          size: IntroDims.pillLabel),
                     ]),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-              ),
-              const SizedBox(width: 8),
-              amount,
-            ]),
-            const SizedBox(height: 6),
-            Container(
-              height: 6,
-              decoration: BoxDecoration(
-                  color: IntroPalette.surface,
-                  borderRadius:
-                      const BorderRadius.all(Radius.circular(IntroDims.rBar))),
-              alignment: Alignment.centerLeft,
-              child: FractionallySizedBox(
-                widthFactor: (part * rise(r)).clamp(0.0, 1.0),
-                child: Container(
-                    decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: const BorderRadius.all(
-                            Radius.circular(IntroDims.rBar)))),
-              ),
-            ),
-          ]),
-        ),
-      );
-  final enter = t < 0 ? 0.0 : (st._reduced ? 1.0 : IntroMotion.settle.at(t));
-  final k = st._reduced ? 0.0 : 1.0;
-  return _at(
-    Offset(.5 * s, (.66 + .08 * (1 - enter)) * s) +
-        st._tilt.layer(IntroDims.layerPanes),
-    Opacity(
-      opacity: op * span(enter, 0, .3),
-      child: Transform(
-        alignment: Alignment.center,
-        transform: _tiltMatrix(st._tilt.x * 5 * k, -st._tilt.y * 4 * k),
-        child: SizedBox(
-          key: const Key('intro-cost'),
-          width: .9 * s,
-          height: .52 * s,
-          child: IntroCard(
-            radius: IntroDims.rCard,
-            elevation: 1,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(
-                width: 300,
-                height: 172,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  child: MediaQuery.withNoTextScaling(
-                    child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          line(
-                              0,
-                              introStages()[1],
-                              '$metres m · ${block ? introBlock : introBrick}',
-                              figure(walls(was), walls(block)),
-                              share,
-                              IntroPalette.taupe),
-                          line(
-                              1,
-                              introFloors,
-                              '$area m²',
-                              Text(_money(floors),
-                                  style: _ui(IntroDims.pillLabel,
-                                      weight: FontWeight.w700, tabular: true)),
-                              1 - share,
-                              IntroPalette.sand),
-                          Opacity(
-                            opacity: rise(2),
-                            child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                      height: 1, color: IntroPalette.line),
-                                  const SizedBox(height: 10),
-                                  Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Expanded(
-                                          child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(introEstimate,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: _ui(
-                                                        IntroDims.stageLabel,
-                                                        color: IntroPalette
-                                                            .inkSoft)),
-                                                Text(
-                                                    '${_money(total(block) ~/ area)} / m²',
-                                                    maxLines: 1,
-                                                    style: _ui(
-                                                        IntroDims.stageLabel,
-                                                        color: IntroPalette
-                                                            .inkSoft,
-                                                        tabular: true)),
-                                              ]),
-                                        ),
-                                        figure(total(was), total(block),
-                                            key: const Key('intro-total'),
-                                            big: true),
-                                      ]),
-                                ]),
-                          ),
-                        ]),
-                  ),
-                ),
               ),
             ),
           ),
         ),
       ),
+    ));
+  }
+  final bump = st._reduced ? 0.0 : IntroMotion.bump(since - .1, height: .045);
+  out.add(_at(
+    Offset(.5 * s, .855 * s) + st._tilt.layer(IntroDims.layerPanes),
+    Opacity(
+      opacity: op * rise(5),
+      child: Transform.scale(
+        scale: 1 + bump,
+        child: SizedBox(
+          height: 40,
+          child: IntroCard(
+            radius: IntroDims.rPill,
+            elevation: .6,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(introEstimate, style: _ui(IntroDims.pillLabel)),
+                const SizedBox(width: 10),
+                _RollingFigure(
+                    key: const Key('intro-total'),
+                    from: _money(sum(before)),
+                    to: _money(sum(parts)),
+                    t: since),
+              ]),
+            ),
+          ),
+        ),
+      ),
     ),
-  );
+  ));
+  return out;
+}
+
+/// The thin lines from each part of the model to its price.
+class _LeaderPainter extends CustomPainter {
+  _LeaderPainter(
+      {required this.anchors,
+      required this.tags,
+      required this.shown,
+      required this.focus});
+  final List<Offset> anchors;
+  final List<Offset> tags;
+  final List<double> shown;
+  final List<double> focus;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < anchors.length; i++) {
+      final a = shown[i];
+      if (a <= 0) continue;
+      final c =
+          Color.lerp(IntroPalette.inkSoft, IntroPalette.orange, focus[i])!;
+      // The line grows out of the part toward its tag.
+      final end = Offset.lerp(anchors[i], tags[i], a)!;
+      canvas
+        ..drawLine(
+            anchors[i],
+            end,
+            Paint()
+              ..strokeWidth = 1 + .5 * focus[i]
+              ..color = c.withValues(alpha: (.45 + .55 * focus[i]) * a))
+        ..drawCircle(anchors[i], 3 + 1.5 * focus[i],
+            Paint()..color = IntroPalette.paper.withValues(alpha: a))
+        ..drawCircle(anchors[i], 2 + 1.5 * focus[i],
+            Paint()..color = c.withValues(alpha: a));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LeaderPainter old) => true;
 }
 
 // Chapter 6: people.

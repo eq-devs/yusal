@@ -448,6 +448,9 @@ class HousePainter extends CustomPainter {
   /// The plinth's height now: it rises with the walls.
   double get _base => _plinth * _stand;
 
+  /// How far the model's floor is above the ground now, metres.
+  double get baseHeight => _base;
+
   /// The camera, in world coordinates (x, up, z = -plan y).
   ({double x, double y, double z}) get _eye {
     final v = (-_cosP * _sinY, _sinP, -_cosP * _cosY);

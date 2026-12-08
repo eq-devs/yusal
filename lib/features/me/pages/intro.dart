@@ -90,6 +90,15 @@ class _IntroPageState extends State<IntroPage>
 
   // Chapter 5: taps that changed the wall material, brick and back.
   final _costTaps = <double>[];
+  int _costPart = -1;
+
+  /// The part of the house the tilt has picked, -1 for none: a tick as
+  /// the eye moves from one part to the next.
+  void _costFocus(int part) {
+    if (part == _costPart) return;
+    _costPart = part;
+    if (part >= 0 && _current == 4) Haptic.tick();
+  }
 
   // Chapter 6: taps that brought the next card to the front.
   final _cardTaps = <double>[];

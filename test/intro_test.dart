@@ -174,7 +174,7 @@ void main() {
 
   testWidgets('the bill adds up to the estimate; a tap changes the material',
       (t) async {
-    await _open(t);
+    final fake = await _open(t);
     for (var i = 0; i < 4; i++) {
       await _next(t);
     }
@@ -188,13 +188,42 @@ void main() {
         .label!;
     // The same figure the house reached by voice.
     expect(total(), '7 170 000 ₸');
-    expect(find.textContaining('brick', findRichText: true), findsOneWidget);
+    expect(find.textContaining('brick'), findsOneWidget);
+    // Five parts, each with its price, adding up to the total.
+    for (final price in [
+      '1 920 000 ₸',
+      '900 000 ₸',
+      '780 000 ₸',
+      '2 070 000 ₸',
+      '1 500 000 ₸'
+    ]) {
+      expect(
+          find.byWidgetPredicate(
+              (w) => w is Semantics && w.properties.label == price),
+          findsOneWidget);
+    }
+    // Leaning toward a part brings its price forward.
+    final walls = find.byKey(const Key('intro-part-3'));
+    Color edge() =>
+        ((t.widget<DecoratedBox>(walls).decoration as BoxDecoration).border!
+                as Border)
+            .top
+            .color;
+    final plain = edge();
+    await _turn(t, fake, -.7);
+    for (var i = 0; i < 12; i++) {
+      fake.rate(.5, 0);
+      await t.pump(const Duration(milliseconds: 20));
+    }
+    await _save(t, '5c-cost-tilted');
+    expect(edge(), isNot(plain));
+    await t.pumpAndSettle();
     await t.tapAt(const Offset(200, 500));
     await _wait(t, .5);
     await _save(t, '5b-cost-rolling');
     await t.pumpAndSettle();
     expect(total(), '6 810 000 ₸');
-    expect(find.textContaining('gas block', findRichText: true), findsOneWidget);
+    expect(find.textContaining('gas block'), findsOneWidget);
     await t.tapAt(const Offset(200, 500));
     await t.pumpAndSettle();
     expect(total(), '7 170 000 ₸');

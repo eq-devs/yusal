@@ -110,12 +110,12 @@ IntroCopy introCopy(int i) => switch (i) {
               ky: ' курулушка чейин билиңиз.',
               uz: ' qurilishdan oldin biling.'),
           support: tr3(
-              '工程量从图纸自动算出；换一种材料，总价马上跟着变。',
-              'Көлемдер сызбадан есептеледі; материалды ауыстырсаңыз, жиынтық өзгереді.',
-              'Объёмы считаются по чертежу; смените материал — итог пересчитается.',
-              'Quantities come from your drawing; change a material and the total follows.',
-              ky: 'Көлөмдөр чиймеден эсептелет; материалды алмаштырсаңыз, жыйынтык өзгөрөт.',
-              uz: 'Hajmlar chizmadan hisoblanadi; materialni almashtirsangiz, jami oʻzgaradi.'),
+              '每个构件都有价格。倾斜手机逐个查看；换一种材料，总价马上跟着变。',
+              'Әр бөліктің өз бағасы бар. Телефонды еңкейтіп қараңыз; материалды ауыстырсаңыз, жиынтық өзгереді.',
+              'У каждой части своя цена. Наклоните телефон, чтобы рассмотреть; смените материал — итог пересчитается.',
+              'Every part has its price. Tilt to look around; change a material and the total follows.',
+              ky: 'Ар бир бөлүктүн өз баасы бар. Телефонду ийип караңыз; материалды алмаштырсаңыз, жыйынтык өзгөрөт.',
+              uz: 'Har bir qismning oʻz narxi bor. Telefonni egib koʻring; materialni almashtirsangiz, jami oʻzgaradi.'),
           hint: tr3('点一下换材料', 'Материалды ауыстыру үшін басыңыз',
               'Нажмите, чтобы сменить материал', 'Tap to change the material',
               ky: 'Материалды алмаштыруу үчүн басыңыз',
@@ -227,6 +227,9 @@ String introPageOf(int n) => tr3(
     uz: '$chapterCount sahifadan $n-sahifa');
 String get introFloors =>
     tr3('地面', 'Едендер', 'Полы', 'Floors', ky: 'Полдор', uz: 'Pollar');
+String get introOpenings =>
+    tr3('门窗', 'Есік-терезе', 'Окна и дверь', 'Windows, door',
+        ky: 'Эшик-терезе', uz: 'Eshik-deraza');
 String get introBrick =>
     tr3('砖', 'кірпіш', 'кирпич', 'brick', ky: 'кирпич', uz: 'gʻisht');
 String get introBlock => tr3('加气块', 'газоблок', 'газоблок', 'gas block',

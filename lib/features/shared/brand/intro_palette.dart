@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 
-/// The colours of the "Why Ūisal" intro (Me, About): the app's own
+/// The colours of the "Why Üisal" intro (Me, About): the app's own
 /// tokens, so the intro is the same flat, hairline-carded surface as every
 /// other page, by day and at night. The page sets them with [use] as it
 /// builds.

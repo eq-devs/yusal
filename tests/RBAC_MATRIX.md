@@ -1,4 +1,4 @@
-# RBAC matrix — Ūisal
+# RBAC matrix — Üisal
 
 Generated 2026-11-22 from the code on `refactor/feature-first` (app) and `master` @ `59606c5` (backend), and from test runs against a local API + MongoDB 8.0.4 (never `eqserver`).
 

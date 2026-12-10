@@ -3,7 +3,7 @@
 
 The logo book sets the name in Inter Display Bold with -2% tracking; this
 shapes WORD with assets/fonts/InterVariable.ttf at opsz 32, wght 700 (so
-kerning and the Ū accent come from the font), writes the outline into the
+kerning and the Ü accent come from the font), writes the outline into the
 lockup's fourth <path> in font units, keeps its baseline and left edge,
 and fits the viewBox width. Then run gen_brand.py.
 
@@ -19,7 +19,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-WORD = 'Ūisal'
+WORD = 'Üisal'
 TRACK = -41  # -2% of the 2048-unit em
 AXES = {'opsz': 32, 'wght': 700}
 MARGIN = 7.3  # right edge of the box past the last letter, in px

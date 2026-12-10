@@ -1,4 +1,4 @@
-# Ūisal 客户端架构
+# Üisal 客户端架构
 
 _2026-11-22，feature-first 结构。_
 

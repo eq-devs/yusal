@@ -493,7 +493,7 @@ void main() {
       // Received in the foreground: the bell refetches; the hidden kind is
       // not counted in the list.
       m.arrivals.add((
-        title: 'Ūisal',
+        title: 'Üisal',
         body: 'Something new',
         data: {'notice_id': id, 'kind': 'brand_new_kind'}
       ));

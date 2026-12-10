@@ -144,7 +144,7 @@ void main() {
       ('VOICE', '4-say-it'),
       ('COST', '5-cost'),
       ('BUILDERS AND COMMUNITY', '6-people'),
-      ('ŪISAL', '7-together'),
+      ('ÜISAL', '7-together'),
     ]) {
       await _next(t);
       expect(find.text(eyebrow), findsOneWidget);
@@ -288,7 +288,7 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await _next(t);
     }
-    expect(find.text('ŪISAL'), findsOneWidget);
+    expect(find.text('ÜISAL'), findsOneWidget);
     expect(find.bySemanticsLabel('Start designing'), findsOneWidget);
   });
 

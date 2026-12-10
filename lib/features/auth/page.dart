@@ -140,9 +140,9 @@ class _LoginPageState extends State<LoginPage> {
           alignment: Alignment.centerLeft, child: YusalMark(height: 56)),
       const SizedBox(height: 16),
       Text(
-          tr3('欢迎来到 Ūisal', 'Ūisal-ға қош келдіңіз',
-              'Добро пожаловать в Ūisal',
-              'Welcome to Ūisal', ky: "Ūisal'га кош келиңиз", uz: 'Ūisal ga xush kelibsiz'),
+          tr3('欢迎来到 Üisal', 'Üisal-ға қош келдіңіз',
+              'Добро пожаловать в Üisal',
+              'Welcome to Üisal', ky: "Üisal'га кош келиңиз", uz: 'Üisal ga xush kelibsiz'),
           style: const TextStyle(
               fontSize: YFont.display, fontWeight: FontWeight.w700)),
       const SizedBox(height: 6),

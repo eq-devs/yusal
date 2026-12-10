@@ -1,7 +1,7 @@
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-/// One feature Ūisal plans to add, shown under 我的 → 愿景 as a concept.
+/// One feature Üisal plans to add, shown under 我的 → 愿景 as a concept.
 /// Nothing here works yet: people can only say they want it.
 class VisionItem {
   const VisionItem(this.id, this.icon, this.title, this.line, this.mock);

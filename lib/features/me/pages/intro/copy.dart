@@ -150,7 +150,7 @@ IntroCopy introCopy(int i) => switch (i) {
               ky: 'Кийинки карта', uz: 'Keyingi karta'),
         ),
       _ => (
-          eyebrow: 'ŪISAL',
+          eyebrow: 'ÜISAL',
           before: tr3('一切，', 'Барлығы ', 'Всё ', 'Everything, ',
               ky: 'Баары ', uz: 'Hammasi '),
           word: tr3('在一起', 'бір жерде', 'вместе', 'together',

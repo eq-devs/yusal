@@ -146,7 +146,7 @@ class HouseApp extends ConsumerWidget {
     return MaterialApp(
         navigatorKey: appNavigator,
         navigatorObservers: [...FirebaseSetup.observers, VoiceSlot.dialogs],
-        title: 'Ūisal',
+        title: 'Üisal',
         debugShowCheckedModeBanner: false,
         // Every list stretches past its end and springs back, on Android
         // as on iOS: the edge of a page is felt, not just reached.

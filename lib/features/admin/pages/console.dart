@@ -113,7 +113,7 @@ class BroadcastPage extends StatefulWidget {
 }
 
 class _BroadcastPageState extends State<BroadcastPage> {
-  final _title = TextEditingController(text: 'Ūisal');
+  final _title = TextEditingController(text: 'Üisal');
   final _texts = {
     for (final l in const ['zh', 'kk', 'ru']) l: TextEditingController()
   };

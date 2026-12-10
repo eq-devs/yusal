@@ -6,7 +6,6 @@ import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/cupertino.dart'
     show CupertinoPageTransition, CupertinoRouteTransitionMixin;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 
 import 'package:cue/cue.dart' as cue;
@@ -55,13 +54,6 @@ class _StaggerState extends State<Stagger> with SingleTickerProviderStateMixin {
   bool _decided = false;
   bool _nested = false;
 
-  /// Which way the row travels in: 1 up from below, -1 down from above.
-  double _from = 1;
-
-  /// True for a row that scrolled into view: it travels further and grows
-  /// a little, so a moving list still shows each row arriving.
-  bool _revealed = false;
-
   @override
   void initState() {
     super.initState();
@@ -84,17 +76,11 @@ class _StaggerState extends State<Stagger> with SingleTickerProviderStateMixin {
       step = explicit;
     } else {
       final joined = scope._join();
+      // After the first burst a row just appears, a row a scroll brings
+      // in too: as in ANT, a list scrolls as one sheet, with nothing
+      // fading or growing in under the finger.
       if (joined == null) {
-        // After the first burst: a row a scroll is bringing in arrives
-        // from the side it comes from. Anything else just appears.
-        final way = Scrollable.maybeOf(context)?.position.userScrollDirection;
-        if (way == null || way == ScrollDirection.idle) {
-          step = null;
-        } else {
-          _revealed = true;
-          _from = way == ScrollDirection.reverse ? 1 : -1;
-          step = 0;
-        }
+        step = null;
       } else {
         step = explicit ?? joined;
       }
@@ -131,16 +117,10 @@ class _StaggerState extends State<Stagger> with SingleTickerProviderStateMixin {
             builder: (context, child) {
               final v = _c.value.clamp(0.0, 1.0);
               final rest = v >= 0.999;
-              final travel = _revealed ? Motion.reveal : Motion.rise;
-              Widget row = Transform.translate(
-                  offset: Offset(0,
-                      widget.rise && !rest ? _from * travel * (1 - v) : 0),
+              final row = Transform.translate(
+                  offset: Offset(
+                      0, widget.rise && !rest ? Motion.rise * (1 - v) : 0),
                   child: child);
-              if (_revealed && widget.rise && !rest) {
-                row = Transform.scale(
-                    scale: Motion.revealScale + (1 - Motion.revealScale) * v,
-                    child: row);
-              }
               return Opacity(
                   alwaysIncludeSemantics: true,
                   opacity: rest ? 1 : v,

@@ -637,7 +637,12 @@ class _PinnedFilters extends SliverPersistentHeaderDelegate {
                 bottom: BorderSide(
                     color: overlaps ? t.line : t.line.withValues(alpha: 0)))),
         child: child);
-    return overlaps ? ClipRect(child: Frost(sigma: 18, child: bar)) : bar;
+    // The same widgets whether pinned or not: swapping the wrappers when
+    // the pills reach the top rebuilt the whole row from scratch, and its
+    // own scroll and pills flashed back to their start. Its own layer, so
+    // the feed's scrolling only moves it.
+    return RepaintBoundary(
+        child: ClipRect(child: Frost(sigma: 18, child: bar)));
   }
 
   @override
@@ -658,11 +663,13 @@ class _PinnedBar extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool _) =>
-      Container(
-          color: YTokens.of(context).bg,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
-          child: child);
+      // Its own layer: the feed scrolling under it does not paint it again.
+      RepaintBoundary(
+          child: Container(
+              color: YTokens.of(context).bg,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
+              child: child));
 
   @override
   bool shouldRebuild(_PinnedBar old) => true;

@@ -985,7 +985,6 @@ class _BuilderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final st = state;
     return Stack(clipBehavior: Clip.none, children: [
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

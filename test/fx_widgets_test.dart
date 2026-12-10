@@ -116,33 +116,6 @@ void glitchTests() {
 }
 
 void pageEffectTests() {
-  testWidgets('ScrollReveal: a block below the fold arrives when reached',
-      (t) async {
-    double opacity() => t
-        .widgetList<Opacity>(find.ancestor(
-            of: find.text('below'), matching: find.byType(Opacity)))
-        .fold(1.0, (o, w) => o * w.opacity);
-    await t.pumpWidget(const MaterialApp(
-        home: Scaffold(
-            body: SingleChildScrollView(
-                child: Column(children: [
-      ScrollReveal(child: SizedBox(height: 200, child: Text('above'))),
-      SizedBox(height: 900),
-      ScrollReveal(child: SizedBox(height: 200, child: Text('below'))),
-      SizedBox(height: 900),
-    ])))));
-    await t.pump();
-    expect(find.ancestor(of: find.text('above'), matching: find.byType(Opacity)),
-        findsNothing);
-    expect(opacity(), 0);
-    await t.drag(find.byType(SingleChildScrollView), const Offset(0, -700));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 80));
-    expect(opacity(), greaterThan(0));
-    await t.pumpAndSettle();
-    expect(opacity(), 1);
-  });
-
   testWidgets('LightboxRoute leaves the page behind in sight', (t) async {
     final nav = GlobalKey<NavigatorState>();
     await t.pumpWidget(MaterialApp(

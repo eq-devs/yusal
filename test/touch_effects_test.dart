@@ -58,7 +58,8 @@ void main() {
     await t.pumpAndSettle();
   });
 
-  testWidgets('a row scrolled into view fades in and settles', (t) async {
+  testWidgets('a row scrolled into view is simply there, as in ANT',
+      (t) async {
     await t.pumpWidget(_app(_list()));
     await t.pumpAndSettle();
     // Past the first burst, which is measured on the wall clock.
@@ -67,19 +68,13 @@ void main() {
     await g.moveBy(const Offset(0, -40));
     await g.moveBy(const Offset(0, -400));
     await t.pump();
-    final arriving = [
-      for (var i = 6; i < 14; i++)
-        if (find.text('row $i').evaluate().isNotEmpty)
-          _opacityOf(t, 'row $i')
-    ];
-    expect(arriving.any((o) => o < 1), isTrue);
-    await g.up();
-    await t.pumpAndSettle();
     for (var i = 0; i < 60; i++) {
       if (find.text('row $i').evaluate().isNotEmpty) {
         expect(_opacityOf(t, 'row $i'), 1);
       }
     }
+    await g.up();
+    await t.pumpAndSettle();
   });
 
   testWidgets('reduce motion: scrolled rows are simply there', (t) async {

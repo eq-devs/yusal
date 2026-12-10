@@ -109,10 +109,6 @@ abstract final class Motion {
   /// How far rows travel, in logical pixels.
   static const double rise = 10;
 
-  /// A row scrolling into view travels this far and starts this small.
-  static const double reveal = 22;
-  static const double revealScale = 0.95;
-
   /// Pressed cards shrink to this, after a short wait so a scroll that
   /// starts on a card does not squeeze it.
   static const double pressScale = 0.95;

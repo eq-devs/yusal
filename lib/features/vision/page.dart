@@ -14,7 +14,7 @@ import 'package:yusal/service/settings/settings.dart';
 
 /// 我的 → 愿景: what Üisal will add next, laid out as the way from a
 /// drawing to a house. Each feature is a concept card,
-/// marked "coming soon", with a picture of the idea and one line; the only
+/// marked as an idea, with a picture of the idea and one line; the only
 /// thing to do is answer "I need this" or "I don't need this" (tap the
 /// chosen answer again to take it back), which counts a vote.
 class VisionPage extends StatefulWidget {
@@ -279,8 +279,8 @@ class _VisionCard extends StatelessWidget {
             Expanded(child: Text(item.title(), style: YText.bodyStrong)),
             const SizedBox(width: YSpace.sm),
             StatusPill(
-                tr3('即将推出', 'Жақында', 'Скоро', 'Coming soon',
-                    ky: 'Жакында', uz: 'Tez orada'),
+                tr3('构想', 'Идея', 'Идея', 'Idea',
+                    ky: 'Идея', uz: "G'oya"),
                 color: t.muted),
           ]),
           const SizedBox(height: YSpace.xs),

@@ -233,7 +233,7 @@ void main() {
     var sequence = 0;
     final previous = await LastOpenProject.read();
     final doc = createHouse(
-        name: 'Ūisal voice test',
+        name: 'Üisal voice test',
         width: 10000,
         depth: 8000,
         columns: 1,

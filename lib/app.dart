@@ -146,7 +146,7 @@ class HouseApp extends ConsumerWidget {
     return MaterialApp(
         navigatorKey: appNavigator,
         navigatorObservers: [...FirebaseSetup.observers, VoiceSlot.dialogs],
-        title: 'Ūisal',
+        title: 'Üisal',
         debugShowCheckedModeBanner: false,
         // Scrolling is Flutter's own for each platform, as in ANT: on iOS
         // a list bounces at its ends, on Android it stops there and the

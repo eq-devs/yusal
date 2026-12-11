@@ -144,7 +144,7 @@ void main() {
     var sequence = 0;
     final previous = await LastOpenProject.read();
     final doc = createHouse(
-        name: 'Ūisal voice live',
+        name: 'Üisal voice live',
         width: 10000,
         depth: 8000,
         columns: 1,

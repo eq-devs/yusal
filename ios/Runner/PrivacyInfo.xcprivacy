@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- What Ūisal collects and which required-reason APIs it uses. Keep in step
+<!-- What Üisal collects and which required-reason APIs it uses. Keep in step
      with the App Privacy answers in ios/fastlane/app_privacy_details.json. -->
 <plist version="1.0">
 <dict>

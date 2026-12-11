@@ -7,7 +7,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 /// Platform look, after the ANT Community app's design system (one accent
 /// used sparingly, selection in ink, flat hairline cards, one shadow tier
 /// for things that float, pill buttons, frosted bars) in the colours of the
-/// Ūisal logo book: ink #1E1C19, cream #F7F3EE, stone #C2B8AB and one
+/// Üisal logo book: ink #1E1C19, cream #F7F3EE, stone #C2B8AB and one
 /// orange #F96A10, the roof of the puzzle-house mark. Text on orange is
 /// ink, which keeps it above 4.5 : 1.
 @immutable

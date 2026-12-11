@@ -36,6 +36,6 @@ void main() {
           YusalMarkIcon(selected: true),
         ]))));
     expect(t.getSize(find.byType(YusalMarkIcon).first), const Size(28, 28));
-    expect(find.bySemanticsLabel('Ūisal'), findsNothing);
+    expect(find.bySemanticsLabel('Üisal'), findsNothing);
   });
 }

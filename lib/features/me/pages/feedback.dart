@@ -147,7 +147,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
               builder: (context, snap) {
                 final d = snap.data ?? const {};
                 final summary = [
-                  if (d['app_version'] != null) 'Ūisal ${d['app_version']}',
+                  if (d['app_version'] != null) 'Üisal ${d['app_version']}',
                   d['device'],
                   d['os_version'],
                   switch (d['language']) {

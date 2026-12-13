@@ -250,4 +250,3 @@ Widget appPage(Destination to) => switch (to) {
       ToShell() => const PlatformShell(),
       ToVision() => const VisionPage(),
     };
-

@@ -57,6 +57,25 @@ void main() {
     expect(perf.slow.last.name, 'slow49');
   });
 
+  test('floor queries skip meshes and height shares the first scene build', () {
+    final doc = composeDocument(benchMeta, typicalPlan());
+    clearDerived();
+    perf.reset();
+    final house = deriveHouse(doc);
+    expect(house.floors, isNotEmpty);
+    expect(house.width, greaterThan(0));
+    expect(house.depth, greaterThan(0));
+    expect(perf.timing('derive.scene3d'), isNull);
+    expect(house.height, greaterThan(0));
+    expect(perf.timing('derive.scene3d')!.count, 1);
+    final scene = house.scene3d;
+    expect(scene, isNotEmpty);
+    expect(identical(deriveHouse(doc).scene3d, scene), isTrue);
+    expect(scene.clear, throwsUnsupportedError);
+    expect(() => scene.first.faces.first.clear(), throwsUnsupportedError);
+    expect(perf.timing('derive.scene3d')!.count, 1);
+  });
+
   test('a command, the geometry and the scene report under their names', () {
     final s = typicalPlan();
     final floor = s.floors.first;

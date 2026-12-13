@@ -544,6 +544,18 @@ class MockBackend implements Backend, ClockSource {
       });
 
   @override
+  Future<bool> setLike(String postId, bool liked) async =>
+      (likes[postId]?.contains(currentId) ?? false) == liked
+          ? _read(() {
+              final p = posts[postId];
+              if (p == null || !_postVisible(p)) {
+                throw const ApiFailure(ApiCodes.notFound);
+              }
+              return liked;
+            })
+          : toggleLike(postId);
+
+  @override
   Future<bool> liked(String postId) => _read(
       () => currentId != null && (likes[postId]?.contains(currentId) ?? false));
 

@@ -34,7 +34,9 @@ class HouseCard extends StatelessWidget {
   final bool compact;
 
   /// Toggles the like; answers the new state, or null when it failed.
-  final Future<bool?> Function()? onLike;
+  /// Sends the like state the user chose; answers the state the server
+  /// holds, or null when it failed.
+  final Future<bool?> Function(bool liked)? onLike;
 
   /// "Start from this one": copies the plan into my houses.
   final VoidCallback? onReuse;
@@ -51,7 +53,7 @@ class HouseCard extends StatelessWidget {
     // the count under it and the hold menu all move together.
     return OptimisticLike(
         liked: liked,
-        toggle: onLike!,
+        send: onLike!,
         builder: (context, shown, toggle) =>
             _card(context, t, p, shown, toggle));
   }
@@ -409,16 +411,24 @@ class OptimisticLike extends StatefulWidget {
   const OptimisticLike(
       {super.key,
       required this.liked,
-      required this.toggle,
+      required this.send,
       required this.builder});
   final bool liked;
-  final Future<bool?> Function() toggle;
+
+  /// Sends the state the user chose; answers the server's state, or null
+  /// when the send failed.
+  final Future<bool?> Function(bool liked) send;
   final Widget Function(BuildContext context, bool liked, VoidCallback toggle)
       builder;
   @override
   State<OptimisticLike> createState() => _OptimisticLikeState();
 }
 
+/// The heart answers every tap at once. Taps that come while a send is on
+/// its way are buffered, not dropped: only the last choice is kept, and it
+/// is sent once the first answer is back (if it still differs), so quick
+/// taps end on what the user last chose and the server hears one state at
+/// a time, never two crossing on the wire.
 class _OptimisticLikeState extends State<OptimisticLike> {
   bool? _shown;
   bool _busy = false;
@@ -429,20 +439,26 @@ class _OptimisticLikeState extends State<OptimisticLike> {
     if (!_busy && widget.liked != old.liked) _shown = null;
   }
 
-  Future<void> _toggle() async {
-    if (_busy) return;
-    final before = _shown ?? widget.liked;
-    if (!before) Haptic.tap();
-    setState(() {
-      _busy = true;
-      _shown = !before;
-    });
-    final result = await widget.toggle();
+  void _toggle() {
+    final next = !(_shown ?? widget.liked);
+    if (next) Haptic.tap();
+    setState(() => _shown = next);
+    if (!_busy) _send(next);
+  }
+
+  Future<void> _send(bool want) async {
+    _busy = true;
+    final result = await widget.send(want);
     if (!mounted) return;
+    final latest = _shown ?? widget.liked;
+    if (result != null && latest != result) {
+      // The user changed their mind while this was on its way.
+      return _send(latest);
+    }
     setState(() {
       _busy = false;
-      _shown = result ?? before;
-      if (_shown == widget.liked) _shown = null;
+      // A failed send falls back to what the server last said.
+      _shown = result == null || result == widget.liked ? null : result;
     });
   }
 

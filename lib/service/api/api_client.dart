@@ -90,12 +90,25 @@ class ApiClient implements Session {
       Map<String, String>? query,
       bool auth = true,
       Duration? limit}) async {
+    // One key for this write, kept across the resend after a refresh and
+    // every retry, so the server acts on it once.
+    final key = _writeKey(method, auth);
     final res = await sendRaw(method, path,
-        body: body, bytes: bytes, query: query, auth: auth, limit: limit);
+        body: body,
+        bytes: bytes,
+        query: query,
+        auth: auth,
+        limit: limit,
+        idempotencyKey: key);
     if (res.statusCode == 401 && auth && _refresh != null) {
       if (await _refreshShared()) {
         return _decodeSeeingRole(await sendRaw(method, path,
-            body: body, bytes: bytes, query: query, auth: auth, limit: limit));
+            body: body,
+            bytes: bytes,
+            query: query,
+            auth: auth,
+            limit: limit,
+            idempotencyKey: key));
       }
     }
     return auth ? _decodeSeeingRole(res) : ApiClient.decode(res);
@@ -103,8 +116,8 @@ class ApiClient implements Session {
 
   /// A refresh token is spent once exchanged (the server ends the session
   /// if it sees one again), so every caller shares the refresh in flight.
-  Future<bool> _refreshShared() => _refreshing ??=
-      _refreshTokens().whenComplete(() => _refreshing = null);
+  Future<bool> _refreshShared() =>
+      _refreshing ??= _refreshTokens().whenComplete(() => _refreshing = null);
 
   /// A 403 FORBIDDEN means the role the app knows is out of date (granted
   /// or revoked since it was read): read the account again so the screens
@@ -162,20 +175,32 @@ class ApiClient implements Session {
     Duration(milliseconds: 1200),
   ];
 
+  /// A fresh `Idempotency-Key` for a signed-in write, null for a read.
+  static String? _writeKey(String method, bool auth) =>
+      method != 'GET' && auth ? const Uuid().v4() : null;
+
   /// [bytes] is a raw body (a recording), sent instead of a JSON [body].
   /// [limit] replaces [timeout] for a write that is known to be slow.
+  /// [idempotencyKey] names one write across its retries; a signed-in
+  /// write without one gets its own.
   Future<http.Response> sendRaw(String method, String path,
       {Object? body,
       List<int>? bytes,
       Map<String, String>? query,
       bool auth = true,
-      Duration? limit}) {
+      Duration? limit,
+      String? idempotencyKey}) {
     final uri = Uri.parse('$baseUrl$path').replace(
         queryParameters: query == null || query.isEmpty ? null : query);
     final token = auth ? accessToken : null;
     if (method != 'GET') {
-      return _sendOnce(method, uri, token, body, limit ?? timeout,
-          bytes: bytes);
+      final key = idempotencyKey ?? _writeKey(method, auth);
+      Future<http.Response> once() =>
+          _sendOnce(method, uri, token, body, limit ?? timeout,
+              bytes: bytes, idempotencyKey: key);
+      // A keyed write is safe to send again: the server replays its first
+      // answer instead of acting twice. Recordings are not resent.
+      return key == null || bytes != null ? once() : _retrying(once);
     }
     final key = '$uri|$token';
     return _inflight[key] ??= _sendRead(uri, token).whenComplete(() {
@@ -205,6 +230,27 @@ class ApiClient implements Session {
     }
   }
 
+  /// A keyed write, sent again with the same key when the connection drops
+  /// or a proxy answers for a restarting server, so a blip on a like, a
+  /// comment or a post never reaches the screen as "connection lost" and
+  /// never lands twice.
+  Future<http.Response> _retrying(Future<http.Response> Function() send) async {
+    for (var attempt = 0;; attempt++) {
+      final last = attempt >= _retryBackoff.length;
+      try {
+        final res = await send();
+        if (!last && _retryable(res.statusCode)) {
+          await Future<void>.delayed(_retryBackoff[attempt]);
+          continue;
+        }
+        return res;
+      } on ApiFailure {
+        if (last) rethrow;
+        await Future<void>.delayed(_retryBackoff[attempt]);
+      }
+    }
+  }
+
   /// One read attempt may take this long before it is tried again; a
   /// healthy server answers in well under a second.
   static const _readTimeout = Duration(seconds: 12);
@@ -215,9 +261,10 @@ class ApiClient implements Session {
 
   Future<http.Response> _sendOnce(
       String method, Uri uri, String? token, Object? body, Duration limit,
-      {List<int>? bytes}) async {
+      {List<int>? bytes, String? idempotencyKey}) async {
     final req = http.Request(method, uri);
     req.headers['Accept'] = 'application/json';
+    if (idempotencyKey != null) req.headers['Idempotency-Key'] = idempotencyKey;
     if (token != null) req.headers['Authorization'] = 'Bearer $token';
     if (_deviceId != null) req.headers['X-Device-Id'] = _deviceId!;
     if (body != null) {

@@ -31,6 +31,10 @@ abstract interface class PostRepository {
 
   /// Toggles the like; returns the new state.
   Future<bool> toggleLike(String postId);
+
+  /// Puts the like in the state [liked]; returns the state the server
+  /// holds. Safe to send again: a retry or a second tap lands once.
+  Future<bool> setLike(String postId, bool liked);
   Future<bool> liked(String postId);
 
   /// The plan thumbnail of a post whose list left [HousePost.preview] out
@@ -266,6 +270,15 @@ final class HttpPostRepository implements PostRepository {
   Future<bool> toggleLike(String postId) async {
     final data = await api.request('POST', '/client/posts/$postId/like')
         as Map<String, dynamic>;
+    _likedSeen.remove(postId);
+    api.notify();
+    return data['liked'] as bool;
+  }
+
+  @override
+  Future<bool> setLike(String postId, bool liked) async {
+    final data = await api.request('POST', '/client/posts/$postId/like',
+        body: {'liked': liked}) as Map<String, dynamic>;
     _likedSeen.remove(postId);
     api.notify();
     return data['liked'] as bool;

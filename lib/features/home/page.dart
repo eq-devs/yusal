@@ -560,8 +560,8 @@ class _HomePageState extends State<HomePage> {
         compact: columns > 1 && !wide,
         coverHeight: columns > 1 ? coverFor(p) : null,
         liked: liked.contains(p.id),
-        onLike: () => attempt(context,
-            () => context.read(postRepositoryProvider).toggleLike(p.id)),
+        onLike: (on) => attempt(context,
+            () => context.read(postRepositoryProvider).setLike(p.id, on)),
         onReuse: () => startFromPost(context, p),
         onTap: () => open(p)));
     final padding = EdgeInsets.fromLTRB(

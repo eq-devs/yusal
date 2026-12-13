@@ -157,6 +157,7 @@ class _NewDesignFormState extends State<_NewDesignForm> {
     final w = parse(width);
     final d = parse(depth);
     Widget size(TextEditingController c, String label) => TextField(
+        textInputAction: TextInputAction.next,
         controller: c,
         onChanged: (_) => setState(() => validation = null),
         keyboardType: const TextInputType.numberWithOptions(decimal: true),

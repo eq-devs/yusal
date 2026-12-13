@@ -1597,6 +1597,7 @@ extension _OtherTabs on _HouseEditorState {
                               ]),
                               const SizedBox(height: 10),
                               TextField(
+                                  textInputAction: TextInputAction.next,
                                   controller: title,
                                   autofocus: true,
                                   decoration: InputDecoration(

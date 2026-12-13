@@ -130,11 +130,13 @@ class _PaidDialogState extends State<_PaidDialog> {
         scrollable: true,
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
+              textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                   labelText: tr3('供应商', 'Жеткізуші', 'Поставщик', 'Supplier',
                       ky: 'Жеткирүүчү', uz: 'Yetkazib beruvchi')),
               onChanged: (v) => setState(() => vendor = v.trim())),
           TextField(
+              textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                   labelText: tr3('单据号', 'Құжат нөмірі', 'Номер документа',
                       'Invoice or delivery note number',
@@ -195,6 +197,7 @@ class _PaidDialogState extends State<_PaidDialog> {
               (p.grade ?? '') != '' &&
               (p.material != 'rebar' || p.diameter != null))) ...[
             TextField(
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                     labelText: _partTitle(p),
                     suffixText: '₸/${unitName(p.unit)}'),
@@ -704,6 +707,7 @@ class _ProjectQuoteDialogState extends State<_ProjectQuoteDialog> {
             ky: 'Долбоор сунушу', uz: "Loyiha taklifi")),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
+              textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                   labelText: tr3(
                       '供应商及报价单编号',

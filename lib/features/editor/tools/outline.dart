@@ -80,6 +80,7 @@ extension _OutlineTool on _HouseEditorState {
                             ]),
                             const SizedBox(height: 8),
                             TextField(
+                                textInputAction: TextInputAction.next,
                                 controller: width,
                                 keyboardType:
                                     const TextInputType.numberWithOptions(

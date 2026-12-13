@@ -356,6 +356,7 @@ extension _EditorDialogs on _HouseEditorState {
                                       'Наружный размер применяется ко всем этажам. Положение внутренних комнат сохраняется.',
                                       'The outer size applies to all floors. Interior room positions are kept.', ky: 'Сырткы өлчөм бардык кабаттарга тиешелүү. Ички бөлмөлөрдүн орду сакталат.', uz: 'Tashqi oʻlcham barcha qavatlarga tegishli. Ichki xonalar joylashuvi saqlanadi.'))),
                               TextField(
+                                  textInputAction: TextInputAction.next,
                                   controller: width,
                                   keyboardType:
                                       const TextInputType.numberWithOptions(
@@ -752,6 +753,7 @@ extension _EditorDialogs on _HouseEditorState {
                           Row(children: [
                             Expanded(
                                 child: TextField(
+                                    textInputAction: TextInputAction.next,
                                     controller: width,
                                     keyboardType:
                                         const TextInputType.numberWithOptions(

@@ -159,6 +159,7 @@ class _FootprintSketchState extends State<FootprintSketch> {
                               Row(children: [
                                 Expanded(
                                     child: TextField(
+                                        textInputAction: TextInputAction.next,
                                         controller: width,
                                         onChanged: (_) => editDimensions(),
                                         keyboardType: const TextInputType

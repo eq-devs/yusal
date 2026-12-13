@@ -213,6 +213,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
                   ],
                   const SizedBox(height: 18),
                   TextField(
+                      textInputAction: TextInputAction.next,
                       controller: title,
                       maxLength: 40,
                       decoration: InputDecoration(

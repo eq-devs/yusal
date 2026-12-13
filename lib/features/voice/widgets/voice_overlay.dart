@@ -1,3 +1,6 @@
+import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/shared/motion/motion_tokens.dart';
+import 'package:yusal/features/shared/brand/assistant_mark.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -638,7 +641,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(YIcons.ai, size: 18, color: colors.primary),
+                    AssistantMark(size: 20, color: colors.primary),
                     const SizedBox(width: 6),
                     Flexible(
                         child: Text(tr3('AI 助手', 'AI көмекші', 'AI-помощник', 'AI assistant', ky: 'AI жардамчы', uz: 'AI yordamchi'),
@@ -738,16 +741,11 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                 glow: glow,
                 level: level,
                 mood: mood,
-                icon: listening
-                    ? YIcons.stopFill
-                    : typing && widget.speech == null
-                        ? YIcons.close
-                        // At rest it says what a tap does.
-                        : !active
-                            ? (widget.speech != null
-                                ? YIcons.mic
-                                : YIcons.ai)
-                            : null)));
+                // Its own mark in every state; only closing the typed bar
+                // shows another sign.
+                icon: !listening && typing && widget.speech == null
+                    ? YIcons.close
+                    : null)));
     final bubbles = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -815,14 +813,11 @@ enum _Mic { off, listening, transcribing }
 /// What the orb is doing; each has its own colours.
 enum _Mood { idle, listening, thinking, done, failed }
 
-/// The assistant's orb, in the app's colours of wood, clay and stone: a
-/// dark sphere with three soft lights turning inside it at different
-/// speeds, the way a phone assistant's does. It swells with the voice
-/// while listening, turns faster while working, and fades to green or red
-/// for an answer or a failure.
-///
-/// Every part is painted once and then only turned, scaled or faded by
-/// the compositor, so the motion repaints nothing, here or on the page.
+/// The assistant's button: a flat disc the height of the tab bar beside
+/// it, holding the assistant's mark. The disc says the state by its fill
+/// (the page's surface at rest, the accent while it listens, the soft
+/// accent while it thinks) and the mark by what is inside the house; a
+/// ring follows the voice. No glass and no gradient.
 class _Orb extends StatelessWidget {
   const _Orb(
       {required this.size,
@@ -834,135 +829,63 @@ class _Orb extends StatelessWidget {
   final Animation<double> glow;
   final _Mood mood;
 
-  /// How loud the voice is, 0 to 1; the orb and its halo follow it.
+  /// How loud the voice is, 0 to 1; the bars and the ring follow it.
   final Animation<double>? level;
+
+  /// Shown in place of the mark (closing the typed bar).
   final IconData? icon;
-
-  static const _amber = Color(0xffF0A63C);
-  static const _clay = Color(0xffC8552D);
-  static const _wood = Color(0xff9A6232);
-  static const _moss = Color(0xff5F9B72);
-  static const _stone = Color(0xffB9C4C6);
-  static const _red = Color(0xffE0483C);
-
-  static const _lights = {
-    _Mood.idle: [_amber, _clay, _stone],
-    _Mood.listening: [_amber, _clay, _moss],
-    _Mood.thinking: [_amber, _stone, _wood],
-    _Mood.done: [_moss, _amber, _moss],
-    _Mood.failed: [_red, _clay, _wood],
-  };
-
-  // Whole turns, so the loop has no seam.
-  static const _turns = [1.0, -2.0, 3.0];
-  static const _at = [
-    Alignment(0.5, -0.25),
-    Alignment(-0.45, 0.4),
-    Alignment(0.1, 0.55)
-  ];
-
-  static final _breath = TweenSequence<double>([
-    TweenSequenceItem(tween: Tween(begin: 1, end: 1.05), weight: 1),
-    TweenSequenceItem(tween: Tween(begin: 1.05, end: 1), weight: 1),
-  ]);
-
-  Widget _disc(Gradient gradient) => DecoratedBox(
-      decoration: BoxDecoration(shape: BoxShape.circle, gradient: gradient),
-      child: const SizedBox.expand());
 
   @override
   Widget build(BuildContext context) {
-    final lights = _lights[mood]!;
-    final sphere = SizedBox.square(
-        dimension: size,
-        child: DecoratedBox(
-            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
-              BoxShadow(
-                  color: lights.first.withValues(alpha: 0.35),
-                  blurRadius: size * 0.22,
-                  offset: Offset(0, size * 0.06))
-            ]),
-            child: Stack(fit: StackFit.expand, children: [
-              _disc(const RadialGradient(
-                  colors: [Color(0xff4A3524), Color(0xff1F1610)])),
-              for (final (i, color) in lights.indexed)
-                RotationTransition(
-                    turns: glow.drive(Tween(begin: 0, end: _turns[i])),
-                    child: RepaintBoundary(
-                        child: _disc(RadialGradient(
-                            center: _at[i],
-                            radius: 0.62,
-                            colors: [
-                          color.withValues(alpha: 0.95),
-                          color.withValues(alpha: 0)
-                        ])))),
-              // A fixed highlight makes it a sphere, not a disc.
-              _disc(RadialGradient(
-                  center: const Alignment(-0.35, -0.5),
-                  radius: 0.55,
-                  colors: [
-                    Colors.white.withValues(alpha: 0.38),
-                    Colors.white.withValues(alpha: 0)
-                  ])),
-              // The rim of a glass bead: bright where the light comes
-              // from, gone on the far side.
-              DecoratedBox(
-                  decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.28),
-                          width: size * 0.025))),
-              // While it works, the edge splits a little into red and
-              // blue, as light does through thick glass.
-              if (mood == _Mood.thinking) ...[
-                Transform.translate(
-                    offset: Offset(-size * 0.02, 0),
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: const Color(0x80FF4D3D),
-                                width: size * 0.02)))),
-                Transform.translate(
-                    offset: Offset(size * 0.02, 0),
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                                color: const Color(0x8033C8FF),
-                                width: size * 0.02)))),
-              ],
-            ])));
-    // The colours of one mood fade into the next.
-    Widget orb = ScaleTransition(
-        scale: glow.drive(_breath),
-        child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 380),
-            child: KeyedSubtree(key: ValueKey(mood), child: sphere)));
+    final t = YTokens.of(context);
+    final (fill, ink) = switch (mood) {
+      _Mood.idle => (t.card, t.ink),
+      _Mood.listening => (t.accent, t.accentInk),
+      _Mood.thinking => (t.accentSoft, t.accent),
+      _Mood.done => (t.card, t.ok),
+      _Mood.failed => (t.card, t.crit),
+    };
+    final state = switch (mood) {
+      _Mood.listening => AssistantState.listening,
+      _Mood.thinking => AssistantState.thinking,
+      _ => AssistantState.rest,
+    };
     final level = this.level;
-    if (level != null) {
-      orb = Stack(alignment: Alignment.center, children: [
-        // A halo that grows with the voice.
-        FadeTransition(
-            opacity: level.drive(Tween(begin: 0, end: 0.45)),
-            child: ScaleTransition(
-                scale: level.drive(Tween(begin: 1, end: 1.7)),
-                child: RepaintBoundary(
-                    child: SizedBox.square(
-                        dimension: size,
-                        child: _disc(RadialGradient(
-                            colors: [_amber, _amber.withValues(alpha: 0)],
-                            stops: const [0.55, 1])))))),
-        ScaleTransition(
-            scale: level.drive(Tween(begin: 1, end: 1.22)), child: orb),
-      ]);
-    }
     return Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          orb,
-          // The command landed: one ring leaves the orb.
+          // A flat ring that grows with the voice.
+          if (level != null)
+            FadeTransition(
+                opacity: level.drive(Tween(begin: 0, end: 0.22)),
+                child: ScaleTransition(
+                    scale: level.drive(Tween(begin: 1, end: 1.5)),
+                    child: SizedBox.square(
+                        dimension: size,
+                        child: DecoratedBox(
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle, color: t.accent))))),
+          AnimatedContainer(
+              duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: fill,
+                  border: Border.all(
+                      color: mood == _Mood.listening ? t.accent : t.line)),
+              child: icon != null
+                  ? Icon(icon, color: ink, size: size * 0.46)
+                  : AssistantMark(
+                      key: Key('orb-${state.name}'),
+                      color: ink,
+                      size: size * 0.58,
+                      state: state,
+                      level: level,
+                      phase: glow)),
+          // The command landed: one ring leaves the button.
           if (mood == _Mood.done || mood == _Mood.failed)
             IgnorePointer(
                 child: SizedBox.square(
@@ -972,10 +895,8 @@ class _Orb extends StatelessWidget {
                         maxHeight: size * 2.2,
                         child: SnapPulse(
                             key: ValueKey(mood),
-                            color: mood == _Mood.done ? _moss : _red,
+                            color: mood == _Mood.done ? t.ok : t.crit,
                             size: size * 2.2)))),
-          if (icon != null)
-            Icon(icon, color: Colors.white, size: size * 0.46),
         ]);
   }
 }

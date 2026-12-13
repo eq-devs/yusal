@@ -57,15 +57,15 @@ class YTokens extends ThemeExtension<YTokens> {
   final bool dark;
 
   static const light = YTokens(
-      bg: Color(0xffFBF9F5),
-      surface: Color(0xffF3EEE7),
+      bg: Color(0xffF7F7F8),
+      surface: Color(0xffEFEFF1),
       card: Color(0xffFFFFFF),
-      ink: Color(0xff1E1C19),
-      muted: Color(0xff6F665D),
-      faint: Color(0xffB5ACA0),
-      line: Color(0xffE4DDD2),
+      ink: Color(0xff1C1C1E),
+      muted: Color(0xff6B6B70),
+      faint: Color(0xffAEAEB2),
+      line: Color(0xffE3E3E6),
       accent: Color(0xffF96A10),
-      accentInk: Color(0xff1E1C19),
+      accentInk: Color(0xff1C1C1E),
       accentSoft: Color(0xffFBE9DD),
       // Darkened until each reads at 4.5 : 1 as small text on the page,
       // on a card, on the soft surface and on its own tinted pill.
@@ -73,21 +73,21 @@ class YTokens extends ThemeExtension<YTokens> {
       warn: Color(0xff9C5212),
       crit: Color(0xffB23A2E),
       info: Color(0xff486985),
-      shadow: Color(0x141E1C19),
+      shadow: Color(0x141C1C1E),
       elevated: Color(0xffFFFFFF),
-      scrim: Color(0x5C1E1C19),
+      scrim: Color(0x5C1C1C1E),
       dark: false);
 
   static const night = YTokens(
-      bg: Color(0xff1E1C19),
-      surface: Color(0xff28251F),
-      card: Color(0xff24211D),
-      ink: Color(0xffF7F3EE),
-      muted: Color(0xffC2B8AB),
-      faint: Color(0xff7A7168),
-      line: Color(0xff34302A),
+      bg: Color(0xff1C1C1E),
+      surface: Color(0xff252527),
+      card: Color(0xff242426),
+      ink: Color(0xffF5F5F7),
+      muted: Color(0xffB9B9BE),
+      faint: Color(0xff76767B),
+      line: Color(0xff333336),
       accent: Color(0xffF96A10),
-      accentInk: Color(0xff1E1C19),
+      accentInk: Color(0xff1C1C1E),
       accentSoft: Color(0xff3D2618),
       ok: Color(0xff8CBF6A),
       warn: Color(0xffE8A25C),
@@ -95,7 +95,7 @@ class YTokens extends ThemeExtension<YTokens> {
       crit: Color(0xffEC8B7E),
       info: Color(0xff8FB3CF),
       shadow: Color(0x4D000000),
-      elevated: Color(0xff2E2A25),
+      elevated: Color(0xff2E2E31),
       scrim: Color(0xB3000000),
       dark: true);
 

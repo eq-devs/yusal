@@ -466,7 +466,30 @@ void main() {
     expect(feed.single.id, 'p1');
   });
 
-  test('a write that loses its connection is not sent twice', () async {
+  test('a write that loses its connection is sent again under one key',
+      () async {
+    final keys = <String?>[];
+    var drops = 1;
+    final flaky = TestHttp('https://api.test', client: MockClient((r) async {
+      if (r.method == 'POST' && r.url.path.endsWith('/comments')) {
+        keys.add(r.headers['Idempotency-Key']);
+        if (drops-- > 0) throw http.ClientException('Connection reset by peer');
+      }
+      return api.handle(r);
+    }));
+    await flaky.auth.signInWithProvider('google', 'id-token');
+    // This fake answers comments with a rate limit; what matters is that
+    // the answer came back to the retry, not the dropped first try.
+    await expectLater(flaky.posts.comment('p1', 'hi'),
+        throwsA(isA<ApiFailure>().having((e) => e.code, 'code', 'RATE_LIMITED')));
+    // The server replays the first answer to a retry with the same key, so
+    // a lost answer never posts the comment twice.
+    expect(keys, hasLength(2));
+    expect(keys.first, isNotNull);
+    expect(keys.toSet(), hasLength(1));
+  });
+
+  test('a write that stays offline gives up as a network error', () async {
     var sent = 0;
     final flaky = TestHttp('https://api.test', client: MockClient((r) async {
       if (r.method == 'POST' && r.url.path.endsWith('/comments')) {
@@ -480,7 +503,7 @@ void main() {
         flaky.posts.comment('p1', 'hi'),
         throwsA(
             isA<ApiFailure>().having((e) => e.code, 'code', ApiCodes.network)));
-    expect(sent, 1);
+    expect(sent, 3);
   });
 
   test('the same read asked for at once goes out once', () async {

@@ -181,9 +181,12 @@ void main() {
         }),
         isA<Rejected>());
     expect(edit(s, 'DeleteDrawnWall', {'wallId': wall.id}), isA<Rejected>());
+    s = (edit(s, 'SetMainEntrance', {'openingId': oid}) as Applied).newState;
+    expect(s.mainEntranceOpeningId, oid);
     final deleted = (edit(s, 'DeleteDrawnWall',
             {'wallId': wall.id, 'deleteHostedObjects': true}) as Applied)
         .newState;
+    expect(deleted.mainEntranceOpeningId, isNull);
     expect(deleted.floors.first.openings, isEmpty);
     expect(deleted.floors.first.wallOverrides, isEmpty);
     expect(deleted.floors.first.explicitWalls, true);

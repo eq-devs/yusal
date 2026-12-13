@@ -8,6 +8,17 @@ final minimal = File('test/fixtures/minimal_flat.house').readAsBytesSync();
 final full = File('test/fixtures/full_two_floor_gable.house').readAsBytesSync();
 
 void main() {
+  test('compact local saves preserve the export document and schema', () {
+    for (final bytes in [minimal, full]) {
+      final doc = loadHouse(bytes).document!;
+      final compact = encodeHouse(doc, compact: true);
+      final export = encodeHouse(doc);
+      expect(utf8.encode(compact).length, lessThan(utf8.encode(export).length));
+      expect(jsonDecode(compact), jsonDecode(export));
+      expect(loadHouse(utf8.encode(compact)).document, doc);
+    }
+  });
+
   test('rejects nonexistent calendar dates and door fields on windows', () {
     final badDate = utf8.decode(minimal).replaceAll('2026-09-29', '2026-02-30');
     expect(loadHouse(utf8.encode(badDate)).failure!.errors.map((e) => e.code),

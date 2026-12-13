@@ -188,7 +188,7 @@ class ProjectStore {
   Future<String> createProject(HouseDocument doc, {String? id}) async {
     final projectId =
         id == null || _entries.any((e) => e.id == id) ? const Uuid().v4() : id;
-    await files.write(projectId, encodeHouse(doc));
+    await files.write(projectId, encodeHouse(doc, compact: true));
     final me = currentOwner?.call();
     final owners = this.owners;
     if (me != null && owners != null) {
@@ -246,7 +246,7 @@ class ProjectStore {
             createdAt: doc.meta.createdAt,
             updatedAt: timestamp),
         extractDesignState(doc));
-    await files.write(id, encodeHouse(saved));
+    await files.write(id, encodeHouse(saved, compact: true));
     final before = _entries.where((e) => e.id == id).firstOrNull;
     _entries.removeWhere((e) => e.id == id);
     // The preview is the ground floor's plan: drawing and compressing it

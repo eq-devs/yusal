@@ -52,10 +52,11 @@ void main() {
         run: (_, __) => throw StateError('boom')),
   ]);
 
+  var askFirst = false;
   final executor = ActionExecutor(registry, confirm: (action, _) async {
     asked.add(action.id);
     return approve;
-  });
+  }, askBeforeChanges: () => askFirst);
 
   final ctx = ActionContext(
       repos: voiceRepos(MockBackend(
@@ -91,6 +92,7 @@ void main() {
     ran = [];
     asked = [];
     approve = true;
+    askFirst = false;
   });
 
   group('risk', () {
@@ -109,6 +111,20 @@ void main() {
       expect((await run('test.outbound')).ok, isTrue);
       expect(asked, ['test.outbound', 'test.outbound']);
       expect(ran, hasLength(1));
+    });
+
+    test('with "ask before changing my design" on, voice asks first',
+        () async {
+      askFirst = true;
+      approve = false;
+      expect((await run('test.undoable')).code, ActionCodes.declined);
+      expect(ran, isEmpty);
+      approve = true;
+      expect((await run('test.undoable')).ok, isTrue);
+      // Reads still run at once, and a button is never asked.
+      expect((await run('test.read')).ok, isTrue);
+      expect((await run('test.undoable', source: Source.touch)).ok, isTrue);
+      expect(asked, ['test.undoable', 'test.undoable']);
     });
 
     test('outbound from a button is not asked twice', () async {

@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/voice/voice_settings.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
@@ -37,7 +38,8 @@ bool get voicePlatform =>
     (defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.android);
 
-/// Asks before an outbound action runs. Never confirms by itself.
+/// Asks before an outbound action runs, and before a design change when
+/// the user asked to be asked. Never confirms by itself.
 Future<bool> confirmAction(
     BuildContext context, AppAction action, Args args) async {
   final lang = appLang;
@@ -47,11 +49,17 @@ Future<bool> confirmAction(
       builder: (context) => AlertDialog(
               key: const Key('voice-confirm'),
               title: Text(action.title.of(lang)),
-              content: Text(tr3(
+              content: Text(action.risk == Risk.outbound
+                  ? tr3(
                   '确认后才会执行，取消则什么都不会发出。',
                   'Растасаңыз ғана орындалады.',
                   'Выполнится только после подтверждения.',
-                  'Runs only after you confirm.', ky: 'Сиз ырастагандан кийин гана аткарылат.', uz: 'Faqat siz tasdiqlagandan keyin bajariladi.')),
+                  'Runs only after you confirm.', ky: 'Сиз ырастагандан кийин гана аткарылат.', uz: 'Faqat siz tasdiqlagandan keyin bajariladi.')
+                  : tr3(
+                  '确认后才会改图，取消则设计保持不变。',
+                  'Растасаңыз ғана сызба өзгереді.',
+                  'Чертёж изменится только после подтверждения.',
+                  'The drawing changes only after you confirm.', ky: 'Сиз ырастагандан кийин гана чийме өзгөрөт.', uz: 'Chizma faqat siz tasdiqlagandan keyin oʻzgaradi.')),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
@@ -945,7 +953,8 @@ class _VoiceHostState extends State<VoiceHost> {
         backend: backend,
         executor: ActionExecutor(appActions,
             confirm: (action, args) =>
-                confirmAction(widget.navigator.currentContext!, action, args)),
+                confirmAction(widget.navigator.currentContext!, action, args),
+            askBeforeChanges: () => VoiceSettings.instance.askBeforeChanges),
         repos: repos,
         loggedIn: () => repos.session.currentAccount != null,
         sessionId: const Uuid().v4());

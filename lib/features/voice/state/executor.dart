@@ -8,9 +8,14 @@ typedef Confirm = Future<bool> Function(AppAction action, Args args);
 /// through here, so availability, argument checks and risk rules cannot
 /// be skipped.
 class ActionExecutor {
-  const ActionExecutor(this.registry, {required this.confirm});
+  const ActionExecutor(this.registry,
+      {required this.confirm, this.askBeforeChanges});
   final ActionRegistry registry;
   final Confirm confirm;
+
+  /// When it answers true, voice also asks before an [Risk.undoable]
+  /// change: the user's setting for how much the assistant may do alone.
+  final bool Function()? askBeforeChanges;
 
   Future<ActionResult> run(
     String id,
@@ -65,7 +70,9 @@ class ActionExecutor {
     final args = Args(values);
 
     // A button shows its own confirmation where it needs one.
-    if (voice && action.risk == Risk.outbound && !await confirm(action, args)) {
+    final ask = action.risk == Risk.outbound ||
+        (action.risk == Risk.undoable && (askBeforeChanges?.call() ?? false));
+    if (voice && ask && !await confirm(action, args)) {
       return const ActionResult.fail(ActionCodes.declined);
     }
     try {

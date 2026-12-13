@@ -39,6 +39,12 @@ class VoiceSettings extends ChangeNotifier {
   /// Read every reply without a tap on the speaker.
   bool autoRead = false;
 
+  /// How free the assistant is with the design: off (the default), it
+  /// changes the drawing at once and every change can be undone; on, it
+  /// asks before each change, as it always does before anything that
+  /// reaches other people.
+  bool askBeforeChanges = false;
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -49,6 +55,7 @@ class VoiceSettings extends ChangeNotifier {
       voice = p.getInt('voice-speaker') ?? voice;
       speed = p.getDouble('voice-speed') ?? speed;
       autoRead = p.getBool('voice-auto-read') ?? autoRead;
+      askBeforeChanges = p.getBool('voice-ask-first') ?? askBeforeChanges;
     } catch (_) {
       /* Storage unavailable: keep the defaults. */
     }
@@ -83,5 +90,10 @@ class VoiceSettings extends ChangeNotifier {
   void setAutoRead(bool v) {
     autoRead = v;
     _save((p) => p.setBool('voice-auto-read', v));
+  }
+
+  void setAskBeforeChanges(bool v) {
+    askBeforeChanges = v;
+    _save((p) => p.setBool('voice-ask-first', v));
   }
 }

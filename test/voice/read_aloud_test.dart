@@ -498,6 +498,20 @@ void main() {
       expect(p.getBool('voice-auto-read'), true);
     });
 
+    testWidgets('how much the assistant may change alone is the user\'s call',
+        (t) async {
+      await open(t);
+      final s = VoiceSettings.instance;
+      expect(s.askBeforeChanges, isFalse);
+      await t.ensureVisible(find.byKey(const Key('voice-ask-first')));
+      await t.tap(find.byKey(const Key('voice-ask-first')));
+      await t.pumpAndSettle();
+      expect(s.askBeforeChanges, isTrue);
+      final p = await SharedPreferences.getInstance();
+      expect(p.getBool('voice-ask-first'), true);
+      s.setAskBeforeChanges(false);
+    });
+
     testWidgets('switching to the server hides the voice choice; listen plays',
         (t) async {
       final reader = await open(t);

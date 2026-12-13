@@ -378,6 +378,37 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                                 onTap: listen),
                           ]),
                     SettingsGroup(
+                        title: tr3('助手', 'Көмекші', 'Ассистент', 'Assistant',
+                            ky: 'Жардамчы', uz: 'Yordamchi'),
+                        children: [
+                          SettingsRow(
+                              key: const Key('voice-ask-first'),
+                              icon: YIcons.hand,
+                              title: tr3('改设计前先问我', 'Жобаны өзгертпес бұрын сұрасын',
+                                  'Спрашивать перед изменением проекта',
+                                  'Ask before changing my design',
+                                  ky: 'Долбоорду өзгөртүүдөн мурун сурасын',
+                                  uz: 'Loyihani oʻzgartirishdan oldin soʻrasin'),
+                              subtitle: settings.askBeforeChanges
+                                  ? tr3('每次改图前先给你确认',
+                                      'Әр өзгерісті алдымен растатады',
+                                      'Каждое изменение сначала подтверждаете вы',
+                                      'You confirm each change first',
+                                      ky: 'Ар бир өзгөрүүнү алгач ырастатат',
+                                      uz: 'Har bir oʻzgarishni avval siz tasdiqlaysiz')
+                                  : tr3('直接改图，每一步都能撤销；对外的事总会先问',
+                                      'Бірден өзгертеді, әр қадамды болдырмауға болады; басқаларға жететінін әрқашан сұрайды',
+                                      'Меняет сразу, каждый шаг можно отменить; то, что уходит другим, всегда спрашивает',
+                                      'Changes at once, every step can be undone; always asks before anything reaches others',
+                                      ky: 'Дароо өзгөртөт, ар бир кадамды артка кайтарса болот; башкаларга жетчүнү ар дайым сурайт',
+                                      uz: 'Darhol oʻzgartiradi, har qadamni bekor qilish mumkin; boshqalarga yetadiganini har doim soʻraydi'),
+                              trailing: SoftSwitch(
+                                  value: settings.askBeforeChanges,
+                                  onChanged: settings.setAskBeforeChanges),
+                              onTap: () => settings.setAskBeforeChanges(
+                                  !settings.askBeforeChanges)),
+                        ]),
+                    SettingsGroup(
                         title: tr3('语音识别', 'Сөз тану', 'Распознавание речи', 'Speech recognition',
                 ky: 'Сөз таануу', uz: 'Nutqni tanish'),
                         children: [

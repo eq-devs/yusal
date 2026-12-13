@@ -315,11 +315,11 @@ class _PostPageState extends ConsumerState<PostPage> {
                       if (!visitorBar)
                         OptimisticLike(
                             liked: liked,
-                            toggle: () => attempt(
+                            send: (on) => attempt(
                                 context,
                                 () => context
                                     .read(postRepositoryProvider)
-                                    .toggleLike(p.id)),
+                                    .setLike(p.id, on)),
                             builder: (context, liked, toggle) => IconAction(
                                 label: liked
                                     ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
@@ -467,8 +467,8 @@ class _PostPageState extends ConsumerState<PostPage> {
       // in any feed; the main button starts their own house from this one.
       final like = OptimisticLike(
           liked: liked,
-          toggle: () => attempt(context,
-              () => context.read(postRepositoryProvider).toggleLike(post.id)),
+          send: (on) => attempt(context,
+              () => context.read(postRepositoryProvider).setLike(post.id, on)),
           builder: (context, liked, toggle) => _CountAction(
               tooltip: liked
                   ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')

@@ -31,6 +31,10 @@ abstract interface class PostRepository {
 
   /// Toggles the like; returns the new state.
   Future<bool> toggleLike(String postId);
+
+  /// Puts the like in the state [liked]; returns the state the server
+  /// holds. Safe to send again: a retry or a second tap lands once.
+  Future<bool> setLike(String postId, bool liked);
   Future<bool> liked(String postId);
 
   /// The plan thumbnail of a post whose list left [HousePost.preview] out
@@ -135,9 +139,13 @@ final class HttpPostRepository implements PostRepository {
     }
   }
 
+  /// The feed's first page is kept in [LocalCache] for each browse view (a
+  /// region, a sort, the two switches; not searches or tags, which are
+  /// endless), so opening the app offline shows what the server last sent
+  /// instead of an error, and a later page or a search still says so.
   @override
   Future<List<HousePost>> feed(FeedFilter f) async {
-    final data = await api.request('GET', '/client/posts', query: {
+    final query = {
       if (f.region != null) 'region': f.region!,
       'sort': f.sort.name,
       if (f.query.trim().isNotEmpty) 'q': f.query.trim(),
@@ -146,8 +154,25 @@ final class HttpPostRepository implements PostRepository {
       if (f.tag != null) 'tag': f.tag!,
       'page': '${f.page}',
       'page_size': '${f.pageSize}',
-    }) as Map<String, dynamic>;
-    return _posts(data['items'] as List, previews: false);
+    };
+    final keep = f.page == 1 && !query.containsKey('q') && f.tag == null;
+    final key = 'feed/${Uri(queryParameters: query).query}';
+    try {
+      final data = await api.request('GET', '/client/posts', query: query)
+          as Map<String, dynamic>;
+      final items = data['items'] as List;
+      if (keep) unawaited(LocalCache.write(key, items));
+      return await _posts(items, previews: false);
+    } on ApiFailure catch (e) {
+      final kept = keep && e.code == ApiCodes.network
+          ? await LocalCache.read(key)
+          : null;
+      if (kept is! List) rethrow;
+      return _posts([
+        for (final j in kept)
+          if (j is Map) _deepCast(j)
+      ], previews: false);
+    }
   }
 
   @override
@@ -266,6 +291,15 @@ final class HttpPostRepository implements PostRepository {
   Future<bool> toggleLike(String postId) async {
     final data = await api.request('POST', '/client/posts/$postId/like')
         as Map<String, dynamic>;
+    _likedSeen.remove(postId);
+    api.notify();
+    return data['liked'] as bool;
+  }
+
+  @override
+  Future<bool> setLike(String postId, bool liked) async {
+    final data = await api.request('POST', '/client/posts/$postId/like',
+        body: {'liked': liked}) as Map<String, dynamic>;
     _likedSeen.remove(postId);
     api.notify();
     return data['liked'] as bool;

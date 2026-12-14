@@ -34,15 +34,6 @@ void main() {
     expect([for (final f in doc.floors) f.name], ['一楼', '二楼']);
   });
 
-  test('a place is not printed twice', () {
-    appLang = AppLang.ru;
-    expect(placeText('esik', 'Есик'), 'Есик');
-    expect(placeText('talgar', 'Талгар, северная часть'),
-        'Талгар, северная часть');
-    expect(placeText('talgar', 'северная часть'), 'Талгар · северная часть');
-    expect(placeText('talgar', ''), 'Талгар');
-  });
-
   test('square metres and dates are written the local way', () {
     final day = DateTime(2026, 12, 2);
     appLang = AppLang.zh;

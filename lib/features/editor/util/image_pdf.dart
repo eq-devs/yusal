@@ -30,8 +30,6 @@ class ImagePdf {
 
   final _pages = <_Page>[];
 
-  int get pageCount => _pages.length;
-
   /// Adds a page showing [rgba]: [width] x [height] pixels, four bytes each,
   /// as `ImageByteFormat.rawRgba` gives them. The picture must be opaque;
   /// alpha is dropped.

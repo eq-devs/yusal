@@ -164,11 +164,6 @@ final class HttpAdminRepository implements AdminRepository {
   Future<void> deleteAccountFor(String accountId, String note) => api
       .write('POST', '/admin/accounts/$accountId/delete', body: {'note': note});
 
-  /// [target] is post, comment or account content.
-  Future<void> takeDown(String target, String id, String note) =>
-      api.write('POST', '/admin/content/$target/$id/takedown',
-          body: {'note': note});
-
   Future<void> setFeatured(String postId, bool featured) =>
       api.write('POST', '/admin/posts/$postId/featured',
           body: {'featured': featured});

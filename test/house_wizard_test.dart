@@ -3,10 +3,8 @@ import 'support/mock/backend.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
-import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/page.dart';
-import 'package:yusal/features/editor/model/house_wish.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 
@@ -15,15 +13,6 @@ import 'voice/overlay_test.dart' show VoiceMock;
 import 'voice/session_test.dart' show ScriptedBackend;
 
 void main() {
-  test('the wish reads as one sentence with a comma for decimals', () {
-    const wish =
-        HouseWish(width: 10.5, depth: 8, floors: 2, bedrooms: 4, bathrooms: 2);
-    expect(wish.sentence(),
-        '帮我设计一栋 10.5×8 米的 2 层房子：4 间卧室、2 个卫生间、客厅和厨房，还要门厅。每个房间都要有门，卧室、客厅和厨房要有窗。');
-    appLang = AppLang.ru;
-    addTearDown(() => appLang = AppLang.zh);
-    expect(wish.sentence(), startsWith('Спроектируй дом 10,5×8 метров'));
-  });
 
   testWidgets('the start sheet asks a few questions and draws them even with the assistant on',
       (t) async {

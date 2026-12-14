@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show PointerHoverEvent;
 import 'package:flutter/material.dart';
@@ -345,6 +344,3 @@ Matrix4 leanTransform(Offset at, double amount, double scale) =>
       ..rotateX(-at.dy * amount)
       ..rotateY(at.dx * amount)
       ..scaleByDouble(scale, scale, 1, 1);
-
-/// Clamp helper kept here so pointer maths reads the same everywhere.
-double unitClamp(double v) => math.max(-1, math.min(1, v));

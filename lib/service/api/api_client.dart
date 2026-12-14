@@ -423,16 +423,6 @@ class ApiClient implements Session {
     return a;
   }
 
-  /// GET that answers null for NOT_FOUND.
-  Future<Map<String, dynamic>?> maybe(String path) async {
-    try {
-      return await request('GET', path) as Map<String, dynamic>?;
-    } on ApiFailure catch (e) {
-      if (e.code == ApiCodes.notFound) return null;
-      rethrow;
-    }
-  }
-
   Future<List<Map<String, dynamic>>> getList(String path,
           {Map<String, String>? query}) async =>
       [

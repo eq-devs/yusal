@@ -16,17 +16,6 @@ String regionName(String code) => switch (code) {
       _ => code,
     };
 
-/// "Талгар · северная часть": the region and the place inside it, once.
-/// People often start the place with the town's own name ("Талгар, северная
-/// часть", or just "Есик"); then it is not printed a second time.
-String placeText(String region, String locality) {
-  final r = regionName(region);
-  final l = locality.trim();
-  if (l.isEmpty) return r;
-  if (r.isEmpty || l.toLowerCase().startsWith(r.toLowerCase())) return l;
-  return '$r · $l';
-}
-
 /// Square and cubic metres: Cyrillic "м" outside Chinese.
 String get sqm => isKk ? 'м²' : 'm²';
 String get sqm3 => isKk ? 'м³' : 'm³';

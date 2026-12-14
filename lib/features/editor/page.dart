@@ -3419,11 +3419,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                                       editorHeader(wide),
                                       groupedTabs(),
                                     ],
-                                    Expanded(
-                                        child: FadeOnChange(
-                                            value: tab,
-                                            lift: const {'plan', 'ext', 'walk'},
-                                            child: tabBody(wide))),
+                                    Expanded(child: tabBody(wide)),
                                   ])));
                     }))))));
   }

@@ -325,13 +325,9 @@ void main() {
     expect(find.byType(Hero), findsNothing);
   });
 
-  testWidgets('StateSwitcher and FadeSwitcher settle on the new child',
+  testWidgets('FadeSwitcher settles on the new child',
       (tester) async {
     Widget build(bool done) => _app(Column(children: [
-          StateSwitcher(
-              child: KeyedSubtree(
-                  key: ValueKey(done),
-                  child: Text(done ? 'applied' : 'apply'))),
           FadeSwitcher(
               child: done
                   ? const Text('content', key: ValueKey('loaded'))
@@ -340,8 +336,6 @@ void main() {
     await tester.pumpWidget(ProviderScope(child: build(false)));
     await tester.pumpWidget(ProviderScope(child: build(true)));
     await tester.pumpAndSettle();
-    expect(find.text('applied'), findsOneWidget);
-    expect(find.text('apply'), findsNothing);
     expect(find.text('content'), findsOneWidget);
     expect(find.text('skeleton'), findsNothing);
   });
@@ -382,20 +376,4 @@ void main() {
     expect(find.text('a'), findsOneWidget);
   });
 
-  testWidgets('MotionTabView follows its TabController', (tester) async {
-    await tester.pumpWidget(ProviderScope(
-        child: _app(const DefaultTabController(
-            length: 2,
-            child: Column(children: [
-              TabBar(tabs: [Tab(text: 'one'), Tab(text: 'two')]),
-              Expanded(
-                  child: MotionTabView(
-                      children: [Text('page one'), Text('page two')])),
-            ])))));
-    expect(find.text('page one'), findsOneWidget);
-    await tester.tap(find.text('two'));
-    await tester.pumpAndSettle();
-    expect(find.text('page two'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
 }

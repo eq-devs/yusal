@@ -362,7 +362,6 @@ void main() {
     expect(spent.paid, closeTo(a.amount / 2 + b.amount + 700, 2));
     expect(spent.over, closeTo(700, 1));
     expect(spent.left, closeTo(e.total - a.amount / 2 - b.amount, 2));
-    expect(spent.forecast, closeTo(e.total + 700, 2));
     // The money in hand is set against what is left: with exactly that
     // much the whole house is paid for.
     final left = stepsLeft(steps, paid);

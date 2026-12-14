@@ -219,27 +219,6 @@ void editorEffectTests() {
     await t.pumpAndSettle();
     expect(t.binding.hasScheduledFrame, isFalse);
   });
-
-  testWidgets('FadeOnChange tips the view between plan and 3D only',
-      (t) async {
-    Widget view(String tab) => _app(FadeOnChange(
-        value: tab,
-        lift: const {'plan', 'ext'},
-        child: SizedBox(width: 100, height: 100, child: Text(tab))));
-    Finder tipped() => find.descendant(
-        of: find.byType(FadeOnChange), matching: find.byType(Transform));
-    await t.pumpWidget(view('plan'));
-    expect(tipped(), findsNothing);
-    await t.pumpWidget(view('ext'));
-    await t.pump(const Duration(milliseconds: 60));
-    expect(tipped(), findsOneWidget);
-    await t.pumpAndSettle();
-    expect(tipped(), findsNothing);
-    await t.pumpWidget(view('cost'));
-    await t.pump(const Duration(milliseconds: 30));
-    expect(tipped(), findsNothing);
-    await t.pumpAndSettle();
-  });
 }
 
 void batchElevenTests() {

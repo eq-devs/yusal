@@ -33,10 +33,7 @@ extension _PhoneLayout on _HouseEditorState {
               Positioned.fill(
                   top: topBar,
                   bottom: main ? phoneBar : 0,
-                  child: FadeOnChange(
-                      value: tab,
-                      lift: const {'plan', 'ext', 'walk'},
-                      child: tab == 'plan' ? phonePlan() : tabBody(false))),
+                  child: tab == 'plan' ? phonePlan() : tabBody(false)),
               Positioned(
                   top: -up,
                   left: 0,

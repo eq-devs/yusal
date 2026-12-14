@@ -152,217 +152,12 @@ DerivedHouse deriveHouse(HouseDocument doc) =>
     _houses.get(doc, 0, () => timed('derive.house', () => _deriveHouse(doc)));
 
 DerivedHouse _deriveHouse(HouseDocument doc) {
-  final elements = <SceneElement>[];
   final floors = <DerivedFloor>[];
-  final width = doc.footprint.width.toDouble();
-  final depth = doc.footprint.depth.toDouble();
-  final slab = doc.defaults.slabThickness.toDouble();
-  void mesh(String kind, int index, SourceRef? source, String material,
-      List<Point3> points, List<List<int>> faces) {
-    elements.add(SceneElement(
-        kind,
-        index,
-        source,
-        material,
-        List.unmodifiable(points),
-        List.unmodifiable(faces.map(List<int>.unmodifiable))));
-  }
-
-  void box(String kind, int index, SourceRef? source, String material,
-      PlanRect r, double z0, double z1) {
-    if (r.area <= 0 || z1 <= z0) return;
-    mesh(kind, index, source, material, [
-      (x: r.left, y: r.bottom, z: z0),
-      (x: r.right, y: r.bottom, z: z0),
-      (x: r.right, y: r.top, z: z0),
-      (x: r.left, y: r.top, z: z0),
-      (x: r.left, y: r.bottom, z: z1),
-      (x: r.right, y: r.bottom, z: z1),
-      (x: r.right, y: r.top, z: z1),
-      (x: r.left, y: r.top, z: z1)
-    ], const [
-      [0, 3, 2, 1],
-      [4, 5, 6, 7],
-      [0, 1, 5, 4],
-      [1, 2, 6, 5],
-      [2, 3, 7, 6],
-      [3, 0, 4, 7]
-    ]);
-  }
-
-  // A lived-in attic: the roof springs from the top of the top floor's
-  // knee walls, and walls under the slopes follow them.
-  final attic = doc.roof.attic && doc.floors.length > 1;
-  var roofBase = 0.0;
-  void atticPiece(int f, SourceRef source, String material, PlanRect r,
-      bool horizontal, double z0, double z1,
-      {required double cap}) {
-    final u0 = horizontal ? r.left : r.bottom;
-    final u1 = horizontal ? r.right : r.top;
-    final c0 = horizontal ? r.bottom : r.left;
-    final c1 = horizontal ? r.top : r.right;
-    final mid = (c0 + c1) / 2;
-    // The lower of the two faces, so no edge of the wall shows through
-    // the roof.
-    double topAt(double u) {
-      double rise(double c) =>
-          roofRise(doc, horizontal ? u : c, horizontal ? c : u);
-      return math.min(cap, roofBase + math.min(rise(c0), rise(c1)));
-    }
-
-    final samples = <double>{
-      u0,
-      u1,
-      for (var k = 1; k < 8; k++) u0 + (u1 - u0) * k / 8,
-      for (final b in _roofBreaks(doc, horizontal, mid))
-        if (b > u0 && b < u1) b,
-    }.toList()
-      ..sort();
-    final tops = [for (final u in samples) topAt(u).clamp(z0, z1)];
-    if (tops.every((t) => t >= z1 - 0.5)) {
-      box('WallPiece', f, source, material, r, z0, z1);
-      return;
-    }
-    if (tops.every((t) => t <= z0 + 0.5)) return;
-    // A prism: the run along the wall with a sloping top, both faces of
-    // the wall, the bottom, the top strips and the two ends, wound as the
-    // faces of a box.
-    final n = samples.length;
-    Point3 at(double u, double c, double z) =>
-        horizontal ? (x: u, y: c, z: z) : (x: c, y: u, z: z);
-    final points = <Point3>[
-      for (final u in samples) at(u, c0, z0), // 0..n-1
-      for (var k = 0; k < n; k++) at(samples[k], c0, tops[k]), // n..2n-1
-      for (final u in samples) at(u, c1, z0), // 2n..3n-1
-      for (var k = 0; k < n; k++) at(samples[k], c1, tops[k]), // 3n..4n-1
-    ];
-    final faces = <List<int>>[
-      [for (var k = 0; k < n; k++) k, for (var k = n - 1; k >= 0; k--) n + k],
-      [
-        for (var k = n - 1; k >= 0; k--) 2 * n + k,
-        for (var k = 0; k < n; k++) 3 * n + k
-      ],
-      [0, 2 * n, 3 * n - 1, n - 1],
-      for (var k = 0; k < n - 1; k++)
-        [n + k, n + k + 1, 3 * n + k + 1, 3 * n + k],
-      [2 * n, 0, n, 3 * n],
-      [n - 1, 3 * n - 1, 4 * n - 1, 2 * n - 1],
-    ];
-    mesh('WallPiece', f, source, material, points, [
-      for (final face in faces) horizontal ? face : face.reversed.toList(),
-    ]);
-  }
-
-  final groundBase = deriveFloorBase(doc, doc.floors.first.id);
-  for (final r in groundBase.outside.isEmpty
-      ? [PlanRect(0, 0, width, depth)]
-      : insideRects(groundBase)) {
-    box('Slab', 0, null, 'slab', r, -slab, 0);
-  }
   var elevation = 0.0;
-  for (var f = 0; f < doc.floors.length; f++) {
-    final floor = doc.floors[f];
-    final height = floor.height.toDouble();
-    if (attic && f == doc.floors.length - 1) {
-      roofBase = elevation + doc.roof.knee!;
-    }
+  for (final floor in doc.floors) {
     final base = deriveFloorBase(doc, floor.id);
     final openings = deriveOpenings(doc, base, floor.id);
-    for (var k = 0; k < base.wallSegments.length; k++) {
-      final wall = base.wallSegments[k];
-      final r = base.wallRects[k];
-      final horizontal = wall.axis.dir == AxisDir.H;
-      final holes = openings
-          .where((p) => p.host?.ref == wall.ref && p.status == 'ok')
-          .toList();
-      final us = {
-        <double>{
-          horizontal ? r.left : r.bottom,
-          horizontal ? r.right : r.top,
-          for (final h in holes) ...[h.start, h.end]
-        }
-      }.first.toList()
-        ..sort();
-      final zs = {
-        <double>{
-          0,
-          height,
-          for (final h in holes) ...[
-            h.opening.sill.toDouble(),
-            (h.opening.sill + h.opening.height).toDouble()
-          ]
-        }
-      }.first.toList()
-        ..sort();
-      for (var j = 0; j < zs.length - 1; j++) {
-        for (var i = 0; i < us.length - 1; i++) {
-          final u = (us[i] + us[i + 1]) / 2;
-          final z = (zs[j] + zs[j + 1]) / 2;
-          if (holes.any((h) =>
-              u > h.start &&
-              u < h.end &&
-              z > h.opening.sill &&
-              z < h.opening.sill + h.opening.height)) {
-            continue;
-          }
-          final piece = horizontal
-              ? PlanRect(us[i], r.bottom, us[i + 1], r.top)
-              : PlanRect(r.left, us[i], r.right, us[i + 1]);
-          final material = wall.kind == 'temporary' ? 'wallTemporary' : 'wall';
-          if (attic && f == doc.floors.length - 1) {
-            // Under the slopes: the piece stops at the roof, an inside
-            // wall also at the attic's own ceiling height.
-            atticPiece(f, WallSource(wall.ref), material, piece, horizontal,
-                elevation + zs[j], elevation + zs[j + 1],
-                cap: wall.kind == 'exterior'
-                    ? double.infinity
-                    : elevation + height);
-            continue;
-          }
-          box('WallPiece', f, WallSource(wall.ref), material, piece,
-              elevation + zs[j], elevation + zs[j + 1]);
-        }
-      }
-    }
-    for (final p in openings.where((p) => p.status == 'ok')) {
-      final o = p.opening;
-      final horizontal = p.axis.dir == AxisDir.H;
-      final pos = p.axis.pos.toDouble();
-      var center = pos;
-      if (p.axis.id == '@left' || p.axis.id == '@bottom') {
-        center = p.host!.thickness / 2;
-      }
-      if (p.axis.id == '@right') center = width - p.host!.thickness / 2;
-      if (p.axis.id == '@top') center = depth - p.host!.thickness / 2;
-      if (p.axis.kind != 'boundary' && p.host!.kind == 'exterior') {
-        // Outside walls along a cut-out sit to one side of their line.
-        final r = base.wallRects[base.wallSegments.indexOf(p.host!)];
-        center = horizontal ? (r.bottom + r.top) / 2 : (r.left + r.right) / 2;
-      }
-      final thickness = o is DoorOpening ? 40.0 : 4.0;
-      final r = horizontal
-          ? PlanRect(
-              p.start, center - thickness / 2, p.end, center + thickness / 2)
-          : PlanRect(
-              center - thickness / 2, p.start, center + thickness / 2, p.end);
-      if (o is! DoorOpening) {
-        final z0 = elevation + o.sill;
-        final z1 = z0 + o.height;
-        Point3 point(double u, double z) =>
-            horizontal ? (x: u, y: center, z: z) : (x: center, y: u, z: z);
-        mesh('Glass', f, OpeningSource(o.id), 'glass', [
-          point(p.start, z0),
-          point(p.end, z0),
-          point(p.end, z1),
-          point(p.start, z1)
-        ], const [
-          [0, 1, 2, 3]
-        ]);
-        continue;
-      }
-      box('DoorLeaf', f, OpeningSource(o.id), 'door', r, elevation + o.sill,
-          elevation + o.sill + o.height);
-    }
+    final height = floor.height.toDouble();
     final stairs = <StairGeometry>[];
     for (final stair in floor.stairs) {
       final resolved = resolveRect(base.axes, stair.region).rect!;
@@ -477,6 +272,266 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
       stairs.add(StairGeometry(stair.id, fits, r, List.unmodifiable(steps),
           List.unmodifiable(landings), requiredA, requiredB));
     }
+    floors.add(
+        DerivedFloor(base, openings, List.unmodifiable(stairs), elevation));
+    elevation += height;
+  }
+  return _FloorPlan(doc, List.unmodifiable(floors));
+}
+
+/// 2D edits, checks and estimates need no mesh. Height depends on actual
+/// roof vertices, so it shares the same one-time computation as scene3d.
+class _FloorPlan implements DerivedHouse {
+  _FloorPlan(this._doc, this.floors);
+  final HouseDocument _doc;
+  @override
+  final List<DerivedFloor> floors;
+  @override
+  double get width => _doc.footprint.width.toDouble();
+  @override
+  double get depth => _doc.footprint.depth.toDouble();
+  late final _scene = timed('derive.scene3d', () => _buildScene(_doc, floors));
+  @override
+  List<SceneElement> get scene3d => _scene.elements;
+  @override
+  double get height => _scene.height;
+}
+
+({List<SceneElement> elements, double height}) _buildScene(
+    HouseDocument doc, List<DerivedFloor> floors) {
+  // Preserve drawing order within each layer, with roof elements last.
+  const ranks = {
+    'WallPiece': 0,
+    'Glass': 1,
+    'DoorLeaf': 2,
+    'Slab': 3,
+    'StairStep': 4,
+    'Landing': 4,
+  };
+  const layers = 6;
+  final buckets =
+      List.generate((floors.length + 1) * layers, (_) => <SceneElement>[]);
+  final width = doc.footprint.width.toDouble();
+  final depth = doc.footprint.depth.toDouble();
+  final slab = doc.defaults.slabThickness.toDouble();
+  // Every box uses the same deeply immutable vertex indices.
+  const boxFaces = [
+    [0, 3, 2, 1],
+    [4, 5, 6, 7],
+    [0, 1, 5, 4],
+    [1, 2, 6, 5],
+    [2, 3, 7, 6],
+    [3, 0, 4, 7]
+  ];
+  void mesh(String kind, int index, SourceRef? source, String material,
+      List<Point3> points, List<List<int>> faces) {
+    final floor = index < 0 ? floors.length : index;
+    buckets[floor * layers + (ranks[kind] ?? 5)].add(SceneElement(
+        kind,
+        index,
+        source,
+        material,
+        List.unmodifiable(points),
+        identical(faces, boxFaces)
+            ? boxFaces
+            : List.unmodifiable(faces.map(List<int>.unmodifiable))));
+  }
+
+  void box(String kind, int index, SourceRef? source, String material,
+      PlanRect r, double z0, double z1) {
+    if (r.area <= 0 || z1 <= z0) return;
+    mesh(
+        kind,
+        index,
+        source,
+        material,
+        [
+          (x: r.left, y: r.bottom, z: z0),
+          (x: r.right, y: r.bottom, z: z0),
+          (x: r.right, y: r.top, z: z0),
+          (x: r.left, y: r.top, z: z0),
+          (x: r.left, y: r.bottom, z: z1),
+          (x: r.right, y: r.bottom, z: z1),
+          (x: r.right, y: r.top, z: z1),
+          (x: r.left, y: r.top, z: z1)
+        ],
+        boxFaces);
+  }
+
+  // A lived-in attic: the roof springs from the top of the top floor's
+  // knee walls, and walls under the slopes follow them.
+  final attic = doc.roof.attic && doc.floors.length > 1;
+  var roofBase = 0.0;
+  void atticPiece(int f, SourceRef source, String material, PlanRect r,
+      bool horizontal, double z0, double z1,
+      {required double cap}) {
+    final u0 = horizontal ? r.left : r.bottom;
+    final u1 = horizontal ? r.right : r.top;
+    final c0 = horizontal ? r.bottom : r.left;
+    final c1 = horizontal ? r.top : r.right;
+    final mid = (c0 + c1) / 2;
+    // The lower of the two faces, so no edge of the wall shows through
+    // the roof.
+    double topAt(double u) {
+      double rise(double c) =>
+          roofRise(doc, horizontal ? u : c, horizontal ? c : u);
+      return math.min(cap, roofBase + math.min(rise(c0), rise(c1)));
+    }
+
+    final samples = <double>{
+      u0,
+      u1,
+      for (var k = 1; k < 8; k++) u0 + (u1 - u0) * k / 8,
+      for (final b in _roofBreaks(doc, horizontal, mid))
+        if (b > u0 && b < u1) b,
+    }.toList()
+      ..sort();
+    final tops = [for (final u in samples) topAt(u).clamp(z0, z1)];
+    if (tops.every((t) => t >= z1 - 0.5)) {
+      box('WallPiece', f, source, material, r, z0, z1);
+      return;
+    }
+    if (tops.every((t) => t <= z0 + 0.5)) return;
+    // A prism: the run along the wall with a sloping top, both faces of
+    // the wall, the bottom, the top strips and the two ends, wound as the
+    // faces of a box.
+    final n = samples.length;
+    Point3 at(double u, double c, double z) =>
+        horizontal ? (x: u, y: c, z: z) : (x: c, y: u, z: z);
+    final points = <Point3>[
+      for (final u in samples) at(u, c0, z0), // 0..n-1
+      for (var k = 0; k < n; k++) at(samples[k], c0, tops[k]), // n..2n-1
+      for (final u in samples) at(u, c1, z0), // 2n..3n-1
+      for (var k = 0; k < n; k++) at(samples[k], c1, tops[k]), // 3n..4n-1
+    ];
+    final faces = <List<int>>[
+      [for (var k = 0; k < n; k++) k, for (var k = n - 1; k >= 0; k--) n + k],
+      [
+        for (var k = n - 1; k >= 0; k--) 2 * n + k,
+        for (var k = 0; k < n; k++) 3 * n + k
+      ],
+      [0, 2 * n, 3 * n - 1, n - 1],
+      for (var k = 0; k < n - 1; k++)
+        [n + k, n + k + 1, 3 * n + k + 1, 3 * n + k],
+      [2 * n, 0, n, 3 * n],
+      [n - 1, 3 * n - 1, 4 * n - 1, 2 * n - 1],
+    ];
+    mesh('WallPiece', f, source, material, points, [
+      for (final face in faces) horizontal ? face : face.reversed.toList(),
+    ]);
+  }
+
+  final groundBase = floors.first.base;
+  for (final r in groundBase.outside.isEmpty
+      ? [PlanRect(0, 0, width, depth)]
+      : insideRects(groundBase)) {
+    box('Slab', 0, null, 'slab', r, -slab, 0);
+  }
+  var elevation = 0.0;
+  for (var f = 0; f < doc.floors.length; f++) {
+    final floor = doc.floors[f];
+    final height = floor.height.toDouble();
+    if (attic && f == doc.floors.length - 1) {
+      roofBase = elevation + doc.roof.knee!;
+    }
+    final base = floors[f].base;
+    final openings = floors[f].openings;
+    final stairs = floors[f].stairs;
+    for (var k = 0; k < base.wallSegments.length; k++) {
+      final wall = base.wallSegments[k];
+      final r = base.wallRects[k];
+      final horizontal = wall.axis.dir == AxisDir.H;
+      final holes = openings
+          .where((p) => p.host?.ref == wall.ref && p.status == 'ok')
+          .toList();
+      final us = {
+        <double>{
+          horizontal ? r.left : r.bottom,
+          horizontal ? r.right : r.top,
+          for (final h in holes) ...[h.start, h.end]
+        }
+      }.first.toList()
+        ..sort();
+      final zs = {
+        <double>{
+          0,
+          height,
+          for (final h in holes) ...[
+            h.opening.sill.toDouble(),
+            (h.opening.sill + h.opening.height).toDouble()
+          ]
+        }
+      }.first.toList()
+        ..sort();
+      for (var j = 0; j < zs.length - 1; j++) {
+        for (var i = 0; i < us.length - 1; i++) {
+          final u = (us[i] + us[i + 1]) / 2;
+          final z = (zs[j] + zs[j + 1]) / 2;
+          if (holes.any((h) =>
+              u > h.start &&
+              u < h.end &&
+              z > h.opening.sill &&
+              z < h.opening.sill + h.opening.height)) {
+            continue;
+          }
+          final piece = horizontal
+              ? PlanRect(us[i], r.bottom, us[i + 1], r.top)
+              : PlanRect(r.left, us[i], r.right, us[i + 1]);
+          final material = wall.kind == 'temporary' ? 'wallTemporary' : 'wall';
+          if (attic && f == doc.floors.length - 1) {
+            // Under the slopes: the piece stops at the roof, an inside
+            // wall also at the attic's own ceiling height.
+            atticPiece(f, WallSource(wall.ref), material, piece, horizontal,
+                elevation + zs[j], elevation + zs[j + 1],
+                cap: wall.kind == 'exterior'
+                    ? double.infinity
+                    : elevation + height);
+            continue;
+          }
+          box('WallPiece', f, WallSource(wall.ref), material, piece,
+              elevation + zs[j], elevation + zs[j + 1]);
+        }
+      }
+    }
+    for (final p in openings.where((p) => p.status == 'ok')) {
+      final o = p.opening;
+      final horizontal = p.axis.dir == AxisDir.H;
+      final pos = p.axis.pos.toDouble();
+      var center = pos;
+      if (p.axis.id == '@left' || p.axis.id == '@bottom') {
+        center = p.host!.thickness / 2;
+      }
+      if (p.axis.id == '@right') center = width - p.host!.thickness / 2;
+      if (p.axis.id == '@top') center = depth - p.host!.thickness / 2;
+      if (p.axis.kind != 'boundary' && p.host!.kind == 'exterior') {
+        // Outside walls along a cut-out sit to one side of their line.
+        final r = base.wallRects[base.wallSegments.indexOf(p.host!)];
+        center = horizontal ? (r.bottom + r.top) / 2 : (r.left + r.right) / 2;
+      }
+      final thickness = o is DoorOpening ? 40.0 : 4.0;
+      final r = horizontal
+          ? PlanRect(
+              p.start, center - thickness / 2, p.end, center + thickness / 2)
+          : PlanRect(
+              center - thickness / 2, p.start, center + thickness / 2, p.end);
+      if (o is! DoorOpening) {
+        final z0 = elevation + o.sill;
+        final z1 = z0 + o.height;
+        Point3 point(double u, double z) =>
+            horizontal ? (x: u, y: center, z: z) : (x: center, y: u, z: z);
+        mesh('Glass', f, OpeningSource(o.id), 'glass', [
+          point(p.start, z0),
+          point(p.end, z0),
+          point(p.end, z1),
+          point(p.start, z1)
+        ], const [
+          [0, 1, 2, 3]
+        ]);
+        continue;
+      }
+      box('DoorLeaf', f, OpeningSource(o.id), 'door', r, elevation + o.sill,
+          elevation + o.sill + o.height);
+    }
     // A floor-top slab is split around the staircase openings.
     // Cut-out floors split along the grid so no slab hangs outside.
     final cut = base.outside.isNotEmpty;
@@ -534,8 +589,6 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
             elevation, elevation + platform.height);
       }
     }
-    floors.add(
-        DerivedFloor(base, openings, List.unmodifiable(stairs), elevation));
     elevation += height;
   }
   final roof = doc.roof;
@@ -631,28 +684,11 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
       ]);
     }
   }
-  const ranks = {
-    'WallPiece': 0,
-    'Glass': 1,
-    'DoorLeaf': 2,
-    'Slab': 3,
-    'StairStep': 4,
-    'Landing': 4
-  };
-  final order = {for (var i = 0; i < elements.length; i++) elements[i]: i};
-  elements.sort((a, b) {
-    final fa = a.floorIndex < 0 ? doc.floors.length : a.floorIndex;
-    final fb = b.floorIndex < 0 ? doc.floors.length : b.floorIndex;
-    final floor = fa.compareTo(fb);
-    if (floor != 0) return floor;
-    final kind = (ranks[a.kind] ?? 5).compareTo(ranks[b.kind] ?? 5);
-    return kind != 0 ? kind : order[a]!.compareTo(order[b]!);
-  });
+  final elements = List<SceneElement>.unmodifiable(buckets.expand((b) => b));
   final height = elements
       .expand((e) => e.vertices)
       .fold(elevation, (double top, p) => math.max(top, p.z));
-  return DerivedHouse(List.unmodifiable(floors), List.unmodifiable(elements),
-      width, depth, height);
+  return (elements: elements, height: height);
 }
 
 /// How far the top of a pitched roof rises above its base at plan point

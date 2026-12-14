@@ -214,10 +214,12 @@ Map<String, Object> measurePlan(UndoableDesignState s,
       'rooms': s.floors.fold<int>(0, (n, f) => n + f.rooms.length),
       'openings': s.floors.fold<int>(0, (n, f) => n + f.openings.length),
       'jsonBytes': bytes.length,
+      'localBytes': utf8.encode(encodeHouse(doc, compact: true)).length,
       'sceneElements': derived.scene3d.length,
     },
     'ms': {
       'validateHouse': ms((_) => validateHouse(doc)),
+      'encodeHouse.local': ms((_) => encodeHouse(doc, compact: true)),
       'encodeHouse': ms((_) => encodeHouse(doc)),
       'loadHouse': ms((_) => loadHouse(bytes)),
       // With nothing kept from earlier: what opening a project costs.
@@ -228,6 +230,10 @@ Map<String, Object> measurePlan(UndoableDesignState s,
       'deriveHouse.cold': ms((_) {
         clearDerived();
         deriveHouse(doc);
+      }),
+      'deriveHouse.withScene.cold': ms((_) {
+        clearDerived();
+        deriveHouse(doc).scene3d.length;
       }),
       'runChecks': ms((_) => runChecks(doc, derived)),
       'estimateCost': ms((_) => estimateCost(doc, derived)),

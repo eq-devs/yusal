@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/axis/axis_resolver.dart';
 import 'package:yusal/features/editor/engine/core/canonicalization/room_canonicalizer.dart';
@@ -6,13 +5,12 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/opening_constraints.dart';
-import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 import 'package:yusal/features/editor/engine/core/validation/document_validator.dart';
 import 'package:yusal/features/editor/engine/core/commands/design_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 
 HouseDocument _replaceFloor(HouseDocument doc, Floor floor,
-        {AxisSystem? axes}) =>
+        {AxisSystem? axes, bool clearEntrance = false}) =>
     HouseDocument(
         // Independent walls need 2; a hip roof or cut-outs keep 4.
         meta: doc.meta,
@@ -21,7 +19,8 @@ HouseDocument _replaceFloor(HouseDocument doc, Floor floor,
         axes: axes ?? doc.axes,
         floors: [for (final f in doc.floors) f.id == floor.id ? floor : f],
         roof: doc.roof,
-        mainEntranceOpeningId: doc.mainEntranceOpeningId);
+        mainEntranceOpeningId:
+            clearEntrance ? null : doc.mainEntranceOpeningId);
 
 /// Materialize the existing layout once. Legacy room boundaries, opening
 /// anchors and physical coordinates remain unchanged during conversion.
@@ -619,12 +618,8 @@ EditResult editDrawnWall(HouseDocument original, String kind,
             openings: opens,
             stairs: floor.stairs,
             outside: floor.outside),
+        clearEntrance: removed.contains(doc.mainEntranceOpeningId),
         axes: AxisSystem(global: doc.axes.global, floor: localAxes));
-    if (removed.contains(doc.mainEntranceOpeningId)) {
-      final raw = jsonDecode(encodeHouse(doc)) as Map<String, dynamic>
-        ..remove('mainEntranceOpeningId');
-      doc = decodeV1(raw).document!;
-    }
     final preferred = <String, List<({double x, double y})>>{};
     if (oldChain != null &&
         kind == 'UpdateDrawnWall' &&

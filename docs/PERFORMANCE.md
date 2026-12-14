@@ -9,7 +9,8 @@ are the baseline every later change to the engine is compared with.
 | --- | --- |
 | `command.<Kind>` | one `executeCommand` call of that kind |
 | `derive.floorBase` | the plan geometry of one floor, when it is not cached |
-| `derive.house` | the geometry of the whole house, when it is not cached |
+| `derive.house` | floor geometry, openings and stairs on a cache miss |
+| `derive.scene3d` | first access to the mesh or vertex-based height of a derived house |
 | `scene3d.build` | turning the derived house into the faces of the 3D scene |
 | `scene3d.clean` | the part of `scene3d.build` that drops hidden faces and joins the ones that lie flush |
 | `scene3d.bsp` | ordering those faces for drawing |
@@ -52,6 +53,43 @@ YUSAL_BENCH_RUNS=100 YUSAL_BENCH_OUT=build/baseline.json \
 Both measure a typical plan (12 × 10 m, two floors, 16 rooms) and a large
 one (30 × 24 m, two floors, 72 rooms). Read the two runs against earlier
 runs on the same machine, not against a phone.
+
+## Engine comparison against 9398936
+
+macOS arm64, Dart 3.13.3 AOT. Median of three process means in ms,
+each with 20 warm-ups and 100 iterations. The base runner also reads
+`scene3d` in the full-scene row. Drag measurements include the command
+and derivation only. They exclude painting, GPU work and input latency.
+
+| Operation | 16 rooms before → after | 72 rooms before → after |
+| --- | --- | --- |
+| Cold 2D derivation | 0.624 → 0.326 | 1.659 → 0.965 |
+| Cold derivation including mesh | 0.617 → 0.442 | 1.649 → 1.268 |
+| Resize opening | 0.442 → 0.125 | 1.035 → 0.319 |
+| Add opening | 0.441 → 0.128 | 1.057 → 0.322 |
+| Move axis | 0.783 → 0.496 | 1.504 → 0.778 |
+| Move drawn wall | 1.706 → 1.427 | 2.423 → 1.631 |
+| Carve room | 0.787 → 0.478 | 3.915 → 3.199 |
+| Split space | 0.735 → 0.434 | 3.725 → 2.914 |
+| Encode local save | 0.387 → 0.224 | 0.902 → 0.538 |
+
+Local document JSON shrank from 20,638 to 9,831 bytes and from 78,326 to
+37,475 bytes. Existing files change on their next save. Exports retain
+indentation. These sizes exclude previews, attachments and the app binary.
+
+### Memory stress probe
+
+```bash
+dart compile exe test/perf/retained_plans.dart -o build/retained_plans
+build/retained_plans
+build/retained_plans --scene
+```
+
+Keep 100 derived large plans alive in a fresh process per mode. Median peak
+RSS over three runs fell from 76.3 to 25.4 MiB for floor plans and from
+76.8 to 64.4 MiB with meshes. The probe exaggerates retention to expose
+allocation differences. The editor caches only four derived houses.
+Measure phone memory separately.
 
 ## The 3D view on the GPU
 

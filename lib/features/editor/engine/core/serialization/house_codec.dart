@@ -754,7 +754,8 @@ LoadResult decodeV1(Object? raw) {
 /// [d] as a house file. Throws [ArgumentError] for a document that breaks a
 /// rule, in release builds too: no file is ever written that cannot be
 /// read back.
-String encodeHouse(HouseDocument d) {
+/// Local saves omit whitespace. Export keeps the readable format by default.
+String encodeHouse(HouseDocument d, {bool compact = false}) {
   final errors = validateHouse(d);
   if (errors.isNotEmpty) {
     throw ArgumentError.value(
@@ -927,5 +928,6 @@ String encodeHouse(HouseDocument d) {
     },
     if (!d.extras.isEmpty) 'extras': d.extras.toJson(),
   };
+  if (compact) return jsonEncode(root);
   return '${const JsonEncoder.withIndent('  ').convert(root)}\n';
 }

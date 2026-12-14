@@ -373,37 +373,6 @@ class Avatar extends StatelessWidget {
   }
 }
 
-class InfoRow extends StatelessWidget {
-  const InfoRow(this.label, this.value, {super.key, this.icon});
-  final String label;
-  final String value;
-  final IconData? icon;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (icon != null) ...[
-            Icon(icon, size: 20, color: t.ink),
-            const SizedBox(width: 12),
-          ],
-          SizedBox(
-              width: 116,
-              child: Text(label,
-                  style: TextStyle(color: t.muted, fontSize: YFont.label))),
-          Expanded(
-              // Values are often amounts, dates and sizes: equal-width
-              // digits keep a column of rows aligned.
-              child: Text(value,
-                  style: const TextStyle(
-                      fontSize: YFont.label,
-                      fontWeight: FontWeight.w500,
-                      fontFeatures: YText.tabular))),
-        ]));
-  }
-}
-
 class EmptyState extends StatelessWidget {
   const EmptyState(
       {super.key,
@@ -631,50 +600,6 @@ Future<(T?,)?> pickFilter<T extends Object>(BuildContext context, String title,
       selected,
     ));
 
-/// Bottom-sheet picker for several values.
-Future<List<T>?> pickMany<T>(BuildContext context, String title,
-    List<(T, String)> options, List<T> selected) {
-  final chosen = {...selected};
-  return showMotionSheet<List<T>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => PlatformTheme(
-          child: StatefulBuilder(
-              builder: (context, setSheet) => SafeArea(
-                  child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                      child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(title,
-                                style: const TextStyle(
-                                    fontSize: YFont.heading,
-                                    fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 12),
-                            Wrap(spacing: 8, runSpacing: 8, children: [
-                              for (final (value, label) in options)
-                                FilterPill(
-                                    label: label,
-                                    selected: chosen.contains(value),
-                                    onTap: () => setSheet(() {
-                                          if (!chosen.remove(value)) {
-                                            chosen.add(value);
-                                          }
-                                        })),
-                            ]),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                                width: double.infinity,
-                                child: FilledButton(
-                                    onPressed: () => Navigator.pop(context, [
-                                          for (final (v, _) in options)
-                                            if (chosen.contains(v)) v
-                                        ]),
-                                    child: Text(tr3('完成', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor')))),
-                          ]))))));
-}
-
 /// A sheet's body as ANT lays it out: a heading, an optional line, then
 /// the content, above the keyboard and the home indicator.
 class SheetBody extends StatelessWidget {
@@ -848,23 +773,6 @@ Future<String?> askText(BuildContext context, String title,
           ]))));
 }
 
-/// Stars for a 1–5 score.
-class Stars extends StatelessWidget {
-  const Stars(this.value, {super.key, this.size = 14});
-  final double value;
-  final double size;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(YIcons.starFill, size: size + 2, color: t.ink),
-      const SizedBox(width: 2),
-      Text(value.toStringAsFixed(1),
-          style: TextStyle(fontSize: size, fontWeight: FontWeight.w600)),
-    ]);
-  }
-}
-
 /// A soft gradient "cover" with an icon, standing in for listing photos.
 class Cover extends StatelessWidget {
   const Cover(
@@ -932,19 +840,6 @@ class Cover extends StatelessWidget {
               if (child != null) Positioned.fill(child: child!),
             ])));
   }
-}
-
-/// "Verified" next to a profile: identity checked, not quality guaranteed.
-class VerifiedBadge extends StatelessWidget {
-  const VerifiedBadge({super.key, this.size = 16});
-  final double size;
-  @override
-  Widget build(BuildContext context) => Tooltip(
-      message: tr3('已核验身份与施工现场，不代表质量担保', 'Жеке басы тексерілген',
-          'Личность и объекты проверены, качество не гарантируется',
-          'Identity and projects verified; quality not guaranteed', ky: 'Инсандыгы жана долбоорлору текшерилген; сапатка кепилдик жок', uz: 'Shaxsi va loyihalari tekshirilgan; sifat kafolatlanmaydi'),
-      child:
-          Icon(YIcons.verified, size: size, color: YTokens.of(context).accent));
 }
 
 /// Space the floating Discover header takes at the top of each segment's

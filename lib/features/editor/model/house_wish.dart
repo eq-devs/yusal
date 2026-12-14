@@ -60,35 +60,6 @@ class HouseWish {
       storage: storage,
       dining: dining);
 
-  /// The wish as one sentence in the app's language, for the assistant
-  /// that designs whole houses.
-  String sentence() {
-    String m(double v) =>
-        dec(v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1));
-    final extras = [
-      if (hall)
-        tr3('门厅', 'тамбур', 'тамбур', 'vestibule', ky: 'тамбур', uz: 'tambur'),
-      if (boiler)
-        tr3('锅炉房', 'қазандық бөлмесі', 'котельная', 'boiler room',
-            ky: 'казандык', uz: 'qozonxona'),
-      if (storage)
-        tr3('储藏间', 'қойма', 'кладовая', 'storeroom',
-            ky: 'кампа', uz: 'omborxona'),
-      if (dining)
-        tr3('餐厅', 'асхана', 'столовая', 'dining room',
-            ky: 'ашкана-конок бөлмө', uz: 'ovqatlanish xonasi'),
-    ];
-    return tr3(
-        '帮我设计一栋 ${m(width)}×${m(depth)} 米的 $floors 层房子：$bedrooms 间卧室、$bathrooms 个卫生间、客厅和厨房'
-            '${extras.isEmpty ? '' : '，还要${extras.join('、')}'}。每个房间都要有门，卧室、客厅和厨房要有窗。',
-        '${m(width)}×${m(depth)} метр, $floors қабатты үй жобалап бер: $bedrooms жатын бөлме, $bathrooms жуынатын бөлме, қонақ бөлме және асүй'
-            '${extras.isEmpty ? '' : ', сонымен қатар ${extras.join(', ')}'}. Әр бөлменің есігі болсын, жатын бөлмелерде, қонақ бөлмеде және асүйде терезе болсын.',
-        'Спроектируй дом ${m(width)}×${m(depth)} метров, этажей: $floors. Спален: $bedrooms, санузлов: $bathrooms, гостиная и кухня'
-            '${extras.isEmpty ? '' : ', а ещё ${extras.join(', ')}'}. У каждой комнаты должна быть дверь, в спальнях, гостиной и кухне — окно.',
-        'Design a ${m(width)}×${m(depth)} m house with $floors floors, $bedrooms bedrooms, $bathrooms bathrooms, a living room and a kitchen${extras.isEmpty ? '' : ', plus ${extras.join(', ')}'}. Every room needs a door; bedrooms, the living room and the kitchen need a window.',
-        ky: '${m(width)}×${m(depth)} м үй долбоорлоп бериңиз: $floors кабат, $bedrooms уктоочу бөлмө, $bathrooms ванна бөлмө, мейманкана жана ашкана${extras.isEmpty ? '' : ', ошондой эле ${extras.join(', ')}'}. Ар бир бөлмөдө эшик болсун; уктоочу бөлмөлөрдө, мейманканада жана ашканада терезе болсун.',
-        uz: '${m(width)}×${m(depth)} m uy loyihalang: $floors qavat, $bedrooms yotoqxona, $bathrooms hammom, mehmonxona va oshxona${extras.isEmpty ? '' : ', shuningdek ${extras.join(', ')}'}. Har bir xonada eshik boʻlsin; yotoqxonalar, mehmonxona va oshxonada deraza boʻlsin.');
-  }
 }
 
 /// A few questions instead of a blank sheet; returns the wish, or null

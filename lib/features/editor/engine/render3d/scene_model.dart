@@ -186,15 +186,6 @@ class Collider {
   final int floorIndex;
 }
 
-class WalkSpot {
-  const WalkSpot(this.name, this.x, this.z, this.yaw, this.floorIndex);
-  final String name;
-  final double x;
-  final double z;
-  final double yaw;
-  final int floorIndex;
-}
-
 class SceneOptions {
   const SceneOptions(
       {this.roof = true,

@@ -20,7 +20,6 @@ const _enByKk = <String, String>{
   'Іргетас': 'Foundation',
   'Ішкі сылақ': 'Interior plaster',
   'Азық шкафы': 'Pantry cabinet',
-  'Алдынан (кіреберіс)': 'Front (entrance)',
   'Арматура байланғаннан кейін суретке түсірілді':
       'Rebar photographed after tying',
   'Артынан': 'Back',

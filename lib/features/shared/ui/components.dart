@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
-import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
@@ -390,44 +389,5 @@ class IconAction extends StatelessWidget {
                 minimumSize: const Size(40, 40),
                 padding: EdgeInsets.zero),
             icon: icon));
-  }
-}
-
-/// Shown in place of content that needs an account: what signing in gives,
-/// and the button.
-class SignInPrompt extends StatelessWidget {
-  const SignInPrompt({super.key, required this.text, this.body, this.icon});
-  final String text;
-  final String? body;
-  final IconData? icon;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Center(
-        child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-                vertical: YSpace.huge, horizontal: YSpace.xxl),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                      color: t.surface, shape: BoxShape.circle),
-                  child: Icon(icon ?? YIcons.lock,
-                      size: 28, color: t.ink)),
-              const SizedBox(height: YSpace.lg),
-              Text(text, textAlign: TextAlign.center, style: YText.heading),
-              if (body != null) ...[
-                const SizedBox(height: YSpace.sm),
-                Text(body!,
-                    textAlign: TextAlign.center,
-                    style: YText.label.copyWith(color: t.muted)),
-              ],
-              const SizedBox(height: YSpace.xl),
-              FilledButton(
-                  key: const Key('sign-in-prompt'),
-                  onPressed: () => requireLogin(context),
-                  child: Text(tr3('登录或注册', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))),
-            ])));
   }
 }

@@ -20,21 +20,6 @@ void main() {
   editorEffectTests();
   batchElevenTests();
 
-  testWidgets('TextReveal uncovers its text and then leaves it alone',
-      (t) async {
-    await t.pumpWidget(_app(const TextReveal(child: Text('Houses'))));
-    expect(find.text('Houses'), findsOneWidget);
-    expect(find.byType(ShaderMask), findsOneWidget);
-    await t.pumpAndSettle();
-    expect(find.byType(ShaderMask), findsNothing);
-  });
-
-  testWidgets('TextReveal under reduce motion is simply there', (t) async {
-    await t.pumpWidget(
-        _app(const TextReveal(child: Text('Houses')), reduced: true));
-    expect(find.byType(ShaderMask), findsNothing);
-  });
-
   testWidgets('Marquee: text that fits stays still', (t) async {
     Motion.ambient = true;
     await t.pumpWidget(
@@ -263,33 +248,4 @@ void batchElevenTests() {
     expect(t.getTopLeft(find.text('c')).dy, home - 120);
   });
 
-  testWidgets('DriftRow stays a plain scrolling row where loops are off',
-      (t) async {
-    await t.pumpWidget(_app(SizedBox(
-        width: 200,
-        child: DriftRow(children: [
-          for (var i = 0; i < 12; i++)
-            SizedBox(width: 80, child: Text('tag $i'))
-        ]))));
-    await t.pumpAndSettle();
-    await t.drag(find.byType(DriftRow), const Offset(-150, 0));
-    await t.pumpAndSettle();
-    expect(find.text('tag 3'), findsOneWidget);
-  });
-
-  testWidgets('DriftRow drifts when loops are allowed', (t) async {
-    Motion.ambient = true;
-    await t.pumpWidget(_app(SizedBox(
-        width: 200,
-        child: DriftRow(speed: 100, children: [
-          for (var i = 0; i < 12; i++)
-            SizedBox(width: 80, child: Text('tag $i'))
-        ]))));
-    await t.pump(const Duration(milliseconds: 16));
-    final x0 = t.getTopLeft(find.text('tag 1')).dx;
-    await t.pump(const Duration(milliseconds: 50));
-    await t.pump(const Duration(milliseconds: 50));
-    expect(t.getTopLeft(find.text('tag 1')).dx, lessThan(x0));
-    await t.pumpWidget(const SizedBox());
-  });
 }

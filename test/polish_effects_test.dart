@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
-import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shell/command_palette.dart';
 
 Widget _app(Widget child, {bool reduce = false}) => MaterialApp(
@@ -82,14 +81,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pumpAndSettle();
     expect(tester.hasRunningAnimations, isFalse);
-  });
-
-  testWidgets('mesh backdrop settles and then stops animating', (tester) async {
-    await tester.pumpWidget(_app(const MeshBackdrop(
-        child: SizedBox(width: 300, height: 200, child: Text('Welcome')))));
-    await tester.pumpAndSettle();
-    expect(tester.hasRunningAnimations, isFalse);
-    expect(find.text('Welcome'), findsOneWidget);
   });
 
   testWidgets('palette filters as you type and runs with Return', (tester) async {

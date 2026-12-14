@@ -8,7 +8,6 @@ import 'package:flutter/cupertino.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:cue/cue.dart' as cue;
 import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/ui/voice_slot.dart';
@@ -731,31 +730,6 @@ class _PopOnActiveState extends State<PopOnActive>
       child: widget.child,
       builder: (context, child) =>
           Transform.scale(scale: _c.value, child: child));
-}
-
-/// One control changing state (apply → applied): the new state fades in
-/// from [Motion.switchScale] on cue's smooth spring, so it reads as an
-/// answer. Key the child by its state:
-/// `StateSwitcher(child: KeyedSubtree(key: ValueKey(state), child: ...))`.
-class StateSwitcher extends StatelessWidget {
-  const StateSwitcher({super.key, required this.child, this.alignment});
-  final Widget child;
-  final AlignmentGeometry? alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    if (Motion.reduced(context)) return child;
-    return cue.Cue.onChange(
-        value: child.key,
-        motion: const cue.CueMotion.smooth(),
-        acts: [
-          const cue.OpacityAct.fadeIn(),
-          cue.ScaleAct(
-              from: Motion.switchScale,
-              alignment: alignment ?? AlignmentDirectional.center),
-        ],
-        child: child);
-  }
 }
 
 /// Skeleton → content: a [Motion.fadeIn] cross-fade, pinned to the top so

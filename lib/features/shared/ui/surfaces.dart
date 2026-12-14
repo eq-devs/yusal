@@ -33,105 +33,6 @@ List<BoxShadow> liftedShadow(YTokens t) => [
           offset: const Offset(0, 1)),
     ];
 
-/// Behind a welcome or empty state: a few soft pools of the brand's warm
-/// colours melting into the card (a mesh gradient), under a faint film
-/// grain so the light reads as paper, not plastic. On first show the pools
-/// drift a little way into place, like a slow aurora settling, and then
-/// stay still; under reduce motion they start in place.
-class MeshBackdrop extends StatefulWidget {
-  const MeshBackdrop({super.key, required this.child, this.borderRadius});
-  final Widget child;
-  final BorderRadius? borderRadius;
-  @override
-  State<MeshBackdrop> createState() => _MeshBackdropState();
-}
-
-class _MeshBackdropState extends State<MeshBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_c.status == AnimationStatus.dismissed) {
-      if (Motion.reduced(context)) {
-        _c.value = 1;
-      } else {
-        _c.forward();
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final radius = widget.borderRadius ?? BorderRadius.circular(yRadius);
-    return ClipRRect(
-        borderRadius: radius,
-        child: CustomPaint(
-            painter: _MeshPainter(
-                CurvedAnimation(parent: _c, curve: Motion.settle),
-                base: t.card,
-                pools: [
-                  t.accent.withValues(alpha: dark ? 0.22 : 0.16),
-                  YTokens.sand.withValues(alpha: dark ? 0.14 : 0.30),
-                  t.info.withValues(alpha: dark ? 0.12 : 0.10),
-                ]),
-            foregroundPainter: FilmGrainPainter(),
-            child: widget.child));
-  }
-}
-
-class _MeshPainter extends CustomPainter {
-  _MeshPainter(this.t, {required this.base, required this.pools})
-      : super(repaint: t);
-  final Animation<double> t;
-  final Color base;
-  final List<Color> pools;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = base);
-    final v = t.value;
-    // Where each pool ends, and where it drifts in from.
-    const ends = [Offset(0.12, 0.08), Offset(0.92, 0.18), Offset(0.7, 1.0)];
-    const starts = [Offset(-0.05, 0.25), Offset(1.05, -0.05), Offset(0.45, 1.15)];
-    final r = size.longestSide * 0.75;
-    for (var i = 0; i < pools.length && i < ends.length; i++) {
-      final f = Offset.lerp(starts[i], ends[i], v)!;
-      final c = Offset(f.dx * size.width, f.dy * size.height);
-      canvas.drawCircle(
-          c,
-          r,
-          Paint()
-            ..shader = RadialGradient(colors: [
-              pools[i],
-              pools[i].withValues(alpha: 0),
-            ]).createShader(Rect.fromCircle(center: c, radius: r)));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MeshPainter old) =>
-      old.base != base || !_same(old.pools, pools);
-
-  static bool _same(List<Color> a, List<Color> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
-  }
-}
-
 /// A faint, fixed film grain: one 96 px tile of noise, made once for the
 /// whole app and repeated, at a few per cent so it is felt, not seen.
 class FilmGrainPainter extends CustomPainter {
@@ -282,25 +183,6 @@ class _InsetPainter extends CustomPainter {
       old.offset != offset;
 }
 
-/// A headline whose ink warms into the accent toward its end: for a
-/// welcome headline, once per screen at most.
-class GradientText extends StatelessWidget {
-  const GradientText(this.text, {super.key, this.style});
-  final String text;
-  final TextStyle? style;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return ShaderMask(
-        blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => LinearGradient(
-                colors: [t.ink, t.ink, t.accentText],
-                stops: const [0, 0.45, 1])
-            .createShader(r),
-        child: Text(text, style: style));
-  }
-}
-
 /// A slow aurora: the mesh's warm pools drifting round each other without
 /// end, under film grain. One of the four things allowed to loop (see
 /// motion_tokens.dart): it runs only while it is on screen and tickers are
@@ -429,27 +311,6 @@ class Glow extends StatelessWidget {
                   color: c.withValues(alpha: 0.22 * strength), blurRadius: 8),
             ]),
         child: child);
-  }
-}
-
-/// Letters drawn as an outline only: a large figure behind or beside a
-/// headline, where a filled one would be too heavy.
-class StrokeText extends StatelessWidget {
-  const StrokeText(this.text, {super.key, this.style, this.width = 1.5, this.color});
-  final String text;
-  final TextStyle? style;
-  final double width;
-  final Color? color;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Text(text,
-        style: (style ?? DefaultTextStyle.of(context).style).copyWith(
-            foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = width
-              ..strokeJoin = StrokeJoin.round
-              ..color = color ?? t.ink.withValues(alpha: 0.5)));
   }
 }
 

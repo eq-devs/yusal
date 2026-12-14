@@ -325,8 +325,6 @@ class Spent {
   /// does not know whether it is finished.
   final double over;
 
-  /// What the house comes to if the rest costs what it is estimated at.
-  double get forecast => paid + left;
 }
 
 /// [paid], by stage, against [steps].

@@ -77,7 +77,6 @@ abstract final class IntroDims {
   static const rPill = YRadius.pill;
   static const rChip = YRadius.bubble;
   static const rHint = YRadius.pill;
-  static const rCapsule = 32.0;
   static const rButton = YRadius.pill;
   static const rLabel = YRadius.row;
   static const rBar = 3.0;
@@ -105,9 +104,6 @@ abstract final class IntroDims {
   static const gravityTau = 0.12;
   static const levelSnapDeg = 1.0;
   static const levelRearmDeg = 3.0;
-  static const joltThreshold = 9.0;
-  static const layerBackdrop = -22.0;
-  static const layerGround = -8.0;
   static const layerPanes = 10.0;
   static const layerType = 5.0;
   static const layerNear = 15.0;

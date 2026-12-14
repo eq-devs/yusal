@@ -8,12 +8,6 @@ const webBase = 'https://yusal-web.web.app';
 /// Link to a published house; anyone can open it, signed in or not.
 String houseLink(String postId) => '$webBase/#/h/$postId';
 
-/// Parses a route name such as `/h/post_aigerim` into a house id.
-String? houseIdFromRoute(String? route) => switch (linkDestination(route)) {
-      ToPost(:final postId) => postId,
-      _ => null,
-    };
-
 /// The app's own links, `yusal://app/<page>`:
 ///
 /// * `yusal://app/h/<id>`: a published house (also `/h/<id>` on the web)

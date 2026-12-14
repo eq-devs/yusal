@@ -21,9 +21,6 @@ class IntroSpring {
         math.exp(-z * w * t) *
             (math.cos(wd * t) + z * w / wd * math.sin(wd * t));
   }
-
-  /// Seconds until it is, to the eye, at rest.
-  double get settles => duration * 1.6;
 }
 
 /// The intro's motion: five springs and three curves. Nothing is linear,

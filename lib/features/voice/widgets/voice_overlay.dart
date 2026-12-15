@@ -179,6 +179,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   bool intro = false;
   static const _introSeen = 'voice-intro-seen';
   String? speechNote;
+
+  /// The speech service is down and the phone has no model yet: tapping
+  /// the note offers one.
+  bool offerOffline = false;
   Timer? limit;
   // The place the page on top keeps for the orb, if it keeps one.
   Rect? slot;
@@ -324,6 +328,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     setState(() {
       typing = !typing;
       speechNote = null;
+      offerOffline = false;
     });
     if (typing) focus.requestFocus();
   }
@@ -340,6 +345,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
       typing = false;
       mic = ok ? _Mic.listening : _Mic.off;
       bannerShown = false;
+      offerOffline = false;
       speechNote = ok
           ? null
           : tr3('请在系统设置里允许使用麦克风', 'Баптаулардан микрофонға рұқсат беріңіз',
@@ -362,6 +368,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     });
     var text = '';
     String? note;
+    var offer = false;
     try {
       text = (await widget.speech!.heard()).trim();
       if (text.isEmpty) {
@@ -370,16 +377,56 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
             "Didn't catch that; say it again", ky: 'Түшүнгөн жокмун; кайра айтыңыз', uz: 'Tushunmadim; qayta ayting');
       }
     } catch (e) {
-      note = _failure(e is ApiFailure ? e.code : VoiceCodes.network);
+      final code = e is ApiFailure ? e.code : VoiceCodes.network;
+      final model = OfflineSpeech.standard;
+      offer = model != null &&
+          !model.ready &&
+          (code == ApiCodes.voiceUpstream || code == ApiCodes.voiceUnavailable);
+      note = offer
+          ? tr3(
+              '语音识别服务暂时用不了。点这里，改用手机识别',
+              'Сөз тану қызметі қазір істемейді. Телефонда тану үшін осында басыңыз',
+              'Сервис распознавания сейчас не работает. Нажмите, чтобы распознавать на телефоне',
+              'Speech recognition is down right now. Tap here to use the phone instead',
+              ky: 'Сөз таануу кызматы азыр иштебейт. Телефондо таануу үчүн бул жерди басыңыз',
+              uz: 'Nutqni tanish xizmati hozir ishlamayapti. Telefonda tanish uchun shu yerni bosing')
+          : _failure(code);
     }
     if (!mounted) return;
     setState(() {
       mic = _Mic.off;
       speechNote = note;
+      offerOffline = offer;
     });
     _animate();
     if (text.isEmpty) return;
     await s.say(text, spoken: true);
+  }
+
+  /// Offers the phone's own recognizer, and uses it from then on.
+  Future<void> recognizeOnPhone() async {
+    final model = OfflineSpeech.standard;
+    if (model == null) return;
+    final got = await showVoiceDownload(context, model,
+        title: tr3('下载语音识别模型', 'Сөз тану моделін жүктеу',
+            'Скачать модель распознавания', 'Download the speech model',
+            ky: 'Сөз таануу моделин жүктөп алуу',
+            uz: 'Nutqni tanish modelini yuklab olish'),
+        about: tr3(
+            '下载一次，你说的话就在手机上识别，录音不上传。',
+            'Бір рет жүктеңіз: сөзіңіз телефонда танылады, жазба еш жерге жіберілмейді.',
+            'Скачайте один раз, и речь будет распознаваться на телефоне, запись никуда не отправляется.',
+            'Download once and what you say is recognized on the phone; the recording is not sent anywhere.',
+            ky: 'Бир жолу жүктөп алыңыз: сөзүңүз телефондо таанылат, жазуу эч жакка жөнөтүлбөйт.',
+            uz: 'Bir marta yuklab oling: gapingiz telefonda tanaladi, yozuv hech qayerga yuborilmaydi.'));
+    // Null: put away with the download still running.
+    if (got == false || (got == null && !model.status.value.busy)) return;
+    VoiceSettings.instance.setStt(SttEngine.device);
+    if (!mounted) return;
+    setState(() {
+      speechNote = null;
+      offerOffline = false;
+    });
   }
 
   void send([String? text]) {
@@ -621,7 +668,9 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                         _animate();
                         toggleTyping();
                       }
-                    : null,
+                    : offerOffline && !transcribing
+                        ? recognizeOnPhone
+                        : null,
                 child: card(
                     child: Text(hint,
                         style: speechNote != null && !listening && !transcribing

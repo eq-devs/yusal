@@ -11,6 +11,7 @@ import 'package:yusal/features/me/pages/voice_settings.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/voice/state/reply_reader.dart';
 import 'package:yusal/features/voice/widgets/read_aloud_button.dart';
+import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/voice/offline_speech.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
@@ -112,7 +113,11 @@ class FakeSpeech extends OfflineSpeech {
 class FakeServer implements SpeechBackend, SpeechSynth {
   final asked = <(String, double)>[];
   @override
-  Future<String> transcribe(Uint8List wav) async => 'сервер';
+  Future<String> transcribe(Uint8List wav) async =>
+      down == null ? 'сервер' : throw ApiFailure(down!);
+
+  /// The code every recording is refused with.
+  String? down;
   @override
   Future<Uint8List> synthesize(String text, {double speed = 1.0}) async {
     asked.add((text, speed));
@@ -259,6 +264,26 @@ void main() {
           await ChosenSpeech(server: FakeServer(), settings: settings)
               .transcribe(audio),
           'сервер');
+    });
+
+    test('uses a model on the phone when the server is down', () async {
+      final settings = fresh();
+      final server = FakeServer()..down = ApiCodes.voiceUpstream;
+      final s = ChosenSpeech(server: server, settings: settings);
+      final std = OfflineSpeech.standard = FakeSpeech('стандарт');
+      Matcher fails(String code) =>
+          throwsA(isA<ApiFailure>().having((e) => e.code, 'code', code));
+      await expectLater(
+          s.transcribe(audio), fails(ApiCodes.voiceUpstream));
+      std.phase = const VoiceModelStatus(VoiceModelPhase.installed);
+      expect(await s.transcribe(audio), 'стандарт');
+      server.down = ApiCodes.notSignedIn;
+      await expectLater(s.transcribe(audio), fails(ApiCodes.notSignedIn));
+      // A spare that fails too leaves the server's reason.
+      server.down = ApiCodes.voiceUpstream;
+      OfflineSpeech.standard = FakeSpeech('x', installed: true, fail: true);
+      await expectLater(
+          s.transcribe(audio), fails(ApiCodes.voiceUpstream));
     });
   });
 

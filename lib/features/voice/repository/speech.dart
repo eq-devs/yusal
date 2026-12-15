@@ -60,7 +60,8 @@ abstract interface class SpeechSynth {
 
 /// Transcribes where the user chose in the voice settings: on the phone
 /// (qazvoice) once that model is downloaded, otherwise on the [server].
-/// The server also takes over when the phone fails at a sentence.
+/// Each takes over when the other fails at a sentence: the server for the
+/// phone, and any model already on the phone for a server that is down.
 class ChosenSpeech implements SpeechBackend {
   ChosenSpeech({this.server, VoiceSettings? settings})
       : settings = settings ?? VoiceSettings.instance;
@@ -100,6 +101,35 @@ class ChosenSpeech implements SpeechBackend {
       }
     }
     if (remote == null) throw const ApiFailure(ApiCodes.voiceUnavailable);
-    return remote.transcribe(wav);
+    try {
+      return await remote.transcribe(wav);
+    } on ApiFailure catch (e) {
+      final spare = serverDown.contains(e.code) ? _spare(local) : null;
+      if (spare == null) rethrow;
+      try {
+        return await spare.transcribe(wav);
+      } catch (_) {
+        // What went wrong first is what the user can act on.
+        throw e;
+      }
+    }
   }
+
+  /// Failures of the speech service itself, which the phone can make up
+  /// for; a refused or signed-out account is not one of them.
+  static const serverDown = {
+    ApiCodes.network,
+    ApiCodes.voiceBusy,
+    ApiCodes.voiceUnavailable,
+    ApiCodes.voiceUpstream,
+  };
+
+  /// A downloaded recognizer other than [tried], which already failed.
+  static OfflineSpeech? _spare(OfflineSpeech? tried) => [
+        OfflineSpeech.standard,
+        OfflineSpeech.accurate,
+      ]
+          .whereType<OfflineSpeech>()
+          .where((m) => m.ready && !identical(m, tried))
+          .firstOrNull;
 }

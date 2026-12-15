@@ -8,6 +8,7 @@ import 'package:yusal/features/editor/page.dart';
 import '../test/support/mock/mock_backend.dart';
 import '../test/support/mock/mock_seed.dart';
 import 'package:yusal/features/shell/page.dart';
+import 'package:yusal/features/voice/actions/nav.dart';
 import 'package:yusal/service/storage/last_open.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -46,16 +47,10 @@ void main() {
       }
     }
 
-    // Phones show a bottom bar, tablets a NavigationRail.
+    // A phone has no tab bar: go the way the assistant does.
     Future<void> tab(int i) async {
-      final bar = find.byType(ShellBarTab);
-      if (bar.evaluate().isNotEmpty) {
-        await t.tap(bar.at(i));
-      } else {
-        t.widget<NavigationRail>(find.byType(NavigationRail))
-            .onDestinationSelected!(i);
-        await t.pump();
-      }
+      (t.state(find.byType(PlatformShell)) as ShellTabs).goTab(i);
+      await t.pump();
     }
 
     try {

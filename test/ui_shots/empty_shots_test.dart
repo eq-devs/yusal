@@ -1,6 +1,7 @@
 // Empty pages (nothing published, no designs, nothing saved, no notices)
 // for visual review (not run in CI).
 // SHOTS_OUT=/path flutter test test/ui_shots/empty_shots_test.dart
+import '../support/shell.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -8,7 +9,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -75,13 +75,11 @@ void main() {
     await t.pumpAndSettle();
 
     // My houses, with no designs.
-    await t.tap(find.byType(ShellBarTab).at(1));
-    await t.pumpAndSettle();
+    await openShellTab(t, 1);
     await snap('1-my-houses');
 
     // Me, scrolled to My posts.
-    await t.tap(find.byType(ShellBarTab).at(2));
-    await t.pumpAndSettle();
+    await openShellTab(t, 2);
     await t.ensureVisible(find.byKey(const Key('me-posts-empty-go')));
     await t.pumpAndSettle();
     await snap('2-my-posts');

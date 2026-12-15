@@ -356,6 +356,44 @@ String currencyName(Currency c) => c == Currency.cny
 /// language. Yuan is only kept for designs that chose it before.
 Currency get languageCurrency => Currency.kzt;
 
+/// The name of a part of the house in the cost breakdown.
+String costPartName(String part) => switch (part) {
+      'foundation' => tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+          ky: 'Пайдубал', uz: 'Poydevor'),
+      'outerWalls' => tr3('外墙', 'Сыртқы қабырғалар', 'Наружные стены',
+          'Outside walls',
+          ky: 'Сырткы дубалдар', uz: 'Tashqi devorlar'),
+      'innerWalls' => tr3('内墙', 'Ішкі қабырғалар', 'Внутренние стены',
+          'Inner walls',
+          ky: 'Ички дубалдар', uz: 'Ichki devorlar'),
+      'floors' => tr3('楼板', 'Аражабындар', 'Перекрытия', 'Floors',
+          ky: 'Жабуулар', uz: 'Qavatlararo yopma'),
+      'roof' =>
+        tr3('屋顶', 'Шатыр', 'Кровля', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+      'attic' => tr3('阁楼', 'Мансарда', 'Мансарда', 'Attic',
+          ky: 'Мансарда', uz: 'Mansarda'),
+      'openings' => tr3('门窗', 'Есік-терезе', 'Окна и двери',
+          'Windows and doors',
+          ky: 'Эшик-терезе', uz: 'Eshik-derazalar'),
+      'balcony' => tr3('阳台', 'Балкон', 'Балкон', 'Balcony',
+          ky: 'Балкон', uz: 'Balkon'),
+      'chimney' => tr3('烟囱和炉子', 'Мұржа мен пеш', 'Дымоход и печь',
+          'Chimney and stove',
+          ky: 'Мор жана меш', uz: 'Moʻri va pech'),
+      'finish' => tr3('装修', 'Әрлеу', 'Отделка', 'Finishing',
+          ky: 'Жасалга', uz: 'Pardozlash'),
+      'mep' => tr3('水电暖', 'Инженерлік желілер', 'Инженерные сети',
+          'Services',
+          ky: 'Инженердик тармактар', uz: 'Muhandislik tarmoqlari'),
+      'site' => tr3('院子', 'Аула', 'Участок', 'Plot',
+          ky: 'Короо', uz: 'Hovli'),
+      'general' => tr3('通用费用', 'Жалпы шығындар', 'Общие расходы',
+          'General costs',
+          ky: 'Жалпы чыгымдар', uz: 'Umumiy xarajatlar'),
+      _ => tr3('自定义项', 'Өз жолдарыңыз', 'Свои статьи', 'Your own lines',
+          ky: 'Өз саптарыңыз', uz: 'Oʻz qatorlaringiz'),
+    };
+
 String fuelName(FuelKind f) => switch (f) {
       FuelKind.coal =>
         tr3('煤', 'Көмір', 'Уголь', 'Coal', ky: 'Көмүр', uz: 'Koʻmir'),

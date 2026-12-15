@@ -26,7 +26,13 @@ import 'package:yusal/service/storage/ui_prefs.dart';
 /// First tab: houses people designed, newest first. Look, like, rate,
 /// comment, or start your own from one.
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.onDesign});
+  const HomePage({super.key, this.onDesign, this.lead});
+
+  /// What stands above the feed and scrolls away with it: on a phone, my
+  /// own house. With it the page is the app's home, so the feed's bar
+  /// names the section instead of showing the logo, and notices live in
+  /// the shell's floating corner.
+  final Widget? lead;
 
   /// Jumps to the design tab (the "design your own" call to action).
   final VoidCallback? onDesign;
@@ -181,6 +187,10 @@ class _HomePageState extends State<HomePage> {
         44 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6) + 12;
     return Scaffold(
         body: SafeArea(
+            // As the app's home the page runs to the bottom edge, under
+            // the shell's floating controls; its last sliver keeps their
+            // room.
+            bottom: widget.lead == null,
             child: Center(
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
@@ -201,6 +211,10 @@ class _HomePageState extends State<HomePage> {
                               SliverToBoxAdapter(
                                   child: SizedBox(
                                       height: ExploreInset.of(context))),
+                              // A search is over the feed, so its results
+                              // come to the top.
+                              if (widget.lead != null && !_searching)
+                                SliverToBoxAdapter(child: widget.lead),
                               // The logo and the page's three actions stay
                               // at the top while the feed scrolls.
                               SliverPersistentHeader(
@@ -209,8 +223,15 @@ class _HomePageState extends State<HomePage> {
                                       extent: barExtent,
                                       child:
                                               Row(children: [
-                                                Expanded(
+                                                Flexible(
+                                                    fit: widget.lead == null
+                                                        ? FlexFit.tight
+                                                        : FlexFit.loose,
                                                     child: Align(
+                                                        widthFactor:
+                                                            widget.lead == null
+                                                                ? null
+                                                                : 1,
                                                         alignment: Alignment
                                                             .centerLeft,
                                                         child: Semantics(
@@ -223,9 +244,19 @@ class _HomePageState extends State<HomePage> {
                                                                 key: const Key('explore-logo'),
                                                                 behavior: HitTestBehavior.opaque,
                                                                 onTap: _logoTapped,
-                                                                child: const Padding(
-                                                                    padding: EdgeInsets.symmetric(vertical: 9),
-                                                                    child: YusalLogo(height: 26))))))),
+                                                                child: Padding(
+                                                                    padding: const EdgeInsets.symmetric(vertical: 9),
+                                                                    child: widget.lead == null
+                                                                        ? const YusalLogo(height: 26)
+                                                                        // A long word at a large text size
+                                                                        // shrinks to fit rather than lose
+                                                                        // its end.
+                                                                        : FittedBox(
+                                                                            fit: BoxFit.scaleDown,
+                                                                            child: Text(
+                                                                                tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Ачылыштар', uz: 'Kashf qilish'),
+                                                                                maxLines: 1,
+                                                                                style: YText.title)))))))),
                                                 IconButton(
                                                     key: const Key(
                                                         'explore-search'),
@@ -259,7 +290,13 @@ class _HomePageState extends State<HomePage> {
                                                         () => ShellNav.maybeOf(
                                                                 context)
                                                             ?.newDesign()),
-                                                const NoticesButton(),
+                                                if (widget.lead == null)
+                                                  const NoticesButton()
+                                                else
+                                                  // Beside the name, clear of
+                                                  // the shell's floating corner
+                                                  // (notices and profile).
+                                                  const SizedBox(width: 108),
                                               ]))),
                               SliverToBoxAdapter(
                                   child: Padding(
@@ -507,6 +544,11 @@ class _HomePageState extends State<HomePage> {
                                         feed(context, data),
                                       ]),
                                   builder: feed),
+                              if (widget.lead != null)
+                                SliverToBoxAdapter(
+                                    child: SizedBox(
+                                        height: MediaQuery.paddingOf(context)
+                                            .bottom)),
                             ]))))))));
   }
 

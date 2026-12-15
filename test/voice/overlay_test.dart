@@ -14,6 +14,11 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 
+import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/voice/offline_speech.dart';
+import 'package:yusal/service/voice/voice_settings.dart';
+
+import 'read_aloud_test.dart' show FakeSpeech;
 import 'session_test.dart' show ScriptedBackend, act;
 import 'package:yusal/features/shared/brand/yicon.dart';
 
@@ -72,6 +77,14 @@ class SpeakingMock extends VoiceMock implements SpeechBackend {
   Future<String> transcribe(Uint8List wav) async => text;
 }
 
+/// The speech service does not answer.
+class DeafMock extends SpeakingMock {
+  DeafMock(ScriptedBackend inner) : super(inner, '');
+  @override
+  Future<String> transcribe(Uint8List wav) async =>
+      throw const ApiFailure(ApiCodes.voiceUpstream);
+}
+
 class FakeAudio implements AudioDevice {
   FakeAudio({this.allowed = true});
   final bool allowed;
@@ -109,6 +122,29 @@ void main() {
                   audio: audio,
                   child: child!),
               home: const VoicePage())));
+
+  testWidgets('a speech service that is down offers the phone', (t) async {
+    final model = OfflineSpeech.standard = FakeSpeech('x');
+    addTearDown(() {
+      OfflineSpeech.standard = null;
+      VoiceSettings.instance.stt = SttEngine.server;
+    });
+    await pump(t, DeafMock(ScriptedBackend([])), audio: FakeAudio());
+    await t.pump();
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.byKey(const Key('voice-pill')));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('voice-download')), findsOneWidget);
+    model.phase = const VoiceModelStatus(VoiceModelPhase.installed);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('voice-download')), findsNothing);
+    expect(VoiceSettings.instance.stt, SttEngine.device);
+    expect(find.byKey(const Key('voice-pill')), findsNothing);
+  });
 
   testWidgets('typing a request shows what was done and the reply', (t) async {
     final backend = ScriptedBackend([

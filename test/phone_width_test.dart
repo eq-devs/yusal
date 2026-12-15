@@ -1,8 +1,8 @@
+import 'support/shell.dart';
 import 'package:flutter/material.dart';
 import 'support/test_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'support/mock/mock_backend.dart';
 import 'support/mock/mock_clock.dart';
@@ -55,8 +55,7 @@ void main() {
       await t.drag(find.byType(CustomScrollView).first, const Offset(0, -900));
       await t.pumpAndSettle();
       for (final i in [1, 2]) {
-        await t.tap(find.byType(ShellBarTab).at(i));
-        await t.pumpAndSettle();
+        await openShellTab(t, i);
       }
       await t.drag(find.byType(ListView).first, const Offset(0, -900));
       await t.pumpAndSettle();

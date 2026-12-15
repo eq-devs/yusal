@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shell/page.dart';
+import 'package:yusal/features/voice/actions/nav.dart';
 
 /// The backend under test: eqserver unless `--dart-define=YUSAL_API=...`.
 const api = String.fromEnvironment('YUSAL_API',
@@ -96,9 +97,11 @@ Future<void> scrollTo(WidgetTester t, Finder f, {double delta = 300}) async {
       scrollable: find.byType(Scrollable).hitTestable().first);
 }
 
+/// Opens one of the shell's three pages by its name. A phone has no tab
+/// bar, so this goes the way the assistant does.
 Future<void> tab(WidgetTester t, String label) async {
-  await t.tap(
-      find.descendant(of: find.byType(ShellBar), matching: find.text(label)));
+  const tabs = {'发现': 0, '我的房子': 1, '我的': 2};
+  (t.state(find.byType(PlatformShell)) as ShellTabs).goTab(tabs[label]!);
   await idle(t);
 }
 

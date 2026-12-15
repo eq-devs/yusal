@@ -118,9 +118,15 @@ class HouseEditor extends ConsumerStatefulWidget {
       required this.entry,
       required this.store,
       this.initialView3d = false,
+      this.initialTab,
       this.initialTool,
       this.compareWithId});
   final bool initialView3d;
+
+  /// The page the design opens on ('cost', 'iss', 'walk'...) when it is
+  /// opened for one thing, as from the home page's tiles; the plan
+  /// otherwise.
+  final String? initialTab;
   final String? initialTool;
 
   /// Another design to compare with, e.g. the one this scheme was copied from.
@@ -1196,6 +1202,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     super.initState();
     canvasTransform.addListener(onCanvasTransformChanged);
     if (widget.initialView3d) tab = 'ext';
+    if (widget.initialTab != null) tab = widget.initialTab!;
     if (widget.compareWithId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) loadCompare(widget.compareWithId!);

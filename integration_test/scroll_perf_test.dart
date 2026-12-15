@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:yusal/features/shell/page.dart';
+import 'package:yusal/features/voice/actions/nav.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import '../test/storage_test.dart' show MemoryFiles;
@@ -118,8 +119,7 @@ void main() {
     }
 
     Future<void> tab(int i) async {
-      final bar = find.byType(ShellBarTab);
-      await t.tap(bar.at(i));
+      (t.state(find.byType(PlatformShell)) as ShellTabs).goTab(i);
       for (var k = 0; k < 20; k++) {
         await t.pump(const Duration(milliseconds: 50));
       }

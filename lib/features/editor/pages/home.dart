@@ -1107,11 +1107,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                   const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
-              tr3(
-                  '一层 · 外墙 400 mm · 平屋顶 · 8 个房间。已布置地毯、挂毯、矮圆桌、木箱和褥垫，带条形基础、预留套管和构造做法。打开后每一处都可以修改。',
-                  'Бір қабат · сыртқы қабырға 400 мм · тегіс шатыр · 8 бөлме. Кілем, тұскиіз, дөңгелек үстел, сандық пен көрпеше қойылған; таспалы іргетас, гильзалар мен құрылым шешімдері бар. Ашқан соң бәрін өзгертуге болады.',
-                  'Один этаж · наружные стены 400 мм · плоская крыша · 8 комнат. Расставлены ковёр, тускииз, круглый стол, сундук и корпе; есть ленточный фундамент, гильзы и конструктивные решения. После открытия всё можно менять.',
-                  'One floor · 400 mm outer walls · flat roof · 8 rooms. Carpet, tus kiiz, round table, chest and korpe are placed; it has a strip foundation, sleeves and construction details. You can change everything after opening it.', ky: 'Бир кабат · 400 мм сырткы дубалдар · жалпак чатыр · 8 бөлмө. Килем, туш кийиз, тегерек стол, сандык жана төшөк коюлган; тасма пайдубалы, гильзалары жана конструкция деталдары бар. Ачкандан кийин баарын өзгөртсөңүз болот.', uz: 'Bir qavat · 400 mm tashqi devorlar · tekis tom · 8 xona. Gilam, devor gilami, dumaloq stol, sandiq va koʻrpa joylangan; lentali poydevor, gilzalar va konstruksiya tafsilotlari bor. Ochgandan keyin hammasini oʻzgartirishingiz mumkin.'),
+              tr3('一层 · 外墙 400 mm · 平屋顶 · 8 个房间。', 'Бір қабат · сыртқы қабырға 400 мм · тегіс шатыр · 8 бөлме.', 'Один этаж · наружные стены 400 мм · плоская крыша · 8 комнат.', 'One floor · 400 mm outer walls · flat roof · 8 rooms.', ky: 'Бир кабат · 400 мм сырткы дубалдар · жалпак чатыр · 8 бөлмө.', uz: 'Bir qavat · 400 mm tashqi devorlar · tekis tom · 8 xona.'),
               style: TextStyle(color: t.muted, height: 1.5)),
           const SizedBox(height: 12),
           FilledButton.icon(

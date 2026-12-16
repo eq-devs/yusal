@@ -322,13 +322,7 @@ extension _UtilityTool on _HouseEditorState {
                   action('DeleteUtility', {'utilityId': u.id});
                 }),
           ]),
-          Note(tr3(
-              '拖动符号可移动；在“预算”里，电线和水管长度按点位到配电箱、进水套管、排水套管和锅炉的走墙距离估算。',
-              'Белгіні сүйреп жылжытыңыз; «Смета» бетінде сым мен құбыр ұзындығы нүктеден электр қалқанына, су және кәріз гильзасына, қазандыққа дейінгі қабырға бойындағы қашықтықпен есептеледі.',
-              'Перетащите значок, чтобы переместить его; на странице «Смета» длина провода и труб считается по расстоянию вдоль стен от точки до электрощита, гильз водопровода и канализации, котла.',
-              'Drag an icon to move it; on the “Estimate” page wire and pipe lengths are measured along the walls from each point to the electrical panel, the water and drain sleeves, and the boiler.',
-              ky: 'Жылдыруу үчүн белгини сүйрөңүз; «Смета» бетинде зым жана түтүк узундуктары ар бир чекиттен электр щитине, суу жана агызуу гильзаларына жана казанга чейин дубалдар боюнча өлчөнөт.',
-              uz: 'Surish uchun belgini suring; “Smeta” sahifasida sim va quvur uzunliklari har bir nuqtadan elektr shchitiga, suv va oqova gilzalariga va qozongacha devorlar boʻylab oʻlchanadi.')),
+          Note(tr3('拖动符号可移动。', 'Белгіні сүйреп жылжытыңыз.', 'Перетащите значок, чтобы переместить его.', 'Drag an icon to move it.', ky: 'Жылдыруу үчүн белгини сүйрөңүз.', uz: 'Surish uchun belgini suring.')),
         ]);
   }
 

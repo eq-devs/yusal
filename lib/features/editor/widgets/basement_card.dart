@@ -12,13 +12,7 @@ extension _BasementCard on _HouseEditorState {
     if (b == null) {
       return InfoCard(title: title, children: [
         Text(
-            tr3(
-                '在首层下面挖一个地下室或储藏地窖：混凝土墙和底板，外侧防水。挖方、混凝土、钢筋、防水和保温会自动进入预算和购买清单。',
-                'Бірінші қабаттың астында жертөле: бетон қабырға мен еден, сырты гидрооқшауланған. Қазу, бетон, арматура, гидро- және жылу оқшаулау сметаға және сатып алу тізіміне өзі қосылады.',
-                'Подвал или погреб под первым этажом: бетонные стены и пол, гидроизоляция снаружи. Выемка грунта, бетон, арматура, гидро- и теплоизоляция сами попадут в смету и список покупок.',
-                'A basement or cellar under the ground floor: concrete walls and floor, waterproofed outside. Digging, concrete, rebar, waterproofing and insulation go into the estimate and shopping list.',
-                ky: 'Биринчи кабаттын астында жертөлө: бетон дубалдар жана пол, сырты гидроизоляцияланган. Казуу, бетон, арматура, гидро- жана жылуулоо сметага жана сатып алуу тизмесине өзү кошулат.',
-                uz: 'Birinchi qavat ostida yertoʻla: beton devorlar va pol, tashqaridan gidroizolyatsiya. Qazish, beton, armatura, gidro- va issiqlik izolyatsiyasi smeta va xaridlar roʻyxatiga oʻzi qoʻshiladi.'),
+            tr3('在首层下面挖一个地下室或储藏地窖：混凝土墙和底板，外侧防水。', 'Бірінші қабаттың астында жертөле: бетон қабырға мен еден, сырты гидрооқшауланған.', 'Подвал или погреб под первым этажом: бетонные стены и пол, гидроизоляция снаружи.', 'A basement or cellar under the ground floor: concrete walls and floor, waterproofed outside.', ky: 'Биринчи кабаттын астында жертөлө: бетон дубалдар жана пол, сырты гидроизоляцияланган.', uz: 'Birinchi qavat ostida yertoʻla: beton devorlar va pol, tashqaridan gidroizolyatsiya.'),
             style: TextStyle(fontSize: 13, color: Tokens.of(context).muted)),
         Wrap(spacing: 8, runSpacing: 8, children: [
           Btn(
@@ -92,13 +86,7 @@ extension _BasementCard on _HouseEditorState {
         ],
       ]),
       Text(
-          tr3(
-              '墙厚 200 mm、底板 150 mm 现浇混凝土，下面 200 mm 碎石垫层，外侧满做防水。地下水高的地块要先打探坑，必要时加排水管。',
-              'Қабырға 200 мм, еден 150 мм құйма бетон, астында 200 мм қиыршық тас, сырты толық гидрооқшауланған. Жер асты суы жоғары болса, алдымен шурф қазып, қажет болса дренаж салыңыз.',
-              'Стены 200 мм и пол 150 мм из монолитного бетона на подушке из щебня 200 мм, снаружи сплошная гидроизоляция. При высоких грунтовых водах сначала выкопайте шурф и при необходимости сделайте дренаж.',
-              'Walls 200 mm and floor 150 mm of cast concrete on a 200 mm gravel bed, waterproofed all round outside. Where groundwater is high, dig a test pit first and add a drain if needed.',
-              ky: 'Дубал 200 мм жана пол 150 мм куюлма бетон, астында 200 мм шагыл, сырты толук гидроизоляцияланган. Жер астындагы суу жогору болсо, адегенде шурф казып, керек болсо дренаж жасаңыз.',
-              uz: 'Devorlar 200 mm va pol 150 mm quyma beton, ostida 200 mm shagʻal, tashqaridan toʻliq gidroizolyatsiya. Yer osti suvi baland boʻlsa, avval sinov chuquri qazing, kerak boʻlsa drenaj qiling.'),
+          tr3('地下水高的地块要先打探坑，必要时加排水管。', 'Жер асты суы жоғары болса, алдымен шурф қазып, қажет болса дренаж салыңыз.', 'При высоких грунтовых водах сначала выкопайте шурф и при необходимости сделайте дренаж.', 'Where groundwater is high, dig a test pit first and add a drain if needed.', ky: 'Жер астындагы суу жогору болсо, адегенде шурф казып, керек болсо дренаж жасаңыз.', uz: 'Yer osti suvi baland boʻlsa, avval sinov chuquri qazing, kerak boʻlsa drenaj qiling.'),
           style: TextStyle(fontSize: 12, color: Tokens.of(context).muted)),
       Wrap(spacing: 8, runSpacing: 8, children: [
         Btn(

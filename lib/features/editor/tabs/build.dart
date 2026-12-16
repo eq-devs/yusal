@@ -294,11 +294,7 @@ extension _BuildTab on _HouseEditorState {
     return page([
       summary,
       for (var i = 0; i < plan.length; i++) stageCard(plan[i], i),
-      Note(tr3(
-          '每个阶段的预算 = “预算”页对应部分 (含人工) + 预备费。点阶段展开检查清单；隐蔽工程 (钢筋、水管、电线) 封闭前一定拍照留底。',
-          'Әр кезеңнің сметасы = «Смета» бетіндегі сәйкес бөлік (жұмыспен) + резерв. Кезеңді басып тексеру тізімін ашыңыз; жасырын жұмыстарды (арматура, құбыр, сым) жаппас бұрын міндетті түрде суретке түсіріңіз.',
-          'Смета каждого этапа = соответствующая часть страницы «Смета» (с работой) + резерв. Нажмите на этап, чтобы открыть список проверки; скрытые работы (арматура, трубы, проводка) обязательно сфотографируйте до закрытия.',
-          "Each stage's estimate = its share of the “Estimate” page (with labour) + contingency. Tap a stage to open its checklist; always photograph hidden work (rebar, pipes, wiring) before it's covered.", ky: 'Ар бир этаптын сметасы = «Смета» бетиндеги үлүшү (жумуш менен) + күтүлбөгөн чыгымдар. Текшерүү тизмесин ачуу үчүн этапты басыңыз; жашыруун иштерди (арматура, түтүктөр, зымдар) жабылганга чейин сөзсүз сүрөткө тартыңыз.', uz: 'Har bir bosqich smetasi = “Smeta” sahifasidagi ulushi (ish haqi bilan) + kutilmagan xarajatlar. Tekshiruv roʻyxatini ochish uchun bosqichga bosing; yashirin ishlarni (armatura, quvurlar, simlar) yopilishidan oldin albatta suratga oling.')),
+      Note(tr3('点阶段展开检查清单；隐蔽工程 (钢筋、水管、电线) 封闭前一定拍照留底。', 'Кезеңді басып тексеру тізімін ашыңыз; жасырын жұмыстарды (арматура, құбыр, сым) жаппас бұрын міндетті түрде суретке түсіріңіз.', 'Нажмите на этап, чтобы открыть список проверки; скрытые работы (арматура, трубы, проводка) обязательно сфотографируйте до закрытия.', "Tap a stage to open its checklist; always photograph hidden work (rebar, pipes, wiring) before it's covered.", ky: 'Текшерүү тизмесин ачуу үчүн этапты басыңыз; жашыруун иштерди (арматура, түтүктөр, зымдар) жабылганга чейин сөзсүз сүрөткө тартыңыз.', uz: 'Tekshiruv roʻyxatini ochish uchun bosqichga bosing; yashirin ishlarni (armatura, quvurlar, simlar) yopilishidan oldin albatta suratga oling.')),
     ]);
   }
 }

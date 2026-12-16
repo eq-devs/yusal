@@ -369,13 +369,7 @@ extension _CostTab on _HouseEditorState {
                 : '') +
             (spec.marketSnapshot != null
             ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $_pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
-            : tr3(
-            '按模型算出的工程量 × 单价。单价是 2026 年乡村自建房的大致示例，请换成当地报价。',
-            'Модельден есептелген көлем × бірлік баға. Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.',
-            'Объёмы, рассчитанные по модели, × цена за единицу. Цены — примерные для сельского дома в 2026 году, замените их местными.',
-            'Quantities from the model × unit price. Prices are approximate for a rural house in 2026; replace them with local ones.',
-            ky: 'Моделдеги көлөм × бирдиктин баасы. Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.',
-            uz: 'Modeldagi miqdor × birlik narxi. Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.')),
+            : tr3('单价是 2026 年乡村自建房的大致示例，请换成当地报价。', 'Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.', 'Цены — примерные для сельского дома в 2026 году, замените их местными.', 'Prices are approximate for a rural house in 2026; replace them with local ones.', ky: 'Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.', uz: 'Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.')),
         trailing: wide ? currency : null,
         children: [
           if (!budgetDetailsOpen)
@@ -776,13 +770,7 @@ extension _CostTab on _HouseEditorState {
     final materials = InfoCard(
         title:
             '${tr3('材料清单', 'Материалдар тізімі', 'Список материалов', 'Materials list', ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati')} · ${cash(listTotal)}',
-        subtitle: tr3(
-            '要买什么、买多少、要花多少：已加损耗，并按整袋、整根、整卷取整；每项按它的卖法计价（水泥按吨、砖按块、加气块按方）。点单价填入你拿到的报价，用到这种材料的预算行会一起更新。不含人工。',
-            'Не, қанша және қаншаға сатып алу керек: ысырап қосылған, тұтас қап, шыбық, орамға дейін дөңгелектелген; әр зат сатылу бірлігімен бағаланады (цемент тоннамен, кірпіш данамен, газоблок текше метрмен). Бағаны басып, алған бағаңызды енгізіңіз — сол материал кіретін смета жолдары да жаңарады. Жұмыс ақысы кірмейді.',
-            'Что, сколько и почём купить: с запасом на потери и с округлением до целых мешков, прутков и рулонов; каждая позиция в своей единице продажи (цемент за тонну, кирпич за штуку, газоблок за куб). Нажмите на цену и введите полученную — строки сметы из этого материала обновятся. Без работы.',
-            'What to buy, how much and for how much: waste included, rounded up to whole bags, bars and rolls; each item is priced the way it is sold (cement by the tonne, brick by the piece, aerated block by the cubic metre). Tap a price to enter a quote you got; the estimate lines made of it update too. Labour not included.',
-            ky: 'Эмнени, канча жана канчага сатып алуу керек: ысырап кошулган, бүтүн кап, чыбык, түрмөккө чейин тегеректелген; ар бир буюм сатылган бирдиги менен бааланат (цемент тонна менен, кирпич даана менен, газоблок куб менен). Бааны басып, алган бааңызды киргизиңиз — ошол материал кирген смета саптары да жаңыланат. Жумуш акысы кирбейт.',
-            uz: 'Nima, qancha va qanchaga sotib olish kerak: isrof qoʻshilgan, butun qop, sterjen, oʻramgacha yaxlitlangan; har bir mahsulot sotilish birligida narxlanadi (sement tonnada, gʻisht donada, gazoblok kubda). Narxni bosib, olgan narxingizni kiriting — shu material kirgan smeta qatorlari ham yangilanadi. Ish haqi kirmaydi.'),
+        subtitle: tr3('不含人工。', 'Жұмыс ақысы кірмейді.', 'Без работы.', 'Labour not included.', ky: 'Жумуш акысы кирбейт.', uz: 'Ish haqi kirmaydi.'),
         children: [
           const SizedBox(height: 8),
           Align(
@@ -835,13 +823,7 @@ extension _CostTab on _HouseEditorState {
                 ]
             ]),
           ],
-          Note(tr3(
-              '用量按常见做法估算：加气块用薄层胶并每四皮放两根 Ø8 钢筋，每层墙顶一道 200 mm 圈梁 (4Ø12)，洞口上方过梁每端搭 250 mm，椽子间距 600 mm。结构配筋以工程师的设计为准，下单前请和施工队核对。',
-              'Мөлшер әдеттегі тәсілмен есептелген: газоблок жұқа желімге қаланып, әр төртінші қатарға екі Ø8 шыбық салынады; әр қабат қабырғасының үстінде 200 мм белдеу (4Ø12); ойық үстіндегі аражабын әр жағынан 250 мм тіреледі; стропила қадамы 600 мм. Арматураны инженер жобасы анықтайды, тапсырыс алдында құрылысшымен тексеріңіз.',
-              'Расход посчитан по обычной практике: газоблок на тонком клее с двумя прутками Ø8 в каждом четвёртом ряду, армопояс 200 мм (4Ø12) поверх стен каждого этажа, перемычки с опиранием по 250 мм, стропила с шагом 600 мм. Армирование определяет проект инженера; перед заказом сверьтесь с бригадой.',
-              'Quantities follow common practice: aerated blocks on thin adhesive with two Ø8 bars every fourth course, a 200 mm reinforced belt (4Ø12) on top of each floor’s walls, lintels resting 250 mm each side, rafters every 600 mm. Reinforcement is for an engineer to design; check with your builder before ordering.',
-              ky: 'Чыгым кадимки ыкма боюнча эсептелген: газоблок жука желимге тизилип, ар бир төртүнчү катарга эки Ø8 чыбык коюлат; ар бир кабаттын дубалынын үстүндө 200 мм кур (4Ø12); тешик үстүндөгү устун ар тараптан 250 мм таянат; стропила кадамы 600 мм. Арматураны инженердин долбоору аныктайт; буйрутма алдында бригада менен текшериңиз.',
-              uz: 'Sarf odatiy amaliyot boʻyicha hisoblangan: gazoblok yupqa yelimga terilib, har toʻrtinchi qatorga ikkita Ø8 sterjen qoʻyiladi; har qavat devori ustida 200 mm belbogʻ (4Ø12); teshik ustidagi toʻsin har tomondan 250 mm tayanadi; stropila qadami 600 mm. Armaturani muhandis loyihasi belgilaydi; buyurtmadan oldin brigada bilan tekshiring.')),
+          Note(tr3('结构配筋以工程师的设计为准，下单前请和施工队核对。', 'Арматураны инженер жобасы анықтайды, тапсырыс алдында құрылысшымен тексеріңіз.', 'Армирование определяет проект инженера; перед заказом сверьтесь с бригадой.', 'Reinforcement is for an engineer to design; check with your builder before ordering.', ky: 'Арматураны инженердин долбоору аныктайт; буйрутма алдында бригада менен текшериңиз.', uz: 'Armaturani muhandis loyihasi belgilaydi; buyurtmadan oldin brigada bilan tekshiring.')),
         ]);
     final focus = budgetDetailsOpen && costStage == null ? costFocus : null;
     final selected = focus == null ? null : this.costParts().of(focus);
@@ -870,13 +852,7 @@ extension _CostTab on _HouseEditorState {
             '◆ marks a price of the region “${priceRegionName(spec.region ?? 'kz')}”, source: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; latest date ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
             ky: '◆ — «${priceRegionName(spec.region ?? 'kz')}» аймагынын баасы, булак: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; акыркы күнү ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
             uz: '◆ — “${priceRegionName(spec.region ?? 'kz')}” hududi narxi, manba: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; oxirgi sana ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.')),
-      Note(tr3(
-          '数量来自当前设计：改墙、门窗、基础或屋顶后会自动更新。标“估”的行还没有画水电点位，按面积粗估；在 2D 平面“水电”里布置点位后改为实算。点单价可修改，清空恢复示例价。高亮的是你改过的单价。',
-          'Көлемдер қазіргі жобадан алынады: қабырға, есік-терезе, іргетас не шатыр өзгерсе, жаңарады. «Шамамен» жолдарда су-электр нүктелері әлі сызылмаған, ауданмен бағаланған; 2D жоспардағы «Су-электр» құралымен нүкте қойсаңыз, нақты есептеледі. Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады. Түсі ерекшеленгені — сіз өзгерткен бағалар.',
-          'Объёмы берутся из текущего проекта: при изменении стен, окон и дверей, фундамента или крыши они обновляются. В строках с пометкой «оценка» точки электрики и воды ещё не расставлены, расчёт сделан по площади; расставьте точки инструментом «Электрика и вода» на 2D-плане — и расчёт станет точным. Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена. Цветом выделены цены, которые вы изменили.',
-          "Quantities come from the current design and update when you change walls, windows and doors, the foundation or the roof. In rows marked “estimate”, electrical and water points aren't placed yet and the figure is based on area; place points with the “Electrical and water” tool on the 2D plan and the figure becomes exact. Tap a price to change it; clear the field to get the approximate price back. Prices you changed are highlighted.",
-          ky: 'Көлөмдөр учурдагы долбоордон алынат жана дубалдарды, терезе-эшиктерди, пайдубалды же чатырды өзгөрткөндө жаңыланат. «Болжолдуу» деп белгиленген саптарда электр жана суу чекиттери али коюлган эмес, сан аянттан эсептелет; 2D планда «Электр жана суу» аспабы менен чекиттерди койсоңуз, сан так болот. Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз. Сиз өзгөрткөн баалар белгиленет.',
-          uz: 'Miqdorlar joriy loyihadan olinadi va devorlar, deraza-eshiklar, poydevor yoki tomni oʻzgartirganda yangilanadi. “Taxminiy” deb belgilangan qatorlarda elektr va suv nuqtalari hali qoʻyilmagan, son maydondan hisoblanadi; 2D rejada “Elektr va suv” asbobi bilan nuqtalarni qoʻysangiz, son aniq boʻladi. Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang. Siz oʻzgartirgan narxlar ajratib koʻrsatiladi.')),
+      Note(tr3('点单价可修改，清空恢复示例价。', 'Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады.', 'Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена.', "Tap a price to change it; clear the field to get the approximate price back.", ky: 'Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз.', uz: 'Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang.')),
     ]));
   }
 }

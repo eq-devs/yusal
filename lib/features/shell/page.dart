@@ -11,6 +11,8 @@ import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/shell/command_palette.dart';
+import 'package:yusal/features/shell/widgets/my_house.dart';
+import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart' show Frost, frostedGlass, glassAlpha;
 import 'package:yusal/features/shared/ui/scope.dart';
@@ -52,6 +54,7 @@ class _PlatformShellState extends State<PlatformShell>
   final scrollers = [for (var i = 0; i < 3; i++) ScrollController()];
   final reload = ReloadNotifier();
   final newDesign = ReloadNotifier();
+  final _housesKey = GlobalKey();
 
   // Local designs belong to an account: another account signing in on
   // this device lists its own.
@@ -200,20 +203,30 @@ class _PlatformShellState extends State<PlatformShell>
             drafting: drafting,
             palette: palette,
             newDesign: openNew,
-            child: PlatformTheme(child: Builder(builder: (context) {
+            // One list of my designs for the whole shell: the home page
+            // shows my house, My houses manages them all.
+            child: PlatformTheme(child: HouseHome(
+                key: _housesKey,
+                store: context.projectStore,
+                reload: reload,
+                createRequest: newDesign,
+                builder: (context, list) {
               final t = YTokens.of(context);
               // Phones get the bottom bar; tablets and desktop a side rail,
               // so three icons are not spread across a wide window.
               final wide = MediaQuery.sizeOf(context).width >= yWide;
               final pages =
                   MotionIndexedStack(key: _pagesKey, index: tab, children: [
-                page(ShellTab.explore, const HomePage()),
+                page(
+                    ShellTab.explore,
+                    HomePage(
+                        lead: MyHouseCard(
+                            list: list,
+                            onAllHouses: () => _select(ShellTab.houses)))),
                 page(
                     ShellTab.houses,
                     ProjectsPage(
-                        drafting: drafting,
-                        reload: reload,
-                        createRequest: newDesign)),
+                        drafting: drafting, reload: reload, list: list)),
                 page(ShellTab.me, const MePage()),
               ]);
               return Scaffold(

@@ -26,7 +26,11 @@ import 'package:yusal/service/storage/ui_prefs.dart';
 /// First tab: houses people designed, newest first. Look, like, rate,
 /// comment, or start your own from one.
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.onDesign});
+  const HomePage({super.key, this.onDesign, this.lead});
+
+  /// What stands between the bar and the feed and scrolls with it: my own
+  /// house. It steps aside while a search is open.
+  final Widget? lead;
 
   /// Jumps to the design tab (the "design your own" call to action).
   final VoidCallback? onDesign;
@@ -299,6 +303,8 @@ class _HomePageState extends State<HomePage> {
                                             ],
                                             const SizedBox(height: 4),
                                           ]))),
+                              if (widget.lead != null && !_searching)
+                                SliverToBoxAdapter(child: widget.lead),
                               SliverPersistentHeader(
                                   pinned: true,
                                   delegate: _PinnedFilters(

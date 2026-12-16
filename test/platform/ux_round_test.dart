@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/app.dart' show HouseApp;
+import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
@@ -155,11 +156,19 @@ void main() {
       await addDesign(t, store);
       await t.tap(find.byType(ShellBarTab).at(1));
       await t.pumpAndSettle();
-      expect(find.text('我的测试设计'), findsOneWidget);
+      // The home page behind shows the same house: look in My houses.
+      expect(
+          find.descendant(
+              of: find.byType(ProjectsPage), matching: find.text('我的测试设计')),
+          findsOneWidget);
       expect(find.text('继续设计'), findsOneWidget);
       expect(find.text('分享作品'), findsOneWidget);
       // One title, no second drafting header.
-      expect(find.text('我的房子'), findsOneWidget); // the bar shows icons only
+      // The bar shows icons only.
+      expect(
+          find.descendant(
+              of: find.byType(ProjectsPage), matching: find.text('我的房子')),
+          findsOneWidget);
       expect(find.text('自建房设计工具'), findsNothing);
 
       await t.tap(find.byTooltip('项目操作'));
@@ -178,7 +187,10 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('designs-empty')), findsOneWidget);
       expect(find.byKey(const Key('designs-new')), findsOneWidget);
-      expect(find.text('打开这个示例'), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byType(ProjectsPage), matching: find.text('打开这个示例')),
+          findsOneWidget);
     });
 
     testWidgets('the list and the new-design dialog are in Russian', (t) async {

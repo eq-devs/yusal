@@ -115,7 +115,7 @@ class BootGate extends StatelessWidget {
 final appNavigator = GlobalKey<NavigatorState>();
 
 /// The microphone for voice control, on phones and tablets.
-final AudioDevice? voiceAudio =
+AudioDevice? voiceAudio =
     voiceBuiltIn && voicePlatform ? PluginAudio() : null;
 
 const _locales = [

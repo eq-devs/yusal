@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
 export 'package:yusal/features/shared/ui/voice_slot.dart';
@@ -200,11 +201,26 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   VoiceSession get s => widget.session;
   bool get active => listening || transcribing || s.busy;
 
+  /// The orb answers a finished sentence for a moment, then goes back to
+  /// its microphone: the bubble keeps the answer.
+  bool flash = false;
+  Timer? flashing;
+  static const _flashFor = Duration(milliseconds: 1400);
+
+  /// Pressed: the orb gives under the finger.
+  bool pressed = false;
+
+  /// The voice was heard, and how long it has been quiet since: a pause
+  /// after speech sends the sentence.
+  bool spoke = false;
+  Timer? quiet;
+  static const _pause = Duration(milliseconds: 1600);
+
   _Mood get mood => listening
       ? _Mood.listening
       : transcribing || s.busy
           ? _Mood.thinking
-          : !bannerShown
+          : !flash
               ? _Mood.idle
               : s.phase == VoicePhase.failed
                   ? _Mood.failed
@@ -262,6 +278,8 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     VoiceSlot.hidden.removeListener(_hiddenChanged);
     s.repos.session.changes.removeListener(_hiddenChanged);
     limit?.cancel();
+    flashing?.cancel();
+    quiet?.cancel();
     levels?.cancel();
     glow.dispose();
     level.dispose();
@@ -278,6 +296,18 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     if (!mounted) return;
     final finished = s.phase == VoicePhase.done || s.phase == VoicePhase.failed;
     if (s.busy || finished) bannerShown = true;
+    if (finished && mic == _Mic.off && !flash && flashing == null) {
+      flash = true;
+      if (s.phase == VoicePhase.failed) HapticFeedback.heavyImpact();
+      flashing = Timer(_flashFor, () {
+        if (mounted) setState(() => flash = false);
+      });
+    }
+    if (s.busy) {
+      flashing?.cancel();
+      flashing = null;
+      flash = false;
+    }
     _animate();
     setState(() {});
   }
@@ -306,11 +336,27 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
       level.animateTo(0, duration: const Duration(milliseconds: 260));
       return;
     }
+    spoke = false;
+    quiet?.cancel();
+    quiet = null;
     levels = widget.speech!.audio.levels.listen((v) {
       level.animateTo(v,
           duration: Duration(milliseconds: v > level.value ? 90 : 340),
           curve: Curves.easeOut);
+      _pauseSends(v);
     }, onError: (_) {});
+  }
+
+  /// After some speech, a pause sends the sentence, as a person would
+  /// expect from someone listening; tapping the orb still sends at once.
+  void _pauseSends(double v) {
+    if (spoke && v < 0.18) {
+      quiet ??= Timer(_pause, stopListening);
+      return;
+    }
+    if (v > 0.35) spoke = true;
+    quiet?.cancel();
+    quiet = null;
   }
 
   /// The orb: listen, or send what was said. Speaking while a sentence
@@ -339,10 +385,12 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     // The microphone must not hear the reply being read.
     if (widget.reader?.speaking.value ?? false) await widget.reader!.stop();
     final speech = widget.speech!;
+    HapticFeedback.lightImpact();
     final ok = await speech.start();
     if (!mounted) return;
     setState(() {
       typing = false;
+      flash = false;
       mic = ok ? _Mic.listening : _Mic.off;
       bannerShown = false;
       offerOffline = false;
@@ -362,6 +410,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   Future<void> stopListening() async {
     if (!listening) return;
     limit?.cancel();
+    HapticFeedback.selectionClick();
     _follow(false);
     setState(() {
       mic = _Mic.transcribing;
@@ -483,18 +532,26 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
     final failed = s.phase == VoicePhase.failed;
 
+    // A floating surface in the app's one style: its fill, a hairline and
+    // the soft shadow the tab bar has.
+    final tk = YTokens.of(context);
     Widget card(
             {required Widget child, Key? key, EdgeInsets? padding}) =>
-        Material(
+        DecoratedBox(
             key: key,
-            elevation: 6,
-            color: colors.surface,
-            shadowColor: Colors.black38,
-            borderRadius: BorderRadius.circular(22),
-            child: Padding(
+            decoration: BoxDecoration(
+                color: tk.card,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: tk.line),
+                boxShadow: tk.softShadow),
+            child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(22),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
                 padding: padding ??
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                child: child));
+                child: child)));
 
     // What came of the sentence, beside the orb. It stays until closed
     // or the next sentence starts.
@@ -608,12 +665,12 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         : null;
 
     // Bottom: what is being heard, or the text field.
+    // While it listens, one word; the orb's turning arc says the rest.
     final hint = listening
-        ? tr3('正在听…说完点圆球', 'Тыңдап тұрмын… біткенде шарды басыңыз',
-            'Слушаю… нажмите на шар, когда закончите',
-            "Listening… tap the orb when you're done", ky: 'Угуп жатам… бүткөндө шарды басыңыз', uz: 'Tinglayapman… tugatgach sharni bosing')
+        ? tr3('在听…', 'Тыңдап тұрмын…', 'Слушаю…', 'Listening…',
+            ky: 'Угуп жатам…', uz: 'Tinglayapman…')
         : transcribing
-            ? tr3('正在识别…', 'Танып жатырмын…', 'Распознаю…', 'Recognising…', ky: 'Таанылууда…', uz: 'Aniqlanmoqda…')
+            ? null
             : speechNote;
     final pill = typing
         ? card(
@@ -652,24 +709,34 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         : hint != null
             ? GestureDetector(
                 key: const Key('voice-pill'),
-                // Tapping the pill while listening switches to typing.
-                onTap: listening
-                    ? () async {
-                        limit?.cancel();
-                        _follow(false);
-                        await widget.speech!.audio.stopRecording();
-                        setState(() => mic = _Mic.off);
-                        _animate();
-                        toggleTyping();
-                      }
-                    : offerOffline && !transcribing
-                        ? recognizeOnPhone
-                        : null,
+                onTap: offerOffline && !listening ? recognizeOnPhone : null,
                 child: card(
-                    child: Text(hint,
-                        style: speechNote != null && !listening && !transcribing
-                            ? TextStyle(color: colors.error)
-                            : null)))
+                    padding: listening
+                        ? const EdgeInsets.fromLTRB(16, 0, 2, 0)
+                        : null,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                          child: Text(hint,
+                              style: speechNote != null && !listening
+                                  ? TextStyle(color: colors.error)
+                                  : null)),
+                      // Rather type: the sentence so far is dropped.
+                      if (listening)
+                        IconButton(
+                            key: const Key('voice-keyboard'),
+                            visualDensity: VisualDensity.compact,
+                            tooltip: tr3('打字', 'Жазу', 'Написать', 'Type',
+                                ky: 'Жазуу', uz: 'Yozish'),
+                            icon: const Icon(YIcons.edit, size: 18),
+                            onPressed: () async {
+                              limit?.cancel();
+                              _follow(false);
+                              await widget.speech!.audio.stopRecording();
+                              setState(() => mic = _Mic.off);
+                              _animate();
+                              toggleTyping();
+                            }),
+                    ])))
             : null;
     final tips = typing && !s.busy && input.text.isEmpty && !bannerShown
         ? suggestions()
@@ -686,16 +753,25 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
             pill == null
         ? card(
             key: const Key('voice-intro'),
-            padding: const EdgeInsets.fromLTRB(14, 6, 4, 10),
+            padding: const EdgeInsets.fromLTRB(16, 4, 4, 12),
             child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    AssistantMark(size: 20, color: colors.primary),
-                    const SizedBox(width: 6),
                     Flexible(
-                        child: Text(tr3('AI 助手', 'AI көмекші', 'AI-помощник', 'AI assistant', ky: 'AI жардамчы', uz: 'AI yordamchi'),
+                        child: Text(
+                            widget.speech != null
+                                ? tr3('点一下，说出你想做的', 'Басып, не керегін айтыңыз',
+                                    'Нажмите и скажите, что сделать',
+                                    'Tap and say what you want',
+                                    ky: 'Басып, эмне керегин айтыңыз',
+                                    uz: 'Bosing va nima kerakligini ayting')
+                                : tr3('点一下，写下你想做的', 'Басып, не керегін жазыңыз',
+                                    'Нажмите и напишите, что сделать',
+                                    'Tap and type what you want',
+                                    ky: 'Басып, эмне керегин жазыңыз',
+                                    uz: 'Bosing va nima kerakligini yozing'),
                             style: theme.textTheme.titleSmall)),
                     IconButton(
                         key: const Key('voice-intro-close'),
@@ -704,21 +780,6 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                         icon: const Icon(YIcons.close, size: 18),
                         onPressed: closeIntro),
                   ]),
-                  Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: Text(
-                          widget.speech != null
-                              ? tr3(
-                                  '点右边的圆球，直接说你想做什么。比如：',
-                                  'Оң жақтағы шарды басып, не керегін айтыңыз. Мысалы:',
-                                  'Нажмите на шар справа и скажите, что нужно. Например:',
-                                  'Tap the orb on the right and say what you need. For example:', ky: 'Оң жактагы шарды басып, эмне керек экенин айтыңыз. Мисалы:', uz: 'Oʻngdagi sharni bosing va nima kerakligini ayting. Masalan:')
-                              : tr3(
-                                  '点右边的圆球，写下你想做什么。比如：',
-                                  'Оң жақтағы шарды басып, не керегін жазыңыз. Мысалы:',
-                                  'Нажмите на шар справа и напишите, что нужно. Например:',
-                                  'Tap the orb on the right and type what you need. For example:', ky: 'Оң жактагы шарды басып, эмне керек экенин жазыңыз. Мисалы:', uz: 'Oʻngdagi sharni bosing va nima kerakligini yozing. Masalan:'),
-                          style: theme.textTheme.bodyMedium)),
                   const SizedBox(height: 6),
                   Padding(
                       padding: const EdgeInsets.only(right: 10),
@@ -785,9 +846,20 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
             : tr3('语音操作', 'Дауыспен басқару', 'Голосовое управление', 'Voice control', ky: 'Үн менен башкаруу', uz: 'Ovozli boshqaruv'),
         child: GestureDetector(
             key: const Key('voice-button'),
+            onTapDown: (_) => setState(() => pressed = true),
+            onTapCancel: () => setState(() => pressed = false),
+            onTapUp: (_) => setState(() => pressed = false),
             onTap: orb,
-            onLongPress: toggleTyping,
-            child: _Orb(
+            onLongPress: () {
+              setState(() => pressed = false);
+              HapticFeedback.mediumImpact();
+              toggleTyping();
+            },
+            child: AnimatedScale(
+                scale: pressed ? 0.9 : 1,
+                duration: Motion.press,
+                curve: Curves.easeOut,
+                child: _Orb(
                 size: orbSize,
                 glow: glow,
                 level: level,
@@ -796,7 +868,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                 // shows another sign.
                 icon: !listening && typing && widget.speech == null
                     ? YIcons.close
-                    : null)));
+                    : null))));
     final bubbles = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -865,11 +937,13 @@ enum _Mic { off, listening, transcribing }
 enum _Mood { idle, listening, thinking, done, failed }
 
 /// The assistant's button: a flat disc the height of the tab bar beside
-/// it, holding the assistant's mark. The disc says the state by its fill
-/// (the page's surface at rest, the accent while it listens, the soft
-/// accent while it thinks) and the mark by what is inside the house; a
-/// ring follows the voice. No glass and no gradient.
-class _Orb extends StatelessWidget {
+/// it, holding a microphone. The disc says the state by its fill (the
+/// page's surface at rest, the accent while it listens, the soft accent
+/// while it thinks) and the microphone by changing shape; a halo follows
+/// the voice, an arc runs round the rim while it works, and a done or
+/// failed sentence answers once, then the microphone comes back. No glass
+/// and no gradient.
+class _Orb extends StatefulWidget {
   const _Orb(
       {required this.size,
       required this.glow,
@@ -880,15 +954,42 @@ class _Orb extends StatelessWidget {
   final Animation<double> glow;
   final _Mood mood;
 
-  /// How loud the voice is, 0 to 1; the bars and the ring follow it.
+  /// How loud the voice is, 0 to 1; the bars and the halo follow it.
   final Animation<double>? level;
 
   /// Shown in place of the mark (closing the typed bar).
   final IconData? icon;
 
   @override
+  State<_Orb> createState() => _OrbState();
+}
+
+class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
+  // A short shake when a sentence fails: the button says no.
+  late final shake = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 380));
+
+  @override
+  void didUpdateWidget(_Orb old) {
+    super.didUpdateWidget(old);
+    if (old.mood != widget.mood &&
+        widget.mood == _Mood.failed &&
+        !Motion.reduced(context)) {
+      shake.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    shake.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
+    final size = widget.size;
+    final mood = widget.mood;
     final (fill, ink) = switch (mood) {
       _Mood.idle => (t.card, t.ink),
       _Mood.listening => (t.accent, t.accentInk),
@@ -897,59 +998,113 @@ class _Orb extends StatelessWidget {
       _Mood.failed => (t.card, t.crit),
     };
     final state = switch (mood) {
+      _Mood.idle => AssistantState.rest,
       _Mood.listening => AssistantState.listening,
       _Mood.thinking => AssistantState.thinking,
-      _ => AssistantState.rest,
+      _Mood.done => AssistantState.done,
+      _Mood.failed => AssistantState.failed,
     };
-    final level = this.level;
-    return Stack(
+    final level = widget.level;
+    final still = Motion.reduced(context);
+    final disc = AnimatedContainer(
+        duration: still ? Duration.zero : Motion.base,
+        curve: Motion.settle,
+        width: size,
+        height: size,
         alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          // A flat ring that grows with the voice.
-          if (level != null)
-            FadeTransition(
-                opacity: level.drive(Tween(begin: 0, end: 0.22)),
-                child: ScaleTransition(
-                    scale: level.drive(Tween(begin: 1, end: 1.5)),
+        decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: fill,
+            border: Border.all(
+                color: mood == _Mood.listening ? t.accent : t.line),
+            // Lifted like the tab bar beside it.
+            boxShadow: t.softShadow),
+        child: widget.icon != null
+            ? Icon(widget.icon, color: ink, size: size * 0.46)
+            : AssistantMark(
+                key: const Key('voice-mark'),
+                color: ink,
+                size: size * 0.6,
+                state: state,
+                level: level,
+                phase: widget.glow));
+    return AnimatedBuilder(
+        animation: shake,
+        builder: (context, child) => Transform.translate(
+            offset: Offset(
+                5 * math.sin(shake.value * math.pi * 4) * (1 - shake.value),
+                0),
+            child: child),
+        child: Stack(
+            key: Key('orb-${switch (mood) {
+              _Mood.idle || _Mood.done || _Mood.failed => 'rest',
+              _Mood.listening => 'listening',
+              _Mood.thinking => 'thinking',
+            }}'),
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              // A soft halo that grows with the voice.
+              if (level != null)
+                FadeTransition(
+                    opacity: level.drive(Tween(begin: 0, end: 0.24)),
+                    child: ScaleTransition(
+                        scale: level.drive(Tween(begin: 1, end: 1.55)),
+                        child: SizedBox.square(
+                            dimension: size,
+                            child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: t.accent))))),
+              disc,
+              // Working: one arc runs round the rim.
+              IgnorePointer(
+                  child: AnimatedOpacity(
+                      opacity: mood == _Mood.thinking ? 1 : 0,
+                      duration: still ? Duration.zero : Motion.fast,
+                      child: CustomPaint(
+                          size: Size.square(size),
+                          painter: _RimPainter(widget.glow, t.accent)))),
+              // The sentence landed: one ring leaves the button.
+              if (mood == _Mood.done || mood == _Mood.failed)
+                IgnorePointer(
                     child: SizedBox.square(
                         dimension: size,
-                        child: DecoratedBox(
-                            decoration: BoxDecoration(
-                                shape: BoxShape.circle, color: t.accent))))),
-          AnimatedContainer(
-              duration: Motion.reduced(context) ? Duration.zero : Motion.base,
-              width: size,
-              height: size,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: fill,
-                  border: Border.all(
-                      color: mood == _Mood.listening ? t.accent : t.line)),
-              child: icon != null
-                  ? Icon(icon, color: ink, size: size * 0.46)
-                  : AssistantMark(
-                      key: Key('orb-${state.name}'),
-                      color: ink,
-                      size: size * 0.58,
-                      state: state,
-                      level: level,
-                      phase: glow)),
-          // The command landed: one ring leaves the button.
-          if (mood == _Mood.done || mood == _Mood.failed)
-            IgnorePointer(
-                child: SizedBox.square(
-                    dimension: size,
-                    child: OverflowBox(
-                        maxWidth: size * 2.2,
-                        maxHeight: size * 2.2,
-                        child: SnapPulse(
-                            key: ValueKey(mood),
-                            color: mood == _Mood.done ? t.ok : t.crit,
-                            size: size * 2.2)))),
-        ]);
+                        child: OverflowBox(
+                            maxWidth: size * 2.2,
+                            maxHeight: size * 2.2,
+                            child: SnapPulse(
+                                key: ValueKey(mood),
+                                color: mood == _Mood.done ? t.ok : t.crit,
+                                size: size * 2.2)))),
+            ]));
   }
+}
+
+/// A quarter of the rim, going round.
+class _RimPainter extends CustomPainter {
+  _RimPainter(this.turn, this.color) : super(repaint: turn);
+  final Animation<double> turn;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(1);
+    final start = 2 * math.pi * turn.value * 2 - math.pi / 2;
+    canvas.drawArc(
+        rect,
+        start,
+        math.pi / 2,
+        false,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) => old.color != color;
 }
 
 /// Puts the voice bar over every page. Wraps the app's content in

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../support/mock/backend.dart';
 import 'package:flutter/material.dart';
@@ -86,7 +87,9 @@ class DeafMock extends SpeakingMock {
 }
 
 class FakeAudio implements AudioDevice {
-  FakeAudio({this.allowed = true});
+  FakeAudio({this.allowed = true, Stream<double>? levels})
+      : _levels = levels;
+  final Stream<double>? _levels;
   final bool allowed;
   final log = <String>[];
 
@@ -100,7 +103,7 @@ class FakeAudio implements AudioDevice {
   Future<Uint8List?> stopRecording() async => Uint8List(4);
 
   @override
-  Stream<double> get levels => Stream.value(0.8);
+  Stream<double> get levels => _levels ?? Stream.value(0.8);
 
   @override
   Future<void> dispose() async => log.add('dispose');
@@ -243,6 +246,43 @@ void main() {
     expect(audio.log.last, 'dispose');
   });
 
+  testWidgets('a pause after speaking sends the sentence', (t) async {
+    final backend = ScriptedBackend([const VoiceTurn(reply: 'Жарайды.')]);
+    final repos = SpeakingMock(backend, 'бір қабат қос');
+    final mic = StreamController<double>();
+    await pump(t, repos, audio: FakeAudio(levels: mic.stream));
+    await t.pump();
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pump();
+    // Quiet before speaking does not send.
+    mic.add(0.05);
+    await t.pump(const Duration(seconds: 3));
+    expect(find.byKey(const Key('orb-listening')), findsOneWidget);
+    mic.add(0.7);
+    await t.pump(const Duration(milliseconds: 500));
+    mic.add(0.05);
+    await t.pump(const Duration(milliseconds: 800));
+    expect(backend.said, isEmpty);
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(backend.said.map((s) => s.text), ['бір қабат қос']);
+    expect(find.text('Жарайды.'), findsOneWidget);
+    unawaited(mic.close());
+  });
+
+  testWidgets('listening can turn into typing', (t) async {
+    final backend = ScriptedBackend([]);
+    await pump(t, SpeakingMock(backend, 'x'), audio: FakeAudio());
+    await t.pump();
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('voice-keyboard')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-input')), findsOneWidget);
+    expect(find.byKey(const Key('orb-listening')), findsNothing);
+    expect(backend.said, isEmpty);
+  });
+
   testWidgets('speech says why it cannot go on, and typing has no mic',
       (t) async {
     final backend = ScriptedBackend([]);
@@ -333,7 +373,7 @@ void main() {
     await pump(t, VoiceMock(backend));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('voice-intro')), findsOneWidget);
-    expect(find.text('AI 助手'), findsOneWidget);
+    expect(find.textContaining('点一下'), findsOneWidget);
     // An example on the card is sent as a sentence, and the card is gone
     // for good.
     final example = find.descendant(

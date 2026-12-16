@@ -1,10 +1,9 @@
-import '../support/shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/app.dart' show HouseApp;
 import 'package:yusal/features/projects/page.dart';
-import 'package:yusal/features/backup/page.dart' show PlatformReload;
+import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/page.dart';
@@ -43,14 +42,6 @@ Future<void> addDesign(WidgetTester t, ProjectStore store) async {
       rows: 1,
       timestamp: '2026-11-04T00:00:00Z',
       newId: () => 'ux_${id++}'));
-  // The shell reads my designs once for its home page and My houses: a
-  // design put in the store behind its back is announced, as a restored
-  // backup is.
-  final reload = find.byType(PlatformReload);
-  if (reload.evaluate().isNotEmpty) {
-    t.widget<PlatformReload>(reload).notifier.bump();
-    await t.pumpAndSettle();
-  }
 }
 
 void main() {
@@ -163,17 +154,21 @@ void main() {
         (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
-      await openShellTab(t, 1);
+      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.pumpAndSettle();
       // The home page behind shows the same house: look in My houses.
       expect(
           find.descendant(
-              of: find.byType(ProjectsPage),
-              matching: find.text('我的测试设计')),
+              of: find.byType(ProjectsPage), matching: find.text('我的测试设计')),
           findsOneWidget);
       expect(find.text('继续设计'), findsOneWidget);
       expect(find.text('分享作品'), findsOneWidget);
       // One title, no second drafting header.
-      expect(find.text('我的房子'), findsOneWidget); // the bar shows icons only
+      // The bar shows icons only.
+      expect(
+          find.descendant(
+              of: find.byType(ProjectsPage), matching: find.text('我的房子')),
+          findsOneWidget);
       expect(find.text('自建房设计工具'), findsNothing);
 
       await t.tap(find.byTooltip('项目操作'));
@@ -188,10 +183,10 @@ void main() {
 
     testWidgets('with no designs the example is offered', (t) async {
       await launch(t, size: phone);
-      await openShellTab(t, 1);
+      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('designs-empty')), findsOneWidget);
       expect(find.byKey(const Key('designs-new')), findsOneWidget);
-      // The home page behind offers the example too: look in My houses.
       expect(
           find.descendant(
               of: find.byType(ProjectsPage), matching: find.text('打开这个示例')),
@@ -202,7 +197,8 @@ void main() {
       appLang = AppLang.ru;
       final (_, store) = await launch(t, size: phone, lang: AppLang.ru);
       await addDesign(t, store);
-      await openShellTab(t, 1);
+      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.pumpAndSettle();
       expect(find.text('Мои проекты'), findsOneWidget);
       expect(find.text('Продолжить'), findsOneWidget);
       expect(find.text('Поделиться'), findsOneWidget);
@@ -230,7 +226,8 @@ void main() {
     testWidgets('deleting a design asks first and removes it', (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
-      await openShellTab(t, 1);
+      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.pumpAndSettle();
       await t.tap(find.byTooltip('项目操作'));
       await t.pumpAndSettle();
       await t.tap(find.text('删除设计'));

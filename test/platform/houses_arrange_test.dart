@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
-import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -44,13 +43,7 @@ Future<ProjectStore> _open(WidgetTester t, {double width = 400}) async {
 List<String> _names(WidgetTester t) {
   final found = {
     for (final name in ['First', 'Second', 'Third'])
-      // In My houses: a phone's home page behind it names them too.
-      name: t
-          .getTopLeft(find
-              .descendant(
-                  of: find.byType(ProjectsPage), matching: find.text(name))
-              .first)
-          .dy
+      name: t.getTopLeft(find.text(name).first).dy
   };
   return found.keys.toList()..sort((a, b) => found[a]!.compareTo(found[b]!));
 }

@@ -6,7 +6,7 @@ import '../support/test_scope.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yusal/features/me/page.dart';
+import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
@@ -63,27 +63,19 @@ void main() {
     expect((await b.post('post_erlan'))!.reuseCount, 1);
   });
 
-  testWidgets('a phone has no bar: notices and profile float over home',
+  testWidgets('a phone has the bottom bar: Discover, My houses, Me',
       (t) async {
     await launch(t, size: const Size(412, 915));
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byKey(const Key('shell-capsule')), findsOneWidget);
-    expect(find.byKey(const Key('notices-button')), findsOneWidget);
-    // The profile opens Me, and one pill leads back home.
-    await t.tap(find.byKey(const Key('shell-me')));
-    await t.pumpAndSettle();
-    expect(showing<MePage>(t), isTrue);
-    expect(find.byKey(const Key('shell-capsule')), findsNothing);
-    await t.tap(find.byKey(const Key('shell-home')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('shell-capsule')), findsOneWidget);
-    expect(t.takeException(), isNull);
+    for (final label in ['发现', '我的房子', '我的']) {
+      expect(find.byTooltip(label), findsOneWidget);
+    }
   });
 
-  testWidgets('a wide window has the three places in a side rail',
+  testWidgets('a wide window has the same three places in a side rail',
       (t) async {
     await launch(t);
-    expect(find.byKey(const Key('shell-capsule')), findsNothing);
+    expect(find.byType(ShellBar), findsNothing);
     for (final label in ['发现', '我的房子', '我的']) {
       expect(
           find.descendant(
@@ -97,9 +89,8 @@ void main() {
     await t.pumpAndSettle();
     t.view.physicalSize = const Size(412, 915);
     await t.pumpAndSettle();
-    expect(find.byType(NavigationRail), findsNothing);
-    expect(showing<MePage>(t), isTrue);
-    expect(find.byKey(const Key('shell-home')), findsOneWidget);
+    expect(find.byType(ShellBar), findsOneWidget);
+    expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 2);
   });
 
   testWidgets('Discover opens on the shared houses',
@@ -135,30 +126,21 @@ void main() {
   });
 
   testWidgets(
-      "on a phone Discover's name and buttons stop at the top under my "
-      'house, and "+" is the one way to start a design', (t) async {
+      'on a phone the logo and its three buttons stay at the top, and "+" is '
+      'the one way to start a design', (t) async {
     await launch(t, size: const Size(390, 844));
     expect(find.byType(FloatingActionButton), findsNothing);
-    // My house (here, the ways to start one) comes first; the bar follows
-    // it up the page and stays at the top from there.
+    final before = t.getRect(find.byKey(const Key('explore-logo')));
     await t.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
     await t.pumpAndSettle();
-    final pinned = t.getRect(find.byKey(const Key('explore-logo')));
-    expect(pinned.top, lessThan(80));
-    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
-    await t.pumpAndSettle();
-    expect(t.getRect(find.byKey(const Key('explore-logo'))), pinned);
-    final corner = t.getRect(find.byKey(const Key('shell-capsule')));
+    expect(t.getRect(find.byKey(const Key('explore-logo'))), before);
     for (final key in ['explore-search', 'explore-create']) {
-      final rect = t.getRect(find.byKey(Key(key)));
-      expect(rect.height, greaterThanOrEqualTo(44));
-      expect(rect.top, lessThan(80));
-      // Clear of the floating notices and profile.
-      expect(rect.overlaps(corner), isFalse);
+      expect(t.getSize(find.byKey(Key(key))).height, greaterThanOrEqualTo(44));
+      expect(t.getRect(find.byKey(Key(key))).top, lessThan(80));
     }
     // The filters stop under the bar, not over it.
     expect(t.getRect(find.byKey(const Key('feed-sort'))).top,
-        greaterThanOrEqualTo(pinned.bottom));
+        greaterThanOrEqualTo(before.bottom));
   });
 
   testWidgets('tapping the logo returns to the top and reloads with a tap',

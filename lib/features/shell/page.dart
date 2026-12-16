@@ -1,19 +1,20 @@
 import 'package:yusal/features/voice/widgets/voice_overlay.dart' show VoiceSlot;
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:motor/motor.dart' as motor;
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/backup/page.dart';
 import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/shell/command_palette.dart';
-import 'package:yusal/features/shell/widgets/glass_pill.dart';
-import 'package:yusal/features/shell/widgets/home_board.dart';
-import 'package:yusal/features/shell/widgets/home_capsule.dart';
+import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/shared/ui/widgets.dart' show Frost, frostedGlass, glassAlpha;
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -22,12 +23,9 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-/// The app shell: home, My houses and Me. On a phone home is one page (my
-/// house and what it is opened for, then the houses people shared) under
-/// two floating controls: notices and my profile at the top, the
-/// assistant at the bottom. A wide window keeps a side rail and Discover
-/// as its first page. The design tool keeps the drafting look; everything
-/// else uses the platform look.
+/// The app shell: Discover, My houses and Me. Discover shows the houses
+/// people shared; My houses holds my own designs. The design tool keeps
+/// the drafting look; everything else uses the platform look.
 class PlatformShell extends StatefulWidget {
   const PlatformShell({super.key, this.initialTab = 0});
   final int initialTab;
@@ -47,11 +45,16 @@ class _PlatformShellState extends State<PlatformShell>
   @override
   void goTab(int i) => setState(() => tab = i);
 
+  /// The bar tucks into a smaller, icon-only pill while the reader scrolls
+  /// down a page, and opens again on the way back up or near the top.
+  bool compact = false;
+
   /// Each tab's main list, so tapping the open tab again goes back to the
   /// top.
   final scrollers = [for (var i = 0; i < 3; i++) ScrollController()];
   final reload = ReloadNotifier();
   final newDesign = ReloadNotifier();
+  final _housesKey = GlobalKey();
 
   // Local designs belong to an account: another account signing in on
   // this device lists its own.
@@ -60,10 +63,13 @@ class _PlatformShellState extends State<PlatformShell>
   void _onAccount() {
     final id = context.session.currentAccount?.id;
     if (id != _account) {
-      // Rebuilt too: the floating corner shows whose notices and profile
-      // these are, and the account is often restored after the first
-      // frame.
-      setState(() => _account = id);
+      // Rebuilt too: the bar keeps a place for the assistant's orb only
+      // for someone signed in, and the account is often restored after
+      // the first frame.
+      setState(() {
+        _account = id;
+        compact = false;
+      });
       reload.bump();
     }
   }
@@ -90,6 +96,23 @@ class _PlatformShellState extends State<PlatformShell>
     super.dispose();
   }
 
+  bool _onScroll(ScrollUpdateNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    // The bounce at either end is not a change of direction: toggling the
+    // bar there relaid the page mid-bounce and threw the list back up.
+    if (n.metrics.outOfRange) return false;
+    final delta = n.scrollDelta ?? 0;
+    final next = n.metrics.pixels <= 48
+        ? false
+        : delta > 4
+            ? true
+            : delta < -4
+                ? false
+                : compact;
+    if (next != compact) setState(() => compact = next);
+    return false;
+  }
+
   /// Switches tab with a tick; on the open tab, scrolls it back to the top.
   void _select(int i) {
     if (i == tab) {
@@ -100,23 +123,22 @@ class _PlatformShellState extends State<PlatformShell>
         if (position.pixels <= 0) continue;
         position.animateTo(0, duration: Motion.slow, curve: Motion.settle);
       }
+      if (compact) setState(() => compact = false);
       return;
     }
     HapticFeedback.selectionClick();
-    setState(() => tab = i);
+    setState(() {
+      tab = i;
+      compact = false;
+    });
   }
 
-  /// The room the floating controls take at the bottom of a phone, and
-  /// the least kept under them where the screen has no safe area.
-  static const double _floatExtent = 56 + 8;
-  static const double _floatSafeMinimum = 8;
-
-  static MediaQueryData _withFloat(MediaQueryData data, bool wide) {
+  static MediaQueryData _withBar(MediaQueryData data, bool wide) {
     if (wide) return data;
-    final bottom =
-        math.max(data.padding.bottom, _floatSafeMinimum) + _floatExtent;
+    final bottom = math.max(data.padding.bottom, ShellBar.safeMinimum) +
+        ShellBar.extent;
     // viewPadding too: a page's floating button is placed by it, and
-    // without this room in it the button sits under the controls.
+    // without the bar in it the button sits under the bar.
     return data.copyWith(
         padding: data.padding.copyWith(bottom: bottom),
         viewPadding: data.viewPadding.copyWith(bottom: bottom));
@@ -125,7 +147,6 @@ class _PlatformShellState extends State<PlatformShell>
   /// Keeps the pages' state when the window crosses the wide breakpoint
   /// and the navigation moves between the bottom bar and the side rail.
   final _pagesKey = GlobalKey();
-  final _housesKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -153,8 +174,11 @@ class _PlatformShellState extends State<PlatformShell>
     // Each tab is its own entrance: its first rows rise in once.
     Widget page(int i, Widget child) => StaggerScope(
         child: PrimaryScrollController(controller: scrollers[i], child: child));
-    // The ways to start a design open over whatever page is in front.
-    void openNew() => newDesign.bump();
+    void openNew() {
+      setState(() => tab = ShellTab.houses);
+      // Let the houses tab build before opening its picker.
+      WidgetsBinding.instance.addPostFrameCallback((_) => newDesign.bump());
+    }
 
     // ⌘K / Ctrl+K: the command palette, for a keyboard (web, desktop, a
     // tablet's keyboard). Everything in it is also a visible control.
@@ -179,165 +203,426 @@ class _PlatformShellState extends State<PlatformShell>
             drafting: drafting,
             palette: palette,
             newDesign: openNew,
-            child: PlatformTheme(child: Builder(builder: (context) {
+            // One list of my designs for the whole shell: the home page
+            // shows my house, My houses manages them all.
+            child: PlatformTheme(child: HouseHome(
+                key: _housesKey,
+                store: context.projectStore,
+                reload: reload,
+                createRequest: newDesign,
+                builder: (context, list) {
               final t = YTokens.of(context);
               // Phones get the bottom bar; tablets and desktop a side rail,
               // so three icons are not spread across a wide window.
               final wide = MediaQuery.sizeOf(context).width >= yWide;
-              // One list of my designs for the whole shell: the home page
-              // shows the house, My houses manages them all.
-              return HouseHome(
-                  key: _housesKey,
-                  store: context.projectStore,
-                  reload: reload,
-                  createRequest: newDesign,
-                  builder: (context, list) {
-                    final pages = MotionIndexedStack(
-                        key: _pagesKey,
-                        index: tab,
-                        children: [
-                          page(
-                              ShellTab.explore,
-                              // A phone's home is one page: my house and
-                              // what it is opened for, then Discover.
-                              wide
-                                  ? const HomePage()
-                                  : HomePage(
-                                      lead: HomeBoard(
-                                          list: list,
-                                          onAllHouses: () =>
-                                              _select(ShellTab.houses)))),
-                          page(
-                              ShellTab.houses,
-                              ProjectsPage(
-                                  drafting: drafting,
-                                  reload: reload,
-                                  list: list)),
-                          page(ShellTab.me, const MePage()),
-                        ]);
-                    final inset = MediaQuery.paddingOf(context);
-                    return PopScope(
-                        // Back from My houses or Me returns home first.
-                        canPop: wide || tab == ShellTab.explore,
-                        onPopInvokedWithResult: (popped, _) {
-                          if (!popped) _select(ShellTab.explore);
-                        },
-                        child: Scaffold(
-                            body: Stack(children: [
-                          Positioned.fill(
-                              // The pages read the shell's MediaQuery, from
-                              // above the scaffold, so the keyboard inset
-                              // the scaffold already took off has to go
-                              // again: otherwise each page's own scaffold
-                              // shrinks for the keyboard a second time and
-                              // the page is cut off under its search field.
-                              // On a phone the room of the floating
-                              // controls is added to the bottom padding:
-                              // lists end above them.
-                              child: MediaQuery(
-                                  data: _withFloat(
-                                      MediaQuery.of(context)
-                                          .removeViewInsets(removeBottom: true),
-                                      wide),
-                                  child: wide
-                                      ? Row(children: [
-                                          SafeArea(
-                                              right: false,
-                                              child: NavigationRail(
-                                                  key: const Key('shell-rail'),
-                                                  selectedIndex: tab,
-                                                  onDestinationSelected: select,
-                                                  labelType:
-                                                      NavigationRailLabelType
-                                                          .all,
-                                                  groupAlignment: -0.9,
-                                                  minWidth: 88,
-                                                  trailing: const Padding(
-                                                      padding: EdgeInsets.only(
-                                                          top: 12),
-                                                      child:
-                                                          VoiceSlot(size: 52)),
-                                                  destinations: [
-                                                    for (final (
-                                                          icon,
-                                                          selected,
-                                                          label
-                                                        ) in destinations)
-                                                      NavigationRailDestination(
-                                                          icon: icon,
-                                                          selectedIcon:
-                                                              selected,
-                                                          label: Text(label)),
-                                                  ])),
-                                          VerticalDivider(
-                                              width: 1, color: t.line),
-                                          Expanded(child: pages),
-                                        ])
-                                      : pages)),
-                          if (!wide) ...[
-                            // The floating layer of a phone: notices and
-                            // my profile at the top, the assistant at the
-                            // bottom, and the way home from another page.
-                            if (tab == ShellTab.explore)
-                              PositionedDirectional(
-                                  top: inset.top + 8,
-                                  end: 12,
-                                  child: HomeCapsule(
-                                      key: const Key('shell-capsule'),
-                                      onProfile: () => _select(ShellTab.me)))
-                            else
-                              PositionedDirectional(
-                                  start: 16,
-                                  bottom: math.max(
-                                          inset.bottom, _floatSafeMinimum) +
-                                      4,
-                                  child: _HomePill(
-                                      onTap: () => _select(ShellTab.explore))),
-                            PositionedDirectional(
-                                end: 16,
-                                bottom:
-                                    math.max(inset.bottom, _floatSafeMinimum) +
-                                        4,
-                                child: const VoiceSlot(size: 56)),
-                          ],
-                        ])));
-                  });
+              final pages =
+                  MotionIndexedStack(key: _pagesKey, index: tab, children: [
+                page(
+                    ShellTab.explore,
+                    HomePage(
+                        lead: MyHouseCard(
+                            list: list,
+                            onAllHouses: () => _select(ShellTab.houses)))),
+                page(
+                    ShellTab.houses,
+                    ProjectsPage(
+                        drafting: drafting, reload: reload, list: list)),
+                page(ShellTab.me, const MePage()),
+              ]);
+              return Scaffold(
+                  // The bar floats over the pages, which scroll under its
+                  // glass; the scaffold reports its height as padding.
+                  extendBody: !wide,
+                  body: Column(children: [
+                    Expanded(
+                        // This reads the shell's MediaQuery, from above the scaffold, so
+                        // the keyboard inset the scaffold already took off
+                        // has to go again: otherwise each page's own
+                        // scaffold shrinks for the keyboard a second time
+                        // and the page is cut off under its search field.
+                        // That MediaQuery also lacks the floating bar, so
+                        // its room is added to the bottom padding here, at
+                        // the bar's open height: lists end above the bar,
+                        // and folding the bar does not relay the pages.
+                        child: MediaQuery(
+                            data: _withBar(
+                                MediaQuery.of(context)
+                                    .removeViewInsets(removeBottom: true),
+                                wide),
+                            child: wide
+                                ? Row(children: [
+                                    SafeArea(
+                                        right: false,
+                                        child: NavigationRail(
+                                            key: const Key('shell-rail'),
+                                            selectedIndex: tab,
+                                            onDestinationSelected: select,
+                                            labelType:
+                                                NavigationRailLabelType.all,
+                                            groupAlignment: -0.9,
+                                            minWidth: 88,
+                                            trailing: const Padding(
+                                                padding:
+                                                    EdgeInsets.only(top: 12),
+                                                child: VoiceSlot(size: 52)),
+                                            destinations: [
+                                              for (final (icon, selected, label)
+                                                  in destinations)
+                                                NavigationRailDestination(
+                                                    icon: icon,
+                                                    selectedIcon: selected,
+                                                    label: Text(label)),
+                                            ])),
+                                    VerticalDivider(width: 1, color: t.line),
+                                    Expanded(child: pages),
+                                  ])
+                                : NotificationListener<
+                                        ScrollUpdateNotification>(
+                                    onNotification: _onScroll, child: pages))),
+                  ]),
+                  bottomNavigationBar: wide
+                      ? null
+                      : ValueListenableBuilder(
+                          valueListenable: VoiceSlot.revision,
+                          builder: (context, _, __) => ShellBar(
+                              key: const Key('shell-bar'),
+                              selected: tab,
+                              compact: compact,
+                              onSelect: select,
+                              destinations: destinations)));
             })))))));
   }
 }
 
-/// The way back to the home page from My houses or Me, where the tab bar
-/// used to be: one glass pill at the bottom, across from the assistant.
-class _HomePill extends StatelessWidget {
-  const _HomePill({required this.onTap});
+/// ANT's floating tab bar: the sections in one frosted pill and Me apart on
+/// the right, so "me" never reads as one more section. The open tab sits
+/// on a soft ink highlight (the accent is kept for each screen's main
+/// action). While the page scrolls down the bar folds into a smaller,
+/// icon-only pill on a spring, and opens again on the way back up.
+class ShellBar extends StatelessWidget {
+  const ShellBar(
+      {super.key,
+      required this.selected,
+      required this.compact,
+      required this.onSelect,
+      required this.destinations});
+  final int selected;
+  final bool compact;
+  final ValueChanged<int> onSelect;
+  final List<(Widget, Widget, String)> destinations;
+
+  /// The bar's open height and the gap under it, above the safe area.
+  static const double extent = 58 + 4;
+
+  /// The least room kept under the bar where the screen has no safe area.
+  static const double safeMinimum = 8;
+
+  static const motor.Motion _fold =
+      motor.CupertinoMotion.smooth(duration: Duration(milliseconds: 420));
+
+  @override
+  Widget build(BuildContext context) {
+    // With the assistant, its orb takes the place at the right end and Me
+    // joins the other sections; without it Me keeps that place.
+    final voice = VoiceSlot.wanted();
+    final sections = voice ? destinations.length : destinations.length - 1;
+    return SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: safeMinimum),
+        // Very large system text would break the pill; labels top out a
+        // little above normal and fit themselves from there.
+        child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.2,
+            child: motor.SingleMotionBuilder(
+                motion: _fold,
+                value: compact && !Motion.reduced(context) ? 1.0 : 0.0,
+                builder: (context, value, _) {
+                  final t = value.clamp(0.0, 1.0);
+                  final height = lerpDouble(58, 48, t)!;
+                  final side = lerpDouble(28, 56, t)!;
+                  return Padding(
+                      padding: EdgeInsets.fromLTRB(side, 0, side, 4),
+                      child: Row(children: [
+                        Expanded(
+                            child: _GlassPill(
+                                height: height,
+                                child: _ScrubRow(
+                                    count: sections,
+                                    selected: selected,
+                                    fold: t,
+                                    onSelect: onSelect,
+                                    children: [
+                                      for (var i = 0; i < sections; i++)
+                                        ShellBarTab(
+                                            icon: destinations[i].$1,
+                                            activeIcon: destinations[i].$2,
+                                            label: destinations[i].$3,
+                                            selected: selected == i,
+                                            highlight: false,
+                                            fold: t,
+                                            onTap: () => onSelect(i)),
+                                    ]))),
+                        const SizedBox(width: 10),
+                        if (voice)
+                          VoiceSlot(size: lerpDouble(52, 44, t)!)
+                        else
+                          _GlassPill(
+                              height: height,
+                              width: lerpDouble(64, 48, t),
+                              child: Row(children: [
+                                ShellBarTab(
+                                    icon: destinations[sections].$1,
+                                    activeIcon: destinations[sections].$2,
+                                    label: destinations[sections].$3,
+                                    selected: selected == sections,
+                                    fold: t,
+                                    onTap: () => onSelect(sections)),
+                              ])),
+                      ]));
+                })));
+  }
+}
+
+/// The bar's material, after liquid glass: the page shows through a deep
+/// blur, a bright line runs along the top edge where light would catch
+/// the rim, and the rim itself fades from light to nothing. With reduce
+/// transparency on it is a plain raised surface.
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.child, required this.height, this.width});
+  final Widget child;
+  final double height;
+  final double? width;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final glass = frostedGlass(context, small: true);
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(YRadius.pill),
+            // Flat: one quiet shadow lifts the bar off the page, no more.
+            boxShadow: [
+              if (glass)
+                BoxShadow(
+                    color: t.shadow.withValues(alpha: t.shadow.a * 1.3),
+                    blurRadius: 28,
+                    spreadRadius: -4,
+                    offset: const Offset(0, 12)),
+              BoxShadow(
+                  color: t.shadow, blurRadius: 6, offset: const Offset(0, 2)),
+            ]),
+        child: ClipRRect(
+            borderRadius: BorderRadius.circular(YRadius.pill),
+            child: Frost(
+                sigma: 26,
+                small: true,
+                child: CustomPaint(
+                    foregroundPainter:
+                        glass ? _RimPainter(dark: t.dark, line: t.line) : null,
+                    child: Container(
+                        width: width,
+                        height: height,
+                        decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  t.elevated.withValues(
+                                      alpha: glassAlpha(context, t.dark ? 0.66 : 0.74,
+                                          small: true)),
+                                  t.elevated.withValues(
+                                      alpha: glassAlpha(context, t.dark ? 0.52 : 0.58,
+                                          small: true)),
+                                ]),
+                            borderRadius:
+                                BorderRadius.circular(YRadius.pill),
+                            border: glass
+                                ? null
+                                : Border.all(color: t.line)),
+                        child: child)))));
+  }
+}
+
+/// The glass's rim: a gradient hairline, brightest at the top, and a
+/// soft highlight just inside the upper edge.
+class _RimPainter extends CustomPainter {
+  const _RimPainter({required this.dark, required this.line});
+  final bool dark;
+  final Color line;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final shape = RRect.fromRectAndRadius(rect, Radius.circular(size.height / 2));
+    final bright = YTokens.glint.withValues(alpha: dark ? 0.34 : 0.95);
+    canvas
+      ..drawRRect(
+          shape.deflate(0.5),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [bright, line.withValues(alpha: 0.5)]).createShader(rect))
+      ..save()
+      ..clipRRect(shape)
+      ..drawRRect(
+          shape.deflate(1.5).shift(const Offset(0, 1.5)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2)
+            ..shader = LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.center,
+                colors: [
+                  YTokens.glint.withValues(alpha: dark ? 0.16 : 0.6),
+                  YTokens.glint.withValues(alpha: 0),
+                ]).createShader(rect))
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_RimPainter old) => old.dark != dark || old.line != line;
+}
+
+/// The sections of the bar under one lens: the soft ink highlight slides
+/// to the open tab on a spring instead of jumping, and a finger that
+/// presses the bar and slides along it carries the lens with it, switching
+/// tab as it crosses each one (the tabs still answer a plain tap).
+class _ScrubRow extends StatelessWidget {
+  const _ScrubRow(
+      {required this.count,
+      required this.selected,
+      required this.fold,
+      required this.onSelect,
+      required this.children});
+  final int count;
+  final int selected;
+  final double fold;
+  final ValueChanged<int> onSelect;
+  final List<Widget> children;
+
+  static const motor.Motion _slide =
+      motor.CupertinoMotion.snappy(duration: Duration(milliseconds: 380));
+
+  void _scrub(BuildContext context, Offset global) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final x = box.globalToLocal(global).dx;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    var i = (x / box.size.width * count).floor().clamp(0, count - 1);
+    if (rtl) i = count - 1 - i;
+    if (i != selected) onSelect(i);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final inBar = selected >= 0 && selected < count;
+    // The lens is a drop: it stretches while it travels and narrows
+    // again as it lands.
+    Widget lens(double at) {
+      final away =
+          (at - selected.clamp(0, count - 1)).abs().clamp(0.0, 1.0);
+      final stretch = 1 + 0.45 * math.sin(away * math.pi);
+      return Align(
+        alignment: AlignmentDirectional(
+            count < 2 ? 0 : -1 + 2 * at / (count - 1), 0),
+        child: FractionallySizedBox(
+            widthFactor: math.min(1, stretch / count),
+            heightFactor: 1 - 0.12 * math.sin(away * math.pi),
+            child: Padding(
+                padding: EdgeInsets.all(lerpDouble(5, 4, fold)!),
+                child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                        color: t.ink.withValues(alpha: t.dark ? 0.14 : 0.08),
+                        shape: const StadiumBorder())))));
+    }
+
+    return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragUpdate: (d) => _scrub(context, d.globalPosition),
+        child: Stack(children: [
+          Positioned.fill(
+              child: IgnorePointer(
+                  child: AnimatedOpacity(
+                      // Me open in its own pill: the lens is not here.
+                      opacity: inBar ? 1 : 0,
+                      duration: Motion.fast,
+                      child: Motion.reduced(context)
+                          ? lens(selected.clamp(0, count - 1).toDouble())
+                          : motor.SingleMotionBuilder(
+                              motion: _slide,
+                              value:
+                                  selected.clamp(0, count - 1).toDouble(),
+                              builder: (context, at, _) => lens(at))))),
+          Row(children: children),
+        ]));
+  }
+}
+
+/// One place in [ShellBar]: its icon alone. The name is still read out by
+/// a screen reader and shown on touch and hold.
+class ShellBarTab extends StatelessWidget {
+  const ShellBarTab(
+      {super.key,
+      required this.icon,
+      required this.activeIcon,
+      required this.label,
+      required this.selected,
+      required this.fold,
+      required this.onTap,
+      this.highlight = true});
+  final Widget icon;
+  final Widget activeIcon;
+  final String label;
+  final bool selected;
+
+  /// False where the row draws one sliding highlight for all its tabs.
+  final bool highlight;
+
+  /// 0 open, 1 folded smaller.
+  final double fold;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    final label = tr3('首页', 'Басты', 'Главная', 'Home',
-        ky: 'Башкы бет', uz: 'Bosh sahifa');
-    return MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: GlassPill(
-            height: 56,
+    final color = selected ? t.ink : t.muted;
+    return Expanded(
+        child: Tooltip(
+            message: label,
+            excludeFromSemantics: true,
             child: Semantics(
                 button: true,
+                selected: selected,
                 label: label,
                 excludeSemantics: true,
                 child: InkWell(
-                    key: const Key('shell-home'),
-                    customBorder: const StadiumBorder(),
                     onTap: onTap,
-                    child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(YIcons.chevronLeft, size: 20, color: t.ink),
-                          const SizedBox(width: 4),
-                          const YusalMarkIcon(selected: true),
-                          const SizedBox(width: 8),
-                          Text(label,
-                              style: YText.labelStrong.copyWith(color: t.ink)),
-                        ]))))));
+                    customBorder: const StadiumBorder(),
+                    child: Container(
+                        margin: EdgeInsets.all(lerpDouble(5, 4, fold)!),
+                        alignment: Alignment.center,
+                        decoration: ShapeDecoration(
+                            color: selected && highlight
+                                ? t.ink.withValues(alpha: t.dark ? 0.14 : 0.08)
+                                : Colors.transparent,
+                            shape: const StadiumBorder()),
+                        // The icon of the tab just opened lands with the
+                        // small bounce of a choice taken, and sits a
+                        // little larger than the others.
+                        child: PopOnActive(
+                            active: selected,
+                            child: AnimatedScale(
+                                scale: selected ? 1.12 : 1,
+                                duration: Motion.base,
+                                curve: Motion.settle,
+                                child: IconTheme.merge(
+                                    data: IconThemeData(
+                                        color: color,
+                                        size: lerpDouble(26, 23, fold)),
+                                    child:
+                                        selected ? activeIcon : icon))))))));
   }
 }

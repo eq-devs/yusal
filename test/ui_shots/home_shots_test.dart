@@ -1,4 +1,4 @@
-// A phone's home page (no house, one house, several, the notices preview)
+// A phone's home page with my house above the feed (no house, one, several)
 // for visual review (not run in CI).
 // SHOTS_OUT=/path flutter test test/ui_shots/home_shots_test.dart
 import 'dart:io';
@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/backup/page.dart' show PlatformReload;
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
-import 'package:yusal/features/shell/widgets/home_capsule.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -47,7 +46,6 @@ void main() {
     SharedPreferences.setMockInitialValues({'voice-intro-seen': true});
     appLang = lang;
     addTearDown(() => appLang = AppLang.zh);
-    HomeCapsule.previewed = null;
 
     Future<void> snap(String name) async {
       await t.pump(const Duration(milliseconds: 900));
@@ -87,23 +85,8 @@ void main() {
     await add('For my parents', 12000, 10000, 2);
     await snap('3-several');
 
-    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -520));
+    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -420));
     await t.pumpAndSettle();
-    await snap('4-discover');
-    await t.drag(find.byType(CustomScrollView).first, const Offset(0, 900));
-    await t.pumpAndSettle();
-
-    // Someone starts from my house: an unread notice, previewed once.
-    b.signInAs(SeedIds.mason);
-    await b.reusePost('post_aigerim');
-    b.signInAs(SeedIds.owner);
-    await t.pumpAndSettle();
-    await snap('5-notices-preview');
-
-    await t.pump(HomeCapsule.stay + const Duration(milliseconds: 100));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('shell-me')));
-    await t.pumpAndSettle();
-    await snap('6-me');
+    await snap('4-feed-below');
   });
 }

@@ -29,7 +29,9 @@ void main() {
     final backend = MockBackend(latency: Duration.zero);
     await t.pumpWidget(testApp(backend, store: store));
     await t.pumpAndSettle();
-    await t.tap(find.text('我的房子').last);
+    // The side rail's tab (the home page's card has the same words).
+    await t.tap(find.descendant(
+        of: find.byType(NavigationRail), matching: find.text('我的房子')));
     await t.pumpAndSettle();
     // Sharing is on the card itself, and in the menu.
     await t.tap(find.text('分享作品'));

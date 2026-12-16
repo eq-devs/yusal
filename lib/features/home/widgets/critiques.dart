@@ -100,15 +100,7 @@ class _CritiqueSectionState extends State<CritiqueSection> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
                 widget.mine
-                    ? tr3(
-                        '还没有评论。分享给朋友或懂行的师傅看看。',
-                        'Әлі пікір жоқ. Достарыңызбен не шеберлермен бөлісіңіз.',
-                        'Комментариев пока нет. Поделитесь с друзьями или мастерами.',
-                        'No comments yet. Share it with friends or pros.',
-                        ky:
-                            'Азырынча комментарий жок. Досторуңуз же адистер менен бөлүшүңүз.',
-                        uz:
-                            'Hozircha izoh yoʻq. Doʻstlaringiz yoki mutaxassislar bilan ulashing.')
+                    ? tr3('还没有评论', 'Әлі пікір жоқ', 'Комментариев пока нет', 'No comments yet', ky: 'Азырынча комментарий жок', uz: 'Hozircha izoh yoʻq')
                     : tr3(
                         '还没有评论。第一个说说看法吧。',
                         'Әлі пікір жоқ. Бірінші болып жазыңыз.',

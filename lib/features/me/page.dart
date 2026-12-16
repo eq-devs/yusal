@@ -622,11 +622,6 @@ class _NoPosts extends StatelessWidget {
         title: tr3('把你的第一栋房子发出来', 'Алғашқы үйіңізді жариялаңыз',
             'Опубликуйте свой первый дом', 'Publish your first house',
             ky: 'Биринчи үйүңүздү жарыялаңыз', uz: 'Birinchi uyingizni eʼlon qiling'),
-        body: tr3('听听大家的意见，再动工', 'Құрылысқа дейін пікір жинаңыз',
-            'Соберите мнения до начала стройки',
-            'Hear what people think before you build',
-            ky: 'Курулушка чейин пикир чогултуңуз',
-            uz: 'Qurilishdan oldin fikr yigʻing'),
         action: nav == null
             ? null
             : FilledButton(
@@ -793,7 +788,6 @@ class _VisionEntry extends StatelessWidget {
                 tint: tint,
                 icon: YIcons.idea,
                 title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
-                subtitle: tr3('告诉我们哪些你需要、哪些不需要', 'Қайсысы керек, қайсысы керек емес екенін айтыңыз', 'Скажите, что вам нужно, а что нет', "Tell us what you need and what you don't", ky: 'Кайсынысы керек, кайсынысы керек эмес экенин айтыңыз', uz: 'Qaysi biri kerak, qaysi biri kerak emasligini ayting'),
                 onTap: () => pushPage<void>(
                     context, (_) => pageFor(const ToVision())));
 }

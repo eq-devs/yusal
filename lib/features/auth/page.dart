@@ -145,14 +145,6 @@ class _LoginPageState extends State<LoginPage> {
               'Welcome to Üisal', ky: "Üisal'га кош келиңиз", uz: 'Üisal ga xush kelibsiz'),
           style: const TextStyle(
               fontSize: YFont.display, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 6),
-      Text(
-          tr3(
-              '浏览不需要登录。发布、点评、报名、联系和云备份时需要登录。',
-              'Қарау үшін кіру керек емес. Жариялау, пікір, өтінім, байланыс және сақтық көшірме үшін кіріңіз.',
-              'Смотреть можно без входа. Для публикации, отзывов, откликов, связи и резервных копий нужно войти.',
-              'You can browse without signing in. Sign in to publish, review, respond, get in touch and back up.', ky: 'Кирбей эле карап чыксаңыз болот. Жарыялоо, пикир калтыруу, жооп берүү, байланышуу жана резервдик көчүрмө үчүн кириңиз.', uz: 'Kirmasdan ham koʻrishingiz mumkin. Eʼlon qilish, sharh qoldirish, javob berish, bogʻlanish va zaxira nusxa uchun kiring.'),
-          style: TextStyle(color: t.muted, height: 1.4)),
       const SizedBox(height: 20),
       if (SocialSignIn.appleAvailable) ...[
         // Apple's own button (black, or white in dark mode), as the Human

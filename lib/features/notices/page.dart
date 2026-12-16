@@ -81,28 +81,6 @@ IconData _groupIcon(NoticeGroup g) => switch (g) {
       NoticeGroup.system => YIcons.shield,
     };
 
-/// What an empty group will hold.
-String _groupEmpty(NoticeGroup g) => switch (g) {
-      NoticeGroup.comments => tr3('有人评论你的房子或回复你的评论时，会在这里告诉你。',
-          'Үйіңізге пікір не пікіріңізге жауап келсе, осында көрсетіледі.',
-          'Здесь появятся комментарии к вашим домам и ответы на ваши комментарии.',
-          'Comments on your houses and replies to your comments show up here.',
-          ky: 'Үйлөрүңүзгө комментарийлер жана комментарийиңизге жооптор ушул жерде көрүнөт.',
-          uz: 'Uylaringizga izohlar va izohingizga javoblar shu yerda koʻrinadi.'),
-      NoticeGroup.interactions => tr3('有人喜欢你的房子、觉得你的评论有用或用你的房子开始设计时，会在这里告诉你。',
-          'Үйіңіз ұнаса, пікіріңізді пайдалы деп белгілесе не үйіңізден жоба басталса, осында көрсетіледі.',
-          'Здесь появятся лайки, отметки «полезно» и проекты по вашим домам.',
-          'Likes, helpful marks and designs started from your houses show up here.',
-          ky: 'Жактыруулар, пайдалуу белгилер жана үйүңүздөн башталган долбоорлор ушул жерде көрүнөт.',
-          uz: 'Yoqtirishlar, foydali belgilar va uyingizdan boshlangan loyihalar shu yerda koʻrinadi.'),
-      NoticeGroup.system => tr3('审核结果、举报处理和申诉结果会在这里告诉你。',
-          'Тексеру, шағым және апелляция нәтижелері осында көрсетіледі.',
-          'Здесь появятся решения модераторов, ответы на жалобы и обжалования.',
-          "Moderators' decisions and answers to your reports and appeals show up here.",
-          ky: 'Модераторлордун чечимдери, арыздарга жана даттанууларга жооптор ушул жерде көрүнөт.',
-          uz: 'Moderatorlar qarorlari, shikoyat va apellyatsiyalarga javoblar shu yerda koʻrinadi.'),
-    };
-
 /// One line of a notice: who said what when it is a comment that knows,
 /// else what happened, said first.
 String noticeLine(AppNotification n) => n.actorName.isNotEmpty &&
@@ -324,8 +302,7 @@ class NoticeGroupPage extends StatelessWidget {
                   ? EmptyState(
                       icon: _groupIcon(group),
                       art: PlanFan(badge: _groupIcon(group)),
-                      title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh'),
-                      body: _groupEmpty(group))
+                      title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh'))
                   : BrandRefresh(
                       onRefresh: refresh.call,
                       child: ListView.separated(

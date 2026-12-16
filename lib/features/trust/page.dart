@@ -86,13 +86,7 @@ Future<bool> blockAccount(
               'Заблокировать пользователя «$name»?', 'Block $name?',
               ky: '«$name» колдонуучусун бөгөттөйсүзбү?',
               uz: '«$name» foydalanuvchisi bloklansinmi?'),
-          body: tr3(
-              '你将看不到对方的房子和评论，对方也看不到你的。可以在“我的 → 隐私与拉黑”里取消。',
-              'Оның үйлері мен пікірлерін көрмейсіз, ол да сіздікін көрмейді. «Менің → Құпиялық» бөлімінде қайтаруға болады.',
-              'Вы не увидите дома и комментарии этого человека, а он не увидит ваши. Отменить можно в «Профиль → Приватность».',
-              "You won't see their houses or comments, and they won't see yours. Undo it under Profile → Privacy.",
-              ky: 'Анын үйлөрүн жана комментарийлерин көрбөйсүз, ал да сиздикин көрбөйт. «Профиль → Купуялык» бөлүмүндө жокко чыгарсаңыз болот.',
-              uz: 'Uning uylari va izohlarini koʻrmaysiz, u ham sizniklarini koʻrmaydi. «Profil → Maxfiylik» boʻlimida bekor qilish mumkin.'),
+          body: tr3('你们将互相看不到对方的房子和评论。', 'Бір-біріңіздің үйлеріңіз бен пікірлеріңізді көрмейсіздер.', 'Вы перестанете видеть дома и комментарии друг друга.', "You won't see each other's houses or comments.", ky: 'Бири-бириңердин үйлөрүңөрдү жана комментарийлериңерди көрбөйсүңөр.', uz: 'Bir-biringizning uylaringiz va izohlaringizni koʻrmaysiz.'),
           ok: tr3('拉黑', 'Бұғаттау', 'Заблокировать', 'Block', ky: 'Бөгөттөө', uz: 'Bloklash'),
           danger: true) ||
       !context.mounted) {
@@ -117,9 +111,7 @@ Future<bool> appealDecision(
   final me = context.session.currentAccount?.id;
   final key = '$me/appeal/$targetId';
   final text = await askText(context, tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya'),
-      hint: tr3('说明为什么这个处理有误，审核人员会重新查看', 'Неге қате екенін жазыңыз',
-          'Объясните, почему решение ошибочно',
-          'Explain why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес экенин түшүндүрүңүз', uz: 'Qaror nima uchun notoʻgʻri ekanini tushuntiring'),
+      hint: tr3('为什么这个处理有误', 'Неге қате екенін жазыңыз', 'Почему решение ошибочно', 'Why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес', uz: 'Qaror nima uchun notoʻgʻri'),
       ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
       initial: _drafts[key] ?? '',
       watch: context.session.changes,

@@ -43,7 +43,7 @@ Future<String?> startFromPost(BuildContext context, HousePost post,
   nav?.go(ShellTab.houses);
   toast(
       context,
-      tr3('已复制到“我的房子”，改一下尺寸和房间，造价会自动更新', '«Үйлерім» ішіне көшірілді',
+      tr3('已复制到“我的房子”', '«Үйлерім» ішіне көшірілді',
           'Скопировано в «Мои дома»',
           'Copied to “My houses”', ky: '«Менин үйлөрүмө» көчүрүлдү', uz: '“Mening uylarim” ga nusxalandi'));
   if (openEditor) {

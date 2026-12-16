@@ -20,8 +20,7 @@ class ProjectsPage extends StatelessWidget {
       {super.key,
       required this.drafting,
       required this.reload,
-      this.createRequest,
-      this.list});
+      this.createRequest});
 
   /// The design tool keeps its own drafting look.
   final ThemeData drafting;
@@ -30,25 +29,23 @@ class ProjectsPage extends StatelessWidget {
   /// "＋ → draw from scratch" opens the template picker.
   final Listenable? createRequest;
 
-  /// The designs when the shell already holds them (its home page shows
-  /// the same ones); the page reads them itself otherwise.
-  final DesignList? list;
-
   @override
   Widget build(BuildContext context) {
     watchLang(context);
     final title = Text(tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses', ky: 'Үйлөрүм', uz: 'Uylarim'), style: display());
-    Widget page(BuildContext context, DesignList list) => Scaffold(
-        appBar: AppBar(titleSpacing: YSpace.gutter, title: title),
-        body: _HousesView(list: list, reload: reload));
-    if (list != null) return page(context, list!);
     // The design list owns storage, import, templates and export; this
     // page only draws it.
     return HouseHome(
         store: context.projectStore,
         reload: reload,
         createRequest: createRequest,
-        builder: page);
+        builder: (context, list) {
+          final houses = _HousesView(list: list, reload: reload);
+          return Scaffold(
+              appBar: AppBar(
+                  titleSpacing: YSpace.gutter, title: title),
+              body: houses);
+        });
   }
 }
 

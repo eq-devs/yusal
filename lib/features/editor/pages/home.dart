@@ -18,8 +18,7 @@ abstract interface class DesignList {
   /// Opens the "how to start" sheet, or starts from template [key].
   Future<void> createFromTemplate([String? key]);
   Future<void> import();
-  /// Opens a design in the design tool, on [tab] when one is named.
-  Future<void> open(ProjectEntry entry, {String? tab});
+  Future<void> open(ProjectEntry entry);
 
   /// [anchor] is where the share sheet points on a tablet.
   Future<void> export(ProjectEntry entry, BuildContext anchor);
@@ -268,16 +267,14 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   }
 
   @override
-  Future<void> open(ProjectEntry entry, {String? tab}) async {
+  Future<void> open(ProjectEntry entry) async {
     try {
       final document = await store.openProject(entry.id);
       if (!mounted) return;
       // From a touched card the editor grows out of that card.
       await Navigator.of(context).push(ZoomPageRoute<void>(
           builder: (_) => HouseEditor(
-              entry: ProjectEntry(entry.id, document),
-              store: store,
-              initialTab: tab)));
+              entry: ProjectEntry(entry.id, document), store: store)));
       await refresh();
     } catch (_) {
       message(tr3('这个设计无法打开，请检查文件', 'Жобаны ашу мүмкін емес, файлды тексеріңіз',

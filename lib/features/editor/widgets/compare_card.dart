@@ -208,11 +208,6 @@ extension _CompareCard on _HouseEditorState {
     ];
     return InfoCard(
         title: tr3('方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish'),
-        subtitle: tr3(
-            '左列是正在编辑的设计；改动会立刻反映在表里。',
-            'Сол бағанда — қазір өзгертіліп жатқан жоба; өзгерістер кестеде бірден көрінеді.',
-            'В левом столбце — проект, который вы сейчас редактируете; изменения сразу отражаются в таблице.',
-            "The left column is the design you're editing now; changes show in the table straight away.", ky: 'Сол тилке азыр түзөтүп жаткан долбооруңуз; өзгөртүүлөр таблицада дароо көрүнөт.', uz: 'Chap ustun hozir tahrirlayotgan loyihangiz; oʻzgarishlar jadvalda darhol koʻrinadi.'),
         children: [
           const SizedBox(height: 8),
           PlainTable(header: [

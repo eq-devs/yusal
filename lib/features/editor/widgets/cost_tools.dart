@@ -986,14 +986,6 @@ extension _CostTools on _HouseEditorState {
                                   : t.muted,
                           fontFeatures: figures)),
                 ]))),
-      Text(
-          tr3('不可预见费已摊进各阶段，所以最后一步等于预算总额。',
-              'Күтпеген шығын кезеңдерге бөлінген, соңғы қадам жалпы сметаға тең.',
-              'Непредвиденные распределены по этапам: последний шаг равен итогу.',
-              'The contingency is spread over the stages, so the last step is the budget total.',
-              ky: 'Күтүлбөгөн чыгым этаптарга бөлүнгөн, акыркы кадам жалпы сметага барабар.',
-              uz: 'Kutilmagan xarajat bosqichlarga taqsimlangan, oxirgi qadam jami smetaga teng.'),
-          style: muted),
       ...costShoppingRows(split, step, t),
     ];
   }

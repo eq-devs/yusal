@@ -850,12 +850,6 @@ extension _CostTab on _HouseEditorState {
         InfoCard(
           key: const Key('budget-related-lines'),
           title: costPartName(selected.part),
-          subtitle: tr3('以下是整屋同类项目的用量和单价。修改单价会更新整份预算。',
-              'Көлем мен баға бүкіл үйге қатысты. Бағаны өзгерту бүкіл сметаны жаңартады.',
-              'Объёмы и цены по всему дому. Изменение цены обновляет всю смету.',
-              'Quantities and rates cover the whole house. Changing a rate updates the project estimate.',
-              ky: 'Көлөм менен баа бүт үйгө тиешелүү. Бааны өзгөртүү бүт сметаны жаңыртат.',
-              uz: 'Miqdor va narxlar butun uy uchun. Narx oʻzgarsa, loyiha smetasi yangilanadi.'),
           children: [Material(type: MaterialType.transparency, child: Column(children: [
             for (final line in selected.lines.where((l) => !l.custom))
             ListTile(title: Text(costLineName(line.key)),

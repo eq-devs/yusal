@@ -142,11 +142,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
             bottom: Row(children: [
               Expanded(
                   child: Text(
-                      tr3(
-                          '发布后所有人可查看各楼层图纸；不含私人备注，随时可下架。',
-                          'Қабат жоспарлары жарияланады, жеке жазбаларсыз. Жасыруға болады.',
-                          'Планы этажей доступны всем, без личных заметок. Можно скрыть.',
-                          'Floor plans are visible to everyone, without private notes. You can hide it.', ky: 'Кабат пландары жеке эскертмелерсиз баарына көрүнөт. Аны жашырсаңыз болот.', uz: 'Qavat rejalari shaxsiy izohlarsiz hammaga koʻrinadi. Uni yashirishingiz mumkin.'),
+                      tr3('发布后所有人可见，随时可下架。', 'Барлығына көрінеді. Жасыруға болады.', 'Увидят все. Можно скрыть.', 'Everyone will see it. You can hide it.', ky: 'Баарына көрүнөт. Жашырса болот.', uz: 'Hammaga koʻrinadi. Yashirish mumkin.'),
                       style: TextStyle(color: t.muted, fontSize: YFont.small))),
               BusyButton(
                   expand: false,
@@ -182,11 +178,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
                   ...[
                     const SizedBox(height: 18),
                     Text(
-                        tr3(
-                            '最想请大家看哪些方面？（最多 3 个，可不选）',
-                            'Нені көрсін? (3-ке дейін)',
-                            'На что обратить внимание? (до 3)',
-                            'What should people look at? (up to 3)', ky: 'Адамдар эмнеге көңүл бурсун? (3кө чейин)', uz: 'Odamlar nimaga eʼtibor bersin? (3 tagacha)'),
+                        tr3('想请大家看什么？（最多 3 个）', 'Нені көрсін? (3-ке дейін)', 'На что обратить внимание? (до 3)', 'What should people look at? (up to 3)', ky: 'Адамдар эмнеге көңүл бурсун? (3кө чейин)', uz: 'Odamlar nimaga eʼtibor bersin? (3 tagacha)'),
                         style:
                             TextStyle(color: t.muted, fontSize: YFont.small)),
                     const SizedBox(height: 6),

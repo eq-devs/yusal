@@ -177,13 +177,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
       await ensure(
           m,
           title,
-          tr3(
-              '下载一次，回答就能在手机上读出来，不用联网。',
-              'Бір рет жүктеңіз: жауап телефонның өзінде, интернетсіз оқылады.',
-              'Скачайте один раз, и ответы будут озвучиваться на телефоне, без интернета.',
-              'Download once and replies are read aloud on the phone, with no internet.',
-              ky: 'Бир жолу жүктөп алыңыз: жооптор интернетсиз эле телефондо окулат.',
-              uz: 'Bir marta yuklab oling: javoblar internetsiz telefonda oʻqiladi.'));
+          tr3('下载后不用联网也能朗读。', 'Жүктелген соң интернетсіз оқиды.', 'После загрузки читает без интернета.', 'Once downloaded, it reads aloud with no internet.', ky: 'Жүктөлгөндөн кийин интернетсиз окуйт.', uz: 'Yuklangach, internetsiz oʻqiydi.'));
     }
   }
 
@@ -214,13 +208,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
             'Скачать модель распознавания', 'Download the speech model',
             ky: 'Сөз таануу моделин жүктөп алуу',
             uz: 'Nutqni tanish modelini yuklab olish'),
-        tr3(
-            '下载一次，你说的话就在手机上识别，录音不上传。下载完成前仍由服务器识别。',
-            'Бір рет жүктеңіз: сөзіңіз телефонда танылады, жазба еш жерге жіберілмейді. Жүктелгенше сервер таниды.',
-            'Скачайте один раз, и речь будет распознаваться на телефоне, запись никуда не отправляется. До этого распознаёт сервер.',
-            'Download once and what you say is recognized on the phone; the recording is not sent anywhere. Until then the server recognizes it.',
-            ky: 'Бир жолу жүктөп алыңыз: сөзүңүз телефондо таанылат, жазуу эч жакка жөнөтүлбөйт. Ага чейин сервер тааныйт.',
-            uz: 'Bir marta yuklab oling: gapingiz telefonda tanaladi, yozuv hech qayerga yuborilmaydi. Shu paytgacha server taniydi.'));
+        tr3('下载后在手机上识别，录音不上传。', 'Жүктелген соң телефонда таниды, жазба жіберілмейді.', 'После загрузки распознаёт на телефоне, запись не отправляется.', 'Once downloaded, speech is recognized on the phone and the recording is not sent.', ky: 'Жүктөлгөндөн кийин телефондо тааныйт, жазуу жөнөтүлбөйт.', uz: 'Yuklangach, telefonda taniydi, yozuv yuborilmaydi.'));
   }
 
   Future<void> pickVoice() async {

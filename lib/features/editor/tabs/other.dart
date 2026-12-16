@@ -728,11 +728,6 @@ extension _OtherTabs on _HouseEditorState {
             slab
                 ? '${foundationTypeName(f.type)} · ${f.slabThickness}'
                 : '${foundationTypeName(f.type)} · ${f.width} × ${f.height}',
-        subtitle: tr3(
-            '参数可以直接点击修改；剖面、用量和平面图“地基”图层会一起更新。',
-            'Параметрлерді басып өзгертіңіз; қима, көлем және жоспардағы «Іргетас» қабаты бірге жаңарады.',
-            'Нажмите на параметр, чтобы изменить его; разрез, расход материалов и слой «Фундамент» на плане обновятся вместе.',
-            'Tap a parameter to change it; the section, material quantities and the “Foundation” layer on the plan update together.', ky: 'Өзгөртүү үчүн параметрди басыңыз; кесилиш, материалдардын көлөмү жана пландагы «Пайдубал» катмары бирге жаңыланат.', uz: 'Oʻzgartirish uchun parametrga bosing; kesim, material miqdorlari va rejadagi “Poydevor” qatlami birga yangilanadi.'),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
           IconButton(
               tooltip: tr3('在平面图中查看', 'Жоспардан көру', 'Открыть на плане', 'Open on the plan', ky: 'Планда ачуу', uz: 'Rejada ochish'),

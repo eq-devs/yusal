@@ -123,11 +123,6 @@ class _SignInMethodsPageState extends State<SignInMethodsPage> {
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Hint(tr3(
-                        '绑定多种方式后，用其中任何一种都能登录同一个账号。至少保留一种。',
-                        'Бірнеше тәсіл қосылса, кез келгенімен бір аккаунтқа кіресіз. Кемінде біреуі қалуы керек.',
-                        'С любым привязанным способом вы входите в один и тот же аккаунт. Хотя бы один должен остаться.',
-                        'Every linked method signs you in to the same account. At least one must stay.', ky: 'Ар бир байланган ыкма бир эле аккаунтка киргизет. Жок дегенде бирөө калышы керек.', uz: 'Har bir ulangan usul bitta akkauntga kiritadi. Kamida bittasi qolishi kerak.')),
                     SettingsGroup(children: [
                       if (SocialSignIn.appleAvailable || _find('apple') != null)
                         _row(

@@ -412,13 +412,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
             'Скачать модель распознавания', 'Download the speech model',
             ky: 'Сөз таануу моделин жүктөп алуу',
             uz: 'Nutqni tanish modelini yuklab olish'),
-        about: tr3(
-            '下载一次，你说的话就在手机上识别，录音不上传。',
-            'Бір рет жүктеңіз: сөзіңіз телефонда танылады, жазба еш жерге жіберілмейді.',
-            'Скачайте один раз, и речь будет распознаваться на телефоне, запись никуда не отправляется.',
-            'Download once and what you say is recognized on the phone; the recording is not sent anywhere.',
-            ky: 'Бир жолу жүктөп алыңыз: сөзүңүз телефондо таанылат, жазуу эч жакка жөнөтүлбөйт.',
-            uz: 'Bir marta yuklab oling: gapingiz telefonda tanaladi, yozuv hech qayerga yuborilmaydi.'));
+        about: tr3('下载后在手机上识别，录音不上传。', 'Жүктелген соң телефонда таниды, жазба жіберілмейді.', 'После загрузки распознаёт на телефоне, запись не отправляется.', 'Once downloaded, speech is recognized on the phone and the recording is not sent.', ky: 'Жүктөлгөндөн кийин телефондо тааныйт, жазуу жөнөтүлбөйт.', uz: 'Yuklangach, telefonda taniydi, yozuv yuborilmaydi.'));
     // Null: put away with the download still running.
     if (got == false || (got == null && !model.status.value.busy)) return;
     VoiceSettings.instance.setStt(SttEngine.device);

@@ -61,11 +61,7 @@ class BackupPage extends StatelessWidget {
                     builder: (context, rows) => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Hint(tr3(
-                                  '本地保存和自动保存照常工作，不登录也能离线编辑。备份是手动的，不是实时同步；两边都改过时会让你选择，不会静默覆盖。',
-                                  'Жергілікті сақтау әрдайым жұмыс істейді. Көшірме қолмен жасалады.',
-                                  'Локальное сохранение работает всегда. Копия делается вручную, конфликты решаете вы.',
-                                  'Saving on the device always works. Backups are made by hand, and you resolve conflicts.', ky: 'Түзмөккө сактоо ар дайым иштейт. Резервдик көчүрмөлөр кол менен жасалат, карама-каршылыктарды өзүңүз чечесиз.', uz: 'Qurilmaga saqlash har doim ishlaydi. Zaxira nusxalar qoʻlda yaratiladi, ziddiyatlarni oʻzingiz hal qilasiz.')),
+                              Hint(tr3('备份要手动做。', 'Көшірме қолмен жасалады.', 'Копия делается вручную.', 'Backups are made by hand.', ky: 'Резервдик көчүрмө кол менен жасалат.', uz: 'Zaxira nusxa qoʻlda yaratiladi.')),
                               const SizedBox(height: 16),
                               if (rows.isEmpty)
                                 EmptyState(

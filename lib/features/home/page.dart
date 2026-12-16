@@ -536,14 +536,7 @@ class _HomePageState extends State<HomePage> {
               art: const PlanFan(),
               title: tr3('还没有符合条件的房子', 'Үй табылмады', 'Домов не найдено',
                   'No houses found',
-                  ky: 'Үйлөр табылган жок', uz: 'Uylar topilmadi'),
-              body: tr3(
-                  '换个筛选，或者发布你自己的设计。',
-                  'Сүзгіні өзгертіңіз.',
-                  'Измените фильтр или опубликуйте свой проект.',
-                  'Change the filter or publish your own design.',
-                  ky: 'Чыпканы өзгөртүңүз же өз долбооруңузду жарыялаңыз.',
-                  uz: 'Filtrni oʻzgartiring yoki oʻz loyihangizni eʼlon qiling.')));
+                  ky: 'Үйлөр табылган жок', uz: 'Uylar topilmadi')));
     }
     void open(HousePost p) =>
         pushPage<void>(context, (_) => PostPage(postId: p.id, preview: p));

@@ -209,11 +209,7 @@ class _VoiceDownloadDialogState extends State<_VoiceDownloadDialog> {
               if (!s.busy && s.phase != VoiceModelPhase.paused) ...[
                 Text(
                     widget.about ??
-                    tr3(
-                        '下载一次，以后助手的回答就能在手机上读出来，不用联网。',
-                        'Бір рет жүктеңіз: көмекшінің жауабы телефонның өзінде, интернетсіз дауыстап оқылады.',
-                        'Скачайте один раз, и ответы помощника будут озвучиваться прямо на телефоне, без интернета.',
-                        "Download once and the assistant's replies are read aloud right on your phone, with no internet.", ky: 'Бир жолу жүктөп алсаңыз, жардамчынын жооптору интернетсиз эле телефонуңузда үн чыгарып окулат.', uz: 'Bir marta yuklab olsangiz, yordamchi javoblari internetsiz telefoningizda ovoz chiqarib oʻqiladi.'),
+                    tr3('下载后不用联网也能朗读。', 'Жүктелген соң интернетсіз оқиды.', 'После загрузки читает без интернета.', 'Once downloaded, it reads aloud with no internet.', ky: 'Жүктөлгөндөн кийин интернетсиз окуйт.', uz: 'Yuklangach, internetsiz oʻqiydi.'),
                     textAlign: TextAlign.center),
                 const SizedBox(height: 12),
                 Text(

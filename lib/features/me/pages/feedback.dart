@@ -136,11 +136,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
               maxLength: maxLength,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                  hintText: tr3(
-                      '哪里不好用、想要什么功能，直接写就行',
-                      'Не ыңғайсыз, не қосу керек, жаза беріңіз',
-                      'Что неудобно, чего не хватает: просто напишите',
-                      "What's awkward or missing: just write it", ky: 'Эмне ыңгайсыз же эмне жетишпейт: жөн эле жазыңыз', uz: 'Nima noqulay yoki nima yetishmaydi: shunchaki yozing'))),
+                  hintText: tr3('哪里不好用，想要什么', 'Не ыңғайсыз, не жетіспейді', 'Что неудобно, чего не хватает', 'What is awkward or missing', ky: 'Эмне ыңгайсыз, эмне жетишпейт', uz: 'Nima noqulay, nima yetishmaydi'))),
           const SizedBox(height: YSpace.md),
           FutureBuilder<Map<String, String>>(
               future: details,
@@ -178,11 +174,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                         style: YText.caption.copyWith(color: t.muted)));
               }),
           Text(
-              tr3(
-                  '帮我们更快找到问题。你的设计不会被附带。',
-                  'Мәселені тез табуға көмектеседі. Жобаларыңыз жіберілмейді.',
-                  'Помогает быстрее найти проблему. Ваши проекты не передаются.',
-                  "Helps us find the problem faster. Your designs aren't sent.", ky: 'Көйгөйдү тезирээк табууга жардам берет. Долбоорлоруңуз жөнөтүлбөйт.', uz: 'Muammoni tezroq topishga yordam beradi. Loyihalaringiz yuborilmaydi.'),
+              tr3('不会附带你的设计。', 'Жобаларыңыз жіберілмейді.', 'Ваши проекты не передаются.', 'Your designs are not sent.', ky: 'Долбоорлоруңуз жөнөтүлбөйт.', uz: 'Loyihalaringiz yuborilmaydi.'),
               style: YText.caption.copyWith(color: t.muted)),
         ]));
   }

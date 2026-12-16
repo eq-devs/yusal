@@ -199,16 +199,6 @@ extension _ExteriorPicker on _HouseEditorState {
                                     uz: 'Tashqi koʻrinish va materiallar'),
                                 style: const TextStyle(
                                     fontSize: 17, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 4),
-                            Text(
-                                tr3(
-                                    '每种材料下面是预算会多花或省下多少（含人工）。',
-                                    'Әр материалдың астында смета қанша өзгеретіні көрсетілген (жұмыспен).',
-                                    'Под каждым материалом — насколько изменится смета (с работой).',
-                                    'Under each material is how much the budget changes, labour included.',
-                                    ky: 'Ар бир материалдын астында смета канчага өзгөрөрү көрсөтүлгөн (жумуш менен).',
-                                    uz: 'Har bir material ostida smeta qanchaga oʻzgarishi koʻrsatilgan (ish haqi bilan).'),
-                                style: TextStyle(fontSize: 13, color: t.muted)),
                             heading(tr3('外墙', 'Қасбет', 'Фасад', 'Facade',
                                 ky: 'Фасад', uz: 'Fasad')),
                             SingleChildScrollView(

@@ -518,11 +518,6 @@ class _FirstDesign extends StatelessWidget {
         icon: YIcons.houseAdd,
         art: const PlanFan(scale: 1.15),
         title: tr3('还没有设计', 'Әзірге жоба жоқ', 'Проектов пока нет', 'No designs yet', ky: 'Азырынча долбоор жок', uz: 'Hozircha loyiha yoʻq'),
-        body: tr3(
-            '输入长宽就能开始；或者打开这栋哈萨克乡村住宅 10 × 13 米，每一处都可以改。',
-            'Ені мен ұзындығын енгізіп бастаңыз немесе 10 × 13 м қазақ ауыл үйінің үлгісін ашып, кез келген жерін өзгертіңіз.',
-            'Начните с ширины и длины — или откройте пример сельского дома 10 × 13 м и меняйте в нём что угодно.',
-            'Start with width and length, or open the 10 × 13 m village house example and change anything in it.', ky: 'Туурасы менен узундугунан баштаңыз же 10 × 13 м айыл үйүнүн мисалын ачып, каалаганыңызды өзгөртүңүз.', uz: 'Eni va uzunligidan boshlang yoki 10 × 13 m qishloq uyi namunasini ochib, xohlaganingizni oʻzgartiring.'),
         action: OutlinedButton.icon(
             key: const Key('designs-open-example'),
             onPressed: () => list.createFromTemplate('kz'),
@@ -557,13 +552,6 @@ class _ExampleRow extends StatelessWidget {
                         'Пример: сельский дом 10 × 13 м',
                         'Example: 10 × 13 m village house', ky: 'Мисал: 10 × 13 м айыл үйү', uz: 'Namuna: 10 × 13 m qishloq uyi'),
                     style: YText.labelStrong),
-                Text(
-                    tr3(
-                        '8 个房间，带家具和构造，打开后随便改',
-                        '8 бөлме, жиһазы мен құрылымы бар',
-                        '8 комнат, с мебелью и конструкциями',
-                        '8 rooms, with furniture and structure', ky: '8 бөлмө, эмерек жана конструкциясы менен', uz: '8 xona, mebel va konstruksiyasi bilan'),
-                    style: YText.caption.copyWith(color: t.muted)),
               ])),
           Icon(YIcons.chevronRight, color: t.faint),
         ]));

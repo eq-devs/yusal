@@ -68,11 +68,10 @@ void main() {
     }
   });
 
-  testWidgets('each empty group says what it will hold', (t) async {
+  testWidgets('an empty group says so, without explaining itself', (t) async {
     await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
-    expect(find.textContaining('Moderators'), findsOneWidget);
-    await pump(t, const NoticeGroupPage(group: NoticeGroup.comments));
-    expect(find.textContaining('Comments on your houses'), findsOneWidget);
+    expect(find.text('Nothing yet'), findsOneWidget);
+    expect(find.textContaining('show up here'), findsNothing);
   });
 
   testWidgets('read all is off with nothing unread, and reads all', (t) async {

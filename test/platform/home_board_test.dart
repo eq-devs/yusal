@@ -23,7 +23,7 @@ void main() {
     expect(find.byKey(const Key('home-example')), findsOneWidget);
     expect(find.byKey(const Key('home-price')), findsNothing);
     // Discover follows on the same page.
-    expect(find.byKey(const Key('explore-search')), findsOneWidget);
+    expect(find.byKey(const Key('explore-logo')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

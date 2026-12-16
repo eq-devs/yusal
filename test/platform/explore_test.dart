@@ -135,30 +135,23 @@ void main() {
   });
 
   testWidgets(
-      "on a phone Discover's name and buttons stop at the top under my "
-      'house, and "+" is the one way to start a design', (t) async {
+      "on a phone Discover is a heading under my house: no search, no "
+      '"+", and it scrolls away under the floating corners', (t) async {
     await launch(t, size: const Size(390, 844));
     expect(find.byType(FloatingActionButton), findsNothing);
-    // My house (here, the ways to start one) comes first; the bar follows
-    // it up the page and stays at the top from there.
-    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
+    expect(find.byKey(const Key('explore-logo')), findsOneWidget);
+    expect(find.byKey(const Key('explore-search')), findsNothing);
+    expect(find.byKey(const Key('explore-create')), findsNothing);
+    // Me at the top left, notices at the top right.
+    final me = t.getRect(find.byKey(const Key('shell-me')));
+    final notices = t.getRect(find.byKey(const Key('shell-capsule')));
+    expect(me.center.dx, lessThan(195));
+    expect(notices.center.dx, greaterThan(195));
+    expect(me.height, greaterThanOrEqualTo(44));
+    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -900));
     await t.pumpAndSettle();
-    final pinned = t.getRect(find.byKey(const Key('explore-logo')));
-    expect(pinned.top, lessThan(80));
-    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -300));
-    await t.pumpAndSettle();
-    expect(t.getRect(find.byKey(const Key('explore-logo'))), pinned);
-    final corner = t.getRect(find.byKey(const Key('shell-capsule')));
-    for (final key in ['explore-search', 'explore-create']) {
-      final rect = t.getRect(find.byKey(Key(key)));
-      expect(rect.height, greaterThanOrEqualTo(44));
-      expect(rect.top, lessThan(80));
-      // Clear of the floating notices and profile.
-      expect(rect.overlaps(corner), isFalse);
-    }
-    // The filters stop under the bar, not over it.
-    expect(t.getRect(find.byKey(const Key('feed-sort'))).top,
-        greaterThanOrEqualTo(pinned.bottom));
+    expect(find.byKey(const Key('explore-logo')).hitTestable(), findsNothing);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('tapping the logo returns to the top and reloads with a tap',
@@ -171,7 +164,7 @@ void main() {
     });
     addTearDown(() => t.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null));
-    await launch(t, size: const Size(390, 844));
+    await launch(t, size: const Size(900, 844));
     await t.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
     await t.pumpAndSettle();
     haptics.clear();
@@ -191,7 +184,7 @@ void main() {
   testWidgets('"open from a file" is one of the ways to start a design',
       (t) async {
     await launch(t, size: const Size(390, 844));
-    await t.tap(find.byKey(const Key('explore-create')));
+    await t.tap(find.byKey(const Key('home-new')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('start-import')), findsOneWidget);
     expect(find.byKey(const Key('designs-import')), findsNothing);

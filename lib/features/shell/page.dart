@@ -278,14 +278,20 @@ class _PlatformShellState extends State<PlatformShell>
                             // The floating layer of a phone: notices and
                             // my profile at the top, the assistant at the
                             // bottom, and the way home from another page.
-                            if (tab == ShellTab.explore)
+                            // Two corners, two meanings: me on the left,
+                            // what is new on the right.
+                            if (tab == ShellTab.explore) ...[
+                              PositionedDirectional(
+                                  top: inset.top + 8,
+                                  start: 12,
+                                  child: HomeProfile(
+                                      onTap: () => _select(ShellTab.me))),
                               PositionedDirectional(
                                   top: inset.top + 8,
                                   end: 12,
-                                  child: HomeCapsule(
-                                      key: const Key('shell-capsule'),
-                                      onProfile: () => _select(ShellTab.me)))
-                            else
+                                  child: const HomeCapsule(
+                                      key: Key('shell-capsule'))),
+                            ] else
                               PositionedDirectional(
                                   start: 16,
                                   bottom: math.max(

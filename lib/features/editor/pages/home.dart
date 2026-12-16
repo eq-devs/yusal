@@ -460,14 +460,6 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                     'Where shall we start?', ky: 'Эмнеден баштайбыз?', uz: 'Nimadan boshlaymiz?'),
                                 style: const TextStyle(
                                     fontSize: 20, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 4),
-                            Text(
-                                tr3(
-                                    '都可以随时改：墙、房间、门窗都能拖动调整。',
-                                    'Кейін бәрін өзгертуге болады.',
-                                    'Потом всё можно изменить: стены, комнаты, окна и двери двигаются.',
-                                    'You can change everything later: walls, rooms, windows and doors all move.', ky: 'Кийин баарын өзгөртсөңүз болот: дубалдар, бөлмөлөр, терезе-эшиктер баары жылат.', uz: 'Keyin hammasini oʻzgartirishingiz mumkin: devorlar, xonalar, deraza va eshiklar hammasi suriladi.'),
-                                style: TextStyle(color: t.muted)),
                             const SizedBox(height: 12),
                             // The questions come first: most people know how
                             // many rooms they want before any size of wall.

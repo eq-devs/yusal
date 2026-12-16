@@ -171,8 +171,6 @@ class _MyHouseCardState extends State<MyHouseCard> {
     }}';
     final preview = entry.preview;
     final count = list.projects.length;
-    final mine = tr3('我的房子', 'Менің үйім', 'Мой дом', 'My house',
-        ky: 'Менин үйүм', uz: 'Mening uyim');
     final all = tr3('全部 $count 套', 'Барлығы: $count', 'Все: $count',
         'All $count',
         ky: 'Баары: $count', uz: 'Hammasi: $count');
@@ -189,27 +187,24 @@ class _MyHouseCardState extends State<MyHouseCard> {
         ky: 'Оңдоого татыктуу', uz: 'Tuzatish kerak');
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 4, 0),
-          child: Row(children: [
-            Expanded(
-                child: Text(mine,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: YText.labelStrong.copyWith(color: t.muted))),
-            const SizedBox(width: 8),
-            // More than one: the way to the others, said in words.
-            if (count > 1)
-              TextButton(
-                  key: const Key('home-houses'),
-                  onPressed: widget.onAllHouses,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(all),
-                    const Icon(YIcons.chevronRight, size: 18),
-                  ]))
-            else
-              const SizedBox(height: yTouch),
-          ])),
+      // More than one house: the way to the others, said in words. One
+      // house needs no heading, its name says what the card is.
+      if (count > 1)
+        Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+                padding: const EdgeInsetsDirectional.only(top: 4, end: 4),
+                child: TextButton(
+                    key: const Key('home-houses'),
+                    onPressed: widget.onAllHouses,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                          child: Text(all,
+                              maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      const Icon(YIcons.chevronRight, size: 18),
+                    ]))))
+      else
+        const SizedBox(height: 8),
       InkWell(
           onTap: () => list.open(entry),
           child: Column(
@@ -298,13 +293,12 @@ class _MyHouseCardState extends State<MyHouseCard> {
           title: tr3('问题清单', 'Мәселелер тізімі', 'Список замечаний',
               'Issue list',
               ky: 'Маселелер тизмеси', uz: 'Muammolar roʻyxati'),
-          detail: f == null || issues == 0
+          // Words only when they add something: how many are serious.
+          detail: f == null || f.crit == 0
               ? null
-              : f.crit == 0
-                  ? warn
-                  : f.warn == 0
-                      ? crit
-                      : '$crit ${f.crit} · $warn ${f.warn}',
+              : f.warn == 0
+                  ? crit
+                  : '$crit ${f.crit} · $warn ${f.warn}',
           value: issues == null ? '—' : '$issues',
           hot: f != null && f.crit > 0,
           onTap: () => list.open(entry, tab: 'iss')),
@@ -402,16 +396,6 @@ class _Start extends StatelessWidget {
                           ky: 'Азырынча долбоор жок',
                           uz: 'Hozircha loyiha yoʻq'),
                       style: YText.title.copyWith(color: t.accentInk)),
-                  const SizedBox(height: 4),
-                  Text(
-                      tr3(
-                          '输入长宽就能开始；或者打开这栋哈萨克乡村住宅 10 × 13 米，每一处都可以改。',
-                          'Ені мен ұзындығын енгізіп бастаңыз немесе 10 × 13 м қазақ ауыл үйінің үлгісін ашып, кез келген жерін өзгертіңіз.',
-                          'Начните с ширины и длины — или откройте пример сельского дома 10 × 13 м и меняйте в нём что угодно.',
-                          'Start with width and length, or open the 10 × 13 m village house example and change anything in it.',
-                          ky: 'Туурасы менен узундугунан баштаңыз же 10 × 13 м айыл үйүнүн мисалын ачып, каалаганыңызды өзгөртүңүз.',
-                          uz: 'Eni va uzunligidan boshlang yoki 10 × 13 m qishloq uyi namunasini ochib, xohlaganingizni oʻzgartiring.'),
-                      style: YText.label.copyWith(color: t.accentInk)),
                   const SizedBox(height: 14),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     FilledButton.icon(

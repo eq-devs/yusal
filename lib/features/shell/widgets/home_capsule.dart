@@ -13,51 +13,14 @@ import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shell/widgets/glass_pill.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-/// My profile, floating at the home page's top left: my picture, or a
-/// person when nobody is signed in.
-class HomeProfile extends StatelessWidget {
-  const HomeProfile({super.key, required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    watchLang(context);
-    final t = YTokens.of(context);
-    final label =
-        tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil');
-    return OnChange(builder: (context) {
-      final me = context.session.currentAccount;
-      return GlassPill(
-          child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Tooltip(
-                  message: label,
-                  excludeFromSemantics: true,
-                  child: Semantics(
-                      button: true,
-                      label: label,
-                      excludeSemantics: true,
-                      child: InkResponse(
-                          key: const Key('shell-me'),
-                          radius: 24,
-                          onTap: onTap,
-                          child: SizedBox.square(
-                              dimension: yTouch,
-                              child: Center(
-                                  child: me == null
-                                      ? Icon(YIcons.profile, color: t.ink)
-                                      : Avatar(me.displayName,
-                                          size: 36))))))));
-    });
-  }
-}
-
-/// Notices, floating at the home page's top right in a glass capsule.
-/// When the app opens with notices not yet read, the capsule grows into a
-/// short preview of them and folds back after a few seconds, or at once
-/// on a tap anywhere else.
+/// The home page's floating corner: notices and my profile in one glass
+/// capsule over the page. When the app opens with notices not yet read,
+/// the capsule grows into a short preview of them and folds back after a
+/// few seconds, or at once on a tap anywhere else. The profile stays at
+/// the same point in both sizes.
 class HomeCapsule extends StatefulWidget {
-  const HomeCapsule({super.key});
+  const HomeCapsule({super.key, required this.onProfile});
+  final VoidCallback onProfile;
 
   /// How long the preview stays open.
   static const stay = Duration(seconds: 4);
@@ -129,9 +92,30 @@ class _HomeCapsuleState extends State<HomeCapsule> {
       BuildContext context, Account? me, List<AppNotification> unread) {
     final t = YTokens.of(context);
     final open = _open && unread.isNotEmpty;
-    // Open, it stops short of my picture at the other corner.
+    final profile = Tooltip(
+        message: tr3('我的', 'Менің', 'Профиль', 'Profile',
+            ky: 'Профиль', uz: 'Profil'),
+        excludeFromSemantics: true,
+        child: Semantics(
+            button: true,
+            label: tr3('我的', 'Менің', 'Профиль', 'Profile',
+                ky: 'Профиль', uz: 'Profil'),
+            excludeSemantics: true,
+            child: InkResponse(
+                key: const Key('shell-me'),
+                radius: 24,
+                onTap: () {
+                  _close();
+                  widget.onProfile();
+                },
+                child: SizedBox.square(
+                    dimension: 44,
+                    child: Center(
+                        child: me == null
+                            ? Icon(YIcons.profile, color: t.ink)
+                            : Avatar(me.displayName, size: 36))))));
     final width =
-        math.min(MediaQuery.sizeOf(context).width - 24 - 56, 360).toDouble();
+        math.min(MediaQuery.sizeOf(context).width - 24, 360).toDouble();
     return TapRegion(
         onTapOutside: (_) => _close(),
         child: GlassPill(
@@ -161,7 +145,7 @@ class _HomeCapsuleState extends State<HomeCapsule> {
                                           child: Padding(
                                               padding:
                                                   const EdgeInsetsDirectional
-                                                      .fromSTEB(14, 10, 14, 4),
+                                                      .only(start: 14),
                                               child: Text(
                                                   tr3(
                                                       '${unread.length} 条未读',
@@ -178,6 +162,7 @@ class _HomeCapsuleState extends State<HomeCapsule> {
                                                           color: t.ink))))
                                     else
                                       const NoticesButton(),
+                                    profile,
                                   ]),
                               if (open)
                                 for (final n in unread.take(2))

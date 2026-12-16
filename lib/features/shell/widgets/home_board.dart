@@ -183,9 +183,8 @@ class _HomeBoardState extends State<HomeBoard> {
     final walk = _PictureTile(
         key: const Key('home-walk'),
         icon: YIcons.walk,
-        // The design tool's own name for this view, shortened.
-        label: tr3('室内漫游', 'Ішкі серуен', 'Прогулка', 'Walk through',
-            ky: 'Ичин кыдыруу', uz: 'Ichini aylanish'),
+        label: tr3('走进去', 'Ішіне кіру', 'Внутри', 'Inside',
+            ky: 'Ичине кирүү', uz: 'Ichkarida'),
         onTap: () => list.open(entry, tab: 'walk'));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
@@ -315,14 +314,14 @@ class _Hero extends StatelessWidget {
         onTap: onOpen,
         padding: EdgeInsets.zero,
         child: Stack(children: [
-          // The drawing has the middle: the name is above it, between the
-          // floating profile and notices, and the buttons below.
+          // The drawing keeps to the lower right: the name is above it
+          // and the floating notices and profile over its corner.
           if (preview != null)
             PositionedDirectional(
                 end: 10,
-                bottom: 68,
+                bottom: 10,
                 top: 64,
-                start: 10,
+                start: 150,
                 child: DecoratedBox(
                     decoration: BoxDecoration(
                         color: Tokens.light.room,
@@ -339,11 +338,10 @@ class _Hero extends StatelessWidget {
                 bottom: 24,
                 child: Icon(YIcons.home, size: 96, color: t.faint)),
           PositionedDirectional(
-              // Beside my picture, which floats at the top left, and
-              // clear of the notices at the top right.
-              start: 64,
+              start: 12,
               top: 10,
-              end: 68,
+              // Room for the floating notices and profile.
+              end: 128,
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -373,15 +371,12 @@ class _Hero extends StatelessWidget {
                     label: Text(tr3('改设计', 'Өзгерту', 'Изменить', 'Edit',
                         ky: 'Өзгөртүү', uz: 'Oʻzgartirish'))),
                 const SizedBox(width: 4),
-                // Said in words: three dots told nobody where they led.
-                TextButton(
+                IconButton(
                     key: const Key('home-houses'),
-                    style: TextButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                        foregroundColor: t.ink),
+                    tooltip: tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses',
+                        ky: 'Үйлөрүм', uz: 'Uylarim'),
                     onPressed: onAllHouses,
-                    child: Text(tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses',
-                        ky: 'Үйлөрүм', uz: 'Uylarim'))),
+                    icon: Icon(YIcons.more, color: t.muted)),
               ])),
         ]));
   }
@@ -685,12 +680,10 @@ class _IssuesTile extends StatelessWidget {
         ky: 'Оңдоого татыктуу', uz: 'Tuzatish kerak');
     final detail = f == null || n == 0
         ? null
-        // One kind: the big number already counts it.
-        : f.crit == 0
-            ? warn
-            : f.warn == 0
-                ? crit
-                : '$crit ${f.crit} · $warn ${f.warn}';
+        : [
+            if (f.crit > 0) '$crit ${f.crit}',
+            if (f.warn > 0) '$warn ${f.warn}',
+          ].join(' · ');
     final hot = f != null && f.crit > 0;
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.25;
     return _Tile(

@@ -46,8 +46,7 @@ Future<void> mount(WidgetTester t, CountingBackend backend,
 void main() {
   testWidgets('typing queries only after 300 milliseconds', (t) async {
     final backend = CountingBackend();
-    // Search is the wide feed's: a phone's home has none.
-    await mount(t, backend, width: 900);
+    await mount(t, backend);
     await t.tap(find.byKey(const Key('explore-search')));
     await t.pumpAndSettle();
     final initial = backend.feedCalls;
@@ -72,8 +71,7 @@ void main() {
   });
   testWidgets('failed refresh retains previous houses', (t) async {
     final backend = CountingBackend();
-    // Search is the wide feed's: a phone's home has none.
-    await mount(t, backend, width: 900);
+    await mount(t, backend);
     await t.tap(find.byKey(const Key('explore-search')));
     await t.pumpAndSettle();
     backend.failFeed = true;

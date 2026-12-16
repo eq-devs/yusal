@@ -218,10 +218,7 @@ class _HomePageState extends State<HomePage> {
                               // The logo and the page's three actions stay
                               // at the top while the feed scrolls.
                               SliverPersistentHeader(
-                                  // Under my house it is a heading and
-                                  // scrolls away: the top corners belong
-                                  // to the floating profile and notices.
-                                  pinned: widget.lead == null,
+                                  pinned: true,
                                   delegate: _PinnedBar(
                                       extent: barExtent,
                                       child:
@@ -260,10 +257,6 @@ class _HomePageState extends State<HomePage> {
                                                                                 tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Ачылыштар', uz: 'Kashf qilish'),
                                                                                 maxLines: 1,
                                                                                 style: YText.title)))))))),
-                                                // As the app's home the bar is only the
-                                                // section's name: search and "+" are
-                                                // the feed tab's own, on wide screens.
-                                                if (widget.lead == null) ...[
                                                 IconButton(
                                                     key: const Key(
                                                         'explore-search'),
@@ -297,8 +290,13 @@ class _HomePageState extends State<HomePage> {
                                                         () => ShellNav.maybeOf(
                                                                 context)
                                                             ?.newDesign()),
-                                                  const NoticesButton(),
-                                                ],
+                                                if (widget.lead == null)
+                                                  const NoticesButton()
+                                                else
+                                                  // Beside the name, clear of
+                                                  // the shell's floating corner
+                                                  // (notices and profile).
+                                                  const SizedBox(width: 108),
                                               ]))),
                               SliverToBoxAdapter(
                                   child: Padding(

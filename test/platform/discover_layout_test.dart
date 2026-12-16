@@ -73,8 +73,7 @@ void main() {
       await mount(t, _Picks(), width: 360, lang: lang, scale: 1.5);
       expect(find.byType(SliverMasonryGrid), findsNothing);
       final toggle = find.byKey(const Key('feed-layout'));
-      // Mid-screen, clear of the corners that float over a phone's home.
-      await Scrollable.ensureVisible(t.element(toggle), alignment: 0.5);
+      await t.ensureVisible(toggle);
       await t.pumpAndSettle();
       await t.tap(toggle);
       await t.pumpAndSettle();
@@ -141,7 +140,7 @@ void main() {
   testWidgets('typing in search offers matching titles; a tap searches',
       (t) async {
     final backend = _Picks();
-    await mount(t, backend, width: 900);
+    await mount(t, backend);
     await t.tap(find.byKey(const Key('explore-search')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('search-suggestions')), findsNothing);

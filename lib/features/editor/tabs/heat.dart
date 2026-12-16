@@ -29,11 +29,7 @@ extension _HeatTab on _HouseEditorState {
     final summary = InfoCard(
         title:
             '${tr3('保温与采暖', 'Жылу оқшаулау және жылыту', 'Утепление и отопление', 'Insulation and heating', ky: 'Жылуулоо жана жылытуу', uz: 'Issiqlik izolyatsiyasi va isitish')} · ${kw(loss.total)} kW',
-        subtitle: tr3(
-            '最冷天 (室外 ${spec.outdoor} °C、室内 ${spec.indoor} °C) 全屋需要补的热量。未扣除人体、做饭和日照得热，结果偏保守。',
-            'Ең суық күні (сыртта ${spec.outdoor} °C, ішінде ${spec.indoor} °C) үйге керек жылу. Адам, ас пісіру және күн жылуы шегерілмеген, сондықтан нәтиже қорлы.',
-            'Тепло, необходимое дому в самый холодный день (снаружи ${spec.outdoor} °C, внутри ${spec.indoor} °C). Тепло от людей, готовки и солнца не вычтено, поэтому результат с запасом.',
-            "Heat the house needs on the coldest day (outside ${spec.outdoor} °C, inside ${spec.indoor} °C). Heat from people, cooking and the sun isn't subtracted, so the result has a margin.", ky: 'Эң суук күнү үйгө керектүү жылуулук (сыртта ${spec.outdoor} °C, ичинде ${spec.indoor} °C). Адамдардан, тамак бышыруудан жана күндөн келген жылуулук кемитилбейт, ошондуктан жыйынтыкта запас бар.', uz: 'Eng sovuq kunda uyga kerakli issiqlik (tashqarida ${spec.outdoor} °C, ichkarida ${spec.indoor} °C). Odamlar, ovqat pishirish va quyoshdan keladigan issiqlik ayirilmaydi, shuning uchun natijada zaxira bor.'),
+        subtitle: tr3('最冷天 (室外 ${spec.outdoor} °C、室内 ${spec.indoor} °C) 全屋需要补的热量。', 'Ең суық күні (сыртта ${spec.outdoor} °C, ішінде ${spec.indoor} °C) үйге керек жылу.', 'Тепло, необходимое дому в самый холодный день (снаружи ${spec.outdoor} °C, внутри ${spec.indoor} °C).', "Heat the house needs on the coldest day (outside ${spec.outdoor} °C, inside ${spec.indoor} °C).", ky: 'Эң суук күнү үйгө керектүү жылуулук (сыртта ${spec.outdoor} °C, ичинде ${spec.indoor} °C).', uz: 'Eng sovuq kunda uyga kerakli issiqlik (tashqarida ${spec.outdoor} °C, ichkarida ${spec.indoor} °C).'),
         children: [
           KvGrid([
             Kv(
@@ -134,11 +130,7 @@ extension _HeatTab on _HouseEditorState {
                         'Door heat transfer coefficient', ky: 'Эшиктин жылуулук өткөрүү коэффициенти', uz: 'Eshikning issiqlik uzatish koeffitsienti'),
                     suffix: 'W/m²K')),
           ]),
-          Note(tr3(
-              '室外计算温度和度日数请查当地气象或节能规范。新疆北部和哈萨克斯坦北部一般在 -30 °C 以下，度日数 5500 以上；伊犁、阿拉木图一带较暖。',
-              'Есептік температура мен градус-тәулікті жергілікті климат не энергия үнемдеу нормасынан алыңыз. Қазақстанның солтүстігі мен Шыңжаңның солтүстігінде әдетте -30 °C-тан төмен, 5500-ден жоғары; Іле, Алматы өңірі жылырақ.',
-              'Расчётную температуру и градусо-сутки возьмите из местных климатических данных или норм по энергосбережению. На севере Казахстана и на севере Синьцзяна температура обычно ниже -30 °C, а градусо-сутки — больше 5500; в районе Или и Алматы теплее.',
-              'Take the design temperature and degree-days from local climate data or energy-saving codes. In northern Kazakhstan and northern Xinjiang the temperature is usually below -30 °C and degree-days exceed 5500; the Ili and Almaty areas are warmer.', ky: 'Эсептик температура менен градус-күндөрдү жергиликтүү климат маалыматтарынан же энергия үнөмдөө ченемдеринен алыңыз. Түндүк Казакстанда жана Түндүк Шинжаңда температура адатта -30 °C төмөн, градус-күн 5500дөн ашат; Иле жана Алматы аймактары жылуураак.', uz: 'Hisobiy harorat va gradus-kunlarni mahalliy iqlim maʼlumotlari yoki energiya tejash meʼyorlaridan oling. Shimoliy Qozogʻiston va Shimoliy Shinjonda harorat odatda -30 °C dan past, gradus-kunlar 5500 dan oshadi; Ili va Olmaota hududlari issiqroq.')),
+          Note(tr3('室外计算温度和度日数请查当地气象或节能规范。', 'Есептік температура мен градус-тәулікті жергілікті климат не энергия үнемдеу нормасынан алыңыз.', 'Расчётную температуру и градусо-сутки возьмите из местных климатических данных или норм по энергосбережению.', 'Take the design temperature and degree-days from local climate data or energy-saving codes.', ky: 'Эсептик температура менен градус-күндөрдү жергиликтүү климат маалыматтарынан же энергия үнөмдөө ченемдеринен алыңыз.', uz: 'Hisobiy harorat va gradus-kunlarni mahalliy iqlim maʼlumotlari yoki energiya tejash meʼyorlaridan oling.')),
         ]);
     final parts = [
       (
@@ -255,11 +247,7 @@ extension _HeatTab on _HouseEditorState {
         title: tr3('材料导热系数', 'Материалдың жылу өткізгіштігі',
             'Теплопроводность материалов',
             'Material conductivity', ky: 'Материалдын жылуулук өткөрүмдүүлүгү', uz: 'Material issiqlik oʻtkazuvchanligi'),
-        subtitle: tr3(
-            '点 λ 修改；高亮的是你改过的值。保温材料看产品说明：岩棉约 0.040，XPS 约 0.032，加气块 D500 约 0.14。',
-            'λ мәнін басып өзгертіңіз; ерекшеленгені — сіз өзгерткендер. Жылытқыш өнімінің құжатын қараңыз: минералды мақта ≈0,040, XPS ≈0,032, газоблок D500 ≈0,14.',
-            'Нажмите на λ, чтобы изменить; выделены значения, которые вы изменили. Для утеплителя смотрите документацию изделия: минеральная вата ≈0,040, XPS ≈0,032, газоблок D500 ≈0,14.',
-            'Tap λ to change it; values you changed are highlighted. For insulation see the product data: mineral wool ≈0.040, XPS ≈0.032, aerated block D500 ≈0.14.', ky: 'Өзгөртүү үчүн λ басыңыз; сиз өзгөрткөн маанилер белгиленет. Жылуулоочу үчүн буюмдун маалыматын караңыз: минерал пахта ≈0,040, XPS ≈0,032, газоблок D500 ≈0,14.', uz: 'Oʻzgartirish uchun λ ga bosing; siz oʻzgartirgan qiymatlar ajratib koʻrsatiladi. Izolyatsiya uchun mahsulot maʼlumotlariga qarang: mineral paxta ≈0,040, XPS ≈0,032, gazoblok D500 ≈0,14.'),
+        subtitle: tr3('保温材料看产品说明：岩棉约 0.040，XPS 约 0.032，加气块 D500 约 0.14。', 'Жылытқыш өнімінің құжатын қараңыз: минералды мақта ≈0,040, XPS ≈0,032, газоблок D500 ≈0,14.', 'Для утеплителя смотрите документацию изделия: минеральная вата ≈0,040, XPS ≈0,032, газоблок D500 ≈0,14.', 'For insulation see the product data: mineral wool ≈0.040, XPS ≈0.032, aerated block D500 ≈0.14.', ky: 'Жылуулоочу үчүн буюмдун маалыматын караңыз: минерал пахта ≈0,040, XPS ≈0,032, газоблок D500 ≈0,14.', uz: 'Izolyatsiya uchun mahsulot maʼlumotlariga qarang: mineral paxta ≈0,040, XPS ≈0,032, gazoblok D500 ≈0,14.'),
         children: [
           layers(
               '${tr3('外墙', 'Сыртқы қабырға', 'Толщина наружной стены', 'Outer wall thickness', ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi')} · U ${u(loss.wallU)}',
@@ -331,11 +319,7 @@ extension _HeatTab on _HouseEditorState {
     return page([
       summary,
       grid2([envelope, climate, perRoom, materials]),
-      Note(tr3(
-          '稳态估算，按 EN ISO 13370 简化方法计算地面失热，用于比较方案和选锅炉。正式设计请由暖通工程师按当地规范复核。',
-          'Тұрақты күйдегі бағалау, еден EN ISO 13370 жеңілдетілген әдісімен. Нұсқаларды салыстыру мен қазандық таңдауға арналған; нақты жобаны жылу инженері жергілікті норма бойынша тексерсін.',
-          'Оценка для стационарного режима, теплопотери пола — по упрощённому методу EN ISO 13370. Предназначена для сравнения вариантов и выбора котла; рабочий проект должен проверить инженер по отоплению по местным нормам.',
-          'Steady-state estimate; floor heat loss uses the simplified EN ISO 13370 method. Meant for comparing options and choosing a boiler; a heating engineer must check the working design against local codes.', ky: 'Туруктуу абалдагы баа; полдун жылуулук жоготуусу EN ISO 13370 жөнөкөйлөтүлгөн ыкмасы менен эсептелет. Варианттарды салыштыруу жана казан тандоо үчүн; иштөөчү долбоорду жылытуу инженери жергиликтүү ченемдер боюнча текшериши керек.', uz: 'Barqaror holat boʻyicha baho; pol issiqlik yoʻqotishi EN ISO 13370 soddalashtirilgan usuli bilan hisoblanadi. Variantlarni solishtirish va qozon tanlash uchun; ishchi loyihani isitish muhandisi mahalliy meʼyorlar boʻyicha tekshirishi kerak.')),
+      Note(tr3('正式设计请由暖通工程师按当地规范复核。', 'Нақты жобаны жылу инженері жергілікті норма бойынша тексерсін.', 'Рабочий проект должен проверить инженер по отоплению по местным нормам.', 'A heating engineer must check the working design against local codes.', ky: 'Иштөөчү долбоорду жылытуу инженери жергиликтүү ченемдер боюнча текшериши керек.', uz: 'Ishchi loyihani isitish muhandisi mahalliy meʼyorlar boʻyicha tekshirishi kerak.')),
     ]);
   }
 }

@@ -650,11 +650,7 @@ extension _SceneTab on _HouseEditorState {
                                 children: lightControls(set)),
                             const SizedBox(height: 10),
                             Text(
-                                tr3(
-                                    '单指拖动旋转 · 双指缩放/平移/扭转 · 剖切可看墙内门窗 · 点物体可回到 2D 编辑',
-                                    'Бір саусақпен айналдырыңыз · екі саусақпен үлкейтіңіз/жылжытыңыз · кесу арқылы есік-терезені көріңіз · нысанды басып 2D-де өзгертіңіз',
-                                    'Вращайте одним пальцем · масштабируйте и двигайте двумя · разрез показывает окна и двери внутри · нажмите на объект, чтобы изменить его в 2D',
-                                    'Rotate with one finger · zoom and pan with two · the section shows windows and doors inside · tap an item to edit it in 2D', ky: 'Бир манжа менен буруңуз · эки манжа менен чоңойтуп жылдырыңыз · кесилиш ичиндеги терезе менен эшиктерди көрсөтөт · 2D форматта түзөтүү үчүн нерсени басыңыз', uz: 'Bir barmoq bilan aylantiring · ikki barmoq bilan kattalashtiring va suring · kesim ichidagi deraza va eshiklarni koʻrsatadi · 2D da tahrirlash uchun elementga bosing'),
+                                tr3('单指拖动旋转 · 双指缩放/平移/扭转', 'Бір саусақпен айналдырыңыз · екі саусақпен үлкейтіңіз/жылжытыңыз', 'Вращайте одним пальцем · масштабируйте и двигайте двумя', 'Rotate with one finger · zoom and pan with two', ky: 'Бир манжа менен буруңуз · эки манжа менен чоңойтуп жылдырыңыз', uz: 'Bir barmoq bilan aylantiring · ikki barmoq bilan kattalashtiring va suring'),
                                 style: TextStyle(fontSize: 12, color: t.muted)),
                           ])));
             }));
@@ -692,11 +688,7 @@ extension _SceneTab on _HouseEditorState {
       Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-              tr3(
-                  '单指拖动旋转 · 双指缩放/平移 · 打开“地基”时地面变透明 · 剖切可看墙内门窗关系 · 点物体可回到 2D 编辑',
-                  'Бір саусақпен айналдырыңыз · екі саусақпен үлкейтіңіз/жылжытыңыз · «Іргетас» қосылғанда жер мөлдір болады · кесу арқылы есік-терезе орнын көруге болады · нысанды басып 2D-де өзгертіңіз',
-                  'Вращайте одним пальцем · масштабируйте и сдвигайте двумя · при включённом «Фундаменте» земля становится прозрачной · разрез показывает расположение окон и дверей · нажмите на объект, чтобы изменить его в 2D',
-                  'Rotate with one finger · zoom and pan with two · with “Foundation” on, the ground turns transparent · the section shows where windows and doors are · tap an item to edit it in 2D', ky: 'Бир манжа менен буруңуз · эки манжа менен чоңойтуп жылдырыңыз · «Пайдубал» күйгүзүлгөндө жер тунук болот · кесилиш терезе менен эшиктердин ордун көрсөтөт · 2D форматта түзөтүү үчүн нерсени басыңыз', uz: 'Bir barmoq bilan aylantiring · ikki barmoq bilan kattalashtiring va suring · “Poydevor” yoqilganda yer shaffof boʻladi · kesim deraza va eshiklar joyini koʻrsatadi · 2D da tahrirlash uchun elementga bosing'),
+              tr3('单指拖动旋转 · 双指缩放/平移', 'Бір саусақпен айналдырыңыз · екі саусақпен үлкейтіңіз/жылжытыңыз', 'Вращайте одним пальцем · масштабируйте и сдвигайте двумя', 'Rotate with one finger · zoom and pan with two', ky: 'Бир манжа менен буруңуз · эки манжа менен чоңойтуп жылдырыңыз', uz: 'Bir barmoq bilan aylantiring · ikki barmoq bilan kattalashtiring va suring'),
               style: TextStyle(fontSize: 12, color: t.muted))),
     ];
   }
@@ -763,11 +755,7 @@ extension _SceneTab on _HouseEditorState {
       Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(
-              tr3(
-                  '左下摇杆移动，拖动画面转头。电脑上可用 W A S D / 方向键。墙会挡住你，门洞可以穿过。',
-                  'Сол жақ төмендегі джойстикпен жүріңіз, экранды сүйреп бұрылыңыз. Компьютерде W A S D / бағыт пернелері. Қабырғадан өтпейсіз, есік ойығынан өтуге болады.',
-                  'Двигайтесь джойстиком слева внизу, поворачивайтесь, проводя по экрану. На компьютере — W A S D / стрелки. Сквозь стены пройти нельзя, через дверной проём — можно.',
-                  "Move with the joystick at the bottom left and turn by swiping the screen. On a computer use W A S D / arrow keys. You can't walk through walls, but you can through doorways.", ky: 'Сол ылдыйдагы джойстик менен жүрүп, экранды сүрүп бурулуңуз. Компьютерде W A S D / жебе баскычтарын колдонуңуз. Дубалдан өтүүгө болбойт, эшиктен өтсө болот.', uz: 'Chap pastdagi joystik bilan yuring, ekranni surib buriling. Kompyuterda W A S D / strelka tugmalaridan foydalaning. Devordan oʻtib boʻlmaydi, eshikdan oʻtsa boʻladi.'),
+              tr3('左下摇杆移动，拖动画面转头。', 'Сол жақ төмендегі джойстикпен жүріңіз, экранды сүйреп бұрылыңыз.', 'Двигайтесь джойстиком слева внизу, поворачивайтесь, проводя по экрану.', "Move with the joystick at the bottom left and turn by swiping the screen.", ky: 'Сол ылдыйдагы джойстик менен жүрүп, экранды сүрүп бурулуңуз.', uz: 'Chap pastdagi joystik bilan yuring, ekranni surib buriling.'),
               style: TextStyle(fontSize: 12, color: t.muted))),
     ];
   }

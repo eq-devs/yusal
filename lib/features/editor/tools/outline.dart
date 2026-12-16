@@ -43,13 +43,7 @@ extension _OutlineTool on _HouseEditorState {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                             Text(
-                                tr3(
-                                    '切掉的部分在房子外面，沿切口自动生成外墙。可以多次切出 T 形、U 形。切口处的门窗要先移走。',
-                                    'Кесілген бөлік үйден тыс қалады, кесік бойымен сыртқы қабырға пайда болады. Бірнеше рет кесіп T, U пішінін жасауға болады. Кесікке түсетін есік-терезені алдымен алып тастаңыз.',
-                                    'Вырезанная часть остаётся снаружи дома, вдоль выреза появляется наружная стена. Вырезая несколько раз, можно получить Т- или П-образную форму. Окна и двери, попадающие в вырез, сначала уберите.',
-                                    'The cut part stays outside the house and an outer wall runs along the cut. Cut several times for a T or U shape. Remove windows and doors inside the cut first.',
-                                    ky: 'Кесилген бөлүк үйдүн сыртында калат, кесик боюнча сырткы дубал өтөт. T же U түрү үчүн бир нече жолу кесиңиз. Адегенде кесик ичиндеги терезе менен эшиктерди алып салыңыз.',
-                                    uz: 'Kesilgan qism uydan tashqarida qoladi, kesim boʻylab tashqi devor oʻtadi. T yoki U shakli uchun bir necha marta kesing. Avval kesim ichidagi deraza va eshiklarni olib tashlang.'),
+                                tr3('切口处的门窗要先移走。', 'Кесікке түсетін есік-терезені алдымен алып тастаңыз.', 'Окна и двери, попадающие в вырез, сначала уберите.', 'Remove windows and doors inside the cut first.', ky: 'Адегенде кесик ичиндеги терезе менен эшиктерди алып салыңыз.', uz: 'Avval kesim ichidagi deraza va eshiklarni olib tashlang.'),
                                 style: TextStyle(fontSize: 12, color: t.muted)),
                             const SizedBox(height: 12),
                             Wrap(spacing: 8, runSpacing: 8, children: [

@@ -215,11 +215,7 @@ extension _CompareCard on _HouseEditorState {
             history.present.meta.name,
             other.meta.name,
           ], highlightColumn: 1, rows: rows),
-          Note(tr3(
-              '造价主要取决于建筑面积和外墙长度。地块够宽、后院朝南时，让卧室和客厅朝后院；地块窄时选面宽小的方案。',
-              'Құны негізінен құрылыс ауданы мен сыртқы қабырға ұзындығына байланысты. Учаске кең әрі аула оңтүстікте болса, жатын бөлмелер мен қонақ бөлмені аулаға қаратыңыз; учаске тар болса, ені кішісін таңдаңыз.',
-              'Стоимость в основном зависит от общей площади и длины наружных стен. Если участок широкий, а задний двор выходит на юг, сориентируйте спальни и гостиную на задний двор; если участок узкий, выберите вариант с меньшей шириной.',
-              'Cost depends mostly on total area and outer wall length. If the plot is wide and the backyard faces south, turn the bedrooms and living room to the backyard; if the plot is narrow, choose the narrower option.', ky: 'Баасы көбүнчө жалпы аянтка жана сырткы дубалдын узундугуна көз каранды. Участок кенен болуп, арткы короо түштүктү караса, уктоочу бөлмөлөр менен мейманкананы арткы короого бурыңыз; участок тар болсо, тарыраак вариантты тандаңыз.', uz: 'Narx asosan umumiy maydon va tashqi devor uzunligiga bogʻliq. Uchastka keng boʻlib, orqa hovli janubga qaragan boʻlsa, yotoqxonalar va mehmonxonani orqa hovliga qarating; uchastka tor boʻlsa, torroq variantni tanlang.')),
+          Note(tr3('造价主要取决于建筑面积和外墙长度。', 'Құны негізінен құрылыс ауданы мен сыртқы қабырға ұзындығына байланысты.', 'Стоимость в основном зависит от общей площади и длины наружных стен.', 'Cost depends mostly on total area and outer wall length.', ky: 'Баасы көбүнчө жалпы аянтка жана сырткы дубалдын узундугуна көз каранды.', uz: 'Narx asosan umumiy maydon va tashqi devor uzunligiga bogʻliq.')),
           const SizedBox(height: 10),
           actions,
         ]);

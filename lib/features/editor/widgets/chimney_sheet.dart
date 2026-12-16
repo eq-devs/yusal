@@ -139,13 +139,7 @@ extension _ChimneySheet on _HouseEditorState {
                                     fontSize: 20, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             Text(
-                                tr3(
-                                    '烟囱从一层穿过每层楼板和屋面，高度按屋脊自动算：离屋脊 1.5 m 内高出屋脊 0.5 m，3 m 内不低于屋脊。X 从左墙外皮量，Y 从正面外皮量。',
-                                    'Мұржа бірінші қабаттан барлық жабын мен шатыр арқылы өтеді, биіктігі шатыр қырына қарай есептеледі: қырдан 1,5 м ішінде қырдан 0,5 м жоғары, 3 м ішінде қырдан төмен емес. X сол қабырғадан, Y алдыңғы қабырғадан өлшенеді.',
-                                    'Дымоход идёт с первого этажа через все перекрытия и крышу; высота считается по коньку: в пределах 1,5 м от конька — на 0,5 м выше него, в пределах 3 м — не ниже конька. X от левой стены, Y от фасада.',
-                                    'The chimney rises from the ground floor through every floor and the roof; its height follows the ridge: within 1.5 m of it, 0.5 m above it; within 3 m, no lower than it. X is from the left wall, Y from the front.',
-                                    ky: 'Мор биринчи кабаттан бардык жабуулар жана чатыр аркылуу өтөт; бийиктиги чатыр кырына карап эсептелет: кырдан 1,5 м ичинде кырдан 0,5 м жогору, 3 м ичинде кырдан төмөн эмес. X сол дубалдан, Y алдыңкы дубалдан.',
-                                    uz: 'Moʻri birinchi qavatdan barcha yopmalar va tom orqali chiqadi; balandligi tom qirrasiga qarab hisoblanadi: qirradan 1,5 m ichida undan 0,5 m baland, 3 m ichida undan past emas. X chap devordan, Y old devordan.'),
+                                tr3('X 从左墙外皮量，Y 从正面外皮量。', 'X сол қабырғадан, Y алдыңғы қабырғадан өлшенеді.', 'X от левой стены, Y от фасада.', 'X is from the left wall, Y from the front.', ky: 'X сол дубалдан, Y алдыңкы дубалдан.', uz: 'X chap devordan, Y old devordan.'),
                                 style: TextStyle(fontSize: 13, color: t.muted)),
                             for (final c in doc.extras.chimneys) item(c),
                             const SizedBox(height: 16),

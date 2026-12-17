@@ -70,4 +70,21 @@ Live<List<X>>(provider: xListProvider, builder: (context, list) => …);
 
 后端错误码：yusal-api 的 `docs/api_codes.json` 在这里有一份副本，`test/platform/api_codes_test.dart` 检查每个服务端错误码都能落到一个 `ApiCodes` 上。
 
+## 统计事件（Analytics）
+
+除了自动的页面浏览，核心漏斗的事件都在 `lib/service/funnel.dart` 的 `Funnel` 里定义，每个事件一个方法，别处不写事件名。每次用户操作成功后只记一次；重建、重试、失败都不记。只发下表里的参数，不发姓名、邮箱、任何 id、文字、标题、价格或设计内容。`test/funnel_test.dart` 和 `test/platform/funnel_test.dart` 检查每个事件只在该记的时候记一次，名字都符合 Firebase 的规则。
+
+| 事件 | 什么时候 | 参数 |
+|---|---|---|
+| `design_created` | 新设计存到本机后 | `source`：`blank` 按长宽、`sketch` 画外形、`template` 模板、`wizard` 回答问题、`voice` 语音、`import` 导入文件、`reuse` 用别人的房子开始、`variant` 另存方案、`restore` 从备份恢复 |
+| `design_first_saved` | 一个设计第一次保存成功（以文件里“修改时间 = 创建时间”判断；导入或恢复的、以前改过的设计不算） | 无 |
+| `view_3d_opened` | 从别的页面切到 3D 外观或室内漫游（两者之间切换不算） | 无 |
+| `cost_opened` | 打开预算页（包括从首页的预算卡片直接打开） | 无 |
+| `post_published` | 房子发布到社区成功 | 无 |
+| `sign_in` | 登录成功 | `method`：`google` / `apple` / `email`；邮箱另有 `register`：1 注册、0 登录 |
+| `comment_posted` | 点评或回复发出成功 | `reply`：0 点评、1 回复 |
+| `voice_command` | 说出的一句话有了结果（打字的不算，被下一句打断的不算） | `result`：`ok` / `failed` |
+
+另有一个旧事件 `vision_vote`（愿景页投票），不在漏斗里。
+
 治理进度、任务池和架构决策记录在 [`docs/governance/`](governance/)。

@@ -36,8 +36,18 @@ final backupRepositoryProvider =
 
 /// [SnapshotRepository] over yusal-api.
 final class HttpSnapshotRepository implements SnapshotRepository {
-  HttpSnapshotRepository(this.api);
+  HttpSnapshotRepository(this.api) {
+    // Who may see a snapshot depends on who is signed in.
+    api.onForget.add(_recent.clear);
+  }
   final ApiClient api;
+
+  /// The last few snapshots asked for, answered or on their way. A snapshot
+  /// never changes once saved, so the house page's read finds the one its
+  /// tap started ([prefetchHouse]) and the cover's, instead of downloading
+  /// the design again. Whether it may still be seen is the post's to say.
+  final _recent = <String, Future<DesignSnapshot?>>{};
+  static const _kept = 8;
 
   @override
   Future<DesignSnapshot> saveSnapshot(DesignSnapshot s) async {
@@ -57,7 +67,24 @@ final class HttpSnapshotRepository implements SnapshotRepository {
   }
 
   @override
-  Future<DesignSnapshot?> snapshot(String id, {String? postId}) async {
+  Future<DesignSnapshot?> snapshot(String id, {String? postId}) {
+    final kept = _recent.remove(id);
+    if (kept != null) return _recent[id] = kept;
+    final load = _load(id);
+    _recent[id] = load;
+    if (_recent.length > _kept) _recent.remove(_recent.keys.first);
+    // A failed or empty read is not kept: the next one asks again.
+    void drop() {
+      if (identical(_recent[id], load)) _recent.remove(id);
+    }
+
+    load.then((s) {
+      if (s == null) drop();
+    }, onError: (Object _) => drop());
+    return load;
+  }
+
+  Future<DesignSnapshot?> _load(String id) async {
     try {
       return snapshotFrom(await api.request('GET', '/client/snapshots/$id')
           as Map<String, dynamic>);

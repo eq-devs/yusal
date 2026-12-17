@@ -22,18 +22,40 @@ typedef PostPageData = (
 final postPageProvider = FutureProvider.autoDispose
     .family<PostPageData, String>((ref, postId) async {
   final posts = ref.watch(postRepositoryProvider);
+  final snapshots = ref.watch(snapshotRepositoryProvider);
+  // The comments need nothing from the post: asked with it, not after it,
+  // so opening a house costs one trip to the server instead of two.
+  // Left unawaited when the post fails or is gone, so its own failure is
+  // not reported a second time: ignore() only drops the error then.
+  final comments = posts.commentPage(postId)..ignore();
   final p = await posts.post(postId);
   if (p == null) {
     return (null, false, (items: const <PostComment>[], next: null), null);
   }
-  // Independent of each other: asked together, not one by one.
-  final (liked, comments, snap) = await (
+  // The design was most likely asked for already ([prefetchHouse]) with
+  // the snapshot id the feed had; this joins that request.
+  final (liked, page, snap) = await (
     posts.liked(postId),
-    posts.commentPage(postId),
-    ref.watch(snapshotRepositoryProvider).snapshot(p.snapshotId, postId: p.id),
+    comments,
+    snapshots.snapshot(p.snapshotId, postId: p.id),
   ).wait;
-  return (p, liked, comments, snap);
+  return (p, liked, page, snap);
 });
+
+/// Starts what the house page will ask for as soon as a house is tapped,
+/// from the post the list already has: its design and its author. They
+/// would otherwise wait for the post itself to come back first. The page's
+/// own reads join these requests (or find their answers kept), and report
+/// any failure.
+void prefetchHouse(WidgetRef ref, HousePost post) {
+  if (post.snapshotId.isNotEmpty) {
+    ref
+        .read(snapshotRepositoryProvider)
+        .snapshot(post.snapshotId, postId: post.id)
+        .ignore();
+  }
+  ref.read(authRepositoryProvider).account(post.ownerId).ignore();
+}
 
 /// The comments of a house loaded so far: the first page, as
 /// [postPageProvider] has it, and the older pages fetched after it.

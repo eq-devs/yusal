@@ -206,6 +206,8 @@ final class HttpPostRepository implements PostRepository {
 
   @override
   Future<HousePost?> post(String id) async {
+    // The thumbnail is asked for with the post, not after it.
+    if (!_previews.containsKey(id)) _loadPreview(id).ignore();
     try {
       final j =
           await api.request('GET', '/client/posts/$id') as Map<String, dynamic>;

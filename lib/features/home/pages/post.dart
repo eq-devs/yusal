@@ -69,6 +69,7 @@ class _PostPageState extends ConsumerState<PostPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.preview case final p?) prefetchHouse(ref, p);
     _scroll.addListener(() => _collapsed.value =
         _scroll.hasClients && _scroll.offset > _coverHeight - 40);
   }

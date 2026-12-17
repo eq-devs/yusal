@@ -50,3 +50,11 @@ ADR 0002 增加了"分层无环"的修订。
 |---|---|---|---|
 | 12 | App | 房子的评论按页读：`PostRepository.commentPage` 每页 30 条评论（各带回复），按服务器的 `X-Next-Cursor` 往下翻（`ApiClient.request` 加了可选的 `headers` 回调读这个头）；第一页随房子一起来，列表离底部约一屏时读下一页，读的时候末尾显示一行骨架。`state/` 的 `CommentPages` 管已读的页，房子页、评论弹层和 @ 候选共用：一页全被过滤成空就继续读，每次最多 5 页；游标不变就当到底；任何写操作后第一页刷新，已读的旧页按同样页数重读，列表不缩回去。通知打开某条评论时先往下读，最多 10 页，找到再滚过去，找不到滚到评论区。标题的数字改用房子的 `comment_count`。`MockBackend` 按后端规则分页；旧的 `comments()` 只留在测试替身里 | `comment_pages_test.dart`、`http_backend_test.dart` 的 `a house's comments, a page at a time` |
 | 11b | App | 反馈的环境信息带上最后一次服务器故障的 `X-Request-Id`：用户开着"附带环境信息"且退出登录前有过 5xx 时，`HttpFeedbackRepository` 在 context 里加 `last_request_id`；关掉或没有故障时不带这个键。加在仓库层，反馈页列出的环境信息里看不到它；后端只收 `[A-Za-z0-9._-]{1,64}`，旧后端直接忽略。`MockBackend` 照旧原样保存 context | `feedback_page_test.dart` 的 `the last server fault's request id` |
+
+## 第 6 轮（2026-12-17）：出错的部件、核心漏斗统计、两处可靠性修复
+
+| 批次 | 仓库 | 内容 | 防回归 |
+|---|---|---|---|
+| 9 | App | `FailedPart` 代替 Flutter 的灰色错误块（`main()` 里 `FailedPart.install()`，调试版仍是红框）：小部件变成一块安静的灰块，最多一个图标；占满屏幕的部件给一句话和一个动作：下面有页面就返回，没有就重试（重建出错的那个部件）。错误本身照旧经 `FlutterError.onError` 上报 | `failed_part_test.dart`；`ui_shots/error_shots_test.dart` 出图供审阅 |
+| 10 | App | 核心漏斗的 8 个 Analytics 事件（业主批准的清单）：`design_created`（`source`）、`design_first_saved`、`view_3d_opened`、`cost_opened`、`post_published`、`sign_in`（`method`，邮箱另有 `register`）、`comment_posted`（`reply`）、`voice_command`（`result`）。事件名和参数值只在 `lib/service/funnel.dart` 的 `Funnel` 里定义，每个事件一个方法；都在操作成功后记一次，重建、重试、失败不记；不发任何个人信息或内容。"第一次保存"看设计文件自己的"修改时间 = 创建时间"，不新增存储。3D 和预算在编辑器的页面 setter 里记，标签、首页卡片、语音哪条路进来都只记一次。`FirebaseSetup.onEvent` 让测试看到每个事件。事件表见 [architecture.md](../architecture.md#统计事件analytics) | `funnel_test.dart`（含事件名和参数名符合 Firebase 规则）、`platform/funnel_test.dart` |
+| 15 | App | 设计归属表（`project-owners`）读不出来时，`load()` 以前当成空表：下一次列表把手机上所有设计都归给当时登录的账号并存下来，新建设计也会用只有一条的表覆盖原表。现在读不出来返回 null，列表和新建都不再写它：这次列表显示的和以前一样，但没有设计换主人，表恢复可读后一切照旧；值不是字符串的表在 `load()` 里就算读不出来（以前惰性 `cast`，到列表时才抛错）。读不出来的表一直读不出来时，手机上的设计对每个登录的账号都可见，这需要产品决定（见 TASKS）。本地缓存和界面偏好的 Hive 盒子打不开时每次调用都会重试并上报，现在用 `FirebaseSetup.report(once: true)`：每个位置每次运行只报一次，仍然每次重试 | `project_owners_test.dart`、`storage_once_test.dart` |

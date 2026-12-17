@@ -36,8 +36,13 @@ class _DecodeException implements Exception {
   final String message;
 }
 
+/// How deep objects and lists may nest in a file; a house needs about ten.
+/// Deeper input is refused before its paths cost time quadratic in depth.
+const _maxJsonDepth = 256;
+
 Object? _parseJson(String source) {
   var i = 0;
+  var depth = 0;
   void ws() {
     while (i < source.length && ' \n\r\t'.contains(source[i])) {
       i++;
@@ -60,12 +65,17 @@ Object? _parseJson(String source) {
     ws();
     if (i >= source.length) throw const FormatException();
     final c = source[i];
+    if ((c == '{' || c == '[') && depth >= _maxJsonDepth) {
+      throw const FormatException();
+    }
     if (c == '{') {
       i++;
+      depth++;
       ws();
       final map = <String, Object?>{};
       if (i < source.length && source[i] == '}') {
         i++;
+        depth--;
         return map;
       }
       while (true) {
@@ -94,14 +104,17 @@ Object? _parseJson(String source) {
         if (sep == '}') break;
         if (sep != ',') throw const FormatException();
       }
+      depth--;
       return map;
     }
     if (c == '[') {
       i++;
+      depth++;
       ws();
       final list = <Object?>[];
       if (i < source.length && source[i] == ']') {
         i++;
+        depth--;
         return list;
       }
       while (true) {
@@ -112,6 +125,7 @@ Object? _parseJson(String source) {
         if (sep == ']') break;
         if (sep != ',') throw const FormatException();
       }
+      depth--;
       return list;
     }
     if (c == '"') return string();
@@ -164,7 +178,8 @@ class _Decoder {
 
   int integer(Object? v, String p) {
     if (v is int) {
-      if (v.abs() > 2147483647) {
+      // Not v.abs(): -2^63 is its own absolute value.
+      if (v > 2147483647 || v < -2147483647) {
         err('INT_OUT_OF_RANGE', p, '整数超出 32 位范围');
         return 0;
       }

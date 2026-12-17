@@ -36,3 +36,10 @@ ADR 0002 增加了"分层无环"的修订。
 | 批次 | 仓库 | 内容 | 防回归 |
 |---|---|---|---|
 | 10 | App | 新增 `FirebaseSetup.report(error, stack, where:)`：Firebase 就绪时把错误作为非致命错误记到 Crashlytics（`where` 是固定的代码位置，不含用户内容；`FormatException` 去掉原文；`ApiFailure` 是网络或服务器的正常回答，不记），调试时打印，测试用 `onReport` 观察。`lib/` 里 86 个丢弃错误的 `catch (_)` 逐个处理：读写设计、索引、本地缓存、导入导出、预览等 53 处改为上报；4 处收窄到具体类型（`FormatException`、`ApiFailure`）；其余在块里写明为什么可以忽略（可选步骤、清理后重新抛出、引擎 core 不能上报）。回退值和流程不变 | `architecture_test.dart` 的 `caught errors`：没有空且无注释的 catch；无类型的 `catch (_)` 只减不增（现 29 个）；`error_report_test.dart`、`storage_report_test.dart` |
+
+## 第 4 轮（2026-12-17）：线上问题可追查，设计文件解码做模糊测试
+
+| 批次 | 仓库 | 内容 | 防回归 |
+|---|---|---|---|
+| 11 | App | 服务器每个回答都带 `X-Request-Id`，日志按它记一行。`ApiFailure` 新增可选的 `requestId`：信封里的错误、读不懂的回答、刷新令牌失败、仓库直接解码的回答都带上；没有回答（断网）或旧服务器为 null。5xx 记为"最后一次服务器故障"，同时设为 Crashlytics 键 `last_request_id`，之后的崩溃报告能对上服务器日志；退出登录时清掉。`ApiFailure` 仍不上报。界面不显示这个 id。反馈附带的环境信息没有加：后端 `feedback.Context` 是固定字段，未知键会被丢掉 | `http_backend_test.dart` 的 `the server's request id` |
+| 14 | App | `house_codec_fuzz_test.dart`：以模板、哈萨克模板、带全部附加信息的房子、36 间的大平面和两个样例文件为种子，做字节层（随机、截断、翻转、插入、删除、拼接）和 JSON 结构层（换值、删键、重复 id、换类型、超大数、长字符串、深层嵌套、重复键）的变异；每个输入不得抛异常、不得很慢，能打开的必须能再编码并原样读回；也直接测 `decodeV1`，把整数逐个换成 32/64 位极值。本地跑了约 25 万个输入，没有发现抛异常的输入。找到两个问题并修复：嵌套很深的 JSON 解析耗时随深度平方增长（5 万层约 5 秒），现在超过 256 层直接按 `NOT_JSON` 拒绝；−2^63 的绝对值还是它自己，32 位范围检查用 `abs()` 放过了它，附加信息里会被读入并算进造价，现在两处都直接比较上下界 | `house_codec_fuzz_test.dart`（默认约 4 千个输入，`FUZZ_N`/`FUZZ_SEED`/`FUZZ_ONLY` 可加量或重放） |

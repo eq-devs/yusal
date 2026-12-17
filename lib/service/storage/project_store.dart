@@ -20,23 +20,27 @@ class ProjectEntry {
 /// Which account each local design belongs to, so one phone shared by
 /// several accounts does not show one person's drafts to the next.
 abstract class ProjectOwners {
-  Future<Map<String, String>> load();
+  /// Null when a map is stored but cannot be read: then nothing may be
+  /// written over it, so no design changes hands on a read failure.
+  Future<Map<String, String>?> load();
   Future<void> save(Map<String, String> owners);
 }
 
-/// Owners kept in shared preferences; failures leave designs unowned.
+/// Owners kept in shared preferences.
 class PrefsProjectOwners implements ProjectOwners {
   static const _key = 'project-owners';
   @override
-  Future<Map<String, String>> load() async {
+  Future<Map<String, String>?> load() async {
     try {
       final text = (await SharedPreferences.getInstance()).getString(_key);
+      // Copied, not cast: a value that is not a string fails here, not
+      // later while listing.
       return text == null
           ? {}
-          : (jsonDecode(text) as Map).cast<String, String>();
+          : Map<String, String>.from(jsonDecode(text) as Map);
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'project_owners.load');
-      return {};
+      return null;
     }
   }
 
@@ -158,7 +162,8 @@ class ProjectStore {
     final owners = this.owners;
     if (owners != null) {
       final me = currentOwner?.call();
-      final owned = await owners.load();
+      final stored = await owners.load();
+      final owned = stored ?? {};
       var claimed = false;
       list.removeWhere((e) {
         if (owned[e.id] == null && me != null) {
@@ -169,7 +174,9 @@ class ProjectStore {
       });
       corruptProjects
           .removeWhere((id, _) => owned[id] != null && owned[id] != me);
-      if (claimed) await owners.save(owned);
+      // Unreadable: nothing is written over it (the claims above last
+      // this listing only), so a read failure hands no design to anyone.
+      if (claimed && stored != null) await owners.save(owned);
     }
     list.sort((a, b) => DateTime.parse(b.document.meta.updatedAt)
         .compareTo(DateTime.parse(a.document.meta.updatedAt)));
@@ -198,7 +205,11 @@ class ProjectStore {
     final me = currentOwner?.call();
     final owners = this.owners;
     if (me != null && owners != null) {
-      await owners.save({...await owners.load(), projectId: me});
+      // Unreadable: left as it is rather than replaced by this one entry.
+      // The design stays unowned and joins [me] at the next listing that
+      // can read the map.
+      final owned = await owners.load();
+      if (owned != null) await owners.save({...owned, projectId: me});
     }
     final preview = await _preview(projectId, doc);
     _entries.add(ProjectEntry(projectId, doc, preview: preview));

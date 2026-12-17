@@ -50,6 +50,36 @@ void main() {
         isFalse);
   });
 
+  group('caught errors', () {
+    // No empty catch (CLAUDE.md): report the error, narrow it to the type
+    // expected, or say in the block why ignoring it is safe.
+    final sources = {
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart')) f.path: f.readAsStringSync()
+    };
+
+    test('no handler is empty without a comment', () {
+      expect(_silentCatches('try {} catch (_) {}'), [1]);
+      expect(_silentCatches('try {} on FormatException {\n  }'), [1]);
+      expect(_silentCatches('try {} catch (_) {/* Optional. */}'), isEmpty);
+      final odd = [
+        for (final MapEntry(key: file, value: text) in sources.entries)
+          for (final line in _silentCatches(text)) '$file:$line'
+      ];
+      expect(odd, isEmpty);
+    });
+
+    test('untyped catch-alls that drop the error only go down', () {
+      // Only goes down: a new handler names its type, reports the error,
+      // or replaces one of these.
+      const allowed = 29;
+      final count = sources.values
+          .map((text) => _untypedCatch.allMatches(text).length)
+          .fold(0, (a, b) => a + b);
+      expect(count, lessThanOrEqualTo(allowed));
+    });
+  });
+
   group('dependency direction', () {
     final imports = _imports();
 
@@ -118,6 +148,19 @@ void main() {
     });
   });
 }
+
+/// `catch (…)` or `on Type` with nothing in its block, not even a comment.
+final _emptyHandler =
+    RegExp(r'(?:\bcatch\s*\([^)]*\)|\}\s*on\s+[\w<>?, .]+?)\s*\{\s*\}');
+
+/// `catch (_)` or `catch (_, _)` without an `on Type` before it.
+final _untypedCatch = RegExp(r'\}\s*catch\s*\(\s*_\s*(?:,\s*_\s*)?\)');
+
+/// The lines of [text] where an empty handler starts.
+List<int> _silentCatches(String text) => [
+      for (final m in _emptyHandler.allMatches(text))
+        '\n'.allMatches(text.substring(0, m.start)).length + 1
+    ];
 
 enum _Layer { data, state, ui }
 

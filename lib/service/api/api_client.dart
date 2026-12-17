@@ -85,16 +85,19 @@ class ApiClient implements Session {
 
   // ───────────────────────────── transport ─────────────────────────────
 
+  /// [headers], when given, is called with the headers of the answer that
+  /// is decoded (lower-case names), for the few calls that read one.
   Future<dynamic> request(String method, String path,
       {Object? body,
       List<int>? bytes,
       Map<String, String>? query,
       bool auth = true,
-      Duration? limit}) async {
+      Duration? limit,
+      void Function(Map<String, String> headers)? headers}) async {
     // One key for this write, kept across the resend after a refresh and
     // every retry, so the server acts on it once.
     final key = _writeKey(method, auth);
-    final res = await sendRaw(method, path,
+    var res = await sendRaw(method, path,
         body: body,
         bytes: bytes,
         query: query,
@@ -103,15 +106,18 @@ class ApiClient implements Session {
         idempotencyKey: key);
     if (res.statusCode == 401 && auth && _refresh != null) {
       if (await _refreshShared()) {
-        return _decodeSeeingRole(await sendRaw(method, path,
+        res = await sendRaw(method, path,
             body: body,
             bytes: bytes,
             query: query,
             auth: auth,
             limit: limit,
-            idempotencyKey: key));
+            idempotencyKey: key);
+        headers?.call(res.headers);
+        return _decodeSeeingRole(res);
       }
     }
+    headers?.call(res.headers);
     return auth ? _decodeSeeingRole(res) : ApiClient.decode(res);
   }
 

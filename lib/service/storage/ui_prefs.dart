@@ -25,7 +25,7 @@ abstract final class UiPrefs {
     try {
       return (await _box()).get(key);
     } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'ui_prefs.read');
+      FirebaseSetup.report(e, s, where: 'ui_prefs.read', once: true);
       _opening = null;
       return null;
     }
@@ -35,7 +35,7 @@ abstract final class UiPrefs {
     try {
       await (await _box()).put(key, value);
     } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'ui_prefs.write');
+      FirebaseSetup.report(e, s, where: 'ui_prefs.write', once: true);
       _opening = null;
     }
   }

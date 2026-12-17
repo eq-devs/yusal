@@ -27,7 +27,7 @@ abstract final class LocalCache {
     try {
       return (await _box()).get(key);
     } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'local_cache.read');
+      FirebaseSetup.report(e, s, where: 'local_cache.read', once: true);
       _opening = null;
       return null;
     }
@@ -37,7 +37,7 @@ abstract final class LocalCache {
     try {
       await (await _box()).put(key, json);
     } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'local_cache.write');
+      FirebaseSetup.report(e, s, where: 'local_cache.write', once: true);
       _opening = null;
     }
   }
@@ -47,7 +47,7 @@ abstract final class LocalCache {
     try {
       await (await _box()).clear();
     } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'local_cache.clear');
+      FirebaseSetup.report(e, s, where: 'local_cache.clear', once: true);
       _opening = null;
     }
   }

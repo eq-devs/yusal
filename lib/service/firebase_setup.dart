@@ -61,9 +61,13 @@ class FirebaseSetup {
   /// such as 'project_store.load' (never user content). Sent to
   /// Crashlytics when Firebase is ready, printed in debug, otherwise
   /// nothing; it never throws. An [ApiFailure] is the server's answer or
-  /// no connection, both expected, so it is not reported.
-  static void report(Object error, StackTrace stack, {required String where}) {
+  /// no connection, both expected, so it is not reported. With [once],
+  /// only the first failure at [where] in this run is reported: for places
+  /// that fail again on every call while a device is broken.
+  static void report(Object error, StackTrace stack,
+      {required String where, bool once = false}) {
     if (error is ApiFailure) return;
+    if (once && !_reportedOnce.add(where)) return;
     onReport?.call(error, stack, where);
     if (kDebugMode) debugPrint('$where: $error');
     if (!_ready) return;
@@ -84,6 +88,8 @@ class FirebaseSetup {
         .setCustomKey(key, value)
         .catchError((Object _) {});
   }
+
+  static final _reportedOnce = <String>{};
 
   /// Sees every [report] (tests).
   @visibleForTesting

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/voice/state/executor.dart';
 import 'package:yusal/features/voice/model/form.dart';
@@ -140,6 +141,7 @@ class VoiceSession extends ChangeNotifier {
         if (_next != null) return;
         if (step == maxSteps) {
           error = VoiceCodes.tooManySteps;
+          if (spoken) Funnel.voiceCommand(ok: false);
           return _set(VoicePhase.failed);
         }
         _set(VoicePhase.acting);
@@ -153,10 +155,12 @@ class VoiceSession extends ChangeNotifier {
       reply = turn.reply;
       options = turn.options;
       brief = turn.brief;
+      if (spoken) Funnel.voiceCommand(ok: true);
       _set(VoicePhase.done);
     } catch (e) {
       if (_next != null) return;
       error = e is ApiFailure ? e.code : VoiceCodes.network;
+      if (spoken) Funnel.voiceCommand(ok: false);
       _set(VoicePhase.failed);
     } finally {
       design?.endUndoGroup();

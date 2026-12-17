@@ -13,6 +13,7 @@ import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/funnel.dart';
 
 /// "What the author wants to hear about": the focus topics of a shared
 /// house, shown under its title.
@@ -362,6 +363,7 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
       await context
           .read(postRepositoryProvider)
           .comment(widget.post.id, text.text);
+      Funnel.commentPosted(reply: false);
       text.clear();
       if (!mounted) return;
       widget.onSent?.call();
@@ -428,11 +430,12 @@ class _CritiqueTile extends StatelessWidget {
             ky: 'Жообуңуз…', uz: 'Javobingiz…'),
         ok: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'));
     if (text == null || !context.mounted) return;
-    await attempt(
+    final sent = await attempt(
         context,
         () => context
             .read(postRepositoryProvider)
             .comment(post.id, text, parentId: comment.id));
+    if (sent != null) Funnel.commentPosted(reply: true);
   }
 
   @override

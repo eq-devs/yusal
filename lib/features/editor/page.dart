@@ -78,6 +78,7 @@ import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/model/house_wish.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/api/api_failure.dart';
 
 part 'widgets/roof_picker.dart';
@@ -439,7 +440,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   /// Current page: plan, ext (3D), walk, site, det, heat, qty, cost, build
   /// or iss.
-  String tab = 'plan';
+  String get tab => _tab;
+  set tab(String value) {
+    if (value == _tab) return;
+    final was3d = _is3d(_tab);
+    _tab = value;
+    // Analytics: entering the 3D view or the estimate, once per entry.
+    if (_is3d(value) && !was3d) Funnel.view3dOpened();
+    if (value == 'cost') Funnel.costOpened();
+  }
+
+  String _tab = 'plan';
+  static bool _is3d(String tab) => tab == 'ext' || tab == 'walk';
   bool get view3d => tab != 'plan';
   set view3d(bool value) {
     if (value != view3d) tab = value ? 'ext' : 'plan';
@@ -1299,7 +1311,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     var failed = false;
     if (mounted) setState(() => saving = true);
     try {
+      final first = widget.store.neverSaved(widget.entry.id);
       await widget.store.saveProject(widget.entry.id, doc);
+      if (first) Funnel.designFirstSaved();
       if (mounted) {
         setState(() {
           dirty = history.present != doc;

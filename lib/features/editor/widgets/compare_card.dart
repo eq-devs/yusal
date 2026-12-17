@@ -73,6 +73,7 @@ extension _CompareCard on _HouseEditorState {
         extractDesignState(history.present));
     try {
       final id = await widget.store.createProject(copy);
+      Funnel.designCreated(DesignSource.variant);
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
           builder: (_) => HouseEditor(

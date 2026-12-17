@@ -247,6 +247,13 @@ class ProjectStore {
             extractDesignState(doc)));
   }
 
+  /// Whether design [id] was never saved since it was made: its stored
+  /// copy still has the time it was made as its last change.
+  bool neverSaved(String id) {
+    final meta = _entries.where((e) => e.id == id).firstOrNull?.document.meta;
+    return meta != null && meta.updatedAt == meta.createdAt;
+  }
+
   Future<HouseDocument> saveProject(String id, HouseDocument doc) async {
     final timestamp = DateTime.now().toUtc().toIso8601String();
     final saved = composeDocument(

@@ -15,6 +15,7 @@ import 'package:yusal/features/shared/ui/unsaved_changes_guard.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/funnel.dart';
 
 /// Shares a local design to the feed: a title, a few words, the region,
 /// whether builders are welcome. Area, floors, rooms and the cost estimate
@@ -121,6 +122,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
           focus: openForBuilders ? const [] : List.of(focus),
           preview: widget.entry.preview));
     });
+    if (post != null) Funnel.postPublished();
     if (!mounted) return;
     if (post != null) {
       toast(context, tr3('已发布到首页', 'Жарияланды', 'Опубликовано', 'Published', ky: 'Жарыяланды', uz: 'Eʼlon qilindi'));

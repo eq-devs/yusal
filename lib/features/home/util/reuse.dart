@@ -5,6 +5,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 import 'package:yusal/service/storage/project_store.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/backup/page.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
@@ -37,6 +38,7 @@ Future<String?> startFromPost(BuildContext context, HousePost post,
       extractDesignState(doc));
   final store = context.projectStore;
   final id = await store.createProject(copy);
+  Funnel.designCreated(DesignSource.reuse);
   if (!context.mounted) return id;
   PlatformReload.of(context)?.bump();
   final nav = ShellNav.maybeOf(context);

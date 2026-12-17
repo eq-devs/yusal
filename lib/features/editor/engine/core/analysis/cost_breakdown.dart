@@ -35,7 +35,8 @@ String partOfLine(CostLine l, {required bool attic}) {
     case 'atticIns' || 'atticLining' when attic:
       return 'attic';
   }
-  return stageParts[l.stage] ?? (costParts.contains(l.stage) ? l.stage : 'other');
+  return stageParts[l.stage] ??
+      (costParts.contains(l.stage) ? l.stage : 'other');
 }
 
 /// The material that leads a part, the one never folded away.

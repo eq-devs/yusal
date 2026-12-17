@@ -215,8 +215,8 @@ class _Writer {
     count++;
   }
 
-  GpuBatch batch() =>
-      GpuBatch(Float32List.sublistView(data, 0, count * gpuVertexFloats), count);
+  GpuBatch batch() => GpuBatch(
+      Float32List.sublistView(data, 0, count * gpuVertexFloats), count);
 }
 
 /// Whether the GPU draws this view. It draws the house seen from outside;
@@ -260,7 +260,8 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
       '$cutY';
   // A fast frame (a finger or the section slider moving) keeps the
   // shadows it has but does not gather new ones for every cut it passes.
-  final shaded = !settings.hologram && SceneGpu.effects &&
+  final shaded = !settings.hologram &&
+      SceneGpu.effects &&
       (p.gpu?.shades ?? false) &&
       settings.style != SceneStyle.lines &&
       !(p.fast && _solids[model]?.key != solidsKey);
@@ -479,15 +480,8 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
         focal / (size.width / 2),
         focal / (size.height / 2));
   }
-  return GpuFrame(
-      mvp,
-      [plain.batch()],
-      [if (glass.count > 0) glass.batch()],
-      faces,
-      picks,
-      edges,
-      effects,
-      camera.eye);
+  return GpuFrame(mvp, [plain.batch()], [if (glass.count > 0) glass.batch()],
+      faces, picks, edges, effects, camera.eye);
 }
 
 /// How far above the cut its solid fill is drawn, to cover the open tops

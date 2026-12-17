@@ -548,7 +548,8 @@ class CostSpec {
           Map<String, int>? paid}) =>
       CostSpec(
           currency: currency ?? this.currency,
-          marketSnapshot: marketSnapshot == null ? this.marketSnapshot : marketSnapshot(),
+          marketSnapshot:
+              marketSnapshot == null ? this.marketSnapshot : marketSnapshot(),
           prices: prices ?? this.prices,
           labourPct: labourPct ?? this.labourPct,
           contingencyPct: contingencyPct ?? this.contingencyPct,
@@ -615,7 +616,9 @@ class CostSpec {
     final self = r.list(m['selfBuild'], '$p/selfBuild');
     final owned = r.list(m['owned'], '$p/owned');
     return CostSpec(
-        marketSnapshot: m['marketSnapshot'] == null ? null : r.obj(m['marketSnapshot'], '$p/marketSnapshot'),
+        marketSnapshot: m['marketSnapshot'] == null
+            ? null
+            : r.obj(m['marketSnapshot'], '$p/marketSnapshot'),
         currency: m['currency'] == null
             ? null
             : r.en(m['currency'], '$p/currency', Currency.values, Currency.cny),
@@ -643,14 +646,12 @@ class CostSpec {
         region: m['region'] == null ? null : r.text(m['region'], '$p/region'),
         concreteOnSite: m['concreteOnSite'] == true,
         owned: [
-          for (var i = 0; i < owned.length; i++)
-            r.text(owned[i], '$p/owned/$i')
+          for (var i = 0; i < owned.length; i++) r.text(owned[i], '$p/owned/$i')
         ],
         ownedQty: ints('ownedQty'),
         target:
             m['target'] == null ? null : r.integer(m['target'], '$p/target', 0),
-        funds:
-            m['funds'] == null ? null : r.integer(m['funds'], '$p/funds', 0),
+        funds: m['funds'] == null ? null : r.integer(m['funds'], '$p/funds', 0),
         paid: ints('paid'));
   }
 }

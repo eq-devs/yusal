@@ -51,8 +51,7 @@ class BspTree {
   factory BspTree._build(List<Face3> faces) {
     final list = <Fragment>[
       for (final f in faces)
-        if (f.points.length >= 3 && f.normal.length > 0.5)
-          Fragment(f, f.points)
+        if (f.points.length >= 3 && f.normal.length > 0.5) Fragment(f, f.points)
     ];
     var count = 0;
     _Node? build(List<Fragment> frags) {

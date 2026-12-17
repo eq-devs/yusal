@@ -44,7 +44,13 @@ abstract interface class PostRepository {
   FutureOr<List<int>?> postPreview(String postId);
   Future<List<String>> likedPosts();
 
-  Future<List<PostComment>> comments(String postId);
+  /// One page of a house's comments, newest first: the newest [limit]
+  /// critiques older than the cursor [before] (null: from the newest), each
+  /// with its replies. [CommentPage.next] is where the following page
+  /// starts, null after the last; a page may be empty and still have one.
+  /// A house that is gone has no comments.
+  Future<CommentPage> commentPage(String postId,
+      {String? before, int limit = commentPageSize});
 
   /// A critique (optionally rated and about one [feedbackTopics] entry) or,
   /// with [parentId], a reply to one. Replies carry no rating or topic.
@@ -55,6 +61,14 @@ abstract interface class PostRepository {
   /// The house's author marks a critique as useful (or takes it back).
   Future<PostComment> markHelpful(String commentId, bool helpful);
 }
+
+/// Critiques per page of comments: about four screens of a phone, so a
+/// house with a usual number of comments comes in one answer, with the
+/// house itself.
+const commentPageSize = 30;
+
+/// One page of comments and the cursor of the next (null on the last).
+typedef CommentPage = ({List<PostComment> items, String? next});
 
 final postRepositoryProvider =
     Provider<PostRepository>((ref) => HttpPostRepository(ApiClient.app));
@@ -338,16 +352,22 @@ final class HttpPostRepository implements PostRepository {
       helpful: j['helpful'] as bool? ?? false);
 
   @override
-  Future<List<PostComment>> comments(String postId) async {
+  Future<CommentPage> commentPage(String postId,
+      {String? before, int limit = commentPageSize}) async {
+    String? next;
     try {
-      final list = [
-        for (final c in await api.request(
-            'GET', '/client/posts/$postId/comments') as List)
-          _comment(c as Map<String, dynamic>)
-      ];
-      return list;
+      final list = await api.request('GET', '/client/posts/$postId/comments',
+          query: {
+            'limit': '$limit',
+            if (before != null) 'before': before,
+          },
+          headers: (h) => next = h['x-next-cursor']) as List;
+      return (
+        items: [for (final c in list) _comment(c as Map<String, dynamic>)],
+        next: next == null || next!.isEmpty ? null : next,
+      );
     } on ApiFailure catch (e) {
-      if (e.code == ApiCodes.notFound) return const [];
+      if (e.code == ApiCodes.notFound) return (items: const <PostComment>[], next: null);
       rethrow;
     }
   }

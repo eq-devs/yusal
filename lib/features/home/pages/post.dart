@@ -244,38 +244,6 @@ class _PostPageState extends ConsumerState<PostPage> {
                 builder: (_) => PlanViewer(snapshot: snap)));
           }
 
-          if (widget.comments && !_shownComments) {
-            _shownComments = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) async {
-              final start = _scroll.hasClients ? _scroll.offset : 0.0;
-              // The comment tiles grow once their authors load: wait for
-              // them, or the scroll stops short of a comment far down.
-              try {
-                await Future.wait([
-                  for (final id in {for (final c in comments) c.authorId})
-                    ref.read(accountProvider(id).future),
-                ]).timeout(const Duration(seconds: 3));
-              } catch (_) {/* Scrolls now, perhaps short. */}
-              await WidgetsBinding.instance.endOfFrame;
-              // Not if the reader has scrolled meanwhile.
-              if (!mounted ||
-                  (_scroll.hasClients && (_scroll.offset - start).abs() > 1)) {
-                return;
-              }
-              // The comment itself when it is still there, in the upper
-              // part of the screen clear of the bottom bar; else the
-              // section.
-              final one = _focusComment.currentContext;
-              final at = one ?? _critiques.currentContext;
-              if (at != null && at.mounted) {
-                Scrollable.ensureVisible(at,
-                    alignment: one == null ? 0 : 0.3,
-                    duration: const Duration(milliseconds: 350),
-                    curve: Curves.easeOutCubic);
-              }
-            });
-          }
-
           return Scaffold(
               body: Stack(children: [
               CustomScrollView(controller: _scroll, slivers: [
@@ -402,8 +370,11 @@ class _PostPageState extends ConsumerState<PostPage> {
                                           key: _critiques,
                                           focusId: widget.commentId,
                                           focusKey: _focusComment,
+                                          onSettled: widget.comments
+                                              ? _toComments
+                                              : null,
                                           post: p,
-                                          comments: comments,
+                                          comments: comments.items,
                                           mine: mine,
                                           meId: me?.id),
                                     ]))))),
@@ -426,6 +397,40 @@ class _PostPageState extends ConsumerState<PostPage> {
         });
   }
 
+  /// Opened at the comments: scrolls to the comment [PostPage.commentId]
+  /// names once [CritiqueSection] has loaded the pages down to it, or to
+  /// the section when it is not there.
+  Future<void> _toComments(List<PostComment> comments) async {
+    if (_shownComments) return;
+    _shownComments = true;
+    final start = _scroll.hasClients ? _scroll.offset : 0.0;
+    // The comment tiles grow once their authors load: wait for
+    // them, or the scroll stops short of a comment far down.
+    try {
+      await Future.wait([
+        for (final id in {for (final c in comments) c.authorId})
+          ref.read(accountProvider(id).future),
+      ]).timeout(const Duration(seconds: 3));
+    } catch (_) {/* Scrolls now, perhaps short. */}
+    await WidgetsBinding.instance.endOfFrame;
+    // Not if the reader has scrolled meanwhile.
+    if (!mounted ||
+        (_scroll.hasClients && (_scroll.offset - start).abs() > 1)) {
+      return;
+    }
+    // The comment itself when it is still there, in the upper
+    // part of the screen clear of the bottom bar; else the
+    // section.
+    final one = _focusComment.currentContext;
+    final at = one ?? _critiques.currentContext;
+    if (at != null && at.mounted) {
+      await Scrollable.ensureVisible(at,
+          alignment: one == null ? 0 : 0.3,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic);
+    }
+  }
+
   /// One fixed action bar whose main button depends on who is looking:
   /// the owner sees how the house is doing and shares it; a visitor starts
   /// their own house from this one.
@@ -445,7 +450,7 @@ class _PostPageState extends ConsumerState<PostPage> {
     if (mine) {
       summary = post.commentCount == 0
           ? tr3('等大家点评', 'Пікір күтілуде', 'Ждём отзывов', 'Waiting for feedback', ky: 'Пикир күтүүдө', uz: 'Fikr kutilmoqda')
-          // commentCount includes replies, unlike the critiques header.
+          // commentCount includes replies, as the comments header does.
           : tr3(
               '${post.commentCount} 条评论和回复',
               '${post.commentCount} пікір мен жауап',

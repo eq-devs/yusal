@@ -89,8 +89,13 @@ class FirebaseSetup {
   @visibleForTesting
   static void Function(Object error, StackTrace stack, String where)? onReport;
 
+  /// Sees every [logEvent], with or without Firebase (tests).
+  @visibleForTesting
+  static void Function(String name, Map<String, Object> parameters)? onEvent;
+
   /// Logs one Analytics event; does nothing until Firebase is ready.
   static void logEvent(String name, Map<String, Object> parameters) {
+    onEvent?.call(name, parameters);
     if (!_ready) return;
     FirebaseAnalytics.instance
         .logEvent(name: name, parameters: parameters)

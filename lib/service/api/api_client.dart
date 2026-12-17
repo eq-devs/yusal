@@ -290,6 +290,7 @@ class ApiClient implements Session {
     try {
       env = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
+      // Not our envelope (a proxy's page, a cut-off body): a network failure.
       throw ApiFailure(ApiCodes.network, 'HTTP ${res.statusCode}');
     }
     if (env['success'] == true) return env['data'];

@@ -138,6 +138,7 @@ class QazvoiceReadAloud extends ReadAloud with _QazModel {
       _voices = tts.speakers;
       return tts;
     } catch (_) {
+      // Forgets a failed open so the next try opens again; rethrown.
       if (identical(_tts, opening)) _tts = null;
       rethrow;
     }
@@ -194,6 +195,7 @@ class QazvoiceSpeech extends OfflineSpeech with _QazModel {
     try {
       return await opening;
     } catch (_) {
+      // Forgets a failed open so the next try opens again; rethrown.
       if (identical(_stt, opening)) _stt = null;
       rethrow;
     }

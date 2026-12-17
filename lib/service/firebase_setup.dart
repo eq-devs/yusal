@@ -76,6 +76,15 @@ class FirebaseSetup {
         .catchError((Object _) {});
   }
 
+  /// Sets a Crashlytics key every later report carries; does nothing until
+  /// Firebase is ready, never throws.
+  static void setKey(String key, String value) {
+    if (!_ready) return;
+    FirebaseCrashlytics.instance
+        .setCustomKey(key, value)
+        .catchError((Object _) {});
+  }
+
   /// Sees every [report] (tests).
   @visibleForTesting
   static void Function(Object error, StackTrace stack, String where)? onReport;

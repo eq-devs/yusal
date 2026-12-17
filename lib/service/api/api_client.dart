@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/api/account_json.dart';
 import 'package:yusal/service/api/session_store.dart';
+import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/features/shared/model/models.dart';
 
 /// The connection to the Go backend (`eq-devs/yusal-api`): requests and
@@ -291,11 +292,36 @@ class ApiClient implements Session {
       env = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
       // Not our envelope (a proxy's page, a cut-off body): a network failure.
-      throw ApiFailure(ApiCodes.network, 'HTTP ${res.statusCode}');
+      throw _failure(res, ApiCodes.network, 'HTTP ${res.statusCode}');
     }
     if (env['success'] == true) return env['data'];
-    throw ApiFailure(
-        mapCode(env['code'] as String? ?? ''), env['msg'] as String? ?? '');
+    throw _failure(res, mapCode(env['code'] as String? ?? ''),
+        env['msg'] as String? ?? '');
+  }
+
+  /// The last answer the server failed (5xx) with the id it logged it
+  /// under, until sign-out. Refusals (4xx) are expected and leave it.
+  static ({String requestId, int status})? get lastServerFault =>
+      _lastServerFault;
+  static ({String requestId, int status})? _lastServerFault;
+
+  /// The failure [res] answers, carrying its `X-Request-Id`. A server fault
+  /// is remembered and set on Crashlytics, so a crash that follows it names
+  /// the server's log line.
+  static ApiFailure _failure(http.Response res, String code, String details) {
+    final id = res.headers['x-request-id'];
+    if (id != null && res.statusCode >= 500) {
+      _lastServerFault = (requestId: id, status: res.statusCode);
+      FirebaseSetup.setKey('last_request_id', id);
+    }
+    return ApiFailure(code, details, id);
+  }
+
+  /// Drops [lastServerFault] (sign-out, tests).
+  static void forgetServerFault() {
+    if (_lastServerFault == null) return;
+    _lastServerFault = null;
+    FirebaseSetup.setKey('last_request_id', '');
   }
 
   /// Server codes are the app's [ApiCodes] where they exist.
@@ -324,7 +350,7 @@ class ApiClient implements Session {
     if (res.statusCode != 200) {
       // The server is down or restarting (a proxy answers 502/503): keep the
       // saved session for the next try instead of signing the user out.
-      throw ApiFailure(ApiCodes.network, 'HTTP ${res.statusCode}');
+      throw _failure(res, ApiCodes.network, 'HTTP ${res.statusCode}');
     }
     takeTokens(ApiClient.decode(res) as Map<String, dynamic>);
     await saveTokens();
@@ -364,6 +390,7 @@ class ApiClient implements Session {
     accessToken = null;
     _refresh = null;
     _me = null;
+    forgetServerFault();
     await session.clear();
     notify();
   }

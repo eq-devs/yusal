@@ -378,7 +378,8 @@ class _MarketReviewState extends State<_MarketReview> {
           shared: paid['shared'] as bool,
           rows: (paid['rows'] as List).cast<Map<String, dynamic>>());
       if (mounted) setState(() => notice = '$_paidSaved: ${res['added']}');
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'market_prices.paid');
       if (mounted) setState(() => error = _signInForPaid);
     } finally {
       if (mounted) setState(() => busy = false);
@@ -430,7 +431,8 @@ class _MarketReviewState extends State<_MarketReview> {
                         child: Text(
                             MaterialLocalizations.of(ctx).closeButtonLabel))
                   ]));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'market_prices.compare');
       if (mounted) setState(() => error = _signInForPaid);
     } finally {
       if (mounted) setState(() => busy = false);
@@ -493,6 +495,7 @@ class _MarketReviewState extends State<_MarketReview> {
             'book': widget.book
           });
     } catch (_) {
+      // No quantities, offline or an odd answer: the message offers a retry.
       if (mounted) {
         setState(() => error = tr3(
             '无法获取最新报价，可重试或录入项目报价。',

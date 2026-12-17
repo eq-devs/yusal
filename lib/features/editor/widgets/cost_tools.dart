@@ -642,7 +642,8 @@ extension _CostTools on _HouseEditorState {
       final prefs = await SharedPreferences.getInstance();
       kept = await prefs.setString(
           costPlansKey, jsonEncode([for (final s in plans) s.toJson()]));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'cost_plans.store');
       kept = false;
     }
     if (kept || !mounted) return;

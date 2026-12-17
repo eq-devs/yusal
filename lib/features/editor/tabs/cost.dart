@@ -148,7 +148,7 @@ extension _CostTab on _HouseEditorState {
           'Sent, thank you. Prices in your region will get more accurate',
           ky: 'Жөнөтүлдү, рахмат. Аймагыңыздагы баалар тагыраак болот',
           uz: 'Yuborildi, rahmat. Hududingizdagi narxlar aniqroq boʻladi'));
-    } catch (_) {
+    } on ApiFailure {
       notify(tr3(
           '暂时无法分享，请登录后再试',
           'Қазір жіберу мүмкін емес, кіріп, қайталап көріңіз',
@@ -211,6 +211,7 @@ extension _CostTab on _HouseEditorState {
         return;
       }
     } catch (_) {
+      // No share sheet here: the list is copied instead.
       await Clipboard.setData(ClipboardData(text: text));
     }
     notify(tr3('材料清单已复制', 'Тізім көшірілді', 'Список скопирован', 'List copied',

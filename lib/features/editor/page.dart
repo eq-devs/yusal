@@ -77,6 +77,8 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/model/house_wish.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/api/api_failure.dart';
 
 part 'widgets/roof_picker.dart';
 part 'widgets/exterior_picker.dart';
@@ -1308,7 +1310,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                   : _SaveStatus.saved;
         });
       }
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'editor.save');
       failed = true;
       if (mounted) {
         final firstFailure = status != _SaveStatus.failed;
@@ -1499,7 +1502,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                 ? null
                 : box.localToGlobal(Offset.zero) & box.size));
       }
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'editor.export');
       notify(tr3(
           '暂时无法导出这个设计',
           'Жобаны қазір шығару мүмкін емес',

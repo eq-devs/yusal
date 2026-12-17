@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/service/api/api_client.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// Regions the price lists are kept for; the first is the whole country.
 /// yusal-api keeps the same list (`docs/price_keys.json`, checked by
@@ -81,7 +82,8 @@ final class HttpPriceRepository implements PriceRepository {
     if (kept == null) return null;
     try {
       return priceBookFromJson(jsonDecode(kept) as Map<String, dynamic>);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'price_book.cached');
       return null;
     }
   }

@@ -7,6 +7,7 @@ import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/storage/local_cache.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/utils/json.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// Published houses: the feed, likes, critiques and reuse.
 
@@ -183,7 +184,8 @@ final class HttpPostRepository implements PostRepository {
       final data = await api.request('GET', '/client/posts/suggest',
           query: {'q': q}) as Map<String, dynamic>;
       return [for (final t in data['items'] as List) t as String];
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'posts.suggest');
       return const [];
     }
   }

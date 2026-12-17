@@ -168,6 +168,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                 await SharePlus.instance
                     .share(ShareParams(text: '${p.title}\n$link'));
               } catch (_) {
+                // No share sheet here: the link is copied instead.
                 await Clipboard.setData(ClipboardData(text: link));
                 if (context.mounted) {
                   toast(
@@ -226,7 +227,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                 try {
                   author =
                       await context.read(accountProvider(p.ownerId).future);
-                } catch (_) {}
+                } catch (_) {/* Offline: asked unnamed. */}
                 if (!context.mounted) return;
                 if (await blockAccount(context, p.ownerId, deletedName(author)) &&
                     context.mounted) {
@@ -254,7 +255,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                   for (final id in {for (final c in comments) c.authorId})
                     ref.read(accountProvider(id).future),
                 ]).timeout(const Duration(seconds: 3));
-              } catch (_) {}
+              } catch (_) {/* Scrolls now, perhaps short. */}
               await WidgetsBinding.instance.endOfFrame;
               // Not if the reader has scrolled meanwhile.
               if (!mounted ||

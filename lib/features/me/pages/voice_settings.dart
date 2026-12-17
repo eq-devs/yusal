@@ -14,6 +14,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/voice/offline_speech.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
 import 'package:yusal/service/voice/voice_settings.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 String _mb(int bytes) => '${(bytes / 1000000).round()} MB';
 
@@ -243,7 +244,8 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
     }
     try {
       await reader.speak(sample);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'voice_settings.sample');
       if (mounted) {
         toast(
             context,

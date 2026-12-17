@@ -14,6 +14,7 @@ import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/ui/unsaved_changes_guard.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// Shares a local design to the feed: a title, a few words, the region,
 /// whether builders are welcome. Area, floors, rooms and the cost estimate
@@ -55,7 +56,8 @@ class _PublishPostPageState extends State<PublishPostPage> {
           extractDesign(widget.entry.document, const [], nameOf: costLineName);
       if (extract!.floors >= 2) tags.add('two_floors');
       if (extract!.floors == 1) tags.add('one_floor');
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'publish_post.extract');
       extract = null;
     }
     _initialDraft = _draft;

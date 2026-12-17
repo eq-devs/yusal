@@ -22,7 +22,7 @@ Future<Map<String, String>> loadFeedbackContext() async {
     final p = await PackageInfo.fromPlatform();
     out['app_version'] =
         p.buildNumber.isEmpty ? p.version : '${p.version} (${p.buildNumber})';
-  } catch (_) {}
+  } catch (_) {/* Sent without the app version. */}
   try {
     final d = DeviceInfoPlugin();
     if (kIsWeb) {
@@ -40,7 +40,7 @@ Future<Map<String, String>> loadFeedbackContext() async {
       out['device'] = m.model;
       out['os_version'] = 'macOS ${m.osRelease}';
     }
-  } catch (_) {}
+  } catch (_) {/* Sent without the device details. */}
   return out;
 }
 

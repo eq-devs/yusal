@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ChangeNotifier, Listenable;
 import 'package:yusal/features/notices/repository/notice_repository.dart' show shownNotices;
 import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/features/home/repository/post_repository.dart'
+    show CommentPage, commentPageSize;
 import 'backend.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/state/session.dart';
@@ -565,18 +567,85 @@ class MockBackend implements Backend, ClockSource {
           if (currentId != null && e.value.contains(currentId)) e.key
       ]);
 
-  @override
+  /// Every comment of a house the caller may see, newest first (what the
+  /// server answers without `limit` and `before`; tests read it).
   Future<List<PostComment>> comments(String postId) => _read(() {
         final p = posts[postId];
         if (p == null || !_postVisible(p)) return const [];
-        return commentsById.values
-            .where((c) =>
-                c.postId == postId &&
-                !(accounts[c.authorId]?.deleted ?? true) &&
-                (currentId == null || !_isBlocked(currentId!, c.authorId)))
+        return commentsById.values.where((c) => c.postId == postId).where(_shownComment)
             .toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       });
+
+  /// Comments by deleted accounts, or by someone the caller blocked or
+  /// who blocked them, are left out.
+  bool _shownComment(PostComment c) =>
+      !(accounts[c.authorId]?.deleted ?? true) &&
+      (currentId == null || !_isBlocked(currentId!, c.authorId));
+
+  /// Pages are the server's: keyset on created_at then id, newest first;
+  /// [limit] below 1 is 50 and above 100 is 100; the next cursor is decided
+  /// before authors are filtered, so a page may be empty and still have one.
+  @override
+  Future<CommentPage> commentPage(String postId,
+          {String? before, int limit = commentPageSize}) =>
+      _read(() {
+        final p = posts[postId];
+        if (p == null || !_postVisible(p)) {
+          return (items: const <PostComment>[], next: null);
+        }
+        final n = limit < 1 ? 50 : (limit > 100 ? 100 : limit);
+        final from = before == null || before.isEmpty
+            ? null
+            : _parseCommentCursor(before);
+        final top = commentsById.values
+            .where((c) =>
+                c.postId == postId &&
+                c.parentId == null &&
+                (from == null || _commentOrder(c, from) > 0))
+            .toList()
+          ..sort(_commentOrder);
+        final page = top.take(n).toList();
+        final ids = {for (final c in page) c.id};
+        final replies = commentsById.values
+            .where((c) => ids.contains(c.parentId))
+            .toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        final items = [...page, ...replies.take(1000)]
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        return (
+          items: items.where(_shownComment).toList(),
+          next: top.length > n ? _commentCursor(page.last) : null,
+        );
+      });
+
+  /// Newest first; equal times by id, larger first (ids compared by length,
+  /// then letters, so `cmt_10` follows `cmt_9`).
+  static int _commentOrder(PostComment a, PostComment b) {
+    final t = b.createdAt.compareTo(a.createdAt);
+    if (t != 0) return t;
+    final l = b.id.length.compareTo(a.id.length);
+    return l != 0 ? l : b.id.compareTo(a.id);
+  }
+
+  static String _commentCursor(PostComment c) =>
+      '${c.createdAt.toUtc().microsecondsSinceEpoch}~${c.id}';
+
+  /// The critique a cursor stands for (only its time and id matter).
+  static PostComment _parseCommentCursor(String cursor) {
+    final i = cursor.indexOf('~');
+    final micros = i < 0 ? null : int.tryParse(cursor.substring(0, i));
+    if (micros == null) {
+      throw const ApiFailure(ApiCodes.invalidInput, 'before');
+    }
+    return PostComment(
+        id: cursor.substring(i + 1),
+        postId: '',
+        authorId: '',
+        text: '',
+        createdAt:
+            DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true));
+  }
 
   @override
   Future<PostComment> comment(String postId, String text,

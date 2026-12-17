@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
@@ -10,6 +11,7 @@ import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
 /// "What the author wants to hear about": the focus topics of a shared
@@ -54,8 +56,9 @@ class FeedbackAsk extends StatelessWidget {
 
 /// Comments on a house, newest first, with one level of replies. Plain
 /// comments: no stars, topics or "useful" marks to sort through. Ratings
-/// and topics left before are kept on the server, not shown.
-class CritiqueSection extends StatefulWidget {
+/// and topics left before are kept on the server, not shown. [comments] is
+/// the first page; older pages load as the list nears its end.
+class CritiqueSection extends ConsumerStatefulWidget {
   const CritiqueSection(
       {super.key,
       required this.post,
@@ -63,25 +66,110 @@ class CritiqueSection extends StatefulWidget {
       required this.mine,
       required this.meId,
       this.focusId,
-      this.focusKey});
+      this.focusKey,
+      this.onSettled});
   final HousePost post;
   final List<PostComment> comments;
   final bool mine;
   final String? meId;
 
   /// The comment a notice opened the house at: marked, and keyed with
-  /// [focusKey] so the page can scroll to it.
+  /// [focusKey] so the page can scroll to it. Older pages are fetched
+  /// until it is loaded (a bounded number of them).
   final String? focusId;
   final GlobalKey? focusKey;
+
+  /// Called once, after the first frame or once the search for [focusId]
+  /// has ended, with every comment then loaded.
+  final ValueChanged<List<PostComment>>? onSettled;
   @override
-  State<CritiqueSection> createState() => _CritiqueSectionState();
+  ConsumerState<CritiqueSection> createState() => _CritiqueSectionState();
 }
 
-class _CritiqueSectionState extends State<CritiqueSection> {
+class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
+  /// Older comments load when the list comes this close to its end: about
+  /// a screen ahead, as the home feed does.
+  static const _ahead = 700.0;
+
+  ScrollPosition? _position;
+
+  /// A load brought nothing (it failed, or every author was left out):
+  /// no more until the reader scrolls again or the first page changes.
+  bool _paused = false;
+  bool _checkQueued = false;
+
+  CommentPages get _pages => ref.read(commentPagesProvider(widget.post.id));
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (identical(position, _position)) return;
+    _unlisten();
+    _position = position
+      ?..addListener(_check)
+      ..isScrollingNotifier.addListener(_scrolling);
+  }
+
+  @override
+  void didUpdateWidget(covariant CritiqueSection old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.comments, widget.comments)) _paused = false;
+  }
+
+  @override
+  void dispose() {
+    _unlisten();
+    super.dispose();
+  }
+
+  void _unlisten() {
+    _position
+      ?..removeListener(_check)
+      ..isScrollingNotifier.removeListener(_scrolling);
+  }
+
+  Future<void> _settle() async {
+    if (!mounted) return;
+    final id = widget.focusId;
+    if (id != null) await _pages.seek(id);
+    if (mounted) widget.onSettled?.call(_pages.items);
+  }
+
+  void _scrolling() {
+    if (_position?.isScrollingNotifier.value ?? false) _paused = false;
+  }
+
+  /// Near the end with more on the server: the next page.
+  void _check() {
+    final p = _position;
+    if (!mounted || _paused || p == null || !p.hasContentDimensions) return;
+    final pages = _pages;
+    if (pages.loading || !pages.hasMore || p.extentAfter > _ahead) return;
+    pages.loadMore().then((added) {
+      if (!added) _paused = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    final all = widget.comments;
+    final pages = ref.watch(commentPagesProvider(widget.post.id));
+    // A page came in (or the list changed): still near the end, the next.
+    if (!pages.loading && pages.hasMore && !_checkQueued) {
+      _checkQueued = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _checkQueued = false;
+        _check();
+      });
+    }
+    final all = pages.withOlder(widget.comments);
     final top = all.where((c) => c.parentId == null).toList();
     final replies = <String, List<PostComment>>{};
     for (final c in all.where((c) => c.parentId != null)) {
@@ -93,7 +181,7 @@ class _CritiqueSectionState extends State<CritiqueSection> {
     final shown = [...top]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionTitle(
-          '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${all.length}'),
+          '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${widget.post.commentCount}'),
       if (!widget.mine) _ComposerEntry(post: widget.post),
       if (top.isEmpty)
         Padding(
@@ -130,6 +218,12 @@ class _CritiqueSectionState extends State<CritiqueSection> {
                       reply: true,
                       canDelete: widget.mine || r.authorId == widget.meId))),
       ],
+      // The next page on its way: a row in the shape of a comment.
+      if (pages.loading && pages.hasMore)
+        const Padding(
+            key: Key('critique-more'),
+            padding: EdgeInsets.only(top: 16),
+            child: SkeletonRow(avatar: true, avatarSize: 36)),
     ]);
   }
 
@@ -511,7 +605,7 @@ Future<void> openCritiqueSheet(BuildContext context, HousePost post) =>
                       final p = data.$1 ?? post;
                       return CritiqueSection(
                           post: p,
-                          comments: data.$3,
+                          comments: data.$3.items,
                           mine: me?.id == p.ownerId,
                           meId: me?.id);
                     }))));
@@ -529,48 +623,42 @@ String? mentionAt(TextEditingValue value) {
 }
 
 /// People to name while an "@" is being typed: the author of the house
-/// and everyone who has commented on it, narrowed by the letters so far.
-/// A tap writes the name out.
-class _MentionChoices extends StatelessWidget {
+/// and everyone whose comment on it is loaded, narrowed by the letters so
+/// far. A tap writes the name out.
+class _MentionChoices extends ConsumerWidget {
   const _MentionChoices(
       {required this.post, required this.typed, required this.onPick});
   final HousePost post;
   final String typed;
   final ValueChanged<String> onPick;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final me = context.session.currentAccount?.id;
     final q = typed.toLowerCase();
-    return Live<PostPageData>(
-        provider: postPageProvider(post.id),
-        loading: const SizedBox.shrink(),
-        error: (_, __) => const SizedBox.shrink(),
-        builder: (context, data) {
-          final ids = <String>{
-            post.ownerId,
-            for (final c in data.$3) c.authorId
-          }..remove(me);
-          return Padding(
-              padding: const EdgeInsets.only(top: YSpace.sm),
-              child: Wrap(
-                  key: const Key('mention-choices'),
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final id in ids.take(8))
-                      Live<Account?>(
-                          provider: accountProvider(id),
-                          loading: const SizedBox.shrink(),
-                          error: (_, __) => const SizedBox.shrink(),
-                          builder: (context, a) => a == null ||
-                                  a.displayName.isEmpty ||
-                                  !a.displayName.toLowerCase().contains(q)
-                              ? const SizedBox.shrink()
-                              : ActionChip(
-                                  avatar: Avatar(a.displayName, size: 22),
-                                  label: Text(a.displayName),
-                                  onPressed: () => onPick(a.displayName))),
-                  ]));
-        });
+    final ids = <String>{
+      post.ownerId,
+      for (final c in ref.watch(commentPagesProvider(post.id)).items) c.authorId
+    }..remove(me);
+    return Padding(
+        padding: const EdgeInsets.only(top: YSpace.sm),
+        child: Wrap(
+            key: const Key('mention-choices'),
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final id in ids.take(8))
+                Live<Account?>(
+                    provider: accountProvider(id),
+                    loading: const SizedBox.shrink(),
+                    error: (_, __) => const SizedBox.shrink(),
+                    builder: (context, a) => a == null ||
+                            a.displayName.isEmpty ||
+                            !a.displayName.toLowerCase().contains(q)
+                        ? const SizedBox.shrink()
+                        : ActionChip(
+                            avatar: Avatar(a.displayName, size: 22),
+                            label: Text(a.displayName),
+                            onPressed: () => onPick(a.displayName))),
+            ]));
   }
 }

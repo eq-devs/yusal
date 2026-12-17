@@ -56,6 +56,27 @@ class FirebaseSetup {
     };
   }
 
+  /// Records a non-fatal [error] caught at [where], a fixed code location
+  /// such as 'project_store.load' (never user content). Sent to
+  /// Crashlytics when Firebase is ready, printed in debug, otherwise
+  /// nothing; it never throws.
+  static void report(Object error, StackTrace stack, {required String where}) {
+    onReport?.call(error, stack, where);
+    if (kDebugMode) debugPrint('$where: $error');
+    if (!_ready) return;
+    // A JSON or number parse error quotes its input, which may be the
+    // user's design: keep only its message.
+    final sent =
+        error is FormatException ? FormatException(error.message) : error;
+    FirebaseCrashlytics.instance
+        .recordError(sent, stack, reason: where)
+        .catchError((Object _) {});
+  }
+
+  /// Sees every [report] (tests).
+  @visibleForTesting
+  static void Function(Object error, StackTrace stack, String where)? onReport;
+
   /// Logs one Analytics event; does nothing until Firebase is ready.
   static void logEvent(String name, Map<String, Object> parameters) {
     if (!_ready) return;

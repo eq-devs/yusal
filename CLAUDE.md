@@ -3,6 +3,17 @@
 Flutter app for designing your home (simple CAD), plus a community and hiring platform.
 All pull requests target the `dev` branch.
 
+## Engineering rules
+
+- Run `scripts/check.sh` before merging; GitHub CI is not relied on. Merge into `dev` locally, then push.
+- Touch only what the task needs; no drive-by refactors or reformatting.
+- Follow `docs/architecture.md`; its dependency rules are enforced by `test/architecture_test.dart`, and a new rule becomes a test there, not a habit.
+- No empty `catch`: report the error, narrow it to the exception type you expect, or say in a comment why ignoring it is safe.
+- One source of truth: contracts shared with the API (`docs/*.json`) are copies checked by tests; constants live in one place (`lib/constant/`: `tokens.dart`, `theme.dart`).
+- Types and repository interface first, then the implementation; pure functions for calculation, side effects at the edges.
+- Tests first: a bug fix starts with a failing test.
+- One commit does one thing; one branch does one step.
+
 ## UI and design work
 
 Before changing or reviewing any screen, widget, theme, or icon, use the `apple-design` skill

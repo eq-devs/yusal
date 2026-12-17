@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
 
@@ -519,5 +520,90 @@ void main() {
             .skip(before)
             .where((r) => r.url.path == '/client/me/posts'),
         hasLength(1));
+  });
+
+  group("the server's request id", () {
+    tearDown(ApiClient.forgetServerFault);
+
+    TestHttp answering(http.Response Function(http.Request r) answer) =>
+        TestHttp('https://api.test',
+            client: MockClient((r) async => answer(r)));
+
+    Matcher failsWith(String code, String? requestId) => throwsA(
+        isA<ApiFailure>()
+            .having((e) => e.code, 'code', code)
+            .having((e) => e.requestId, 'requestId', requestId));
+
+    http.Response envelope(int status, String code, {String? id}) =>
+        http.Response(
+            jsonEncode(
+                {'success': false, 'data': null, 'msg': code, 'code': code}),
+            status,
+            headers: {if (id != null) 'x-request-id': id});
+
+    test('a failed answer carries the id it was logged under', () async {
+      final client =
+          answering((_) => envelope(404, 'NOT_FOUND', id: '0123456789abcdef'));
+      await expectLater(client.api.request('GET', '/client/x', auth: false),
+          failsWith(ApiCodes.notFound, '0123456789abcdef'));
+    });
+
+    test('an answer without the header (an older server) carries none',
+        () async {
+      final client = answering((_) => envelope(404, 'NOT_FOUND'));
+      await expectLater(client.api.request('GET', '/client/x', auth: false),
+          failsWith(ApiCodes.notFound, null));
+    });
+
+    test('no answer at all carries none', () async {
+      final client = TestHttp('https://api.test',
+          client: MockClient(
+              (_) async => throw http.ClientException('Network unreachable')));
+      await expectLater(client.api.request('POST', '/auth/x', auth: false),
+          failsWith(ApiCodes.network, null));
+    });
+
+    test('an unreadable answer still carries its id', () async {
+      final client = answering((_) => http.Response('<html>oops</html>', 500,
+          headers: {'x-request-id': 'feedc0de'}));
+      await expectLater(client.api.request('POST', '/auth/x', auth: false),
+          failsWith(ApiCodes.network, 'feedc0de'));
+    });
+
+    test('a refresh the server fails carries its id', () async {
+      final client = answering((r) => switch (r.url.path) {
+            '/auth/refresh' =>
+              envelope(500, 'INTERNAL_ERROR', id: 'r3fr3sh'),
+            _ => envelope(401, 'UNAUTHORIZED', id: 'first'),
+          });
+      client.api.takeTokens({'access_token': 'a', 'refresh_token': 'r'});
+      await expectLater(client.api.request('GET', '/client/x'),
+          failsWith(ApiCodes.network, 'r3fr3sh'));
+    });
+
+    test('a repository reading raw bytes gets the id too', () async {
+      final client =
+          answering((_) => envelope(403, 'FORBIDDEN', id: 'exp0rt'));
+      await expectLater(
+          client.admin.export('users'), failsWith(ApiCodes.forbidden, 'exp0rt'));
+    });
+
+    test('the last server fault is remembered until sign-out', () async {
+      expect(ApiClient.lastServerFault, isNull);
+      final client = answering((r) => switch (r.url.path) {
+            '/fault' => envelope(500, 'INTERNAL_ERROR', id: 'f4u17'),
+            _ => envelope(404, 'NOT_FOUND', id: 'n0tf0und'),
+          });
+      await expectLater(client.api.request('POST', '/fault', auth: false),
+          failsWith(ApiCodes.network, 'f4u17'));
+      expect(ApiClient.lastServerFault, (requestId: 'f4u17', status: 500));
+      // An expected refusal (not found, rate limited, signed out) is not a
+      // fault, so it leaves the last fault in place.
+      await expectLater(client.api.request('POST', '/other', auth: false),
+          failsWith(ApiCodes.notFound, 'n0tf0und'));
+      expect(ApiClient.lastServerFault?.requestId, 'f4u17');
+      await client.api.forget();
+      expect(ApiClient.lastServerFault, isNull);
+    });
   });
 }

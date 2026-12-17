@@ -1,11 +1,16 @@
 /// How a backend call fails: a stable [code] from [ApiCodes] the screens
 /// turn into words, and the server's details for the log.
 class ApiFailure implements Exception {
-  const ApiFailure(this.code, [this.details = '']);
+  const ApiFailure(this.code, [this.details = '', this.requestId]);
 
   /// Stable code; see [ApiCodes].
   final String code;
   final String details;
+
+  /// The id the server logged the request under (its `X-Request-Id`), so
+  /// the team can find that log line; null when no answer came, or the
+  /// server did not name one. Never shown to the user.
+  final String? requestId;
   @override
   String toString() =>
       'ApiFailure($code${details.isEmpty ? '' : ': $details'})';

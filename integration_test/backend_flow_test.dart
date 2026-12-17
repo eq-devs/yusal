@@ -144,8 +144,8 @@ void main() {
       await waitFor(t, find.text('厨房可以再大一点 $run'));
       await shot(t, '05-critique-by-bek');
 
-      var comments = await t.runAsync(() => repos.posts.comments(post.id));
-      final critique = comments!.singleWhere((c) => c.text == '厨房可以再大一点 $run');
+      var comments = await t.runAsync(() => repos.posts.commentPage(post.id));
+      final critique = comments!.items.singleWhere((c) => c.text == '厨房可以再大一点 $run');
       expect(critique.rating, 4);
       final rated = await t.runAsync(() => repos.posts.post(post.id));
       expect(rated!.likeCount, 1);
@@ -173,9 +173,9 @@ void main() {
       await waitFor(t, find.byIcon(YIcons.thumb));
       await shot(t, '06-reply-and-helpful');
 
-      comments = await t.runAsync(() => repos.posts.comments(post.id));
-      expect(comments!.singleWhere((c) => c.id == critique.id).helpful, isTrue);
-      final reply = comments.singleWhere((c) => c.text == '好的，我改一下 $run');
+      comments = await t.runAsync(() => repos.posts.commentPage(post.id));
+      expect(comments!.items.singleWhere((c) => c.id == critique.id).helpful, isTrue);
+      final reply = comments.items.singleWhere((c) => c.text == '好的，我改一下 $run');
       expect(reply.parentId, critique.id);
       expect(reply.authorId, anaId);
 

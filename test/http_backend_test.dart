@@ -7,8 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/features/home/repository/post_repository.dart'
+    show commentPageSize;
 
 /// A tiny stand-in for yusal-api: just enough routes to check the client's
 /// requests, response mapping, token handling and error codes.
@@ -519,5 +522,150 @@ void main() {
             .skip(before)
             .where((r) => r.url.path == '/client/me/posts'),
         hasLength(1));
+  });
+
+  group("the server's request id", () {
+    tearDown(ApiClient.forgetServerFault);
+
+    TestHttp answering(http.Response Function(http.Request r) answer) =>
+        TestHttp('https://api.test',
+            client: MockClient((r) async => answer(r)));
+
+    Matcher failsWith(String code, String? requestId) => throwsA(
+        isA<ApiFailure>()
+            .having((e) => e.code, 'code', code)
+            .having((e) => e.requestId, 'requestId', requestId));
+
+    http.Response envelope(int status, String code, {String? id}) =>
+        http.Response(
+            jsonEncode(
+                {'success': false, 'data': null, 'msg': code, 'code': code}),
+            status,
+            headers: {if (id != null) 'x-request-id': id});
+
+    test('a failed answer carries the id it was logged under', () async {
+      final client =
+          answering((_) => envelope(404, 'NOT_FOUND', id: '0123456789abcdef'));
+      await expectLater(client.api.request('GET', '/client/x', auth: false),
+          failsWith(ApiCodes.notFound, '0123456789abcdef'));
+    });
+
+    test('an answer without the header (an older server) carries none',
+        () async {
+      final client = answering((_) => envelope(404, 'NOT_FOUND'));
+      await expectLater(client.api.request('GET', '/client/x', auth: false),
+          failsWith(ApiCodes.notFound, null));
+    });
+
+    test('no answer at all carries none', () async {
+      final client = TestHttp('https://api.test',
+          client: MockClient(
+              (_) async => throw http.ClientException('Network unreachable')));
+      await expectLater(client.api.request('POST', '/auth/x', auth: false),
+          failsWith(ApiCodes.network, null));
+    });
+
+    test('an unreadable answer still carries its id', () async {
+      final client = answering((_) => http.Response('<html>oops</html>', 500,
+          headers: {'x-request-id': 'feedc0de'}));
+      await expectLater(client.api.request('POST', '/auth/x', auth: false),
+          failsWith(ApiCodes.network, 'feedc0de'));
+    });
+
+    test('a refresh the server fails carries its id', () async {
+      final client = answering((r) => switch (r.url.path) {
+            '/auth/refresh' =>
+              envelope(500, 'INTERNAL_ERROR', id: 'r3fr3sh'),
+            _ => envelope(401, 'UNAUTHORIZED', id: 'first'),
+          });
+      client.api.takeTokens({'access_token': 'a', 'refresh_token': 'r'});
+      await expectLater(client.api.request('GET', '/client/x'),
+          failsWith(ApiCodes.network, 'r3fr3sh'));
+    });
+
+    test('a repository reading raw bytes gets the id too', () async {
+      final client =
+          answering((_) => envelope(403, 'FORBIDDEN', id: 'exp0rt'));
+      await expectLater(
+          client.admin.export('users'), failsWith(ApiCodes.forbidden, 'exp0rt'));
+    });
+
+    test('the last server fault is remembered until sign-out', () async {
+      expect(ApiClient.lastServerFault, isNull);
+      final client = answering((r) => switch (r.url.path) {
+            '/fault' => envelope(500, 'INTERNAL_ERROR', id: 'f4u17'),
+            _ => envelope(404, 'NOT_FOUND', id: 'n0tf0und'),
+          });
+      await expectLater(client.api.request('POST', '/fault', auth: false),
+          failsWith(ApiCodes.network, 'f4u17'));
+      expect(ApiClient.lastServerFault, (requestId: 'f4u17', status: 500));
+      // An expected refusal (not found, rate limited, signed out) is not a
+      // fault, so it leaves the last fault in place.
+      await expectLater(client.api.request('POST', '/other', auth: false),
+          failsWith(ApiCodes.notFound, 'n0tf0und'));
+      expect(ApiClient.lastServerFault?.requestId, 'f4u17');
+      await client.api.forget();
+      expect(ApiClient.lastServerFault, isNull);
+    });
+  });
+
+  group("a house's comments, a page at a time", () {
+    const comment = {
+      'id': 'c1',
+      'post_id': 'p1',
+      'author_id': 'u9',
+      'text': 'Nice',
+      'created_at': '2026-11-05T10:00:00Z',
+    };
+    final asked = <Map<String, String>>[];
+    late TestHttp client;
+
+    setUp(() {
+      asked.clear();
+      client = TestHttp('https://api.test', client: MockClient((r) async {
+        asked.add(r.url.queryParameters);
+        if (r.url.path != '/client/posts/p1/comments') {
+          return http.Response(
+              jsonEncode({'success': false, 'code': 'NOT_FOUND', 'msg': ''}),
+              404);
+        }
+        final last = r.url.queryParameters['before'] == 'page2';
+        return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': [
+                {...comment, 'id': last ? 'c2' : 'c1'},
+                if (!last) {...comment, 'id': 'r1', 'parent_id': 'c1'},
+              ],
+              'msg': '',
+              'code': ''
+            }),
+            200,
+            headers: {
+              'content-type': 'application/json; charset=utf-8',
+              if (!last) 'x-next-cursor': 'page2',
+            });
+      }));
+    });
+
+    test('asks for a page and reads where the next starts', () async {
+      final first = await client.posts.commentPage('p1');
+      expect(asked.single, {'limit': '$commentPageSize'});
+      expect(first.items.map((c) => c.id), ['c1', 'r1']);
+      expect(first.items.last.parentId, 'c1');
+      expect(first.next, 'page2');
+
+      final last = await client.posts.commentPage('p1', before: first.next);
+      expect(asked.last, {'limit': '$commentPageSize', 'before': 'page2'});
+      expect(last.items.single.id, 'c2');
+      expect(last.next, isNull, reason: 'no header on the last page');
+    });
+
+    test('a house that is gone has no comments', () async {
+      final page = await client.posts.commentPage('gone', limit: 5);
+      expect(asked.single, {'limit': '5'});
+      expect(page.items, isEmpty);
+      expect(page.next, isNull);
+    });
   });
 }

@@ -84,7 +84,8 @@ class JsonReader {
 
   int integer(Object? v, String p, int fallback) {
     if (v == null) return fallback;
-    if (v is int && v.abs() <= 2147483647) return v;
+    // Not v.abs(): -2^63 is its own absolute value.
+    if (v is int && v <= 2147483647 && v >= -2147483647) return v;
     err('NOT_INTEGER', p, '必须是整数');
     return fallback;
   }

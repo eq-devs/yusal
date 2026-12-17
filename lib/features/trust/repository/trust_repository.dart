@@ -33,7 +33,8 @@ abstract interface class TrustRepository {
 abstract interface class FeedbackRepository {
   /// Sends a short message to the team, signed in or not. [context] is what
   /// the app attached about itself (version, device, OS); null when the user
-  /// switched it off. A retry with the same [requestId] is stored once.
+  /// switched it off, and then nothing else about the app goes either. A
+  /// retry with the same [requestId] is stored once.
   Future<void> sendFeedback(
       {required String requestId,
       required String text,
@@ -116,15 +117,23 @@ final class HttpFeedbackRepository implements FeedbackRepository {
   HttpFeedbackRepository(this.api);
   final ApiClient api;
 
+  /// With the context on, the id of the last answer the server failed
+  /// goes along as `last_request_id`, so the team finds its log line. Not
+  /// among the values the page shows; an older server ignores it.
   @override
   Future<void> sendFeedback(
       {required String requestId,
       required String text,
       Map<String, String>? context}) async {
+    final fault = ApiClient.lastServerFault;
     await api.request('POST', '/client/feedback', body: {
       'request_id': requestId,
       'text': text,
-      if (context != null) 'context': context,
+      if (context != null)
+        'context': {
+          ...context,
+          if (fault != null) 'last_request_id': fault.requestId,
+        },
     });
   }
 }

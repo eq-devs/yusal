@@ -11,7 +11,8 @@ All pull requests target the `dev` branch.
 - No empty `catch`: report the error, narrow it to the exception type you expect, or say in a comment why ignoring it is safe.
 - One source of truth: contracts shared with the API (`docs/*.json`) are copies checked by tests; constants live in one place (`lib/constant/`: `tokens.dart`, `theme.dart`).
 - Types and repository interface first, then the implementation; pure functions for calculation, side effects at the edges.
-- Tests first: a bug fix starts with a failing test.
+- Tests first: a bug fix starts with a failing test, and adds a line to `LESSONS.md`; read it before changing the same area.
+- The main pages are exams: `test/goldens/page_*.png`. A change that moves them is looked at and written again with `flutter test test/goldens --update-goldens`, never skipped.
 - One commit does one thing; one branch does one step.
 
 ## UI and design work

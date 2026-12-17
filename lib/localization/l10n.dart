@@ -236,6 +236,12 @@ String reasonCodeText(String code) => switch (code) {
 String reasonText(String reason) =>
     reason.startsWith('code:') ? reasonCodeText(reason.substring(5)) : reason;
 
+/// One line where a part of the app could not be shown; the button under
+/// it says what to do.
+String get failedText => tr3('出了点问题', 'Қате шықты', 'Что-то пошло не так',
+    'Something went wrong',
+    ky: 'Бир нерсе туура эмес болду', uz: 'Nimadir notoʻgʻri ketdi');
+
 String failureText(Object e) {
   if (e is! ApiFailure) {
     return tr3('出了点问题，请重试', 'Қате шықты, қайталаңыз', 'Что-то пошло не так', 'Something went wrong', ky: 'Бир нерсе туура эмес болду', uz: 'Nimadir notoʻgʻri ketdi');

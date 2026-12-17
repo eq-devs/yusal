@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'package:yusal/firebase_options.dart';
+import 'package:yusal/service/api/api_failure.dart';
 
 /// Firebase (Analytics, Crashlytics, and the base for push) on iOS and
 /// Android. The web build and tests run without it.
@@ -59,8 +60,10 @@ class FirebaseSetup {
   /// Records a non-fatal [error] caught at [where], a fixed code location
   /// such as 'project_store.load' (never user content). Sent to
   /// Crashlytics when Firebase is ready, printed in debug, otherwise
-  /// nothing; it never throws.
+  /// nothing; it never throws. An [ApiFailure] is the server's answer or
+  /// no connection, both expected, so it is not reported.
   static void report(Object error, StackTrace stack, {required String where}) {
+    if (error is ApiFailure) return;
     onReport?.call(error, stack, where);
     if (kDebugMode) debugPrint('$where: $error');
     if (!_ready) return;

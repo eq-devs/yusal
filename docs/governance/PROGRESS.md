@@ -49,3 +49,4 @@ ADR 0002 增加了"分层无环"的修订。
 | 批次 | 仓库 | 内容 | 防回归 |
 |---|---|---|---|
 | 12 | App | 房子的评论按页读：`PostRepository.commentPage` 每页 30 条评论（各带回复），按服务器的 `X-Next-Cursor` 往下翻（`ApiClient.request` 加了可选的 `headers` 回调读这个头）；第一页随房子一起来，列表离底部约一屏时读下一页，读的时候末尾显示一行骨架。`state/` 的 `CommentPages` 管已读的页，房子页、评论弹层和 @ 候选共用：一页全被过滤成空就继续读，每次最多 5 页；游标不变就当到底；任何写操作后第一页刷新，已读的旧页按同样页数重读，列表不缩回去。通知打开某条评论时先往下读，最多 10 页，找到再滚过去，找不到滚到评论区。标题的数字改用房子的 `comment_count`。`MockBackend` 按后端规则分页；旧的 `comments()` 只留在测试替身里 | `comment_pages_test.dart`、`http_backend_test.dart` 的 `a house's comments, a page at a time` |
+| 11b | App | 反馈的环境信息带上最后一次服务器故障的 `X-Request-Id`：用户开着"附带环境信息"且退出登录前有过 5xx 时，`HttpFeedbackRepository` 在 context 里加 `last_request_id`；关掉或没有故障时不带这个键。加在仓库层，反馈页列出的环境信息里看不到它；后端只收 `[A-Za-z0-9._-]{1,64}`，旧后端直接忽略。`MockBackend` 照旧原样保存 context | `feedback_page_test.dart` 的 `the last server fault's request id` |

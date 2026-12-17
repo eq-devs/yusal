@@ -7,6 +7,7 @@ import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu_frame.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart'
     show Vec3;
+import 'package:yusal/service/firebase_setup.dart';
 
 const _bundle = 'build/shaderbundles/scene.shaderbundle';
 
@@ -17,6 +18,7 @@ Future<SceneGpu?> createSceneGpu() async {
   try {
     context = gpu.gpuContext;
   } catch (_) {
+    // No Flutter GPU here (not Impeller): the caller draws without it.
     return null;
   }
   final library = await gpu.ShaderLibrary.fromAsset(_bundle);
@@ -39,7 +41,8 @@ Future<SceneGpu?> createSceneGpu() async {
   if (renderer.depthPipeline != null) {
     try {
       await renderer.tryShadows();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'scene_gpu.shadows');
       renderer.mapsUp = 0;
     }
   }
@@ -328,6 +331,7 @@ class _ImpellerScene extends SceneGpu {
       target.present(commands);
       commands.submit();
     } catch (_) {
+      // Drops the frame and rethrows: the caller handles it.
       target.discard();
       rethrow;
     }

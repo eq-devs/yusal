@@ -392,6 +392,7 @@ CommandResult _executeCommand(
   } on StateError {
     return const Rejected('NOT_FOUND', '找不到要编辑的对象');
   } catch (_) {
+    // Arguments the command cannot use: refused, the design is kept.
     return const Rejected('INVALID_VALUE', '操作参数无效');
   }
 }

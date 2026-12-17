@@ -65,6 +65,7 @@ EditResult executeDocumentCommand(HouseDocument original, String kind,
   } on _Refusal catch (r) {
     return EditResult(null, r.message, r.code);
   } catch (_) {
+    // Arguments the command cannot use: refused, the design is kept.
     return const EditResult(null, '操作参数无效，原设计已保留');
   }
 }

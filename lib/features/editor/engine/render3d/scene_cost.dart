@@ -238,8 +238,7 @@ SceneModel costScene(
         (look.render == CostRender.hologram && look.focus == null
             ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
             : partColor);
-    faces.add(Face3(
-        pts, dim ? costShell : tint,
+    faces.add(Face3(pts, dim ? costShell : tint,
         alpha: alpha,
         layer: f.layer == Layer3.buried && !whole ? Layer3.sorted : f.layer,
         source: shell && look.focus != part ? null : source,

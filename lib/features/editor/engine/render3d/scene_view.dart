@@ -332,28 +332,32 @@ class ScenePainter extends CustomPainter {
   static const ink = Color(0xff26241F);
 
   /// The background behind the house.
-  Color get sky => settings.hologram ? skyHologram : switch (settings.style) {
-        SceneStyle.lines => paper,
-        SceneStyle.white => const Color(0xffECEDED),
-        _ => settings.night ? skyNight : skyDay,
-      };
+  Color get sky => settings.hologram
+      ? skyHologram
+      : switch (settings.style) {
+          SceneStyle.lines => paper,
+          SceneStyle.white => const Color(0xffECEDED),
+          _ => settings.night ? skyNight : skyDay,
+        };
 
   /// Colour and width (in logical pixels) of the form's edges.
   Color get edgeColor => settings.hologram
       ? const Color(0xff8FE6FF).withValues(alpha: 0.55)
       : switch (settings.style) {
-        SceneStyle.lines => ink,
-        SceneStyle.white => ink.withValues(alpha: 0.72),
-        _ => settings.night
-            ? const Color(0xff05070B).withValues(alpha: 0.6)
-            : ink.withValues(alpha: 0.5),
-      };
+          SceneStyle.lines => ink,
+          SceneStyle.white => ink.withValues(alpha: 0.72),
+          _ => settings.night
+              ? const Color(0xff05070B).withValues(alpha: 0.6)
+              : ink.withValues(alpha: 0.5),
+        };
   double get edgeWidth => settings.style == SceneStyle.lines ? 1.25 : 1.0;
 
   /// Whether this frame draws the form's edges. On the canvas they are
   /// left out while a finger turns the view.
-  bool get drawsEdges => settings.style.edges &&
-      !walk && (!settings.foundation || settings.hologram);
+  bool get drawsEdges =>
+      settings.style.edges &&
+      !walk &&
+      (!settings.foundation || settings.hologram);
 
   static final _edgeCache = Expando<(String, List<SceneEdge>, EdgeIndex?)>();
 
@@ -793,24 +797,35 @@ class ScenePainter extends CustomPainter {
         final a = camera.toCamera(Vec3(c.x + x1, g - 0.1, c.z + z1));
         final b = camera.toCamera(Vec3(c.x + x2, g - 0.1, c.z + z2));
         if (a.z < near && b.z < near) return;
-        final start = project(a.z < near ? Vec3.lerp(a,b,(near + .001-a.z)/(b.z-a.z)) : a, size, focal);
-        final end = project(b.z < near ? Vec3.lerp(b,a,(near + .001-b.z)/(a.z-b.z)) : b, size, focal);
+        final start = project(
+            a.z < near ? Vec3.lerp(a, b, (near + .001 - a.z) / (b.z - a.z)) : a,
+            size,
+            focal);
+        final end = project(
+            b.z < near ? Vec3.lerp(b, a, (near + .001 - b.z) / (a.z - b.z)) : b,
+            size,
+            focal);
         if (start == null || end == null) return;
         grid
           ..moveTo(start.dx, start.dy)
           ..lineTo(end.dx, end.dy);
       }
+
       final bound = extent.clamp(4, 50).toDouble();
       for (double i = 0; i <= bound; i += 2) {
-        line(-bound,i,bound,i);
-        line(i,-bound,i,bound);
+        line(-bound, i, bound, i);
+        line(i, -bound, i, bound);
         if (i > 0) {
-          line(-bound,-i,bound,-i);
-          line(-i,-bound,-i,bound);
+          line(-bound, -i, bound, -i);
+          line(-i, -bound, -i, bound);
         }
       }
-      canvas.drawPath(grid, Paint()..color = const Color(0x3163B8DA)
-        ..style = PaintingStyle.stroke..strokeWidth = 0.7);
+      canvas.drawPath(
+          grid,
+          Paint()
+            ..color = const Color(0x3163B8DA)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.7);
     }
     const span = 70.0;
     final ground = lineDrawing
@@ -1487,7 +1502,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     final house = viewPose(model, widget.view, aspect: aspect);
     final box = part == null
         ? null
-        : partBounds(baseModel, widget.doc, widget.derived, part, source: costKey?.source, lift: costKey?.lift ?? 0);
+        : partBounds(baseModel, widget.doc, widget.derived, part,
+            source: costKey?.source, lift: costKey?.lift ?? 0);
     if (box == null) {
       if (part == null && (focusFramed || framed)) {
         focusFramed = false;
@@ -1560,7 +1576,9 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// house is cut open), so zooming or panning never puts it inside a
   /// wall, where the exterior view shows only wall faces from up close.
   double get minDistance {
-    if (costKey?.source != null || costKey?.render == CostRender.xray) return 0.8;
+    if (costKey?.source != null || costKey?.render == CostRender.xray) {
+      return 0.8;
+    }
     var (lo, hi) = model.bounds;
     final s = widget.settings;
     if (s.cut) hi = Vec3(hi.x, math.min(hi.y, s.cutHeight), hi.z);
@@ -1791,7 +1809,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         settings: widget.settings.copyWith(
             // Walking through the house and looking under it are shown
             // in colour, whatever the style of the outside view.
-            style: widget.walk || (widget.settings.foundation && widget.cost == null)
+            style: widget.walk ||
+                    (widget.settings.foundation && widget.cost == null)
                 ? SceneStyle.plain
                 : null,
             // Inside, the floors above are hidden (the ceiling closes
@@ -1803,7 +1822,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         walk: widget.walk,
         labels: true,
         selected: widget.selected,
-        fast: !widget.walk && (interacting || shownLift != (costKey?.lift ?? 0)),
+        fast:
+            !widget.walk && (interacting || shownLift != (costKey?.lift ?? 0)),
         gpu: SceneGpu.instance,
         pixelRatio: MediaQuery.devicePixelRatioOf(context));
     widget.still?._take = (longSide) async {
@@ -1917,8 +1937,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                             color: Colors.white.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: const Color(0xffC8D0D2))),
-                        child: Text(
-                            whereAmI,
+                        child: Text(whereAmI,
                             style: const TextStyle(
                                 fontFamily: 'JetBrainsMono',
                                 fontSize: 12,
@@ -1952,8 +1971,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       tagModel = baseModel;
       tagBounds.clear();
     }
-    return tagBounds.putIfAbsent(part,
-        () => partBounds(baseModel, widget.doc, widget.derived, part));
+    return tagBounds.putIfAbsent(
+        part, () => partBounds(baseModel, widget.doc, widget.derived, part));
   }
 
   /// The point of a part its label is tied to: the top of what is on
@@ -1991,7 +2010,11 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         math.max(hi.x - lo.x, math.max(hi.y - lo.y, hi.z - lo.z)) / 2;
     final coverage = radius * focal / distance / size.shortestSide;
     tagsShown = tagsFit(coverage, tagsShown);
-    final limit = coverage < 0.38 ? 1 : coverage < 0.55 ? math.min(2, tagLimit(size)) : tagLimit(size);
+    final limit = coverage < 0.38
+        ? 1
+        : coverage < 0.55
+            ? math.min(2, tagLimit(size))
+            : tagLimit(size);
     if (!tagsShown) return const [];
     final detailed = coverage >= 0.7;
     final base = DefaultTextStyle.of(context).style;
@@ -2054,7 +2077,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       final a = anchors[i];
       leaders.add((
         a,
-        Offset(a.dx.clamp(box.left, box.right), a.dy.clamp(box.top, box.bottom)),
+        Offset(
+            a.dx.clamp(box.left, box.right), a.dy.clamp(box.top, box.bottom)),
         t.color
       ));
       out.add(Positioned.fromRect(
@@ -2104,7 +2128,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     return [
       Positioned.fill(
           child: IgnorePointer(
-              child: CustomPaint(painter: _LeaderPainter(leaders, style.panel)))),
+              child:
+                  CustomPaint(painter: _LeaderPainter(leaders, style.panel)))),
       ...out,
     ];
   }

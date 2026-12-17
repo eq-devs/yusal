@@ -240,6 +240,7 @@ class FloorPlanPainter extends CustomPainter {
             ..filterQuality = FilterQuality.medium)
       ..restore();
   }
+
   final Animation<double>? pulse;
 
   /// Measuring tape: zero, one or two plan points.
@@ -845,13 +846,12 @@ class FloorPlanPainter extends CustomPainter {
       // Long names shrink to one line before they would break mid-word.
       // Rounded down to the 4-pixel steps [label] lays text out in, so a
       // name sized to fit is not then cut by that rounding.
-      final room_ = math.max(
-          px(24), ((available - px(8)) * handleScale / 4).floor() * 4 / handleScale);
+      final room_ = math.max(px(24),
+          ((available - px(8)) * handleScale / 4).floor() * 4 / handleScale);
       final nameWidth = textWidth(name, px(14), FontWeight.w700);
-      final nameFont =
-          nameWidth <= room_ - px(1)
-              ? 14.0
-              : math.max(8.0, 14 * (room_ - px(1)) / nameWidth);
+      final nameFont = nameWidth <= room_ - px(1)
+          ? 14.0
+          : math.max(8.0, 14 * (room_ - px(1)) / nameWidth);
       final tall = largest == null ? 0.0 : (largest.top - largest.bottom) * s;
       if (textWidth(name, px(10), FontWeight.w700) > room_ &&
           tall > textWidth(name, px(12), FontWeight.w700) + px(12)) {
@@ -1676,8 +1676,7 @@ class FloorPlanPainter extends CustomPainter {
         }
         if (selected || ghost) canvas.drawRect(r, stroke);
       case FurnitureKind.rug:
-        fill.color =
-            Tokens.mix(rug, 0.16, t.room).withValues(alpha: alpha(1));
+        fill.color = Tokens.mix(rug, 0.16, t.room).withValues(alpha: alpha(1));
         canvas
           ..drawRect(r, fill)
           ..drawRect(
@@ -1687,8 +1686,7 @@ class FloorPlanPainter extends CustomPainter {
                 ..color = selected ? t.accent : rug
                 ..strokeWidth = px(selected ? 2 : 1.4));
       case FurnitureKind.alasha:
-        fill.color =
-            Tokens.mix(rug, 0.16, t.room).withValues(alpha: alpha(1));
+        fill.color = Tokens.mix(rug, 0.16, t.room).withValues(alpha: alpha(1));
         canvas
           ..drawRect(r, fill)
           ..drawRect(

@@ -94,7 +94,9 @@ List<Enum> _values(String group) => switch (group) {
 /// use included. A group none of whose choices moves the total (the roof
 /// covering of a flat roof) is left out.
 List<CostChoice> costChoices(HouseDocument doc, DerivedHouse derived,
-    {Currency currency = Currency.kzt, PriceBook? book, CostEstimate? estimate}) {
+    {Currency currency = Currency.kzt,
+    PriceBook? book,
+    CostEstimate? estimate}) {
   final cur = doc.extras.cost.currency ?? currency;
   final now =
       (estimate ?? estimateCost(doc, derived, currency: cur, book: book)).total;
@@ -324,7 +326,6 @@ class Spent {
   /// paid less than its estimate is not counted as a saving: the design
   /// does not know whether it is finished.
   final double over;
-
 }
 
 /// [paid], by stage, against [steps].
@@ -355,8 +356,8 @@ List<BuildStep> stepsLeft(List<BuildStep> steps, Map<String, int> paid) {
     final rest = s.amount - (paid[s.stage] ?? 0);
     final amount = rest < 0 ? 0.0 : rest;
     due += amount;
-    out.add(BuildStep(
-        stage: s.stage, parts: s.parts, amount: amount, due: due));
+    out.add(
+        BuildStep(stage: s.stage, parts: s.parts, amount: amount, due: due));
   }
   return out;
 }
@@ -462,7 +463,9 @@ class SavedPlan {
           total: b.estimate.total,
           currency: b.estimate.currency,
           area: b.estimate.buildingArea,
-          parts: {for (final p in b.parts) p.part: p.budget},
+          parts: {
+            for (final p in b.parts) p.part: p.budget
+          },
           choices: {
             for (final g in choiceGroups.keys) g: choiceNow(doc, g).name
           });
@@ -492,9 +495,8 @@ class SavedPlan {
     return SavedPlan(
         name: v['name'] as String,
         total: (v['total'] as num) + 0.0,
-        currency: Currency.values
-            .where((c) => c.name == v['currency'])
-            .firstOrNull,
+        currency:
+            Currency.values.where((c) => c.name == v['currency']).firstOrNull,
         area: v['area'] is num ? (v['area'] as num) + 0.0 : null,
         design: v['design'] is String ? v['design'] as String : null,
         parts: {
@@ -528,8 +530,8 @@ class SavedPlan {
   SavedPlan repriced(HouseDocument was, HouseDocument now,
       {Currency currency = Currency.kzt, PriceBook? book}) {
     final doc = restored(was, now);
-    final b = costBreakdown(doc, deriveHouse(doc),
-        currency: currency, book: book);
+    final b =
+        costBreakdown(doc, deriveHouse(doc), currency: currency, book: book);
     return SavedPlan.of(name, doc, b, design: design);
   }
 

@@ -523,7 +523,7 @@ void main() {
       expect(p.getBool('voice-auto-read'), true);
     });
 
-    testWidgets('how much the assistant may change alone is the user\'s call',
+    testWidgets("how much the assistant may change alone is the user's call",
         (t) async {
       await open(t);
       final s = VoiceSettings.instance;

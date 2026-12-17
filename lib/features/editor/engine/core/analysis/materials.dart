@@ -164,8 +164,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
       add('cement', stage, kg, 'kg',
           packSize: 50, pack: 'bag', priceFactor: 0.001, part: part);
   // Bought ready-mixed, or mixed on site from cement, sand and stone.
-  void concrete(String stage, double mm3,
-      {String grade = '', String? part}) {
+  void concrete(String stage, double mm3, {String grade = '', String? part}) {
     final m3 = mm3 / 1e9 * 1.03;
     if (!spec.concreteOnSite) {
       add('concrete', stage, mm3 / 1e9, 'm3',
@@ -217,8 +216,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
       add('glue', 'walls', m3 * gluePerM3Aerated, 'kg',
           packSize: 25, pack: 'bag', part: part);
       // Two bars in grooves every fourth course.
-      bar('walls', 8, m3 * 1e9 / thickness / 1000 * grooveBarPerM2,
-          part: part);
+      bar('walls', 8, m3 * 1e9 / thickness / 1000 * grooveBarPerM2, part: part);
     } else {
       add(_unitKey[unit]!, 'walls', m3 * unitsPerM3[unit]!, 'pcs',
           waste: 5, detail: _unitSize[unit]!, part: part);
@@ -314,8 +312,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
     add('sand', 'mep', mortar * sandPerM3Mortar, 'm3',
         waste: 10, part: 'chimney');
   }
-  add('sandwichPipe', 'mep', ch.steel / 1000, 'm',
-      waste: 5, part: 'chimney');
+  add('sandwichPipe', 'mep', ch.steel / 1000, 'm', waste: 5, part: 'chimney');
   add('chimneyCap', 'mep', ch.count.toDouble(), 'pcs', part: 'chimney');
   for (final stove in const [StoveKind.stove, StoveKind.fireplace]) {
     final n = stove == StoveKind.stove ? ch.stoves : ch.fireplaces;

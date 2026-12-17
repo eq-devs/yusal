@@ -1,4 +1,5 @@
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// Remembers which design is open in the editor, so a page reload or an app
 /// restart can bring the user straight back to it. Cleared when the user
@@ -9,7 +10,8 @@ class LastOpenProject {
   static Future<String?> read() async {
     try {
       return (await SharedPreferences.getInstance()).getString(_key);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'last_open.read');
       return null;
     }
   }
@@ -22,6 +24,8 @@ class LastOpenProject {
       } else {
         await prefs.setString(_key, id);
       }
-    } catch (_) {}
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'last_open.write');
+    }
   }
 }

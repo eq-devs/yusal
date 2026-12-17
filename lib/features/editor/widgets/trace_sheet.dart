@@ -26,7 +26,9 @@ extension _TraceTools on _HouseEditorState {
       TraceSetup? setup;
       try {
         setup = TraceSetup.fromJson(jsonDecode(utf8.decode(json)));
-      } catch (_) {}
+      } catch (e, s) {
+        FirebaseSetup.report(e, s, where: 'trace.setup');
+      }
       final image = await _decodeTrace(Uint8List.fromList(bytes));
       if (setup == null || image == null || !mounted) continue;
       update(() {
@@ -41,6 +43,7 @@ extension _TraceTools on _HouseEditorState {
       final codec = await ui.instantiateImageCodec(bytes);
       return (await codec.getNextFrame()).image;
     } catch (_) {
+      // A photo the codec cannot read: the caller treats it as none.
       return null;
     }
   }
@@ -76,7 +79,7 @@ extension _TraceTools on _HouseEditorState {
         final small = await FlutterImageCompress.compressWithList(bytes,
             minWidth: 1600, minHeight: 1600, quality: 75);
         if (small.isNotEmpty) bytes = small;
-      } catch (_) {}
+      } catch (_) {/* Optional: the photo stays as it was. */}
       if (bytes.length > 8 * 1024 * 1024) {
         notify(failed);
         return;
@@ -96,7 +99,8 @@ extension _TraceTools on _HouseEditorState {
       });
       _saveTrace(id);
       startTraceCalibrate();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'trace.pick');
       notify(failed);
     }
   }

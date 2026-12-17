@@ -12,7 +12,8 @@ extension _CompareCard on _HouseEditorState {
           compareDoc = doc;
         });
       }
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'compare.open');
       notify(tr3('这个设计无法打开，请检查文件', 'Жобаны ашу мүмкін емес, файлды тексеріңіз',
           'Не удалось открыть проект, проверьте файл',
           "Couldn't open the design; check the file", ky: 'Долбоорду ачуу мүмкүн болбоду; файлды текшериңиз', uz: 'Loyihani ochib boʻlmadi; faylni tekshiring'));
@@ -25,7 +26,8 @@ extension _CompareCard on _HouseEditorState {
       others = (await widget.store.listProjects())
           .where((p) => p.id != widget.entry.id)
           .toList();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'compare.list');
       others = [];
     }
     if (!mounted) return;
@@ -77,7 +79,8 @@ extension _CompareCard on _HouseEditorState {
               entry: ProjectEntry(id, copy),
               store: widget.store,
               compareWithId: widget.entry.id)));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'compare.save_variant');
       notify(tr3('无法创建，请检查存储空间', 'Жасау мүмкін емес, жадты тексеріңіз',
           'Не удалось создать, проверьте свободное место',
           "Couldn't create it; check free storage", ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз', uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));

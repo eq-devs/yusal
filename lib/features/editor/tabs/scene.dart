@@ -404,7 +404,8 @@ extension _SceneTab on _HouseEditorState {
       // A frame first, so the dialog shows before the work starts.
       await Future<void>.delayed(const Duration(milliseconds: 60));
       bytes = await sceneStill.png();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'scene.still');
       bytes = null;
     }
     if (!mounted) return;

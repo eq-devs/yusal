@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// What this device last synced per design, so a cloud copy changed on
 /// another device is recognised instead of overwritten.
@@ -11,7 +12,8 @@ abstract final class BackupMarks {
   static Future<String?> read(String id) async {
     try {
       return (await SharedPreferences.getInstance()).getString(_key(id));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'backup_marks.read');
       return null;
     }
   }
@@ -20,7 +22,9 @@ abstract final class BackupMarks {
     try {
       await (await SharedPreferences.getInstance())
           .setString(_key(id), updatedAt);
-    } catch (_) {/* Marks are a convenience. */}
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'backup_marks.write');
+    }
   }
 }
 

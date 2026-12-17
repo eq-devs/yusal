@@ -215,7 +215,7 @@ class _Decoder {
       }
       DateTime.parse(v);
       return true;
-    } catch (_) {
+    } on FormatException {
       return false;
     }
   }
@@ -683,7 +683,7 @@ LoadResult loadHouse(List<int> bytes) {
   String source;
   try {
     source = utf8.decode(bytes, allowMalformed: false);
-  } catch (_) {
+  } on FormatException {
     return const LoadResult.failure(
       LoadFailure('file', [LoadError('NOT_UTF8', '', '文件不是有效 UTF-8')]),
     );

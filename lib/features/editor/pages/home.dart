@@ -209,7 +209,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     try {
       final id = await store.createProject(loaded.document!);
       if (mounted) await open(ProjectEntry(id, loaded.document!));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.import_save');
       message(tr3('无法保存导入的设计', 'Импортталған жобаны сақтау мүмкін емес',
           'Не удалось сохранить импортированный проект',
           "Couldn't save the imported design", ky: 'Импорттолгон долбоорду сактоо мүмкүн болбоду', uz: 'Import qilingan loyihani saqlab boʻlmadi'));
@@ -245,7 +246,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                   'Designs saved, index not updated. You can edit or export them.', ky: 'Долбоорлор сакталды, индекс жаңыланган жок. Аларды түзөтүп же экспорттосоңуз болот.', uz: 'Loyihalar saqlandi, indeks yangilanmadi. Ularni tahrirlash yoki eksport qilish mumkin.');
         });
       }
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.list');
       if (mounted) {
         setState(() {
           loaded = true;
@@ -279,7 +281,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
               store: store,
               initialTab: tab)));
       await refresh();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.open');
       message(tr3('这个设计无法打开，请检查文件', 'Жобаны ашу мүмкін емес, файлды тексеріңіз',
           'Не удалось открыть проект, проверьте файл',
           "Couldn't open the design; check the file", ky: 'Долбоорду ачуу мүмкүн болбоду; файлды текшериңиз', uz: 'Loyihani ochib boʻlmadi; faylni tekshiring'));
@@ -375,7 +378,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
               showDimensions: false,
               showLabels: false,
               viewportInsets: const EdgeInsets.all(6)));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.template_preview');
       return Icon(YIcons.home, color: t.muted);
     }
   }
@@ -573,7 +577,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       try {
         final id = await store.createProject(doc);
         if (mounted) await open(ProjectEntry(id, doc));
-      } catch (_) {
+      } catch (e, s) {
+        FirebaseSetup.report(e, s, where: 'home.create_planned');
         message(tr3('无法创建，请检查存储空间', 'Жасау мүмкін емес, жадты тексеріңіз',
             'Не удалось создать, проверьте свободное место',
             "Couldn't create it; check free storage", ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз', uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
@@ -584,7 +589,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       final doc = buildTemplate(key);
       final id = await store.createProject(doc);
       if (mounted) await open(ProjectEntry(id, doc));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.create_template');
       message(tr3('无法创建，请检查存储空间', 'Жасау мүмкін емес, жадты тексеріңіз',
           'Не удалось создать, проверьте свободное место',
           "Couldn't create it; check free storage", ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз', uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
@@ -635,7 +641,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     try {
       final id = await store.createProject(doc);
       if (mounted) await open(ProjectEntry(id, doc));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.create_design');
       message(tr3('无法创建，请检查存储空间', 'Жасау мүмкін емес, жадты тексеріңіз',
           'Не удалось создать, проверьте свободное место',
           "Couldn't create it; check free storage", ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз', uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
@@ -670,7 +677,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       }
       final id = await store.createProject(loaded.document!);
       if (mounted) await open(ProjectEntry(id, loaded.document!));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.import_file');
       message(tr3('无法导入设计', 'Жобаны импорттау мүмкін емес',
           'Не удалось импортировать проект',
           "Couldn't import the design", ky: 'Долбоорду импорттоо мүмкүн болбоду', uz: 'Loyihani import qilib boʻlmadi'));
@@ -714,7 +722,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                 ? null
                 : box.localToGlobal(Offset.zero) & box.size));
       }
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.export');
       message(tr3('导出失败，请重试', 'Экспорт сәтсіз, қайталаңыз',
           'Не удалось экспортировать. Повторите.',
           "Couldn't export. Try again.", ky: 'Экспорттоо мүмкүн болбоду. Кайра аракет кылыңыз.', uz: 'Eksport qilib boʻlmadi. Qayta urining.'));
@@ -728,7 +737,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     try {
       await store.renameProject(entry.id, clean);
       await refresh();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.rename');
       message(tr3('改名失败，请重试', 'Атауын өзгерту сәтсіз', 'Не удалось переименовать',
           "Couldn't rename",
           ky: 'Атын өзгөртүү мүмкүн болбоду', uz: 'Nomini oʻzgartirib boʻlmadi'));
@@ -755,7 +765,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     try {
       await store.deleteProject(entry.id);
       await refresh();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.delete');
       message(tr3('删除失败，请重试', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
     }
   }
@@ -781,7 +792,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
           '2026-01-01T00:00:00Z', () => 'featured${_featuredIds++}',
           names: kazakhTemplateNames());
       featuredDerived ??= deriveHouse(featured!);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.example_preview');
       return const SizedBox.shrink();
     }
     final doc = featured!;
@@ -1075,7 +1087,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
           '2026-01-01T00:00:00Z', () => 'featured${_featuredIds++}',
           names: kazakhTemplateNames());
       featuredDerived ??= deriveHouse(featured!);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.featured_card');
       return const SizedBox.shrink();
     }
     final doc = featured!;

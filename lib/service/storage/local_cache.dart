@@ -1,4 +1,5 @@
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// What the server last answered for a few of my own lists (the profile's
 /// published houses), kept in a Hive box so the profile shows them without
@@ -25,7 +26,8 @@ abstract final class LocalCache {
   static Future<Object?> read(String key) async {
     try {
       return (await _box()).get(key);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'local_cache.read');
       _opening = null;
       return null;
     }
@@ -34,7 +36,8 @@ abstract final class LocalCache {
   static Future<void> write(String key, Object? json) async {
     try {
       await (await _box()).put(key, json);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'local_cache.write');
       _opening = null;
     }
   }
@@ -43,7 +46,8 @@ abstract final class LocalCache {
   static Future<void> clear() async {
     try {
       await (await _box()).clear();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'local_cache.clear');
       _opening = null;
     }
   }

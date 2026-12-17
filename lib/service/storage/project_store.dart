@@ -8,6 +8,7 @@ import 'package:yusal/service/storage/project_file_system.dart';
 export 'project_file_system.dart';
 import 'package:yusal/service/storage/project_files_web.dart'
     if (dart.library.io) 'project_files_io.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 class ProjectEntry {
   const ProjectEntry(this.id, this.document, {this.preview});
@@ -33,7 +34,8 @@ class PrefsProjectOwners implements ProjectOwners {
       return text == null
           ? {}
           : (jsonDecode(text) as Map).cast<String, String>();
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_owners.load');
       return {};
     }
   }
@@ -43,7 +45,9 @@ class PrefsProjectOwners implements ProjectOwners {
     try {
       await (await SharedPreferences.getInstance())
           .setString(_key, jsonEncode(owners));
-    } catch (_) {}
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_owners.save');
+    }
   }
 }
 
@@ -103,7 +107,8 @@ class ProjectStore {
           {'projectId': entry.key, 'failure': entry.value},
       ]));
       indexWarning = null;
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.write_index');
       indexWarning = 'INDEX_WRITE_FAILED';
     }
   }
@@ -132,7 +137,8 @@ class ProjectStore {
         preview = await files.readPreview(id);
       } catch (_) {/* Preview is optional. */}
       return (ProjectEntry(id, loaded.document!, preview: preview), null);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.read_entry');
       return (null, '无法读取设计文件');
     }
   }
@@ -207,7 +213,8 @@ class ProjectStore {
     try {
       return (await SharedPreferences.getInstance()).getStringList(_orderKey) ??
           const [];
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.load_order');
       return const [];
     }
   }
@@ -220,7 +227,9 @@ class ProjectStore {
     try {
       await (await SharedPreferences.getInstance())
           .setStringList(_orderKey, ids);
-    } catch (_) {}
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.save_order');
+    }
   }
 
   /// Gives design [id] a new name; nothing else of it changes.
@@ -270,7 +279,8 @@ class ProjectStore {
       final bytes = await previewRenderer?.call(doc);
       if (bytes != null) await files.writePreview(id, bytes);
       return bytes;
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.preview');
       return null;
     }
   }
@@ -280,7 +290,8 @@ class ProjectStore {
   Future<List<int>?> readSide(String id, String name) async {
     try {
       return await files.readSide(id, name);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.read_side');
       return null;
     }
   }
@@ -290,7 +301,8 @@ class ProjectStore {
     try {
       await files.writeSide(id, name, bytes);
       return true;
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.write_side');
       return false;
     }
   }

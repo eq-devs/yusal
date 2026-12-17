@@ -15,6 +15,7 @@ class ProjectFiles implements ProjectFileSystem {
     try {
       return await (_root ??= _open());
     } catch (_) {
+      // Rethrown: the caller handles it.
       _root = null; // Try again next time.
       rethrow;
     }
@@ -66,6 +67,7 @@ class ProjectFiles implements ProjectFileSystem {
       await temp.writeAsString(text, flush: true);
       await temp.rename('${directory.path}/document.house');
     } catch (_) {
+      // Cleaned up and rethrown: the caller handles it.
       if (temp.existsSync()) await temp.delete();
       rethrow;
     }
@@ -86,6 +88,7 @@ class ProjectFiles implements ProjectFileSystem {
       await temp.writeAsBytes(bytes, flush: true);
       await temp.rename('${directory.path}/preview.webp');
     } catch (_) {
+      // Cleaned up and rethrown: the caller handles it.
       if (temp.existsSync()) await temp.delete();
       rethrow;
     }
@@ -105,6 +108,7 @@ class ProjectFiles implements ProjectFileSystem {
       await temp.writeAsString(text, flush: true);
       await temp.rename('${directory.path}/index.json');
     } catch (_) {
+      // Cleaned up and rethrown: the caller handles it.
       if (temp.existsSync()) await temp.delete();
       rethrow;
     }
@@ -131,6 +135,7 @@ class ProjectFiles implements ProjectFileSystem {
       await temp.writeAsBytes(bytes, flush: true);
       await temp.rename(file.path);
     } catch (_) {
+      // Cleaned up and rethrown: the caller handles it.
       if (temp.existsSync()) await temp.delete();
       rethrow;
     }

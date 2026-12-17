@@ -8,6 +8,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// The picture on an empty page: three of the app's own example plans,
 /// printed as small sheets and fanned out like a hand of cards, so an
@@ -194,7 +195,8 @@ class _FanPlans {
           _Plan(createTemplate('five', at, id)),
           _Plan(createKazakhTemplate(at, id)),
           _Plan(createTemplate('two', at, id)));
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'plan_fan.templates');
       _instance = null;
     }
     return _instance;

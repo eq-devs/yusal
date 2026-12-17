@@ -30,3 +30,9 @@ ADR：[0001 错误词汇](adr/0001-error-vocabulary.md)、[0002 依赖方向](ad
 | 9 | App | 按 YIcons 风格新画 73 个图标并生成字体，替换全部 Material 图标（只留苹果登录的苹果标志） | `design_system_test.dart` |
 
 ADR 0002 增加了"分层无环"的修订。
+
+## 第 3 轮（2026-12-17）：不再静默吞掉错误
+
+| 批次 | 仓库 | 内容 | 防回归 |
+|---|---|---|---|
+| 10 | App | 新增 `FirebaseSetup.report(error, stack, where:)`：Firebase 就绪时把错误作为非致命错误记到 Crashlytics（`where` 是固定的代码位置，不含用户内容；`FormatException` 去掉原文；`ApiFailure` 是网络或服务器的正常回答，不记），调试时打印，测试用 `onReport` 观察。`lib/` 里 86 个丢弃错误的 `catch (_)` 逐个处理：读写设计、索引、本地缓存、导入导出、预览等 53 处改为上报；4 处收窄到具体类型（`FormatException`、`ApiFailure`）；其余在块里写明为什么可以忽略（可选步骤、清理后重新抛出、引擎 core 不能上报）。回退值和流程不变 | `architecture_test.dart` 的 `caught errors`：没有空且无注释的 catch；无类型的 `catch (_)` 只减不增（现 29 个）；`error_report_test.dart`、`storage_report_test.dart` |

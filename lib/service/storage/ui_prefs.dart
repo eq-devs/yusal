@@ -1,4 +1,5 @@
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:yusal/service/firebase_setup.dart';
 
 /// How this phone likes its pages shown (the feed as a list or a grid),
 /// kept in a Hive box of its own: it belongs to the phone, not to an
@@ -23,7 +24,8 @@ abstract final class UiPrefs {
   static Future<Object?> read(String key) async {
     try {
       return (await _box()).get(key);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'ui_prefs.read');
       _opening = null;
       return null;
     }
@@ -32,7 +34,8 @@ abstract final class UiPrefs {
   static Future<void> write(String key, Object? value) async {
     try {
       await (await _box()).put(key, value);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'ui_prefs.write');
       _opening = null;
     }
   }

@@ -1271,7 +1271,8 @@ extension _EditorDialogs on _HouseEditorState {
                 ? null
                 : box.localToGlobal(Offset.zero) & box.size));
       }
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'drawings.export');
       if (mounted) {
         Navigator.of(context, rootNavigator: true).maybePop();
         notify(tr3('暂时无法生成图纸', 'Сызбаларды қазір жасау мүмкін емес',

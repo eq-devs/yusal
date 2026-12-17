@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:yusal/service/api/api_client.dart';
+import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/firebase_setup.dart';
 
 /// What someone said about one feature on the Vision page.
@@ -64,7 +65,8 @@ final class HttpVisionRepository implements VisionRepository {
         },
         unsent: (p.getStringList(_unsentKey) ?? const []).toSet()
       );
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'vision.local');
       return (choices: <String, VisionChoice?>{}, unsent: <String>{});
     }
   }
@@ -76,7 +78,9 @@ final class HttpVisionRepository implements VisionRepository {
       await p.setString(_choicesKey,
           jsonEncode({for (final e in choices.entries) e.key: e.value?.name}));
       await p.setStringList(_unsentKey, unsent.toList()..sort());
-    } catch (_) {}
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'vision.save');
+    }
   }
 
   static Map<String, int> _counts(Object? m) => {
@@ -119,7 +123,8 @@ final class HttpVisionRepository implements VisionRepository {
       }
       await _save(mine, {});
       return VisionVotes(need: need, no: no, mine: mine);
-    } catch (_) {
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'vision.votes');
       return VisionVotes(mine: {
         for (final e in local.choices.entries)
           if (e.value != null) e.key: e.value!
@@ -143,7 +148,7 @@ final class HttpVisionRepository implements VisionRepository {
       await _send(id, choice);
       local.unsent.remove(id);
       await _save(local.choices, local.unsent);
-    } catch (_) {
+    } on ApiFailure {
       // Kept on the device; sent again when the page next loads.
     }
   }

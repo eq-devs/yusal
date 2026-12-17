@@ -208,6 +208,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     }
     try {
       final id = await store.createProject(loaded.document!);
+      Funnel.designCreated(DesignSource.import);
       if (mounted) await open(ProjectEntry(id, loaded.document!));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.import_save');
@@ -315,6 +316,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   Future<void> addDesign(HouseDocument doc) async {
     await _closeEditor();
     final id = await store.createProject(doc);
+    Funnel.designCreated(DesignSource.voice);
     if (mounted) open(ProjectEntry(id, doc));
   }
 
@@ -576,6 +578,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       final doc = plan.document;
       try {
         final id = await store.createProject(doc);
+        Funnel.designCreated(DesignSource.wizard);
         if (mounted) await open(ProjectEntry(id, doc));
       } catch (e, s) {
         FirebaseSetup.report(e, s, where: 'home.create_planned');
@@ -588,6 +591,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     try {
       final doc = buildTemplate(key);
       final id = await store.createProject(doc);
+      Funnel.designCreated(DesignSource.template);
       if (mounted) await open(ProjectEntry(id, doc));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.create_template');
@@ -640,6 +644,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         design.roof);
     try {
       final id = await store.createProject(doc);
+      Funnel.designCreated(
+          design.sketch ? DesignSource.sketch : DesignSource.blank);
       if (mounted) await open(ProjectEntry(id, doc));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.create_design');
@@ -676,6 +682,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         return;
       }
       final id = await store.createProject(loaded.document!);
+      Funnel.designCreated(DesignSource.import);
       if (mounted) await open(ProjectEntry(id, loaded.document!));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.import_file');

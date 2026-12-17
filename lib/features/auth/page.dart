@@ -13,6 +13,7 @@ import 'package:yusal/features/auth/repository/social_sign_in.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/links.dart';
+import 'package:yusal/service/funnel.dart';
 
 /// Sign-in: Google / Apple or email and password, plus the one-tap test
 /// accounts while the app is in development. Pops `true` once signed in so the caller continues the
@@ -57,10 +58,12 @@ class _LoginPageState extends State<LoginPage> {
               'Password must be at least 8 characters', ky: 'Сырсөз кеминде 8 белгиден турушу керек', uz: 'Parol kamida 8 ta belgidan iborat boʻlishi kerak'));
       return;
     }
+    final register = registering;
     final account = await attempt(
         context,
         () => api.signInWithEmail(e, password.text,
-            register: registering, name: emailName.text));
+            register: register, name: emailName.text));
+    if (account != null) Funnel.signIn(SignInVia.email, register: register);
     if (account != null && mounted) closeOwnRoute(context, true);
   }
 
@@ -78,6 +81,9 @@ class _LoginPageState extends State<LoginPage> {
       if (r == null) return null; // cancelled
       return api.signInWithProvider(provider, r.idToken, name: r.name);
     });
+    if (account != null) {
+      Funnel.signIn(provider == 'apple' ? SignInVia.apple : SignInVia.google);
+    }
     if (account != null && mounted) closeOwnRoute(context, true);
   }
 

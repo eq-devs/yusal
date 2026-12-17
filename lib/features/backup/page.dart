@@ -9,6 +9,7 @@ import 'package:yusal/features/backup/state/backup.dart';
 
 export 'package:yusal/features/backup/state/backup.dart' show BackupMarks;
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
@@ -160,6 +161,7 @@ class _BackupTile extends StatelessWidget {
           // row reads "backed up" rather than a new one beside a copy
           // that is "only in the account".
           id: copy ? null : cloud.projectId);
+      Funnel.designCreated(DesignSource.restore);
       if (!copy) await BackupMarks.write(id, doc.meta.updatedAt);
       reload?.bump();
       await onRestored();

@@ -178,7 +178,8 @@ class _Decoder {
 
   int integer(Object? v, String p) {
     if (v is int) {
-      if (v.abs() > 2147483647) {
+      // Not v.abs(): -2^63 is its own absolute value.
+      if (v > 2147483647 || v < -2147483647) {
         err('INT_OUT_OF_RANGE', p, '整数超出 32 位范围');
         return 0;
       }

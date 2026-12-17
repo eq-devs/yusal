@@ -1576,8 +1576,9 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// house is cut open), so zooming or panning never puts it inside a
   /// wall, where the exterior view shows only wall faces from up close.
   double get minDistance {
-    if (costKey?.source != null || costKey?.render == CostRender.xray)
+    if (costKey?.source != null || costKey?.render == CostRender.xray) {
       return 0.8;
+    }
     var (lo, hi) = model.bounds;
     final s = widget.settings;
     if (s.cut) hi = Vec3(hi.x, math.min(hi.y, s.cutHeight), hi.z);

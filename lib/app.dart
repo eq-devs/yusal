@@ -73,7 +73,7 @@ abstract final class Boot {
       if (kDebugMode) debugPrint('boot $name: $e\n$st');
     }
     if (_trace) {
-      debugPrint('boot: $name ${began}→${_clock.elapsedMilliseconds} ms');
+      debugPrint('boot: $name $began→${_clock.elapsedMilliseconds} ms');
     }
   }
 

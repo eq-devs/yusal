@@ -85,13 +85,17 @@ class _SheetScrollViewState extends State<SheetScrollView> {
       ..onStart = widget.onStart
       ..onMove = widget.onMove
       ..onEnd = widget.onEnd;
-    return SingleChildScrollView(
-        controller: _controller,
-        padding: widget.padding,
-        // Short content still takes the drag, so it can move the sheet.
-        physics:
-            const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-        child: widget.child);
+    // A pull past an end moves the sheet, so its rows do not fold (as in
+    // ANT's sheets).
+    return ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+        child: SingleChildScrollView(
+            controller: _controller,
+            padding: widget.padding,
+            // Short content still takes the drag, so it can move the sheet.
+            physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics()),
+            child: widget.child));
   }
 }
 

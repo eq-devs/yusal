@@ -125,6 +125,34 @@ abstract final class Motion {
       curve: settle,
       reverseCurve: Curves.easeInCubic);
 
+  /// The golden section, the smaller part of one: where a motion of two
+  /// parts changes over.
+  static const golden = 0.618;
+
+  // ---- The accordion at the ends of a list (motion/accordion.dart), ANT's
+  // default list effect. The three knobs: [accordionReach] (widest),
+  // [accordionRange] (how many rows) and [accordionSpring] (how hard they
+  // pull together).
+
+  /// The rows pulling together after a release: critically damped, so
+  /// they close quickly and stop softly, never bouncing or crossing. ANT's
+  /// 400 at its tempo of 0.8.
+  static final accordionSpring =
+      SpringDescription.withDampingRatio(mass: 1, stiffness: 625);
+
+  /// Widest the folds open, as a share of the list's height (0.146 · 800
+  /// ≈ 117 pt at the far rows, about 30–45 pt at the last seam).
+  static const accordionReach = (1 - golden) * (1 - golden);
+
+  /// How far into the list the seams open, as a share of its height: a
+  /// seam this far from the end opens 1/e as wide as the last one.
+  static const accordionRange = 1 - golden;
+
+  /// How much of the finger's travel past the end the folds take at
+  /// first: the list resists from the start, and more the farther it is
+  /// pulled.
+  static const accordionGive = golden;
+
   /// Whether the things allowed to loop (rule 4) run. Tests turn it off,
   /// so a page with an aurora on it still settles.
   static bool ambient = true;

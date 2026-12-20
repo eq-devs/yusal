@@ -312,8 +312,8 @@ class NoticeGroupPage extends StatelessWidget {
                           itemCount: list.length,
                           separatorBuilder: (_, __) =>
                               const Divider(indent: 40),
-                          itemBuilder: (context, i) =>
-                              _NoticeRow(n: list[i], t: t)));
+                          itemBuilder: (context, i) => AccordionItem(
+                              child: _NoticeRow(n: list[i], t: t))));
             }));
   }
 }

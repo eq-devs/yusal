@@ -579,14 +579,16 @@ class _HomePageState extends State<HomePage> {
                 mainAxisSpacing: 24,
                 crossAxisSpacing: wide ? 20 : 14,
                 childCount: posts.length,
-                itemBuilder: (context, i) => card(posts[i])))
+                itemBuilder: (context, i) =>
+                    AccordionItem(child: card(posts[i]))))
       else
         SliverPadding(
             padding: padding,
             sliver: SliverList.separated(
                 itemCount: posts.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 28),
-                itemBuilder: (context, i) => card(posts[i]))),
+                itemBuilder: (context, i) =>
+                    AccordionItem(child: card(posts[i])))),
       // More to come: the next page arrives as the list nears its end;
       // the button is for when that fetch failed.
       if (_more)

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -62,7 +61,7 @@ class Seg<T> extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(9),
                                 onTap: () {
                                   if (v != value) {
-                                    HapticFeedback.selectionClick();
+                                    Haptic.tick();
                                   }
                                   onChanged(v);
                                 },
@@ -354,7 +353,7 @@ class PillToggle extends StatelessWidget {
             child: InkWell(
                 customBorder: const StadiumBorder(),
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  Haptic.tick();
                   onChanged(!selected);
                 },
                 child: Padding(

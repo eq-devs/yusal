@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:taptic_dev/taptic_dev.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 
@@ -13,16 +14,19 @@ Widget _app(Widget child, {bool reduced = false}) => MaterialApp(
             data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
             child: Scaffold(body: child))));
 
-/// Haptics the app asked for, by their platform name.
+/// Haptics the app asked for, by their preset's name.
 List<String> _haptics(WidgetTester tester) {
+  const channel = MethodChannel('taptic_dev');
   final log = <String>[];
-  tester.binding.defaultBinaryMessenger
-      .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-    if (call.method == 'HapticFeedback.vibrate') log.add('${call.arguments}');
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+      (call) async {
+    if (call.method == 'preset') {
+      log.add(HapticPreset.values[call.arguments as int].name);
+    }
     return null;
   });
   addTearDown(() => tester.binding.defaultBinaryMessenger
-      .setMockMethodCallHandler(SystemChannels.platform, null));
+      .setMockMethodCallHandler(channel, null));
   return log;
 }
 
@@ -86,7 +90,7 @@ void main() {
     expect(find.text('Delete'), findsOneWidget);
     // The card is lifted as a copy; the original is still under it.
     expect(find.text('card'), findsNWidgets(2));
-    expect(haptics, contains('HapticFeedbackType.mediumImpact'));
+    expect(haptics, contains('medium'));
 
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
@@ -173,7 +177,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(
-        haptics.where((h) => h == 'HapticFeedbackType.mediumImpact').length, 1);
+        haptics.where((h) => h == 'medium').length, 1);
     expect(runs, 0);
     await g.up();
     await tester.pump();

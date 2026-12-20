@@ -536,6 +536,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// Whether the section slider is being dragged: the 3D view draws fast
   /// frames until it is let go.
   bool sceneAdjusting = false;
+
+  /// The sun slider ticks once an hour under the finger.
+  final hourTicks = Haptic.ticker(1);
   String sceneView = 'iso';
   int sceneViewToken = 0;
 
@@ -726,7 +729,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       ref.read(settingsProvider.notifier).setPro(true);
     }
     _wallTrial = null;
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     setState(() {
       // What was selected or in hand on the plan stays there: a key press
       // on another tab must not act on something no longer on screen.
@@ -767,7 +770,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         selectedUtilityId != null ||
         selectedFurnitureId != null ||
         selectedOpeningId != null) {
-      HapticFeedback.mediumImpact();
+      Haptic.thud();
     }
     if (editStart != null) {
       deleteSelectedWall();
@@ -868,7 +871,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   /// Leaves whatever was in hand and takes up a tool.
   void pickTool(VoidCallback onTap) {
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     resetInteraction(to: tool);
     onTap();
     if (mounted) setState(() {});
@@ -1615,7 +1618,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   void undo() {
     if (!history.canUndo) return;
-    HapticFeedback.lightImpact();
+    Haptic.tap();
     setState(() {
       cancelDrag();
       history.undo();
@@ -1632,7 +1635,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   void redo() {
     if (!history.canRedo) return;
-    HapticFeedback.lightImpact();
+    Haptic.tap();
     setState(() {
       cancelDrag();
       history.redo();
@@ -2385,7 +2388,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     menuPoint = point;
     // Selecting ends "continue from the last wall"; the menu can restart it.
     drawingOrigin = null;
-    HapticFeedback.selectionClick();
+    Haptic.tick();
   }
 
   Future<void> wallMenuAction(String choice) async {
@@ -2787,7 +2790,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         alignRadius: 14 * pixel,
         previous: lastWallSnap);
     if (snap.end != drawingEnd && snap.connected && !drawConnected) {
-      HapticFeedback.selectionClick();
+      Haptic.tick();
       // Seen as well as felt: a ring leaves the joint.
       snapPulse = (snap.end, snapPulse.$2 + 1);
     }

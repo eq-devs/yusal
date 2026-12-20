@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/components.dart';
@@ -11,6 +10,7 @@ import 'package:yusal/features/vision/pages/preview.dart';
 import 'package:yusal/features/vision/repository/vision_repository.dart';
 import 'package:yusal/features/vision/state/vision.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 
 /// 我的 → 愿景: what Üisal will add next, laid out as the way from a
 /// drawing to a house. Each feature is a concept card,
@@ -33,14 +33,14 @@ class _VisionPageState extends State<VisionPage> {
   void _show(int stage) {
     final at = _stageKeys[stage].currentContext;
     if (at == null) return;
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     Scrollable.ensureVisible(at,
         duration: Motion.reduced(context) ? Duration.zero : Motion.base,
         curve: Motion.settle);
   }
 
   Future<void> _choose(String id, VisionChoice? choice) async {
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     setState(() => _pending[id] = choice);
     await context.read(visionRepositoryProvider).setChoice(id, choice);
   }

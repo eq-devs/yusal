@@ -134,7 +134,7 @@ extension _WallTool on _HouseEditorState {
           ignore: own,
           skipAlong: {(vertical ? moving.dy : moving.dx).round()},
           previous: lastWallSnap);
-      if (snap.connected && !drawConnected) HapticFeedback.selectionClick();
+      if (snap.connected && !drawConnected) Haptic.snap();
       drawConnected = snap.connected;
       final guided = alignGuide != null;
       alignGuide = guideFor(snap);

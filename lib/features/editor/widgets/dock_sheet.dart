@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 
 /// The three heights a [DockSheet] rests at, as on a map's sheet: just its
 /// header, about half the page, and nearly all of it.
@@ -211,7 +211,7 @@ class _DockSheetState extends State<DockSheet>
     if (_heightOf(pick) == _heightOf(widget.detent)) pick = widget.detent;
     setState(() => _dragging = false);
     if (pick != widget.detent) {
-      HapticFeedback.selectionClick();
+      Haptic.tick();
       widget.onDetent(pick);
     }
     _settle(pick, velocity: v);
@@ -244,7 +244,7 @@ class _DockSheetState extends State<DockSheet>
               onTap: widget.body == null
                   ? null
                   : () {
-                      HapticFeedback.selectionClick();
+                      Haptic.tick();
                       final to = widget.detent == DockDetent.small
                           ? DockDetent.medium
                           : DockDetent.small;

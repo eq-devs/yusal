@@ -8,6 +8,7 @@ import 'package:yusal/app.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/service/api/session_store.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// Pages open other features' pages through [appPage]. Every test starts
@@ -23,6 +24,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     await box.clear();
     // The editor starts with only its everyday pages listed.
     appPro = false;
+    // Haptics are on, as on a fresh install.
+    Haptic.enabled = true;
     // Loops (an aurora, a marquee) never settle; a test that wants one
     // turns this on itself.
     Motion.ambient = false;

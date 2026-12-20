@@ -27,10 +27,11 @@ import 'package:motor/motor.dart' as motor;
 ///    flights; only a short fade or a direct switch.
 /// 7. Haptics confirm a choice (select, save, switch tab, open a sheet,
 ///    press a main button); they never decorate a scroll.
-///    Each haptic has one meaning (see `Haptic` in touch.dart): a tick
-///    for a value changing, a tap for a main press, a thud for something
-///    lifting or snapping into place, and success, warning or error for
-///    how a task ended.
+///    Each haptic has one meaning (see `Haptic` in
+///    service/haptics/haptic.dart): a tick for a value changing, a tap
+///    for a main press, a thud for something lifting, a snap for
+///    something locking into place, and success, warning or error for
+///    how a task ended. The settings page can turn them all off.
 /// 8. Where several choices share one highlight (the tab bar, a segmented
 ///    control), the highlight slides to the new choice; it does not jump
 ///    and two fills do not cross-fade.

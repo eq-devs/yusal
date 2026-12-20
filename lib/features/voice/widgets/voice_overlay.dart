@@ -6,7 +6,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:yusal/features/shared/ui/links.dart';
@@ -30,6 +29,7 @@ import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/reveal.dart'
     show Glitch, KineticText, ScrambleText, SnapPulse, Typewriter;
+import 'package:yusal/service/haptics/haptic.dart';
 
 /// Voice control is built into every build.
 const voiceBuiltIn = true;
@@ -343,7 +343,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     if (s.busy || finished) bannerShown = true;
     if (finished && mic == _Mic.off && !flash && flashing == null) {
       flash = true;
-      if (s.phase == VoicePhase.failed) HapticFeedback.heavyImpact();
+      if (s.phase == VoicePhase.failed) Haptic.error();
       flashing = Timer(_flashFor, () {
         if (mounted) setState(() => flash = false);
       });
@@ -431,7 +431,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     // The microphone must not hear the reply being read.
     if (widget.reader?.speaking.value ?? false) await widget.reader!.stop();
     final speech = widget.speech!;
-    HapticFeedback.lightImpact();
+    Haptic.tap();
     final ok = await speech.start();
     if (!mounted) return;
     setState(() {
@@ -456,7 +456,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   Future<void> stopListening() async {
     if (!listening) return;
     limit?.cancel();
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     _follow(false);
     setState(() {
       mic = _Mic.transcribing;
@@ -899,7 +899,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
             onTap: orb,
             onLongPress: () {
               setState(() => pressed = false);
-              HapticFeedback.mediumImpact();
+              Haptic.thud();
               toggleTyping();
             },
             child: AnimatedScale(

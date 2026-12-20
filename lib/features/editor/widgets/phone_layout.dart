@@ -740,7 +740,7 @@ extension _PhoneLayout on _HouseEditorState {
                             title: Text(label),
                             value: on,
                             onChanged: (v) {
-                              HapticFeedback.selectionClick();
+                              Haptic.tick();
                               set(v);
                               refresh(() {});
                             }),
@@ -931,7 +931,7 @@ extension _PhoneLayout on _HouseEditorState {
   /// its bar and the tool is in hand. Furniture first shows what to place.
   void dockChoice(String choice) {
     if (choice == 'tool:furniture') {
-      HapticFeedback.selectionClick();
+      Haptic.tick();
       update(() {
         dockPage = 'furniture';
         if (dockDetent == DockDetent.small) dockDetent = DockDetent.medium;
@@ -1011,7 +1011,7 @@ extension _PhoneLayout on _HouseEditorState {
         padding: const EdgeInsets.fromLTRB(8, 0, 16, 16),
         child: furniturePalette(
             (kind) {
-              HapticFeedback.selectionClick();
+              Haptic.tick();
               update(() {
                 dockPage = 'add';
                 dockDetent = DockDetent.small;

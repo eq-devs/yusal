@@ -406,9 +406,9 @@ class ApiClient implements Session {
   /// the first frame already shows who is signed in. Cheap; call it before
   /// the first frame, then [syncSession] in the background.
   Future<void> loadSession() async {
-    await _loadDeviceId();
+    // Side by side: both are disk reads on the cold start's path.
+    final (_, saved) = await (_loadDeviceId(), session.read()).wait;
     if (currentId != null) return;
-    final saved = await session.read();
     if (saved == null) return;
     _refresh = saved.refresh;
     accessToken = saved.access;

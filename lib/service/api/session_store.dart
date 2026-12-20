@@ -25,13 +25,20 @@ class SessionStore {
       }();
 
   /// The saved session, or null when nobody is signed in on this device.
+  ///
+  /// Read on the cold start's path, before the first frame: the two keystore
+  /// reads and the box are asked for side by side, not one after another.
   Future<StoredSession?> read() async {
-    final refresh = await _vault.read(key: _refreshKey);
+    final (refresh, access, box) = await (
+      _vault.read(key: _refreshKey),
+      _vault.read(key: _accessKey),
+      _box()
+    ).wait;
     if (refresh == null) return null;
-    final account = (await _box()).get(_accountKey);
+    final account = box.get(_accountKey);
     return StoredSession(
         refresh: refresh,
-        access: await _vault.read(key: _accessKey),
+        access: access,
         account: account is Map ? account.cast<String, dynamic>() : null);
   }
 

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/vision/model/vision.dart';
 import 'package:yusal/features/vision/repository/vision_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 
 /// One planned feature as a screen to try: laid out as it would look,
 /// with made-up data, and answering to a tap where the real one would.
@@ -170,7 +170,7 @@ class _HirePreviewState extends State<_HirePreview> {
                 key: Key('preview-crew-$i'),
                 color: _picked == i ? t.accentSoft : null,
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  Haptic.tick();
                   setState(() => _picked = _picked == i ? null : i);
                 },
                 child: Row(children: [
@@ -721,7 +721,7 @@ class _PlanPreviewState extends State<_PlanPreview> {
             InkWell(
                 key: Key('preview-task-$i'),
                 onTap: () {
-                  HapticFeedback.selectionClick();
+                  Haptic.tick();
                   setState(() =>
                       _done.contains(i) ? _done.remove(i) : _done.add(i));
                 },
@@ -841,7 +841,7 @@ class _JobsPreviewState extends State<_JobsPreview> {
                             : FilledButton(
                                 key: Key('preview-apply-$trade'),
                                 onPressed: () {
-                                  HapticFeedback.selectionClick();
+                                  Haptic.tick();
                                   setState(() => _applied.add(trade));
                                 },
                                 child: Text(tr3('看图纸并报名', 'Сызбаны көріп, өтінім беру', 'Посмотреть чертёж и откликнуться', 'See the drawing and apply', ky: 'Чиймени көрүп, өтүнмө берүү', uz: 'Chizmani koʻrib, ariza berish'))),

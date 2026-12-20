@@ -2,10 +2,10 @@
 import 'package:flutter/gestures.dart' show PointerHoverEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
-import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 
 /// Effects for a mouse or trackpad pointer (web, desktop, a tablet with a
 /// trackpad). A finger never hovers, so on a phone every one of them is
@@ -246,7 +246,7 @@ class _HoverMagnifierState extends State<HoverMagnifier> {
         onExit: (_) => setState(() => _at = null),
         child: GestureDetector(
             onLongPressStart: (d) {
-              HapticFeedback.mediumImpact();
+              Haptic.thud();
               setState(() {
                 _touch = true;
                 _at = d.localPosition;

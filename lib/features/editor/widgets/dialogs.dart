@@ -499,7 +499,7 @@ extension _EditorDialogs on _HouseEditorState {
   /// bottom sheet rising over its bar; elsewhere a sheet of its own.
   Future<void> moreTools() async {
     if (phone) {
-      HapticFeedback.selectionClick();
+      Haptic.tick();
       update(() {
         dockPage = 'add';
         dockDetent = dockDetent == DockDetent.small

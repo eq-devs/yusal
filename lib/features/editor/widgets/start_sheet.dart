@@ -32,7 +32,7 @@ class _StartSheetState extends State<_StartSheet> {
   bool forward = true;
 
   void go(bool toSize) {
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     setState(() {
       forward = toSize;
       size = toSize;
@@ -139,7 +139,7 @@ class _NewDesignFormState extends State<_NewDesignForm> {
           uz: 'Eni va uzunligi 3 dan 100 m gacha boʻlishi kerak'));
       return;
     }
-    HapticFeedback.lightImpact();
+    Haptic.tap();
     final outline = preview.currentContext;
     if (outline != null) ZoomOrigin.mark(outline);
     Navigator.pop<Object>(context, (
@@ -222,7 +222,7 @@ class _NewDesignFormState extends State<_NewDesignForm> {
                   visualDensity: VisualDensity.compact,
                   selected: w == pw && d == pd,
                   onSelected: (_) {
-                    HapticFeedback.selectionClick();
+                    Haptic.tick();
                     setState(() {
                       width.text = '$pw';
                       depth.text = '$pd';
@@ -264,7 +264,7 @@ class _NewDesignFormState extends State<_NewDesignForm> {
                   visualDensity: VisualDensity.compact,
                   selected: roof == style,
                   onSelected: (_) {
-                    HapticFeedback.selectionClick();
+                    Haptic.tick();
                     setState(() => roof = style);
                   }),
           ]),

@@ -556,7 +556,12 @@ extension _SceneTab on _HouseEditorState {
                   max: 23,
                   divisions: 72,
                   value: hour,
-                  onChanged: (v) => set(s.copyWith(hour: v))))),
+                  onChangeStart: (_) => hourTicks.reset(),
+                  onChanged: (v) {
+                    // One tick as the sun passes each full hour.
+                    hourTicks.update(v);
+                    set(s.copyWith(hour: v));
+                  }))),
       Text(hh, style: mono(size: 12)),
       labelled(
           tr3('图纸上方朝向', 'Сызбаның жоғарғы жағы', 'Верх чертежа', 'Top of drawing', ky: 'Чийменин үстү', uz: 'Chizma tepasi'),

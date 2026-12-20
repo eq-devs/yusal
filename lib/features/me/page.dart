@@ -234,6 +234,15 @@ class MeSettingsPage extends ConsumerWidget {
                             onSelectionChanged: (v) =>
                                 choose.setTheme(v.single)),
                       ])),
+              SettingsRow(
+                  key: const Key('me-haptics'),
+                  tint: t.accent,
+                  icon: YIcons.tap,
+                  title: tr3('触感反馈', 'Діріл', 'Тактильный отклик', 'Haptics',
+                      ky: 'Титирөө', uz: 'Tebranish'),
+                  trailing: SoftSwitch(
+                      value: app.haptics, onChanged: choose.setHaptics),
+                  onTap: () => choose.setHaptics(!app.haptics)),
             ]),
         SettingsGroup(
             title: tr3('功能', 'Мүмкіндіктер', 'Возможности', 'Features', ky: 'Мүмкүнчүлүктөр', uz: 'Imkoniyatlar'),

@@ -146,20 +146,22 @@ void main() {
   testWidgets('tapping the logo returns to the top and reloads with a tap',
       (t) async {
     final haptics = <Object?>[];
-    t.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'HapticFeedback.vibrate') haptics.add(call.arguments);
+    const taptic = MethodChannel('taptic_dev');
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(taptic,
+        (call) async {
+      if (call.method == 'preset') haptics.add(call.arguments);
       return null;
     });
     addTearDown(() => t.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null));
+        .setMockMethodCallHandler(taptic, null));
     await launch(t, size: const Size(390, 844));
     await t.drag(find.byType(CustomScrollView).first, const Offset(0, -600));
     await t.pumpAndSettle();
     haptics.clear();
     await t.tap(find.byKey(const Key('explore-logo')));
     await t.pump();
-    expect(haptics, contains('HapticFeedbackType.lightImpact'));
+    // A light tap (HapticPreset.light).
+    expect(haptics, contains(1));
     // The reload shows under the same mark a pull does.
     expect(
         find.descendant(

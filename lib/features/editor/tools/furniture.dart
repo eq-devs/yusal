@@ -332,7 +332,7 @@ extension _FurnitureTool on _HouseEditorState {
       return;
     }
     _wallTrial = null;
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     resetInteraction();
     lastInGroup['view'] = 'walk';
     walkInto(picked.id);

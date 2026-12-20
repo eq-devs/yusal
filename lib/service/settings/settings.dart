@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/localization/messages_en.dart';
 import 'package:yusal/localization/messages_ky_uz.dart';
 import 'package:yusal/localization/messages_ru.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 
 /// Chinese, Kazakh, Russian, English, Kyrgyz and Uzbek, everywhere in the
 /// app.
@@ -22,12 +23,15 @@ const languageNames = [
 
 enum ThemeChoice { auto, day, night }
 
-/// Interface language, colour theme and whether the editor shows its
-/// professional pages, kept across launches.
+/// Interface language, colour theme, whether the editor shows its
+/// professional pages and whether touches are felt, kept across launches.
 @immutable
 class Settings {
   const Settings(
-      {this.lang = AppLang.zh, this.theme = ThemeChoice.auto, this.pro = false});
+      {this.lang = AppLang.zh,
+      this.theme = ThemeChoice.auto,
+      this.pro = false,
+      this.haptics = true});
   final AppLang lang;
   final ThemeChoice theme;
 
@@ -36,21 +40,28 @@ class Settings {
   /// most people only draw, look in 3D and read the estimate.
   final bool pro;
 
-  Settings copyWith({AppLang? lang, ThemeChoice? theme, bool? pro}) =>
+  /// The phone answers touches with haptics (see `Haptic`). On unless the
+  /// user turns it off.
+  final bool haptics;
+
+  Settings copyWith(
+          {AppLang? lang, ThemeChoice? theme, bool? pro, bool? haptics}) =>
       Settings(
           lang: lang ?? this.lang,
           theme: theme ?? this.theme,
-          pro: pro ?? this.pro);
+          pro: pro ?? this.pro,
+          haptics: haptics ?? this.haptics);
 
   @override
   bool operator ==(Object other) =>
       other is Settings &&
       other.lang == lang &&
       other.theme == theme &&
-      other.pro == pro;
+      other.pro == pro &&
+      other.haptics == haptics;
 
   @override
-  int get hashCode => Object.hash(lang, theme, pro);
+  int get hashCode => Object.hash(lang, theme, pro, haptics);
 }
 
 /// The language [tr] and [tr3] answer in: plain functions called from
@@ -88,6 +99,7 @@ Future<void> loadSettings() async {
         ThemeChoice.values.where((t) => t.name == savedTheme).firstOrNull ??
             ThemeChoice.auto;
     appPro = prefs.getBool('house-pro') ?? false;
+    Haptic.enabled = prefs.getBool('house-haptics') ?? true;
   } catch (_) {
     /* Storage unavailable: keep the defaults. */
   }
@@ -98,7 +110,8 @@ final settingsProvider =
 
 class SettingsNotifier extends Notifier<Settings> {
   @override
-  Settings build() => Settings(lang: appLang, theme: appTheme, pro: appPro);
+  Settings build() => Settings(
+      lang: appLang, theme: appTheme, pro: appPro, haptics: Haptic.enabled);
 
   void setLang(AppLang value) {
     if (value == state.lang) return;
@@ -119,10 +132,22 @@ class SettingsNotifier extends Notifier<Settings> {
     if (value == state.pro) return;
     appPro = value;
     state = state.copyWith(pro: value);
-    SharedPreferences.getInstance()
-        .then((p) => p.setBool('house-pro', value))
-        .catchError((_) => false);
+    _saveBool('house-pro', value);
   }
+
+  /// Turning haptics on is answered with one, so the switch is felt.
+  void setHaptics(bool value) {
+    if (value == state.haptics) return;
+    Haptic.enabled = value;
+    if (value) Haptic.tap();
+    state = state.copyWith(haptics: value);
+    _saveBool('house-haptics', value);
+  }
+
+  static void _saveBool(String key, bool value) =>
+      SharedPreferences.getInstance()
+          .then((p) => p.setBool(key, value))
+          .catchError((_) => false);
 
   static void _save(String key, String value) => SharedPreferences.getInstance()
       .then((p) => p.setString(key, value))

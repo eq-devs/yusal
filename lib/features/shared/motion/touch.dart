@@ -3,31 +3,13 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 
-/// The app's touch vocabulary: one name per meaning, so the same thing
-/// always feels the same (Apple, Playing haptics: "Use haptics consistently
-/// ... build a clear, causal relationship between each haptic and the
-/// action that causes it").
-///
-/// * [tick]: a value changing under the finger (a tab, a filter, a star).
-/// * [tap]: a main button pressed, a sheet opening, a like.
-/// * [thud]: something lifts off the page or snaps into place.
-/// * [success] / [warn] / [error]: how a task ended.
-///
-/// The system's own haptics switch silences all of them.
-abstract final class Haptic {
-  static void tick() => HapticFeedback.selectionClick();
-  static void tap() => HapticFeedback.lightImpact();
-  static void thud() => HapticFeedback.mediumImpact();
-  static void success() => HapticFeedback.successNotification();
-  static void warn() => HapticFeedback.warningNotification();
-  static void error() => HapticFeedback.errorNotification();
-}
+export 'package:yusal/service/haptics/haptic.dart';
 
 /// A count that rolls to its new value like a meter: the old figure leaves
 /// upward when the number grows and downward when it shrinks, and the new

@@ -26,6 +26,7 @@ import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 import 'package:yusal/service/push/push_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/update/code_push.dart';
@@ -53,6 +54,8 @@ abstract final class Boot {
     // never covers a blank window.
     await WidgetsBinding.instance.endOfFrame;
     WidgetsBinding.instance.addObserver(_AccountOnResume());
+    // Not waited for: a touch before the engine is up still plays.
+    unawaited(Haptic.warmUp());
     await Future.wait([
       _step('session sync', ApiClient.app.syncSession),
       _step('push',

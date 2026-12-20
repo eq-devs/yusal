@@ -14,6 +14,7 @@ import 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/motion/pointer.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 
 export 'motion_stack.dart';
 export 'motion_tokens.dart';
@@ -211,7 +212,7 @@ Future<T?> showMotionSheet<T>({
   final reduced = Motion.reduced(context);
   final style = sheetAnimationStyle ??
       (reduced ? AnimationStyle.noAnimation : Motion.sheetStyle);
-  if (haptic) HapticFeedback.lightImpact();
+  if (haptic) Haptic.tap();
   // The assistant's orb steps aside: a sheet's own buttons are under it.
   VoiceSlot.hidden.value++;
   return showModalBottomSheet<T>(
@@ -687,7 +688,7 @@ class _PressTintFactory extends InteractiveInkFeatureFactory {
 
 /// The app's one bounce: when [active] turns true (saved), the child dips
 /// to [Motion.popFrom] and a bouncy spring carries it past 1 and home.
-/// Un-saving stays still. The caller adds `HapticFeedback.lightImpact()`.
+/// Un-saving stays still. The caller adds `Haptic.tap()`.
 class PopOnActive extends StatefulWidget {
   const PopOnActive({super.key, required this.active, required this.child});
   final bool active;
@@ -1028,7 +1029,7 @@ class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (widget.haptic) HapticFeedback.selectionClick();
+    if (widget.haptic) Haptic.tick();
     if (Motion.reduced(context)) {
       _c.value = 1;
     } else {

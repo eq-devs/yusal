@@ -132,7 +132,7 @@ extension _SelectionCards on _HouseEditorState {
         onVerticalDragEnd: (d) {
           final v = d.primaryVelocity ?? 0;
           if (v.abs() < 40) return;
-          HapticFeedback.selectionClick();
+          Haptic.tick();
           update(() {
             if (v > 0) {
               if (panelFull) {

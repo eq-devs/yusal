@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:motor/motor.dart' as motor;
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/backup/page.dart';
@@ -118,7 +117,7 @@ class _PlatformShellState extends State<PlatformShell>
     if (i == tab) {
       final c = scrollers[i];
       if (!c.hasClients) return;
-      HapticFeedback.selectionClick();
+      Haptic.tick();
       for (final position in c.positions) {
         if (position.pixels <= 0) continue;
         position.animateTo(0, duration: Motion.slow, curve: Motion.settle);
@@ -126,7 +125,7 @@ class _PlatformShellState extends State<PlatformShell>
       if (compact) setState(() => compact = false);
       return;
     }
-    HapticFeedback.selectionClick();
+    Haptic.tick();
     setState(() {
       tab = i;
       compact = false;

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../support/mock/backend.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yusal/service/voice/voice_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
@@ -19,8 +18,6 @@ import 'overlay_test.dart' show VoiceMock, VoicePage;
 import 'session_test.dart' show ScriptedBackend;
 
 void main() {
-  // The user agreed to the assistant already (overlay_test asks).
-  setUp(() => VoiceSettings.instance.consented = true);
   final orb = find.byKey(const Key('voice-button'));
 
   Future<GlobalKey<NavigatorState>> pump(WidgetTester t, Widget home,

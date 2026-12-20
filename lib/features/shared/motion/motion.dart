@@ -11,15 +11,18 @@ import 'package:flutter/services.dart';
 import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/ui/voice_slot.dart';
+import 'package:yusal/features/shared/motion/accordion.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/motion/pointer.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 import 'package:yusal/service/haptics/haptic.dart';
 
+export 'accordion.dart';
 export 'motion_stack.dart';
 export 'motion_tokens.dart';
 export 'pointer.dart';
 export 'reveal.dart';
+export 'scroll.dart';
 export 'touch.dart';
 
 /// Fades a row in and lifts it [Motion.rise] px into place, one step after
@@ -33,6 +36,9 @@ export 'touch.dart';
 /// move. A row inside another staggered row does not move either, so a
 /// card's own rows do not rise twice. Rows past [Motion.staggerCap] and
 /// anything under reduce motion appear at once.
+///
+/// A staggered row is also a row of its list's accordion ([AccordionItem]),
+/// so the seams between cards open when the list is pulled past an end.
 class Stagger extends StatefulWidget {
   const Stagger({super.key, this.index, required this.child, this.rise = true});
 
@@ -110,22 +116,23 @@ class _StaggerState extends State<Stagger> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (_nested) return widget.child;
-    return _InStagger(
-        child: AnimatedBuilder(
-            animation: _c,
-            child: widget.child,
-            builder: (context, child) {
-              final v = _c.value.clamp(0.0, 1.0);
-              final rest = v >= 0.999;
-              final row = Transform.translate(
-                  offset: Offset(
-                      0, widget.rise && !rest ? Motion.rise * (1 - v) : 0),
-                  child: child);
-              return Opacity(
-                  alwaysIncludeSemantics: true,
-                  opacity: rest ? 1 : v,
-                  child: row);
-            }));
+    return AccordionItem(
+        child: _InStagger(
+            child: AnimatedBuilder(
+                animation: _c,
+                child: widget.child,
+                builder: (context, child) {
+                  final v = _c.value.clamp(0.0, 1.0);
+                  final rest = v >= 0.999;
+                  final row = Transform.translate(
+                      offset: Offset(
+                          0, widget.rise && !rest ? Motion.rise * (1 - v) : 0),
+                      child: child);
+                  return Opacity(
+                      alwaysIncludeSemantics: true,
+                      opacity: rest ? 1 : v,
+                      child: row);
+                })));
   }
 }
 

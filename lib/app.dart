@@ -12,6 +12,7 @@ import 'package:yusal/features/backup/page.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/auth/page.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
+import 'package:yusal/features/shared/motion/scroll.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/features/shared/ui/links.dart';
@@ -168,9 +169,10 @@ class HouseApp extends ConsumerWidget {
         navigatorObservers: [...FirebaseSetup.observers, VoiceSlot.dialogs],
         title: 'Üisal',
         debugShowCheckedModeBanner: false,
-        // Scrolling is Flutter's own for each platform, as in ANT: on iOS
-        // a list bounces at its ends, on Android it stops there and the
-        // page stretches.
+        // ANT's default list effect on every platform: pulled past an
+        // end, the seams between a list's rows open like an accordion and
+        // pull together again (motion/accordion.dart).
+        scrollBehavior: const AppScrollBehavior(),
         // System texts (back, close, copy / paste, pickers) and what
         // screen readers announce follow the app language.
         locale: Locale(settings.lang.name),

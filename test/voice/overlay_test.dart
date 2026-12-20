@@ -111,6 +111,8 @@ class FakeAudio implements AudioDevice {
 
 void main() {
   final navigator = GlobalKey<NavigatorState>();
+  // Agreed already; the test below asks for it.
+  setUp(() => VoiceSettings.instance.consented = true);
 
   Future<void> pump(WidgetTester t, VoiceMock repos,
           {bool enabled = true, AudioDevice? audio}) =>
@@ -125,6 +127,39 @@ void main() {
                   audio: audio,
                   child: child!),
               home: const VoicePage())));
+
+  testWidgets('nothing is heard or sent before the user agrees, and once is enough',
+      (t) async {
+    SharedPreferences.setMockInitialValues({});
+    VoiceSettings.instance.consented = false;
+    final backend = ScriptedBackend([const VoiceTurn(reply: 'ok')]);
+    final audio = FakeAudio();
+    await pump(t, SpeakingMock(backend, '加一扇窗'), audio: audio);
+    await t.pump();
+
+    // Not now: the microphone stays off.
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-consent')), findsOneWidget);
+    await t.tap(find.byKey(const Key('voice-consent-no')));
+    await t.pumpAndSettle();
+    expect(audio.log, isNot(contains('record')));
+    expect(VoiceSettings.instance.consented, isFalse);
+
+    // Agree: it listens, and does not ask again.
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('voice-consent-yes')));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(audio.log, contains('record'));
+    expect(VoiceSettings.instance.consented, isTrue);
+    expect((await SharedPreferences.getInstance()).getBool('voice-consent'),
+        isTrue);
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-consent')), findsNothing);
+    expect(backend.said.map((s) => s.text), ['加一扇窗']);
+  });
 
   testWidgets('a speech service that is down offers the phone', (t) async {
     final model = OfflineSpeech.standard = FakeSpeech('x');

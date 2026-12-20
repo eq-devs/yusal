@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
+import 'package:yusal/features/shared/ui/links.dart';
 export 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -70,6 +71,50 @@ Future<bool> confirmAction(
                     child: Text(tr3('确认', 'Растау', 'Подтвердить', 'Confirm', ky: 'Ырастоо', uz: 'Tasdiqlash'))),
               ]));
   return yes ?? false;
+}
+
+/// Asks once, before anything is sent, whether what the user says may go
+/// to the assistant's AI model (Apple's guideline 5.1.2(i), and the privacy
+/// notice). True once they agreed, now or before.
+Future<bool> voiceConsent(BuildContext context) async {
+  final settings = VoiceSettings.instance;
+  if (settings.consented) return true;
+  final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+              key: const Key('voice-consent'),
+              title: Text(tr3('使用语音助手？', 'Дауыстық көмекшіні қосасыз ба?',
+                  'Включить голосового помощника?', 'Use the voice assistant?',
+                  ky: 'Үн жардамчысын колдоносузбу?',
+                  uz: 'Ovozli yordamchidan foydalanasizmi?')),
+              content: Text(tr3(
+                  '你说的话或输入的文字，连同屏幕上的设计，会发到我们的服务器和美国 Anthropic 公司的 Claude AI。我们最多保存 180 天，用来改进助手。',
+                  'Айтқаныңыз не жазғаныңыз экрандағы жобамен бірге біздің серверге және АҚШ-тағы Anthropic компаниясының Claude AI-ына жіберіледі. Көмекшіні жақсарту үшін 180 күнге дейін сақтаймыз.',
+                  'Сказанное или напечатанное вместе с проектом на экране отправляется на наш сервер и в Claude AI компании Anthropic в США. Мы храним это до 180 дней, чтобы улучшать помощника.',
+                  "What you say or type, with the design on screen, goes to our server and to Anthropic's Claude AI in the US. We keep it up to 180 days to improve the assistant.",
+                  ky: 'Айтканыңыз же жазганыңыз экрандагы долбоор менен бирге биздин серверге жана АКШдагы Anthropic компаниясынын Claude AI-сына жөнөтүлөт. Жардамчыны жакшыртуу үчүн 180 күнгө чейин сактайбыз.',
+                  uz: 'Aytgan yoki yozganingiz ekrandagi loyiha bilan birga serverimizga va AQShdagi Anthropic kompaniyasining Claude AI’siga yuboriladi. Yordamchini yaxshilash uchun 180 kungacha saqlaymiz.')),
+              actions: [
+                TextButton(
+                    key: const Key('voice-consent-policy'),
+                    onPressed: () => openLink(privacyPolicyUrl),
+                    child: Text(tr3('隐私政策', 'Құпиялылық саясаты',
+                        'Конфиденциальность', 'Privacy policy',
+                        ky: 'Купуялык саясаты', uz: 'Maxfiylik siyosati'))),
+                TextButton(
+                    key: const Key('voice-consent-no'),
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(tr3('暂不', 'Қазір емес', 'Не сейчас', 'Not now',
+                        ky: 'Азыр эмес', uz: 'Hozir emas'))),
+                FilledButton(
+                    key: const Key('voice-consent-yes'),
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(tr3('同意', 'Келісемін', 'Согласен', 'Agree',
+                        ky: 'Макулмун', uz: 'Roziman'))),
+              ]));
+  if (yes != true) return false;
+  settings.setConsented(true);
+  return true;
 }
 
 /// The bubble's line: the assistant's answer is written out ([typed]);
@@ -382,6 +427,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   Future<void> startListening() async {
     // The microphone is already in use for the last sentence.
     if (mic != _Mic.off) return;
+    if (!await voiceConsent(context) || !mounted) return;
     // The microphone must not hear the reply being read.
     if (widget.reader?.speaking.value ?? false) await widget.reader!.stop();
     final speech = widget.speech!;
@@ -472,9 +518,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     });
   }
 
-  void send([String? text]) {
+  Future<void> send([String? text]) async {
     final t = (text ?? input.text).trim();
     if (t.isEmpty) return;
+    if (!await voiceConsent(context) || !mounted) return;
     closeIntro();
     input.clear();
     expanded = false;

@@ -45,6 +45,10 @@ class VoiceSettings extends ChangeNotifier {
   /// reaches other people.
   bool askBeforeChanges = false;
 
+  /// The user agreed to send what they say to the assistant's AI model
+  /// (the privacy notice's voice section). Nothing is sent before.
+  bool consented = false;
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -56,6 +60,7 @@ class VoiceSettings extends ChangeNotifier {
       speed = p.getDouble('voice-speed') ?? speed;
       autoRead = p.getBool('voice-auto-read') ?? autoRead;
       askBeforeChanges = p.getBool('voice-ask-first') ?? askBeforeChanges;
+      consented = p.getBool('voice-consent') ?? consented;
     } catch (_) {
       /* Storage unavailable: keep the defaults. */
     }
@@ -95,5 +100,10 @@ class VoiceSettings extends ChangeNotifier {
   void setAskBeforeChanges(bool v) {
     askBeforeChanges = v;
     _save((p) => p.setBool('voice-ask-first', v));
+  }
+
+  void setConsented(bool v) {
+    consented = v;
+    _save((p) => p.setBool('voice-consent', v));
   }
 }

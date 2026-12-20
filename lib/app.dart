@@ -66,11 +66,28 @@ abstract final class Boot {
 
   /// One failed step never keeps the app from starting.
   static Future<void> _step(String name, Future<Object?> Function() run) async {
+    final began = _clock.elapsedMilliseconds;
     try {
       await run();
     } catch (e, st) {
       if (kDebugMode) debugPrint('boot $name: $e\n$st');
     }
+    if (_trace) {
+      debugPrint('boot: $name ${began}→${_clock.elapsedMilliseconds} ms');
+    }
+  }
+
+  /// `--dart-define=BOOT_TRACE=true` logs when each startup step ends and
+  /// when the first frame is drawn, in ms since `main()`, for
+  /// scripts/cold_start.sh; off in every normal build.
+  static const _trace = bool.fromEnvironment('BOOT_TRACE');
+  static final _clock = Stopwatch()..start();
+
+  /// Logs the first frame under [_trace]; called once from `main()`.
+  static void traceFirstFrame() {
+    if (!_trace) return;
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) =>
+        debugPrint('boot: first frame ${_clock.elapsedMilliseconds} ms'));
   }
 }
 

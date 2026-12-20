@@ -18,4 +18,5 @@ void main() {
   runApp(const BootGate());
   Boot.ready.whenComplete(binding.allowFirstFrame);
   Boot.start();
+  Boot.traceFirstFrame();
 }

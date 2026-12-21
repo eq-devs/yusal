@@ -39,10 +39,10 @@ void main() {
     // Me is not a tab: it opens over the shell.
     expect((await run('nav.tab', {'tab': 'me'})).ok, isTrue);
     await t.pumpAndSettle();
-    expect(find.byType(MePage), findsOneWidget);
+    expect(find.byType(MeSheet), findsOneWidget);
     expect((await run('nav.tab', {'tab': 'explore'})).ok, isTrue);
     await t.pumpAndSettle();
-    expect(find.byType(MePage), findsNothing);
+    expect(find.byType(MeSheet), findsNothing);
     expect(VoiceScreens.current!.screenId, 'shell.explore');
 
     // Opening something on screen by its alias.

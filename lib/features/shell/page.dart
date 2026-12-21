@@ -261,6 +261,7 @@ class _PlatformShellState extends State<PlatformShell>
                 store: context.projectStore,
                 reload: reload,
                 createRequest: newDesign,
+                signIn: requireLogin,
                 builder: (context, list) {
               _navContext = context;
               final t = YTokens.of(context);

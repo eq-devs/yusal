@@ -41,7 +41,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('回答几个问题，帮我出一套'));
     await t.pumpAndSettle();
-    expect(find.text('想要什么样的房子？'), findsOneWidget);
+    expect(find.text('你想要什么样的家'), findsOneWidget);
 
     // A size out of range is refused in place.
     await t.enterText(find.byType(TextField).first, '2');
@@ -86,7 +86,7 @@ void main() {
     expect(find.text('按长宽新建'), findsOneWidget);
     await t.tap(find.text('回答几个问题，帮我出一套'));
     await t.pumpAndSettle();
-    expect(find.textContaining('马上画出第一版'), findsOneWidget);
+    expect(find.byKey(const Key('wish-preview')), findsOneWidget);
 
     // Five bedrooms do not go into six by six metres: said here.
     await t.enterText(find.byType(TextField).first, '6');

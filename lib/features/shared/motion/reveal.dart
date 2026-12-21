@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:yusal/features/shared/motion/accordion.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 
 /// An answer that arrives a few letters at a time, as if being written,
@@ -776,9 +777,12 @@ class _FlipState extends State<Flip> with SingleTickerProviderStateMixin {
     if (seats == null || box is! RenderBox || !box.hasSize) return;
     // Where it sits in the scrolled content, so scrolling is not a move.
     final scroll = Scrollable.maybeOf(context);
-    final frame = scroll?.context.findRenderObject();
-    var seat = box.localToGlobal(Offset.zero,
-        ancestor: frame is RenderObject && frame.attached ? frame : null);
+    final found = scroll?.context.findRenderObject();
+    final frame = found is RenderObject && found.attached ? found : null;
+    // Its place, not where the accordion's folds draw it: a pull to
+    // refresh opens them, and the reload rebuilt every card under them.
+    var seat = box.localToGlobal(Offset.zero, ancestor: frame) -
+        accordionShift(box, ancestor: frame);
     final position = scroll?.position;
     if (position != null && position.hasPixels) {
       seat += position.axis == Axis.vertical

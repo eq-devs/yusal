@@ -80,4 +80,50 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
   });
+
+  // The home feed: a pull to refresh opens the folds, and the reload
+  // rebuilds the rows while they are open or closing. The rows' [Flip]
+  // took the folds' drawing for a move and sent every card up and down.
+  testWidgets('a rebuild while the folds are open moves no row', (t) async {
+    Widget feed(int version) => MaterialApp(
+        scrollBehavior: const AppScrollBehavior(),
+        home: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 800)),
+            child: FlipScope(
+                child: ListView(children: [
+              for (var i = 0; i < 30; i++)
+                AccordionItem(
+                    child: Flip(
+                        id: 'house $i',
+                        child: SizedBox(
+                            height: 60,
+                            child: Text('row $i v$version',
+                                key: Key('$i'))))),
+            ]))));
+    await t.pumpWidget(feed(0));
+    await t.pumpAndSettle();
+    final rest = topOf(t, '5');
+
+    final g = await t.startGesture(const Offset(200, 300));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(const Offset(0, 20));
+      await t.pump();
+    }
+    final open = topOf(t, '5');
+    expect(open - rest, greaterThan(10));
+    // The reload starts: the rows rebuild under the open folds.
+    await t.pumpWidget(feed(1));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    expect(topOf(t, '5'), moreOrLessEquals(open, epsilon: 0.5));
+
+    await g.up();
+    await t.pumpAndSettle();
+    expect(topOf(t, '5'), moreOrLessEquals(rest, epsilon: 0.5));
+    // The new houses come in once the folds are shut: nothing travels.
+    await t.pumpWidget(feed(2));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 16));
+    expect(topOf(t, '5'), moreOrLessEquals(rest, epsilon: 0.5));
+  });
 }

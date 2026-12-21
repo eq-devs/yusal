@@ -349,6 +349,17 @@ class AccordionItem extends StatelessWidget {
   }
 }
 
+/// How far the folds draw [box] away from its place, counting the rows
+/// between it and [ancestor]. Whatever measures a row's place leaves this
+/// out: the folds only draw the row moved, it has not moved.
+Offset accordionShift(RenderObject box, {RenderObject? ancestor}) {
+  var s = Offset.zero;
+  for (var r = box.parent; r != null && !identical(r, ancestor); r = r.parent) {
+    if (r is _RenderAccordionItem) s += r.shift;
+  }
+  return s;
+}
+
 /// [rows] each wrapped in [AccordionItem], for a list made of children.
 /// A row's local key moves to its wrapper, so the list still matches rows
 /// by key. An empty gap is left as it is: it draws nothing to move.

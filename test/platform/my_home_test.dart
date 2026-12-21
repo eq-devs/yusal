@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/backup/page.dart' show PlatformReload;
+import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/page.dart';
+import 'package:yusal/features/home/page.dart';
+import 'package:yusal/features/home/pages/publish_post.dart';
+import 'package:yusal/features/shell/widgets/my_house.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/project_store.dart';
+
+import 'explore_test.dart' show launch, showing;
+import 'ux_round_test.dart' show phone;
+
+Future<void> _add(WidgetTester t, ProjectStore store, String name) async {
+  var id = 0;
+  await store.createProject(createHouse(
+      name: name,
+      width: 10000,
+      depth: 13000,
+      columns: 1,
+      rows: 1,
+      timestamp: '2026-11-04T00:00:00Z',
+      newId: () => '${name.hashCode}_${id++}'));
+  // A design put in the store behind the shell's back is announced, as a
+  // restored backup is.
+  t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
+  await t.pumpAndSettle();
+}
+
+/// The first tab, My home: my house, large, and what it costs, what is
+/// wrong with it and what others said.
+void main() {
+  testWidgets('with no house My home offers the ways to start', (t) async {
+    await launch(t, size: phone, home: true);
+    expect(find.byKey(const Key('home-start')), findsOneWidget);
+    expect(find.byKey(const Key('home-new')), findsOneWidget);
+    expect(find.byKey(const Key('home-example')), findsOneWidget);
+    expect(find.byKey(const Key('home-price')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('other ways to start are on My houses', (t) async {
+    await launch(t, size: phone, home: true);
+    await t.tap(find.byKey(const Key('home-more')));
+    await t.pumpAndSettle();
+    expect(showing<ProjectsPage>(t), isTrue);
+  });
+
+  testWidgets('my house shows its cost and what to look at', (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _add(t, store, '我的测试设计');
+    expect(find.text('我的测试设计'), findsOneWidget);
+    expect(find.byKey(const Key('home-edit')), findsOneWidget);
+    expect(find.text('造价'), findsOneWidget);
+    expect(find.text('要看的问题'), findsOneWidget);
+    // Not published yet: the way to ask for reviews.
+    expect(find.byKey(const Key('home-ask')), findsOneWidget);
+    final figures =
+        HouseFigures.of((await store.listProjects()).single.document)!;
+    expect(figures.estimate.total, greaterThan(0));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the Discover feed no longer carries my house', (t) async {
+    final (_, store) = await launch(t, size: phone);
+    await _add(t, store, '我的测试设计');
+    expect(
+        find.descendant(
+            of: find.byType(HomePage),
+            matching: find.byKey(const Key('home-edit'))),
+        findsNothing);
+    expect(find.byKey(const Key('explore-search')), findsOneWidget);
+  });
+
+  for (final (key, tab) in [('home-issues', 'iss'), ('home-price', 'cost')]) {
+    testWidgets('$key opens the design on $tab', (t) async {
+      final (_, store) = await launch(t, size: phone, home: true);
+      await _add(t, store, '我的测试设计');
+      await t.ensureVisible(find.byKey(Key(key)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(Key(key)));
+      await t.pumpAndSettle();
+      expect(t.widget<HouseEditor>(find.byType(HouseEditor)).initialTab, tab);
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('asking others opens publishing for this house', (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _add(t, store, '我的测试设计');
+    await t.ensureVisible(find.byKey(const Key('home-ask')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('home-ask')));
+    await t.pumpAndSettle();
+    expect(showing<PublishPostPage>(t), isTrue);
+  });
+
+  testWidgets('the name leads to My houses, and another design takes the top',
+      (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _add(t, store, '第一栋');
+    await _add(t, store, '第二栋');
+    final first = (await store.listProjects()).first.document.meta.name;
+    final other = first == '第一栋' ? '第二栋' : '第一栋';
+    await t.ensureVisible(find.text(other));
+    await t.pumpAndSettle();
+    await t.tap(find.text(other));
+    await t.pumpAndSettle();
+    // The other one is now the house at the top.
+    await t.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+    await t.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('home-houses')),
+            matching: find.text(other)),
+        findsOneWidget);
+    await t.tap(find.byKey(const Key('home-houses')));
+    await t.pumpAndSettle();
+    expect(showing<ProjectsPage>(t), isTrue);
+    expect(
+        find.descendant(
+            of: find.byType(ProjectsPage), matching: find.text('第二栋')),
+        findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  // A narrow phone, every language, large text: nothing overflows.
+  for (final lang in AppLang.values) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('My home fits at 360 wide, $lang, text $scale', (t) async {
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+        final (_, store) = await launch(t,
+            size: const Size(360, 780), lang: lang, home: true);
+        expect(t.takeException(), isNull, reason: 'no house');
+        await _add(t, store, 'A house with quite a long name to wrap');
+        await _add(t, store, 'Second');
+        expect(t.takeException(), isNull, reason: 'two houses');
+      });
+    }
+  }
+}

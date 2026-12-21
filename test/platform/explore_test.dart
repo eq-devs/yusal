@@ -26,7 +26,8 @@ Future<(MockBackend, ProjectStore)> launch(WidgetTester t,
     {String? as,
     String route = '/',
     Size size = const Size(1200, 2400),
-    AppLang lang = AppLang.zh}) async {
+    AppLang lang = AppLang.zh,
+    bool home = false}) async {
   SharedPreferences.setMockInitialValues({});
   t.binding.platformDispatcher.defaultRouteNameTestValue = route;
   addTearDown(t.binding.platformDispatcher.clearDefaultRouteNameTestValue);
@@ -40,7 +41,8 @@ Future<(MockBackend, ProjectStore)> launch(WidgetTester t,
   final store = ProjectStore(fileSystem: MemoryFiles());
   await t.pumpWidget(testApp(repos, store: store));
   await t.pumpAndSettle();
-  await openDiscover(t);
+  // Most of these tests are about Discover; [home] stays on My home.
+  if (!home) await openDiscover(t);
   return (repos, store);
 }
 
@@ -73,7 +75,7 @@ void main() {
     for (final label in ['我的家', '发现']) {
       expect(find.byTooltip(label), findsOneWidget);
     }
-    await t.tap(find.byKey(const Key('me-button')).first);
+    await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
     expect(showing<MePage>(t), isTrue);
     // Me opens over the shell, and back returns to it.

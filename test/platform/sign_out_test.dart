@@ -13,7 +13,7 @@ import 'explore_test.dart' show launch;
 void main() {
   testWidgets('signing out asks first', (t) async {
     final (repos, _) = await launch(t, as: SeedIds.owner);
-    await t.tap(find.byKey(const Key('me-button')).first);
+    await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('me-settings')));
     await t.pumpAndSettle();

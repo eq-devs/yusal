@@ -51,16 +51,19 @@ void main() {
           find.byType(RepaintBoundary).first, matchesGoldenFile('page_$name.png'));
     }
 
-    for (final (label, name) in [
-      ('我的家', 'my_houses'),
-      ('发现', 'discover'),
-    ]) {
-      await t.tap(find.byTooltip(label));
-      await t.pumpAndSettle();
-      await page(name);
-    }
+    await t.tap(find.byTooltip('我的家'));
+    await t.pumpAndSettle();
+    await page('my_home');
+    // Every design, from the house's name.
+    await openMyHouses(t);
+    await page('my_houses');
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('发现'));
+    await t.pumpAndSettle();
+    await page('discover');
     // Me opens from the avatar, over the shell.
-    await t.tap(find.byKey(const Key('me-button')).first);
+    await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
     await page('me');
   });

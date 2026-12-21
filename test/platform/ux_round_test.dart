@@ -3,10 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/app.dart' show HouseApp;
 import 'package:yusal/features/projects/page.dart';
-import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/page.dart';
+import '../support/test_scope.dart' show openMyHouses;
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -154,9 +154,7 @@ void main() {
         (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
-      await t.tap(find.byType(ShellBarTab).at(0));
-      await t.pumpAndSettle();
-      // The home page behind shows the same house: look in My houses.
+      await openMyHouses(t);
       expect(
           find.descendant(
               of: find.byType(ProjectsPage), matching: find.text('我的测试设计')),
@@ -167,7 +165,7 @@ void main() {
       // The bar shows icons only.
       expect(
           find.descendant(
-              of: find.byType(ProjectsPage), matching: find.text('我的家')),
+              of: find.byType(ProjectsPage), matching: find.text('我的房子')),
           findsOneWidget);
       expect(find.text('自建房设计工具'), findsNothing);
 
@@ -183,8 +181,7 @@ void main() {
 
     testWidgets('with no designs the example is offered', (t) async {
       await launch(t, size: phone);
-      await t.tap(find.byType(ShellBarTab).at(0));
-      await t.pumpAndSettle();
+      await openMyHouses(t);
       expect(find.byKey(const Key('designs-empty')), findsOneWidget);
       expect(find.byKey(const Key('designs-new')), findsOneWidget);
       expect(
@@ -197,8 +194,7 @@ void main() {
       appLang = AppLang.ru;
       final (_, store) = await launch(t, size: phone, lang: AppLang.ru);
       await addDesign(t, store);
-      await t.tap(find.byType(ShellBarTab).at(0));
-      await t.pumpAndSettle();
+      await openMyHouses(t);
       expect(find.text('Мои проекты'), findsOneWidget);
       expect(find.text('Продолжить'), findsOneWidget);
       expect(find.text('Поделиться'), findsOneWidget);
@@ -226,8 +222,7 @@ void main() {
     testWidgets('deleting a design asks first and removes it', (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
-      await t.tap(find.byType(ShellBarTab).at(0));
-      await t.pumpAndSettle();
+      await openMyHouses(t);
       await t.tap(find.byTooltip('项目操作'));
       await t.pumpAndSettle();
       await t.tap(find.text('删除设计'));

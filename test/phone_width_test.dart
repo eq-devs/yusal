@@ -59,7 +59,7 @@ void main() {
       await t.pumpAndSettle();
       await t.drag(find.byType(ListView).first, const Offset(0, -900));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('me-button')).first);
+      await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
       await t.pumpAndSettle();
     });
   }

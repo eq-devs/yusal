@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:yusal/app.dart';
+import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/service/api/session_store.dart';
@@ -29,6 +30,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     // Loops (an aurora, a marquee) never settle; a test that wants one
     // turns this on itself.
     Motion.ambient = false;
+    // The first-launch welcome is a test of its own; the rest start on
+    // the shell.
+    PlatformShell.welcome = false;
   });
   await testMain();
 }

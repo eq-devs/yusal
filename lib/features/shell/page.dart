@@ -8,6 +8,8 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/backup/page.dart';
 import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/me/page.dart';
+import 'package:yusal/features/me/pages/intro.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/shell/command_palette.dart';
 import 'package:yusal/features/shell/widgets/my_home.dart';
@@ -29,6 +31,10 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 class PlatformShell extends StatefulWidget {
   const PlatformShell({super.key, this.initialTab = 0});
   final int initialTab;
+
+  /// Whether the first launch opens on the welcome; tests of other pages
+  /// turn it off.
+  static bool welcome = true;
   @override
   State<PlatformShell> createState() => _PlatformShellState();
 }
@@ -78,6 +84,24 @@ class _PlatformShellState extends State<PlatformShell>
       });
       reload.bump();
     }
+  }
+
+  static const _welcomeSeen = 'welcome-seen';
+
+  @override
+  void initState() {
+    super.initState();
+    if (PlatformShell.welcome) _welcome();
+  }
+
+  /// The very first launch opens on the welcome, once; its last button
+  /// leaves it on My home.
+  Future<void> _welcome() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_welcomeSeen) ?? false) return;
+    await prefs.setBool(_welcomeSeen, true);
+    if (!mounted) return;
+    await pushPage<void>(context, (_) => const IntroPage());
   }
 
   @override

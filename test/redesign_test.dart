@@ -372,6 +372,9 @@ void main() {
       (t) async {
     await mount(t, house());
     SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
+    // Inside is a button of the 3D view.
+    await t.tap(find.byKey(const ValueKey('quick-3d')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('quick-walk')));
     await t.pumpAndSettle();
     expect(canvas, findsNothing);
@@ -397,6 +400,9 @@ void main() {
   testWidgets('the three views fit a 320-wide phone', (t) async {
     await mount(t, house());
     t.view.physicalSize = const Size(320, 640);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quick-cost')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('quick-3d')));
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('quick-walk')), findsOneWidget);
     expect(t.takeException(), isNull);

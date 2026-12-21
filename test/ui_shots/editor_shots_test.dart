@@ -124,6 +124,11 @@ void main() {
     // The editor.
     if (!direct) await tapIf(find.text(doc.meta.name));
     await snap('editor_plan');
+    // The view switch: 3D, walking inside from 3D, the cost, the plan.
+    for (final key in ['quick-3d', 'quick-walk', 'quick-cost', 'quick-2d']) {
+      await tapIf(find.byKey(ValueKey(key)));
+      await snap('editor_view_$key');
+    }
 
     final canvas = find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is FloorPlanPainter);

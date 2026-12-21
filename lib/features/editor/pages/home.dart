@@ -467,7 +467,27 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                 style: const TextStyle(
                                     fontSize: 20, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 12),
-                            // The questions come first: most people know how
+                            // Said aloud first, where the assistant is
+                            // there to hear it.
+                            if (VoiceSession.current case final voice?
+                                when voice.loggedIn()) ...[
+                              way(
+                                  'voice',
+                                  YIcons.mic,
+                                  tr3('说出你想要的家', 'Қалаған үйіңізді айтыңыз',
+                                      'Расскажите, какой дом нужен',
+                                      'Say the home you want',
+                                      ky: 'Каалаган үйүңүздү айтыңыз',
+                                      uz: 'Xohlagan uyingizni ayting'),
+                                  tr3('比如“两层，四间卧室，10 乘 12 米”',
+                                      'Мысалы: «екі қабат, төрт жатын бөлме, 10 × 12 м»',
+                                      'Например: «два этажа, четыре спальни, 10 на 12 м»',
+                                      'For example: “two floors, four bedrooms, 10 by 12 m”',
+                                      ky: 'Мисалы: «эки кабат, төрт уктоочу бөлмө, 10 × 12 м»',
+                                      uz: 'Masalan: “ikki qavat, toʻrtta yotoqxona, 10 × 12 m”')),
+                              const SizedBox(height: 8),
+                            ],
+                            // The questions come next: most people know how
                             // many rooms they want before any size of wall.
                             way(
                                 'wizard',
@@ -548,6 +568,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     if (picked == null || !mounted) return;
     if (picked is _NewDesign) return _createFrom(picked);
     final key = picked as String;
+    if (key == 'voice') return VoiceSession.current?.listen();
     if (key == 'blank') return create();
     if (key == 'import') return import();
     if (key == 'sketch') return create(sketch: true);

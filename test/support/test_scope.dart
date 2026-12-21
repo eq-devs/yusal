@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shell/page.dart';
+import 'package:yusal/features/shell/widgets/my_home.dart';
 import 'package:yusal/features/voice/actions/nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/app.dart';
@@ -69,15 +70,12 @@ Future<void> openDiscover(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-/// Opens My houses, every design, from My home: by the house's name, or
-/// with no house yet by "other ways".
+/// Opens My houses, the page that arranges every design, as My home's
+/// sheet of houses does.
 Future<void> openMyHouses(WidgetTester t) async {
   final shell = find.byType(PlatformShell);
   (t.state(shell) as ShellTabs).goTab(ShellTab.houses);
   await t.pumpAndSettle();
-  final more = find.byKey(const Key('home-more'));
-  await t.tap(more.evaluate().isNotEmpty
-      ? more
-      : find.byKey(const Key('home-houses')));
+  t.widget<MyHome>(find.byType(MyHome)).onAllHouses();
   await t.pumpAndSettle();
 }

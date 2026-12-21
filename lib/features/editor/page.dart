@@ -68,6 +68,7 @@ import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/render2d/site_plan_painter.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/voice/state/session.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/design.dart';
 import 'package:yusal/features/voice/actions/engine.dart';
@@ -1226,6 +1227,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       // Opened to be sent out: the plan, with the ways to send it.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) exportOptions();
+      });
+    } else if (widget.initialTab == 'compare') {
+      // Opened to be compared: the quantities, and which design with.
+      tab = 'qty';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) chooseCompare();
       });
     } else if (widget.initialTab != null) {
       tab = widget.initialTab!;

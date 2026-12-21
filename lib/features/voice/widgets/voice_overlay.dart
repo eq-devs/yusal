@@ -232,6 +232,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     s.addListener(_changed);
+    s.summon.addListener(orb);
     VoiceSlot.hidden.addListener(_hiddenChanged);
     // Signing in and out shows and hides the orb.
     s.repos.session.changes.addListener(_hiddenChanged);
@@ -275,6 +276,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   @override
   void dispose() {
     s.removeListener(_changed);
+    s.summon.removeListener(orb);
     VoiceSlot.hidden.removeListener(_hiddenChanged);
     s.repos.session.changes.removeListener(_hiddenChanged);
     limit?.cancel();

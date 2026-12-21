@@ -2,4 +2,7 @@
 <resources>
     <!-- White ground behind the adaptive launcher icon (logo book). -->
     <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- The launch screen and the window behind the app: the page colour
+         of the day theme (Tokens.light.bg). -->
+    <color name="launch_background">#F7F7F8</color>
 </resources>

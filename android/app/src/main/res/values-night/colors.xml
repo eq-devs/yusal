@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch screen and the window behind the app at night: the page
+         colour of the night theme (Tokens.night.bg). -->
+    <color name="launch_background">#1C1C1E</color>
+</resources>

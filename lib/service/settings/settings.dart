@@ -1,4 +1,5 @@
-import 'dart:ui' show PlatformDispatcher;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -103,6 +104,24 @@ Future<void> loadSettings() async {
   } catch (_) {
     /* Storage unavailable: keep the defaults. */
   }
+  tellLaunchScreen(appTheme);
+}
+
+/// Tells the phone the theme chosen in the app, so the next launch screen
+/// (drawn before any Dart runs) is already day or night like the app.
+/// Android and iOS only; a no-op elsewhere and in tests.
+void tellLaunchScreen(ThemeChoice choice) {
+  if (kIsWeb ||
+      (defaultTargetPlatform != TargetPlatform.android &&
+          defaultTargetPlatform != TargetPlatform.iOS)) {
+    return;
+  }
+  const MethodChannel('yusal/theme')
+      .invokeMethod<void>('set', choice.name)
+      .catchError((Object error) {
+    // No platform side (tests): the launch screen keeps the phone's theme.
+    debugPrint('launch screen theme: $error');
+  });
 }
 
 final settingsProvider =
@@ -126,6 +145,7 @@ class SettingsNotifier extends Notifier<Settings> {
     appTheme = value;
     state = state.copyWith(theme: value);
     _save('house-theme', value.name);
+    tellLaunchScreen(value);
   }
 
   void setPro(bool value) {

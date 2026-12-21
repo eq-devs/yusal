@@ -358,8 +358,11 @@ extension _CostTab on _HouseEditorState {
               uz: 'Tanlandi: ${currencyName(c)}; narxlar shu valyutadagi taxminiy narxlarga almashtirildi'));
         });
     final summary = InfoCard(
-        title:
-            '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства', 'Construction estimate', ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
+        // On a phone the total stands large above it.
+        title: tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства',
+                'Construction estimate',
+                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi') +
+            (wide || budgetDetailsOpen ? ' · ${cash(e.total)}' : ''),
         // Prices are Kazakhstan's: said in words where ₸ is not known.
         subtitle: (e.currency == Currency.kzt &&
                     (appLang == AppLang.zh || appLang == AppLang.en)
@@ -839,6 +842,9 @@ extension _CostTab on _HouseEditorState {
                 subtitle: Text('${qty(line.quantity)} ${unitName(line.unit)} × ${cash(line.price)}/${unitName(line.unit)}'),
                 trailing: const Icon(YIcons.edit, size: 16),
                 onTap: () => editPrice(line, e.currency))]))]),
+      // A phone opens on the answer: what the house costs and where the
+      // money goes; the workings follow for whoever reads on.
+      if (!wide && !budgetDetailsOpen) costOverview(),
       summary,
       grid2([
         for (final s in stages.where((s) => s != 'other')) stageCard(s),
@@ -856,4 +862,100 @@ extension _CostTab on _HouseEditorState {
       Note(tr3('点单价可修改，清空恢复示例价。', 'Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады.', 'Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена.', "Tap a price to change it; clear the field to get the approximate price back.", ky: 'Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз.', uz: 'Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang.')),
     ]));
   }
+
+  /// The total large, its range and price per square metre, then one
+  /// bar and one line for each part of the house, dearest first. A line
+  /// opens that part.
+  Widget costOverview() {
+    final t = Tokens.of(context);
+    final e = estimate;
+    final sym = currencySymbol(e.currency);
+    final parts = [
+      for (final p in this.costParts().parts)
+        if (p.budget > 0) p
+    ]..sort((a, b) => b.budget.compareTo(a.budget));
+    final sum = parts.fold(0.0, (s, p) => s + p.budget);
+    const tabular = [FontFeature.tabularFigures()];
+    return Padding(
+        key: const Key('cost-overview'),
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(costChipText,
+              style: TextStyle(
+                  fontSize: 32,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                  color: t.ink,
+                  fontFeatures: tabular)),
+          const SizedBox(height: 4),
+          Text(
+              '${groupDigits(e.low)} – ${groupDigits(e.high)} $sym · '
+              '${groupDigits(e.perArea)} $sym/$unitM2',
+              style: TextStyle(
+                  fontSize: 14, color: t.muted, fontFeatures: tabular)),
+          if (sum > 0) ...[
+            const SizedBox(height: 16),
+            ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: SizedBox(
+                    height: 8,
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final p in parts)
+                            Expanded(
+                                flex: math.max(
+                                    1, (p.budget / sum * 1000).round()),
+                                child: ColoredBox(
+                                    color:
+                                        costPartColors[p.part] ?? costShell)),
+                        ]))),
+            const SizedBox(height: 8),
+            for (final p in parts)
+              InkWell(
+                  key: ValueKey('cost-part-${p.part}'),
+                  onTap: () => inspectBudgetPart(p.part),
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(children: [
+                        Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                                color: costPartColors[p.part] ?? costShell,
+                                borderRadius: BorderRadius.circular(3))),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: Text(costPartName(p.part),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 15, color: t.ink))),
+                        Text('${(p.budget / sum * 100).round()}%',
+                            style: TextStyle(
+                                fontSize: 13,
+                                color: t.muted,
+                                fontFeatures: tabular)),
+                        const SizedBox(width: 12),
+                        Text(shortCash(p.budget),
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: t.ink,
+                                fontFeatures: tabular)),
+                        Icon(YIcons.chevronRight, size: 18, color: t.muted),
+                      ]))),
+          ],
+        ]));
+  }
+
+  /// An amount in a few characters, as the view switch writes the total.
+  String shortCash(double v) => v < 1e6
+      ? groupDigits((v / 1000).round() * 1000)
+      : isKk || isRu || isKy
+          ? '${dec((v / 1e6).toStringAsFixed(1))} млн'
+          : isUz
+              ? '${dec((v / 1e6).toStringAsFixed(1))} mln'
+              : isEn
+                  ? '${(v / 1e6).toStringAsFixed(1)}M'
+                  : '${(v / 1e4).round()} 万';
 }

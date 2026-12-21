@@ -201,7 +201,8 @@ void main() {
         HouseEditor(
             entry: ProjectEntry('project', doc),
             store: ProjectStore(fileSystem: MemoryFiles())));
-    for (final tab in ['ext', 'walk']) {
+    // Walking inside is full screen and keeps no place for the orb.
+    for (final tab in ['ext']) {
       await openTab(t, tab);
       await t.pump(const Duration(seconds: 1));
       await t.pump(const Duration(seconds: 1));

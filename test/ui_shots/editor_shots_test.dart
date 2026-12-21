@@ -135,7 +135,13 @@ void main() {
     navigator.currentState!.maybePop();
     await t.pumpAndSettle();
     // The view switch: 3D, walking inside from 3D, the cost, the plan.
-    for (final key in ['quick-3d', 'quick-walk', 'quick-cost', 'quick-2d']) {
+    for (final key in [
+      'quick-3d',
+      'quick-walk',
+      'walk-close',
+      'quick-cost',
+      'quick-2d'
+    ]) {
       await tapIf(find.byKey(ValueKey(key)));
       await snap('editor_view_$key');
     }

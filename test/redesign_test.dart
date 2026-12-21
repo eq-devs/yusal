@@ -383,14 +383,18 @@ void main() {
     final start = scene().walkStart!;
     expect(start.x, inInclusiveRange(0, 10000));
     expect(start.y, inInclusiveRange(0, 12000));
-    // 3D goes back to the outside view, and walk returns where one stood.
-    await t.tap(find.byKey(const ValueKey('quick-3d')));
+    // Walking has the whole screen: no bars, one way out, to 3D; and
+    // walking again returns where one stood.
+    expect(find.byKey(const Key('editor-more')), findsNothing);
+    await t.tap(find.byKey(const Key('walk-close')));
     await t.pumpAndSettle();
     expect(scene().walk, isFalse);
     await t.tap(find.byKey(const ValueKey('quick-walk')));
     await t.pumpAndSettle();
     expect(scene().walk, isTrue);
     expect(scene().walkStart!.token, start.token);
+    await t.tap(find.byKey(const Key('walk-close')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('quick-2d')));
     await t.pumpAndSettle();
     expect(canvas, findsOneWidget);

@@ -94,6 +94,11 @@ void main() {
       expect(projectModel, findsOneWidget);
       if (size.width == 390) {
         final locate = find.byKey(const Key('budget-locate-walls-outerWalls'));
+        // The stages wait behind their button under the total.
+        final byStage = find.byKey(const ValueKey('cost-section-stages'));
+        await tester.ensureVisible(byStage);
+        await tester.tap(byStage);
+        await tester.pumpAndSettle();
         for (var drag = 0; drag < 25 && locate.hitTestable().evaluate().isEmpty; drag++) {
           await tester.dragFrom(const Offset(190, 620), const Offset(0, -340));
           await tester.pumpAndSettle();

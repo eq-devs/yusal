@@ -15,6 +15,9 @@ extension _PhoneLayout on _HouseEditorState {
       math.max(56, MediaQuery.textScalerOf(context).scale(40) + 8) +
       (switchTab ? _PhoneLayout.switchRow : 0);
 
+  /// The space under the floating tools.
+  static const dockGap = 8.0;
+
   /// The view switch and the space under it.
   static const switchRow = 54.0;
 
@@ -37,11 +40,39 @@ extension _PhoneLayout on _HouseEditorState {
       dockDetent = DockDetent.small;
       dockPage = 'add';
     }
+    // Walking inside takes the whole screen: the room, a way out at the
+    // top, and its own controls; no bars.
+    if (tab == 'walk') {
+      final t = Tokens.of(context);
+      return Stack(children: [
+        Positioned.fill(child: tabBody(false)),
+        PositionedDirectional(
+            top: 8,
+            end: 8,
+            child: Material(
+                color: t.panel.withValues(alpha: 0.96),
+                elevation: 2,
+                shadowColor: Colors.black.withValues(alpha: 0.12),
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: IconButton(
+                    key: const Key('walk-close'),
+                    tooltip: tr3('回到外面', 'Сыртқа шығу', 'Выйти наружу',
+                        'Back outside',
+                        ky: 'Сыртка чыгуу', uz: 'Tashqariga chiqish'),
+                    onPressed: () => showTab('ext'),
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    icon: const Icon(YIcons.close, size: 22)))),
+      ]);
+    }
     return LayoutBuilder(
         builder: (context, c) => Stack(clipBehavior: Clip.none, children: [
               Positioned.fill(
                   top: topBar,
-                  bottom: main ? phoneBar : 0,
+                  // The drawing runs to the floating tools, not to the
+                  // gap under them.
+                  bottom: main ? phoneBar - _PhoneLayout.dockGap : 0,
                   child: tab == 'plan' ? phonePlan() : tabBody(false)),
               Positioned(
                   top: -up,
@@ -115,16 +146,7 @@ extension _PhoneLayout on _HouseEditorState {
     // With something selected its card rises from above the bar, which
     // stays as it was: adding, the tools and the assistant never go away.
     final bar = phoneBar - 18 + down;
-    final sheet = DecoratedBox(
-        decoration: BoxDecoration(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: t.dark ? 0.32 : 0.1),
-                  blurRadius: 18,
-                  offset: const Offset(0, -2))
-            ]),
-        child: DockSheet(
+    final sheet = DockSheet(
             // The furniture page starts at its top even when the tools were
             // scrolled down to reach it.
             contentKey: selected
@@ -133,7 +155,6 @@ extension _PhoneLayout on _HouseEditorState {
             gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
             detent: detent,
             maxHeight: math.max(200, selected ? room - bar : room),
-            bottomPadding: selected ? 0 : down,
             color: t.panel,
             gripColor: t.line,
             reduceMotion: Motion.reduced(context),
@@ -151,7 +172,7 @@ extension _PhoneLayout on _HouseEditorState {
                 ? parts.body
                 : tab == 'plan'
                     ? addPanel()
-                    : null));
+                    : null);
     return Column(
         key: barsKey,
         mainAxisSize: MainAxisSize.min,
@@ -178,15 +199,35 @@ extension _PhoneLayout on _HouseEditorState {
                                 end: Offset.zero)),
                         child: child)),
                 child: above ?? const SizedBox.shrink()),
-          sheet,
-          if (selected)
-            DecoratedBox(
-                decoration: BoxDecoration(
-                    color: t.panel,
-                    border: Border(top: BorderSide(color: t.line))),
-                child: Padding(
-                    padding: EdgeInsets.only(top: 6, bottom: down),
-                    child: phoneToolbar())),
+          // The tools float over the drawing, a card of their own with
+          // the page showing around it; a selection's card rises in it.
+          Padding(
+              padding: EdgeInsets.fromLTRB(
+                  10, 0, 10, down + _PhoneLayout.dockGap),
+              child: DecoratedBox(
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                            color: Colors.black
+                                .withValues(alpha: t.dark ? 0.32 : 0.12),
+                            blurRadius: 18,
+                            offset: const Offset(0, 4))
+                      ]),
+                  child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        sheet,
+                        if (selected)
+                          DecoratedBox(
+                              decoration: BoxDecoration(
+                                  color: t.panel,
+                                  border:
+                                      Border(top: BorderSide(color: t.line))),
+                              child: Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: phoneToolbar())),
+                      ])))),
         ]);
   }
 
@@ -493,7 +534,8 @@ extension _PhoneLayout on _HouseEditorState {
 
   /// Room the bar keeps at the bottom of the screen: the view switch, one
   /// row of tools, and on an empty floor the first-room button between.
-  double get phoneBar => emptyFloor ? _PhoneLayout.bottomBar : 68;
+  double get phoneBar =>
+      (emptyFloor ? _PhoneLayout.bottomBar : 68) + _PhoneLayout.dockGap;
 
   Widget phoneToolbar() {
     final t = Tokens.of(context);
@@ -550,6 +592,50 @@ extension _PhoneLayout on _HouseEditorState {
                                           color: on ? t.panel : t.ink)),
                                 ]))))));
     final stamp = flat && stamping && !stampStair;
+    // In 3D the bar holds what one does to the house standing there:
+    // walk in, cut it open, light it, dress it, roof it.
+    if (tab == 'ext') {
+      return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: Row(children: [
+            quick(
+                'quick-walk',
+                YIcons.walk,
+                tr3('走进去', 'Ішіне кіру', 'Внутрь', 'Inside',
+                    ky: 'Ичине', uz: 'Ichkari'),
+                false,
+                walkHere),
+            quick(
+                'quick-cut',
+                YIcons.layers,
+                tr3('剖开看', 'Кесіп көру', 'Разрез', 'Cut open',
+                    ky: 'Кесип көрүү', uz: 'Kesim'),
+                sceneSettings.cut,
+                () => update(() => sceneSettings =
+                    sceneSettings.copyWith(cut: !sceneSettings.cut))),
+            quick(
+                'quick-sun',
+                YIcons.light,
+                tr3('日照', 'Күн', 'Солнце', 'Sun', ky: 'Күн', uz: 'Quyosh'),
+                false,
+                sceneMoreSheet),
+            quick(
+                'quick-exterior',
+                YIcons.palette,
+                tr3('外墙', 'Қасбет', 'Фасад', 'Walls',
+                    ky: 'Фасад', uz: 'Fasad'),
+                false,
+                chooseExterior),
+            quick(
+                'quick-roof',
+                YIcons.roof,
+                tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+                false,
+                chooseRoof),
+            const SizedBox(width: 8),
+            const VoiceSlot(lift: 84, clearEnd: 80),
+          ]));
+    }
     return Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [

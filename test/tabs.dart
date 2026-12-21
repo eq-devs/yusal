@@ -65,7 +65,14 @@ Future<void> openTab(WidgetTester t, String key) async {
     await t.tap(page);
     return;
   }
-  // The phone layout.
+  // The phone layout. Walking inside has the whole screen: its way out
+  // comes first, back to 3D.
+  final out = find.byKey(const Key('walk-close'));
+  if (out.evaluate().isNotEmpty) {
+    await t.tap(out);
+    await t.pumpAndSettle();
+    if (key == 'ext') return;
+  }
   if (key == 'plan' || key == 'ext') {
     final half = find.byKey(ValueKey(key == 'plan' ? 'quick-2d' : 'quick-3d'));
     if (half.evaluate().isEmpty) {

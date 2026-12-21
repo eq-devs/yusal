@@ -597,6 +597,10 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// finished house.
   int? costStage;
 
+  /// The workings a phone's cost page has open under its total: 'prices'
+  /// (the estimate and how it is priced), 'stages' or 'materials'.
+  String? costSection;
+
   /// What the house would cost built other ways, the plans kept on this
   /// device (null until loaded) and the one open.
   CostChoicesCache? costChoicesCache;

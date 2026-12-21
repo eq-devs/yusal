@@ -1,4 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/shared/ui/shell_nav.dart';
+import 'package:yusal/features/shell/page.dart';
+import 'package:yusal/features/voice/actions/nav.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/app.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
@@ -54,4 +58,13 @@ Future<T> readOnce<T>(Backend repos, ProjectStore store,
   } finally {
     container.dispose();
   }
+}
+
+/// Opens Discover. The app opens on My home, so a test of the shared
+/// houses goes there first.
+Future<void> openDiscover(WidgetTester t) async {
+  final shell = find.byType(PlatformShell);
+  if (shell.evaluate().isEmpty) return;
+  (t.state(shell) as ShellTabs).goTab(ShellTab.explore);
+  await t.pumpAndSettle();
 }

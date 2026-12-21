@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/main.dart';
 import '../support/mock/mock_seed.dart';
 import 'package:yusal/features/home/pages/post.dart';
+import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
 import 'package:yusal/features/voice/state/executor.dart';
@@ -35,9 +36,14 @@ void main() {
                 page: VoiceScreens.current?.context),
             source: Source.voice);
 
+    // Me is not a tab: it opens over the shell.
     expect((await run('nav.tab', {'tab': 'me'})).ok, isTrue);
     await t.pumpAndSettle();
-    expect(VoiceScreens.current!.screenId, 'shell.me');
+    expect(find.byType(MePage), findsOneWidget);
+    expect((await run('nav.tab', {'tab': 'explore'})).ok, isTrue);
+    await t.pumpAndSettle();
+    expect(find.byType(MePage), findsNothing);
+    expect(VoiceScreens.current!.screenId, 'shell.explore');
 
     // Opening something on screen by its alias.
     const post = Entity('post', 'post_aigerim', alias: 'p1');

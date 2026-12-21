@@ -22,9 +22,10 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-/// The app shell: Discover, My houses and Me. Discover shows the houses
-/// people shared; My houses holds my own designs. The design tool keeps
-/// the drafting look; everything else uses the platform look.
+/// The app shell: My home and Discover. My home holds my own designs;
+/// Discover shows the houses people shared. Me opens from the avatar at
+/// the top of either. The design tool keeps the drafting look; everything
+/// else uses the platform look.
 class PlatformShell extends StatefulWidget {
   const PlatformShell({super.key, this.initialTab = 0});
   final int initialTab;
@@ -39,10 +40,16 @@ class _PlatformShellState extends State<PlatformShell>
 
   @override
   String get screenId =>
-      'shell.${const ['explore', 'houses', 'me'][tab]}';
+      'shell.${const ['houses', 'explore'][tab]}';
 
   @override
   void goTab(int i) => setState(() => tab = i);
+
+  @override
+  void openMe() => ShellNav.maybeOf(_navContext ?? context)?.openMe?.call();
+
+  /// A context under the shell's [ShellNav], for [openMe].
+  BuildContext? _navContext;
 
   /// The bar tucks into a smaller, icon-only pill while the reader scrolls
   /// down a page, and opens again on the way back up or near the top.
@@ -50,7 +57,7 @@ class _PlatformShellState extends State<PlatformShell>
 
   /// Each tab's main list, so tapping the open tab again goes back to the
   /// top.
-  final scrollers = [for (var i = 0; i < 3; i++) ScrollController()];
+  final scrollers = [for (var i = 0; i < 2; i++) ScrollController()];
   final reload = ReloadNotifier();
   final newDesign = ReloadNotifier();
   final _housesKey = GlobalKey();
@@ -153,20 +160,15 @@ class _PlatformShellState extends State<PlatformShell>
     final drafting = Theme.of(context);
     final destinations = [
       (
-        const YusalIcon(YIcon.discover, mono: true),
-        const YusalIcon(YIcon.discover),
-        tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Ачылыштар', uz: 'Kashf qilish')
-      ),
-      (
         const YusalMarkIcon(),
         // Selected, the tab becomes the three-colour Üisal mark.
         const YusalMarkIcon(selected: true),
-        tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses', ky: 'Үйлөрүм', uz: 'Uylarim')
+        tr3('我的家', 'Үйім', 'Мой дом', 'My home', ky: 'Үйүм', uz: 'Uyim')
       ),
       (
-        const YusalIcon(YIcon.profile, mono: true),
-        const YusalIcon(YIcon.profile),
-        tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil')
+        const YusalIcon(YIcon.discover, mono: true),
+        const YusalIcon(YIcon.discover),
+        tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Ачылыштар', uz: 'Kashf qilish')
       ),
     ];
     void select(int i) => _select(i);
@@ -187,7 +189,23 @@ class _PlatformShellState extends State<PlatformShell>
             go: (i) {
               if (i != tab) _select(i);
             },
-            newDesign: openNew));
+            newDesign: openNew,
+            openMe: openMe));
+    // Me over the shell. Its links to a tab close it first.
+    void pushMe(BuildContext context) => pushPage<void>(
+        context,
+        (route) => ShellNav(
+            go: (i) {
+              Navigator.of(route).popUntil((r) => r.isFirst);
+              _select(i);
+            },
+            drafting: drafting,
+            palette: palette,
+            newDesign: () {
+              Navigator.of(route).popUntil((r) => r.isFirst);
+              openNew();
+            },
+            child: const MePage()));
     return PlatformReload(
         notifier: reload,
         child: Builder(
@@ -202,6 +220,7 @@ class _PlatformShellState extends State<PlatformShell>
             drafting: drafting,
             palette: palette,
             newDesign: openNew,
+            openMe: () => pushMe(_navContext ?? context),
             // One list of my designs for the whole shell: the home page
             // shows my house, My houses manages them all.
             child: PlatformTheme(child: HouseHome(
@@ -210,6 +229,7 @@ class _PlatformShellState extends State<PlatformShell>
                 reload: reload,
                 createRequest: newDesign,
                 builder: (context, list) {
+              _navContext = context;
               final t = YTokens.of(context);
               // Phones get the bottom bar; tablets and desktop a side rail,
               // so three icons are not spread across a wide window.
@@ -217,16 +237,15 @@ class _PlatformShellState extends State<PlatformShell>
               final pages =
                   MotionIndexedStack(key: _pagesKey, index: tab, children: [
                 page(
+                    ShellTab.houses,
+                    ProjectsPage(
+                        drafting: drafting, reload: reload, list: list)),
+                page(
                     ShellTab.explore,
                     HomePage(
                         lead: MyHouseCard(
                             list: list,
                             onAllHouses: () => _select(ShellTab.houses)))),
-                page(
-                    ShellTab.houses,
-                    ProjectsPage(
-                        drafting: drafting, reload: reload, list: list)),
-                page(ShellTab.me, const MePage()),
               ]);
               return Scaffold(
                   // The bar floats over the pages, which scroll under its
@@ -293,8 +312,9 @@ class _PlatformShellState extends State<PlatformShell>
   }
 }
 
-/// ANT's floating tab bar: the sections in one frosted pill and Me apart on
-/// the right, so "me" never reads as one more section. The open tab sits
+/// ANT's floating tab bar: the sections in one frosted pill and the
+/// assistant's orb apart on the right, so it never reads as one more
+/// section. The open tab sits
 /// on a soft ink highlight (the accent is kept for each screen's main
 /// action). While the page scrolls down the bar folds into a smaller,
 /// icon-only pill on a spring, and opens again on the way back up.
@@ -321,10 +341,9 @@ class ShellBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // With the assistant, its orb takes the place at the right end and Me
-    // joins the other sections; without it Me keeps that place.
+    // Signed in, the assistant's orb sits at the right end.
     final voice = VoiceSlot.wanted();
-    final sections = voice ? destinations.length : destinations.length - 1;
+    final sections = destinations.length;
     return SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: safeMinimum),
@@ -361,22 +380,10 @@ class ShellBar extends StatelessWidget {
                                             fold: t,
                                             onTap: () => onSelect(i)),
                                     ]))),
-                        const SizedBox(width: 10),
-                        if (voice)
-                          VoiceSlot(size: lerpDouble(52, 44, t)!)
-                        else
-                          _GlassPill(
-                              height: height,
-                              width: lerpDouble(64, 48, t),
-                              child: Row(children: [
-                                ShellBarTab(
-                                    icon: destinations[sections].$1,
-                                    activeIcon: destinations[sections].$2,
-                                    label: destinations[sections].$3,
-                                    selected: selected == sections,
-                                    fold: t,
-                                    onTap: () => onSelect(sections)),
-                              ])),
+                        if (voice) ...[
+                          const SizedBox(width: 10),
+                          VoiceSlot(size: lerpDouble(52, 44, t)!),
+                        ],
                       ]));
                 })));
   }
@@ -387,10 +394,9 @@ class ShellBar extends StatelessWidget {
 /// the rim, and the rim itself fades from light to nothing. With reduce
 /// transparency on it is a plain raised surface.
 class _GlassPill extends StatelessWidget {
-  const _GlassPill({required this.child, required this.height, this.width});
+  const _GlassPill({required this.child, required this.height});
   final Widget child;
   final double height;
-  final double? width;
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
@@ -418,7 +424,6 @@ class _GlassPill extends StatelessWidget {
                     foregroundPainter:
                         glass ? _RimPainter(dark: t.dark, line: t.line) : null,
                     child: Container(
-                        width: width,
                         height: height,
                         decoration: BoxDecoration(
                             gradient: LinearGradient(

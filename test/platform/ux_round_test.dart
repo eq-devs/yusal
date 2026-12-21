@@ -154,7 +154,7 @@ void main() {
         (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
-      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.tap(find.byType(ShellBarTab).at(0));
       await t.pumpAndSettle();
       // The home page behind shows the same house: look in My houses.
       expect(
@@ -167,7 +167,7 @@ void main() {
       // The bar shows icons only.
       expect(
           find.descendant(
-              of: find.byType(ProjectsPage), matching: find.text('我的房子')),
+              of: find.byType(ProjectsPage), matching: find.text('我的家')),
           findsOneWidget);
       expect(find.text('自建房设计工具'), findsNothing);
 
@@ -183,7 +183,7 @@ void main() {
 
     testWidgets('with no designs the example is offered', (t) async {
       await launch(t, size: phone);
-      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.tap(find.byType(ShellBarTab).at(0));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('designs-empty')), findsOneWidget);
       expect(find.byKey(const Key('designs-new')), findsOneWidget);
@@ -197,7 +197,7 @@ void main() {
       appLang = AppLang.ru;
       final (_, store) = await launch(t, size: phone, lang: AppLang.ru);
       await addDesign(t, store);
-      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.tap(find.byType(ShellBarTab).at(0));
       await t.pumpAndSettle();
       expect(find.text('Мои проекты'), findsOneWidget);
       expect(find.text('Продолжить'), findsOneWidget);
@@ -226,7 +226,7 @@ void main() {
     testWidgets('deleting a design asks first and removes it', (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
-      await t.tap(find.byType(ShellBarTab).at(1));
+      await t.tap(find.byType(ShellBarTab).at(0));
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('项目操作'));
       await t.pumpAndSettle();

@@ -8,7 +8,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/shared/model/models.dart';
-import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -75,12 +74,10 @@ void main() {
     await t.pumpAndSettle();
 
     // My houses, with no designs.
-    await t.tap(find.byType(ShellBarTab).at(1));
-    await t.pumpAndSettle();
     await snap('1-my-houses');
 
     // Me, scrolled to My posts.
-    await t.tap(find.byType(ShellBarTab).at(2));
+    await t.tap(find.byKey(const Key('me-button')).first);
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('me-posts-empty-go')));
     await t.pumpAndSettle();

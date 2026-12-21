@@ -18,6 +18,7 @@ import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
+import 'package:yusal/features/shell/widgets/compare.dart';
 import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -186,7 +187,9 @@ class _MyHomeState extends ConsumerState<MyHome> {
       return setState(() => _shownId = choice.substring(5));
     }
     if (choice == 'compare' && shown != null) {
-      return list.open(shown, tab: 'compare');
+      await pushPage<void>(
+          context, (_) => ComparePage(list: list, first: shown));
+      return;
     }
     if (choice == 'new') return list.createFromTemplate();
     if (choice == 'manage') widget.onAllHouses();

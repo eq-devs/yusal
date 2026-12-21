@@ -8,6 +8,7 @@ import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/home/pages/critiques.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
 import '../support/mock/mock_seed.dart' show SeedIds;
+import 'package:yusal/features/shell/widgets/compare.dart';
 import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -148,6 +149,36 @@ void main() {
     await t.tap(find.byKey(const ValueKey('more-post')));
     await t.pumpAndSettle();
     expect(showing<PublishPostPage>(t), isTrue);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('two of my houses stand side by side, and the other opens',
+      (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _add(t, store, '第一栋');
+    await _add(t, store, '第二栋');
+    await t.tap(find.byKey(const Key('home-houses')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('houses-compare')));
+    await t.pumpAndSettle();
+    expect(showing<ComparePage>(t), isTrue);
+    expect(showing<HouseEditor>(t), isFalse);
+    final page = find.byType(ComparePage);
+    for (final name in ['第一栋', '第二栋']) {
+      expect(find.descendant(of: page, matching: find.text(name)),
+          findsOneWidget);
+    }
+    for (final row in ['cost', 'area', 'walls', 'front', 'bedrooms', 'back']) {
+      expect(find.byKey(Key('compare-$row')), findsOneWidget, reason: row);
+    }
+    // Two designs only: nothing to change to.
+    expect(find.byKey(const Key('compare-swap')), findsNothing);
+    final shown = t.widget<ComparePage>(page).first.id;
+    await t.tap(find.byKey(const Key('compare-open')));
+    await t.pumpAndSettle();
+    expect(showing<ComparePage>(t), isFalse);
+    expect(t.widget<HouseEditor>(find.byType(HouseEditor)).entry.id,
+        isNot(shown));
     expect(t.takeException(), isNull);
   });
 

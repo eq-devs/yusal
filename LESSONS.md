@@ -3,5 +3,6 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-21 With the app set to night, opening it flashed a white launch screen: the native splash was hard-coded white (iOS) or followed only the phone's setting (Android). → `test/launch_screen_theme_test.dart` checks the app's theme choice reaches the platform at start and on every change.
 - 2026-12-21 Pull to refresh on Home made the house cards jump up and down: `Flip` measured each card where the accordion's open folds drew it, so the reload's rebuild looked like a move. → `test/platform/accordion_test.dart` 'a rebuild while the folds are open moves no row'.
 - 2026-12-17 The plan goldens are drawn on macOS and differ on Linux, so they could not guard every machine. → `test/goldens/pages_goldens_test.dart` draws the main pages with the test font, the same on both.

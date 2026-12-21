@@ -10,7 +10,6 @@ import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/service/settings/settings.dart';
-import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
@@ -101,49 +100,66 @@ class PlanAttachment extends StatelessWidget {
   Widget build(BuildContext context) {
     final doc = hidden ? null : _document(snapshot);
     final available = !hidden && (doc != null || snapshot?.preview != null);
+    final t = YTokens.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SectionTitle(tr3('设计图纸', 'Жоба сызбалары', 'Чертежи проекта', 'Design drawings', ky: 'Долбоордун чиймелери', uz: 'Loyiha chizmalari')),
-      YCard(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (available) ...[
-          InkWell(
-            onTap: () => _open(context),
-            child: Semantics(
-                label: tr3('打开图纸', 'Сызбаны ашу', 'Открыть чертёж', 'Open the plan', ky: 'Чиймени ачуу', uz: 'Chizmani ochish'),
-                child: SizedBox(
-                    height: 180,
-                    child:
-                        _Sheet(document: doc, snapshot: snapshot!, floor: 0))),
-          ),
-          const SizedBox(height: 8),
-          Text(doc == null
-              ? tr3('旧版附件：仅提供预览图', 'Ескі тіркеме: тек алдын ала көрініс',
-                  'Старое вложение: только изображение',
-                  'Old attachment: image only', ky: 'Эски тиркеме: сүрөт гана', uz: 'Eski ilova: faqat rasm')
-              : tr3(
-                  '${doc.floors.length} 层 · 发布时版本 · 只读',
-                  '${doc.floors.length} қабат · Жарияланған нұсқа · Тек көру',
-                  '${doc.floors.length} эт. · Версия публикации · Только просмотр',
-                  '${doc.floors.length} fl. · Published version · View only', ky: '${doc.floors.length} каб. · Жарыяланган версия · Көрүү гана', uz: '${doc.floors.length} qav. · Eʼlon qilingan versiya · Faqat koʻrish')),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-              onPressed: () => _open(context),
-              icon: const Icon(YIcons.expand),
-              label: Text(tr3('打开图纸', 'Сызбаны ашу', 'Открыть чертежи', 'Open drawings', ky: 'Чиймелерди ачуу', uz: 'Chizmalarni ochish'))),
-        ] else
-          Text(hidden
-              ? tr3(
-                  '图纸未公开，可联系发布者',
-                  'Сызба жарияланбаған, автормен байланысыңыз',
-                  'Чертежи скрыты — свяжитесь с автором',
-                  'Drawings are hidden; contact the author', ky: 'Чиймелер жашырылган; автор менен байланышыңыз', uz: 'Chizmalar yashirilgan; muallif bilan bogʻlaning')
-              : tr3(
-                  '此内容暂未附可查看的图纸，请联系发布者补充',
-                  'Көруге болатын сызба тіркелмеген. Автордан сұраңыз.',
-                  'Чертежи пока не приложены. Попросите автора добавить их.',
-                  'No drawings attached yet. Ask the author to add them.', ky: 'Азырынча чиймелер тиркелген жок. Авторду аларды кошууну сураныңыз.', uz: 'Hozircha chizmalar biriktirilmagan. Muallifdan ularni qoʻshishni soʻrang.')),
-      ])),
+      if (available) ...[
+        // The plan itself is the way in: large, with a corner that says
+        // it opens.
+        Semantics(
+            button: true,
+            label: tr3('打开图纸', 'Сызбаны ашу', 'Открыть чертёж', 'Open the plan', ky: 'Чиймени ачуу', uz: 'Chizmani ochish'),
+            child: InkWell(
+                key: const Key('plan-open'),
+                borderRadius: BorderRadius.circular(YRadius.card),
+                onTap: () => _open(context),
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(YRadius.card),
+                    child: Stack(children: [
+                      SizedBox(
+                          height: 240,
+                          width: double.infinity,
+                          child: ExcludeSemantics(
+                              child: _Sheet(
+                                  document: doc,
+                                  snapshot: snapshot!,
+                                  floor: 0,
+                                  quiet: true))),
+                      PositionedDirectional(
+                          end: 10,
+                          bottom: 10,
+                          child: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                  color: t.card, shape: BoxShape.circle),
+                              child: Icon(YIcons.expand,
+                                  size: 18, color: t.ink))),
+                    ])))),
+        const SizedBox(height: 6),
+        Text(
+            doc == null
+                ? tr3('旧版附件：仅提供预览图', 'Ескі тіркеме: тек алдын ала көрініс',
+                    'Старое вложение: только изображение',
+                    'Old attachment: image only', ky: 'Эски тиркеме: сүрөт гана', uz: 'Eski ilova: faqat rasm')
+                : tr3(
+                    '${doc.floors.length} 层 · 发布时版本',
+                    '${doc.floors.length} қабат · Жарияланған нұсқа',
+                    '${doc.floors.length} эт. · Версия публикации',
+                    '${doc.floors.length} fl. · Published version', ky: '${doc.floors.length} каб. · Жарыяланган версия', uz: '${doc.floors.length} qav. · Eʼlon qilingan versiya'),
+            style: YText.caption.copyWith(color: t.muted)),
+      ] else
+        Text(hidden
+            ? tr3(
+                '图纸未公开，可联系发布者',
+                'Сызба жарияланбаған, автормен байланысыңыз',
+                'Чертежи скрыты — свяжитесь с автором',
+                'Drawings are hidden; contact the author', ky: 'Чиймелер жашырылган; автор менен байланышыңыз', uz: 'Chizmalar yashirilgan; muallif bilan bogʻlaning')
+            : tr3(
+                '此内容暂未附可查看的图纸，请联系发布者补充',
+                'Көруге болатын сызба тіркелмеген. Автордан сұраңыз.',
+                'Чертежи пока не приложены. Попросите автора добавить их.',
+                'No drawings attached yet. Ask the author to add them.', ky: 'Азырынча чиймелер тиркелген жок. Авторду аларды кошууну сураныңыз.', uz: 'Hozircha chizmalar biriktirilmagan. Muallifdan ularni qoʻshishni soʻrang.')),
     ]);
   }
 
@@ -174,9 +190,11 @@ class _PlanViewerState extends State<PlanViewer> {
   @override
   Widget build(BuildContext context) {
     final doc = document;
+    final t = YTokens.of(context);
     return Scaffold(
       appBar: AppBar(
-          title: Text(tr3('图纸 · 只读', 'Сызба · Тек көру', 'Чертежи · Просмотр', 'Drawings · View', ky: 'Чиймелер · Көрүү', uz: 'Chizmalar · Koʻrish')),
+          title: Text(widget.snapshot.projectName,
+              maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
             IconButton(
                 tooltip: tr3(
@@ -189,72 +207,108 @@ class _PlanViewerState extends State<PlanViewer> {
           ]),
       body: SafeArea(
           child: Column(children: [
-        Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-                '${widget.snapshot.projectName} · ${fmtDay(widget.snapshot.extractedAt)}')),
-        if (doc != null) ...[
-          SegmentedButton<bool>(segments: const [
-            ButtonSegment(value: false, label: Text('2D')),
-            ButtonSegment(value: true, label: Text('3D')),
-          ], selected: {
-            threeD
-          }, onSelectionChanged: (v) => setState(() => threeD = v.single)),
-          if (threeD)
-            FilterChip(
-                label: Text(tr3('显示屋顶', 'Шатырды көрсету', 'Показать крышу', 'Show the roof', ky: 'Чатырды көрсөтүү', uz: 'Tomni koʻrsatish')),
-                selected: roof,
-                onSelected: (v) => setState(() => roof = v)),
+        if (doc != null)
           Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: DropdownButton<int>(
-                isExpanded: true,
-                value: floor,
-                items: [
-                  for (var i = 0; i < doc.floors.length; i++)
-                    DropdownMenuItem(
-                        value: i,
-                        child: Text(
-                            '${i + 1} · ${floorDisplayName(doc.floors[i].name)}'))
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() {
-                      floor = value;
-                      transform.value = Matrix4.identity();
-                    });
-                  }
-                },
-              )),
-        ],
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<bool>(
+                      key: const Key('viewer-view'),
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                            value: false,
+                            label: Text(tr3('平面', 'Жоспар', 'План', 'Plan',
+                                ky: 'План', uz: 'Reja'))),
+                        ButtonSegment(
+                            value: true,
+                            label: Text(tr3('立体', '3D', '3D', '3D',
+                                ky: '3D', uz: '3D'))),
+                      ],
+                      selected: {threeD},
+                      onSelectionChanged: (v) =>
+                          setState(() => threeD = v.single)))),
         Expanded(
-            child: threeD && doc != null
-                ? SceneView(
-                    doc: doc,
-                    derived: deriveHouse(doc),
-                    roomName: shownRoomName,
-                    settings: SceneSettings(
-                        roof: roof, furniture: false, site: false),
-                    walk: false,
-                    viewToken: viewToken)
-                : ClipRect(
-                    child: InteractiveViewer(
-                    transformationController: transform,
-                    minScale: 1,
-                    maxScale: 8,
-                    child: SizedBox.expand(
-                        child: _Sheet(
-                            document: doc,
-                            snapshot: widget.snapshot,
-                            floor: floor)),
-                  ))),
+            child: Stack(children: [
+          Positioned.fill(
+              child: threeD && doc != null
+                  ? SceneView(
+                      doc: doc,
+                      derived: deriveHouse(doc),
+                      roomName: shownRoomName,
+                      settings: SceneSettings(
+                          roof: roof, furniture: false, site: false),
+                      walk: false,
+                      viewToken: viewToken)
+                  : ClipRect(
+                      child: InteractiveViewer(
+                      transformationController: transform,
+                      minScale: 1,
+                      maxScale: 8,
+                      child: SizedBox.expand(
+                          child: _Sheet(
+                              document: doc,
+                              snapshot: widget.snapshot,
+                              floor: floor)),
+                    ))),
+          // The floors, or the roof, on a bar that floats over the
+          // drawing's lower edge, as the design tool's does.
+          if (doc != null && (threeD || doc.floors.length > 1))
+            Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Center(
+                    child: Material(
+                        color: t.card,
+                        elevation: 3,
+                        shadowColor: t.shadow,
+                        shape: const StadiumBorder(),
+                        child: Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 6),
+                            child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (threeD)
+                                        FilterPill(
+                                            key: const Key('viewer-roof'),
+                                            label: tr3('屋顶', 'Шатыр', 'Крыша',
+                                                'Roof',
+                                                ky: 'Чатыр', uz: 'Tom'),
+                                            selected: roof,
+                                            onTap: () =>
+                                                setState(() => roof = !roof))
+                                      else
+                                        for (var i = 0;
+                                            i < doc.floors.length;
+                                            i++) ...[
+                                          if (i > 0) const SizedBox(width: 4),
+                                          FilterPill(
+                                              key: Key('viewer-floor-$i'),
+                                              label: floorDisplayName(
+                                                  doc.floors[i].name),
+                                              selected: floor == i,
+                                              onTap: () => setState(() {
+                                                    floor = i;
+                                                    transform.value =
+                                                        Matrix4.identity();
+                                                  })),
+                                        ],
+                                    ])))))),
+        ])),
         Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(tr3(
-                '双指缩放、拖动查看。设计图不替代专业施工图。',
-                'Екі саусақпен үлкейтіп, жылжытыңыз. Бұл кәсіби құрылыс сызбасы емес.',
-                'Масштабируйте двумя пальцами и перемещайте. План не заменяет рабочую документацию.',
-                "Pinch to zoom and drag to move. The plan doesn't replace working drawings.", ky: 'Чоңойтуу үчүн кыпчып, жылдыруу үчүн сүйрөңүз. План иштөөчү чиймелерди алмаштырбайт.', uz: 'Kattalashtirish uchun qisib-oching, surish uchun suring. Reja ishchi chizmalarni almashtirmaydi.'))),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            child: Text(
+                tr3(
+                    '设计图不替代专业施工图。',
+                    'Бұл кәсіби құрылыс сызбасы емес.',
+                    'План не заменяет рабочую документацию.',
+                    "The plan doesn't replace working drawings.", ky: 'План иштөөчү чиймелерди алмаштырбайт.', uz: 'Reja ishchi chizmalarni almashtirmaydi.'),
+                textAlign: TextAlign.center,
+                style: YText.caption.copyWith(color: t.muted))),
       ])),
     );
   }
@@ -262,10 +316,16 @@ class _PlanViewerState extends State<PlanViewer> {
 
 class _Sheet extends StatelessWidget {
   const _Sheet(
-      {required this.document, required this.snapshot, required this.floor});
+      {required this.document,
+      required this.snapshot,
+      required this.floor,
+      this.quiet = false});
   final HouseDocument? document;
   final DesignSnapshot snapshot;
   final int floor;
+
+  /// Small, on the house's page: the rooms and their names, no dimensions.
+  final bool quiet;
   @override
   Widget build(BuildContext context) {
     final doc = document;
@@ -299,6 +359,7 @@ class _Sheet extends StatelessWidget {
               },
               openings: derived.openings,
               stairs: derived.stairs,
+              showDimensions: !quiet,
               northAngleDeg: doc.footprint.northAngleDeg),
         ));
   }

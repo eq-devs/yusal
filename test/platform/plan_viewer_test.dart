@@ -32,16 +32,22 @@ void main() {
             home: Scaffold(
                 body: SingleChildScrollView(
                     child: PlanAttachment(snapshot: snap))))));
-    await t.tap(find.text('打开图纸'));
+    await t.tap(find.byKey(const Key('plan-open')));
     await t.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(find.byTooltip('重置缩放'), findsOneWidget);
-    expect(find.text('图纸 · 只读'), findsOneWidget);
-    await t.tap(find.text('3D'));
+    // Named after the house; nothing in it edits.
+    expect(find.text(snap.projectName), findsOneWidget);
+    await t.tap(find.text('立体'));
     await t.pumpAndSettle();
     expect(find.byType(SceneView), findsOneWidget);
     expect(t.widget<SceneView>(find.byType(SceneView)).doc.floors, doc.floors);
-    await t.tap(find.text('2D'));
+    // The roof comes off from the bar over the drawing.
+    expect(t.widget<SceneView>(find.byType(SceneView)).settings.roof, isTrue);
+    await t.tap(find.byKey(const Key('viewer-roof')));
+    await t.pumpAndSettle();
+    expect(t.widget<SceneView>(find.byType(SceneView)).settings.roof, isFalse);
+    await t.tap(find.text('平面'));
     await t.pumpAndSettle();
     expect(find.byType(InteractiveViewer), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -52,7 +58,7 @@ void main() {
         child: MaterialApp(
             home:
                 Scaffold(body: PlanAttachment(snapshot: snap, hidden: true)))));
-    expect(find.text('打开图纸'), findsNothing);
+    expect(find.byKey(const Key('plan-open')), findsNothing);
     expect(find.text('图纸未公开，可联系发布者'), findsOneWidget);
   });
 }

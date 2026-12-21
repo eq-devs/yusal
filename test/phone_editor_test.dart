@@ -203,6 +203,30 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('the floor sheet lists the house from the roof to the yard',
+      (t) async {
+    await mount(t, house(twoFloors: true));
+    await t.tap(find.byKey(const Key('floor-pill')));
+    await t.pumpAndSettle();
+    final keys = [
+      'level-roof',
+      'floor-1',
+      'floor-0',
+      'level-foundation',
+      'level-yard',
+      'add-floor'
+    ];
+    final tops = [
+      for (final k in keys) t.getTopLeft(find.byKey(ValueKey(k))).dy
+    ];
+    expect(tops, orderedEquals([...tops]..sort()), reason: '$keys');
+    // The yard is its own page.
+    await t.tap(find.byKey(const ValueKey('level-yard')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('floor-pill')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('an upright tablet gets the same layout', (t) async {
     await mount(t, house(), size: const Size(820, 1180));
     expect(find.byKey(const Key('plan-add')), findsOneWidget);

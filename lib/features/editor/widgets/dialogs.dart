@@ -593,28 +593,86 @@ extension _EditorDialogs on _HouseEditorState {
     });
   }
 
+  /// "3 rooms", for a floor in the list of the house's levels.
+  String roomCount(int n) => tr3('$n 间', '$n бөлме', 'комнат: $n', '$n rooms',
+      ky: '$n бөлмө', uz: '$n xona');
+
+  /// One level of the house in the floor list: what it is, what it holds,
+  /// and a mark on the one open now.
+  Widget houseLevel(BuildContext context,
+      {required String key,
+      required IconData icon,
+      required String title,
+      required String value,
+      required String choice,
+      bool on = false}) {
+    final t = Tokens.of(context);
+    return ListTile(
+        key: ValueKey(key),
+        contentPadding: tilePad,
+        selected: on,
+        selectedColor: t.ink,
+        selectedTileColor: t.accent.withValues(alpha: 0.14),
+        leading: Icon(icon, size: 22),
+        title: Text(title,
+            style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+        trailing: Text(value,
+            style: TextStyle(fontSize: 14, color: t.muted)),
+        onTap: () => Navigator.pop(context, choice));
+  }
+
   Future<void> floorOptions() async {
     final choice = await showMotionSheet<String>(
         context: context,
         builder: (context) => SafeArea(
                 child: ListView(shrinkWrap: true, children: [
-              // On a phone the floors themselves are listed here, not in
-              // the header.
+              // On a phone the house is listed here from the top down, as
+              // it stands: the roof, the floors, the foundation, the yard.
               if (phone) ...[
-                sheetTitle(tr3('楼层', 'Қабат', 'Этаж', 'Floor', ky: 'Кабат', uz: 'Qavat')),
-                for (var i = 0; i < history.present.floors.length; i++)
-                  ListTile(
-                      key: ValueKey('floor-$i'),
-                      contentPadding: tilePad,
-                      title: Text(
-                          displayFloorName(history.present.floors[i].name),
-                          style: TextStyle(
-                              fontWeight: i == floorIndex
-                                  ? FontWeight.w700
-                                  : FontWeight.w400)),
-                      trailing:
-                          i == floorIndex ? const Icon(YIcons.check) : null,
-                      onTap: () => Navigator.pop(context, 'floor:$i')),
+                houseLevel(context,
+                    key: 'level-roof',
+                    icon: YIcons.roof,
+                    title: tr3('屋顶', 'Шатыр', 'Крыша', 'Roof',
+                        ky: 'Чатыр', uz: 'Tom'),
+                    value: switch (history.present.roof.type) {
+                      RoofType.flat => tr3('平顶', 'Тегіс', 'Плоская', 'Flat',
+                          ky: 'Жалпак', uz: 'Tekis'),
+                      RoofType.gable => tr3('双坡', 'Қос беткейлі',
+                          'Двускатная', 'Gable',
+                          ky: 'Эки капталдуу', uz: 'Ikki nishabli'),
+                      RoofType.hip => tr3('四坡', 'Төрт беткейлі', 'Вальмовая',
+                          'Hip',
+                          ky: 'Төрт капталдуу', uz: 'Toʻrt nishabli'),
+                    },
+                    choice: 'roof'),
+                for (var i = history.present.floors.length - 1; i >= 0; i--)
+                  houseLevel(context,
+                      key: 'floor-$i',
+                      icon: YIcons.layers,
+                      title: displayFloorName(history.present.floors[i].name),
+                      value: roomCount(history.present.floors[i].rooms.length),
+                      on: i == floorIndex,
+                      choice: 'floor:$i'),
+                houseLevel(context,
+                    key: 'level-foundation',
+                    icon: YIcons.foundation,
+                    title: tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+                        ky: 'Пайдубал', uz: 'Poydevor'),
+                    value: tr3('条形', 'Таспалы', 'Ленточный', 'Strip',
+                        ky: 'Тасмалуу', uz: 'Lentali'),
+                    choice: 'tab:det'),
+                houseLevel(context,
+                    key: 'level-yard',
+                    icon: YIcons.fence,
+                    title: tr3('院子', 'Аула', 'Участок', 'Yard',
+                        ky: 'Короо', uz: 'Hovli'),
+                    value: switch (history.present.extras.site) {
+                      final s? =>
+                        '${dec((s.width / 1000).toStringAsFixed(0))} × ${dec((s.depth / 1000).toStringAsFixed(0))} $unitM',
+                      null => '',
+                    },
+                    on: tab == 'site',
+                    choice: 'tab:site'),
                 ListTile(
                     key: const Key('add-floor'),
                     contentPadding: tilePad,
@@ -639,8 +697,12 @@ extension _EditorDialogs on _HouseEditorState {
     if (choice.startsWith('floor:')) {
       final index = int.parse(choice.substring(6));
       if (index != floorIndex) selectFloor(index);
+      // A floor is drawn on the plan, whichever page was open.
+      if (tab != 'plan') showTab('plan');
       return;
     }
+    if (choice == 'roof') return chooseRoof();
+    if (choice.startsWith('tab:')) return showTab(choice.substring(4));
     if (choice == 'above') return addFloorAbove();
     if (choice == 'SetFloorHeight') {
       final value = await length(

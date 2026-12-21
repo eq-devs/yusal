@@ -847,6 +847,9 @@ extension _CostTab on _HouseEditorState {
       if (!wide && !budgetDetailsOpen) costOverview(),
       // On a phone the workings wait behind the overview's three
       // buttons, one of them open at a time.
+      // Each price beside the one it would be without mine, then how the
+      // estimate is put together.
+      if (!wide && !budgetDetailsOpen && costSection == 'prices') costPrices(),
       if (wide || budgetDetailsOpen || costSection == 'prices') summary,
       if (wide || budgetDetailsOpen || costSection == 'stages')
       grid2([
@@ -866,6 +869,90 @@ extension _CostTab on _HouseEditorState {
       if (wide || budgetDetailsOpen || costSection != null)
       Note(tr3('点单价可修改，清空恢复示例价。', 'Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады.', 'Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена.', "Tap a price to change it; clear the field to get the approximate price back.", ky: 'Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз.', uz: 'Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang.')),
     ]));
+  }
+
+  /// Every price of the estimate with, beside it, what the region's list
+  /// or the examples say: mine is typed over it, and cleared by emptying it.
+  Widget costPrices() {
+    final t = Tokens.of(context);
+    final e = estimate;
+    final doc = history.present;
+    final spec = doc.extras.cost;
+    // The same house priced without my prices.
+    final plain = spec.prices.isEmpty
+        ? e
+        : estimateCost(
+            withExtras(doc,
+                doc.extras.copyWith(cost: spec.copyWith(prices: const {}))),
+            derived,
+            currency: languageCurrency,
+            book: priceBook);
+    final reference = {
+      for (final l in plain.lines)
+        if (!l.custom) l.key: l
+    };
+    final seen = <String>{};
+    final lines = [
+      for (final l in e.lines)
+        if (!l.custom && seen.add(l.key)) l
+    ];
+    final sym = currencySymbol(e.currency);
+    const tabular = [FontFeature.tabularFigures()];
+    return Padding(
+        key: const Key('cost-prices'),
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final (i, l) in lines.indexed) ...[
+            if (i > 0) Divider(height: 1, color: t.line),
+            InkWell(
+                key: ValueKey('price-${l.key}'),
+                onTap: () => editPrice(l, e.currency),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 60),
+                    child: Row(children: [
+                      Expanded(
+                          child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(costLineName(l.key),
+                                style: TextStyle(fontSize: 15, color: t.ink)),
+                            if (reference[l.key] case final r?)
+                              Text(
+                                  '${costSourceName(r.source, recipe: r.recipe)} ${groupDigits(r.price).replaceAll(' ', '\u00A0')}',
+                                  key: ValueKey('price-ref-${l.key}'),
+                                  style: TextStyle(
+                                      fontSize: 12,
+                                      color: t.muted,
+                                      fontFeatures: tabular)),
+                          ])),
+                      const SizedBox(width: 8),
+                      Text('$sym/${unitName(l.unit)}',
+                          style: TextStyle(fontSize: 12, color: t.muted)),
+                      const SizedBox(width: 8),
+                      Container(
+                          width: 104,
+                          height: 40,
+                          alignment: AlignmentDirectional.centerEnd,
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          decoration: BoxDecoration(
+                              color: t.panel,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: t.line)),
+                          child: Text(
+                              l.source == PriceSource.own
+                                  ? groupDigits(l.price)
+                                  : '',
+                              key: ValueKey('price-mine-${l.key}'),
+                              maxLines: 1,
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: t.ink,
+                                  fontFeatures: tabular))),
+                    ]))),
+          ],
+        ]));
   }
 
   /// The total large, its range and price per square metre, then one

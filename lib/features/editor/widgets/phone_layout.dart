@@ -1020,6 +1020,7 @@ extension _PhoneLayout on _HouseEditorState {
       return shareMaterials(
           materialList(history.present, derived, estimate: estimate));
     }
+    if (choice == 'pdf') return openDrawings();
     if (choice == 'post') {
       return pushPage<void>(
           context,

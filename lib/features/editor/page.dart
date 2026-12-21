@@ -39,6 +39,7 @@ import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 import 'package:yusal/features/editor/util/wall_attachment_points.dart';
 import 'package:yusal/features/editor/util/wall_snap.dart';
+import 'package:yusal/features/editor/widgets/drawings_page.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';
 import 'package:yusal/utils/image_bytes.dart';
 import 'package:yusal/localization/messages.dart';

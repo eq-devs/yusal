@@ -88,5 +88,13 @@ void main() {
     await t.drag(find.byType(ListView).first, const Offset(0, -420));
     await t.pumpAndSettle();
     await snap('4-others-below');
+
+    await t.drag(find.byType(ListView).first, const Offset(0, 420));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('home-houses')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('houses-compare')));
+    await t.pumpAndSettle();
+    await snap('5-compare');
   });
 }

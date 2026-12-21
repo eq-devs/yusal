@@ -1272,6 +1272,21 @@ extension _EditorDialogs on _HouseEditorState {
     }
   }
 
+  DrawingInput drawingInput() => DrawingInput(
+      doc: history.present,
+      derived: derived,
+      roomName: displayRoomName,
+      floorName: displayFloorName,
+      openingLabel: openingLabel,
+      book: priceBook,
+      date: formatDay(DateTime.now()));
+
+  /// The drawing set to look through, with the way to its PDF.
+  Future<void> openDrawings() => pushPage<void>(
+      context,
+      (_) => DrawingsPage(
+          sheets: drawingSheets(drawingInput()), onExport: exportDrawings));
+
   /// The drawing set as a PDF, or the current floor's plan as a PNG,
   /// downloaded on the web and shared on phones.
   Future<void> exportDrawings({bool png = false}) async {
@@ -1279,15 +1294,7 @@ extension _EditorDialogs on _HouseEditorState {
     if (!mounted) return;
     final progress = ValueNotifier<String>(
         tr3('正在准备图纸…', 'Сызбалар дайындалып жатыр…', 'Подготовка чертежей…', 'Preparing drawings…', ky: 'Чиймелер даярдалууда…', uz: 'Chizmalar tayyorlanmoqda…'));
-    final today = DateTime.now();
-    final input = DrawingInput(
-        doc: history.present,
-        derived: derived,
-        roomName: displayRoomName,
-        floorName: displayFloorName,
-        openingLabel: openingLabel,
-        book: priceBook,
-        date: formatDay(today));
+    final input = drawingInput();
     showDialog<void>(
         context: context,
         barrierDismissible: false,

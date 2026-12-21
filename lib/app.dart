@@ -18,6 +18,7 @@ import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/features/shared/ui/links.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
+import 'package:yusal/features/shared/ui/update_prompt.dart';
 import 'package:yusal/features/shell/page.dart';
 import 'package:yusal/features/vision/page.dart';
 import 'package:yusal/features/voice/model/action.dart';
@@ -31,6 +32,7 @@ import 'package:yusal/service/haptics/haptic.dart';
 import 'package:yusal/service/push/push_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/update/code_push.dart';
+import 'package:yusal/service/update/store_update.dart';
 import 'package:yusal/service/voice/voice_settings.dart';
 
 /// App startup, each part run once however often it is asked for.
@@ -65,8 +67,17 @@ abstract final class Boot {
               .start),
       // Over-the-air patches (Shorebird); a no-op outside `shorebird release`.
       _step('code push', () async => CodePush().start()),
+      // New store builds: the App Store and Google Play only.
+      if (_hasStore)
+        _step('store update',
+            StoreUpdatePrompt(UpgraderStoreUpdates(), appNavigator).start),
     ]);
   }
+
+  static bool get _hasStore =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
 
   /// One failed step never keeps the app from starting.
   static Future<void> _step(String name, Future<Object?> Function() run) async {

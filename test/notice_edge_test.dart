@@ -340,19 +340,17 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(Key('notice-unread-${b.notices.keys.first}')),
         findsOneWidget);
-    // An old push with no notice id opens the list over the group page.
+    // An old push with no notice id opens the list over this one.
     openPush(nav.currentContext!, {});
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('notices-read-all')).last);
     await t.pumpAndSettle();
     nav.currentState!.pop();
     await t.pumpAndSettle();
-    expect(find.byType(NoticeGroupPage), findsOneWidget);
+    expect(find.byType(NoticesPage), findsOneWidget);
     for (final id in b.notices.keys) {
       expect(find.byKey(Key('notice-unread-$id')), findsNothing);
     }
-    nav.currentState!.pop();
-    await t.pumpAndSettle();
     final badges = find.descendant(
         of: find.byKey(const Key('notice-group-comments')),
         matching: find.byType(Badge));
@@ -437,8 +435,6 @@ void main() {
             await t.pageBack();
             await t.pumpAndSettle();
           }
-          await t.pageBack();
-          await t.pumpAndSettle();
         }
       });
     }

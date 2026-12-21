@@ -374,8 +374,6 @@ void main() {
     setLang(AppLang.kk);
     await t.pumpAndSettle();
     expect(find.text(noticeGroupName(g)), findsWidgets);
-    appNavigator.currentState!.pop();
-    await t.pumpAndSettle();
     expect(find.text('Хабарламалар'), findsOneWidget);
     for (final other in NoticeGroup.values) {
       expect(find.text(noticeGroupName(other)), findsOneWidget,

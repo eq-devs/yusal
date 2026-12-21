@@ -72,7 +72,7 @@ NoticeGroup noticeGroup(NoticeKind k) => switch (k) {
 String noticeGroupName(NoticeGroup g) => switch (g) {
       NoticeGroup.comments => tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar'),
       NoticeGroup.interactions => tr3('互动', 'Белсенділік', 'Активность', 'Activity', ky: 'Активдүүлүк', uz: 'Faollik'),
-      NoticeGroup.system => tr3('系统消息', 'Жүйелік хабарлар', 'Системные сообщения', 'System messages', ky: 'Системалык билдирүүлөр', uz: 'Tizim xabarlari'),
+      NoticeGroup.system => tr3('系统', 'Жүйе', 'Система', 'System', ky: 'Система', uz: 'Tizim'),
     };
 
 IconData _groupIcon(NoticeGroup g) => switch (g) {
@@ -112,18 +112,22 @@ class _SignInFirst extends StatelessWidget {
           child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))));
 }
 
-/// The message center: comments, activity (likes, helpful marks, designs
-/// started from mine) and system messages (moderators' decisions), each
-/// with its unread count and latest line. A group opens its list; a
-/// notice opens its detail; the detail opens the house or comment.
+/// The message center: every notice newest first, narrowed by a pill to
+/// comments, activity (likes, helpful marks, designs started from mine) or
+/// system messages (moderators' decisions), each pill with its unread
+/// count. A notice opens its detail; the detail opens the house or comment.
 class NoticesPage extends StatefulWidget {
-  const NoticesPage({super.key});
+  const NoticesPage({super.key, this.group});
+
+  /// The pill chosen on opening; none shows every notice.
+  final NoticeGroup? group;
   @override
   State<NoticesPage> createState() => _NoticesPageState();
 }
 
 class _NoticesPageState extends State<NoticesPage> {
   final _refresh = LiveRefresh();
+  late NoticeGroup? _group = widget.group;
 
   @override
   void initState() {
@@ -157,6 +161,10 @@ class _NoticesPageState extends State<NoticesPage> {
         provider: noticesProvider,
         builder: (context, list) {
           final unread = list.where((n) => !n.read).length;
+          final shown = [
+            for (final n in list)
+              if (_group == null || noticeGroup(n.kind) == _group) n
+          ];
           return Scaffold(
               appBar: AppBar(title: title, actions: [
                 IconButton(
@@ -194,127 +202,106 @@ class _NoticesPageState extends State<NoticesPage> {
                   onRefresh: _refresh.call,
                   child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(20, 8, 20,
-                          8 + MediaQuery.paddingOf(context).bottom),
+                      padding: EdgeInsets.only(
+                          bottom: 8 + MediaQuery.paddingOf(context).bottom),
                       children: [
-                        for (final g in NoticeGroup.values) ...[
-                          _GroupRow(
-                              group: g,
-                              notices: [
-                                for (final n in list)
-                                  if (noticeGroup(n.kind) == g) n
-                              ],
-                              t: t),
-                          if (g != NoticeGroup.values.last)
-                            const Divider(indent: 56),
-                        ],
+                        // Wraps at large text: every pill stays in reach.
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                            child: Wrap(spacing: YSpace.sm, children: [
+                              _GroupPill(
+                                  key: const Key('notice-group-all'),
+                                  label: tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi'),
+                                  unread: 0,
+                                  selected: _group == null,
+                                  onTap: () => setState(() => _group = null)),
+                              for (final g in NoticeGroup.values)
+                                _GroupPill(
+                                    key: Key('notice-group-${g.name}'),
+                                    label: noticeGroupName(g),
+                                    unread: list
+                                        .where((n) =>
+                                            !n.read && noticeGroup(n.kind) == g)
+                                        .length,
+                                    selected: _group == g,
+                                    onTap: () => setState(() => _group = g)),
+                            ])),
+                        if (shown.isEmpty)
+                          Padding(
+                              padding: const EdgeInsets.only(top: 80),
+                              child: EmptyState(
+                                  icon: _group == null
+                                      ? YIcons.bell
+                                      : _groupIcon(_group!),
+                                  art: PlanFan(
+                                      badge: _group == null
+                                          ? YIcons.bell
+                                          : _groupIcon(_group!)),
+                                  title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
+                        else
+                          for (final (i, n) in shown.indexed) ...[
+                            if (i > 0)
+                              const Divider(indent: 60, endIndent: 20),
+                            Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 20),
+                                child: _NoticeRow(n: n, t: t)),
+                          ],
                       ])));
         });
   }
 }
 
-class _GroupRow extends StatelessWidget {
-  const _GroupRow({required this.group, required this.notices, required this.t});
-  final NoticeGroup group;
-  final List<AppNotification> notices;
-  final YTokens t;
+/// A pill that narrows the list to one group, with its unread count.
+class _GroupPill extends StatelessWidget {
+  const _GroupPill(
+      {super.key,
+      required this.label,
+      required this.unread,
+      required this.selected,
+      required this.onTap});
+  final String label;
+  final int unread;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final unread = notices.where((n) => !n.read).length;
-    final latest = notices.firstOrNull;
-    // Name and time on one line, the latest notice under them.
-    return InkWell(
-        key: Key('notice-group-${group.name}'),
-        onTap: () => pushPage<void>(
-            context, (_) => NoticeGroupPage(group: group)),
-        child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: YSpace.md),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              CircleAvatar(
-                  backgroundColor: t.accentSoft,
-                  child: Icon(_groupIcon(group), color: t.accent, size: 20)),
-              const SizedBox(width: YSpace.lg),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    // The time goes under the name when both do not fit.
-                    Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: YSpace.sm,
-                        children: [
-                          Text(noticeGroupName(group),
-                              style: TextStyle(
-                                  fontSize: YFont.body,
-                                  fontWeight: unread > 0
-                                      ? FontWeight.w700
-                                      : FontWeight.w600)),
-                          if (latest != null)
-                            Text(ago(latest.createdAt, context.now),
-                                style: YText.caption.copyWith(color: t.muted)),
-                        ]),
-                    const SizedBox(height: 2),
-                    Row(children: [
-                      Expanded(
-                          child: Text(
-                              latest == null
-                                  ? tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')
-                                  : noticeLine(latest),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: YText.label.copyWith(color: t.muted))),
-                      if (unread > 0) ...[
-                        const SizedBox(width: YSpace.sm),
-                        _countBadge(t, unread),
-                      ],
-                    ]),
-                  ])),
-            ])));
-  }
-}
-
-/// One group's notices, newest first; each opens its detail.
-class NoticeGroupPage extends StatelessWidget {
-  const NoticeGroupPage({super.key, required this.group});
-  final NoticeGroup group;
-
-  @override
-  Widget build(BuildContext context) {
-    watchLang(context);
-    final refresh = LiveRefresh();
     final t = YTokens.of(context);
-    return Scaffold(
-        appBar: AppBar(title: Text(noticeGroupName(group))),
-        body: Live<List<AppNotification>>(
-            fadeIn: true,
-            refresh: refresh,
-            loading: const SkeletonList(
-                count: 4, padding: EdgeInsets.fromLTRB(20, 20, 20, 0)),
-            provider: noticesProvider,
-            builder: (context, all) {
-              final list = [
-                for (final n in all)
-                  if (noticeGroup(n.kind) == group) n
-              ];
-              return list.isEmpty
-                  ? EmptyState(
-                      icon: _groupIcon(group),
-                      art: PlanFan(badge: _groupIcon(group)),
-                      title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh'))
-                  : BrandRefresh(
-                      onRefresh: refresh.call,
-                      child: ListView.separated(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(20, 8, 20,
-                              8 + MediaQuery.paddingOf(context).bottom),
-                          itemCount: list.length,
-                          separatorBuilder: (_, __) =>
-                              const Divider(indent: 40),
-                          itemBuilder: (context, i) => AccordionItem(
-                              child: _NoticeRow(n: list[i], t: t))));
-            }));
+    return Semantics(
+        button: true,
+        selected: selected,
+        child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () {
+              Haptic.tick();
+              onTap();
+            },
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: yTouch),
+                child: Center(
+                    widthFactor: 1,
+                    child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                            color: selected ? t.ink : t.surface,
+                            shape: const StadiumBorder()),
+                        child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                            child:
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(
+                                  child: Text(label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          fontSize: YFont.small,
+                                          fontWeight: FontWeight.w600,
+                                          color: selected ? t.bg : t.ink))),
+                              if (unread > 0) ...[
+                                const SizedBox(width: 6),
+                                _countBadge(t, unread),
+                              ],
+                            ])))))));
   }
 }
 
@@ -339,10 +326,21 @@ class _NoticeRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                        width: 28,
+                        width: 36,
                         child: Stack(clipBehavior: Clip.none, children: [
-                          Icon(noticeIcon(n.kind),
-                              size: 22, color: n.read ? t.muted : t.accent),
+                          // Who did it; a moderator's decision has no face.
+                          if (n.actorName.isNotEmpty)
+                            ExcludeSemantics(
+                                child: Avatar(n.actorName, size: 36))
+                          else
+                            Container(
+                                width: 36,
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                    color: t.surface, shape: BoxShape.circle),
+                                child: Icon(noticeIcon(n.kind),
+                                    size: 18, color: t.ink)),
                           if (!n.read)
                             Positioned(
                                 right: 0,

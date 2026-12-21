@@ -395,7 +395,7 @@ void main() {
         b.failNotices = code;
         await t.tap(find.byKey(const Key('notice-group-interactions')));
         await t.pumpAndSettle();
-        expect(find.byType(NoticeGroupPage), findsOneWidget);
+        expect(find.byType(NoticesPage), findsOneWidget);
         expect(t.takeException(), isNull);
         // Data on screen stays or an error with Retry: never blank.
         expect(

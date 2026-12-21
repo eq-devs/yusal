@@ -455,6 +455,8 @@ void main() {
         await t.tap(find.byKey(const Key('notice-group-comments')));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
+        await t.ensureVisible(find.byKey(Key('notice-$id')));
+        await t.pumpAndSettle();
         await t.tap(find.byKey(Key('notice-$id')));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);

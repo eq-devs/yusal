@@ -69,7 +69,7 @@ void main() {
   });
 
   testWidgets('an empty group says so, without explaining itself', (t) async {
-    await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
+    await pump(t, const NoticesPage(group: NoticeGroup.system));
     expect(find.text('Nothing yet'), findsOneWidget);
     expect(find.textContaining('show up here'), findsNothing);
   });
@@ -89,7 +89,7 @@ void main() {
       (t) async {
     b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim',
         actorId: SeedIds.mason);
-    await pump(t, const NoticeGroupPage(group: NoticeGroup.interactions));
+    await pump(t, const NoticesPage(group: NoticeGroup.interactions));
     final dot = find.byKey(Key('notice-unread-${only().id}'));
     expect(dot, findsOneWidget);
     await t.tap(find.byKey(Key('notice-${only().id}')));
@@ -215,7 +215,7 @@ void main() {
   testWidgets('opening the message centre fetches the notices again',
       (t) async {
     await pump(t, const NoticesPage());
-    expect(find.text('Nothing yet'), findsNWidgets(3));
+    expect(find.text('Nothing yet'), findsOneWidget);
     // A notice that arrived while nobody looked (no push reached the app).
     b.notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, 'post_aigerim');
     await pump(t, const SizedBox());
@@ -276,7 +276,7 @@ void main() {
     b.notice(SeedIds.owner, NoticeKind.commentHelpful, RefType.post,
         'post_erlan',
         actorId: SeedIds.mason, commentId: 'c1', text: 'Nice light');
-    await pump(t, const NoticeGroupPage(group: NoticeGroup.interactions));
+    await pump(t, const NoticesPage(group: NoticeGroup.interactions));
     final mason = b.accounts[SeedIds.mason]!.displayName;
     expect(find.text('$mason: Nice light'), findsNothing);
     expect(find.text('$mason found your comment helpful'), findsOneWidget);
@@ -308,7 +308,7 @@ void main() {
       (t) async {
     b.notice(SeedIds.owner, NoticeKind.accountRestored, RefType.account,
         SeedIds.owner, text: 'code:spam');
-    await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
+    await pump(t, const NoticesPage(group: NoticeGroup.system));
     expect(find.textContaining('code:'), findsNothing);
     expect(find.text('Advertising or spam'), findsOneWidget);
   });
@@ -317,7 +317,7 @@ void main() {
       (t) async {
     b.notice(SeedIds.owner, NoticeKind.accountRestored, RefType.account,
         SeedIds.owner, title: 'code:fake');
-    await pump(t, const NoticeGroupPage(group: NoticeGroup.system));
+    await pump(t, const NoticesPage(group: NoticeGroup.system));
     expect(find.textContaining('code:'), findsNothing);
     expect(find.textContaining('False information'), findsOneWidget);
   });

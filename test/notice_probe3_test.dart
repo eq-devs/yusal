@@ -185,7 +185,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('liked your house'), findsNothing,
         reason: "the old account's notice is still listed");
-    await t.pageBack();
+    await t.tap(find.byKey(const Key('notice-group-all')));
     await t.pumpAndSettle();
     expect(find.textContaining('For mason only'), findsOneWidget);
     expect(find.textContaining('liked your house'), findsNothing);
@@ -282,8 +282,6 @@ void main() {
           reason: 'the server still has it unread');
       await t.pageBack();
       await t.pumpAndSettle();
-      await t.pageBack();
-      await t.pumpAndSettle();
       expect(_bell(t), '1');
     });
 
@@ -340,7 +338,7 @@ void main() {
           'post_erlan',
           actorId: SeedIds.mason, commentId: 'c$i', text: 'comment number $i');
     }
-    await pump(t, b, home: const NoticeGroupPage(group: NoticeGroup.comments));
+    await pump(t, b, home: const NoticesPage(group: NoticeGroup.comments));
     expect(find.text('comment number 199'), findsOneWidget);
     final list = find.byType(Scrollable).last;
     for (var i = 0; i < 40 && find.text('comment number 0').evaluate().isEmpty; i++) {

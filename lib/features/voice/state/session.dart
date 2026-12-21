@@ -79,6 +79,14 @@ class VoiceSession extends ChangeNotifier {
   /// a sentence themselves.
   static VoiceSession? current;
 
+  /// Counts the times a page asked the orb to listen, as its own tap
+  /// would: the bar listens to it.
+  final summon = ValueNotifier<int>(0);
+
+  /// Starts listening (or typing where there is no microphone), from a
+  /// page's own button.
+  void listen() => summon.value++;
+
   /// Batches of actions one sentence may run.
   static const maxSteps = 6;
 

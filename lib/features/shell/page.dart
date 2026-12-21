@@ -650,11 +650,47 @@ class ShellBarTab extends StatelessWidget {
                                 scale: selected ? 1.12 : 1,
                                 duration: Motion.base,
                                 curve: Motion.settle,
-                                child: IconTheme.merge(
-                                    data: IconThemeData(
-                                        color: color,
-                                        size: lerpDouble(26, 23, fold)),
-                                    child:
-                                        selected ? activeIcon : icon))))))));
+                                child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconTheme.merge(
+                                          data: IconThemeData(
+                                              color: color,
+                                              size: lerpDouble(24, 23, fold)),
+                                          child: selected ? activeIcon : icon),
+                                      // The open bar names its tabs; folded
+                                      // small while reading, the icons do.
+                                      Flexible(
+                                          child: ClipRect(
+                                              child: Align(
+                                                  alignment:
+                                                      AlignmentDirectional
+                                                          .centerStart,
+                                                  widthFactor: 1 - fold,
+                                                  child: Opacity(
+                                                      opacity: 1 - fold,
+                                                      child: Padding(
+                                                          padding:
+                                                              const EdgeInsetsDirectional
+                                                                  .only(
+                                                                  start: 6),
+                                                          child: Text(label,
+                                                              maxLines: 1,
+                                                              softWrap: false,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .fade,
+                                                              textScaler: MediaQuery
+                                                                      .textScalerOf(
+                                                                          context)
+                                                                  .clamp(
+                                                                      maxScaleFactor:
+                                                                          1.2),
+                                                              style: YText
+                                                                  .labelStrong
+                                                                  .copyWith(
+                                                                      color:
+                                                                          color))))))),
+                                    ]))))))));
   }
 }

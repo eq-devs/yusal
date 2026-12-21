@@ -36,16 +36,18 @@ void main() {
     await launch(t, size: phone, home: true);
     expect(find.byKey(const Key('home-start')), findsOneWidget);
     expect(find.byKey(const Key('home-new')), findsOneWidget);
-    expect(find.byKey(const Key('home-example')), findsOneWidget);
+    expect(find.byKey(const Key('home-more')), findsOneWidget);
     expect(find.byKey(const Key('home-price')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('other ways to start are on My houses', (t) async {
+  testWidgets('other ways to start are on one sheet', (t) async {
     await launch(t, size: phone, home: true);
     await t.tap(find.byKey(const Key('home-more')));
     await t.pumpAndSettle();
-    expect(showing<ProjectsPage>(t), isTrue);
+    for (final k in ['wizard', 'blank', 'sketch', 'import']) {
+      expect(find.byKey(Key('start-$k')), findsOneWidget, reason: k);
+    }
   });
 
   testWidgets('my house shows its cost and what to look at', (t) async {
@@ -54,7 +56,7 @@ void main() {
     expect(find.text('我的测试设计'), findsOneWidget);
     expect(find.byKey(const Key('home-edit')), findsOneWidget);
     expect(find.text('造价'), findsOneWidget);
-    expect(find.text('要看的问题'), findsOneWidget);
+    expect(find.text('处要看'), findsOneWidget);
     // Not published yet: the way to ask for reviews.
     expect(find.byKey(const Key('home-ask')), findsOneWidget);
     final figures =
@@ -135,7 +137,12 @@ void main() {
             of: find.byKey(const Key('home-houses')),
             matching: find.text(other)),
         findsOneWidget);
+    // Its name opens the sheet of my houses, which leads to them all.
     await t.tap(find.byKey(const Key('home-houses')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('houses-compare')), findsOneWidget);
+    expect(find.byKey(const Key('houses-new')), findsOneWidget);
+    await t.tap(find.byKey(const Key('houses-manage')));
     await t.pumpAndSettle();
     expect(showing<ProjectsPage>(t), isTrue);
     expect(

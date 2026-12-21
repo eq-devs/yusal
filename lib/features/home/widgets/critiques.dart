@@ -68,9 +68,13 @@ class CritiqueSection extends ConsumerStatefulWidget {
       required this.meId,
       this.focusId,
       this.focusKey,
-      this.onSettled});
+      this.onSettled,
+      this.titled = true});
   final HousePost post;
   final List<PostComment> comments;
+
+  /// Off where the page's own title already counts the comments.
+  final bool titled;
   final bool mine;
   final String? meId;
 
@@ -181,8 +185,9 @@ class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
     }
     final shown = [...top]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionTitle(
-          '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${widget.post.commentCount}'),
+      if (widget.titled)
+        SectionTitle(
+            '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${widget.post.commentCount}'),
       if (!widget.mine) _ComposerEntry(post: widget.post),
       if (top.isEmpty)
         Padding(

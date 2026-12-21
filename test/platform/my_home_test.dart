@@ -5,7 +5,9 @@ import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/home/page.dart';
+import 'package:yusal/features/home/pages/critiques.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
+import '../support/mock/mock_seed.dart' show SeedIds;
 import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -97,6 +99,37 @@ void main() {
     await t.tap(find.byKey(const Key('home-ask')));
     await t.pumpAndSettle();
     expect(showing<PublishPostPage>(t), isTrue);
+  });
+
+  testWidgets('what others said opens on a page of its own, back to design',
+      (t) async {
+    final (b, store) =
+        await launch(t, size: phone, home: true, as: SeedIds.owner);
+    await _add(t, store, '我的测试设计');
+    await t.ensureVisible(find.byKey(const Key('home-ask')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('home-ask')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('发布'));
+    await t.pumpAndSettle();
+    final post = (await b.myPosts()).firstWhere((p) => p.title == '我的测试设计');
+    b.signInAs(SeedIds.mason);
+    await b.comment(post.id, '厨房太大了');
+    b.signInAs(SeedIds.owner);
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('home-reviews')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('home-reviews')));
+    await t.pumpAndSettle();
+    expect(showing<CritiquesPage>(t), isTrue);
+    expect(find.text('1 条点评'), findsOneWidget);
+    expect(find.text('厨房太大了'), findsOneWidget);
+    await t.tap(find.byKey(const Key('critiques-edit')));
+    await t.pumpAndSettle();
+    expect(showing<CritiquesPage>(t), isFalse);
+    expect(showing<HouseEditor>(t), isTrue);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('sending out opens the design with one sheet of ways',

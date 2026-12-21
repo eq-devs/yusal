@@ -62,6 +62,13 @@ final class ToPost extends Destination {
   final String? commentId;
 }
 
+/// What others said about my house, with the way back into its design.
+final class ToCritiques extends Destination {
+  const ToCritiques(this.post, {this.onEdit});
+  final HousePost post;
+  final VoidCallback? onEdit;
+}
+
 final class ToPublishPost extends Destination {
   const ToPublishPost(this.entry);
   final ProjectEntry entry;

@@ -51,13 +51,13 @@ class Tokens extends ThemeExtension<Tokens> {
   final bool dark;
 
   static const light = Tokens(
-      bg: Color(0xffF7F7F8),
+      bg: Color(0xffFBF8F4),
       panel: Color(0xffFFFFFF),
-      ink: Color(0xff1C1C1E),
-      muted: Color(0xff6B6B70),
-      line: Color(0xffE3E3E6),
+      ink: Color(0xff26211D),
+      muted: Color(0xff6B5D53),
+      line: Color(0xffE8E0D6),
       accent: Color(0xffF96A10),
-      accentInk: Color(0xff1C1C1E),
+      accentInk: Color(0xff26211D),
       wall: Color(0xff2A2622),
       room: Color(0xffF7F8F7),
       roomHi: Color(0xffFBE3D2),
@@ -73,15 +73,15 @@ class Tokens extends ThemeExtension<Tokens> {
       dark: false);
 
   static const night = Tokens(
-      bg: Color(0xff1C1C1E),
-      panel: Color(0xff242426),
-      ink: Color(0xffF5F5F7),
-      muted: Color(0xffB9B9BE),
-      line: Color(0xff333336),
+      bg: Color(0xff1C1917),
+      panel: Color(0xff26221F),
+      ink: Color(0xffF5EFE8),
+      muted: Color(0xffB9ADA1),
+      line: Color(0xff3A342F),
       accent: Color(0xffF96A10),
-      accentInk: Color(0xff1C1C1E),
+      accentInk: Color(0xff26211D),
       wall: Color(0xffE3E3E6),
-      room: Color(0xff242426),
+      room: Color(0xff26221F),
       roomHi: Color(0xff4A2C1A),
       furn: Color(0xff333336),
       furnLine: Color(0xff8A8076),

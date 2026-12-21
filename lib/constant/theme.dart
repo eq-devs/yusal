@@ -7,9 +7,9 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 /// Platform look, after the ANT Community app's design system (one accent
 /// used sparingly, selection in ink, flat hairline cards, one shadow tier
 /// for things that float, pill buttons, frosted bars) in the colours of the
-/// Üisal logo book: ink #1E1C19, cream #F7F3EE, stone #C2B8AB and one
-/// orange #F96A10, the roof of the puzzle-house mark. Text on orange is
-/// ink, which keeps it above 4.5 : 1.
+/// Üisal logo book (v5): ink #26211D on paper #FBF8F4, warm greys taken
+/// from taupe #958276, and one orange #F96A10, the roof of the
+/// puzzle-house mark. Text on orange is ink, 5.4 : 1.
 @immutable
 class YTokens extends ThemeExtension<YTokens> {
   const YTokens({
@@ -57,15 +57,15 @@ class YTokens extends ThemeExtension<YTokens> {
   final bool dark;
 
   static const light = YTokens(
-      bg: Color(0xffF7F7F8),
-      surface: Color(0xffEFEFF1),
+      bg: Color(0xffFBF8F4),
+      surface: Color(0xffF3EEE7),
       card: Color(0xffFFFFFF),
-      ink: Color(0xff1C1C1E),
-      muted: Color(0xff6B6B70),
-      faint: Color(0xffAEAEB2),
-      line: Color(0xffE3E3E6),
+      ink: Color(0xff26211D),
+      muted: Color(0xff6B5D53),
+      faint: Color(0xffB5A99C),
+      line: Color(0xffE8E0D6),
       accent: Color(0xffF96A10),
-      accentInk: Color(0xff1C1C1E),
+      accentInk: Color(0xff26211D),
       accentSoft: Color(0xffFBE9DD),
       // Darkened until each reads at 4.5 : 1 as small text on the page,
       // on a card, on the soft surface and on its own tinted pill.
@@ -73,21 +73,21 @@ class YTokens extends ThemeExtension<YTokens> {
       warn: Color(0xff9C5212),
       crit: Color(0xffB23A2E),
       info: Color(0xff486985),
-      shadow: Color(0x141C1C1E),
+      shadow: Color(0x1426211D),
       elevated: Color(0xffFFFFFF),
-      scrim: Color(0x5C1C1C1E),
+      scrim: Color(0x5C26211D),
       dark: false);
 
   static const night = YTokens(
-      bg: Color(0xff1C1C1E),
-      surface: Color(0xff252527),
-      card: Color(0xff242426),
-      ink: Color(0xffF5F5F7),
-      muted: Color(0xffB9B9BE),
-      faint: Color(0xff76767B),
-      line: Color(0xff333336),
+      bg: Color(0xff1C1917),
+      surface: Color(0xff25211E),
+      card: Color(0xff26221F),
+      ink: Color(0xffF5EFE8),
+      muted: Color(0xffB9ADA1),
+      faint: Color(0xff7A6F66),
+      line: Color(0xff3A342F),
       accent: Color(0xffF96A10),
-      accentInk: Color(0xff1C1C1E),
+      accentInk: Color(0xff26211D),
       accentSoft: Color(0xff3D2618),
       ok: Color(0xff8CBF6A),
       warn: Color(0xffE8A25C),
@@ -95,7 +95,7 @@ class YTokens extends ThemeExtension<YTokens> {
       crit: Color(0xffEC8B7E),
       info: Color(0xff8FB3CF),
       shadow: Color(0x4D000000),
-      elevated: Color(0xff2E2E31),
+      elevated: Color(0xff302A26),
       scrim: Color(0xB3000000),
       dark: true);
 

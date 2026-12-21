@@ -11,6 +11,7 @@ import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/ui/unsaved_changes_guard.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -142,17 +143,10 @@ class _PublishPostPageState extends State<PublishPostPage> {
         isBusy: () => _busy,
         changes: Listenable.merge([title, story]),
         child: PageScaffold(
-            title: tr3('发布到首页', 'Басты бетке', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish'),
-            bottom: Row(children: [
-              Expanded(
-                  child: Text(
-                      tr3('发布后所有人可见，随时可下架。', 'Барлығына көрінеді. Жасыруға болады.', 'Увидят все. Можно скрыть.', 'Everyone will see it. You can hide it.', ky: 'Баарына көрүнөт. Жашырса болот.', uz: 'Hammaga koʻrinadi. Yashirish mumkin.'),
-                      style: TextStyle(color: t.muted, fontSize: YFont.small))),
-              BusyButton(
-                  expand: false,
-                  onPressed: publish,
-                  label: tr3('发布', 'Жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
-            ]),
+            title: tr3('听听大家的意见', 'Пікір сұрау', 'Спросить мнение', 'Ask for opinions', ky: 'Пикир суроо', uz: 'Fikr soʻrash'),
+            bottom: BusyButton(
+                onPressed: publish,
+                label: tr3('发布', 'Жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
             body: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -163,13 +157,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
                       image: preview == null
                           ? null
                           : MemoryImage(imageBytes(preview))),
-                  if (e != null)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                            '${e.buildingArea.toStringAsFixed(0)} m² · ${e.floors} ${tr3('层', 'қабат', 'эт.', 'fl.', ky: 'каб.', uz: 'qav.')} · ${e.rooms} ${tr3('个房间', 'бөлме', 'комн.', 'rooms', ky: 'бөлмө', uz: 'xona')}${e.estimatedCost == null ? '' : ' · ≈ ${money(e.estimatedCost)}'}',
-                            style: TextStyle(color: t.muted)))
-                  else
+                  if (e == null)
                     Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: Hint(
@@ -179,34 +167,6 @@ class _PublishPostPageState extends State<PublishPostPage> {
                                 'Не удалось посчитать площадь и стоимость.',
                                 "Couldn't calculate the area and cost.", ky: 'Аянтты жана баасын эсептөө мүмкүн болбоду.', uz: 'Maydon va narxni hisoblab boʻlmadi.'),
                             warn: true)),
-                  ...[
-                    const SizedBox(height: 18),
-                    Text(
-                        tr3('想请大家看什么？（最多 3 个）', 'Нені көрсін? (3-ке дейін)', 'На что обратить внимание? (до 3)', 'What should people look at? (up to 3)', ky: 'Адамдар эмнеге көңүл бурсун? (3кө чейин)', uz: 'Odamlar nimaga eʼtibor bersin? (3 tagacha)'),
-                        style:
-                            TextStyle(color: t.muted, fontSize: YFont.small)),
-                    const SizedBox(height: 6),
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final k in feedbackTopics)
-                        FilterPill(
-                            key: Key('focus-$k'),
-                            label: feedbackTopicName(k),
-                            selected: focus.contains(k),
-                            onTap: () => setState(() {
-                                  if (focus.contains(k)) {
-                                    focus.remove(k);
-                                  } else if (focus.length < 3) {
-                                    focus.add(k);
-                                  } else {
-                                    toast(
-                                        context,
-                                        tr3('最多选 3 个', 'Ең көбі 3',
-                                            'Не больше 3',
-                                            'No more than 3', ky: '3төн ашпашы керек', uz: '3 tadan oshmasin'));
-                                  }
-                                })),
-                    ]),
-                  ],
                   const SizedBox(height: 18),
                   TextField(
                       textInputAction: TextInputAction.next,
@@ -231,24 +191,108 @@ class _PublishPostPageState extends State<PublishPostPage> {
                               'Для кого, почему так, что хотите услышать…',
                               "Who it's for, why it's like this, what you'd like to hear…", ky: 'Ким үчүн, эмне үчүн ушундай, эмнени уккуңуз келет…', uz: 'Kim uchun, nega shunday, nimani eshitmoqchisiz…'),
                           alignLabelWithHint: true)),
-                  SectionTitle(tr3('地区', 'Аймақ', 'Район', 'District', ky: 'Район', uz: 'Tuman'), top: 8),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final c in regionCodes)
-                      FilterPill(
-                          label: regionName(c),
-                          selected: region == c,
-                          onTap: () => setState(() => region = c)),
-                  ]),
-                  SectionTitle(tr3('标签', 'Тегтер', 'Теги', 'Tags', ky: 'Тэгдер', uz: 'Teglar')),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final c in postTags)
-                      FilterPill(
-                          label: postTagName(c),
-                          selected: tags.contains(c),
-                          onTap: () => setState(() =>
-                              tags.contains(c) ? tags.remove(c) : tags.add(c))),
-                  ]),
+                  const SizedBox(height: 8),
+                  Text(
+                      tr3('最想听哪方面，最多 3 个', 'Нені көрсін? (3-ке дейін)', 'На что обратить внимание? (до 3)', 'What should people look at? (up to 3)', ky: 'Адамдар эмнеге көңүл бурсун? (3кө чейин)', uz: 'Odamlar nimaga eʼtibor bersin? (3 tagacha)'),
+                      style: TextStyle(color: t.muted, fontSize: YFont.small)),
+                  const SizedBox(height: 6),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final k in feedbackTopics)
+                        FilterPill(
+                            key: Key('focus-$k'),
+                            label: feedbackTopicName(k),
+                            selected: focus.contains(k),
+                            onTap: () => setState(() {
+                                  if (focus.contains(k)) {
+                                    focus.remove(k);
+                                  } else if (focus.length < 3) {
+                                    focus.add(k);
+                                  } else {
+                                    toast(
+                                        context,
+                                        tr3('最多选 3 个', 'Ең көбі 3',
+                                            'Не больше 3',
+                                            'No more than 3', ky: '3төн ашпашы керек', uz: '3 tadan oshmasin'));
+                                  }
+                                })),
+                    ]),
+                  const SizedBox(height: 10),
+                  _Choice(
+                      key: const Key('publish-region'),
+                      label: tr3('地区', 'Аймақ', 'Район', 'District', ky: 'Район', uz: 'Tuman'),
+                      value: regionName(region),
+                      onTap: () async {
+                        final picked = await pickOne<String>(
+                            context,
+                            tr3('地区', 'Аймақ', 'Район', 'District', ky: 'Район', uz: 'Tuman'),
+                            [for (final c in regionCodes) (c, regionName(c))],
+                            selected: region);
+                        if (picked != null && mounted) {
+                          setState(() => region = picked);
+                        }
+                      }),
+                  const Divider(),
+                  _Choice(
+                      key: const Key('publish-tags'),
+                      label: tr3('标签', 'Тегтер', 'Теги', 'Tags', ky: 'Тэгдер', uz: 'Teglar'),
+                      value: [for (final c in postTags) if (tags.contains(c)) postTagName(c)].join(' · '),
+                      onTap: _pickTags),
                   const SizedBox(height: 40),
                 ])));
+  }
+
+  /// The tags as pills on a sheet; each tap shows at once, here and there.
+  Future<void> _pickTags() => showMotionSheet<void>(
+      context: context,
+      builder: (context) => PlatformTheme(
+          child: SafeArea(
+              child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: StatefulBuilder(
+                      builder: (context, redraw) =>
+                          Wrap(spacing: 8, runSpacing: 8, children: [
+                            for (final c in postTags)
+                              FilterPill(
+                                  key: Key('tag-$c'),
+                                  label: postTagName(c),
+                                  selected: tags.contains(c),
+                                  onTap: () {
+                                    setState(() => tags.contains(c)
+                                        ? tags.remove(c)
+                                        : tags.add(c));
+                                    redraw(() {});
+                                  }),
+                          ]))))));
+}
+
+/// A row that names a choice and what is chosen, and opens the choices.
+class _Choice extends StatelessWidget {
+  const _Choice(
+      {super.key,
+      required this.label,
+      required this.value,
+      required this.onTap});
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Row(children: [
+              Text(label, style: const TextStyle(fontSize: YFont.body)),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: Text(value,
+                      textAlign: TextAlign.end,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: t.muted))),
+              Icon(YIcons.chevronRight, size: 20, color: t.muted),
+            ])));
   }
 }

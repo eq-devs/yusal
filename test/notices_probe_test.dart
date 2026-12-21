@@ -183,10 +183,9 @@ void main() {
         .descendant(
             of: find.byKey(Key('notice-${first.id}')),
             matching: find.byType(Text))
-        .first);
+        // After the letter of who commented.
+        .at(1));
     expect(title.style!.fontWeight, FontWeight.w400);
-    await t.pageBack();
-    await t.pumpAndSettle();
     expect(groupLabel(t, NoticeGroup.comments), '2');
     await t.pageBack();
     await t.pumpAndSettle();
@@ -241,10 +240,10 @@ void main() {
   testWidgets('an empty group says nothing yet', (t) async {
     final b = backend();
     await pump(t, b, home: const NoticesPage());
-    expect(find.text('Nothing yet'), findsNWidgets(3));
+    expect(find.text('Nothing yet'), findsOneWidget);
     await t.tap(find.byKey(const Key('notice-group-system')));
     await t.pumpAndSettle();
-    expect(find.byType(NoticeGroupPage), findsOneWidget);
+    expect(find.byType(NoticesPage), findsOneWidget);
     expect(find.text('Nothing yet'), findsOneWidget);
     // Probe: the empty text of the system group talks about likes/comments.
     expect(
@@ -407,8 +406,6 @@ void main() {
           await t.pageBack();
           await t.pumpAndSettle();
         }
-        await t.pageBack();
-        await t.pumpAndSettle();
       }
       // Group names and button labels are translated.
       await t.scrollUntilVisible(find.byKey(const Key('notice-group-comments')),

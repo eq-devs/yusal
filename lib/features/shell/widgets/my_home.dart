@@ -11,6 +11,7 @@ import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/features/me/state/me.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
@@ -44,6 +45,28 @@ class _MyHomeState extends ConsumerState<MyHome> {
   HouseDocument? _of;
   DerivedHouse? _derived;
   HouseFigures? _figures;
+
+  Session? _session;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = ref.read(sessionProvider);
+    if (identical(session, _session)) return;
+    _session?.changes.removeListener(_changed);
+    _session = session..changes.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    _session?.changes.removeListener(_changed);
+    super.dispose();
+  }
+
+  /// Something was published, commented or taken down: count again.
+  void _changed() {
+    if (mounted) ref.invalidate(myPostsProvider);
+  }
 
   void _read(HouseDocument doc) {
     if (identical(doc, _of)) return;
@@ -284,8 +307,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                 ky: 'пикир', uz: 'fikr'),
                             onTap: () => pushPage<void>(
                                 context,
-                                (_) => pageFor(ToPost(post.id,
-                                    preview: post, comments: true))))
+                                (_) => pageFor(ToCritiques(post,
+                                    onEdit: () => list.open(entry)))))
                         : _Figure(
                             key: const Key('home-ask'),
                             value: '+',

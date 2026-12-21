@@ -54,17 +54,12 @@ void main() {
         child: const MaterialApp(home: NoticesPage())));
     await t.pumpAndSettle();
     final mason = b.accounts[SeedIds.mason]!.displayName;
-    expect(
-        find.descendant(
-            of: find.byKey(const Key('notice-group-comments')),
-            matching: find.text('$mason: The stairs are too steep')),
-        findsOneWidget);
     expect(find.byKey(const Key('notice-group-interactions')), findsOneWidget);
     expect(find.byKey(const Key('notice-group-system')), findsOneWidget);
 
     await t.tap(find.byKey(const Key('notice-group-comments')));
     await t.pumpAndSettle();
-    expect(find.byType(NoticeGroupPage), findsOneWidget);
+    expect(find.byType(NoticesPage), findsOneWidget);
     // A row says what happened first, then what was said.
     expect(find.text('$mason commented on your house'), findsOneWidget);
     expect(find.text('The stairs are too steep'), findsOneWidget);

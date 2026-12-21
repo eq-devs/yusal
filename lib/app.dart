@@ -11,6 +11,7 @@ import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/backup/page.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/auth/page.dart';
+import 'package:yusal/features/home/pages/critiques.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
 import 'package:yusal/features/shared/motion/scroll.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
@@ -279,6 +280,8 @@ Widget appPage(Destination to) => switch (to) {
             preview: preview,
             comments: comments,
             commentId: commentId),
+      ToCritiques(:final post, :final onEdit) =>
+          CritiquesPage(post: post, onEdit: onEdit),
       ToPublishPost(:final entry) => PublishPostPage(entry: entry),
       ToShell() => const PlatformShell(),
       ToVision() => const VisionPage(),

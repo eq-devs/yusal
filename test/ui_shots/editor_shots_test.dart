@@ -129,6 +129,11 @@ void main() {
     await snap('editor_levels');
     navigator.currentState!.maybePop();
     await t.pumpAndSettle();
+    // The ways to send the house out.
+    await tapIf(find.byKey(const Key('editor-send')));
+    await snap('editor_send');
+    navigator.currentState!.maybePop();
+    await t.pumpAndSettle();
     // The view switch: 3D, walking inside from 3D, the cost, the plan.
     for (final key in ['quick-3d', 'quick-walk', 'quick-cost', 'quick-2d']) {
       await tapIf(find.byKey(ValueKey(key)));

@@ -160,13 +160,12 @@ class _MyHomeState extends ConsumerState<MyHome> {
             const SizedBox(width: YSpace.sm),
             IconButton.outlined(
                 key: const Key('home-share'),
-                tooltip: tr3('发出去', 'Жариялау', 'Опубликовать', 'Share',
-                    ky: 'Жарыялоо', uz: 'Ulashish'),
+                tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
+                    ky: 'Жөнөтүү', uz: 'Yuborish'),
                 style: IconButton.styleFrom(
                     minimumSize: const Size(52, 52),
                     side: BorderSide(color: t.line)),
-                onPressed: () => pushPage<void>(
-                    context, (_) => pageFor(ToPublishPost(entry))),
+                onPressed: () => list.open(entry, tab: 'send'),
                 icon: const Icon(YIcons.share)),
           ])),
       _Fact(

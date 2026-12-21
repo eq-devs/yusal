@@ -1,4 +1,4 @@
-// A phone's home page with my house above the feed (no house, one, several)
+// A phone's My home (no house, one, several)
 // for visual review (not run in CI).
 // SHOTS_OUT=/path flutter test test/ui_shots/home_shots_test.dart
 import 'dart:io';
@@ -85,8 +85,8 @@ void main() {
     await add('For my parents', 12000, 10000, 2);
     await snap('3-several');
 
-    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -420));
+    await t.drag(find.byType(ListView).first, const Offset(0, -420));
     await t.pumpAndSettle();
-    await snap('4-feed-below');
+    await snap('4-others-below');
   });
 }

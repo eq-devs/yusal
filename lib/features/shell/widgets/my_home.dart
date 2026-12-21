@@ -7,6 +7,7 @@ import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/features/me/state/me.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -389,7 +390,7 @@ class _Other extends StatelessWidget {
   }
 }
 
-/// No house yet: one line, and the ways to begin.
+/// No house yet: plans where the house will stand, and the ways to begin.
 class _Start extends StatelessWidget {
   const _Start({required this.list, required this.onMore});
   final DesignList list;
@@ -401,20 +402,24 @@ class _Start extends StatelessWidget {
     return Padding(
         key: const Key('home-start'),
         padding: const EdgeInsets.fromLTRB(
-            YSpace.gutter, YSpace.xl, YSpace.gutter, 0),
+            YSpace.gutter, YSpace.sm, YSpace.gutter, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(
-              tr3('设计你的家', 'Үйіңізді жобалаңыз', 'Спроектируйте свой дом',
-                  'Design your home',
-                  ky: 'Үйүңүздү долбоорлоңуз', uz: 'Uyingizni loyihalang'),
-              style: display(size: 28, color: t.ink)),
+          // Where the house will stand: a few plans, as on My houses.
+          ClipRRect(
+              borderRadius: BorderRadius.circular(YRadius.card),
+              child: ColoredBox(
+                  color: t.surface,
+                  child: const AspectRatio(
+                      aspectRatio: 4 / 3,
+                      child: Center(child: PlanFan(scale: 1.4))))),
           const SizedBox(height: YSpace.lg),
           FilledButton(
               key: const Key('home-new'),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
               onPressed: list.createFromTemplate,
-              child: Text(tr3('开始', 'Бастау', 'Начать', 'Start',
-                  ky: 'Баштоо', uz: 'Boshlash'))),
+              child: Text(tr3('开始设计', 'Жобалауды бастау',
+                  'Начать проект', 'Start designing',
+                  ky: 'Долбоорду баштоо', uz: 'Loyihani boshlash'))),
           const SizedBox(height: YSpace.sm),
           OutlinedButton(
               key: const Key('home-example'),

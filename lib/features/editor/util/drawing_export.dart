@@ -1205,6 +1205,26 @@ Future<Uint8List> buildPlanPng(DrawingInput input, int floorIndex) async {
   return _rasterize(sheets[index], input, index + 1, sheets.length);
 }
 
+/// One sheet of the set, to look at before it is exported.
+class DrawingSheet {
+  const DrawingSheet._(this.title, this._paint);
+  final String title;
+  final void Function(Canvas canvas) _paint;
+
+  /// Paints the sheet on a canvas [sheetWidth] by [sheetHeight].
+  void paint(Canvas canvas) => _paint(canvas);
+}
+
+/// The set's sheets in order, as the PDF will have them.
+List<DrawingSheet> drawingSheets(DrawingInput input) {
+  final sheets = _sheets(input);
+  return [
+    for (final (i, s) in sheets.indexed)
+      DrawingSheet._(
+          s.title, (c) => _paintSheet(c, s, input, i + 1, sheets.length))
+  ];
+}
+
 /// Names of the sheets in the set, for tests and the export dialog.
 @visibleForTesting
 List<String> drawingSheetTitles(DrawingInput input) =>

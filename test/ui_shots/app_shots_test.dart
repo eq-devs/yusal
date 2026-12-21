@@ -84,12 +84,37 @@ void main() {
       });
     }
 
-    for (final label in ['发现', '我的房子', '我的']) {
-      await t.tap(find.byTooltip(label));
+    await snap('tab_home');
+    await openDiscover(t);
+    await snap('tab_discover');
+    Future<void> me() async {
+      // Still open under a page it led to.
+      if (find.byKey(const Key('me-sheet')).evaluate().isNotEmpty) return;
+      await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
       await t.pumpAndSettle();
-      await snap('tab_$label');
     }
-    // Settings, behind the Me page's gear, a screen at a time.
+
+    // Me, on its sheet; what comes next is one of its rows.
+    await me();
+    await snap('me');
+    await t.tap(find.byKey(const Key('me-vision')));
+    await t.pumpAndSettle();
+    await snap('vision');
+    for (final id in ['schedule', 'plan', 'jobs']) {
+      final card = find.byKey(Key('vision-preview-$id'));
+      await Scrollable.ensureVisible(t.element(card), alignment: 0.5);
+      await t.pumpAndSettle();
+      if (id == 'schedule') await snap('vision_cards');
+      await t.tap(card);
+      await t.pumpAndSettle();
+      await snap('vision_$id');
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pumpAndSettle();
+    }
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    // Settings, a screen at a time.
+    await me();
     await t.tap(find.byKey(const Key('me-settings')));
     await t.pumpAndSettle();
     await snap('settings');
@@ -109,27 +134,7 @@ void main() {
     await snap('delete_confirm');
     await t.tapAt(const Offset(10, 60));
     await t.pumpAndSettle();
-    // What comes next, as the way from a drawing to a house.
-    final vision = find.byKey(const Key('me-vision'));
-    await t.scrollUntilVisible(vision, -200,
-        scrollable: find.byType(Scrollable).last);
-    await t.tap(vision);
-    await t.pumpAndSettle();
-    await snap('vision');
-    for (final id in ['schedule', 'plan', 'jobs']) {
-      final card = find.byKey(Key('vision-preview-$id'));
-      await Scrollable.ensureVisible(t.element(card), alignment: 0.5);
-      await t.pumpAndSettle();
-      if (id == 'schedule') await snap('vision_cards');
-      await t.tap(card);
-      await t.pumpAndSettle();
-      await snap('vision_$id');
-      t.state<NavigatorState>(find.byType(Navigator).first).pop();
-      await t.pumpAndSettle();
-    }
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await t.pumpAndSettle();
-    await t.pageBack();
     await t.pumpAndSettle();
     // A conversation, with its input at the bottom.
     if (find.byTooltip('消息').evaluate().isEmpty) return;

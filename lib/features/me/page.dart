@@ -298,25 +298,12 @@ class MeSettingsPage extends ConsumerWidget {
               // further in.
               Padding(
                   padding: const EdgeInsets.fromLTRB(
-                      YSpace.lg, YSpace.sm, YSpace.lg, YSpace.md),
+                      0, YSpace.md, 0, YSpace.md),
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(children: [
-                          ExcludeSemantics(
-                              child: Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: BoxDecoration(
-                                      color: t.ink,
-                                      borderRadius: BorderRadius.circular(
-                                          YRadius.row)),
-                                  child: Icon(YIcons.theme,
-                                      size: 18, color: t.card))),
-                          const SizedBox(width: YSpace.md),
-                          Text(tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
-                              style: YText.body),
-                        ]),
+                        Text(tr3('外观', 'Көрініс', 'Тема', 'Theme', ky: 'Тема', uz: 'Mavzu'),
+                            style: YText.body),
                         const SizedBox(height: YSpace.sm),
                         SegmentedButton<ThemeChoice>(
                             key: const Key('me-theme'),

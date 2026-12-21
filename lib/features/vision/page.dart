@@ -50,8 +50,7 @@ class _VisionPageState extends State<VisionPage> {
     watchLang(context);
     final t = YTokens.of(context);
     return PageScaffold(
-        title: tr3('愿景', 'Болашақ', 'Планы', 'Vision',
-            ky: 'Келечек', uz: 'Kelajak'),
+        title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
         body: Live<VisionVotes>(
             provider: visionVotesProvider,
             loading: const SkeletonList(),
@@ -60,12 +59,12 @@ class _VisionPageState extends State<VisionPage> {
                     children: [
                       Text(
                           tr3(
-                              '这些功能我们正在设计，还不能使用。每一项点“我需要”或“不需要”，我们会先做最多人需要的。再点一次可以撤回。',
-                              'Бұл мүмкіндіктерді әлі жобалап жатырмыз, олар әзірге жұмыс істемейді. Әрқайсысына «Маған керек» не «Керек емес» деп жауап беріңіз: көп адамға керегін бірінші жасаймыз. Қайта бассаңыз, жауап алынып тасталады.',
-                              'Эти функции мы ещё проектируем, пока ими нельзя пользоваться. Отметьте у каждой «Мне нужно» или «Не нужно»: первыми сделаем то, что нужно большинству. Повторное нажатие отменяет ответ.',
-                              "We're still designing these and they don't work yet. Mark each one “I need this” or “Not for me”; we'll build what most people need first. Tap again to take your answer back.",
-                              ky: 'Бул мүмкүнчүлүктөрдү азыр долбоорлоп жатабыз, алар азырынча иштебейт. Ар бирине «Мага керек» же «Керек эмес» деп белгилеңиз: көпчүлүккө керегин биринчи жасайбыз. Кайра бассаңыз, жооп жокко чыгат.',
-                              uz: 'Bu imkoniyatlarni hali loyihalayapmiz, ular hozircha ishlamaydi. Har biriga «Menga kerak» yoki «Kerak emas» deb belgilang: koʻpchilikka keraklisini birinchi qilamiz. Qayta bossangiz, javob bekor boʻladi.'),
+                              '这些还没做。最多人需要的，我们先做。',
+                              'Бұлар әлі жасалған жоқ. Көп адамға керегін бірінші жасаймыз.',
+                              'Этого пока нет. Первым сделаем то, что нужно большинству.',
+                              "These aren't built yet. We'll build what most people need first.",
+                              ky: 'Булар азырынча жок. Көпчүлүккө керегин биринчи жасайбыз.',
+                              uz: 'Bular hali yoʻq. Koʻpchilikka keraklisini birinchi qilamiz.'),
                           style: YText.label.copyWith(color: t.muted)),
                       const SizedBox(height: YSpace.lg),
                       _Journey(onOpen: _show),
@@ -241,7 +240,8 @@ class _VisionCard extends StatelessWidget {
     final t = YTokens.of(context);
     final n = need ?? 0;
     final m = no ?? 0;
-    return YCard(
+    // Flat on the page, one after another: no card inside the page.
+    return KeyedSubtree(
         key: Key('vision-${item.id}'),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -283,6 +283,19 @@ class _VisionCard extends StatelessWidget {
                     ky: 'Идея', uz: "G'oya"),
                 color: t.muted),
           ]),
+          // How many asked for it, right under its name.
+          if (need != null && n + m >= _shownFrom)
+            Text(
+                key: Key('vision-count-${item.id}'),
+                tr3(
+                    '$n 人需要 · $m 人不需要',
+                    '$n адамға керек · $m адамға керек емес',
+                    'Нужно: $n · не нужно: $m',
+                    '$n need it · $m not for them',
+                    ky: '$n адамга керек · $m адамга керек эмес',
+                    uz: '$n kishiga kerak · $m kishiga kerak emas'),
+                style: YText.labelStrong
+                    .copyWith(color: t.ink, fontFeatures: YText.tabular)),
           const SizedBox(height: YSpace.xs),
           Text(item.line(), style: YText.label.copyWith(color: t.muted)),
           const SizedBox(height: YSpace.md),
@@ -301,20 +314,8 @@ class _VisionCard extends StatelessWidget {
                     tr3('不需要', 'Керек емес', 'Не нужно', 'Not for me',
                         ky: 'Керек эмес', uz: 'Kerak emas'))),
           ]),
-          if (need != null && n + m >= _shownFrom) ...[
-            const SizedBox(height: YSpace.sm),
-            Text(
-                key: Key('vision-count-${item.id}'),
-                tr3(
-                    '$n 人需要 · $m 人不需要',
-                    '$n адамға керек · $m адамға керек емес',
-                    'Нужно: $n · не нужно: $m',
-                    '$n need it · $m not for them',
-                    ky: '$n адамга керек · $m адамга керек эмес',
-                    uz: '$n kishiga kerak · $m kishiga kerak emas'),
-                style: YText.caption
-                    .copyWith(color: t.muted, fontFeatures: YText.tabular)),
-          ],
+          const SizedBox(height: YSpace.lg),
+          Divider(height: 1, color: t.line),
         ]));
   }
 }

@@ -74,25 +74,31 @@ class SettingsGroup extends StatelessWidget {
       if (title != null)
         Padding(
             padding: const EdgeInsets.fromLTRB(
-                YSpace.xs, YSpace.xxl, YSpace.xs, YSpace.sm),
+                0, YSpace.xxl, YSpace.xs, YSpace.xs),
             child: Semantics(
                 header: true,
                 child: Text(title!,
                     style: YText.labelStrong.copyWith(color: t.muted)))),
-      Material(
-          color: t.card,
-          clipBehavior: Clip.antiAlias,
-          // Flat, as a grouped list: the fill alone sets it off the page.
-          shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(YRadius.card)),
-          child: Column(children: [
-            for (final (i, child) in children.indexed) ...[
-              if (i > 0) Divider(height: 1, indent: 52, color: t.line),
-              child,
-            ],
-          ])),
+      // Flat on the page, a hairline between rows: no card inside it.
+      _InGroup(
+          child: Material(
+              type: MaterialType.transparency,
+              child: Column(children: [
+                for (final (i, child) in children.indexed) ...[
+                  if (i > 0) Divider(height: 1, color: t.line),
+                  child,
+                ],
+              ]))),
     ]);
   }
+}
+
+/// Marks the rows of a [SettingsGroup]: they stand on the page's own
+/// margin, in words alone.
+class _InGroup extends InheritedWidget {
+  const _InGroup({required super.child});
+  @override
+  bool updateShouldNotify(_InGroup old) => false;
 }
 
 /// One row of a [SettingsGroup]: icon, title, an optional current value
@@ -123,15 +129,19 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final color = danger ? t.crit : t.ink;
+    final grouped =
+        context.dependOnInheritedWidgetOfExactType<_InGroup>() != null;
     return InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 52),
+            constraints: BoxConstraints(minHeight: grouped ? 56 : 52),
             child: Padding(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: YSpace.lg, vertical: YSpace.sm),
+                padding: EdgeInsets.symmetric(
+                    horizontal: grouped ? 0 : YSpace.lg, vertical: YSpace.sm),
                 child: Row(children: [
-                  if (tint case final tint?)
+                  if (grouped)
+                    const SizedBox.shrink()
+                  else if (tint case final tint?)
                     ExcludeSemantics(
                         child: Container(
                             width: 30,
@@ -143,7 +153,8 @@ class SettingsRow extends StatelessWidget {
                             child: Icon(icon, size: 18, color: t.card)))
                   else
                     Icon(icon, size: 22, color: danger ? t.crit : t.muted),
-                  SizedBox(width: tint == null ? YSpace.lg - 2 : YSpace.md),
+                  if (!grouped)
+                    SizedBox(width: tint == null ? YSpace.lg - 2 : YSpace.md),
                   Expanded(
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

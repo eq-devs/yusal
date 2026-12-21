@@ -9,9 +9,18 @@ extension _PhoneLayout on _HouseEditorState {
   /// Two rows: "add room" and the assistant, then the common tools.
   static const bottomBar = 118.0;
 
-  /// Taller with large text, so the name and the floor both fit.
+  /// Taller with large text, so the name and the floor both fit; and
+  /// with the view switch under them on the pages it moves between.
   double get topBar =>
-      math.max(56, MediaQuery.textScalerOf(context).scale(40) + 8);
+      math.max(56, MediaQuery.textScalerOf(context).scale(40) + 8) +
+      (switchTab ? _PhoneLayout.switchRow : 0);
+
+  /// The view switch and the space under it.
+  static const switchRow = 54.0;
+
+  /// The pages the view switch moves between: plan, 3D (and walking
+  /// inside it) and the cost.
+  bool get switchTab => mainTab || tab == 'cost';
 
   /// The drawing and its two views; any other page opens over them.
   bool get mainTab => tab == 'plan' || tab == 'ext' || tab == 'walk';
@@ -321,7 +330,7 @@ extension _PhoneLayout on _HouseEditorState {
                 ]);
                 }),
               ])
-        : Text(labels[tab] ?? '',
+        : Text(tab == 'cost' ? doc.meta.name : labels[tab] ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -330,7 +339,9 @@ extension _PhoneLayout on _HouseEditorState {
         top: true,
         child: Padding(
             padding: EdgeInsets.only(right: 4, top: safeInsets.top),
-            child: Row(children: [
+            child: Column(children: [
+              Expanded(
+                  child: Row(children: [
               BackButton(
                   color: t.ink,
                   style: IconButton.styleFrom(
@@ -365,12 +376,19 @@ extension _PhoneLayout on _HouseEditorState {
                   // Upright, as the last thing in a bar.
                   icon: const RotatedBox(
                       quarterTurns: 1, child: Icon(YIcons.more, size: 22))),
+            ])),
+              // Plan, 3D and the cost: one switch at the top, where the
+              // eye starts, the same on each of them.
+              if (switchTab)
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 2, 8, 8),
+                    child: viewSwitch()),
             ])));
   }
 
-  /// Plan, 3D or the walk-through: one thumb slides between them.
-  /// Plan, 3D, walking inside: what the app is for, so the switch is the
-  /// widest thing on the sheet, named, and under the thumb.
+  /// Plan, 3D, the cost: what the app is for, so the switch is the
+  /// widest thing at the top, named, one thumb sliding between them. The
+  /// cost segment says the amount; walking inside is a button in 3D.
   Widget viewSwitch() {
     final t = Tokens.of(context);
     final flat = tab == 'plan';
@@ -424,12 +442,14 @@ extension _PhoneLayout on _HouseEditorState {
               final w = c.maxWidth / 3;
               final plan = tr3('平面', 'Жоспар', 'План', 'Plan',
                   ky: 'План', uz: 'Reja');
+              final cost = tr3('造价', 'Құны', 'Стоимость', 'Cost',
+                  ky: 'Наркы', uz: 'Narxi');
               return ThumbRow(
                   selected: flat
                       ? 0
-                      : tab == 'ext'
+                      : tab == 'ext' || tab == 'walk'
                           ? 1
-                          : tab == 'walk'
+                          : tab == 'cost'
                               ? 2
                               : -1,
                   color: t.panel,
@@ -442,18 +462,13 @@ extension _PhoneLayout on _HouseEditorState {
                     segment('quick-3d', '3D', '3D', tab == 'ext', 'ext',
                         YIcons.cube, w),
                     segment(
-                        'quick-walk',
-                        tr3('走进去', 'Ішіне кіру', 'Внутри', 'Inside',
-                            ky: 'Ичине кирүү', uz: 'Ichkarida'),
-                        tr3('室内漫游', 'Ішкі серуен', 'Прогулка по дому',
-                            'Walk through the house',
-                            ky: 'Үйдүн ичин кыдыруу',
-                            uz: 'Uy ichini aylanish'),
-                        tab == 'walk',
-                        'walk',
-                        YIcons.walk,
-                        w,
-                        go: walkHere),
+                        'quick-cost',
+                        costChipText.isEmpty ? cost : costChipText,
+                        cost,
+                        tab == 'cost',
+                        'cost',
+                        YIcons.tag,
+                        w),
                   ]);
             })));
   }
@@ -468,7 +483,7 @@ extension _PhoneLayout on _HouseEditorState {
 
   /// Room the bar keeps at the bottom of the screen: the view switch, one
   /// row of tools, and on an empty floor the first-room button between.
-  double get phoneBar => (emptyFloor ? _PhoneLayout.bottomBar : 68) + 54;
+  double get phoneBar => emptyFloor ? _PhoneLayout.bottomBar : 68;
 
   Widget phoneToolbar() {
     final t = Tokens.of(context);
@@ -528,8 +543,7 @@ extension _PhoneLayout on _HouseEditorState {
     return Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          viewSwitch(),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           if (emptyFloor) ...[
             Row(children: [
               Expanded(
@@ -624,11 +638,11 @@ extension _PhoneLayout on _HouseEditorState {
     final t = Tokens.of(context);
     final coach = !view3d && coachText != null && placementHint == null;
     final idle = browse && !coach && placementHint == null;
-    // What the checks found and what it would cost are the house's
-    // state: they sit over the plan with the layers, not among the tools.
+    // What the checks found is the house's state: it sits over the plan
+    // with the layers, not among the tools; the cost is in the view switch.
     var children = [
       for (final c in hintChildren(t, coach))
-        if (!_stateKeys.contains(c.key)) c
+        if (!_stateKeys.contains(c.key) && c.key != const Key('plan-cost')) c
     ];
     if (idle) children = [for (final c in children) if (c is! Expanded) c];
     if (children.isEmpty) return null;
@@ -684,13 +698,11 @@ extension _PhoneLayout on _HouseEditorState {
                     child: Row(children: children)))));
   }
 
-  static final _stateKeys = <Key?>{
-    const Key('plan-issues'),
-    const Key('plan-cost')
-  };
+  static final _stateKeys = <Key?>{const Key('plan-issues')};
 
   /// Over the plan, under the bar, at the right: how the house stands
-  /// (open issues, the cost), there whatever tool is in hand. Layers are
+  /// (its open issues; the cost is in the view switch), there whatever
+  /// tool is in hand. Layers are
   /// in the bar beside "more".
   Widget planStateRow() {
     final t = Tokens.of(context);

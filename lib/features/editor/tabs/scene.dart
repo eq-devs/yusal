@@ -605,6 +605,14 @@ extension _SceneTab on _HouseEditorState {
       const SizedBox(height: 6),
       // "更多" stays in place at the end, never scrolled out of reach.
       Row(children: [
+        // Walking inside starts from here, the 3D it belongs to.
+        OutlinedButton.icon(
+            key: const ValueKey('quick-walk'),
+            onPressed: walkHere,
+            icon: const Icon(YIcons.walk, size: 18),
+            label: Text(tr3('走进去', 'Ішіне кіру', 'Внутри', 'Inside',
+                ky: 'Ичине кирүү', uz: 'Ichkarida'))),
+        const SizedBox(width: 6),
         Expanded(child: fadeRow(sceneToggles())),
         const SizedBox(width: 4),
         IconButton.outlined(

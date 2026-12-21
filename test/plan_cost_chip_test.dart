@@ -22,7 +22,10 @@ void main() {
                   entry: ProjectEntry('project', doc),
                   store: ProjectStore(fileSystem: MemoryFiles())))));
       await t.pumpAndSettle();
-      final chip = find.byKey(const Key('plan-cost'));
+      // On a phone the cost is the view switch's third segment.
+      final phone = size.width < 600;
+      final chip = find.byKey(
+          phone ? const ValueKey<String>('quick-cost') : const Key('plan-cost'));
       expect(chip, findsOneWidget);
       expect(
           t
@@ -34,7 +37,12 @@ void main() {
       // It leads to the budget page.
       await t.tap(chip);
       await t.pumpAndSettle();
-      expect(chip, findsNothing);
+      if (phone) {
+        // The switch stays, with the cost chosen.
+        expect(t.widget<InkWell>(chip).onTap, isNull);
+      } else {
+        expect(chip, findsNothing);
+      }
       expect(t.takeException(), isNull);
       await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
       await t.pumpAndSettle();

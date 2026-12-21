@@ -126,14 +126,14 @@ void main() {
       'on a phone the state and the layers are over the plan, the tools under it',
       (t) async {
     await mount(t, initial(), size: const Size(390, 844));
-    // Looking: layers in the bar beside "more", the cost under it at the
-    // right, and still there with a tool in hand.
+    // Looking: layers in the bar beside "more", the cost in the view
+    // switch under it at the right, and still there with a tool in hand.
     final layers = t.getRect(find.byKey(const Key('plan-layers')));
     final more = t.getRect(find.byKey(const Key('editor-more')));
     expect(layers.center.dy, closeTo(more.center.dy, 1));
     expect(layers.right, lessThanOrEqualTo(more.left));
     expect(layers.width, greaterThanOrEqualTo(44));
-    final cost = t.getRect(find.byKey(const Key('plan-cost')));
+    final cost = t.getRect(find.byKey(const ValueKey('quick-cost')));
     expect(cost.center.dx, greaterThan(390 / 2));
     expect(cost.top, greaterThanOrEqualTo(more.bottom));
     // Doing: with rooms drawn, another room is a tile among the tools,
@@ -157,8 +157,8 @@ void main() {
         size: const Size(390, 844));
     final peek = find.byKey(const Key('plan-3d-peek'));
     expect(peek, findsOneWidget);
-    // The three views are named, on the sheet, each a full target.
-    for (final key in ['quick-2d', 'quick-3d', 'quick-walk']) {
+    // The three views are named, at the top, each a full target.
+    for (final key in ['quick-2d', 'quick-3d', 'quick-cost']) {
       final size = t.getSize(find.byKey(ValueKey(key)));
       expect(size.height, greaterThanOrEqualTo(44), reason: key);
       expect(size.width, greaterThan(100), reason: key);

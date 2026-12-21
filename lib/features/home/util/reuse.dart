@@ -45,9 +45,9 @@ Future<String?> startFromPost(BuildContext context, HousePost post,
   nav?.go(ShellTab.houses);
   toast(
       context,
-      tr3('已复制到“我的房子”', '«Үйлерім» ішіне көшірілді',
-          'Скопировано в «Мои дома»',
-          'Copied to “My houses”', ky: '«Менин үйлөрүмө» көчүрүлдү', uz: '“Mening uylarim” ga nusxalandi'));
+      tr3('已复制到“我的家”', '«Үйім» ішіне көшірілді',
+          'Скопировано в «Мой дом»',
+          'Copied to “My home”', ky: '«Үйүмө» көчүрүлдү', uz: '“Uyim” ga nusxalandi'));
   if (openEditor) {
     final drafting = nav?.drafting ?? Theme.of(context);
     final opened = await store.openProject(id);

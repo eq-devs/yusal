@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'support/test_scope.dart';
+import 'package:yusal/features/shell/page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -30,6 +31,7 @@ Future<MockBackend> launch(WidgetTester t,
   await t.pumpWidget(
       testApp(repos, store: ProjectStore(fileSystem: MemoryFiles())));
   await t.pumpAndSettle();
+  await openDiscover(t);
   return repos;
 }
 
@@ -59,12 +61,12 @@ void main() {
     expect(
         find.byWidgetPredicate((w) => w is YusalIcon && w.icon == YIcon.share),
         findsOneWidget);
-    // Opened from a link in the app, the feed is underneath: back leads
-    // into the app. (On the web, a home button does the same.)
+    // Opened from a link in the app, the app is underneath: back leads
+    // into it. (On the web, a home button does the same.)
     expect(Navigator.of(t.element(find.byType(PostPage))).canPop(), isTrue);
     Navigator.of(t.element(find.byType(PostPage))).pop();
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('explore-search')), findsOneWidget);
+    expect(find.byType(PlatformShell), findsOneWidget);
   });
 
   testWidgets('an unknown link falls back to the feed', (t) async {
@@ -85,14 +87,14 @@ void main() {
 
   testWidgets('the design tab keeps the design home', (t) async {
     await launch(t);
-    await t.tap(find.text('我的房子').last);
+    await t.tap(find.text('我的家').last);
     await t.pumpAndSettle();
     expect(find.text('我的设计'), findsOneWidget);
   });
 
   testWidgets('the me tab switches language to Russian', (t) async {
     await launch(t, as: SeedIds.owner);
-    await t.tap(find.text('我的').last);
+    await t.tap(find.byKey(const Key('me-button')).first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('me-settings')));
     await t.pumpAndSettle();

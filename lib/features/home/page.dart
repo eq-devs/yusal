@@ -264,6 +264,7 @@ class _HomePageState extends State<HomePage> {
                                                                 context)
                                                             ?.newDesign()),
                                                 const NoticesButton(),
+                                                const MeButton(),
                                               ]))),
                               SliverToBoxAdapter(
                                   child: Padding(

@@ -7,6 +7,7 @@ import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
+import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
@@ -14,7 +15,7 @@ import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
-/// Second tab, "我的房子": my designs with their two main actions in view.
+/// First tab, "我的家": my designs with their two main actions in view.
 class ProjectsPage extends StatelessWidget {
   const ProjectsPage(
       {super.key,
@@ -37,9 +38,12 @@ class ProjectsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     watchLang(context);
-    final title = Text(tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses', ky: 'Үйлөрүм', uz: 'Uylarim'), style: display());
+    final title = Text(tr3('我的家', 'Үйім', 'Мой дом', 'My home', ky: 'Үйүм', uz: 'Uyim'), style: display());
     Widget page(BuildContext context, DesignList list) => Scaffold(
-        appBar: AppBar(titleSpacing: YSpace.gutter, title: title),
+        appBar: AppBar(
+            titleSpacing: YSpace.gutter,
+            title: title,
+            actions: const [MeButton(), SizedBox(width: YSpace.sm)]),
         body: _HousesView(list: list, reload: reload));
     if (list != null) return page(context, list!);
     // The design list owns storage, import, templates and export; this

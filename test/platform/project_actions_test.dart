@@ -31,7 +31,7 @@ void main() {
     await t.pumpAndSettle();
     // The side rail's tab (the home page's card has the same words).
     await t.tap(find.descendant(
-        of: find.byType(NavigationRail), matching: find.text('我的房子')));
+        of: find.byType(NavigationRail), matching: find.text('我的家')));
     await t.pumpAndSettle();
     // Sharing is on the card itself, and in the menu.
     await t.tap(find.text('分享作品'));

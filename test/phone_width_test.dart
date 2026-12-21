@@ -52,13 +52,14 @@ void main() {
       await t.pumpWidget(
           testApp(repos, store: ProjectStore(fileSystem: MemoryFiles())));
       await t.pumpAndSettle();
+      await openDiscover(t);
       await t.drag(find.byType(CustomScrollView).first, const Offset(0, -900));
       await t.pumpAndSettle();
-      for (final i in [1, 2]) {
-        await t.tap(find.byType(ShellBarTab).at(i));
-        await t.pumpAndSettle();
-      }
+      await t.tap(find.byType(ShellBarTab).at(0));
+      await t.pumpAndSettle();
       await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('me-button')).first);
       await t.pumpAndSettle();
     });
   }

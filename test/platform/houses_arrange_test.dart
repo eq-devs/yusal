@@ -33,9 +33,9 @@ Future<ProjectStore> _open(WidgetTester t, {double width = 400}) async {
       testApp(MockBackend(latency: Duration.zero), store: store));
   await t.pumpAndSettle();
   // Icons with tooltips on a phone, a labelled rail on a wide screen.
-  final tab = find.byTooltip('My houses');
+  final tab = find.byTooltip('My home');
   await t.tap(
-      tab.evaluate().isEmpty ? find.text('My houses').last : tab);
+      tab.evaluate().isEmpty ? find.text('My home').last : tab);
   await t.pumpAndSettle();
   return store;
 }

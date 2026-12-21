@@ -52,13 +52,16 @@ void main() {
     }
 
     for (final (label, name) in [
+      ('我的家', 'my_houses'),
       ('发现', 'discover'),
-      ('我的房子', 'my_houses'),
-      ('我的', 'me'),
     ]) {
       await t.tap(find.byTooltip(label));
       await t.pumpAndSettle();
       await page(name);
     }
+    // Me opens from the avatar, over the shell.
+    await t.tap(find.byKey(const Key('me-button')).first);
+    await t.pumpAndSettle();
+    await page('me');
   });
 }

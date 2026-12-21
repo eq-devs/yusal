@@ -67,6 +67,10 @@ class MePage extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Row(children: [
+                                  // Me opens over the shell, from the
+                                  // avatar on either page.
+                                  if (Navigator.canPop(context))
+                                    const BackButton(),
                                   Expanded(
                                       child: Semantics(
                                           header: true,
@@ -636,9 +640,9 @@ class _NoPosts extends StatelessWidget {
             : FilledButton(
                 key: const Key('me-posts-empty-go'),
                 onPressed: () => nav.go(ShellTab.houses),
-                child: Text(tr3('去我的房子', 'Үйлеріме өту', 'Открыть мои дома',
-                    'Open My houses',
-                    ky: 'Үйлөрүмө өтүү', uz: 'Uylarimni ochish'))));
+                child: Text(tr3('去我的家', 'Үйіме өту', 'Открыть мой дом',
+                    'Open My home',
+                    ky: 'Үйүмө өтүү', uz: 'Uyimni ochish'))));
   }
 }
 

@@ -278,15 +278,17 @@ class _Row extends StatelessWidget {
 
 /// The palette's commands for the app shell.
 List<PaletteCommand> shellCommands(BuildContext context,
-    {required void Function(int tab) go, required VoidCallback newDesign}) {
+    {required void Function(int tab) go,
+    required VoidCallback newDesign,
+    required VoidCallback openMe}) {
   final settings = context.read(settingsProvider.notifier);
   return [
+    PaletteCommand(tr3('我的家', 'Үйім', 'Мой дом', 'My home', ky: 'Үйүм', uz: 'Uyim'),
+        YIcons.home, () => go(0), hint: 'my home houses designs projects'),
     PaletteCommand(tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Карап чыгуу', uz: 'Kashf qilish'),
-        YIcons.home, () => go(0), hint: 'discover feed houses home'),
-    PaletteCommand(tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses', ky: 'Үйлөрүм', uz: 'Uylarim'),
-        YIcons.grid, () => go(1), hint: 'my houses designs projects'),
+        YIcons.discover, () => go(1), hint: 'discover feed houses'),
     PaletteCommand(tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
-        YIcons.profile, () => go(2), hint: 'profile me account settings'),
+        YIcons.profile, openMe, hint: 'profile me account settings'),
     PaletteCommand(tr3('新建设计', 'Жаңа жоба', 'Новый проект', 'New design', ky: 'Жаңы долбоор', uz: 'Yangi loyiha'),
         YIcons.add, newDesign, hint: 'new design create start'),
     PaletteCommand(tr3('浅色外观', 'Жарық тақырып', 'Светлая тема', 'Light theme', ky: 'Жарык тема', uz: 'Yorugʻ mavzu'),

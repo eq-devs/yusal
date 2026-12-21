@@ -13,6 +13,7 @@ import '../support/mock/mock_clock.dart';
 import '../support/mock/mock_seed.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/home/page.dart';
+import 'package:yusal/features/me/page.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
 
@@ -39,6 +40,7 @@ Future<(MockBackend, ProjectStore)> launch(WidgetTester t,
   final store = ProjectStore(fileSystem: MemoryFiles());
   await t.pumpWidget(testApp(repos, store: store));
   await t.pumpAndSettle();
+  await openDiscover(t);
   return (repos, store);
 }
 
@@ -63,20 +65,29 @@ void main() {
     expect((await b.post('post_erlan'))!.reuseCount, 1);
   });
 
-  testWidgets('a phone has the bottom bar: Discover, My houses, Me',
+  testWidgets('a phone has the bottom bar: My home and Discover; Me is the avatar',
       (t) async {
     await launch(t, size: const Size(412, 915));
     expect(find.byType(NavigationRail), findsNothing);
-    for (final label in ['发现', '我的房子', '我的']) {
+    expect(find.byType(ShellBarTab), findsNWidgets(2));
+    for (final label in ['我的家', '发现']) {
       expect(find.byTooltip(label), findsOneWidget);
     }
+    await t.tap(find.byKey(const Key('me-button')).first);
+    await t.pumpAndSettle();
+    expect(showing<MePage>(t), isTrue);
+    // Me opens over the shell, and back returns to it.
+    await t.tap(find.byType(BackButton));
+    await t.pumpAndSettle();
+    expect(showing<MePage>(t), isFalse);
+    expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 1);
   });
 
-  testWidgets('a wide window has the same three places in a side rail',
+  testWidgets('a wide window has the same two places in a side rail',
       (t) async {
     await launch(t);
     expect(find.byType(ShellBar), findsNothing);
-    for (final label in ['发现', '我的房子', '我的']) {
+    for (final label in ['我的家', '发现']) {
       expect(
           find.descendant(
               of: find.byType(NavigationRail), matching: find.text(label)),
@@ -85,12 +96,23 @@ void main() {
     // Switching places works from the rail, and keeps the page state when
     // the window is narrowed to a phone.
     await t.tap(find.descendant(
-        of: find.byType(NavigationRail), matching: find.text('我的')));
+        of: find.byType(NavigationRail), matching: find.text('我的家')));
     await t.pumpAndSettle();
     t.view.physicalSize = const Size(412, 915);
     await t.pumpAndSettle();
     expect(find.byType(ShellBar), findsOneWidget);
-    expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 2);
+    expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 0);
+  });
+
+  testWidgets('the app opens on My home', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(412, 915);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(testApp(backend(),
+        store: ProjectStore(fileSystem: MemoryFiles())));
+    await t.pumpAndSettle();
+    expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 0);
   });
 
   testWidgets('Discover opens on the shared houses',

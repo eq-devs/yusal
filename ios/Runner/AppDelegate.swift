@@ -7,8 +7,32 @@ import UIKit
   private var pending: [[String: Any]] = []
   private var ready = false
 
+  private static let themeKey = "yusal.theme"
+
+  /// Day or night as chosen in the app (auto: as the phone), remembered
+  /// for the window at the next launch.
+  static var savedInterfaceStyle: UIUserInterfaceStyle {
+    switch UserDefaults.standard.string(forKey: themeKey) {
+    case "night": return .dark
+    case "day": return .light
+    default: return .unspecified
+    }
+  }
+
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let themeRegistrar = engineBridge.pluginRegistry.registrar(forPlugin: "AppTheme") {
+      FlutterMethodChannel(name: "yusal/theme", binaryMessenger: themeRegistrar.messenger())
+        .setMethodCallHandler { call, result in
+          guard call.method == "set" else { return result(FlutterMethodNotImplemented) }
+          UserDefaults.standard.set(call.arguments as? String ?? "auto", forKey: AppDelegate.themeKey)
+          let style = AppDelegate.savedInterfaceStyle
+          for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows { window.overrideUserInterfaceStyle = style }
+          }
+          result(nil)
+        }
+    }
     guard let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "HouseImport") else { return }
     let channel = FlutterMethodChannel(name: "yusal/house_import", binaryMessenger: registrar.messenger())
     importChannel = channel

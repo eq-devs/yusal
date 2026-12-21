@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/auth/page.dart';
 import 'package:yusal/features/backup/page.dart' show PlatformReload;
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/page.dart';
@@ -41,6 +42,58 @@ void main() {
     expect(find.byKey(const Key('home-new')), findsOneWidget);
     expect(find.byKey(const Key('home-more')), findsOneWidget);
     expect(find.byKey(const Key('home-price')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the answers show the house and its cost as they change',
+      (t) async {
+    await launch(t, size: phone, home: true, as: SeedIds.owner);
+    await t.tap(find.byKey(const Key('home-new')));
+    await t.pumpAndSettle();
+    expect(find.text('你想要什么样的家'), findsOneWidget);
+    expect(find.byKey(const Key('wish-preview')), findsOneWidget);
+    String cost() => t.widget<Text>(find.byKey(const Key('wish-cost'))).data!;
+    final one = cost();
+    await t.tap(find.byKey(const Key('wizard-floors-2')));
+    await t.pumpAndSettle();
+    expect(cost(), isNot(one));
+    // A wish that cannot be drawn shows no house.
+    await t.enterText(find.byType(TextField).first, '2');
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('wish-preview')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('raising a house asks to sign in first, and keeps the answers',
+      (t) async {
+    final (b, store) = await launch(t, size: phone, home: true);
+    await t.tap(find.byKey(const Key('home-new')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('wizard-bedrooms-4')));
+    await t.ensureVisible(find.byKey(const Key('wizard-go')));
+    await t.pumpAndSettle();
+    expect(find.text('立起来'), findsOneWidget);
+    await t.tap(find.byKey(const Key('wizard-go')));
+    await t.pumpAndSettle();
+    expect(showing<LoginPage>(t), isTrue);
+    expect(await store.listProjects(), isEmpty);
+    // Back without signing in: the answers are still there.
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('wizard-go')), findsOneWidget);
+    expect(await store.listProjects(), isEmpty);
+    // Signed in, the same button raises it.
+    b.signInAs(SeedIds.owner);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('wizard-go')));
+    await t.pumpAndSettle();
+    if (find.byKey(const Key('plan-0')).evaluate().isNotEmpty) {
+      await t.tap(find.byKey(const Key('plan-0')));
+      await t.pumpAndSettle();
+    }
+    expect(showing<LoginPage>(t), isFalse);
+    expect(await store.listProjects(), hasLength(1));
+    expect(showing<HouseEditor>(t), isTrue);
     expect(t.takeException(), isNull);
   });
 

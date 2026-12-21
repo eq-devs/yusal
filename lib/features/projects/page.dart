@@ -49,6 +49,7 @@ class ProjectsPage extends StatelessWidget {
         store: context.projectStore,
         reload: reload,
         createRequest: createRequest,
+        signIn: requireLogin,
         builder: page);
   }
 }

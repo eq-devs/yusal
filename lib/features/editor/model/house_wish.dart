@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_wish.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 
 /// What the questions collect before a house is asked for.
@@ -67,7 +69,11 @@ class HouseWish {
 ///
 /// With [draft] the first version is drawn on the spot, so a wish the
 /// house is too small for is turned down here, where it can be changed.
-Future<HouseWish?> showHouseWizard(BuildContext context, {bool draft = false}) {
+///
+/// [gate] is asked when the house is to be raised (signing in, where the
+/// app wants it); refused, the questions stay open.
+Future<HouseWish?> showHouseWizard(BuildContext context,
+    {bool draft = false, Future<bool> Function(BuildContext)? gate}) {
   final width = TextEditingController(text: '12');
   final depth = TextEditingController(text: '10');
   var floors = 1;
@@ -125,30 +131,23 @@ Future<HouseWish?> showHouseWizard(BuildContext context, {bool draft = false}) {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                              tr3('想要什么样的房子？', 'Қандай үй керек?',
-                                  'Какой дом нужен?', 'What house do you need?',
+                              tr3('你想要什么样的家', 'Қандай үй керек?',
+                                  'Какой дом нужен?', 'What home do you want?',
                                   ky: 'Кандай үй керек?',
                                   uz: 'Qanday uy kerak?'),
                               style: const TextStyle(
                                   fontSize: 20, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 4),
-                          Text(draft
-                              ? tr3(
-                                  '回答几项，马上画出第一版，之后都能改。',
-                                  'Бірнеше сұраққа жауап беріңіз, алғашқы нұсқасы бірден сызылады. Кейін бәрін өзгертуге болады.',
-                                  'Ответьте на несколько вопросов — первый вариант будет начерчен сразу. Потом всё можно изменить.',
-                                  'Answer a few questions and the first version is drawn right away. You can change everything later.',
-                                  ky:
-                                      'Бир нече суроого жооп бериңиз, биринчи вариант дароо чийилет. Кийин баарын өзгөртсөңүз болот.',
-                                  uz:
-                                      'Bir nechta savolga javob bering, birinchi variant darhol chiziladi. Keyin hammasini oʻzgartirishingiz mumkin.')
-                              : tr3(
-                                  '回答几项，助手画出第一版，之后都能改。',
-                                  'Бірнеше сұраққа жауап беріңіз, көмекші алғашқы нұсқасын сызады. Кейін бәрін өзгертуге болады.',
-                                  'Ответьте на несколько вопросов — помощник начертит первый вариант. Потом всё можно изменить.',
-                                  'Answer a few questions and the assistant draws the first version. You can change everything later.',
-                                  ky: 'Бир нече суроого жооп бериңиз, жардамчы биринчи вариантты чийет. Кийин баарын өзгөртсөңүз болот.',
-                                  uz: 'Bir nechta savolga javob bering, yordamchi birinchi variantni chizadi. Keyin hammasini oʻzgartirishingiz mumkin.')),
+                          // The house these answers make, as they change.
+                          if (draft)
+                            _WishPreview(
+                                wish: _wishOf(width.text, depth.text,
+                                    floors: floors,
+                                    bedrooms: bedrooms,
+                                    bathrooms: bathrooms,
+                                    hall: hall,
+                                    boiler: boiler,
+                                    storage: storage,
+                                    dining: dining)),
                           title(tr3('房子外形（米）', 'Үйдің өлшемі (м)',
                               'Размер дома (м)', 'House size (m)',
                               ky: 'Үйдүн өлчөмү (м)', uz: 'Uy oʻlchami (m)')),
@@ -239,7 +238,7 @@ Future<HouseWish?> showHouseWizard(BuildContext context, {bool draft = false}) {
                           const SizedBox(height: 16),
                           FilledButton(
                               key: const Key('wizard-go'),
-                              onPressed: () {
+                              onPressed: () async {
                                 final w = parseNumber(width.text);
                                 final d = parseNumber(depth.text);
                                 if (w == null ||
@@ -277,6 +276,10 @@ Future<HouseWish?> showHouseWizard(BuildContext context, {bool draft = false}) {
                                       uz: 'Buncha xona bu oʻlchamdagi uyga sigʻmaydi. Baʼzi xonalarni olib tashlang, qavat qoʻshing yoki uyni kattalashtiring.'));
                                   return;
                                 }
+                                if (gate != null && !await gate(context)) {
+                                  return;
+                                }
+                                if (!context.mounted) return;
                                 Navigator.pop(
                                     context,
                                     HouseWish(
@@ -290,15 +293,107 @@ Future<HouseWish?> showHouseWizard(BuildContext context, {bool draft = false}) {
                                         storage: storage,
                                         dining: dining));
                               },
-                              child: Text(tr3(
-                                  '画出第一版',
-                                  'Алғашқы нұсқасын сызу',
-                                  'Начертить первый вариант',
-                                  'Draw the first version',
-                                  ky: 'Биринчи вариантты чийүү',
-                                  uz: 'Birinchi variantni chizish'))),
+                              child: Text(tr3('立起来', 'Тұрғызу', 'Поднять',
+                                  'Raise it',
+                                  ky: 'Тургузуу', uz: 'Tiklash'))),
                         ])));
           }));
+}
+
+/// The answers as a wish, when the two sizes read as a house's.
+HouseWish? _wishOf(String width, String depth,
+    {required int floors,
+    required int bedrooms,
+    required int bathrooms,
+    required bool hall,
+    required bool boiler,
+    required bool storage,
+    required bool dining}) {
+  final w = parseNumber(width);
+  final d = parseNumber(depth);
+  if (w == null || d == null || w < 3 || d < 3 || w > 100 || d > 100) {
+    return null;
+  }
+  return HouseWish(
+      width: w,
+      depth: d,
+      floors: floors,
+      bedrooms: bedrooms,
+      bathrooms: bathrooms,
+      hall: hall,
+      boiler: boiler,
+      storage: storage,
+      dining: dining);
+}
+
+/// The first layout of a wish drawn small, with what it would cost, its
+/// area and its rooms; empty while the wish cannot be drawn.
+class _WishPreview extends StatelessWidget {
+  const _WishPreview({required this.wish});
+  final HouseWish? wish;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = wish;
+    final plans = w == null || wishTooSmall(w.spec(''))
+        ? const <HousePlan>[]
+        : housePlans(w.brief,
+            name: '',
+            timestamp: '2026-01-01T00:00:00Z',
+            newId: _PreviewIds().next,
+            names: wishRoomNames(),
+            count: 1);
+    if (plans.isEmpty) return const SizedBox(key: Key('wish-preview-none'));
+    final plan = plans.first;
+    final doc = plan.document;
+    final derived = deriveHouse(doc);
+    final estimate = estimateCost(doc, derived, currency: languageCurrency);
+    final rooms = doc.floors.fold(0, (n, f) => n + f.rooms.length);
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+        key: const Key('wish-preview'),
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(children: [
+          SizedBox(
+              width: 120,
+              height: 120,
+              child: FittedBox(
+                  child: SizedBox(
+                      width: 512,
+                      height: 512,
+                      child: Center(
+                          child: AspectRatio(
+                              aspectRatio:
+                                  doc.footprint.width / doc.footprint.depth,
+                              child: CustomPaint(
+                                  painter: _planPainter(plan,
+                                      words: false))))))),
+          const SizedBox(width: 16),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                Text(
+                    // To the thousand: the answers are rough, so is the sum.
+                    '≈ ${groupDigits((estimate.total / 1000).round() * 1000)} ${currencySymbol(estimate.currency)}',
+                    key: const Key('wish-cost'),
+                    style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()])),
+                Text(
+                    '${dec(estimate.buildingArea.toStringAsFixed(0))} $unitM2 · ${tr3('$rooms 间', '$rooms бөлме', 'комнат: $rooms', '$rooms rooms', ky: '$rooms бөлмө', uz: '$rooms xona')}',
+                    style: TextStyle(fontSize: 13, color: muted)),
+              ])),
+        ]));
+  }
+}
+
+/// Ids for a house that is only looked at.
+class _PreviewIds {
+  var _n = 0;
+  String next() => 'preview_${_n++}';
 }
 
 /// The plans a wish can be laid out as, each drawn small, to pick one
@@ -357,15 +452,17 @@ Future<HousePlan?> showHousePlans(BuildContext context, List<HousePlan> plans) {
 }
 
 /// The ground floor of [plan], as the editor draws it.
-FloorPlanPainter _planPainter(HousePlan plan) {
+FloorPlanPainter _planPainter(HousePlan plan, {bool words = true}) {
   final doc = plan.document;
   final floor = deriveHouse(doc).floors.first;
   final rooms = doc.floors.first.rooms;
   return FloorPlanPainter(
       floor.base,
-      {for (final r in rooms) r.id: roomLabel(r)},
+      words ? {for (final r in rooms) r.id: roomLabel(r)} : const {},
       {for (final r in rooms) r.id: roomColors[r.type]!},
       openings: floor.openings,
       stairs: floor.stairs,
+      showDimensions: words,
+      showFurniture: words,
       northAngleDeg: doc.footprint.northAngleDeg);
 }

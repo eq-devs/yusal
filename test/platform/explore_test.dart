@@ -77,11 +77,11 @@ void main() {
     }
     await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
-    expect(showing<MePage>(t), isTrue);
-    // Me opens over the shell, and back returns to it.
-    await t.tap(find.byType(BackButton));
+    expect(showing<MeSheet>(t), isTrue);
+    // Me opens on a sheet over the shell; a tap outside closes it.
+    await t.tapAt(const Offset(20, 20));
     await t.pumpAndSettle();
-    expect(showing<MePage>(t), isFalse);
+    expect(showing<MeSheet>(t), isFalse);
     expect(t.widget<ShellBar>(find.byType(ShellBar)).selected, 1);
   });
 

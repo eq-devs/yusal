@@ -223,10 +223,11 @@ class _PlatformShellState extends State<PlatformShell>
             },
             newDesign: openNew,
             openMe: openMe));
-    // Me over the shell. Its links to a tab close it first.
-    void pushMe(BuildContext context) => pushPage<void>(
-        context,
-        (route) => ShellNav(
+    // Me on a sheet over the shell. Its links to a tab close it first.
+    void pushMe(BuildContext context) => showMotionSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (route) => ShellNav(
             go: (i) {
               Navigator.of(route).popUntil((r) => r.isFirst);
               _select(i);
@@ -237,7 +238,7 @@ class _PlatformShellState extends State<PlatformShell>
               Navigator.of(route).popUntil((r) => r.isFirst);
               openNew();
             },
-            child: const MePage()));
+            child: const MeSheet()));
     return PlatformReload(
         notifier: reload,
         child: Builder(

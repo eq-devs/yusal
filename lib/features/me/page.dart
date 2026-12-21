@@ -153,6 +153,101 @@ class MePage extends ConsumerWidget {
   }
 }
 
+/// Me, on a sheet over whichever tab the avatar was tapped on: who is
+/// signed in, then the few places that are one's own (the houses one
+/// published, favourites, backups, settings) and the ways to talk to us.
+class MeSheet extends ConsumerWidget {
+  const MeSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(settingsProvider);
+    return OnChange(builder: (context) {
+      final account = context.session.currentAccount;
+      final nav = ShellNav.maybeOf(context);
+      return SafeArea(
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                  YSpace.gutter, 0, YSpace.gutter, YSpace.md),
+              child: Column(
+                  key: const Key('me-sheet'),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (account == null)
+                      const _GuestCard()
+                    else
+                      _AccountHeader(account: account),
+                    const SizedBox(height: YSpace.md),
+                    if (account != null) ...[
+                      SettingsRow(
+                          key: const Key('me-profile'),
+                          icon: YIcons.home,
+                          title: tr3('我发布的房子', 'Жарияланған үйлерім',
+                              'Мои публикации', 'My posts',
+                              ky: 'Менин жарыяларым',
+                              uz: 'Mening eʼlonlarim'),
+                          onTap: () => pushPage<void>(
+                              context,
+                              (_) => nav == null
+                                  ? const MePage()
+                                  : ShellNav(
+                                      go: nav.go,
+                                      drafting: nav.drafting,
+                                      palette: nav.palette,
+                                      newDesign: nav.newDesign,
+                                      child: const MePage()))),
+                      SettingsRow(
+                          key: const Key('me-favourites'),
+                          icon: YIcons.heart,
+                          title: tr3('收藏', 'Таңдаулы', 'Избранное',
+                              'Favourites',
+                              ky: 'Тандалгандар', uz: 'Sevimlilar'),
+                          onTap: () => pushPage<void>(
+                              context,
+                              (_) => FavouritesPage(
+                                  onBrowse: nav == null
+                                      ? null
+                                      : () => nav.go(ShellTab.explore)))),
+                      SettingsRow(
+                          key: const Key('me-backup'),
+                          icon: YIcons.cloud,
+                          title: tr3('备份', 'Сақтық көшірме',
+                              'Резервные копии', 'Backups',
+                              ky: 'Резервдик көчүрмөлөр',
+                              uz: 'Zaxira nusxalar'),
+                          onTap: () => pushPage<void>(
+                              context, (_) => pageFor(const ToBackup()))),
+                    ],
+                    SettingsRow(
+                        key: const Key('me-settings'),
+                        icon: YIcons.settings,
+                        title: MePage._settingsName(),
+                        onTap: () => pushPage<void>(context,
+                            (_) => MeSettingsPage(palette: nav?.palette))),
+                    const _VisionEntry(),
+                    SettingsRow(
+                        key: const Key('me-intro'),
+                        icon: YIcons.discover,
+                        title: tr3('看一遍介绍', 'Таныстыруды көру',
+                            'Посмотреть знакомство', 'Watch the intro',
+                            ky: 'Тааныштырууну көрүү',
+                            uz: 'Tanishtiruvni koʻrish'),
+                        onTap: () => pushPage<void>(
+                            context, (_) => const IntroPage())),
+                    SettingsRow(
+                        key: const Key('me-feedback'),
+                        icon: YIcons.chat,
+                        title: tr3('意见反馈', 'Пікір қалдыру',
+                            'Обратная связь', 'Feedback',
+                            ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
+                        onTap: () => pushPage<void>(
+                            context, (_) => const FeedbackPage())),
+                  ])));
+    });
+  }
+}
+
 /// Everything to set up, behind the gear of the Me page: the app, help
 /// and terms, the back office for those with a role, and the account.
 class MeSettingsPage extends ConsumerWidget {
@@ -294,25 +389,6 @@ class MeSettingsPage extends ConsumerWidget {
         SettingsGroup(
             title: tr3('关于', 'Қолданба туралы', 'О приложении', 'About', ky: 'Колдонмо жөнүндө', uz: 'Ilova haqida'),
             children: [
-              _VisionEntry(tint: t.warn),
-              SettingsRow(
-                  key: const Key('me-intro'),
- tint: t.accent,
-                  icon: YIcons.discover,
-                  title: tr3('为什么用 Üisal', 'Неге Üisal', 'Зачем Üisal',
-                      'Why Üisal',
-                      ky: 'Эмне үчүн Üisal', uz: 'Nega Üisal'),
-                  onTap: () => pushPage<void>(
-                      context, (_) => const IntroPage())),
-              SettingsRow(
-                  key: const Key('me-feedback'),
- tint: t.info,
-                  icon: YIcons.chat,
-                  title: tr3('意见反馈', 'Пікір қалдыру',
-                      'Обратная связь',
-                      'Feedback', ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
-                  onTap: () => pushPage<void>(context,
-                      (_) => const FeedbackPage())),
               SettingsRow(
                   key: const Key('me-privacy-policy'),
  tint: t.muted,
@@ -792,13 +868,11 @@ class PrivacyPage extends StatelessWidget {
 /// "愿景": what Üisal will add next, each as a coming-soon concept people
 /// can vote for.
 class _VisionEntry extends StatelessWidget {
-  const _VisionEntry({this.tint});
-  final Color? tint;
+  const _VisionEntry();
   @override
   Widget build(BuildContext context) =>
             SettingsRow(
                 key: const Key('me-vision'),
-                tint: tint,
                 icon: YIcons.idea,
                 title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
                 onTap: () => pushPage<void>(

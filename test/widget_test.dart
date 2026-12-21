@@ -85,16 +85,15 @@ void main() {
     expect(find.text('作者觉得有用'), findsNothing);
   });
 
-  testWidgets('the design tab keeps the design home', (t) async {
+  testWidgets('My houses keeps the design home', (t) async {
     await launch(t);
-    await t.tap(find.text('我的家').last);
-    await t.pumpAndSettle();
+    await openMyHouses(t);
     expect(find.text('我的设计'), findsOneWidget);
   });
 
   testWidgets('the me tab switches language to Russian', (t) async {
     await launch(t, as: SeedIds.owner);
-    await t.tap(find.byKey(const Key('me-button')).first);
+    await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('me-settings')));
     await t.pumpAndSettle();

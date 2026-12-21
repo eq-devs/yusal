@@ -10,7 +10,7 @@ import 'package:yusal/features/home/page.dart';
 import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/shell/command_palette.dart';
-import 'package:yusal/features/shell/widgets/my_house.dart';
+import 'package:yusal/features/shell/widgets/my_home.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart' show Frost, frostedGlass, glassAlpha;
@@ -150,6 +150,14 @@ class _PlatformShellState extends State<PlatformShell>
         viewPadding: data.viewPadding.copyWith(bottom: bottom));
   }
 
+  /// My houses, over the shell: every design, to open, arrange or remove.
+  /// The shell's list reads storage again when it closes.
+  Future<void> _openHouses(BuildContext context, ThemeData drafting) async {
+    await pushPage<void>(context,
+        (_) => ProjectsPage(drafting: drafting, reload: reload));
+    reload.bump();
+  }
+
   /// Keeps the pages' state when the window crosses the wide breakpoint
   /// and the navigation moves between the bottom bar and the side rail.
   final _pagesKey = GlobalKey();
@@ -238,14 +246,10 @@ class _PlatformShellState extends State<PlatformShell>
                   MotionIndexedStack(key: _pagesKey, index: tab, children: [
                 page(
                     ShellTab.houses,
-                    ProjectsPage(
-                        drafting: drafting, reload: reload, list: list)),
-                page(
-                    ShellTab.explore,
-                    HomePage(
-                        lead: MyHouseCard(
-                            list: list,
-                            onAllHouses: () => _select(ShellTab.houses)))),
+                    MyHome(
+                        list: list,
+                        onAllHouses: () => _openHouses(context, drafting))),
+                page(ShellTab.explore, const HomePage()),
               ]);
               return Scaffold(
                   // The bar floats over the pages, which scroll under its

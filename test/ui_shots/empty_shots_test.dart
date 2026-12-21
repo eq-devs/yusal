@@ -77,7 +77,7 @@ void main() {
     await snap('1-my-houses');
 
     // Me, scrolled to My posts.
-    await t.tap(find.byKey(const Key('me-button')).first);
+    await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('me-posts-empty-go')));
     await t.pumpAndSettle();

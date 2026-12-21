@@ -68,3 +68,16 @@ Future<void> openDiscover(WidgetTester t) async {
   (t.state(shell) as ShellTabs).goTab(ShellTab.explore);
   await t.pumpAndSettle();
 }
+
+/// Opens My houses, every design, from My home: by the house's name, or
+/// with no house yet by "other ways".
+Future<void> openMyHouses(WidgetTester t) async {
+  final shell = find.byType(PlatformShell);
+  (t.state(shell) as ShellTabs).goTab(ShellTab.houses);
+  await t.pumpAndSettle();
+  final more = find.byKey(const Key('home-more'));
+  await t.tap(more.evaluate().isNotEmpty
+      ? more
+      : find.byKey(const Key('home-houses')));
+  await t.pumpAndSettle();
+}

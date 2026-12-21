@@ -97,6 +97,25 @@ void main() {
     expect(showing<PublishPostPage>(t), isTrue);
   });
 
+  testWidgets('sending out opens the design with one sheet of ways',
+      (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _add(t, store, '我的测试设计');
+    await t.tap(find.byKey(const Key('home-share')));
+    await t.pumpAndSettle();
+    expect(showing<HouseEditor>(t), isTrue);
+    for (final k in ['pdf', 'materials', 'png', 'export', 'post']) {
+      expect(find.byKey(ValueKey('more-$k')), findsOneWidget, reason: k);
+    }
+    // The community is one of them.
+    await t.ensureVisible(find.byKey(const ValueKey('more-post')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('more-post')));
+    await t.pumpAndSettle();
+    expect(showing<PublishPostPage>(t), isTrue);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('the name leads to My houses, and another design takes the top',
       (t) async {
     final (_, store) = await launch(t, size: phone, home: true);

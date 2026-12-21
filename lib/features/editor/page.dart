@@ -77,6 +77,8 @@ import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/model/house_wish.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/routes.dart';
+import 'package:yusal/features/shared/ui/scope.dart' show pushPage;
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/api/api_failure.dart';
@@ -126,7 +128,8 @@ class HouseEditor extends ConsumerStatefulWidget {
       this.compareWithId});
   final bool initialView3d;
 
-  /// The page the design opens on ('cost', 'iss', 'walk'...) when it is
+  /// The page the design opens on ('cost', 'iss', 'walk'...; 'send' opens
+  /// the plan with the ways to send it out) when it is
   /// opened for one thing, as from the home page's tiles; the plan
   /// otherwise.
   final String? initialTab;
@@ -1219,7 +1222,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     super.initState();
     canvasTransform.addListener(onCanvasTransformChanged);
     if (widget.initialView3d) tab = 'ext';
-    if (widget.initialTab != null) tab = widget.initialTab!;
+    if (widget.initialTab == 'send') {
+      // Opened to be sent out: the plan, with the ways to send it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) exportOptions();
+      });
+    } else if (widget.initialTab != null) {
+      tab = widget.initialTab!;
+    }
     if (widget.compareWithId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) loadCompare(widget.compareWithId!);

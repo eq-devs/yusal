@@ -366,6 +366,16 @@ extension _PhoneLayout on _HouseEditorState {
                         const BoxConstraints(minWidth: 44, minHeight: 44),
                     padding: EdgeInsets.zero,
                     icon: const Icon(YIcons.layers, size: 22)),
+              if (switchTab)
+                IconButton(
+                    key: const Key('editor-send'),
+                    tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
+                        ky: 'Жөнөтүү', uz: 'Yuborish'),
+                    onPressed: exportOptions,
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(YIcons.share, size: 21)),
               IconButton(
                   key: const Key('editor-more'),
                   tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
@@ -859,7 +869,7 @@ extension _PhoneLayout on _HouseEditorState {
                         tr3('方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish')),
                     // PDF, PNG and the .house file: one row, then which.
                     row('exports', YIcons.share,
-                        tr3('导出…', 'Экспорт…', 'Экспорт…', 'Export…', ky: 'Экспорт…', uz: 'Eksport…')),
+                        tr3('发出去…', 'Жіберу…', 'Отправить…', 'Send out…', ky: 'Жөнөтүү…', uz: 'Yuborish…')),
                     group(tr3('应用', 'Қолданба', 'Приложение', 'App', ky: 'Колдонмо', uz: 'Ilova')),
                     row('lang', YIcons.globe, 'Тіл / Язык / 语言 / Language'),
                     const SizedBox(height: 8),
@@ -870,29 +880,66 @@ extension _PhoneLayout on _HouseEditorState {
     menuAction(choice);
   }
 
-  /// The ways out of the app: drawings, a picture of the floor, the file.
+  /// Sending the house out, grouped by who it is for: drawings and the
+  /// shopping list for the builders, a picture or the file for family,
+  /// and the community, to hear what others think.
   Future<void> exportOptions() async {
+    final t = Tokens.of(context);
+    Widget group(String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 2),
+        child: Text(text, style: TextStyle(fontSize: 13, color: t.muted)));
     Widget row(String value, IconData icon, String text) => Builder(
         builder: (context) => ListTile(
             key: ValueKey('more-$value'),
             contentPadding: tilePad,
             leading: Icon(icon, size: 22),
             title: Text(text),
+            trailing: Icon(YIcons.chevronRight, size: 18, color: t.muted),
             onTap: () => Navigator.pop(context, value)));
     final choice = await showMotionSheet<String>(
         context: context,
         builder: (context) => SafeArea(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          sheetTitle(tr3('导出', 'Экспорт', 'Экспорт', 'Export', ky: 'Экспорт', uz: 'Eksport')),
-          row('pdf', YIcons.doc,
-              tr3('图纸 PDF', 'Сызбалар PDF', 'Чертежи в PDF', 'Drawings as PDF', ky: 'Чиймелер PDF', uz: 'Chizmalar PDF')),
-          row('png', YIcons.image,
-              tr3('本层平面图 PNG', 'Қабат жоспары PNG', 'План этажа в PNG', 'This floor plan as PNG', ky: 'Кабат планы PNG', uz: 'Qavat rejasi PNG')),
-          row('export', YIcons.share,
-              tr3('设计文件 .house', 'Жоба файлы .house', 'Файл проекта .house', 'Design file .house', ky: 'Долбоор файлы .house', uz: 'Loyiha fayli .house')),
-          const SizedBox(height: 8),
-        ])));
+                child: SingleChildScrollView(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+              sheetTitle(tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
+                  ky: 'Жөнөтүү', uz: 'Yuborish')),
+              group(tr3('给盖房的人', 'Құрылысшыларға', 'Строителям',
+                  'For the builders',
+                  ky: 'Куруучуларга', uz: 'Quruvchilarga')),
+              row('pdf', YIcons.doc,
+                  tr3('图纸 PDF', 'Сызбалар PDF', 'Чертежи в PDF', 'Drawings as PDF', ky: 'Чиймелер PDF', uz: 'Chizmalar PDF')),
+              row('materials', YIcons.list,
+                  tr3('材料清单', 'Материалдар тізімі', 'Список материалов',
+                      'Materials list',
+                      ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati')),
+              group(tr3('给家里人', 'Отбасыға', 'Семье', 'For family',
+                  ky: 'Үй-бүлөгө', uz: 'Oilaga')),
+              row('png', YIcons.image,
+                  tr3('本层平面图 PNG', 'Қабат жоспары PNG', 'План этажа в PNG', 'This floor plan as PNG', ky: 'Кабат планы PNG', uz: 'Qavat rejasi PNG')),
+              row('export', YIcons.share,
+                  tr3('设计文件 .house', 'Жоба файлы .house', 'Файл проекта .house', 'Design file .house', ky: 'Долбоор файлы .house', uz: 'Loyiha fayli .house')),
+              group(tr3('给大家', 'Барлығына', 'Всем', 'For everyone',
+                  ky: 'Баарына', uz: 'Hammaga')),
+              row('post', YIcons.people,
+                  tr3('发到社区，听听意见', 'Қауымдастыққа жариялау',
+                      'Показать сообществу', 'Post it and hear what others think',
+                      ky: 'Коомчулукка жарыялоо', uz: 'Hamjamiyatga joylash')),
+              const SizedBox(height: 8),
+            ]))));
     if (choice == null || !mounted) return;
+    if (choice == 'materials') {
+      return shareMaterials(
+          materialList(history.present, derived, estimate: estimate));
+    }
+    if (choice == 'post') {
+      return pushPage<void>(
+          context,
+          (_) => pageFor(
+              ToPublishPost(ProjectEntry(widget.entry.id, history.present))));
+    }
     menuAction(choice);
   }
 

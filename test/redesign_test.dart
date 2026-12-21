@@ -397,6 +397,26 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('on a phone the cost opens on the total and its parts',
+      (t) async {
+    await mount(t, house());
+    await t.tap(find.byKey(const ValueKey('quick-cost')));
+    await t.pumpAndSettle();
+    final overview = find.byKey(const Key('cost-overview'));
+    expect(overview, findsOneWidget);
+    final parts = find.descendant(
+        of: overview,
+        matching: find.byWidgetPredicate((w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('cost-part-')));
+    expect(parts, findsWidgets);
+    // A part opens on the house, coloured by part.
+    await t.tap(parts.first);
+    await t.pumpAndSettle();
+    expect(find.byType(SceneView), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('the three views fit a 320-wide phone', (t) async {
     await mount(t, house());
     t.view.physicalSize = const Size(320, 640);

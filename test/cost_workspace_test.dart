@@ -76,6 +76,15 @@ void main() {
       await openTab(tester, 'cost');
       await tester.pumpAndSettle();
       final projectModel = find.byKey(const Key('budget-view-model'));
+      // A phone's page opens on the total and its parts, the workings
+      // below them, built as they scroll in.
+      final overview = find.byKey(const Key('cost-overview'));
+      if (overview.evaluate().isNotEmpty) {
+        await tester.scrollUntilVisible(projectModel, 200,
+            scrollable: find
+                .ancestor(of: overview, matching: find.byType(Scrollable))
+                .first);
+      }
       await tester.ensureVisible(projectModel);
       await tester.tap(projectModel);
       await tester.pumpAndSettle();

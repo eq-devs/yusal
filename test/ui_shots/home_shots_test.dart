@@ -64,6 +64,11 @@ void main() {
         RepaintBoundary(key: _shot, child: testApp(b, store: store)));
     await t.pumpAndSettle();
     await snap('1-no-house');
+    await t.tap(find.byKey(const Key('home-new')));
+    await t.pumpAndSettle();
+    await snap('1-wish');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
 
     Future<void> add(String name, int w, int d, int columns) async {
       var id = 0;

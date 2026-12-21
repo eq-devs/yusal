@@ -124,6 +124,11 @@ void main() {
     // The editor.
     if (!direct) await tapIf(find.text(doc.meta.name));
     await snap('editor_plan');
+    // The house from the roof to the yard, behind the floor's name.
+    await tapIf(find.byKey(const Key('floor-pill')));
+    await snap('editor_levels');
+    navigator.currentState!.maybePop();
+    await t.pumpAndSettle();
     // The view switch: 3D, walking inside from 3D, the cost, the plan.
     for (final key in ['quick-3d', 'quick-walk', 'quick-cost', 'quick-2d']) {
       await tapIf(find.byKey(ValueKey(key)));

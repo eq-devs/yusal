@@ -14,6 +14,7 @@ extension _PhoneCost on _HouseEditorState {
       costMore = false;
       costHow = false;
       scenePicked = null;
+      if (what != null && what.startsWith('part:')) costLens = 'parts';
     });
     if (costHidden == null) loadCostHidden();
     if (costPlans == null) loadCostPlans();
@@ -28,22 +29,13 @@ extension _PhoneCost on _HouseEditorState {
           ky: 'Баалар жана эсеп', uz: 'Narxlar va hisob');
 
   /// The page opened over the cost page, by name; null on the cost itself.
-  String? get costPageTitle => tab != 'cost'
-      ? null
-      : switch (costOpen) {
-          'list' => shoppingTitle,
-          'basis' => costBasisTitle,
-          _ => null,
-        };
+  String? get costPageTitle =>
+      tab == 'cost' && costOpen == 'basis' ? costBasisTitle : null;
 
   Widget phoneCost() => costSlide(
-      page: costPageTitle == null ? 'main' : costOpen!,
+      page: costPageTitle == null ? 'main' : 'basis',
       deep: costPageTitle != null,
-      child: switch (costOpen) {
-        'list' => shoppingPage(),
-        'basis' => costBasisPage(),
-        _ => costMain(),
-      });
+      child: costPageTitle == null ? costMain() : costBasisPage());
 
   /// What is opened comes in from the right and leaves that way; what it
   /// was opened from gives way to the left and comes back from there.
@@ -69,147 +61,565 @@ extension _PhoneCost on _HouseEditorState {
                   key: ValueKey(deep ? 'cost-page-deep' : 'cost-page-top'),
                   child: KeyedSubtree(key: ValueKey(page), child: child))));
 
+  /// The parts that stand in the model; the rest of the money (finishing,
+  /// services, papers) is in no one place of the house.
+  static const _unseen = {'finish', 'mep', 'general', 'site', 'other'};
+
+  /// The house is the page: it stands taken apart on a dark table, each
+  /// part with its name and what it comes to, and a tap on a part or its
+  /// label opens that part in the sheet under it. The bar at the bottom
+  /// asks the page one of three things: where the money goes, when it is
+  /// paid, what to buy.
   Widget costMain() {
     final t = Tokens.of(context);
     final split = this.costParts();
     final e = split.estimate;
-    final steps = buildSteps(e);
+    final steps = [
+      for (final s in buildSteps(e))
+        if (s.amount > 0) s
+    ];
     final open = costOpen ?? '';
-    final part = open.startsWith('part:') ? split.of(open.substring(5)) : null;
-    final step = open.startsWith('stage:')
-        ? steps.where((s) => s.stage == open.substring(6)).firstOrNull
+    final list = costLens == 'list';
+    final part = costLens == 'parts' && open.startsWith('part:')
+        ? split.of(open.substring(5))
         : null;
-    final inside = part != null || step != null;
+    final step = costLens != 'stage' || steps.isEmpty
+        ? null
+        : steps.where((s) => s.stage == costStep).firstOrNull ?? steps.first;
+    final apart = costLens == 'parts' && part == null && costApart;
+    final still = Motion.reduced(context);
+    // The house is seen whole for a moment, then comes apart by itself.
+    if (!costEntered && !list) {
+      if (still) {
+        costEntered = true;
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !costEntered) update(() => costEntered = true);
+        });
+      }
+    }
     return LayoutBuilder(builder: (context, box) {
-      // On a short screen, or with large text, the figure matters more.
-      final room = box.maxHeight / MediaQuery.textScalerOf(context).scale(1);
-      final model = room < 430 ? 0.0 : math.min(190.0, room * 0.27);
-      final List<Widget> rows = part != null
-          ? partCostRows(split, part, t, head: false)
-          : step != null
-              ? stageRows(steps, step)
-              : costByStage
-                  ? splitRows([
-                      for (final s in steps)
-                        if (s.amount > 0)
-                          (
-                            'stage:${s.stage}',
-                            this.costStageName(s.stage),
-                            s.amount,
-                            null
-                          )
-                    ])
-                  : splitRows([
-                      for (final p in [
-                        ...split.parts
-                      ]..sort((a, b) => b.budget.compareTo(a.budget)))
-                        if (p.budget > 0)
-                          (
-                            'part:${p.part}',
-                            costPartName(p.part),
-                            p.budget,
-                            costPartColors[p.part] ?? costShell
-                          )
-                    ]);
-      final choose = Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-          child: Seg<bool>(
-              key: const Key('cost-split'),
-              fill: true,
-              value: costByStage,
-              items: [
-                (
-                  false,
-                  tr3('按部位', 'Бөлік бойынша', 'По частям', 'By part',
-                      ky: 'Бөлүк боюнча', uz: 'Qism boʻyicha')
-                ),
-                (
-                  true,
-                  tr3('按阶段', 'Кезең бойынша', 'По этапам', 'By stage',
-                      ky: 'Этап боюнча', uz: 'Bosqich boʻyicha')
-                ),
-              ],
-              onChanged: (v) => update(() => costByStage = v)));
-      return Column(
-          key: const Key('cost-overview'),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (model > 0)
-              SizedBox(height: model, child: costModel(part, step)),
-            Expanded(
-                child: costSlide(
-                    page: open,
-                    deep: inside,
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                              padding: EdgeInsets.fromLTRB(
-                                  inside ? 4 : 16, 6, 16, 10),
-                              child: inside
-                                  ? costInsideHead(split, part, step)
-                                  : costHead(e)),
-                          if (!inside && model > 0) choose,
-                          Expanded(
-                              child: ListView(
-                                  key:
-                                      PageStorageKey('cost-$open-$costByStage'),
-                                  padding:
-                                      const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                                  children: [
-                                if (!inside && model == 0) choose,
-                                ...rows,
-                              ])),
-                        ]))),
-            Padding(
-                padding:
-                    const EdgeInsets.fromLTRB(10, 8, 10, _PhoneLayout.dockGap),
-                child: shoppingBar()),
-          ]);
+      final h = box.maxHeight;
+      final down = safeInsets.bottom;
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      // The bar stands where the plan's and the 3D view's do.
+      const rest = _PhoneLayout.dockGap;
+      const dock = 12 + 56 + rest;
+      final sheet = list
+          ? h
+          : math.min(
+              h - 112,
+              part != null
+                  ? h * 0.64
+                  : step != null
+                      ? h * 0.56
+                      : apart
+                          ? 16 + 140 * scale + 16 + dock
+                          : h * 0.6);
+      final time = still ? Duration.zero : Motion.enter;
+      final Widget body = list
+          ? shoppingPage()
+          : part != null
+              ? costHeaded(PageStorageKey('cost-$open'), 16, [
+                  Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 16, 6),
+                      child: costInsideHead(split, part, null)),
+                ], [
+                  costMadeOf(part, e.currency),
+                  ...partCostRows(split, part, t, head: false),
+                ])
+              : step != null
+                  ? costStepBody(steps, step, split)
+                  : costWholeBody(split, apart);
+      return Stack(clipBehavior: Clip.none, children: [
+        if (!list)
+          AnimatedPositioned(
+              duration: time,
+              curve: Curves.easeOutCubic,
+              left: 8,
+              right: 8,
+              top: 0,
+              // Tucked under the sheet's round corners.
+              height: h - sheet + 28,
+              child: ClipRRect(
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(28)),
+                  child: ColoredBox(
+                      color: ScenePainter.skyHologram,
+                      child: Stack(children: [
+                        Positioned.fill(
+                            bottom: 28, child: costModel(split, part, step)),
+                        if (costLens == 'parts' && part == null)
+                          PositionedDirectional(
+                              top: 12, end: 12, child: costApartButton()),
+                      ])))),
+        AnimatedPositioned(
+            duration: time,
+            curve: Curves.easeOutCubic,
+            left: 0,
+            right: 0,
+            top: h - sheet,
+            bottom: -down,
+            child: Material(
+                color: t.panel,
+                elevation: list ? 0 : 12,
+                shadowColor: Colors.black.withValues(alpha: 0.5),
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(list ? 0 : 28)),
+                clipBehavior: Clip.antiAlias,
+                child: Padding(
+                    padding: EdgeInsets.only(
+                        top: list ? 0 : 16, bottom: dock + down),
+                    child: costSlide(
+                        page: list
+                            ? 'list'
+                            : part != null
+                                ? open
+                                : step != null
+                                    ? 'stage'
+                                    : 'whole',
+                        deep: part != null,
+                        child: body)))),
+        Positioned(
+            left: _PhoneLayout.sideGap,
+            right: _PhoneLayout.sideGap,
+            bottom: rest,
+            height: 56,
+            child: costDock()),
+      ]);
     });
   }
 
-  /// The house, coloured by where the money goes; with a line open, that
-  /// part or what stands by the end of that stage. A tap goes to 3D.
-  Widget costModel(PartCost? part, BuildStep? step) => Semantics(
-      button: true,
-      label: '3D',
-      excludeSemantics: true,
-      child: GestureDetector(
-          key: const Key('budget-view-model'),
-          behavior: HitTestBehavior.opaque,
+  /// The house on its table. Whole, each part in its colour; taken apart,
+  /// each with its label; with a part open, that part and the rest faint;
+  /// by stage, what stands by the end of it.
+  Widget costModel(CostBreakdown split, PartCost? part, BuildStep? step) {
+    final apart = costLens == 'parts' && part == null && costApart;
+    final parts = [
+      for (final p in split.parts)
+        if (p.budget > 0 && costPartColors.containsKey(p.part)) p
+    ]..sort((a, b) => b.budget.compareTo(a.budget));
+    return SceneView(
+        key: const Key('cost-model'),
+        doc: history.present,
+        derived: derived,
+        roomName: displayRoomName,
+        settings: const SceneSettings(
+            hour: 11,
+            site: false,
+            furniture: false,
+            foundation: true,
+            hologram: true),
+        walk: false,
+        cost: CostLook(
+            render: apart ? CostRender.exploded : CostRender.solid,
+            lift: apart && costEntered ? 1 : 0,
+            opaque: true,
+            focus:
+                part != null && !_unseen.contains(part.part) ? part.part : null,
+            built: step?.parts),
+        tags: [
+          if (apart && costEntered)
+            for (final p in parts)
+              SceneTag(p.part, costPartName(p.part), shortCash(p.budget),
+                  costPartColors[p.part]!)
+        ],
+        tagStyle: const SceneTagStyle(
+            panel: Color(0xff151B26),
+            ink: Color(0xffFFFFFF),
+            muted: Color(0xffB8C0CC),
+            line: Color(0xff3A4352)),
+        // The corner the button stands in.
+        tagCorner: const Size(124, 64),
+        tagEvery: true,
+        onPick: costLens == 'parts' ? pickCostPart : null);
+  }
+
+  /// A tap on the house: the part under the finger opens, and a tap on
+  /// nothing goes back to the whole house.
+  void pickCostPart(SourceRef? source) {
+    scenePicked = source;
+    final part = costFocus;
+    final has = part != null && (this.costParts().of(part)?.budget ?? 0) > 0;
+    if (!has && costOpen == null) {
+      scenePicked = null;
+      return;
+    }
+    Haptic.tick();
+    openCost(has ? 'part:$part' : null);
+  }
+
+  /// Takes the house apart and puts it back.
+  Widget costApartButton() => Material(
+      color: Colors.white.withValues(alpha: 0.14),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+          key: const Key('cost-apart'),
           onTap: () {
-            showTab('ext');
-            if (part != null) {
-              update(() => scenePicked = PartSource(part.part));
-            }
+            Haptic.tick();
+            update(() => costApart = !costApart);
           },
-          child: ClipRect(
-              child: IgnorePointer(
-                  child: SceneView(
-                      doc: history.present,
-                      derived: derived,
-                      roomName: displayRoomName,
-                      settings: SceneSettings(
-                          hour: 11,
-                          backdrop: Tokens.of(context).bg,
-                          site: false,
-                          furniture: false,
-                          foundation: part?.part == 'foundation'),
-                      walk: false,
-                      cost: CostLook(
-                          focus: part != null &&
-                                  costPartColors.containsKey(part.part) &&
-                                  !const {
-                                    'finish',
-                                    'mep',
-                                    'general',
-                                    'site',
-                                    'other'
-                                  }.contains(part.part)
-                              ? part.part
-                              : null,
-                          built: step?.parts))))));
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 12, end: 16),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(YIcons.layers, size: 18, color: Colors.white),
+                    const SizedBox(width: 8),
+                    Text(
+                        costApart
+                            ? tr3('合上', 'Жинау', 'Собрать', 'Put back',
+                                ky: 'Жыйноо', uz: 'Yigʻish')
+                            : tr3('拆开', 'Бөлшектеу', 'Разобрать', 'Take apart',
+                                ky: 'Ажыратуу', uz: 'Ajratish'),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white)),
+                  ])))));
+
+  /// The whole house: its figure, and its parts. Taken apart the labels by
+  /// the house are the list, so the parts are a row to slide through;
+  /// whole, they are the list.
+  Widget costWholeBody(CostBreakdown split, bool apart) {
+    final t = Tokens.of(context);
+    final parts = [
+      for (final p in split.parts)
+        if (p.budget > 0) p
+    ]..sort((a, b) => b.budget.compareTo(a.budget));
+    Widget chip(PartCost p) => Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: Material(
+            color: softFill(t),
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                key: ValueKey('cost-part-${p.part}'),
+                onTap: () => openCost('part:${p.part}'),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                  color: costPartColors[p.part] ?? costShell,
+                                  shape: BoxShape.circle)),
+                          const SizedBox(width: 6),
+                          Text('${costPartName(p.part)} ${shortCash(p.budget)}',
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  color: t.ink,
+                                  fontFeatures: _figures)),
+                        ]))))));
+    final head = Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+        child: costHead(split.estimate));
+    // Taken apart the sheet is as tall as these two lines; where the
+    // screen is too short for that it scrolls, and nothing is cut.
+    if (apart) {
+      return SingleChildScrollView(
+          key: const Key('cost-overview'),
+          physics: const ClampingScrollPhysics(),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            head,
+            Padding(
+                padding: const EdgeInsetsDirectional.only(start: 20),
+                child: fadeRow([
+                  // What stands nowhere in the house comes first: the
+                  // rest has its label up there.
+                  for (final p in parts)
+                    if (_unseen.contains(p.part)) chip(p),
+                  for (final p in parts)
+                    if (!_unseen.contains(p.part)) chip(p),
+                ])),
+          ]));
+    }
+    return costHeaded(
+        const PageStorageKey('cost-whole'),
+        16,
+        [head, const SizedBox(height: 4)],
+        splitRows([
+          for (final p in parts)
+            (
+              'part:${p.part}',
+              costPartName(p.part),
+              p.budget,
+              costPartColors[p.part] ?? costShell
+            )
+        ]),
+        key: const Key('cost-overview'));
+  }
+
+  /// A head that stays and rows that scroll under it; on a screen too
+  /// short for the head to stay, it scrolls with them.
+  Widget costHeaded(
+      Key rowsKey, double inset, List<Widget> head, List<Widget> rows,
+      {Key? key}) {
+    return LayoutBuilder(
+        key: key,
+        builder: (context, c) {
+          final short =
+              c.maxHeight < 300 * MediaQuery.textScalerOf(context).scale(1);
+          final list = ListView(
+              key: rowsKey,
+              padding: const EdgeInsets.only(bottom: 12),
+              children: [
+                if (short) ...head,
+                for (final r in rows)
+                  Padding(
+                      padding: EdgeInsets.symmetric(horizontal: inset),
+                      child: r),
+              ]);
+          return short
+              ? list
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [...head, Expanded(child: list)]);
+        });
+  }
+
+  /// What a part's money is made of: its materials and the hands.
+  Widget costMadeOf(PartCost p, Currency cur) {
+    final t = Tokens.of(context);
+    final small =
+        TextStyle(fontSize: 13, color: t.muted, fontFeatures: _figures);
+    final colour = costPartColors[p.part] ?? costShell;
+    if (p.budget <= 0) return const SizedBox.shrink();
+    return Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: SizedBox(
+                  height: 6,
+                  child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                            flex: math.max(
+                                1, (p.materials / p.budget * 1000).round()),
+                            child: ColoredBox(color: colour)),
+                        if (p.labour > 0) ...[
+                          const SizedBox(width: 2),
+                          Expanded(
+                              flex: math.max(
+                                  1, (p.labour / p.budget * 1000).round()),
+                              child: ColoredBox(color: t.ink)),
+                        ],
+                      ]))),
+          const SizedBox(height: 6),
+          // Two short lines side by side, one under the other where the
+          // words or the text are too large for that.
+          Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
+            Text(
+                '${tr3('材料', 'Материал', 'Материалы', 'Materials', ky: 'Материал', uz: 'Material')} ${costShort(p.materials.round(), cur)}',
+                key: const Key('cost-part-materials'),
+                style: small),
+            if (p.labour > 0)
+              Text(
+                  '${tr3('人工', 'Жұмыс', 'Работа', 'Labour', ky: 'Жумуш', uz: 'Ish')} ${costShort(p.labour.round(), cur)}',
+                  key: const Key('cost-part-labour'),
+                  style: small),
+          ]),
+        ]));
+  }
+
+  /// The building, a step at a time: the steps to tap through, the one
+  /// looked at with what it comes to and what the house has cost by then,
+  /// and its works under them.
+  Widget costStepBody(
+      List<BuildStep> steps, BuildStep step, CostBreakdown split) {
+    final t = Tokens.of(context);
+    final at = steps.indexOf(step);
+    final buy = [
+      for (final s in stageCosts[step.stage] ?? const <String>[])
+        if ((split.stages[s] ?? const []).isNotEmpty) s
+    ];
+    return costHeaded(PageStorageKey('cost-stage-${step.stage}'), 20, [
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Row(children: [
+            for (final (i, s) in steps.indexed)
+              Expanded(
+                  child: Semantics(
+                      button: true,
+                      selected: i == at,
+                      label: this.costStageName(s.stage),
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                          key: ValueKey('cost-stage-${s.stage}'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {
+                            Haptic.tick();
+                            update(() => costStep = s.stage);
+                          },
+                          child: SizedBox(
+                              height: 44,
+                              child: Center(
+                                  child: AnimatedContainer(
+                                      duration: Motion.fast,
+                                      height: i == at ? 10 : 6,
+                                      margin: const EdgeInsets.symmetric(
+                                          horizontal: 2),
+                                      decoration: BoxDecoration(
+                                          color: i < at
+                                              ? t.ink
+                                              : i == at
+                                                  ? t.accent
+                                                  : t.line,
+                                          borderRadius:
+                                              BorderRadius.circular(5)))))))),
+          ])),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
+          child: costInsideHead(split, null, step, back: false)),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(
+              tr3(
+                  '盖到这一步累计 ${shortCash(step.due)}',
+                  'Осы кезеңге дейін барлығы ${shortCash(step.due)}',
+                  'К концу этапа всего ${shortCash(step.due)}',
+                  '${shortCash(step.due)} spent by the end of it',
+                  ky: 'Ушул этапка чейин баары ${shortCash(step.due)}',
+                  uz: 'Shu bosqichgacha jami ${shortCash(step.due)}'),
+              key: const Key('cost-stage-due'),
+              style: TextStyle(
+                  fontSize: 14, color: t.muted, fontFeatures: _figures))),
+    ], [
+      if (buy.isNotEmpty)
+        Material(
+            color: softFill(t),
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                key: const Key('cost-stage-buy'),
+                onTap: () => update(() {
+                      shoppingStage = buy.first;
+                      costLens = 'list';
+                    }),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text(
+                                  tr3(
+                                      '这一步要买的',
+                                      'Осы кезеңге сатып алу',
+                                      'Что купить на этот этап',
+                                      'What to buy for it',
+                                      ky: 'Ушул этапка сатып алуу',
+                                      uz: 'Shu bosqich uchun xarid'),
+                                  style:
+                                      TextStyle(fontSize: 15, color: t.ink))),
+                          Icon(YIcons.chevronRight, size: 18, color: t.muted),
+                        ]))))),
+      ...stageRows(steps, step),
+    ]);
+  }
+
+  /// The three things the page is asked, and the assistant beside them.
+  Widget costDock() {
+    final t = Tokens.of(context);
+    const lenses = ['parts', 'stage', 'list'];
+    final names = [
+      tr3('构件', 'Бөліктер', 'Части', 'Parts', ky: 'Бөлүктөр', uz: 'Qismlar'),
+      tr3('施工', 'Құрылыс', 'Стройка', 'Build', ky: 'Курулуш', uz: 'Qurilish'),
+      tr3('清单', 'Тізім', 'Список', 'List', ky: 'Тизме', uz: 'Roʻyxat'),
+    ];
+    const icons = [YIcons.cube, YIcons.progress, YIcons.list];
+    return Row(children: [
+      Expanded(
+          child: Material(
+              color: softFill(t),
+              shape: const StadiumBorder(),
+              child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: LayoutBuilder(builder: (context, c) {
+                    final w = c.maxWidth / lenses.length;
+                    return ThumbRow(
+                        selected: lenses.indexOf(costLens),
+                        color: t.panel,
+                        radius: 999,
+                        shadow:
+                            Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
+                        children: [
+                          for (final (i, lens) in lenses.indexed)
+                            Semantics(
+                                button: true,
+                                selected: costLens == lens,
+                                label: names[i],
+                                excludeSemantics: true,
+                                child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                        key: ValueKey('cost-lens-$lens'),
+                                        customBorder: const StadiumBorder(),
+                                        onTap: costLens == lens
+                                            ? null
+                                            : () {
+                                                Haptic.tick();
+                                                update(() {
+                                                  costLens = lens;
+                                                  costOpen = null;
+                                                  scenePicked = null;
+                                                });
+                                              },
+                                        child: SizedBox(
+                                            width: w,
+                                            height: 48,
+                                            child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Icon(icons[i],
+                                                      size: 18,
+                                                      color: costLens == lens
+                                                          ? t.ink
+                                                          : t.muted),
+                                                  const SizedBox(width: 6),
+                                                  Flexible(
+                                                      child: Text(names[i],
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          textScaler: MediaQuery
+                                                                  .textScalerOf(
+                                                                      context)
+                                                              .clamp(
+                                                                  maxScaleFactor:
+                                                                      1.2),
+                                                          style: TextStyle(
+                                                              fontSize: 15,
+                                                              height: 1.2,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                              color: costLens ==
+                                                                      lens
+                                                                  ? t.ink
+                                                                  : t.muted))),
+                                                ]))))),
+                        ]);
+                  })))),
+      // A gap away when the assistant shows, as beside every bar.
+      ValueListenableBuilder<int>(
+          valueListenable: VoiceSlot.revision,
+          builder: (context, _, slot) => Padding(
+              padding: EdgeInsetsDirectional.only(
+                  start: VoiceSlot.wanted() ? 12 : 0),
+              child: slot),
+          child: const VoiceSlot(size: 52, beside: true)),
+    ]);
+  }
 
   /// The whole house: its figure, and under it how sure that is and whose
   /// prices it uses, which opens them.
@@ -263,17 +673,27 @@ extension _PhoneCost on _HouseEditorState {
   }
 
   /// A part or a stage: back to the whole, its name and its figure.
-  Widget costInsideHead(CostBreakdown split, PartCost? part, BuildStep? step) {
+  Widget costInsideHead(CostBreakdown split, PartCost? part, BuildStep? step,
+      {bool back = true}) {
     final t = Tokens.of(context);
     final e = split.estimate;
     final amount = part?.budget ?? step!.amount;
     return Row(children: [
-      IconButton(
-          key: const Key('cost-inside-back'),
-          tooltip: tr3('整栋房子', 'Бүкіл үй', 'Весь дом', 'Whole house',
-              ky: 'Бүт үй', uz: 'Butun uy'),
-          onPressed: () => openCost(null),
-          icon: const Icon(YIcons.chevronLeft, size: 22)),
+      if (back)
+        IconButton(
+            key: const Key('cost-inside-back'),
+            tooltip: tr3('整栋房子', 'Бүкіл үй', 'Весь дом', 'Whole house',
+                ky: 'Бүт үй', uz: 'Butun uy'),
+            onPressed: () => openCost(null),
+            icon: const Icon(YIcons.chevronLeft, size: 22)),
+      if (part != null)
+        Container(
+            width: 12,
+            height: 12,
+            margin: const EdgeInsetsDirectional.only(end: 8),
+            decoration: BoxDecoration(
+                color: costPartColors[part.part] ?? costShell,
+                borderRadius: BorderRadius.circular(4))),
       Expanded(
           child: Text(
               part != null
@@ -530,56 +950,6 @@ extension _PhoneCost on _HouseEditorState {
     if (v != null) action('SetCost', {'labourPct': v.round()});
   }
 
-  /// What to buy, one button beside the assistant.
-  Widget shoppingBar() {
-    final t = Tokens.of(context);
-    final count =
-        materialList(history.present, derived, estimate: estimate).length;
-    return Row(children: [
-      Expanded(
-          child: Material(
-              color: t.panel,
-              elevation: 3,
-              shadowColor: Colors.black.withValues(alpha: 0.2),
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                  key: const Key('open-shopping'),
-                  onTap: () => openCost('list'),
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Row(children: [
-                            Icon(YIcons.list, size: 21, color: t.ink),
-                            const SizedBox(width: 12),
-                            Expanded(
-                                child: Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(shoppingTitle,
-                                            style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w600,
-                                                color: t.ink))))),
-                            const SizedBox(width: 8),
-                            Text(
-                                tr3('$count 样', '$count түр', '$count поз.',
-                                    '$count items',
-                                    ky: '$count түр', uz: '$count xil'),
-                                style: TextStyle(
-                                    fontSize: 15,
-                                    color: t.muted,
-                                    fontFeatures: _figures)),
-                            const SizedBox(width: 4),
-                            Icon(YIcons.chevronRight, size: 18, color: t.muted),
-                          ])))))),
-      const SizedBox(width: 10),
-      const VoiceSlot(size: 52, beside: true),
-    ]);
-  }
-
   /// The list to take to the market: narrowed by the stage it is for, one
   /// thing a row.
   Widget shoppingPage() {
@@ -610,7 +980,38 @@ extension _PhoneCost on _HouseEditorState {
         });
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 0, 6),
+          padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 8, 0),
+          child: Row(children: [
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(shoppingTitle,
+                      style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: t.ink)),
+                  Text(
+                      costShort(shown.fold(0.0, (s, c) => s + c.total).round(),
+                          e.currency),
+                      key: const Key('cost-sum'),
+                      style: TextStyle(
+                          fontSize: 14,
+                          color: t.muted,
+                          fontFeatures: _figures)),
+                ])),
+            // The list goes to whoever does the buying.
+            IconButton(
+                key: const Key('shopping-share'),
+                tooltip: tr3('导出', 'Экспорттау', 'Экспорт', 'Export',
+                    ky: 'Экспорттоо', uz: 'Eksport'),
+                onPressed: () => shareMaterials(
+                    materialList(history.present, derived, estimate: e)),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                icon: const Icon(YIcons.share, size: 21)),
+          ])),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(20, 6, 0, 6),
           child: fadeRow([
             pill(
                 null,
@@ -623,7 +1024,7 @@ extension _PhoneCost on _HouseEditorState {
       Expanded(
           child: ListView(
               key: PageStorageKey('shopping-$stage'),
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
             ..._divided([
               for (final c in shown)
@@ -661,12 +1062,6 @@ extension _PhoneCost on _HouseEditorState {
                     uz: 'Armaturani muhandis loyihasi belgilaydi.'),
                 style: TextStyle(fontSize: 13, color: t.muted)),
           ])),
-      sumBar(
-          tr3('合计，不含人工', 'Барлығы, жұмыссыз', 'Итого без работы',
-              'Total without labour',
-              ky: 'Бардыгы, жумушсуз', uz: 'Jami, ishsiz'),
-          costShort(
-              shown.fold(0.0, (s, c) => s + c.total).round(), e.currency)),
     ]);
   }
 

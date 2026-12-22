@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
+import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -9,8 +10,9 @@ import 'package:yusal/service/storage/project_store.dart';
 
 import 'storage_test.dart' show MemoryFiles;
 
-/// A phone's cost page: the total always in sight, the same money split by
-/// part or by stage, and the shopping list and the prices one tap away.
+/// A phone's cost page: the house taken apart with what each part comes
+/// to, a part opened by a tap, and the bar under it asking where the money
+/// goes, when it is paid and what to buy.
 void main() {
   Future<void> mount(WidgetTester t, {Size size = const Size(390, 844)}) async {
     t.view.physicalSize = size;
@@ -75,6 +77,52 @@ void main() {
     await end(t);
   });
 
+  testWidgets('the house comes apart, a label by each part, and goes back',
+      (t) async {
+    await mount(t);
+    SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
+    expect(scene().cost!.lift, 1);
+    expect(scene().tags.map((x) => x.part), containsAll(['roof', 'foundation']));
+    // What stands nowhere in the house is still one tap away.
+    expect(key('cost-part-finish'), findsOneWidget);
+    await t.tap(key('cost-apart'));
+    await t.pumpAndSettle();
+    expect(scene().cost!.lift, 0);
+    expect(scene().tags, isEmpty);
+    expect(key('cost-part-roof'), findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('a tap on the house opens the part under the finger',
+      (t) async {
+    await mount(t);
+    final scene = t.widget<SceneView>(find.byType(SceneView));
+    scene.onPick!(const PartSource('roof'));
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(key('cost-inside-name')).data, '屋顶');
+    expect(key('cost-part-materials'), findsOneWidget);
+    expect(t.widget<SceneView>(find.byType(SceneView)).cost!.focus, 'roof');
+    // A tap beside the house is back at the whole of it.
+    t.widget<SceneView>(find.byType(SceneView)).onPick!(null);
+    await t.pumpAndSettle();
+    expect(key('cost-inside-name'), findsNothing);
+    expect(key('cost-total'), findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('the bar is three things to ask, a thumb wide and clear of the edge',
+      (t) async {
+    await mount(t);
+    final screen = t.getRect(find.byType(HouseEditor));
+    for (final lens in ['parts', 'stage', 'list']) {
+      final r = t.getRect(key('cost-lens-$lens'));
+      expect(r.height, greaterThanOrEqualTo(44));
+      expect(r.left, greaterThanOrEqualTo(16));
+      expect(screen.bottom - r.bottom, greaterThanOrEqualTo(12));
+    }
+    await end(t);
+  });
+
   testWidgets('a part opens in its place and back shows the whole house',
       (t) async {
     await mount(t);
@@ -93,10 +141,13 @@ void main() {
   testWidgets('a stage lists its works, and a price is changed on its row',
       (t) async {
     await mount(t);
-    await t.tap(find.text('按阶段'));
+    await t.tap(key('cost-lens-stage'));
     await t.pumpAndSettle();
     expect(key('cost-part-roof'), findsNothing);
     await tap(t, key('cost-stage-found'));
+    // The house stands as far as that stage builds it.
+    expect(t.widget<SceneView>(find.byType(SceneView)).cost!.built,
+        isNot(contains('roof')));
     final before = t.widget<Text>(key('cost-inside-amount')).data;
     await tap(t, key('cost-line-concrete'));
     await t.enterText(find.byType(TextField).last, '99000');
@@ -111,12 +162,10 @@ void main() {
 
   testWidgets('the shopping list is rows, narrowed by stage', (t) async {
     await mount(t);
-    await t.tap(key('open-shopping'));
+    await t.tap(key('cost-lens-list'));
     await t.pumpAndSettle();
     expect(find.byType(DataTable), findsNothing);
     expect(find.byType(Table), findsNothing);
-    // The view switch is the cost page's, not the list's.
-    expect(key('quick-cost'), findsNothing);
     expect(key('shopping-share'), findsOneWidget);
     final all = t.widget<Text>(key('cost-sum')).data;
     await tap(t, key('shopping-roof'));
@@ -128,7 +177,7 @@ void main() {
     for (final e in rows.evaluate()) {
       expect((e.widget.key! as ValueKey<String>).value, startsWith('buy-roof-'));
     }
-    await t.binding.handlePopRoute();
+    await t.tap(key('cost-lens-parts'));
     await t.pumpAndSettle();
     expect(key('cost-total'), findsOneWidget);
     await end(t);
@@ -171,12 +220,11 @@ void main() {
     expect(key('cost-total'), findsOneWidget);
     await tap(t, key('cost-part-roof'));
     await tap(t, key('cost-inside-back'));
-    await tap(t, find.text('Кезең бойынша'));
+    await tap(t, key('cost-lens-stage'));
     await tap(t, key('cost-stage-walls'));
-    await tap(t, key('cost-inside-back'));
-    await tap(t, key('open-shopping'));
-    await t.binding.handlePopRoute();
-    await t.pumpAndSettle();
+    await tap(t, key('cost-lens-list'));
+    await tap(t, key('cost-lens-parts'));
+    await tap(t, key('cost-apart'));
     await tap(t, key('cost-basis'));
     await end(t);
   });

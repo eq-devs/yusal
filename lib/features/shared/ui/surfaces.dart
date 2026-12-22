@@ -430,41 +430,6 @@ class _ClayPainter extends CustomPainter {
   bool shouldRepaint(_ClayPainter old) => old.radius != radius || old.dark != dark;
 }
 
-/// A tag cut from card: a thick ink outline and a hard shadow with no
-/// blur, set off to one side. For the handful of words that label a
-/// house, where a soft pill would vanish next to the pictures.
-class BrutalTag extends StatelessWidget {
-  const BrutalTag(this.text, {super.key, this.color});
-  final String text;
-
-  /// The fill; the card colour when null.
-  final Color? color;
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Padding(
-        // Room for the shadow, so a wrap of tags never clips it.
-        padding: const EdgeInsetsDirectional.only(end: 3, bottom: 3),
-        child: DecoratedBox(
-            decoration: BoxDecoration(
-                color: color ?? t.card,
-                borderRadius: BorderRadius.circular(YRadius.row),
-                border: Border.all(color: t.ink, width: 1.5),
-                boxShadow: [
-                  BoxShadow(color: t.ink, offset: const Offset(2.5, 2.5))
-                ]),
-            child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                child: Text(text,
-                    style: TextStyle(
-                        color: t.ink,
-                        fontSize: YFont.caption,
-                        height: 1.3,
-                        fontWeight: FontWeight.w700)))));
-  }
-}
-
 /// A printer's two inks: a flat ground with a screen of dots in the second
 /// colour that swell toward one corner. The stand-in for a picture that
 /// does not exist yet.

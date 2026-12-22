@@ -62,22 +62,19 @@ class BackupPage extends StatelessWidget {
                     builder: (context, rows) => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Hint(tr3('备份要手动做。', 'Көшірме қолмен жасалады.', 'Копия делается вручную.', 'Backups are made by hand.', ky: 'Резервдик көчүрмө кол менен жасалат.', uz: 'Zaxira nusxa qoʻlda yaratiladi.')),
-                              const SizedBox(height: 16),
                               if (rows.isEmpty)
                                 EmptyState(
                                     icon: YIcons.doc,
                                     art: const PlanFan(badge: YIcons.cloud),
                                     title: tr3(
                                         '还没有设计', 'Жоба жоқ', 'Нет проектов', 'No designs', ky: 'Долбоорлор жок', uz: 'Loyihalar yoʻq')),
-                              for (final row in rows)
-                                Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: _BackupTile(
-                                        row: row,
-                                        onRestored: refresh.call,
-                                        highlighted:
-                                            row.entry?.id == highlight)),
+                              for (final (i, row) in rows.indexed) ...[
+                                if (i > 0) const Divider(height: 1),
+                                _BackupTile(
+                                    row: row,
+                                    onRestored: refresh.call,
+                                    highlighted: row.entry?.id == highlight),
+                              ],
                             ]))));
   }
 }
@@ -218,40 +215,52 @@ class _BackupTile extends StatelessWidget {
           t.crit
         ),
     };
-    return YCard(
-        color: highlighted ? t.accentSoft : null,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(e == null ? YIcons.cloud : YIcons.home),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text(name,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: YFont.body))),
-            StatusPill(label, color: color),
-          ]),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            if (e != null && state != BackupState.inSync)
-              OutlinedButton(
-                  onPressed:
-                      state == BackupState.diverged ? resolveConflict : upload,
-                  child: Text(state == BackupState.diverged
-                      ? tr3('选择保留哪个', 'Таңдау', 'Выбрать версию', 'Choose a version', ky: 'Версия тандаңыз', uz: 'Versiya tanlang')
-                      : tr3('备份', 'Сақтау', 'Сохранить копию', 'Save a backup', ky: 'Резервдик көчүрмө сактоо', uz: 'Zaxira nusxa saqlash'))),
-            if (cloud != null && e == null)
-              OutlinedButton(
-                  onPressed: () => restoreAsCopy(copy: false),
-                  child: Text(
-                      tr3('恢复到本设备', 'Осы құрылғыға', 'Восстановить сюда', 'Restore here', ky: 'Бул жерге калыбына келтирүү', uz: 'Shu yerga tiklash'))),
-            if (cloud != null && e != null && state != BackupState.inSync)
-              TextButton(
-                  onPressed: () => restoreAsCopy(copy: true),
-                  child: Text(tr3('恢复云端为副本', 'Көшірме ретінде',
-                      'Облачную копию — как новый проект',
-                      'Cloud copy as a new design', ky: 'Булуттагы көчүрмө жаңы долбоор катары', uz: 'Bulutdagi nusxa yangi loyiha sifatida'))),
-          ]),
-        ]));
+    final diverged = state == BackupState.diverged;
+    // The one thing to do about it, beside its name.
+    final action = e != null && state != BackupState.inSync
+        ? OutlinedButton(
+            onPressed: diverged ? resolveConflict : upload,
+            child: Text(diverged
+                ? tr3('选择保留哪个', 'Таңдау', 'Выбрать версию', 'Choose a version', ky: 'Версия тандаңыз', uz: 'Versiya tanlang')
+                : tr3('备份', 'Сақтау', 'Сохранить копию', 'Save a backup', ky: 'Резервдик көчүрмө сактоо', uz: 'Zaxira nusxa saqlash')))
+        : cloud != null && e == null
+            ? OutlinedButton(
+                onPressed: () => restoreAsCopy(copy: false),
+                child: Text(
+                    tr3('恢复到本设备', 'Осы құрылғыға', 'Восстановить сюда', 'Restore here', ky: 'Бул жерге калыбына келтирүү', uz: 'Shu yerga tiklash')))
+            : null;
+    return ColoredBox(
+        color: highlighted ? t.accentSoft : Colors.transparent,
+        child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: YSpace.md),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(name, style: YText.bodyStrong),
+                      Text(label, style: YText.label.copyWith(color: color)),
+                    ])),
+                if (action != null) ...[
+                  const SizedBox(width: YSpace.md),
+                  // Long words (Russian) shrink rather than push the name out.
+                  ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 180),
+                      child: FittedBox(fit: BoxFit.scaleDown, child: action)),
+                ],
+              ]),
+              if (cloud != null && e != null && state != BackupState.inSync)
+                TextButton(
+                    style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        alignment: AlignmentDirectional.centerStart),
+                    onPressed: () => restoreAsCopy(copy: true),
+                    child: Text(tr3('恢复云端为副本', 'Көшірме ретінде',
+                        'Облачную копию — как новый проект',
+                        'Cloud copy as a new design', ky: 'Булуттагы көчүрмө жаңы долбоор катары', uz: 'Bulutdagi nusxa yangi loyiha sifatida'))),
+            ])));
   }
 }
 

@@ -282,7 +282,7 @@ class _NoticesPageState extends State<NoticesPage> {
                                     badge: g == null
                                         ? YIcons.bell
                                         : _groupIcon(g)),
-                                title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
+                                title: tr3('还没有通知', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
                       else
                         for (final (i, n) in shown.indexed)
                           AccordionItem(
@@ -1092,6 +1092,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                   key: const Key('notice-detail-helpful'),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
                   onPressed: _markHelpful,
                   icon: Icon(YIcons.thumb,
                       size: 18, color: c.helpful ? t.accent : null),

@@ -41,20 +41,12 @@ class ThemePick extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
-      SegmentedButton<ThemeChoice>(
+      Segments<ThemeChoice>(
           key: const Key('me-theme'),
-          showSelectedIcon: false,
-          segments: [
-            for (final c in ThemeChoice.values)
-              ButtonSegment(
-                  value: c,
-                  label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(_themeName(c), maxLines: 1))),
-          ],
-          selected: {ref.watch(settingsProvider).theme},
-          onSelectionChanged: (v) =>
-              ref.read(settingsProvider.notifier).setTheme(v.single));
+          fill: true,
+          value: ref.watch(settingsProvider).theme,
+          items: [for (final c in ThemeChoice.values) (c, _themeName(c))],
+          onChanged: ref.read(settingsProvider.notifier).setTheme);
 }
 
 /// The language the app speaks, and the list to change it.
@@ -286,8 +278,7 @@ class _AccountRow extends StatelessWidget {
             : () =>
                 pushPage<void>(context, (_) => SignInMethodsPage(api: api)),
         child: Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: YSpace.lg, vertical: YSpace.md),
+            padding: const EdgeInsets.symmetric(vertical: YSpace.md),
             child: Row(children: [
               Avatar(account.displayName, size: 48),
               const SizedBox(width: YSpace.md),
@@ -321,17 +312,17 @@ class PrivacyPage extends StatelessWidget {
     return PageScaffold(
         title: tr3('隐私', 'Құпиялық', 'Приватность', 'Privacy', ky: 'Купуялык', uz: 'Maxfiylik'),
         body: OnChange(builder: (context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Hint(tr3('拉黑的人看不到你的房子和评论，你也看不到他们的。',
-              'Бұғатталғандар сіздің үйлеріңіз бен пікірлеріңізді көрмейді.',
-              'Заблокированные не видят ваши дома и комментарии, а вы — их.',
-              "People you block don't see your houses or comments, and you don't see theirs.", ky: 'Бөгөттөлгөндөр сиздин үйлөрүңүздү жана комментарийлериңизди көрбөйт.', uz: 'Bloklanganlar sizning uylaringiz va izohlaringizni koʻrmaydi.')),
-          SectionTitle(tr3('已拉黑', 'Бұғатталғандар', 'Заблокированные', 'Blocked', ky: 'Бөгөттөлгөндөр', uz: 'Bloklanganlar')),
+          SectionTitle(top: YSpace.sm, tr3('已拉黑', 'Бұғатталғандар', 'Заблокированные', 'Blocked', ky: 'Бөгөттөлгөндөр', uz: 'Bloklanganlar')),
           Live<List<Account?>>(
               provider: blockedAccountsProvider,
               loading: const SkeletonList(count: 2, avatar: true),
               builder: (context, list) => Column(children: [
                     if (list.isEmpty)
-                      Text(tr3('没有拉黑任何人', 'Ешкім жоқ', 'Никого нет', 'No one', ky: 'Эч ким', uz: 'Hech kim')),
+                      Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(tr3('没有拉黑任何人', 'Ешкім жоқ', 'Никого нет', 'No one', ky: 'Эч ким', uz: 'Hech kim'),
+                              style: YText.body.copyWith(
+                                  color: YTokens.of(context).muted))),
                     for (final a in list.whereType<Account>())
                       ListTile(
                           leading: Avatar(a.displayName, size: 36),

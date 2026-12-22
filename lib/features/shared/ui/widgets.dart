@@ -75,6 +75,10 @@ class FrostedAppBar extends StatelessWidget implements PreferredSizeWidget {
     final t = YTokens.of(context);
     return AppBar(
         title: title,
+        // On the page's margin where there is no back arrow.
+        titleSpacing: ModalRoute.of(context)?.impliesAppBarDismissal ?? false
+            ? null
+            : YSpace.gutter,
         actions: [...actions, const SizedBox(width: YSpace.xs)],
         bottom: bottom,
         backgroundColor: Colors.transparent,

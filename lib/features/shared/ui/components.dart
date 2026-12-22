@@ -69,6 +69,186 @@ class SearchField extends StatelessWidget {
   }
 }
 
+/// One of a few choices side by side: an ink pill that slides to the chosen
+/// one, on a soft track. The one look of such a choice outside the design
+/// tool, instead of Material's SegmentedButton.
+class Segments<T> extends StatelessWidget {
+  const Segments(
+      {super.key,
+      required this.value,
+      required this.items,
+      required this.onChanged,
+      this.fill = false,
+      this.onPaper = false});
+  final T value;
+  final List<(T, String)> items;
+  final ValueChanged<T> onChanged;
+
+  /// Equal shares of the whole width.
+  final bool fill;
+
+  /// Over a drawing: light in both themes, as [IconAction] is there.
+  final bool onPaper;
+
+  static const _inset = 3.0;
+
+  @override
+  Widget build(BuildContext context) => fill
+      ? LayoutBuilder(
+          builder: (context, c) =>
+              _row(context, (c.maxWidth - 2 * _inset) / items.length))
+      : _row(context, null);
+
+  Widget _row(BuildContext context, double? width) {
+    final t = onPaper ? YTokens.light : YTokens.of(context);
+    return DecoratedBox(
+        decoration: ShapeDecoration(
+            color: onPaper ? t.onImage : t.surface,
+            shape: const StadiumBorder(),
+            shadows: onPaper ? t.softShadow : null),
+        child: Padding(
+            padding: const EdgeInsets.all(_inset),
+            child: ThumbRow(
+                selected: items.indexWhere((e) => e.$1 == value),
+                color: t.ink,
+                radius: YRadius.pill,
+                shadow: Colors.transparent,
+                children: [
+                  for (final (v, text) in items)
+                    Semantics(
+                        button: true,
+                        selected: v == value,
+                        inMutuallyExclusiveGroup: true,
+                        child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                                customBorder: const StadiumBorder(),
+                                onTap: () {
+                                  if (v == value) return;
+                                  Haptic.tick();
+                                  onChanged(v);
+                                },
+                                child: Container(
+                                    width: width,
+                                    constraints: const BoxConstraints(
+                                        minHeight: yTouch - 2 * _inset),
+                                    alignment:
+                                        width == null ? null : Alignment.center,
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal:
+                                            width == null ? YSpace.lg : 4),
+                                    child: Center(
+                                        widthFactor: 1,
+                                        heightFactor: 1,
+                                        child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(text,
+                                                maxLines: 1,
+                                                style: YText.label.copyWith(
+                                                    fontWeight: FontWeight.w600,
+                                                    color: v == value
+                                                        ? t.bg
+                                                        : t.ink))))))))
+                ])));
+  }
+}
+
+/// Figures side by side with a hairline between them: what a house costs,
+/// how big it is, what others said. The same row on My home, on a house's
+/// page and on the profile.
+class FigureRow extends StatelessWidget {
+  const FigureRow({super.key, required this.children, this.flex = const []});
+  final List<Figure> children;
+
+  /// Shares of the width, one per figure; equal when empty.
+  final List<int> flex;
+
+  @override
+  Widget build(BuildContext context) => IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0)
+            VerticalDivider(
+                width: 1,
+                color: YTokens.of(context).line,
+                indent: 8,
+                endIndent: 8),
+          Expanded(flex: flex.isEmpty ? 1 : flex[i], child: child),
+        ],
+      ]));
+}
+
+/// One figure with what it counts; [onTap] opens it.
+class Figure extends StatelessWidget {
+  const Figure(
+      {super.key,
+      required this.value,
+      required this.label,
+      this.icon,
+      this.onTap,
+      this.hot = false,
+      this.small = false});
+  final String value;
+  final String label;
+
+  /// Stands in for the figure where there is none yet, only a way to it.
+  final IconData? icon;
+
+  /// Something to look at soon.
+  final bool hot;
+
+  /// Where four or more share the row.
+  final bool small;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final style = (small ? YText.heading : YText.title).copyWith(
+        color: hot ? t.crit : t.ink, fontFeatures: YText.tabular);
+    return Semantics(
+        button: onTap != null,
+        label: '$value $label'.trim(),
+        excludeSemantics: true,
+        child: InkWell(
+            borderRadius: BorderRadius.circular(YRadius.control),
+            onTap: onTap,
+            child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // A long amount shrinks to fit its column.
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: icon == null
+                              ? Text(value, maxLines: 1, style: style)
+                              : SizedBox(
+                                  height: MediaQuery.textScalerOf(context)
+                                      .scale(YFont.title * 1.2),
+                                  child: Icon(icon, size: 22, color: t.ink))),
+                      Text(label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: YText.caption.copyWith(color: t.muted)),
+                    ]))));
+  }
+}
+
+/// A field's character count, shown only when the end is near: until then
+/// it is a number nobody asked for.
+Widget? countNearLimit(BuildContext context,
+        {required int currentLength,
+        required int? maxLength,
+        required bool isFocused}) =>
+    maxLength == null || currentLength < maxLength * 0.8
+        ? null
+        : Text('$currentLength/$maxLength',
+            style: YText.caption
+                .copyWith(color: YTokens.of(context).muted));
+
 /// A group of rows on one rounded surface, with an optional caption above:
 /// the inset grouped list of a settings screen.
 class SettingsGroup extends StatelessWidget {
@@ -144,8 +324,7 @@ class SettingsRow extends StatelessWidget {
         child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: grouped ? 56 : 52),
             child: Padding(
-                padding: EdgeInsets.symmetric(
-                    horizontal: grouped ? 0 : YSpace.lg, vertical: YSpace.sm),
+                padding: const EdgeInsets.symmetric(vertical: YSpace.sm),
                 child: Row(children: [
                   if (grouped)
                     const SizedBox.shrink()

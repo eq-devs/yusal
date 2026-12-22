@@ -190,49 +190,21 @@ class HouseCard extends StatelessWidget {
                                   fontSize: YFont.label, color: t.ink)),
                         ],
                       ]),
-                      if (p.rating == null)
-                        Text(
-                            p.commentCount > 0
-                                ? tr3(
-                                    '${p.commentCount} 条点评',
-                                    '${p.commentCount} пікір',
-                                    'Отзывов: ${p.commentCount}',
-                                    'Reviews: ${p.commentCount}', ky: 'Пикирлер: ${p.commentCount}', uz: 'Sharhlar: ${p.commentCount}')
-                                : p.openForBuilders
-                                    ? tr3('暂无评价', 'Пікір жоқ', 'Нет оценок', 'No ratings', ky: 'Баалар жок', uz: 'Baholar yoʻq')
-                                    : tr3('等你来点评', 'Пікір қалдырыңыз',
-                                        'Оставьте отзыв',
-                                        'Leave a review', ky: 'Пикир калтыруу', uz: 'Sharh qoldirish'),
-                            style: TextStyle(
-                                fontSize: YFont.caption, color: t.muted)),
                       const SizedBox(height: 2),
                       Text(houseFacts(p),
+                          maxLines: compact ? 1 : null,
+                          overflow: compact ? TextOverflow.ellipsis : null,
                           style:
                               TextStyle(color: t.muted, fontSize: YFont.label)),
                       if (p.estimatedCost != null)
                         Padding(
                             padding: const EdgeInsets.only(top: 2),
-                            child: Text.rich(
-                                TextSpan(
-                                    style: TextStyle(
-                                        color: t.ink, fontSize: YFont.label),
-                                    children: [
-                                      TextSpan(
-                                          text: '≈ ${money(p.estimatedCost)}',
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontFeatures: [
-                                                FontFeature.tabularFigures()
-                                              ])),
-                                      TextSpan(
-                                          text:
-                                              ' ${tr3('预估造价', 'болжамды құн', 'оценка стоимости', 'cost estimate', ky: 'баанын баасы', uz: 'narx hisobi')}',
-                                          style: TextStyle(color: t.muted)),
-                                    ]),
-                                // One line, so long labels (Russian) cannot push the
-                                // card past a fixed-height list such as the Me tab.
+                            child: Text(shortCost(p.estimatedCost!),
                                 maxLines: 1,
-                                overflow: TextOverflow.ellipsis)),
+                                overflow: TextOverflow.ellipsis,
+                                style: YText.labelStrong.copyWith(
+                                    color: t.ink,
+                                    fontFeatures: YText.tabular))),
                       if (!compact)
                         Padding(
                             padding: const EdgeInsets.only(top: 8),

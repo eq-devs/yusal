@@ -5,11 +5,14 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/model/design_snapshot.dart';
+import 'package:yusal/features/editor/engine/render3d/house_still.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart'
     show costLineName;
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/ui/unsaved_changes_guard.dart';
@@ -126,7 +129,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
     if (post != null) Funnel.postPublished();
     if (!mounted) return;
     if (post != null) {
-      toast(context, tr3('已发布到首页', 'Жарияланды', 'Опубликовано', 'Published', ky: 'Жарыяланды', uz: 'Eʼlon qilindi'));
+      toast(context, tr3('已发布', 'Жарияланды', 'Опубликовано', 'Published', ky: 'Жарыяланды', uz: 'Eʼlon qilindi'));
       Navigator.of(context)
           .pushReplacement(platformRoute((_) => PostPage(postId: post.id)));
     }
@@ -156,7 +159,13 @@ class _PublishPostPageState extends State<PublishPostPage> {
                       height: 200,
                       image: preview == null
                           ? null
-                          : MemoryImage(imageBytes(preview))),
+                          : MemoryImage(imageBytes(preview)),
+                      // No picture kept of it: the house as it stands.
+                      child: preview == null
+                          ? HouseStill(
+                              doc: widget.entry.document,
+                              settings: SceneSettings(dark: t.dark))
+                          : null),
                   if (e == null)
                     Padding(
                         padding: const EdgeInsets.only(top: 10),
@@ -172,6 +181,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
                       textInputAction: TextInputAction.next,
                       controller: title,
                       maxLength: 40,
+                      buildCounter: countNearLimit,
                       decoration: InputDecoration(
                           labelText: tr3('标题', 'Атауы', 'Название', 'Title', ky: 'Аталышы', uz: 'Sarlavha'),
                           hintText: tr3('比如：给父母盖的一层砖房', 'Мысалы: ата-анама үй',
@@ -183,6 +193,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
                       minLines: 3,
                       maxLines: 8,
                       maxLength: 600,
+                      buildCounter: countNearLimit,
                       decoration: InputDecoration(
                           labelText: tr3('说明（可选）', 'Сипаттама', 'Описание', 'Description', ky: 'Сүрөттөмө', uz: 'Tavsif'),
                           hintText: tr3(

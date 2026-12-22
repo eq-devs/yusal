@@ -307,6 +307,21 @@ String failureText(Object e) {
 String money(num? value, {String unit = 'total'}) =>
     value == null ? '—' : '${groupDigits(value)} ₸${perUnit(unit)}';
 
+/// An amount in a few characters, as the design tool's budget chip writes
+/// it: "18,4 млн", "1840 万", "18.4M".
+String shortAmount(double v) => v < 1e6
+    ? groupDigits((v / 1000).round() * 1000)
+    : isKk || isRu || isKy
+        ? '${dec((v / 1e6).toStringAsFixed(1))} млн'
+        : isUz
+            ? '${dec((v / 1e6).toStringAsFixed(1))} mln'
+            : isEn
+                ? '${(v / 1e6).toStringAsFixed(1)}M'
+                : '${(v / 1e4).round()} 万';
+
+/// What a published house costs, in tenge: "≈ 2036 万 ₸".
+String shortCost(num value) => '≈ ${shortAmount(value.toDouble())} ₸';
+
 String fmtDay(DateTime? d) {
   if (d == null) return tr3('待协商', 'Келісіледі', 'По договорённости', 'By agreement', ky: 'Макулдашуу боюнча', uz: 'Kelishuv boʻyicha');
   String two(int n) => n.toString().padLeft(2, '0');

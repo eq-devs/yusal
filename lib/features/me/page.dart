@@ -20,137 +20,60 @@ import 'package:yusal/features/me/state/me.dart';
 import 'package:yusal/features/vision/state/vision.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/notices/page.dart';
-import 'package:yusal/features/notices/state/notices.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 
-/// Last tab: who I am, what my houses gathered, what I saved and what I
-/// published. Settings and the account are behind the gear.
+/// Asks first; the confirmation grows out of the button of [context].
+Future<void> _signOut(BuildContext context) async {
+  if (await confirmFrom(
+          context,
+          tr3(
+              '退出登录？',
+              'Шығасыз ба?',
+              'Выйти из аккаунта?',
+              'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
+          body: tr3(
+              '本机的设计会保留，再次登录即可继续。',
+              'Құрылғыдағы жобалар сақталады, қайта кірсеңіз жалғастырасыз.',
+              'Проекты на этом устройстве сохранятся, войдите снова, чтобы продолжить.',
+              'Designs on this device are kept; sign in again to continue.', ky: 'Бул түзмөктөгү долбоорлор сакталат; улантуу үчүн кайра кириңиз.', uz: 'Bu qurilmadagi loyihalar saqlanadi; davom etish uchun qayta kiring.'),
+          icon: YIcons.logout,
+          ok: tr3('退出', 'Шығу',
+              'Выйти',
+              'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
+      context.mounted) {
+    await attempt(
+        context,
+        () => context
+            .read(
+                authRepositoryProvider)
+            .signOut());
+  }
+}
+
+/// The houses I published and what they gathered. Everything else that is
+/// one's own is on the sheet this opens from.
 class MePage extends ConsumerWidget {
   const MePage({super.key});
-
-  /// Asks first; the confirmation grows out of the button of [context].
-  static Future<void> _signOut(BuildContext context) async {
-    if (await confirmFrom(
-            context,
-            tr3(
-                '退出登录？',
-                'Шығасыз ба?',
-                'Выйти из аккаунта?',
-                'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
-            body: tr3(
-                '本机的设计会保留，再次登录即可继续。',
-                'Құрылғыдағы жобалар сақталады, қайта кірсеңіз жалғастырасыз.',
-                'Проекты на этом устройстве сохранятся, войдите снова, чтобы продолжить.',
-                'Designs on this device are kept; sign in again to continue.', ky: 'Бул түзмөктөгү долбоорлор сакталат; улантуу үчүн кайра кириңиз.', uz: 'Bu qurilmadagi loyihalar saqlanadi; davom etish uchun qayta kiring.'),
-            icon: YIcons.logout,
-            ok: tr3('退出', 'Шығу',
-                'Выйти',
-                'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
-        context.mounted) {
-      await attempt(
-          context,
-          () => context
-              .read(
-                  authRepositoryProvider)
-              .signOut());
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The page is in the settings' language.
     ref.watch(settingsProvider);
-    return OnChange(builder: (context) {
-      final account = context.session.currentAccount;
-      return Scaffold(
-          body: SafeArea(
-              // At the top, not centred: signed out the page is shorter than
-              // the screen and sat halfway down it.
-              child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      // Built in one go, not lazily: the sections load
-                      // their own data, and a lazy list rebuilt (and
-                      // reloaded) the ones at the edge of its cache over and
-                      // over while their height changed.
-                      child: SingleChildScrollView(
-                          // The SafeArea already keeps the floating tab
-                          // bar's room at the end.
-                          padding: const EdgeInsets.fromLTRB(YSpace.gutter,
-                              YSpace.md, YSpace.gutter, YSpace.huge),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(children: [
-                                  // Me opens over the shell, from the
-                                  // avatar on either page.
-                                  if (Navigator.canPop(context))
-                                    const BackButton(),
-                                  Expanded(
-                                      child: Semantics(
-                                          header: true,
-                                          child: Text(tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
-                                              style: display(size: 28)))),
-                                  // Everything to set up is one page away,
-                                  // so this one is the person and their
-                                  // houses.
-                                  IconButton(
-                                      key: const Key('me-settings'),
-                                      tooltip: settingsName(),
-                                      icon: const Icon(YIcons.settings),
-                                      onPressed: () {
-                                        // The shell is not above a pushed
-                                        // page: hand its palette over.
-                                        final palette =
-                                            ShellNav.maybeOf(context)?.palette;
-                                        pushPage<void>(
-                                            context,
-                                            (_) => MeSettingsPage(
-                                                palette: palette));
-                                      }),
-                                ]),
-                                const SizedBox(height: YSpace.lg),
-                                if (account == null)
-                                  const _GuestCard()
-                                else
-                                  _AccountHeader(account: account),
-                                if (account != null) ...[
-                                  const _NextStep(),
-                                  const _Stats(),
-                                  const SizedBox(height: YSpace.md),
-                                  SettingsGroup(children: [
-                                    SettingsRow(
-                                        icon: YIcons.heart,
-                                        title:
-                                            tr3('收藏', 'Таңдаулы', 'Избранное', 'Favourites', ky: 'Тандалгандар', uz: 'Sevimlilar'),
-                                        onTap: () {
-                                          final nav = ShellNav.maybeOf(context);
-                                          pushPage<void>(
-                                              context,
-                                              (_) => FavouritesPage(
-                                                  onBrowse: nav == null
-                                                      ? null
-                                                      : () => nav.go(
-                                                          ShellTab.explore)));
-                                        }),
-                                    SettingsRow(
-                                        icon: YIcons.cloud,
-                                        title: tr3('设计备份与恢复', 'Сақтық көшірме',
-                                            'Резервные копии',
-                                            'Backups', ky: 'Резервдик көчүрмөлөр', uz: 'Zaxira nusxalar'),
-                                        onTap: () => pushPage<void>(context,
-                                            (_) => pageFor(const ToBackup()))),
-                                  ]),
-                                  SectionTitle(tr3('我发布的房子',
-                                      'Жарияланған үйлерім', 'Мои публикации', 'My posts', ky: 'Менин жарыяларым', uz: 'Mening eʼlonlarim')),
-                                  const _MyPosts(),
-                                ],
-                              ]))))));
-    });
+    // Built in one go, not lazily: the sections load their own data, and a
+    // lazy list rebuilt (and reloaded) the ones at the edge of its cache
+    // over and over while their height changed.
+    return PageScaffold(
+        title: tr3('我发布的房子', 'Жарияланған үйлерім', 'Мои публикации',
+            'My posts',
+            ky: 'Менин жарыяларым', uz: 'Mening eʼlonlarim'),
+        body: OnChange(
+            builder: (context) => context.session.currentAccount == null
+                ? const _GuestCard()
+                : const Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_Stats(), _MyPosts()])));
   }
-
 }
 
 /// Me, on a sheet over whichever tab the avatar was tapped on: who is
@@ -186,7 +109,7 @@ class MeSheet extends ConsumerWidget {
                           child: account == null
                               ? Text(tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
                                   style: YText.title)
-                              : _AccountHeader(account: account, edit: false)),
+                              : _AccountHeader(account: account)),
                       IconButton.filledTonal(
                           key: const Key('me-settings'),
                           tooltip: settingsName(),
@@ -278,7 +201,7 @@ class MeSheet extends ConsumerWidget {
                                   style: TextButton.styleFrom(
                                       foregroundColor: t.muted,
                                       minimumSize: const Size(0, yTouch)),
-                                  onPressed: () => MePage._signOut(context),
+                                  onPressed: () => _signOut(context),
                                   child: Text(tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish'))))),
                     ],
                   ])));
@@ -287,12 +210,11 @@ class MeSheet extends ConsumerWidget {
 }
 
 /// What my houses have gathered, from my published houses (kept on the
-/// phone, so it shows offline too): three numbers under the name.
+/// phone, so it shows offline too): three figures above them.
 class _Stats extends StatelessWidget {
   const _Stats();
   @override
   Widget build(BuildContext context) {
-    final t = YTokens.of(context);
     return Live<List<HousePost>>(
         provider: myPostsProvider,
         loading: const SizedBox.shrink(),
@@ -301,29 +223,21 @@ class _Stats extends StatelessWidget {
           if (posts.isEmpty) return const SizedBox.shrink();
           final likes = posts.fold<int>(0, (s, p) => s + p.likeCount);
           final comments = posts.fold<int>(0, (s, p) => s + p.commentCount);
-          Widget stat(int n, String label) => Expanded(
-              child: Semantics(
-                  label: '$n $label',
-                  excludeSemantics: true,
-                  child: Column(children: [
-                    Text('$n',
-                        style: YText.title
-                            .copyWith(fontFeatures: YText.tabular)),
-                    Text(label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: YText.caption.copyWith(color: t.muted)),
-                  ])));
           return Padding(
-              padding: const EdgeInsets.only(top: YSpace.lg),
-              child: YCard(
-                  key: const Key('me-stats'),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: YSpace.sm, vertical: YSpace.md),
-                  child: Row(children: [
-                    stat(posts.length, tr3('房子', 'Үй', 'Дома', 'Houses', ky: 'Үй', uz: 'Uy')),
-                    stat(likes, tr3('被收藏', 'Таңдаулыда', 'В избранном', 'Saves', ky: 'Тандалган', uz: 'Saqlangan')),
-                    stat(comments, tr3('点评', 'Пікір', 'Отзывы', 'Reviews', ky: 'Пикир', uz: 'Sharh')),
+              padding: const EdgeInsets.only(bottom: YSpace.lg),
+              // On the page's margin: a figure keeps 8 inside.
+              child: Transform.translate(
+                  offset: const Offset(-8, 0),
+                  child: FigureRow(key: const Key('me-stats'), children: [
+                    Figure(
+                        value: '${posts.length}',
+                        label: tr3('房子', 'Үй', 'Дома', 'Houses', ky: 'Үй', uz: 'Uy')),
+                    Figure(
+                        value: '$likes',
+                        label: tr3('被收藏', 'Таңдаулыда', 'В избранном', 'Saves', ky: 'Тандалган', uz: 'Saqlangan')),
+                    Figure(
+                        value: '$comments',
+                        label: tr3('点评', 'Пікір', 'Отзывы', 'Reviews', ky: 'Пикир', uz: 'Sharh')),
                   ])));
         });
   }
@@ -369,11 +283,8 @@ class _GuestCard extends StatelessWidget {
 }
 
 class _AccountHeader extends StatelessWidget {
-  _AccountHeader({required this.account, this.edit = true});
+  _AccountHeader({required this.account});
   final Account account;
-
-  /// Whether the name is changed from here.
-  final bool edit;
   late final _houses = ProjectStore.app.listProjects();
   @override
   Widget build(BuildContext context) {
@@ -405,7 +316,7 @@ class _AccountHeader extends StatelessWidget {
             }),
 
       ])),
-      if (edit) IconButton(
+      IconButton(
           tooltip: tr3('改称呼', 'Атын өзгерту', 'Изменить имя', 'Change the name', ky: 'Атын өзгөртүү', uz: 'Ismni oʻzgartirish'),
           icon: const Icon(YIcons.edit),
           onPressed: () async {
@@ -487,55 +398,6 @@ class _NoPosts extends StatelessWidget {
   }
 }
 
-/// The one thing worth doing now, above everything else: unread notices.
-/// Nothing to do, nothing shown. (Publishing a first house is asked
-/// where the houses will be, under "My posts".)
-class _NextStep extends ConsumerWidget {
-  const _NextStep();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = YTokens.of(context);
-    final unread = ref.watch(unreadProvider).valueOrNull ?? 0;
-    final String title;
-    final String body;
-    final IconData icon;
-    final VoidCallback onTap;
-    if (unread > 0) {
-      icon = YIcons.bell;
-      title = tr3('有 $unread 条新消息', '$unread жаңа хабарлама',
-          'Новых уведомлений: $unread', '$unread new notifications',
-          ky: '$unread жаңы билдирме', uz: '$unread ta yangi bildirishnoma');
-      body = tr3('看看大家对你的房子说了什么', 'Үйіңіз туралы не айтқанын қараңыз',
-          'Посмотрите, что пишут о вашем доме',
-          'See what people said about your house',
-          ky: 'Үйүңүз жөнүндө эмне дешкенин көрүңүз',
-          uz: 'Uyingiz haqida nima deyishganini koʻring');
-      onTap = () => pushPage<void>(context, (_) => const NoticesPage());
-    } else {
-      return const SizedBox.shrink();
-    }
-    return Padding(
-        padding: const EdgeInsets.only(top: YSpace.lg),
-        child: YCard(
-            key: const Key('me-next'),
-            color: t.accentSoft,
-            onTap: onTap,
-            child: Row(children: [
-              Icon(icon, color: t.ink),
-              const SizedBox(width: YSpace.md),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(title, style: YText.heading),
-                    Text(body,
-                        style: YText.label.copyWith(color: t.muted)),
-                  ])),
-              Icon(YIcons.chevronRight, color: t.muted),
-            ])));
-  }
-}
-
 /// The houses I hearted, on the feed or on a house page.
 class FavouritesPage extends StatelessWidget {
   const FavouritesPage({super.key, this.onBrowse});
@@ -581,7 +443,7 @@ class FavouritesPage extends StatelessWidget {
                   children: [
                     for (final p in houses)
                       Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.only(bottom: YSpace.xxl),
                           child: HouseCard(
                               key: Key('fav-house-${p.id}'),
                               compact: true,

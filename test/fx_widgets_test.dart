@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 
@@ -145,17 +146,37 @@ void batchNineTests() {
     handle.dispose();
   });
 
-  testWidgets('BrutalTag and the duotone cover paint in both themes',
+  testWidgets('Segments: a tap chooses, and on a drawing it is light at night',
+      (t) async {
+    var on = false;
+    await t.pumpWidget(MaterialApp(
+        theme: buildPlatformTheme(YTokens.night),
+        home: Scaffold(
+            body: StatefulBuilder(
+                builder: (context, set) => Center(
+                    child: Segments<bool>(
+                        value: on,
+                        onPaper: true,
+                        items: const [(false, 'Plan'), (true, '3D')],
+                        onChanged: (v) => set(() => on = v)))))));
+    Color? ink(String s) => t.widget<Text>(find.text(s)).style?.color;
+    expect(ink('Plan'), YTokens.light.bg);
+    expect(ink('3D'), YTokens.light.ink);
+    await t.tap(find.text('3D'));
+    await t.pumpAndSettle();
+    expect(on, isTrue);
+    expect(ink('3D'), YTokens.light.bg);
+  });
+
+  testWidgets('the duotone cover paints in both themes',
       (t) async {
     for (final tokens in [YTokens.light, YTokens.night]) {
       await t.pumpWidget(MaterialApp(
           theme: buildPlatformTheme(tokens),
           home: const Scaffold(
               body: Column(children: [
-            BrutalTag('Two floors'),
             Cover(icon: Icons.home, seed: 'a'),
           ]))));
-      expect(find.text('Two floors'), findsOneWidget);
       expect(find.byType(DuotoneField), findsOneWidget);
       expect(t.takeException(), isNull);
     }

@@ -57,6 +57,11 @@ void main() {
         isEmpty);
   });
 
+  test('one look for a choice side by side: Segments', () {
+    expect(offenders(RegExp(r'\bSegmentedButton\b'), allow: {'components.dart'}),
+        isEmpty);
+  });
+
   test('Material icons only for the Apple logo', () {
     // YIcons (tool/brand/icons.json) is the icon set. The one Material icon
     // left is Apple's logo on "Sign in with Apple", a brand mark that is

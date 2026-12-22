@@ -1,5 +1,5 @@
-// The Me page as a person's own page: what to do next, and the published
-// houses two to a row.
+// The houses a person published, two to a row, and the sheet that leads
+// to them.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/me/page.dart';
@@ -71,8 +71,6 @@ void main() {
       'with nothing published, example plans and the way to My houses '
       'stand where the houses will be', (t) async {
     final went = await mount(t, _Posts(0)..signInAs(SeedIds.owner));
-    // Asked once, under My posts, not also in a card at the top.
-    expect(find.byKey(const Key('me-next')), findsNothing);
     expect(find.byKey(const Key('me-posts-empty')), findsOneWidget);
     expect(find.text('把你的第一栋房子发出来'), findsOneWidget);
     final go = find.byKey(const Key('me-posts-empty-go'));
@@ -82,20 +80,6 @@ void main() {
     await t.pumpAndSettle();
     expect(went, [ShellTab.houses]);
     expect(t.takeException(), isNull);
-  });
-
-  testWidgets('unread notices come first and open the notices', (t) async {
-    final house =
-        (await MockBackend(latency: Duration.zero).feed(const FeedFilter()))
-            .first;
-    final b = _Posts(0)
-      ..signInAs(SeedIds.owner)
-      ..notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, house.id);
-    await mount(t, b);
-    expect(find.byKey(const Key('me-next')), findsOneWidget);
-    await t.tap(find.byKey(const Key('me-next')));
-    await t.pumpAndSettle();
-    expect(find.byType(NoticesPage), findsOneWidget);
   });
 
   testWidgets('the sheet says how much is behind each row, and ends with '

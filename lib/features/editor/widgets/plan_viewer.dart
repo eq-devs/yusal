@@ -12,6 +12,7 @@ import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 
@@ -197,18 +198,6 @@ class PlanAttachment extends StatelessWidget {
                               child: Icon(YIcons.expand,
                                   size: 18, color: t.ink))),
                     ])))),
-        const SizedBox(height: 6),
-        Text(
-            doc == null
-                ? tr3('旧版附件：仅提供预览图', 'Ескі тіркеме: тек алдын ала көрініс',
-                    'Старое вложение: только изображение',
-                    'Old attachment: image only', ky: 'Эски тиркеме: сүрөт гана', uz: 'Eski ilova: faqat rasm')
-                : tr3(
-                    '${doc.floors.length} 层 · 发布时版本',
-                    '${doc.floors.length} қабат · Жарияланған нұсқа',
-                    '${doc.floors.length} эт. · Версия публикации',
-                    '${doc.floors.length} fl. · Published version', ky: '${doc.floors.length} каб. · Жарыяланган версия', uz: '${doc.floors.length} qav. · Eʼlon qilingan versiya'),
-            style: YText.caption.copyWith(color: t.muted)),
       ] else
         Text(hidden
             ? tr3(
@@ -232,24 +221,26 @@ class PlanAttachment extends StatelessWidget {
 /// its cover and in the opened drawings.
 class PlanOrHouse extends StatelessWidget {
   const PlanOrHouse(
-      {super.key, required this.threeD, required this.onChanged});
+      {super.key,
+      required this.threeD,
+      required this.onChanged,
+      this.onPaper = false});
   final bool threeD;
   final ValueChanged<bool> onChanged;
 
+  /// On the drawing itself, not on the page's own ground.
+  final bool onPaper;
+
   @override
-  Widget build(BuildContext context) => SegmentedButton<bool>(
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-            value: false,
-            label: Text(
-                tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'))),
-        ButtonSegment(
-            value: true,
-            label: Text(tr3('立体', '3D', '3D', '3D', ky: '3D', uz: '3D'))),
+  Widget build(BuildContext context) => Segments<bool>(
+      value: threeD,
+      items: [
+        (false, tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja')),
+        (true, tr3('立体', '3D', '3D', '3D', ky: '3D', uz: '3D')),
       ],
-      selected: {threeD},
-      onSelectionChanged: (v) => onChanged(v.single));
+      fill: !onPaper,
+      onPaper: onPaper,
+      onChanged: onChanged);
 }
 
 /// A published house standing, as a picture: it does not turn, so the page
@@ -473,6 +464,9 @@ class _Sheet extends StatelessWidget {
               openings: derived.openings,
               stairs: derived.stairs,
               showDimensions: !quiet,
+              // Room for the north mark beside the plan's corner.
+              viewportInsets:
+                  quiet ? const EdgeInsets.only(top: 44, bottom: 8) : EdgeInsets.zero,
               northAngleDeg: doc.footprint.northAngleDeg),
         ));
   }

@@ -349,6 +349,8 @@ ThemeData buildPlatformTheme(YTokens t) {
           scrolledUnderElevation: 0,
           surfaceTintColor: Colors.transparent,
           centerTitle: false,
+          // Beside the back arrow, not a finger's width from it.
+          titleSpacing: 0,
           // Frosted bars are transparent, from which the app bar would
           // guess a dark background and paint white status-bar text on
           // the light page. The icons follow the page's own brightness.
@@ -465,7 +467,6 @@ ThemeData buildPlatformTheme(YTokens t) {
           focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(YRadius.control), borderSide: BorderSide(color: t.crit, width: 1.5))),
       // Chips are a soft fill, never a border; a selected one is ink.
       chipTheme: ChipThemeData(backgroundColor: t.surface, selectedColor: t.ink, checkmarkColor: t.bg, secondarySelectedColor: t.ink, side: BorderSide.none, shape: const StadiumBorder(), labelStyle: TextStyle(fontFamily: fontBody, fontFamilyFallback: bodyFallback, color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? t.bg : t.ink), fontSize: YFont.small, fontWeight: FontWeight.w600), secondaryLabelStyle: TextStyle(fontFamily: fontBody, fontFamilyFallback: bodyFallback, color: t.bg, fontSize: YFont.small, fontWeight: FontWeight.w600)),
-      segmentedButtonTheme: SegmentedButtonThemeData(style: ButtonStyle(backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? t.ink : t.surface), foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? t.bg : t.ink), iconColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? t.bg : t.ink), side: const WidgetStatePropertyAll(BorderSide.none))),
       switchTheme: SwitchThemeData(
           thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? t.bg : t.card),
           // On is ink, like every other selection.

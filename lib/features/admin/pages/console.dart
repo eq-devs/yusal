@@ -383,18 +383,14 @@ class _PricesPageState extends State<PricesPage> {
                               if (r != null) setState(() => _region = r);
                             }),
                         const SizedBox(height: 8),
-                        SegmentedButton<bool>(
-                            segments: [
-                              ButtonSegment(
-                                  value: false,
-                                  label: Text(tr3('材料单价', 'Материал бағасы', 'Цены материалов', 'Material prices', ky: 'Материал баалары', uz: 'Material narxlari'))),
-                              ButtonSegment(
-                                  value: true,
-                                  label: Text(tr3('人工单价', 'Жұмыс бағасы', 'Цены работ', 'Labour rates', ky: 'Жумуш баалары', uz: 'Ish narxlari'))),
+                        Segments<bool>(
+                            fill: true,
+                            value: _labour,
+                            items: [
+                              (false, tr3('材料单价', 'Материал бағасы', 'Цены материалов', 'Material prices', ky: 'Материал баалары', uz: 'Material narxlari')),
+                              (true, tr3('人工单价', 'Жұмыс бағасы', 'Цены работ', 'Labour rates', ky: 'Жумуш баалары', uz: 'Ish narxlari')),
                             ],
-                            selected: {_labour},
-                            onSelectionChanged: (v) =>
-                                setState(() => _labour = v.first)),
+                            onChanged: (v) => setState(() => _labour = v)),
                         const SizedBox(height: 8),
                         for (final key in keys)
                           Builder(builder: (context) {

@@ -17,43 +17,30 @@ import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/funnel.dart';
 
-/// "What the author wants to hear about": the focus topics of a shared
-/// house, shown under its title.
+/// What the author wants to hear about: the topics picked for a shared
+/// house, on one line; nothing when none were.
 class FeedbackAsk extends StatelessWidget {
   const FeedbackAsk({super.key, required this.post});
   final HousePost post;
   @override
   Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Container(
+    if (post.focus.isEmpty) return const SizedBox.shrink();
+    return Padding(
         key: const Key('feedback-ask'),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-            color: t.surface, borderRadius: BorderRadius.circular(yRadius)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            YusalIcon(YIcon.chat, size: 18, color: t.ink),
-            const SizedBox(width: 6),
-            Flexible(
-                child: Text(
-                    tr3('作者在求点评', 'Автор пікір сұрайды', 'Автор просит отзывы',
-                        'The author is asking for feedback',
-                        ky: 'Автор пикир сурап жатат',
-                        uz: 'Muallif fikr soʻramoqda'),
-                    style: const TextStyle(fontWeight: FontWeight.w700))),
-          ]),
-          if (post.focus.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
+        padding: const EdgeInsets.only(top: YSpace.lg),
+        child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
               Text(
-                  tr3('最想听听：', 'Ең алдымен:', 'Важнее всего:',
-                      'Most important:',
-                      ky: 'Эң маанилүүсү:', uz: 'Eng muhimi:'),
-                  style: TextStyle(color: t.muted, fontSize: YFont.small)),
+                  tr3('作者想听听', 'Автор пікір сұрайды', 'Автор спрашивает',
+                      'The author asks about',
+                      ky: 'Автор пикир сурайт', uz: 'Muallif soʻraydi'),
+                  style: YText.label
+                      .copyWith(color: YTokens.of(context).muted)),
               for (final f in post.focus) StatusPill(feedbackTopicName(f)),
-            ]),
-          ],
-        ]));
+            ]));
   }
 }
 
@@ -255,8 +242,8 @@ Future<void> openCritiqueComposer(BuildContext context, HousePost post) async {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheet) => Padding(
-          padding: EdgeInsets.fromLTRB(
-              16, 0, 16, MediaQuery.viewInsetsOf(sheet).bottom + 16),
+          padding: EdgeInsets.fromLTRB(YSpace.gutter, YSpace.gutter,
+              YSpace.gutter, MediaQuery.viewInsetsOf(sheet).bottom + 16),
           child: SingleChildScrollView(
               child: _CritiqueBox(
                   post: post,
@@ -591,6 +578,9 @@ class _CritiqueTile extends StatelessWidget {
                                 style: TextButton.styleFrom(
                                     visualDensity: VisualDensity.compact,
                                     padding: EdgeInsets.zero,
+                                    // Under the words' own edge.
+                                    minimumSize: const Size(yTouch, 36),
+                                    alignment: AlignmentDirectional.centerStart,
                                     foregroundColor: t.muted),
                                 onPressed: () => _reply(context),
                                 child: Text(tr3(
@@ -600,6 +590,8 @@ class _CritiqueTile extends StatelessWidget {
                     if (canDelete)
                       IconButton(
                           visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          alignment: AlignmentDirectional.topEnd,
                           tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
                               ky: 'Өчүрүү', uz: 'Oʻchirish'),
                           icon: Icon(YIcons.delete, size: 16, color: t.muted),
@@ -633,6 +625,8 @@ class _CritiqueTile extends StatelessWidget {
                       IconButton(
                           key: Key('critique-report-${c.id}'),
                           visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          alignment: AlignmentDirectional.topEnd,
                           tooltip: tr3(
                               '举报或拉黑',
                               'Шағым не бұғаттау',
@@ -640,7 +634,7 @@ class _CritiqueTile extends StatelessWidget {
                               'Report or block',
                               ky: 'Арыз берүү же бөгөттөө',
                               uz: 'Shikoyat yoki bloklash'),
-                          icon: YusalIcon(YIcon.flag, size: 16, color: t.muted),
+                          icon: Icon(YIcons.more, size: 18, color: t.muted),
                           // Not before its author is known: it would
                           // name them "deleted".
                           onPressed: known
@@ -675,7 +669,10 @@ Future<void> openCritiqueSheet(BuildContext context, HousePost post) =>
                 key: const Key('critique-sheet'),
                 controller: scroll,
                 padding: EdgeInsets.fromLTRB(
-                    16, 0, 16, MediaQuery.viewInsetsOf(context).bottom + 24),
+                    YSpace.gutter,
+                    0,
+                    YSpace.gutter,
+                    MediaQuery.viewInsetsOf(context).bottom + 24),
                 child: Live<PostPageData>(
                     provider: postPageProvider(post.id),
                     loading: const Padding(

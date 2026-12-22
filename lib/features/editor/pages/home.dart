@@ -408,68 +408,45 @@ class _HouseHomeState extends ConsumerState<HouseHome>
             isScrollControlled: true,
             builder: (context) => _StartSheet(ways: (context, toSize) {
               final t = Tokens.of(context);
-              Widget way(String key, IconData icon, String title, String sub) =>
-                  Material(
+              Widget way(String key, IconData icon, String title,
+                      {String? example}) =>
+                  SettingsRow(
                       key: Key('start-$key'),
-                      color: t.panel,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: t.line)),
-                      child: InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          // The size form is the next page of this sheet.
-                          onTap: () => key == 'blank'
-                              ? toSize()
-                              : Navigator.pop(context, key),
-                          child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(children: [
-                                Icon(icon, color: t.ink),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                      Text(title,
-                                          style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w700)),
-                                      Text(sub,
-                                          style: TextStyle(
-                                              fontSize: 12.5, color: t.muted)),
-                                    ])),
-                                Icon(YIcons.chevronRight, color: t.muted),
-                              ]))));
+                      icon: icon,
+                      title: title,
+                      subtitle: example,
+                      // The size form is the next page of this sheet.
+                      onTap: () => key == 'blank'
+                          ? toSize()
+                          : Navigator.pop(context, key));
               Widget template(MapEntry<String, (String, String, String)> e) =>
-                  Material(
-                      color: t.panel,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(color: t.line)),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                          onTap: () => Navigator.pop(context, e.key),
-                          child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    AspectRatio(
-                                        aspectRatio: 1.25,
-                                        child: templatePreview(e.key)),
-                                    const SizedBox(height: 6),
-                                    Text(tr(e.value.$1, e.value.$2),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w700)),
-                                    Text('${e.value.$3} $unitM',
-                                        style: mono(size: 12, color: t.muted)),
-                                  ]))));
+                  InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.pop(context, e.key),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DecoratedBox(
+                                decoration: BoxDecoration(
+                                    color: softFill(t),
+                                    borderRadius: BorderRadius.circular(12)),
+                                child: AspectRatio(
+                                    aspectRatio: 1.25,
+                                    child: Padding(
+                                        padding: const EdgeInsets.all(8),
+                                        child: templatePreview(e.key)))),
+                            const SizedBox(height: 6),
+                            Text(tr(e.value.$1, e.value.$2),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            Text('${e.value.$3} $unitM',
+                                style: mono(size: 12, color: t.muted)),
+                          ]));
               return ListView(
                           shrinkWrap: true,
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                           children: [
                             Text(
                                 tr3('怎么开始？', 'Қалай бастаймыз?',
@@ -477,7 +454,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                     'Where shall we start?', ky: 'Эмнеден баштайбыз?', uz: 'Nimadan boshlaymiz?'),
                                 style: const TextStyle(
                                     fontSize: 20, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 8),
                             // Said aloud first, where the assistant is
                             // there to hear it.
                             if (VoiceSession.current case final voice?
@@ -490,13 +467,12 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                       'Say the home you want',
                                       ky: 'Каалаган үйүңүздү айтыңыз',
                                       uz: 'Xohlagan uyingizni ayting'),
-                                  tr3('比如“两层，四间卧室，10 乘 12 米”',
+                                  example: tr3('比如“两层，四间卧室，10 乘 12 米”',
                                       'Мысалы: «екі қабат, төрт жатын бөлме, 10 × 12 м»',
                                       'Например: «два этажа, четыре спальни, 10 на 12 м»',
                                       'For example: “two floors, four bedrooms, 10 by 12 m”',
                                       ky: 'Мисалы: «эки кабат, төрт уктоочу бөлмө, 10 × 12 м»',
                                       uz: 'Masalan: “ikki qavat, toʻrtta yotoqxona, 10 × 12 m”')),
-                              const SizedBox(height: 8),
                             ],
                             // The questions come next: most people know how
                             // many rooms they want before any size of wall.
@@ -507,37 +483,19 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                     '回答几个问题，帮我出一套',
                                     'Сұрақтарға жауап беріп, жоба алу',
                                     'Ответить на вопросы и получить проект',
-                                    'Answer questions and get a design', ky: 'Суроолорго жооп берип, долбоор алыңыз', uz: 'Savollarga javob bering va loyiha oling'),
-                                tr3(
-                                        '选好大小、层数和房间，马上画出第一版',
-                                        'Өлшемін, қабатын, бөлмелерін таңдаңыз — бірден сызылады',
-                                        'Выберите размер, этажи и комнаты — сразу начертим',
-                                        'Choose the size, floors and rooms and we draw it right away', ky: 'Өлчөмдү, кабаттарды жана бөлмөлөрдү тандаңыз, биз дароо чийип беребиз', uz: 'Oʻlcham, qavatlar va xonalarni tanlang, darhol chizib beramiz')),
-                            const SizedBox(height: 8),
+                                    'Answer questions and get a design', ky: 'Суроолорго жооп берип, долбоор алыңыз', uz: 'Savollarga javob bering va loyiha oling')),
                             way(
                                 'blank',
                                 YIcons.room,
                                 tr3('按长宽新建', 'Өлшеммен бастау',
                                     'Начать с размеров',
-                                    'Start from dimensions', ky: 'Өлчөмдөрдөн баштоо', uz: 'Oʻlchamlardan boshlash'),
-                                tr3(
-                                    '输入面宽和进深，得到一个空房子',
-                                    'Ені мен ұзындығын енгізіңіз',
-                                    'Введите ширину и длину — получите пустой дом',
-                                    'Enter the width and length to get an empty house', ky: 'Бош үй алуу үчүн туурасын жана узундугун киргизиңиз', uz: 'Boʻsh uy olish uchun eni va uzunligini kiriting')),
-                            const SizedBox(height: 8),
+                                    'Start from dimensions', ky: 'Өлчөмдөрдөн баштоо', uz: 'Oʻlchamlardan boshlash')),
                             way(
                                 'sketch',
                                 YIcons.sketch,
                                 tr3('在画布上拖出外形', 'Пішінді сызып беру',
                                     'Нарисовать контур',
-                                    'Draw the outline', ky: 'Контурду чийүү', uz: 'Konturni chizish'),
-                                tr3(
-                                    '用手指拉出房子的大小',
-                                    'Үйдің өлшемін саусақпен тартыңыз',
-                                    'Растяните размер дома пальцем',
-                                    'Stretch the house size with your finger', ky: 'Үйдүн өлчөмүн манжаңыз менен созуңуз', uz: 'Uy oʻlchamini barmogʻingiz bilan choʻzing')),
-                            const SizedBox(height: 8),
+                                    'Draw the outline', ky: 'Контурду чийүү', uz: 'Konturni chizish')),
                             // A design somebody sent is one more way to
                             // start, so it sits with the others.
                             way(
@@ -545,14 +503,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                 YIcons.doc,
                                 tr3('从文件打开', 'Файлдан ашу',
                                     'Открыть из файла', 'Open from a file',
-                                    ky: 'Файлдан ачуу', uz: 'Fayldan ochish'),
-                                tr3(
-                                    '别人发来的或自己导出的 .house 文件',
-                                    'Жіберілген не экспортталған .house файлы',
-                                    'Присланный или сохранённый файл .house',
-                                    'A .house file someone sent or you exported',
-                                    ky: 'Жөнөтүлгөн же сакталган .house файлы',
-                                    uz: 'Yuborilgan yoki saqlangan .house fayli')),
+                                    ky: 'Файлдан ачуу', uz: 'Fayldan ochish')),
                             const SizedBox(height: 16),
                             Text(
                                 tr3('或者从模板改', 'Немесе үлгіден',
@@ -560,7 +511,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                     'Or from a template', ky: 'Же үлгүдөн', uz: 'Yoki namunadan'),
                                 style: const TextStyle(
                                     fontSize: 15, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
                             LayoutBuilder(builder: (context, c) {
                               final columns =
                                   math.max(2, (c.maxWidth / 220).floor());

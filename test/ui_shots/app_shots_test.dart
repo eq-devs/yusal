@@ -118,13 +118,15 @@ void main() {
     await t.tap(find.byKey(const Key('me-settings')));
     await t.pumpAndSettle();
     await snap('settings');
-    await t.drag(find.byType(Scrollable).last, const Offset(0, -700));
+    await t.tap(find.byKey(const Key('me-privacy')));
     await t.pumpAndSettle();
-    await snap('settings_more');
+    await snap('settings_privacy');
     await t.tap(find.byKey(const Key('me-delete-account')));
     await t.pumpAndSettle();
     await snap('delete_confirm');
     await t.tapAt(const Offset(10, 60));
+    await t.pumpAndSettle();
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();

@@ -68,13 +68,23 @@ String _modelState(VoiceModel m) {
   };
 }
 
+/// The voice and its pace, for the row that opens the page.
+String voiceSummary(VoiceSettings s) => [
+      voiceName(_VoiceSettingsPageState._fallback[s.voice], s.voice),
+      _speedName(s.speed),
+    ].join(' · ');
+
 /// Everything about voice in one place: where replies are read aloud
 /// (the phone's qazvoice voice or the server), with which voice and how
 /// fast; where speech is recognized (the server or one of two on-device
 /// models); and the downloads those choices need, with their license
 /// notices, which CC BY 4.0 requires.
 class VoiceSettingsPage extends StatefulWidget {
-  const VoiceSettingsPage({super.key, this.settings, this.reader});
+  const VoiceSettingsPage(
+      {super.key, this.settings, this.reader, this.palette});
+
+  /// Opens the quick actions, where the shell offers them.
+  final void Function(BuildContext)? palette;
   final VoiceSettings? settings;
 
   /// For the "listen" row; made from the backend when not given.
@@ -428,6 +438,16 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                                   subtitle: '$about · ${_modelState(m)}',
                                   onTap: () => manage(m, title, about)),
                           ]),
+                    if (widget.palette case final palette?)
+                      SettingsGroup(children: [
+                        SettingsRow(
+                            key: const Key('me-commands'),
+                            icon: YIcons.bolt,
+                            title: tr3('快捷指令', 'Жылдам әрекеттер',
+                                'Быстрые действия', 'Quick actions',
+                                ky: 'Тез аракеттер', uz: 'Tezkor amallar'),
+                            onTap: () => palette(context)),
+                      ]),
                     if (credits.isNotEmpty) ...[
                       const SizedBox(height: YSpace.md),
                       for (final c in credits)

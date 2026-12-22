@@ -28,6 +28,7 @@ import 'package:yusal/app.dart';
 import 'http_backend_test.dart' show FakeApi;
 import 'notice_probe7_test.dart' show HeldLaunch, Probe7;
 import 'storage_test.dart' show MemoryFiles;
+import 'support/notices_button.dart';
 import 'support/mock/mock_seed.dart';
 import 'support/test_scope.dart';
 

@@ -4,6 +4,7 @@ import 'package:yusal/service/settings/settings.dart';
 import '../support/mock/mock_seed.dart';
 
 import 'package:yusal/features/me/page.dart';
+import 'package:yusal/features/me/pages/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import '../storage_test.dart' show MemoryFiles;
 import '../support/mock/mock_backend.dart';
@@ -47,7 +48,7 @@ void main() {
         ..signInAs(SeedIds.owner);
       for (final (key, home) in <(String, Widget)>[
         ('me-sign-out', const Scaffold(body: MeSheet())),
-        ('me-delete-account', const MeSettingsPage()),
+        ('me-delete-account', const PrivacyPage()),
       ]) {
         await t.pumpWidget(TestScope(
             key: ValueKey('$lang $key'),

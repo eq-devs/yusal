@@ -23,39 +23,111 @@ import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-/// Bell button with the count of unread notices; signed out it asks to
-/// sign in first.
-class NoticesButton extends StatelessWidget {
-  const NoticesButton({super.key});
+/// [child] with the count of unread notices on its corner; nothing on it
+/// signed out or with all read.
+class UnreadBadge extends StatelessWidget {
+  const UnreadBadge(this.child, {super.key});
+  final Widget child;
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    Widget button(int unread) => IconButton(
-        key: const Key('notices-button'),
-        tooltip: tr3('通知', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'),
-        onPressed: () async {
-          if (await requireLogin(context) && context.mounted) {
-            await pushPage<void>(context, (_) => const NoticesPage());
-          }
-        },
-        // Read out as "2 unread", not a bare number.
-        icon: Semantics(
-            label: unread > 0 ? _unreadLabel(unread) : null,
-            child: ExcludeSemantics(
-                child: Badge(
-                    isLabelVisible: unread > 0,
-                    backgroundColor: t.accent,
-                    textColor: t.accentInk,
-                    label: Text(unread > 99 ? '99+' : '$unread'),
-                    child: const Icon(YIcons.bell)))));
+    // Read out as "2 unread", not a bare number.
+    Widget badge(int unread) => Semantics(
+        label: unread > 0 ? _unreadLabel(unread) : null,
+        child: ExcludeSemantics(
+            child: Badge(
+                isLabelVisible: unread > 0,
+                backgroundColor: t.accent,
+                textColor: t.accentInk,
+                label: Text(unread > 99 ? '99+' : '$unread'),
+                child: child)));
     return OnChange(
         builder: (context) => context.session.currentAccount == null
-            ? button(0)
+            ? badge(0)
             : Live<int>(
                 provider: unreadProvider,
-                loading: button(0),
-                error: (_, __) => button(0),
-                builder: (context, unread) => button(unread)));
+                loading: badge(0),
+                error: (_, __) => badge(0),
+                builder: (context, unread) => badge(unread)));
+  }
+}
+
+/// The notices on the Me sheet: how many are new and the newest two of
+/// them, all of it opening the message center.
+class NoticesCard extends ConsumerStatefulWidget {
+  const NoticesCard({super.key});
+
+  @override
+  ConsumerState<NoticesCard> createState() => _NoticesCardState();
+}
+
+class _NoticesCardState extends ConsumerState<NoticesCard> {
+  @override
+  void initState() {
+    super.initState();
+    // The list may be from before the app went to the background, when no
+    // push reached it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) pushArrived(context);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final fresh = [
+      for (final n in ref.watch(noticesProvider).valueOrNull ??
+          const <AppNotification>[])
+        if (!n.read) n
+    ];
+    return Material(
+        color: t.card,
+        shape: RoundedRectangleBorder(
+            side: BorderSide(color: t.line),
+            borderRadius: BorderRadius.circular(YRadius.card)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+            key: const Key('me-notices'),
+            onTap: () => pushPage<void>(context, (_) => const NoticesPage()),
+            child: Padding(
+                padding: const EdgeInsets.all(YSpace.lg),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                            child: Text(tr3('通知', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: YText.bodyStrong)),
+                        if (fresh.isNotEmpty)
+                          Text(_unreadLabel(fresh.length),
+                              style: YText.label.copyWith(color: t.muted)),
+                        const SizedBox(width: YSpace.xs),
+                        Icon(YIcons.chevronRight, size: 20, color: t.faint),
+                      ]),
+                      for (final n in fresh.take(2))
+                        Padding(
+                            padding: const EdgeInsets.only(top: YSpace.sm),
+                            child: Row(children: [
+                              Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                      color: t.accent,
+                                      shape: BoxShape.circle)),
+                              const SizedBox(width: YSpace.sm),
+                              Expanded(
+                                  child: Text(noticeLine(n),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: YText.label)),
+                              const SizedBox(width: YSpace.sm),
+                              Text(ago(n.createdAt, context.now),
+                                  style: YText.caption
+                                      .copyWith(color: t.muted)),
+                            ])),
+                    ]))));
   }
 }
 

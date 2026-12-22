@@ -95,16 +95,13 @@ void main() {
     await launch(t, as: SeedIds.owner);
     await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('me-settings')));
-    await t.pumpAndSettle();
-    expect(find.text('设置'), findsOneWidget);
-    // Language is a row that opens a list of the three languages.
+    // Language is a row on the sheet that opens a list of the languages.
     await t.ensureVisible(find.byKey(const Key('me-language')));
     await t.tap(find.byKey(const Key('me-language')));
     await t.pumpAndSettle();
     await t.tap(find.text('Русский'));
     await t.pumpAndSettle();
-    expect(find.text('Настройки'), findsOneWidget);
+    expect(find.text('Обратная связь'), findsOneWidget);
     appLang = AppLang.zh;
   });
 }

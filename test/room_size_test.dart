@@ -77,8 +77,8 @@ void main() {
     });
     await t.tapAt(point(t, 2500, 4000));
     await t.pumpAndSettle();
-    // The bar stays under the card.
-    expect(find.byKey(const Key('plan-add-room')), findsOneWidget);
+    // The card has the tools' place while the room is selected.
+    expect(find.byKey(const Key('plan-add-room')), findsNothing);
     await t.tap(find.byKey(const Key('room-size')));
     await t.pumpAndSettle();
     final width = t.widget<TextField>(find.byKey(const Key('room-size-width')));

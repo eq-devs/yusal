@@ -85,8 +85,9 @@ void main() {
     await t.pumpAndSettle();
     final grip = find.byKey(const Key('selection-grip'));
     expect(grip, findsOneWidget);
-    // It rises from above the bar, which stays: add, tools, assistant.
-    expect(find.byKey(const Key('plan-add-room')), findsOneWidget);
+    // Its card takes the tools' place in the one sheet; the assistant
+    // keeps its own place beside it.
+    expect(find.byKey(const Key('plan-add-room')), findsNothing);
     expect(t.getRect(find.byType(VoiceSlot)).top,
         greaterThan(t.getRect(grip).bottom));
     // One line first.

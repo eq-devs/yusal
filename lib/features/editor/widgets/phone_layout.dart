@@ -105,6 +105,9 @@ extension _PhoneLayout on _HouseEditorState {
                 : DockDetent.medium)
         : dockDetent;
     final hint = tab == 'plan' && !selected ? phoneHint() : null;
+    // The assistant has a place of its own beside the bar; once the
+    // sheet rises it takes the whole width and the assistant rides on it.
+    final raised = detent != DockDetent.small;
     // What rides on top of the sheet, as a map's buttons ride on its
     // sheet: over the plan undo and redo, and with nothing selected what
     // the tool in hand wants next. Out of the way at the top stop; the 3D
@@ -140,12 +143,16 @@ extension _PhoneLayout on _HouseEditorState {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    undoRedo(),
+                    // With the sheet up one is choosing, not changing:
+                    // the assistant rides here and undo waits below.
+                    if (raised)
+                      const VoiceSlot(size: 52, beside: true)
+                    else
+                      undoRedo(),
                   ]),
             ]));
-    // With something selected its card rises from above the bar, which
-    // stays as it was: adding, the tools and the assistant never go away.
-    final bar = phoneBar - 18 + down;
+    // One sheet: with something selected it holds that thing's card in
+    // place of the tools, which are back when it is let go.
     final sheet = DockSheet(
             // The furniture page starts at its top even when the tools were
             // scrolled down to reach it.
@@ -154,7 +161,7 @@ extension _PhoneLayout on _HouseEditorState {
                 : 'bar:$tab:${tab == 'plan' ? dockPage : ''}',
             gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
             detent: detent,
-            maxHeight: math.max(200, selected ? room - bar : room),
+            maxHeight: math.max(200, room),
             color: t.panel,
             gripColor: t.line,
             reduceMotion: Motion.reduced(context),
@@ -204,30 +211,37 @@ extension _PhoneLayout on _HouseEditorState {
           Padding(
               padding: EdgeInsets.fromLTRB(
                   10, 0, 10, down + _PhoneLayout.dockGap),
-              child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: [
-                        BoxShadow(
-                            color: Colors.black
-                                .withValues(alpha: t.dark ? 0.32 : 0.12),
-                            blurRadius: 18,
-                            offset: const Offset(0, 4))
-                      ]),
-                  child: ClipRRect(
-                      borderRadius: BorderRadius.circular(22),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        sheet,
-                        if (selected)
-                          DecoratedBox(
-                              decoration: BoxDecoration(
-                                  color: t.panel,
-                                  border:
-                                      Border(top: BorderSide(color: t.line))),
-                              child: Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: phoneToolbar())),
-                      ])))),
+              child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                        child: DecoratedBox(
+                            decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: Colors.black.withValues(
+                                          alpha: t.dark ? 0.32 : 0.12),
+                                      blurRadius: 18,
+                                      offset: const Offset(0, 4))
+                                ]),
+                            child: ClipRRect(
+                                borderRadius: BorderRadius.circular(28),
+                                child: sheet))),
+                    // On the tools' centre line, a gap away when it shows.
+                    if (!raised)
+                      ValueListenableBuilder<int>(
+                          valueListenable: VoiceSlot.revision,
+                          builder: (context, _, slot) => Padding(
+                              padding: EdgeInsetsDirectional.only(
+                                  start: VoiceSlot.wanted() ? 10 : 0),
+                              child: slot),
+                          child: const SizedBox(
+                              height: 54,
+                              child: Center(
+                                  widthFactor: 1,
+                                  child: VoiceSlot(size: 52, beside: true)))),
+                  ])),
         ]);
   }
 
@@ -632,8 +646,6 @@ extension _PhoneLayout on _HouseEditorState {
                 tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
                 false,
                 chooseRoof),
-            const SizedBox(width: 8),
-            const VoiceSlot(lift: 84, clearEnd: 80),
           ]));
     }
     return Padding(
@@ -660,10 +672,6 @@ extension _PhoneLayout on _HouseEditorState {
                               ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis))),
-              const SizedBox(width: 12),
-              // What it says opens over the plan, clear of the view
-              // switch above it and of undo and redo at the edge.
-              const VoiceSlot(lift: 84, clearEnd: 80),
             ]),
             const SizedBox(height: 4),
           ],
@@ -718,12 +726,6 @@ extension _PhoneLayout on _HouseEditorState {
               });
               moreTools();
             }),
-            if (!emptyFloor) ...[
-              const SizedBox(width: 8),
-              // What it says opens over the plan, clear of the view
-              // switch above it and of undo and redo at the edge.
-              const VoiceSlot(lift: 84, clearEnd: 80),
-            ],
           ]),
         ]));
   }

@@ -202,13 +202,15 @@ extension _PlanCanvas on _HouseEditorState {
                                   bearingMin: history.present.extras.foundation.bearingMin,
                                   furniture: [
                                     for (final f
-                                        in history.present.extras.furniture)
+                                        in (spatialDocument ?? history.present)
+                                            .extras
+                                            .furniture)
                                       if (f.floorId == floor.id &&
                                           f.id != furnitureDraft?.id)
                                         f
                                   ],
                                   furnitureDraft: furnitureDraft,
-                                  utilities: showUtilities ? [for (final u in floorUtilities) u.id == utilityDraft?.id ? utilityDraft! : u] : const [],
+                                  utilities: showUtilities ? [for (final u in (spatialDocument ?? history.present).extras.utilities) if (u.floorId == floor.id) u.id == utilityDraft?.id ? utilityDraft! : u] : const [],
                                   selectedUtility: selectedUtilityId,
                                   selectedFurniture: selectedFurnitureId,
                                   selectedOpening: selectedOpeningId,

@@ -92,4 +92,74 @@ void main() {
             .firstWhere((l) => l.side == RoomSide.left);
     expect((after.pos, after.half), (line.pos - 500, 200));
   });
+
+  group('what stands in the room', () {
+    final living = room(RoomType.living);
+    final line = roomSideLines(base, living.id)
+        .firstWhere((l) => l.side == RoomSide.left);
+    final left = line.pos + line.half;
+    final back = line.pos - line.half;
+    final bottom = line.from;
+
+    FurnitureItem piece(String id, num x, int width,
+            {int height = 800, int up = 500}) =>
+        FurnitureItem(
+            id: id,
+            floorId: floor.id,
+            kind: FurnitureKind.values.first,
+            x: x.round(),
+            y: bottom.round() + up,
+            width: width,
+            depth: 600,
+            height: height);
+
+    HouseExtras moved(List<FurnitureItem> items, int by,
+        [List<UtilityPoint> points = const []]) {
+      final state = extractDesignState(doc)
+          .withExtras(HouseExtras(furniture: items, utilities: points));
+      final r = executeCommand(
+          state,
+          DesignCommand('MoveRoomSide', {
+            'floorId': floor.id,
+            'roomId': living.id,
+            'side': RoomSide.left,
+            'pos': line.pos + by,
+          }),
+          CommandContext(newId: next, now: () => ''));
+      expect(r, isA<Applied>(), reason: '$r');
+      return (r as Applied).newState.extras;
+    }
+
+    test('goes with the wall it stands against, on both sides of it', () {
+      final after = moved([
+        piece('sofa', left, 900),
+        piece('middle', left + 1800, 600),
+        piece('behind', back - 400, 400),
+      ], -300, [
+        UtilityPoint(
+            id: 'socket',
+            floorId: floor.id,
+            kind: UtilityKind.values.first,
+            x: line.pos,
+            y: bottom.round() + 900)
+      ]);
+      final x = {for (final f in after.furniture) f.id: f.x};
+      expect(x, {
+        'sofa': left.round() - 300,
+        'middle': left.round() + 1800,
+        'behind': back.round() - 700,
+      });
+      expect(after.utilities.single.x, line.pos - 300);
+    });
+
+    test('is pushed on by a wall that comes in, and pushes in turn', () {
+      final after = moved([
+        piece('wardrobe', left, 600),
+        piece('chair', left + 700, 500),
+        piece('rug', left + 700, 500, height: 10),
+      ], 400);
+      final x = {for (final f in after.furniture) f.id: f.x - left};
+      expect(x, {'wardrobe': 400, 'chair': 1000, 'rug': 700});
+    });
+  });
 }

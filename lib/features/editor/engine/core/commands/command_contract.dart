@@ -13,6 +13,8 @@ import 'package:yusal/features/editor/engine/core/geometry/opening_constraints.d
 import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/outline_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/mirror_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_follow.dart';
 
 class DesignCommand {
   DesignCommand(this.kind, Map<String, dynamic> arguments)
@@ -89,6 +91,17 @@ List<ValidationError> validateDesignState(UndoableDesignState state) =>
 /// are immutable, so caching by identity is safe.
 final _validInputs = Expando<bool>('validInputs');
 
+/// The commands that move walls and leave the rooms as they are: what
+/// stands against such a wall goes with it.
+const _wallMovers = {
+  'MoveRoomSide',
+  'ResizeRoom',
+  'MoveDrawnWall',
+  'MoveLocalWall',
+  'MoveAxis',
+  'SetFootprintSize',
+};
+
 CommandResult executeCommand(UndoableDesignState state, DesignCommand command,
         CommandContext context) =>
     timed('command.${command.kind}',
@@ -133,9 +146,16 @@ CommandResult _executeCommand(
     }
     // Geometry operations build documents without extras; carry them over.
     final next = extractDesignState(document);
-    return Applied(next.withExtras(prunedExtras(
-        document.extras.isEmpty ? state.extras : document.extras,
-        next.floors)));
+    var extras = document.extras.isEmpty ? state.extras : document.extras;
+    if (_wallMovers.contains(command.kind) &&
+        (extras.furniture.isNotEmpty || extras.utilities.isNotEmpty)) {
+      for (final f in doc.floors) {
+        if (sameFloorInputs(doc, document, f.id)) continue;
+        extras = furnishingsAfterWalls(extras, f.id, deriveFloorBase(doc, f.id),
+            deriveFloorBase(document, f.id));
+      }
+    }
+    return Applied(next.withExtras(prunedExtras(extras, next.floors)));
   }
 
   try {

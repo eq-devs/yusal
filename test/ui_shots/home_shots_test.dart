@@ -90,15 +90,14 @@ void main() {
     await add('For my parents', 12000, 10000, 2);
     await snap('3-several');
 
-    await t.drag(find.byType(ListView).first, const Offset(0, -420));
+    await t.fling(find.byKey(const Key('home-pages')), const Offset(-300, 0), 900);
     await t.pumpAndSettle();
-    await snap('4-others-below');
+    await snap('4-next-house');
 
-    await t.drag(find.byType(ListView).first, const Offset(0, 420));
+    await t.tap(find.byTooltip(lang == AppLang.zh ? '更多' : 'More').first);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('home-houses')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('houses-compare')));
+    await snap('4-menu');
+    await t.tap(find.byKey(const Key('house-compare')));
     await t.pumpAndSettle();
     await snap('5-compare');
   });

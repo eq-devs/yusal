@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -28,6 +29,10 @@ import 'package:yusal/features/shared/motion/motion_tokens.dart';
 /// The row at the pulled end stays; the seams open most there and fade
 /// farther in ([Motion.accordionRange]), and every row keeps its size.
 ///
+/// On the way between its ends a list made only of rows breathes too
+/// ([AccordionItem.trails]): those on the side it comes from trail a little, so their seams open with its speed and
+/// close as it slows ([Motion.accordionTrail]).
+///
 /// A list that does not scroll on its own (a shrink-wrapped list inside a
 /// page) hands its rows to the list around it, so they fold with the page.
 ///
@@ -50,13 +55,45 @@ class Accordion extends StatefulWidget {
 final _folds = Expando<_AccordionState>('accordion');
 
 class _AccordionState extends State<Accordion>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// How far the folds are open, in pixels of the list's scroll: above zero
   /// past its end, below zero past its start. The rows far from the pulled
   /// end move by this much.
   late final _open = AnimationController.unbounded(vsync: this);
 
-  late final _frame = _AccordionFrame(_open, widget.direction);
+  late final _frame = _AccordionFrame(_open, _trail, widget.direction);
+
+  /// How far the farthest row trails the finger, in pixels: above zero
+  /// while the list runs toward its end.
+  final _trail = ValueNotifier<double>(0);
+  late final _breath = createTicker(_breathe);
+  Duration _breathAt = Duration.zero;
+
+  /// Scrolled since the last frame of [_breath].
+  double _moved = 0;
+
+  void _breathe(Duration now) {
+    final dt = (now - _breathAt).inMicroseconds / 1e6;
+    _breathAt = now;
+    if (dt <= 0) return;
+    final speed = _moved / dt;
+    _moved = 0;
+    final want = _isOpen || _open.isAnimating
+        ? 0.0
+        : (speed / Motion.accordionFast).clamp(-1.0, 1.0) *
+            _extent *
+            Motion.accordionTrail;
+    // Follows in about a tenth of a second, so a finger's uneven pace
+    // does not show in the rows.
+    final next =
+        _trail.value + (want - _trail.value) * (1 - math.exp(-dt / 0.09));
+    if (want == 0 && next.abs() < 0.2) {
+      _trail.value = 0;
+      _breath.stop();
+    } else {
+      _trail.value = next;
+    }
+  }
 
   /// How far the finger has gone past the end in this pull, and which end:
   /// 1 the end, -1 the start.
@@ -122,6 +159,8 @@ class _AccordionState extends State<Accordion>
   void dispose() {
     final p = _position;
     if (p != null && identical(_folds[p], this)) _folds[p] = null;
+    _breath.dispose();
+    _trail.dispose();
     _open.dispose();
     super.dispose();
   }
@@ -214,6 +253,11 @@ class _AccordionState extends State<Accordion>
         _impact(n.velocity);
       }
     } else if (n is ScrollUpdateNotification) {
+      _moved += n.scrollDelta ?? 0;
+      if (!_breath.isActive) {
+        _breathAt = Duration.zero;
+        _breath.start();
+      }
       // The end moved away (a page of the feed came in under the pull):
       // the folds are not at an end any more.
       final m = n.metrics;
@@ -225,7 +269,8 @@ class _AccordionState extends State<Accordion>
     return false;
   }
 
-  void _down(PointerDownEvent _) {
+  void _down(PointerDownEvent e) {
+    _frame.anchor = e.localPosition;
     _touches++;
     _catch();
   }
@@ -260,9 +305,13 @@ class _AccordionState extends State<Accordion>
 /// What a row needs to place itself: how far the folds are open, which
 /// way the list runs, and the box the list is drawn in.
 class _AccordionFrame {
-  _AccordionFrame(this.open, this.direction);
+  _AccordionFrame(this.open, this.trail, this.direction);
 
   final Animation<double> open;
+  final ValueListenable<double> trail;
+
+  /// Where the finger holds the list; the rows away from it trail.
+  Offset? anchor;
   AxisDirection direction;
   RenderBox? box;
 
@@ -336,13 +385,18 @@ class _RenderAccordionBox extends RenderProxyBox {
 /// Wrap the rows a list is made of (a post, a card, a section), not the
 /// list. A row inside a row does not move on its own.
 class AccordionItem extends StatelessWidget {
-  const AccordionItem({super.key, required this.child});
+  const AccordionItem({super.key, required this.child, this.trails = false});
   final Widget child;
+
+  /// The row also trails while the list runs. Only where everything around
+  /// it in the list does: a trailing row would slide under a still one.
+  final bool trails;
 
   @override
   Widget build(BuildContext context) {
     return _AccordionItem(
       frame: _AccordionScope.of(context),
+      trails: trails,
       // Its own layer, so moving the row does not paint it again.
       child: _AccordionScope(frame: null, child: RepaintBoundary(child: child)),
     );
@@ -372,22 +426,27 @@ List<Widget> accordionRows(List<Widget> rows) => [
     ];
 
 class _AccordionItem extends SingleChildRenderObjectWidget {
-  const _AccordionItem({required this.frame, super.child});
+  const _AccordionItem(
+      {required this.frame, required this.trails, super.child});
   final _AccordionFrame? frame;
+  final bool trails;
 
   @override
   _RenderAccordionItem createRenderObject(BuildContext context) =>
-      _RenderAccordionItem(frame);
+      _RenderAccordionItem(frame, trails);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderAccordionItem r) =>
-      r.frame = frame;
+  void updateRenderObject(BuildContext context, _RenderAccordionItem r) => r
+    ..frame = frame
+    ..trails = trails;
 }
 
 /// The render object of [AccordionItem]: paints its child moved by the
 /// folds, and takes touches where it is drawn.
 class _RenderAccordionItem extends RenderProxyBox {
-  _RenderAccordionItem(this._frame);
+  _RenderAccordionItem(this._frame, this.trails);
+
+  bool trails;
 
   _AccordionFrame? _frame;
   _AccordionFrame? get frame => _frame;
@@ -407,6 +466,7 @@ class _RenderAccordionItem extends RenderProxyBox {
     for (final f in _joined) {
       f.rows++;
       f.open.addListener(markNeedsPaint);
+      if (trails) f.trail.addListener(markNeedsPaint);
     }
   }
 
@@ -414,6 +474,7 @@ class _RenderAccordionItem extends RenderProxyBox {
     for (final f in _joined) {
       f.rows--;
       f.open.removeListener(markNeedsPaint);
+      f.trail.removeListener(markNeedsPaint);
     }
     _joined = const [];
   }
@@ -443,7 +504,8 @@ class _RenderAccordionItem extends RenderProxyBox {
   Offset _shiftIn(_AccordionFrame f) {
     final open = f.open.value;
     final box = f.box;
-    if (open == 0 || box == null || !box.attached || !box.hasSize) {
+    final trail = trails ? f.trail.value : 0.0;
+    if ((open == 0 && trail == 0) || box == null || !box.attached || !box.hasSize) {
       return Offset.zero;
     }
     final down = axisDirectionToAxis(f.direction) == Axis.vertical;
@@ -458,6 +520,17 @@ class _RenderAccordionItem extends RenderProxyBox {
     final forward = axisDirectionIsReversed(f.direction) ? -1.0 : 1.0;
     final endAt = forward > 0 ? length : 0.0;
     final startAt = length - endAt;
+    if (open == 0) {
+      // Only the side the list comes from trails, so seams open and no row
+      // is ever pushed onto the next.
+      final held = f.anchor == null
+          ? length / 2
+          : (down ? f.anchor!.dy : f.anchor!.dx);
+      final behind = (at - held) * forward * trail.sign;
+      if (behind <= 0) return Offset.zero;
+      final move = forward * trail * math.min(behind / length, 1);
+      return down ? Offset(0, move) : Offset(move, 0);
+    }
     // How far the row is from the pulled end.
     final away = ((open > 0 ? endAt : startAt) - at).abs().clamp(0.0, length);
     // The pulled end stays; the seams open most there and fade farther in,

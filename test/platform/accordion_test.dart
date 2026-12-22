@@ -9,6 +9,7 @@ void main() {
     final rows = [
       for (var i = 0; i < 30; i++)
         AccordionItem(
+            trails: true,
             child: SizedBox(height: 60, child: Text('row $i', key: Key('$i')))),
     ];
     return MaterialApp(
@@ -50,6 +51,26 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
     expect(topOf(t, '5'), moreOrLessEquals(before[1], epsilon: 0.5));
+  });
+
+  testWidgets('a list on its way opens the seams behind it and closes them',
+      (t) async {
+    await t.pumpWidget(list());
+    final g = await t.startGesture(const Offset(200, 300));
+    for (var i = 0; i < 12; i++) {
+      await g.moveBy(const Offset(0, -30));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    // Below the finger the rows trail; above it they keep their places.
+    expect(topOf(t, '13') - topOf(t, '12'), greaterThan(61));
+    expect(topOf(t, '7') - topOf(t, '6'), moreOrLessEquals(60, epsilon: 0.1));
+    // Held still, the seams close under the finger.
+    for (var i = 0; i < 60; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    expect(topOf(t, '13') - topOf(t, '12'), moreOrLessEquals(60, epsilon: 0.1));
+    await g.up();
+    await t.pumpAndSettle();
   });
 
   testWidgets('a list inside a page folds with the page', (t) async {

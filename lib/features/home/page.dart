@@ -572,7 +572,10 @@ class _HomePageState extends State<HomePage> {
         : const <HousePost>[];
     return SliverMainAxisGroup(slivers: [
       if (picks.isNotEmpty)
-        SliverToBoxAdapter(child: FeaturedRail(posts: picks, onOpen: open)),
+        SliverToBoxAdapter(
+            child: AccordionItem(
+                trails: true,
+                child: FeaturedRail(posts: picks, onOpen: open))),
       if (columns > 1)
         SliverPadding(
             padding: padding,
@@ -582,7 +585,7 @@ class _HomePageState extends State<HomePage> {
                 crossAxisSpacing: wide ? 20 : 14,
                 childCount: posts.length,
                 itemBuilder: (context, i) =>
-                    AccordionItem(child: card(posts[i]))))
+                    AccordionItem(trails: true, child: card(posts[i]))))
       else
         SliverPadding(
             padding: padding,
@@ -590,7 +593,7 @@ class _HomePageState extends State<HomePage> {
                 itemCount: posts.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 28),
                 itemBuilder: (context, i) =>
-                    AccordionItem(child: card(posts[i])))),
+                    AccordionItem(trails: true, child: card(posts[i])))),
       // More to come: the next page arrives as the list nears its end;
       // the button is for when that fetch failed.
       if (_more)

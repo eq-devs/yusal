@@ -20,6 +20,7 @@ import 'package:yusal/service/haptics/haptic.dart';
 export 'accordion.dart';
 export 'motion_stack.dart';
 export 'motion_tokens.dart';
+export 'pager.dart';
 export 'pointer.dart';
 export 'reveal.dart';
 export 'scroll.dart';

@@ -4,6 +4,8 @@ import 'package:yusal/features/auth/page.dart';
 import 'package:yusal/features/backup/page.dart' show PlatformReload;
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/render3d/house_still.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/home/page.dart';
@@ -270,6 +272,27 @@ void main() {
     expect(cells, hasLength(2));
     expect(cells[0], cells[1], reason: 'neither side is marked cheaper');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('every house on My home is the same picture, at the side too',
+      (t) async {
+    final (_, store) =
+        await launch(t, size: phone, home: true, as: SeedIds.owner);
+    await _add(t, store, 'One');
+    await _add(t, store, 'Two');
+    final pictures = find.byType(HouseStill, skipOffstage: false);
+    expect(pictures, findsAtLeastNWidgets(2));
+    final before = t.stateList(pictures).toSet();
+    final g = await t.startGesture(t.getCenter(find.byKey(const Key('home-pages'))));
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(-40, 0));
+      await t.pump(const Duration(milliseconds: 16));
+      // No plan drawing or live scene takes a card's place on the way.
+      expect(find.byType(SceneView), findsNothing);
+    }
+    await g.up();
+    await t.pumpAndSettle();
+    expect(t.stateList(pictures).toSet().containsAll(before), isTrue);
   });
 
   testWidgets('my houses pass sideways on a page that stays put', (t) async {

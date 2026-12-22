@@ -212,13 +212,17 @@ class _NoticesPageState extends State<NoticesPage> {
                                         : _groupIcon(g)),
                                 title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
                       else
-                        for (final (i, n) in shown.indexed) ...[
-                          if (i > 0) const Divider(indent: 68, endIndent: 20),
-                          Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 20),
-                              child: _NoticeRow(n: n, t: t)),
-                        ],
+                        for (final (i, n) in shown.indexed)
+                          AccordionItem(
+                              trails: true,
+                              child: Column(children: [
+                                if (i > 0)
+                                  const Divider(indent: 68, endIndent: 20),
+                                Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 20),
+                                    child: _NoticeRow(n: n, t: t)),
+                              ])),
                     ]));
           }
 

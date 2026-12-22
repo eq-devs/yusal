@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
-import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
-import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/engine/render3d/house_still.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
@@ -48,9 +47,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
   /// Past the last house, on the card that starts another.
   bool _onNew = false;
 
-  /// The house worked out once per design, for the scene and the figures.
+  /// The house worked out once per design, for the figures.
   HouseDocument? _of;
-  DerivedHouse? _derived;
   HouseFigures? _figures;
 
   Session? _session;
@@ -80,13 +78,6 @@ class _MyHomeState extends ConsumerState<MyHome> {
     if (identical(doc, _of)) return;
     _of = doc;
     _figures = HouseFigures.of(doc);
-    try {
-      _derived = deriveHouse(doc);
-    } on Object catch (e) {
-      // The house still opens from its name; only its picture is missing.
-      debugPrint('my home: no scene for ${doc.meta.name}: $e');
-      _derived = null;
-    }
   }
 
   @override
@@ -129,6 +120,10 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                     child: PageView.builder(
                                         key: const Key('home-pages'),
                                         controller: _pages,
+                                        physics: const AccordionPagePhysics(),
+                                        // The next house is drawn before it
+                                        // is reached.
+                                        allowImplicitScrolling: true,
                                         itemCount: projects.length + 1,
                                         onPageChanged: (i) {
                                           Haptic.tick();
@@ -139,7 +134,10 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                             }
                                           });
                                         },
-                                        itemBuilder: (context, i) => Padding(
+                                        itemBuilder: (context, i) => AccordionPage(
+                                            controller: _pages,
+                                            index: i,
+                                            child: Padding(
                                             padding: const EdgeInsets.fromLTRB(
                                                 6, YSpace.sm, 6, 0),
                                             child: i >= projects.length
@@ -149,16 +147,36 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                                     projects[i],
                                                     !_onNew &&
                                                         projects[i].id ==
-                                                            entry.id)))),
+                                                            entry.id))))),
                                 _Dots(
                                     count: projects.length + 1,
                                     at: _onNew ? projects.length : shown),
-                                if (_onNew)
-                                  ..._newHouse(context)
-                                else ...[
-                                  _read0(entry),
-                                  ..._house(context, entry),
-                                ],
+                                // What is said of one house goes before
+                                // what is said of the next comes.
+                                AnimatedBuilder(
+                                    animation: _pages,
+                                    builder: (context, child) {
+                                      final at = _pages.pageOr(0);
+                                      return Opacity(
+                                          opacity: Motion.reduced(context)
+                                              ? 1
+                                              : 1 -
+                                                  2 *
+                                                      (at - at.roundToDouble())
+                                                          .abs(),
+                                          child: child);
+                                    },
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (_onNew)
+                                            ..._newHouse(context)
+                                          else ...[
+                                            _read0(entry),
+                                            ..._house(context, entry),
+                                          ],
+                                        ])),
                               ],
                             ]))))));
   }
@@ -169,12 +187,10 @@ class _MyHomeState extends ConsumerState<MyHome> {
     return const SizedBox.shrink();
   }
 
-  /// One house on its card: as it will stand when it is the one in the
-  /// middle, its plan while it waits at the side.
+  /// One house on its card, as it will stand: the same picture in the
+  /// middle and at the side, so nothing changes as they pass.
   Widget _card(BuildContext context, ProjectEntry entry, bool current) {
     final t = YTokens.of(context);
-    if (current) _read(entry.document);
-    final derived = current ? _derived : null;
     final preview = entry.preview;
     return Semantics(
         button: true,
@@ -196,22 +212,16 @@ class _MyHomeState extends ConsumerState<MyHome> {
                   _menu(entry);
                 },
                 child: Stack(fit: StackFit.expand, children: [
-                  if (derived != null)
-                    IgnorePointer(
-                        child: RepaintBoundary(
-                            child: SceneView(
-                                doc: entry.document,
-                                derived: derived,
-                                roomName: roomLabel,
-                                settings: SceneSettings(dark: t.dark),
-                                walk: false)))
-                  else if (preview != null)
-                    Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Image.memory(imageBytes(preview),
-                            fit: BoxFit.contain,
-                            gaplessPlayback: true,
-                            excludeFromSemantics: true)),
+                  HouseStill(
+                      doc: entry.document,
+                      settings: SceneSettings(dark: t.dark),
+                      empty: preview == null
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Image.memory(imageBytes(preview),
+                                  fit: BoxFit.contain,
+                                  excludeFromSemantics: true))),
                   PositionedDirectional(
                       top: 6,
                       end: 6,

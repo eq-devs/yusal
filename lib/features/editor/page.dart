@@ -46,6 +46,7 @@ import 'package:yusal/localization/messages.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/sun_day.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/design_summary.dart';
 import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
@@ -98,6 +99,7 @@ part 'widgets/selection_cards.dart';
 part 'tools/furniture.dart';
 part 'tabs/other.dart';
 part 'tabs/scene.dart';
+part 'widgets/scene_dock.dart';
 part 'pages/home.dart';
 part 'widgets/start_sheet.dart';
 part 'widgets/compare_card.dart';
@@ -550,6 +552,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// Takes the 3D view's picture for sharing.
   final sceneStill = SceneStill();
   SourceRef? scenePicked;
+
+  /// What the phone's 3D bar has open in its place.
+  ScenePanel? scenePanel;
 
   /// The 3D page shows what the house and a tapped outside wall cost.
   bool costView = false;

@@ -4,6 +4,7 @@ One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
 - 2026-12-22 On My home a card at the side showed the plan and the one in the middle the live 3D, so every swipe swapped one drawing for another. One house is one picture now (`HouseStill`). → `test/platform/my_home_test.dart` 'every house on My home is the same picture, at the side too'.
+- 2026-12-22 In a dark app the 3D view was night at every hour and in the white model day at every hour: the theme and the drawing style decided, not the time chosen. → `test/sun_day_test.dart`, `test/scene_dock_test.dart` 'the night comes with the hour'.
 - 2026-12-22 At night the status bar and the round buttons on a house's page could not be read over its light drawing until the page was scrolled; the page's theme was used on a sheet that is always light. → `test/platform/house_cover_test.dart` 'at night the bar is dark on the light drawing'.
 - 2026-12-22 The 3D of a published house painted its ground over the bar above it and started again when the roof was switched. → `test/platform/house_cover_test.dart` 'the cover shows the house standing and opens it so'.
 - 2026-12-22 Going back from a house, the voice button hung over both sliding pages: it is drawn above the navigator. The page's slot now holds it while pages move. → `test/voice/slot_test.dart` 'while a page slides away the orb stays in its own bar'.

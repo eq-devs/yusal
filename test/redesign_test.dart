@@ -335,8 +335,10 @@ void main() {
     expect(find.byKey(const ValueKey('group-build')), findsNothing);
     await t.tap(find.byKey(const Key('editor-more')));
     await t.pumpAndSettle();
-    for (final key in ['site', 'walk', 'cost']) {
-      expect(find.byKey(ValueKey('tab-$key')), findsOneWidget, reason: key);
+    expect(find.byKey(const ValueKey('tab-site')), findsOneWidget);
+    // The cost is in the switch at the top, walking in the 3D bar.
+    for (final key in ['walk', 'cost']) {
+      expect(find.byKey(ValueKey('tab-$key')), findsNothing, reason: key);
     }
     // The professional pages wait behind one switch; the issue list is
     // reached from the plan and "design check", not listed as a page.

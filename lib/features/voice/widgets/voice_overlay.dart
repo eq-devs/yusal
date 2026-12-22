@@ -263,8 +263,27 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         onTab = tab;
       });
     }
+    _hold();
     WidgetsBinding.instance.addPostFrameCallback(_followSlot);
   }
+
+  /// Lets the page's slot hold the orb while pages move or something
+  /// covers them; a sentence in hand keeps the live one.
+  void _hold() {
+    final hold = s.loggedIn() &&
+        (VoiceSlot.moving || !here || VoiceSlot.hidden.value > 0) &&
+        !active &&
+        !typing &&
+        !answering;
+    if (hold == VoiceSlot.holding.value) return;
+    VoiceSlot.holding.value = hold;
+    setState(() {});
+  }
+
+  /// What came of the last sentence is on the screen.
+  bool get answering =>
+      bannerShown &&
+      (s.phase == VoicePhase.done || s.phase == VoicePhase.failed);
 
   void closeIntro() {
     if (!intro) return;
@@ -293,7 +312,9 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   }
 
   void _hiddenChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _hold();
+    setState(() {});
   }
 
   /// Puts a short outcome away by itself: it said what happened, and the
@@ -544,9 +565,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     // At rest it shows only where it can do something (not over a
     // settings page, a picture, a dialog), and never over someone
     // typing into the page. A sentence in hand or an answer stays.
-    final answer = bannerShown &&
-        (s.phase == VoicePhase.done || s.phase == VoicePhase.failed);
-    if ((!here || keyboard > 0) && !active && !typing && !answer) {
+    if ((!here || VoiceSlot.moving || keyboard > 0) &&
+        !active &&
+        !typing &&
+        !answering) {
       return const SizedBox.shrink();
     }
     final theme = Theme.of(context);
@@ -1134,6 +1156,26 @@ class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
   }
 }
 
+/// [_Orb] at rest, drawn by the page's own bar while the live one is away.
+class _StillOrb extends StatelessWidget {
+  const _StillOrb(this.size);
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return ExcludeSemantics(
+        child: DecoratedBox(
+            decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: t.ink,
+                border: Border.all(color: t.line),
+                boxShadow: t.softShadow),
+            child:
+                Center(child: AssistantMark(color: t.card, size: size * 0.6))));
+  }
+}
+
 /// A quarter of the rim, going round.
 class _RimPainter extends CustomPainter {
   _RimPainter(this.turn, this.color) : super(repaint: turn);
@@ -1211,6 +1253,7 @@ class _VoiceHostState extends State<VoiceHost> {
         sessionId: const Uuid().v4());
     VoiceSession.current = s;
     VoiceSlot.wanted = s.loggedIn;
+    VoiceSlot.still = _StillOrb.new;
     final reader = this.reader = ReplyReader(
         device: ReadAloud.instance,
         server: switch (backend) {
@@ -1252,6 +1295,8 @@ class _VoiceHostState extends State<VoiceHost> {
     if (VoiceSession.current == session) {
       VoiceSession.current = null;
       VoiceSlot.wanted = VoiceSlot.never;
+      VoiceSlot.still = null;
+      VoiceSlot.holding.value = false;
     }
     session?.dispose();
     reader?.dispose();

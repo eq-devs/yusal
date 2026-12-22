@@ -60,6 +60,32 @@ class VoiceSlot extends StatefulWidget {
   /// its buttons reach the corner where the orb sits).
   static final hidden = ValueNotifier<int>(0);
 
+  /// The orb at rest as the voice feature draws it, for a slot to hold
+  /// while the live one is off the screen.
+  static Widget Function(double size)? still;
+
+  /// True while the live orb is off the screen because pages are moving
+  /// or something covers the page. The slot then holds [still], so the
+  /// button goes with its bar instead of floating over both pages.
+  static final holding = ValueNotifier<bool>(false);
+
+  /// Whether a page is sliding in or out, or being swiped back.
+  static bool get moving => _moving.isNotEmpty || _DialogObserver._dragged;
+  static final _moving = <Animation<double>>{};
+
+  static void _track(Route<dynamic> route) {
+    if (route is! PageRoute) return;
+    final a = route.animation;
+    if (a == null || !a.isAnimating || !_moving.add(a)) return;
+    void listen(AnimationStatus s) {
+      if (s.isAnimating) return;
+      a.removeStatusListener(listen);
+      _moving.remove(a);
+    }
+
+    a.addStatusListener(listen);
+  }
+
   /// Puts the orb aside while a dialog (any [RawDialogRoute]) is open: it is drawn above every
   /// route, so it would cover the dialog's buttons (the voice download).
   static final NavigatorObserver dialogs = _DialogObserver();
@@ -99,33 +125,54 @@ class _VoiceSlotState extends State<VoiceSlot> {
     // Off while another page covers this one.
     onTop = TickerMode.valuesOf(context).enabled;
     return VoiceSlot.wanted()
-        ? SizedBox.square(dimension: widget.size)
+        ? SizedBox.square(
+            dimension: widget.size,
+            child: ValueListenableBuilder(
+                valueListenable: VoiceSlot.holding,
+                builder: (context, holding, _) => holding
+                    ? VoiceSlot.still?.call(widget.size) ??
+                        const SizedBox.shrink()
+                    : const SizedBox.shrink()))
         : const SizedBox.shrink();
   }
 }
 
 class _DialogObserver extends NavigatorObserver {
+  /// A page is being swiped back.
+  static bool _dragged = false;
+
   static bool _isDialog(Route<dynamic> r) =>
       r is RawDialogRoute;
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (_isDialog(route)) VoiceSlot.hidden.value++;
+    VoiceSlot._track(route);
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (_isDialog(route)) VoiceSlot.hidden.value--;
+    VoiceSlot._track(route);
   }
+
+  @override
+  void didStartUserGesture(Route<dynamic> route, Route<dynamic>? previous) =>
+      _dragged = true;
+
+  @override
+  void didStopUserGesture() => _dragged = false;
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
     if (_isDialog(route)) VoiceSlot.hidden.value--;
+    VoiceSlot._moving.remove(route is PageRoute ? route.animation : null);
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (oldRoute != null && _isDialog(oldRoute)) VoiceSlot.hidden.value--;
     if (newRoute != null && _isDialog(newRoute)) VoiceSlot.hidden.value++;
+    if (newRoute != null) VoiceSlot._track(newRoute);
   }
 }

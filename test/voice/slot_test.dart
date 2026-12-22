@@ -7,6 +7,7 @@ import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/shared/brand/assistant_mark.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -31,6 +32,7 @@ void main() {
     await t.pumpWidget(ProviderScope(
         child: MaterialApp(
             navigatorKey: navigator,
+            navigatorObservers: [VoiceSlot.dialogs],
             builder: (context, child) => VoiceHost(
                 navigator: navigator,
                 repos: voiceRepos(mock),
@@ -126,6 +128,34 @@ void main() {
     await t.pumpAndSettle();
     expect(t.getRect(orb), slot);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('while a page slides away the orb stays in its own bar',
+      (t) async {
+    final navigator = await pump(
+        t,
+        const VoicePage(
+            child: Align(alignment: Alignment(0.5, 0.8), child: VoiceSlot())));
+    final still = find.descendant(
+        of: find.byType(VoiceSlot), matching: find.byType(AssistantMark));
+    expect(orb, findsOneWidget);
+    expect(still, findsNothing);
+    navigator.currentState!.push(MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Text('house'))));
+    await t.pumpAndSettle();
+    expect(orb, findsNothing);
+    navigator.currentState!.pop();
+    await t.pump();
+    // Half way back: nothing floats over the two pages, the bar holds it.
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pump(const Duration(milliseconds: 16));
+    expect(find.text('house'), findsOneWidget);
+    expect(orb, findsNothing);
+    expect(still, findsOneWidget);
+    await t.pumpAndSettle();
+    expect(orb, findsOneWidget);
+    expect(still, findsNothing);
+    expect(t.getRect(orb), t.getRect(find.byType(VoiceSlot)));
   });
 
   testWidgets('what it says opens above a slot at the bottom', (t) async {

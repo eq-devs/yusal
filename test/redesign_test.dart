@@ -416,9 +416,10 @@ void main() {
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('cost-part-')));
     expect(parts, findsWidgets);
-    // A part opens on the house, coloured by part.
+    // A part opens under the house, which shows that part.
     await t.tap(parts.first);
     await t.pumpAndSettle();
+    expect(find.byKey(const Key('cost-inside-name')), findsOneWidget);
     expect(find.byType(SceneView), findsOneWidget);
     expect(t.takeException(), isNull);
   });

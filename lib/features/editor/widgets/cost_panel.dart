@@ -1337,23 +1337,26 @@ extension _CostPanel on _HouseEditorState {
                   height: 36,
                   child: menu.isEmpty
                       ? null
-                      : PopupMenuButton<int>(
-                          key: key is ValueKey<String>
-                              ? ValueKey('${key.value}-menu')
-                              : null,
-                          padding: EdgeInsets.zero,
-                          style: const ButtonStyle(
-                              minimumSize: WidgetStatePropertyAll(Size(44, 36))),
-                          iconSize: 18,
-                          icon: Icon(YIcons.more, size: 18, color: t.muted),
-                          onSelected: (i) => menu[i].$2(),
-                          itemBuilder: (context) => [
-                                for (var i = 0; i < menu.length; i++)
-                                  PopupMenuItem(
-                                      value: i, child: Text(menu[i].$1)),
-                              ])),
+                      : costRowMenu(
+                          t, key is ValueKey<String> ? key.value : '', menu)),
             ])));
   }
+
+  /// What else can be said of a line: have it already, hide it.
+  Widget costRowMenu(
+          Tokens t, String key, List<(String, VoidCallback)> menu) =>
+      PopupMenuButton<int>(
+          key: ValueKey('$key-menu'),
+          padding: EdgeInsets.zero,
+          style: const ButtonStyle(
+              minimumSize: WidgetStatePropertyAll(Size(44, 36))),
+          iconSize: 18,
+          icon: Icon(YIcons.more, size: 18, color: t.muted),
+          onSelected: (i) => menu[i].$2(),
+          itemBuilder: (context) => [
+                for (var i = 0; i < menu.length; i++)
+                  PopupMenuItem(value: i, child: Text(menu[i].$1)),
+              ]);
 
   /// The whole house, part by part, with the contingency apart: the lines
   /// add up to the total.
@@ -1448,7 +1451,9 @@ extension _CostPanel on _HouseEditorState {
   /// One part of the house: what it comes to as one figure, its materials
   /// with the main one first, the next three and the rest folded, other
   /// ways of building it, and the sums behind the figure for whoever asks.
-  List<Widget> partCostRows(CostBreakdown split, PartCost p, Tokens t) {
+  /// Without the [head] where the page already says the name and figure.
+  List<Widget> partCostRows(CostBreakdown split, PartCost p, Tokens t,
+      {bool head = true}) {
     final cur = split.estimate.currency;
     final total = split.estimate.total;
     final muted = TextStyle(color: t.muted, fontSize: 13);
@@ -1511,7 +1516,18 @@ extension _CostPanel on _HouseEditorState {
       ];
     }
 
-    Widget line(WallMaterial m, String key, {bool main = false}) => costLine(t,
+    Widget line(WallMaterial m, String key, {bool main = false}) => !head
+        ? moneyRow(
+            key: ValueKey(key),
+            name: nameOf(m),
+            about: [
+              '$about ${costQty(m.quantity, m.unit)}',
+              if (markOf(m).isNotEmpty) markOf(m),
+            ].join(' · '),
+            amount: amountOf(m),
+            onTap: all(m) ? null : () => editRowPrice(m, cur),
+            trailing: costRowMenu(t, key, menuOf(m, main: main)))
+        : costLine(t,
         key: ValueKey(key),
         name: nameOf(m),
         note: [
@@ -1526,31 +1542,33 @@ extension _CostPanel on _HouseEditorState {
         menu: menuOf(m, main: main));
 
     final rows = <Widget>[
-      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Container(
-            width: 12,
-            height: 12,
-            margin: const EdgeInsets.only(right: 8, bottom: 6),
-            decoration: BoxDecoration(
-                color: costColor(p.part),
-                borderRadius: BorderRadius.circular(3))),
-        Expanded(
-            child: Text(costPartName(p.part),
-                key: const ValueKey('cost-part-title'),
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600, fontSize: 16))),
-        Text(costCash(p.budget.round(), cur),
-            key: const ValueKey('cost-part-amount'),
-            style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                fontSize: 20,
-                fontFeatures: [FontFeature.tabularFigures()])),
-        const SizedBox(width: 6),
-      ]),
-      Text(
-          '${tr3('占全屋 {p}%', 'бүкіл үйдің {p}%', '{p}% от всего дома', '{p}% of the whole house', ky: 'бүт үйдүн {p}%', uz: 'butun uyning {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (p.budget / total * 100).round()}')} · ${tr3('材料和人工都算在内', 'материал мен жұмыс кіреді', 'материалы и работа', 'materials and labour', ky: 'материал жана иш кирет', uz: 'material va ish haqi')}',
-          style: muted),
-      const SizedBox(height: 4),
+      if (head) ...[
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Container(
+              width: 12,
+              height: 12,
+              margin: const EdgeInsets.only(right: 8, bottom: 6),
+              decoration: BoxDecoration(
+                  color: costColor(p.part),
+                  borderRadius: BorderRadius.circular(3))),
+          Expanded(
+              child: Text(costPartName(p.part),
+                  key: const ValueKey('cost-part-title'),
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w600, fontSize: 16))),
+          Text(costCash(p.budget.round(), cur),
+              key: const ValueKey('cost-part-amount'),
+              style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 20,
+                  fontFeatures: [FontFeature.tabularFigures()])),
+          const SizedBox(width: 6),
+        ]),
+        Text(
+            '${tr3('占全屋 {p}%', 'бүкіл үйдің {p}%', '{p}% от всего дома', '{p}% of the whole house', ky: 'бүт үйдүн {p}%', uz: 'butun uyning {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (p.budget / total * 100).round()}')} · ${tr3('材料和人工都算在内', 'материал мен жұмыс кіреді', 'материалы и работа', 'materials and labour', ky: 'материал жана иш кирет', uz: 'material va ish haqi')}',
+            style: muted),
+        const SizedBox(height: 4),
+      ],
     ];
     final visible = [
       for (final m in p.rows)

@@ -104,6 +104,7 @@ part 'pages/home.dart';
 part 'widgets/start_sheet.dart';
 part 'widgets/compare_card.dart';
 part 'tabs/cost.dart';
+part 'tabs/cost_phone.dart';
 part 'tabs/heat.dart';
 part 'tabs/site.dart';
 part 'tabs/build.dart';
@@ -603,9 +604,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// finished house.
   int? costStage;
 
-  /// The workings a phone's cost page has open under its total: 'prices'
-  /// (the estimate and how it is priced), 'stages' or 'materials'.
-  String? costSection;
+  /// What a phone's cost page has open: `part:` or `stage:` and its key,
+  /// 'list' (what to buy) or 'basis' (the prices); null for the whole
+  /// house, split by part or by stage.
+  String? costOpen;
+  bool costByStage = false;
+
+  /// The stage the shopping list is narrowed to.
+  String? shoppingStage;
 
   /// What the house would cost built other ways, the plans kept on this
   /// device (null until loaded) and the one open.
@@ -737,6 +743,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     if (value == tab) return;
     budgetDetailsOpen = false;
     modelFromBudget = false;
+    costOpen = null;
     // Asked for by name (a link on another page, the voice): the
     // professional pages are listed from then on.
     if (proTabs.contains(value) && !ref.read(settingsProvider).pro) {
@@ -3405,6 +3412,10 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         onPopInvokedWithResult: (didPop, result) async {
           if (!didPop && spatial) {
             backFromCost();
+            return;
+          }
+          if (!didPop && phonePage && tab == 'cost' && costOpen != null) {
+            openCost(null);
             return;
           }
           if (!didPop && phonePage) {

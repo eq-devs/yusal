@@ -26,7 +26,7 @@ extension _PhoneLayout on _HouseEditorState {
 
   /// The pages the view switch moves between: plan, 3D (and walking
   /// inside it) and the cost.
-  bool get switchTab => mainTab || tab == 'cost';
+  bool get switchTab => mainTab || tab == 'cost' && costPageTitle == null;
 
   /// The drawing and its two views; any other page opens over them.
   bool get mainTab => tab == 'plan' || tab == 'ext' || tab == 'walk';
@@ -405,7 +405,9 @@ extension _PhoneLayout on _HouseEditorState {
                 ]);
                 }),
               ])
-        : Text(tab == 'cost' ? doc.meta.name : labels[tab] ?? '',
+        : Text(
+            costPageTitle ??
+                (tab == 'cost' ? doc.meta.name : labels[tab] ?? ''),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -424,8 +426,9 @@ extension _PhoneLayout on _HouseEditorState {
                       padding: EdgeInsets.zero)),
               Expanded(child: title),
               // Over the plan undo and redo sit above the sheet, under the
-              // thumb; every other page keeps them here.
-              if (tab != 'plan') ...[
+              // thumb; every other page keeps them here, but for the lists
+              // over the cost, which need the room for their name.
+              if (tab != 'plan' && costPageTitle == null) ...[
                 icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
                 icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
               ],
@@ -441,6 +444,19 @@ extension _PhoneLayout on _HouseEditorState {
                         const BoxConstraints(minWidth: 44, minHeight: 44),
                     padding: EdgeInsets.zero,
                     icon: const Icon(YIcons.layers, size: 22)),
+              // The list goes to whoever does the buying.
+              if (tab == 'cost' && costOpen == 'list')
+                IconButton(
+                    key: const Key('shopping-share'),
+                    tooltip: tr3('导出', 'Экспорттау', 'Экспорт', 'Export',
+                        ky: 'Экспорттоо', uz: 'Eksport'),
+                    onPressed: () => shareMaterials(materialList(
+                        history.present, derived,
+                        estimate: estimate)),
+                    constraints:
+                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(YIcons.share, size: 21)),
               if (switchTab)
                 IconButton(
                     key: const Key('editor-send'),

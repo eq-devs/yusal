@@ -62,16 +62,20 @@ void main() {
       (t) async {
     await mount(t);
     final total = key('cost-total');
-    final at = t.getRect(total);
-    final model = t.getRect(find.byType(SceneView));
-    for (final by in [-600.0, 900.0, 300.0]) {
-      await t.dragFrom(const Offset(190, 640), Offset(0, by));
+    final screen = t.getRect(find.byType(HouseEditor));
+    final bar = t.getRect(key('cost-lens-parts'));
+    for (final by in [-600.0, 900.0, 300.0, -300.0]) {
+      await t.dragFrom(t.getCenter(total), Offset(0, by));
       await t.pumpAndSettle();
-      expect(t.getRect(total), at);
-      expect(t.getRect(find.byType(SceneView)), model);
+      // The sheet stops at one of its two heights: the total is never
+      // under the bar, and the house keeps a third of the screen.
+      expect(t.getRect(total).bottom, lessThan(bar.top));
+      expect(t.getRect(find.byType(SceneView)).height,
+          greaterThan(screen.height / 3 - 60));
     }
-    // Pulling the top itself down does nothing either.
-    await t.dragFrom(const Offset(190, 300), const Offset(0, 400));
+    // Pulling the house itself down does nothing.
+    final at = t.getRect(total);
+    await t.dragFrom(const Offset(190, 200), const Offset(0, 400));
     await t.pumpAndSettle();
     expect(t.getRect(total), at);
     await end(t);
@@ -82,19 +86,108 @@ void main() {
     await mount(t);
     SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
     expect(scene().cost!.lift, 1);
-    expect(scene().tags.map((x) => x.part), containsAll(['roof', 'foundation']));
-    // What stands nowhere in the house is still one tap away.
-    expect(key('cost-part-finish'), findsOneWidget);
+    expect(
+        scene().tags.map((x) => x.part), containsAll(['roof', 'foundation']));
+    // The button is where a thumb is, by the sheet.
+    final screen = t.getRect(find.byType(HouseEditor));
+    expect(
+        t.getRect(key('cost-apart')).center.dy, greaterThan(screen.center.dy));
     await t.tap(key('cost-apart'));
     await t.pumpAndSettle();
     expect(scene().cost!.lift, 0);
     expect(scene().tags, isEmpty);
+    await end(t);
+  });
+
+  testWidgets(
+      'the page opens on the house and its total; the parts are a pull away',
+      (t) async {
+    await mount(t);
+    SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
+    expect(key('cost-total'), findsOneWidget);
+    expect(key('cost-part-finish'), findsNothing);
+    await t.tap(key('cost-grab'));
+    await t.pumpAndSettle();
+    // Every part, those that stand nowhere in the house too; the house
+    // goes together to make room.
+    expect(key('cost-part-roof'), findsOneWidget);
+    expect(key('cost-part-finish'), findsOneWidget);
+    expect(scene().cost!.lift, 0);
+    // Taking it apart again lets the sheet down.
+    await t.tap(key('cost-apart'));
+    await t.pumpAndSettle();
+    expect(scene().cost!.lift, 1);
+    expect(key('cost-part-roof'), findsNothing);
+    // A drag does what the tap does.
+    await t.drag(key('cost-grab'), const Offset(0, -80));
+    await t.pumpAndSettle();
     expect(key('cost-part-roof'), findsOneWidget);
     await end(t);
   });
 
-  testWidgets('a tap on the house opens the part under the finger',
+  testWidgets('the steps are a slider: named, dragged, or a step at a time',
       (t) async {
+    await mount(t);
+    SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
+    String name() => t.widget<Text>(key('cost-inside-name')).data!;
+    await t.tap(key('cost-lens-stage'));
+    await t.pump();
+    // The first time, the house is built once before the eyes.
+    expect(name(), '准备与手续');
+    await t.pump(const Duration(milliseconds: 450));
+    expect(name(), '地基');
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    // It comes to rest where something already stands.
+    expect(name(), '地基');
+    expect(scene().cost!.built, contains('foundation'));
+    // Each step has its name under it.
+    expect(
+        find.descendant(of: key('cost-stage-roof'), matching: find.text('屋顶')),
+        findsOneWidget);
+    expect(key('cost-stage-knob'), findsOneWidget);
+    await t.tap(key('cost-stage-next'));
+    await t.pumpAndSettle();
+    expect(name(), '墙体与楼板');
+    await t.tap(key('cost-stage-prev'));
+    await t.pumpAndSettle();
+    expect(name(), '地基');
+    // Dragged to the end, the house is finished.
+    final track = t.getRect(key('cost-stage-track'));
+    await t.dragFrom(
+        track.centerLeft + const Offset(30, 0), Offset(track.width, 0));
+    await t.pumpAndSettle();
+    expect(name(), '地面与装修');
+    // The second time it is where it was left.
+    await t.tap(key('cost-lens-parts'));
+    await t.pumpAndSettle();
+    await t.tap(key('cost-lens-stage'));
+    await t.pump(const Duration(seconds: 1));
+    await t.pumpAndSettle();
+    expect(name(), '地面与装修');
+    // A tap on the lens already open is back at its start.
+    await t.tap(key('cost-lens-stage'));
+    await t.pumpAndSettle();
+    expect(name(), '准备与手续');
+    await end(t);
+  });
+
+  testWidgets('a tap on the lens already open closes what was opened in it',
+      (t) async {
+    await mount(t);
+    t
+        .widget<SceneView>(find.byType(SceneView))
+        .onPick!(const PartSource('roof'));
+    await t.pumpAndSettle();
+    expect(key('cost-inside-name'), findsOneWidget);
+    await t.tap(key('cost-lens-parts'));
+    await t.pumpAndSettle();
+    expect(key('cost-inside-name'), findsNothing);
+    expect(key('cost-total'), findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('a tap on the house opens the part under the finger', (t) async {
     await mount(t);
     final scene = t.widget<SceneView>(find.byType(SceneView));
     scene.onPick!(const PartSource('roof'));
@@ -110,7 +203,8 @@ void main() {
     await end(t);
   });
 
-  testWidgets('the bar is three things to ask, a thumb wide and clear of the edge',
+  testWidgets(
+      'the bar is three things to ask, a thumb wide and clear of the edge',
       (t) async {
     await mount(t);
     final screen = t.getRect(find.byType(HouseEditor));
@@ -126,6 +220,7 @@ void main() {
   testWidgets('a part opens in its place and back shows the whole house',
       (t) async {
     await mount(t);
+    await tap(t, key('cost-grab'));
     await tap(t, key('cost-part-roof'));
     expect(key('cost-inside-name'), findsOneWidget);
     expect(key('cost-main'), findsOneWidget);
@@ -175,7 +270,8 @@ void main() {
         (w.key! as ValueKey<String>).value.startsWith('buy-'));
     expect(rows, findsWidgets);
     for (final e in rows.evaluate()) {
-      expect((e.widget.key! as ValueKey<String>).value, startsWith('buy-roof-'));
+      expect(
+          (e.widget.key! as ValueKey<String>).value, startsWith('buy-roof-'));
     }
     await t.tap(key('cost-lens-parts'));
     await t.pumpAndSettle();
@@ -218,6 +314,7 @@ void main() {
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     await mount(t, size: const Size(320, 640));
     expect(key('cost-total'), findsOneWidget);
+    await tap(t, key('cost-grab'));
     await tap(t, key('cost-part-roof'));
     await tap(t, key('cost-inside-back'));
     await tap(t, key('cost-lens-stage'));

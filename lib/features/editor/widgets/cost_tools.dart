@@ -140,6 +140,25 @@ extension _CostTools on _HouseEditorState {
             uz: 'Hovli va yordamchi binolar'),
       };
 
+  /// The same in a word, where there is one, to stand under a step.
+  String costStageShort(String key) {
+    final name = costStageName(key);
+    return tr3(
+        switch (key) {
+          'prep' => '准备',
+          'walls' => '墙体',
+          'mep' => '水电',
+          'finish' => '装修',
+          'found' || 'roof' || 'openings' => name,
+          _ => '院子',
+        },
+        name,
+        name,
+        name,
+        ky: name,
+        uz: name);
+  }
+
   // ------------------------------------------------------------- target
 
   Future<void> editCostTarget() async {
@@ -1255,6 +1274,7 @@ extension _CostTools on _HouseEditorState {
     };
     if (phone) {
       costLens = 'stage';
+      costPlayed = true;
       costStep = steps[last < 0 ? 0 : last].stage;
       openCost(null);
     } else {

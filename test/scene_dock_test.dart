@@ -333,6 +333,7 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    await tap(t, 'cost-grab');
     await t.tap(find.byKey(const ValueKey('cost-part-finish')));
     await glides('opening');
     await t.binding.handlePopRoute();

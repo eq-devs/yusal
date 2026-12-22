@@ -422,6 +422,8 @@ void main() {
     await t.pumpAndSettle();
     final overview = find.byKey(const Key('cost-overview'));
     expect(overview, findsOneWidget);
+    await t.tap(find.byKey(const Key('cost-grab')));
+    await t.pumpAndSettle();
     final parts = find.descendant(
         of: overview,
         matching: find.byWidgetPredicate((w) =>

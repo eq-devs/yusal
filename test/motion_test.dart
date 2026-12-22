@@ -376,4 +376,26 @@ void main() {
     expect(find.text('a'), findsOneWidget);
   });
 
+  testWidgets('tabs stand side by side: the next comes in from its side',
+      (tester) async {
+    Widget page(String name) => Center(child: Text(name));
+    Widget build(int i) =>
+        _app(MotionIndexedStack(index: i, children: [page('a'), page('b')]));
+    await tester.pumpWidget(ProviderScope(child: build(0)));
+    final middle = tester.getCenter(find.text('a')).dx;
+    await tester.pumpWidget(ProviderScope(child: build(1)));
+    await tester.pump(const Duration(milliseconds: 40));
+    final a = tester.getCenter(find.text('a')).dx;
+    final b = tester.getCenter(find.text('b')).dx;
+    expect(a, lessThan(middle));
+    expect(b, greaterThan(middle));
+    // One sheet: they move together, a page's width apart.
+    expect(b - a, moreOrLessEquals(middle * 2, epsilon: 1));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('b')).dx, middle);
+    await tester.pumpWidget(ProviderScope(child: build(0)));
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(tester.getCenter(find.text('a')).dx, lessThan(middle));
+    await tester.pumpAndSettle();
+  });
 }

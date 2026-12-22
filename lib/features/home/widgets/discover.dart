@@ -61,6 +61,7 @@ class _FeaturedRailState extends State<FeaturedRail> {
           child: PageView.builder(
               key: const Key('featured-rail'),
               controller: _pages,
+              physics: const AccordionPagePhysics(),
               itemCount: posts.length,
               itemBuilder: (context, i) => AnimatedBuilder(
                   animation: _pages,
@@ -68,8 +69,9 @@ class _FeaturedRailState extends State<FeaturedRail> {
                     final delta = still ? 0.0 : (_page - i).clamp(-1.0, 1.0);
                     return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
-                        child: Transform.scale(
-                            scale: 1 - delta.abs() * 0.05,
+                        child: AccordionPage(
+                            controller: _pages,
+                            index: i,
                             child: _FeaturedCard(
                                 post: posts[i],
                                 shift: delta * 28,

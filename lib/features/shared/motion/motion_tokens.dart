@@ -66,6 +66,9 @@ abstract final class Motion {
   /// Things arriving: sheets, rows, pages.
   static const enter = Duration(milliseconds: 320);
 
+  /// Tabs changing places: as long as the bar's own highlight takes.
+  static const pages = Duration(milliseconds: 280);
+
   /// Sheets leaving: faster than they came.
   static const exit = Duration(milliseconds: 220);
 
@@ -152,6 +155,18 @@ abstract final class Motion {
   /// first: the list resists from the start, and more the farther it is
   /// pulled.
   static const accordionGive = golden;
+
+  /// While a list moves, the seams on the side it comes from open by this
+  /// much at most, as a share of its height, at [accordionFast] pixels a
+  /// second, and close as it slows.
+  static const accordionTrail = 0.09;
+  static const accordionFast = 2600.0;
+
+  /// Pages passed sideways: how wide the seam between two opens half way,
+  /// and the spring that lands them, a hair past and back.
+  static const pageSeam = 28.0;
+  static final pageSpring = SpringDescription.withDampingRatio(
+      mass: 0.5, stiffness: 130, ratio: 0.84);
 
   /// Whether the things allowed to loop (rule 4) run. Tests turn it off,
   /// so a page with an aurora on it still settles.

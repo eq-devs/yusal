@@ -170,7 +170,7 @@ extension _UtilityTool on _HouseEditorState {
     if (history.present != before) {
       update(() {
         selectedUtilityId = id;
-        panelCollapsed = false;
+        panelCollapsed = phoneTools;
       });
     }
   }
@@ -235,8 +235,101 @@ extension _UtilityTool on _HouseEditorState {
     return true;
   }
 
+  Future<void> changeUtilityKind(UtilityPoint u) async {
+    final kind = await showMotionSheet<UtilityKind>(
+        context: context,
+        builder: (context) => SafeArea(
+                child: ListView(shrinkWrap: true, children: [
+              for (final k in UtilityKind.values)
+                ListTile(
+                    contentPadding: tilePad,
+                    leading: Icon(utilityIcon(k)),
+                    title: Text(utilityName(k)),
+                    selected: k == u.kind,
+                    onTap: () => Navigator.pop(context, k))
+            ])));
+    if (kind != null && kind != u.kind) {
+      action('UpdateUtility', {'utilityId': u.id, 'kind': kind});
+    }
+  }
+
+  Future<void> moveUtility(UtilityPoint u) async {
+    final x = await length(
+        tr3('离左墙外皮', 'Сол қабырғадан', 'От левой стены',
+            'From the left wall',
+            ky: 'Сол дубалдан', uz: 'Chap devordan'),
+        u.x);
+    if (x == null || !mounted) return;
+    final y = await length(
+        tr3('离下墙外皮', 'Төменгі қабырғадан', 'От нижней стены',
+            'From the bottom wall',
+            ky: 'Ылдыйкы дубалдан', uz: 'Pastki devordan'),
+        u.y);
+    if (y == null) return;
+    action('UpdateUtility', {'utilityId': u.id, 'x': x, 'y': y});
+  }
+
+  Future<void> noteUtility(UtilityPoint u) async {
+    final v = await askText(
+        tr3(
+            '备注 (如：空调插座 16A)',
+            'Белгі (мысалы: кондиционер 16А)',
+            'Примечание (например: кондиционер 16А)',
+            'Note (e.g. air conditioner 16A)',
+            ky: 'Эскертме (мис., кондиционер 16A)',
+            uz: 'Izoh (masalan, konditsioner 16A)'),
+        u.label ?? '');
+    if (v != null) {
+      action('UpdateUtility',
+          {'utilityId': u.id, 'label': v.trim()});
+    }
+  }
+
+  void deleteUtility(UtilityPoint u) {
+    update(() => selectedUtilityId = null);
+    action('DeleteUtility', {'utilityId': u.id});
+  }
+
+  /// The point's card on a phone, in the bar like any other selection's.
+  Widget utilityBar(UtilityPoint u) {
+    final kind =
+        tr3('类型', 'Түрі', 'Тип', 'Type', ky: 'Түрү', uz: 'Turi');
+    final place = tr3('位置', 'Орны', 'Место', 'Location',
+        ky: 'Жайгашкан жери', uz: 'Joylashuvi');
+    final note = tr3('备注', 'Белгі', 'Заметка', 'Note',
+        ky: 'Эскертме', uz: 'Izoh');
+    return panel(
+        title: titleText(u.label ?? utilityName(u.kind)),
+        summary: '${m2dp(u.x)}, ${m2dp(u.y)} $unitM',
+        onSummary: () => moveUtility(u),
+        more: false,
+        onDelete: () => deleteUtility(u),
+        actions: [
+          Btn(
+              key: const ValueKey('utility-kind'),
+              label: kind,
+              short: kind,
+              icon: YIcons.grid,
+              onPressed: () => changeUtilityKind(u)),
+          Btn(
+              key: const ValueKey('utility-place'),
+              label: place,
+              short: place,
+              icon: YIcons.move,
+              onPressed: () => moveUtility(u)),
+          Btn(
+              key: const ValueKey('utility-note'),
+              label: note,
+              short: note,
+              icon: YIcons.edit,
+              onPressed: () => noteUtility(u)),
+        ],
+        children: const []);
+  }
+
   Widget utilityCard(UtilityPoint u) {
     final t = Tokens.of(context);
+    if (phone) return utilityBar(u);
     return InfoCard(
         titleWidget: Row(children: [
           Icon(utilityIcon(u.kind), size: 18, color: t.ink),
@@ -256,71 +349,24 @@ extension _UtilityTool on _HouseEditorState {
           KvGrid([
             Kv(utilityName(u.kind),
                 tr3('类型', 'Түрі', 'Тип', 'Type', ky: 'Түрү', uz: 'Turi'),
-                onTap: () async {
-              final kind = await showMotionSheet<UtilityKind>(
-                  context: context,
-                  builder: (context) => SafeArea(
-                          child: ListView(shrinkWrap: true, children: [
-                        for (final k in UtilityKind.values)
-                          ListTile(
-                              contentPadding: tilePad,
-                              leading: Icon(utilityIcon(k)),
-                              title: Text(utilityName(k)),
-                              selected: k == u.kind,
-                              onTap: () => Navigator.pop(context, k))
-                      ])));
-              if (kind != null && kind != u.kind) {
-                action('UpdateUtility', {'utilityId': u.id, 'kind': kind});
-              }
-            }),
+                onTap: () => changeUtilityKind(u)),
             Kv(
                 '${m2dp(u.x)}, ${m2dp(u.y)}',
                 tr3('位置 (米)', 'Орны (м)', 'Положение (м)', 'Position (m)',
-                    ky: 'Орду (м)', uz: 'Joylashuvi (m)'), onTap: () async {
-              final x = await length(
-                  tr3('离左墙外皮', 'Сол қабырғадан', 'От левой стены',
-                      'From the left wall',
-                      ky: 'Сол дубалдан', uz: 'Chap devordan'),
-                  u.x);
-              if (x == null || !mounted) return;
-              final y = await length(
-                  tr3('离下墙外皮', 'Төменгі қабырғадан', 'От нижней стены',
-                      'From the bottom wall',
-                      ky: 'Ылдыйкы дубалдан', uz: 'Pastki devordan'),
-                  u.y);
-              if (y == null) return;
-              action('UpdateUtility', {'utilityId': u.id, 'x': x, 'y': y});
-            }),
+                    ky: 'Орду (м)', uz: 'Joylashuvi (m)'), onTap: () => moveUtility(u)),
           ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             Btn(
                 label: tr3('备注', 'Белгі', 'Примечание', 'Note',
                     ky: 'Эскертме', uz: 'Izoh'),
                 icon: YIcons.edit,
-                onPressed: () async {
-                  final v = await askText(
-                      tr3(
-                          '备注 (如：空调插座 16A)',
-                          'Белгі (мысалы: кондиционер 16А)',
-                          'Примечание (например: кондиционер 16А)',
-                          'Note (e.g. air conditioner 16A)',
-                          ky: 'Эскертме (мис., кондиционер 16A)',
-                          uz: 'Izoh (masalan, konditsioner 16A)'),
-                      u.label ?? '');
-                  if (v != null) {
-                    action('UpdateUtility',
-                        {'utilityId': u.id, 'label': v.trim()});
-                  }
-                }),
+                onPressed: () => noteUtility(u)),
             Btn(
                 label: tr3('删除', 'Жою', 'Удалить', 'Delete',
                     ky: 'Өчүрүү', uz: 'Oʻchirish'),
                 icon: YIcons.delete,
                 danger: true,
-                onPressed: () {
-                  update(() => selectedUtilityId = null);
-                  action('DeleteUtility', {'utilityId': u.id});
-                }),
+                onPressed: () => deleteUtility(u)),
           ]),
           Note(tr3('拖动符号可移动。', 'Белгіні сүйреп жылжытыңыз.', 'Перетащите значок, чтобы переместить его.', 'Drag an icon to move it.', ky: 'Жылдыруу үчүн белгини сүйрөңүз.', uz: 'Surish uchun belgini suring.')),
         ]);

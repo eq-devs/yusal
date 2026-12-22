@@ -45,7 +45,7 @@ extension _Picking on _HouseEditorState {
         clearSelection();
         clearWallSelection();
         selectedUtilityId = utility.id;
-        panelCollapsed = false;
+        panelCollapsed = phoneTools;
         placementHint = null;
       });
       return;
@@ -81,7 +81,8 @@ extension _Picking on _HouseEditorState {
         radius: aimAtRoom ? math.max(8.0, 170 / mmpp) : 16);
     if (wall != null) {
       update(clearSelection);
-      if (wall.axis.kind != 'boundary') {
+      // On a phone every wall's card stands in the bar.
+      if (phone || wall.axis.kind != 'boundary') {
         update(
             () => showWallContext(wall, attachmentOnWall(wall, point, size)));
         return;

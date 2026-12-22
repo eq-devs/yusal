@@ -308,7 +308,6 @@ extension _PhoneLayout on _HouseEditorState {
       if (liveStatus == null)
         Positioned(top: 8, left: 12, right: 12, child: planStateRow()),
       Positioned(top: 12, left: 12, right: 12, child: statusChip()),
-      if (wallMenuCard() case final menu?) menu,
       if (loupe() case final l?) l,
     ]);
   }
@@ -746,35 +745,89 @@ extension _PhoneLayout on _HouseEditorState {
 
   static final _stateKeys = <Key?>{const Key('plan-issues')};
 
-  /// Over the plan, under the bar, at the right: how the house stands
-  /// (its open issues; the cost is in the view switch), there whatever
-  /// tool is in hand. 
+  /// Over the plan, under the bar: at the left the floors of a house with
+  /// more than one, at the right its open issues. There whatever tool is in
+  /// hand; the cost is in the view switch.
   Widget planStateRow() {
     final t = Tokens.of(context);
     final chips = [
       for (final c in hintChildren(t, false, always: true))
         if (_stateKeys.contains(c.key)) c
     ];
-    return Align(
-          alignment: AlignmentDirectional.topEnd,
-          // Two long ones in a long language scroll.
-          child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              reverse: true,
-              clipBehavior: Clip.none,
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (final (i, chip) in chips.indexed)
-                  Padding(
-                      padding:
-                          EdgeInsetsDirectional.only(start: i == 0 ? 0 : 8),
-                      child: Material(
-                          color: t.panel.withValues(alpha: 0.96),
-                          elevation: 2,
-                          shadowColor: Colors.black.withValues(alpha: 0.12),
-                          shape: const StadiumBorder(),
-                          clipBehavior: Clip.antiAlias,
-                          child: SizedBox(height: 44, child: chip))),
-              ])));
+    return Row(children: [
+      Expanded(
+          child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: history.present.floors.length < 2
+                  ? const SizedBox.shrink()
+                  : floorSwitch())),
+      for (final chip in chips)
+        Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8),
+            child: _overPlan(SizedBox(height: 44, child: chip))),
+    ]);
+  }
+
+  /// What floats over the plan: a pill of the bar's own colour.
+  Widget _overPlan(Widget child) => Material(
+      color: Tokens.of(context).panel.withValues(alpha: 0.96),
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: child);
+
+  /// One tap to another floor, the plan staying where it is so the two can
+  /// be compared. Adding and naming floors is the list under the title.
+  Widget floorSwitch() {
+    final t = Tokens.of(context);
+    Widget segment(int i, String name) {
+      final on = i == floorIndex;
+      return Semantics(
+          button: true,
+          selected: on,
+          child: InkWell(
+              key: ValueKey('see-floor-$i'),
+              customBorder: const StadiumBorder(),
+              onTap: on
+                  ? null
+                  : () {
+                      Haptic.tick();
+                      selectFloor(i);
+                    },
+              child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(minWidth: 52, maxWidth: 120),
+                  child: SizedBox(
+                      height: 44,
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Center(
+                              widthFactor: 1,
+                              child: Text(name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textScaler: MediaQuery.textScalerOf(context)
+                                      .clamp(maxScaleFactor: 1.2),
+                                  style: TextStyle(
+                                      fontSize: 14,
+                                      height: 1.2,
+                                      color: on ? t.ink : t.muted,
+                                      fontWeight: on
+                                          ? FontWeight.w700
+                                          : FontWeight.w500))))))));
+    }
+
+    return _overPlan(SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ThumbRow(
+            selected: floorIndex,
+            color: softFill(t),
+            radius: 999,
+            children: [
+              for (final (i, f) in history.present.floors.indexed)
+                segment(i, displayFloorName(f.name)),
+            ])));
   }
 
   Widget sheetTitle(String text) => Padding(

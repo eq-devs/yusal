@@ -41,6 +41,7 @@ class DockSheet extends StatefulWidget {
     this.largeFraction = 0.88,
     this.reduceMotion = false,
     this.onHeight,
+    this.onDismiss,
   });
 
   final Widget header;
@@ -66,6 +67,10 @@ class DockSheet extends StatefulWidget {
 
   /// The height the sheet is drawn at, every frame it changes.
   final ValueChanged<double>? onHeight;
+
+  /// A sheet with nothing but its header, pulled down or its grip tapped:
+  /// what it shows is put away. Null where there is nothing to go back to.
+  final VoidCallback? onDismiss;
 
   @override
   State<DockSheet> createState() => _DockSheetState();
@@ -190,6 +195,15 @@ class _DockSheetState extends State<DockSheet>
   /// [v] is the speed the sheet was let go at: up is positive.
   void _release(double v) {
     final here = _c.value;
+    if (widget.body == null && widget.onDismiss != null) {
+      setState(() => _dragging = false);
+      if (v < -400 || here < _small - 8) {
+        Haptic.tick();
+        widget.onDismiss!();
+      }
+      _settle(widget.detent, velocity: v);
+      return;
+    }
     const stops = DockDetent.values;
     DockDetent pick;
     if (v.abs() > 400) {
@@ -242,7 +256,7 @@ class _DockSheetState extends State<DockSheet>
               key: widget.gripKey,
               behavior: HitTestBehavior.opaque,
               onTap: widget.body == null
-                  ? null
+                  ? widget.onDismiss
                   : () {
                       Haptic.tick();
                       final to = widget.detent == DockDetent.small
@@ -255,7 +269,8 @@ class _DockSheetState extends State<DockSheet>
                   width: double.infinity,
                   child: Center(
                       child: Semantics(
-                          button: widget.body != null,
+                          button:
+                              widget.body != null || widget.onDismiss != null,
                           label: tr3('展开或收起面板', 'Панельді ашу немесе жабу', 'Развернуть или свернуть панель', 'Expand or collapse panel', ky: 'Панелди ачуу же жабуу', uz: 'Panelni ochish yoki yopish'),
                           child: Container(
                               width: 36,

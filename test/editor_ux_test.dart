@@ -208,17 +208,16 @@ void main() {
     expect(stage.height, greaterThan(844 * 0.45));
     // The cut height only shows with the cut on.
     expect(find.byKey(const ValueKey('cut-height')), findsNothing);
-    await t.ensureVisible(find.text('剖切'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('剖切'));
+    await t.tap(find.byKey(const ValueKey('quick-cut')));
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('cut-height')), findsOneWidget);
-    // Sun and north live in a sheet.
-    expect(find.text('日照时间'), findsNothing);
-    await t.ensureVisible(find.byKey(const ValueKey('scene-more')));
-    await t.tap(find.byKey(const ValueKey('scene-more')));
+    await t.tap(find.byKey(const Key('scene-panel-close')));
     await t.pumpAndSettle();
-    expect(find.text('日照时间'), findsOneWidget);
+    // The hour has a panel of its own.
+    expect(find.byKey(const ValueKey('scene-hour')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('quick-sun')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('scene-hour')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

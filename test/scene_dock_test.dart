@@ -1,0 +1,207 @@
+// The phone's 3D page: one bar of four, each opening what belongs to it in
+// the bar's place, and a tap on the house asking what the part costs.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/engine/core/analysis/sun_day.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/repository/price_repository.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/project_store.dart';
+
+import 'storage_test.dart' show MemoryFiles;
+
+void main() {
+  setUp(() => appLang = AppLang.zh);
+
+  Future<void> mount(WidgetTester t,
+      {Size size = const Size(390, 844), bool dark = false}) async {
+    var n = 0;
+    final doc =
+        createKazakhTemplate('2026-12-22T00:00:00Z', () => 'd${n++}');
+    t.view.physicalSize = size;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(doc);
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            theme: buildTheme(dark ? Tokens.night : Tokens.light),
+            home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
+    await t.pumpAndSettle();
+    addTearDown(() async {
+      await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
+      await t.pumpAndSettle();
+    });
+    await t.tap(find.byKey(const ValueKey('quick-3d')));
+    await t.pumpAndSettle();
+  }
+
+  SceneView scene(WidgetTester t) => t.widget<SceneView>(find.byType(SceneView));
+  Future<void> tap(WidgetTester t, String key) async {
+    final f = find.byKey(ValueKey(key));
+    await t.ensureVisible(f);
+    await t.pumpAndSettle();
+    await t.tap(f);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> pick(WidgetTester t, SourceRef? source) async {
+    scene(t).onPick!(source);
+    await t.pumpAndSettle();
+  }
+
+  const bar = ['quick-look', 'quick-cut', 'quick-sun', 'quick-walk'];
+
+  testWidgets('the house runs under everything; one bar, one round button',
+      (t) async {
+    await mount(t);
+    final stage = t.getRect(find.byType(SceneView));
+    expect(stage.bottom, greaterThanOrEqualTo(844));
+    expect(stage.width, 390);
+    for (final key in bar) {
+      expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+    }
+    expect(find.byKey(const ValueKey('scene-fit')), findsOneWidget);
+    // What the bar opens is not standing around before it is asked for.
+    for (final key in ['scene-style', 'scene-more', 'scene-exterior', 'scene-still']) {
+      expect(find.byKey(ValueKey(key)), findsNothing, reason: key);
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the night comes with the hour, in a light and a dark app',
+      (t) async {
+    for (final dark in [false, true]) {
+      await mount(t, dark: dark);
+      expect(scene(t).settings.night, dark, reason: 'before any choice');
+      await tap(t, 'quick-sun');
+      final track = t.getRect(find.byKey(const ValueKey('scene-hour')));
+      Future<void> at(double hour) async {
+        await t.tapAt(
+            Offset(track.left + track.width * hour / 24, track.center.dy));
+        await t.pumpAndSettle();
+      }
+
+      await at(12);
+      expect(scene(t).settings.night, isFalse, reason: 'noon, dark $dark');
+      await at(23);
+      expect(scene(t).settings.night, isTrue, reason: '23:00, dark $dark');
+      expect(find.textContaining('日落后'), findsOneWidget);
+      await tap(t, 'scene-now');
+      final now = sunNow(null, DateTime.now());
+      expect(scene(t).settings.hour, closeTo(now.hour, 0.1));
+      // The panel goes, the hour stays.
+      await tap(t, 'scene-panel-close');
+      expect(find.byKey(const ValueKey('quick-sun')), findsOneWidget);
+      expect(scene(t).settings.hour, closeTo(now.hour, 0.1));
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pumpAndSettle();
+    }
+  });
+
+  testWidgets('a panel is pulled down to the bar', (t) async {
+    await mount(t);
+    await tap(t, 'quick-look');
+    expect(find.byKey(const Key('scene-look')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick-look')), findsNothing);
+    await t.drag(find.byKey(const Key('dock-grip')), const Offset(0, 90));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('scene-look')), findsNothing);
+    expect(find.byKey(const ValueKey('quick-look')), findsOneWidget);
+  });
+
+  testWidgets('a tapped part says what it costs and changes its make',
+      (t) async {
+    await mount(t);
+    await pick(t, const PartSource('outerWalls'));
+    final panel = find.byKey(const Key('scene-part'));
+    expect(find.descendant(of: panel, matching: find.textContaining('外墙')),
+        findsOneWidget);
+    String about() => t
+        .widgetList<Text>(find.descendant(of: panel, matching: find.byType(Text)))
+        .map((w) => w.textSpan?.toPlainText() ?? '')
+        .firstWhere((s) => s.contains('%'));
+    final before = about();
+    expect(before, contains('≈'));
+    // The rest goes faint, the part keeps its colours.
+    expect(scene(t).cost?.focus, 'outerWalls');
+    expect(scene(t).cost?.natural, isTrue);
+    await tap(t, 'part-unit-brick');
+    expect(about(), isNot(before));
+    await pick(t, null);
+    expect(panel, findsNothing);
+    expect(find.byKey(const ValueKey('quick-look')), findsOneWidget);
+    // The roof is asked for on the roof.
+    await pick(t, const PartSource('roof'));
+    expect(find.byKey(const Key('scene-roof-style')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('nothing on the 3D page is offered in two places', (t) async {
+    await mount(t);
+    Set<String> keys() => {
+          for (final e in find
+              .byWidgetPredicate((w) =>
+                  w is InkWell && w.onTap != null ||
+                  w is IconButton && w.onPressed != null ||
+                  w is Btn ||
+                  w is PillToggle ||
+                  w is ListTile)
+              .evaluate())
+            if (e.widget.key case final ValueKey<String> k) k.value
+        };
+    final top = keys();
+    final seen = <String, String>{for (final k in top) k: 'page'};
+    Future<void> look(String where, Set<String> always) async {
+      for (final k in keys().difference(always)) {
+        expect(seen, isNot(contains(k)),
+            reason: '$k is in $where and in ${seen[k]}');
+        seen[k] = where;
+      }
+    }
+
+    final always = top.difference(bar.toSet())..add('scene-panel-close');
+    for (final key in ['quick-look', 'quick-sun', 'quick-cut']) {
+      await tap(t, key);
+      await look(key, always);
+      await tap(t, 'scene-panel-close');
+    }
+    for (final part in ['outerWalls', 'roof']) {
+      await pick(t, PartSource(part));
+      await look(part, always);
+      await pick(t, null);
+    }
+    await tap(t, 'editor-more');
+    expect(find.byKey(const ValueKey('tab-walk')), findsNothing);
+    expect(find.byKey(const ValueKey('tab-cost')), findsNothing);
+  });
+
+  for (final size in const [Size(320, 568), Size(820, 1180)]) {
+    testWidgets('every panel fits $size', (t) async {
+      await mount(t, size: size);
+      for (final key in ['quick-look', 'quick-sun', 'quick-cut']) {
+        await tap(t, key);
+        await tap(t, 'scene-panel-close');
+      }
+      await pick(t, const PartSource('outerWalls'));
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  test('every price region has a place under the sun', () {
+    expect(regionPlaces.keys.toSet(), priceRegions.toSet());
+    // Early January in Almaty and in Oral, on one clock.
+    final day = DateTime.utc(2026, 1, 5, 12);
+    final east = sunNow('almaty', day);
+    final west = sunNow('oral', day);
+    expect(east.hour, 17);
+    expect(west.day.noon - east.day.noon, closeTo(25.55 / 15, 0.05));
+    expect(SunDay.plain.noon, 12);
+  });
+}

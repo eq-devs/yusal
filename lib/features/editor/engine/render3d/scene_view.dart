@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:yusal/features/editor/engine/core/analysis/sun_day.dart';
 import 'package:yusal/features/editor/engine/core/perf/engine_perf.dart';
 import 'package:yusal/features/editor/engine/core/axis/axis_resolver.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -35,9 +36,6 @@ enum SceneStyle {
   lines;
 
   bool get edges => this != plain;
-
-  /// Whether materials show: colours, night.
-  bool get materials => this == shaded || this == plain;
 }
 
 @immutable
@@ -49,11 +47,13 @@ class SceneSettings {
       this.foundation = false,
       this.cut = false,
       this.cutHeight = 1.4,
-      this.hour = 11,
+      double? hour,
+      this.day = SunDay.plain,
       this.maxFloor = 999,
       this.dark = false,
       this.site = true,
-      this.hologram = false});
+      this.hologram = false})
+      : _hour = hour;
   final bool roof;
   final SceneStyle style;
   final bool furniture;
@@ -68,8 +68,15 @@ class SceneSettings {
   /// dark ground, with no ground, sun or shadows.
   final bool hologram;
   final double cutHeight;
-  final double hour;
+  final double? _hour;
+
+  /// When the sun is up, and how high it goes.
+  final SunDay day;
   final int maxFloor;
+
+  /// The time shown: the one chosen; before that a morning, or in a dark
+  /// app the evening, with the windows lit.
+  double get hour => _hour ?? (dark ? day.set + 1 : 11);
   SceneSettings copyWith(
           {bool? roof,
           SceneStyle? style,
@@ -78,6 +85,7 @@ class SceneSettings {
           bool? cut,
           double? cutHeight,
           double? hour,
+          SunDay? day,
           int? maxFloor,
           bool? dark,
           bool? site,
@@ -89,15 +97,16 @@ class SceneSettings {
           foundation: foundation ?? this.foundation,
           cut: cut ?? this.cut,
           cutHeight: cutHeight ?? this.cutHeight,
-          hour: hour ?? this.hour,
+          hour: hour ?? _hour,
+          day: day ?? this.day,
           maxFloor: maxFloor ?? this.maxFloor,
           dark: dark ?? this.dark,
           site: site ?? this.site,
           hologram: hologram ?? this.hologram);
 
-  /// The white model and the line drawing are always shown by day.
-  bool get night =>
-      hologram || style.materials && (dark || hour < 6 || hour > 20.5);
+  /// The clock decides, not the app's theme. A line drawing is paper: it
+  /// has no time of day.
+  bool get night => hologram || style != SceneStyle.lines && day.isNight(hour);
 
   @override
   bool operator ==(Object other) =>
@@ -111,12 +120,13 @@ class SceneSettings {
       site == other.site &&
       hologram == other.hologram &&
       cutHeight == other.cutHeight &&
-      hour == other.hour &&
+      _hour == other._hour &&
+      day == other.day &&
       maxFloor == other.maxFloor;
 
   @override
   int get hashCode => Object.hash(roof, style, furniture, foundation, cut, dark,
-      site, cutHeight, hour, maxFloor, hologram);
+      site, cutHeight, _hour, day, maxFloor, hologram);
 }
 
 class Camera {
@@ -336,8 +346,9 @@ class ScenePainter extends CustomPainter {
       ? skyHologram
       : switch (settings.style) {
           SceneStyle.lines => paper,
+          _ when settings.night => skyNight,
           SceneStyle.white => const Color(0xffECEDED),
-          _ => settings.night ? skyNight : skyDay,
+          _ => skyDay,
         };
 
   /// Colour and width (in logical pixels) of the form's edges.
@@ -345,10 +356,10 @@ class ScenePainter extends CustomPainter {
       ? const Color(0xff8FE6FF).withValues(alpha: 0.55)
       : switch (settings.style) {
           SceneStyle.lines => ink,
+          _ when settings.night =>
+            const Color(0xff05070B).withValues(alpha: 0.6),
           SceneStyle.white => ink.withValues(alpha: 0.72),
-          _ => settings.night
-              ? const Color(0xff05070B).withValues(alpha: 0.6)
-              : ink.withValues(alpha: 0.5),
+          _ => ink.withValues(alpha: 0.5),
         };
   double get edgeWidth => settings.style == SceneStyle.lines ? 1.25 : 1.0;
 
@@ -392,7 +403,8 @@ class ScenePainter extends CustomPainter {
     final shell = roofOn && !cutY.isFinite;
     final faces = <EdgeFace>[];
     for (final f in model.faces) {
-      if (!visible(f) || settings.hologram && f.alpha < 0.2) continue;
+      // What is faint is background: no lines through what is looked at.
+      if (!visible(f) || f.alpha < 0.2) continue;
       if (f.layer == Layer3.buried || f.layer == Layer3.ceiling) continue;
       var pts = f.points;
       if (cutY.isFinite) {
@@ -447,9 +459,12 @@ class ScenePainter extends CustomPainter {
     final a = northAngleDeg * math.pi / 180;
     final n = Vec3(math.sin(a), 0, -math.cos(a));
     final e = Vec3(math.cos(a), 0, math.sin(a));
-    final tp = (settings.hour - 12) * math.pi / 12;
+    final day = settings.day;
+    final tp = (settings.hour - day.noon) * math.pi / 12;
     final h = n * -math.cos(tp) + e * -math.sin(tp);
-    final el = math.max(0.06, (58 * math.pi / 180) * math.cos(tp * 0.92));
+    final way = (settings.hour - day.noon) / (day.set - day.noon);
+    final el = math.max(
+        0.06, day.height * math.pi / 180 * math.cos(way * math.pi / 2));
     return (h * math.cos(el) + Vec3(0, math.sin(el), 0)).unit;
   }
 
@@ -831,7 +846,9 @@ class ScenePainter extends CustomPainter {
     final ground = lineDrawing
         ? paper
         : settings.style == SceneStyle.white
-            ? const Color(0xffE4E3DF)
+            ? (night
+                ? _lit(const Color(0xffE4E3DF), true)
+                : const Color(0xffE4E3DF))
             : _lit(Mat.ground, night);
     final groundPoly = clipNear([
       for (final p in [
@@ -1442,7 +1459,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     recolour();
     if (!mounted) return;
     if (cost != null && cost.lift != shownLift) startMotion();
-    if (cost?.focus != old?.focus || cost?.source != old?.source) {
+    if (cost?.natural != true &&
+        (cost?.focus != old?.focus || cost?.source != old?.source)) {
       lookAtFocus(cost?.focus);
     } else if (!lookOnly && framed && !widget.walk) {
       // A house that grew or shrank (a floor added, walls moved) is framed

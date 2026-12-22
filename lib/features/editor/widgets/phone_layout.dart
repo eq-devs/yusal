@@ -18,6 +18,9 @@ extension _PhoneLayout on _HouseEditorState {
   /// The space under the floating tools.
   static const dockGap = 8.0;
 
+  /// How far the 3D view reaches up behind the top bar.
+  static const sceneRise = 160.0;
+
   /// The view switch and the space under it.
   static const switchRow = 54.0;
 
@@ -69,10 +72,17 @@ extension _PhoneLayout on _HouseEditorState {
     return LayoutBuilder(
         builder: (context, c) => Stack(clipBehavior: Clip.none, children: [
               Positioned.fill(
-                  top: topBar,
+                  // Running under the bar at the top as well puts the house
+                  // over the middle, clear of what opens at the bottom.
+                  top: topBar -
+                      (tab == 'ext' && !costView ? _PhoneLayout.sceneRise : 0),
                   // The drawing runs to the floating tools, not to the
-                  // gap under them.
-                  bottom: main ? phoneBar - _PhoneLayout.dockGap : 0,
+                  // gap under them; the house in 3D runs under everything.
+                  bottom: tab == 'ext' && !costView
+                      ? -down
+                      : main
+                          ? phoneBar - _PhoneLayout.dockGap
+                          : 0,
                   child: tab == 'plan' ? phonePlan() : tabBody(false)),
               Positioned(
                   top: -up,
@@ -105,6 +115,7 @@ extension _PhoneLayout on _HouseEditorState {
                 : DockDetent.medium)
         : dockDetent;
     final hint = tab == 'plan' && !selected ? phoneHint() : null;
+    final panel = scenePanelOpen();
     // The assistant has a place of its own beside the bar; once the
     // sheet rises it takes the whole width and the assistant rides on it.
     final raised = detent != DockDetent.small;
@@ -112,7 +123,13 @@ extension _PhoneLayout on _HouseEditorState {
     // sheet: over the plan undo and redo, and with nothing selected what
     // the tool in hand wants next. Out of the way at the top stop; the 3D
     // views have their own buttons there.
-    final Widget? above = detent == DockDetent.large || tab != 'plan'
+    final Widget? above = tab == 'ext' && !costView
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 10, 12),
+            child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: sceneFit()))
+        : detent == DockDetent.large || tab != 'plan'
         ? null
         : Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
@@ -158,7 +175,9 @@ extension _PhoneLayout on _HouseEditorState {
             // scrolled down to reach it.
             contentKey: selected
                 ? 'sel:$selectionIdentity'
-                : 'bar:$tab:${tab == 'plan' ? dockPage : ''}',
+                : panel != null
+                    ? scenePanelKey
+                    : 'bar:$tab:${tab == 'plan' ? dockPage : ''}',
             gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
             detent: detent,
             maxHeight: math.max(200, room),
@@ -174,7 +193,8 @@ extension _PhoneLayout on _HouseEditorState {
                     if (d == DockDetent.small) dockPage = 'add';
                   }
                 }),
-            header: selected ? parts.header : phoneToolbar(),
+            onDismiss: panel == null ? null : closeScenePanel,
+            header: selected ? parts.header : panel ?? phoneToolbar(),
             body: selected
                 ? parts.body
                 : tab == 'plan'
@@ -614,48 +634,7 @@ extension _PhoneLayout on _HouseEditorState {
                                           color: on ? t.panel : t.ink)),
                                 ]))))));
     final stamp = flat && stamping && !stampStair;
-    // In 3D the bar holds what one does to the house standing there:
-    // walk in, cut it open, light it, dress it, roof it.
-    if (tab == 'ext') {
-      return Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-          child: Row(children: [
-            quick(
-                'quick-walk',
-                YIcons.walk,
-                tr3('走进去', 'Ішіне кіру', 'Внутрь', 'Inside',
-                    ky: 'Ичине', uz: 'Ichkari'),
-                false,
-                walkHere),
-            quick(
-                'quick-cut',
-                YIcons.layers,
-                tr3('剖开看', 'Кесіп көру', 'Разрез', 'Cut open',
-                    ky: 'Кесип көрүү', uz: 'Kesim'),
-                sceneSettings.cut,
-                () => update(() => sceneSettings =
-                    sceneSettings.copyWith(cut: !sceneSettings.cut))),
-            quick(
-                'quick-sun',
-                YIcons.light,
-                tr3('日照', 'Күн', 'Солнце', 'Sun', ky: 'Күн', uz: 'Quyosh'),
-                false,
-                sceneMoreSheet),
-            quick(
-                'quick-exterior',
-                YIcons.palette,
-                tr3('外墙', 'Қасбет', 'Фасад', 'Walls',
-                    ky: 'Фасад', uz: 'Fasad'),
-                false,
-                chooseExterior),
-            quick(
-                'quick-roof',
-                YIcons.roof,
-                tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
-                false,
-                chooseRoof),
-          ]));
-    }
+    if (tab == 'ext') return sceneBar();
     return Padding(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -892,10 +871,9 @@ extension _PhoneLayout on _HouseEditorState {
   Future<void> phoneMore() async {
     final t = Tokens.of(context);
     final labels = {for (final (key, label) in editorTabs) key: label};
+    // The cost is in the switch at the top and walking in the 3D bar.
     const pageIcons = {
       'site': YIcons.terrain,
-      'walk': YIcons.walk,
-      'cost': YIcons.budget,
       'qty': YIcons.list,
       'build': YIcons.calendar,
       'det': YIcons.design,
@@ -1013,6 +991,11 @@ extension _PhoneLayout on _HouseEditorState {
                       ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati')),
               group(tr3('给家里人', 'Отбасыға', 'Семье', 'For family',
                   ky: 'Үй-бүлөгө', uz: 'Oilaga')),
+              if (tab == 'ext')
+                row('image3d', YIcons.camera,
+                    tr3('这个 3D 画面', 'Осы 3D көрініс', 'Этот вид в 3D',
+                        'This 3D view',
+                        ky: 'Бул 3D көрүнүш', uz: 'Bu 3D koʻrinish')),
               row('png', YIcons.image,
                   tr3('本层平面图 PNG', 'Қабат жоспары PNG', 'План этажа в PNG', 'This floor plan as PNG', ky: 'Кабат планы PNG', uz: 'Qavat rejasi PNG')),
               row('export', YIcons.share,
@@ -1031,6 +1014,7 @@ extension _PhoneLayout on _HouseEditorState {
           materialList(history.present, derived, estimate: estimate));
     }
     if (choice == 'pdf') return openDrawings();
+    if (choice == 'image3d') return shareSceneImage();
     if (choice == 'post') {
       return pushPage<void>(
           context,

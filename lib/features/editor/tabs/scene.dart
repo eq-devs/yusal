@@ -34,7 +34,13 @@ extension _SceneTab on _HouseEditorState {
             math.max(low, box.maxHeight - 16),
           ];
           final differences = cost ? costPlanDiff() : const <String, double>{};
-          final look = cost ? costLook(differences) : null;
+          // On a phone a tap on the house asks about the part: it stays,
+          // the rest goes faint.
+          final look = cost
+              ? costLook(differences)
+              : phone && !walk
+                  ? CostLook(focus: costFocus, natural: true)
+                  : null;
           return Stack(children: [
             Positioned.fill(
                 child: SceneView(
@@ -48,7 +54,11 @@ extension _SceneTab on _HouseEditorState {
                     viewToken: sceneViewToken,
                     walkStart: walkStart,
                     walkFloor: floorIndex,
-                    selected: scenePicked,
+                    // A part stands out by the rest going faint.
+                    selected:
+                        look?.natural == true && look!.focus != null
+                            ? null
+                            : scenePicked,
                     outsideLabel: tr3('室外', 'Сыртта', 'Снаружи', 'Outside',
                         ky: 'Сырты', uz: 'Tashqari'),
                     inWallLabel: tr3('墙内', 'Қабырға ішінде', 'Внутри стены',
@@ -58,7 +68,9 @@ extension _SceneTab on _HouseEditorState {
                     adjusting: sceneAdjusting,
                     still: sceneStill,
                     cost: look,
-                    tags: look == null ? const [] : costTags(look, differences),
+                    tags: look == null || look.natural
+                        ? const []
+                        : costTags(look, differences),
                     tagStyle: SceneTagStyle(
                         panel: t.panel,
                         ink: t.ink,
@@ -140,7 +152,7 @@ extension _SceneTab on _HouseEditorState {
                                 value: entry.key, child: Text(entry.value)),
                         ],
                       ))),
-            if (scenePicked != null && !walk && !costView)
+            if (scenePicked != null && !walk && !costView && !phone)
               Positioned(
                 left: 10, top: 10, right: 10, child: pickedChip()),
             // Turned or zoomed away, the house comes back with one press.
@@ -184,7 +196,7 @@ extension _SceneTab on _HouseEditorState {
             if (cost && !docked)
               Positioned(
                   left: 8, right: 8, bottom: 8, child: costPanel(costSnaps)),
-            if (!walk && !costView)
+            if (!walk && !costView && !phone)
               Positioned(
                   right: 8,
                   bottom: 62,
@@ -200,7 +212,7 @@ extension _SceneTab on _HouseEditorState {
                           icon: const Icon(YIcons.camera, size: 22)))),
             // Within thumb reach on the stage itself: frame the house again
             // after turning or zooming away (CAD viewers' "zoom to fit").
-            if (!walk && !costView)
+            if (!walk && !costView && !phone)
               Positioned(
                   right: 8,
                   bottom: 8,
@@ -216,7 +228,8 @@ extension _SceneTab on _HouseEditorState {
                           icon: const Icon(YIcons.fit, size: 22)))),
           ]);
         });
-    if (cost) return sceneOf();
+    // On a phone the house has the page: its tools are in the bar.
+    if (cost || phone && !walk) return sceneOf();
     final stage = Sheet(child: sceneOf());
     if (phoneTools) {
       return Padding(
@@ -227,7 +240,7 @@ extension _SceneTab on _HouseEditorState {
             // The cost view has the stage to itself: its own sheet
             // holds what it needs, and its total has the way out.
             const SizedBox(height: 6),
-            ...(walk ? phoneWalkControls() : phoneOrbitControls()),
+            ...phoneWalkControls(),
           ]));
     }
     final controls = walk ? walkControls() : orbitControls();
@@ -436,9 +449,7 @@ extension _SceneTab on _HouseEditorState {
     final s = sceneSettings;
     final set = setScene;
     return [
-      // On a phone the money has one door, the cost page; the house
-      // priced part by part is reached from there.
-      if (!phone) costToggle(),
+      costToggle(),
       PillToggle(
           label: tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
           selected: s.roof,
@@ -597,30 +608,6 @@ extension _SceneTab on _HouseEditorState {
     ];
   }
 
-  /// Phones: the stage takes the screen; under it one row of views and
-  /// one row of switches (Hick: two short choices instead of a page of
-  /// controls). Sun, north and floors move to a sheet.
-  List<Widget> phoneOrbitControls() {
-    final s = sceneSettings;
-    return [
-      fadeRow(viewButtons()),
-      const SizedBox(height: 6),
-      // "更多" stays in place at the end, never scrolled out of reach.
-      Row(children: [
-        Expanded(child: fadeRow(sceneToggles())),
-        const SizedBox(width: 4),
-        IconButton.outlined(
-            key: const ValueKey('scene-more'),
-            tooltip: tr3('更多设置', 'Басқа баптаулар', 'Другие настройки', 'More settings', ky: 'Дагы жөндөөлөр', uz: 'Qoʻshimcha sozlamalar'),
-            onPressed: sceneMoreSheet,
-            icon: const YusalIcon(YIcon.settings, size: 20)),
-        // The phone's bottom bar keeps the assistant's place.
-        if (!phone) const VoiceSlot(),
-      ]),
-      if (s.cut) cutSlider(170),
-    ];
-  }
-
   /// Phones walking: one row of places to go and the floor switch.
   List<Widget> phoneWalkControls() {
     final c = walkControls();
@@ -632,36 +619,6 @@ extension _SceneTab on _HouseEditorState {
       ]),
       if (history.present.floors.length > 1) c[1],
     ];
-  }
-
-  void sceneMoreSheet() {
-    final t = Tokens.of(context);
-    showMotionSheet<void>(
-        context: context,
-        builder: (context) => StatefulBuilder(builder: (context, setSheet) {
-              void set(SceneSettings v) {
-                setScene(v);
-                setSheet(() {});
-              }
-
-              return SafeArea(
-                  child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Wrap(
-                                spacing: 12,
-                                runSpacing: 8,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: lightControls(set)),
-                            const SizedBox(height: 10),
-                            Text(
-                                tr3('单指拖动旋转 · 双指缩放/平移/扭转', 'Бір саусақпен айналдырыңыз · екі саусақпен үлкейтіңіз/жылжытыңыз', 'Вращайте одним пальцем · масштабируйте и двигайте двумя', 'Rotate with one finger · zoom and pan with two', ky: 'Бир манжа менен буруңуз · эки манжа менен чоңойтуп жылдырыңыз', uz: 'Bir barmoq bilan aylantiring · ikki barmoq bilan kattalashtiring va suring'),
-                                style: TextStyle(fontSize: 12, color: t.muted)),
-                          ])));
-            }));
   }
 
   List<Widget> orbitControls() {

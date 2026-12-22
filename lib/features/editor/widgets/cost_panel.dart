@@ -238,6 +238,10 @@ extension _CostPanel on _HouseEditorState {
     return parts;
   }
 
+  /// An amount to read at a glance: millions as millions.
+  String costShort(num v, Currency c) =>
+      '${currencySymbol(c)} ${v < 1e6 ? groupDigits(v) : isKk ? '${dec((v / 1e6).toStringAsFixed(1))} млн' : isUz ? '${dec((v / 1e6).toStringAsFixed(1))} mln' : isEn ? '${(v / 1e6).toStringAsFixed(1)}M' : '${(v / 1e4).round()} 万'}';
+
   String costCash(num v, Currency c) =>
       '${currencySymbol(c)} ${groupDigits(v)}';
 

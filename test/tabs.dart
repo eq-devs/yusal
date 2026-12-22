@@ -73,8 +73,16 @@ Future<void> openTab(WidgetTester t, String key) async {
     await t.pumpAndSettle();
     if (key == 'ext') return;
   }
-  if (key == 'plan' || key == 'ext') {
-    final half = find.byKey(ValueKey(key == 'plan' ? 'quick-2d' : 'quick-3d'));
+  // The plan, 3D and the cost are the switch at the top; walking inside
+  // is a button of the 3D bar.
+  const switched = {
+    'plan': 'quick-2d',
+    'ext': 'quick-3d',
+    'walk': 'quick-3d',
+    'cost': 'quick-cost'
+  };
+  if (switched[key] case final to?) {
+    final half = find.byKey(ValueKey(to));
     if (half.evaluate().isEmpty) {
       // Another page is open over the drawing: back returns to the plan.
       await t.tap(find.byType(BackButton));
@@ -82,6 +90,10 @@ Future<void> openTab(WidgetTester t, String key) async {
       if (key == 'plan') return;
     }
     await t.tap(half);
+    if (key == 'walk') {
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('quick-walk')));
+    }
     return;
   }
   await t.tap(find.byKey(const Key('editor-more')));

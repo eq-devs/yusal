@@ -27,10 +27,16 @@ class CostLook {
       this.lift = 0,
       this.built,
       this.marked,
-      this.colors});
+      this.colors,
+      this.natural = false});
 
   final CostRender render;
   final SourceRef? source;
+
+  /// The house keeps its own colours, its furniture and its plot; only
+  /// what is not looked at goes faint. How the plain 3D view answers a
+  /// tap on a part.
+  final bool natural;
 
   /// The colour of each part when it is not its own ([costPartColors]):
   /// by how much of the money it takes (see [costHeat]).
@@ -61,7 +67,8 @@ class CostLook {
       lift: v,
       built: built,
       marked: marked,
-      colors: colors);
+      colors: colors,
+      natural: natural);
 
   @override
   bool operator ==(Object other) =>
@@ -70,6 +77,7 @@ class CostLook {
       other.render == render &&
       other.focus == focus &&
       other.lift == lift &&
+      other.natural == natural &&
       setEquals(other.built, built) &&
       setEquals(other.marked, marked) &&
       mapEquals(other.colors, colors);
@@ -79,6 +87,7 @@ class CostLook {
       source,
       focus,
       lift,
+      natural,
       built == null ? null : Object.hashAllUnordered(built!),
       marked == null ? null : Object.hashAllUnordered(marked!),
       colors == null ? null : Object.hashAllUnordered(colors!.values));
@@ -202,7 +211,10 @@ SceneModel costScene(
   for (var i = 0; i < model.faces.length; i++) {
     final f = model.faces[i];
     final part = parts[i];
-    if (part == null) continue;
+    if (part == null) {
+      if (look.natural && (look.focus == null || !f.furniture)) faces.add(f);
+      continue;
+    }
     final unbuilt = look.built != null && !look.built!.contains(part);
     final dim = unbuilt ||
         look.source != null && f.source != look.source ||
@@ -222,10 +234,18 @@ SceneModel costScene(
         (part == 'roof' || part == 'foundation' || part == 'floors'
             ? PartSource(part)
             : null);
+    if (look.natural && !dim && source == f.source) {
+      faces.add(f);
+      continue;
+    }
     final shell = look.render == CostRender.xray &&
         (part == 'outerWalls' || part == 'roof');
     final alpha = dim
-        ? (unbuilt ? 0.05 : 0.1)
+        ? (unbuilt
+            ? 0.05
+            : look.natural
+                ? 0.16 * f.alpha
+                : 0.1)
         : look.render == CostRender.xray
             ? (shell ? 0.12 : 0.72)
             : look.explode || look.render == CostRender.hologram
@@ -234,11 +254,13 @@ SceneModel costScene(
                     ? f.alpha
                     : 1.0;
     final partColor = costPartColors[part]!;
-    final tint = look.colors?[part] ??
-        (look.render == CostRender.hologram && look.focus == null
-            ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
-            : partColor);
-    faces.add(Face3(pts, dim ? costShell : tint,
+    final tint = look.natural
+        ? f.color
+        : look.colors?[part] ??
+            (look.render == CostRender.hologram && look.focus == null
+                ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
+                : partColor);
+    faces.add(Face3(pts, dim && !look.natural ? costShell : tint,
         alpha: alpha,
         layer: f.layer == Layer3.buried && !whole ? Layer3.sorted : f.layer,
         source: shell && look.focus != part ? null : source,
@@ -264,7 +286,7 @@ SceneModel costScene(
       model.height,
       model.groundLevel,
       model.frontZ);
-  if (whole) {
+  if (whole || look.natural) {
     out.portals.addAll(model.portals);
     out.sections.addAll(model.sections);
   }

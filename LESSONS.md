@@ -3,6 +3,8 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-22 At night the plan / 3D switch on a house's cover read the wrong way round: the dark theme's colours on a drawing that is always light. → `test/fx_widgets_test.dart` 'Segments: a tap chooses, and on a drawing it is light at night'.
+- 2026-12-22 In a dark app the 3D opened in the evening while its light panel said 11:00, five hours to sunset: the panel read the settings without the theme the scene adds. → `test/scene_dock_test.dart` 'the night comes with the hour'.
 - 2026-12-22 Typing a room's size turned the load-bearing wall beside it into a thin partition, and a room could often not be made smaller at all ("this would join two rooms"): the wall was drawn anew at the default thickness, and the walls behind it were not brought along. The strip the wall passes changes hands now and the walls follow. → `test/room_sides_test.dart`.
 - 2026-12-22 Opening a part on the cost page, the house slid into place and then jumped in the last frame: the camera was framed on the house half taken apart and again once it had closed. It goes straight to where the finished house fits. → `test/scene_dock_test.dart` 'opening a part of the cost, the house glides and never snaps'.
 - 2026-12-22 Leaving my own house from 3D, its sky and ground covered the whole screen while the page slid away: the ground runs 70 m past the house and only some of the pages clipped it. The painter keeps to its own view now. → `test/scene_dock_test.dart` 'the ground stays inside the view it is in'.

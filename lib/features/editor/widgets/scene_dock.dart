@@ -236,6 +236,8 @@ extension _SceneDock on _HouseEditorState {
               min: 0.3,
               max: top,
               value: at,
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              inactiveColor: softFill(Tokens.of(context)),
               semanticFormatterCallback: (v) =>
                   '${dec(v.toStringAsFixed(2))} $unitM',
               onChangeStart: (_) => update(() => sceneAdjusting = true),
@@ -248,13 +250,14 @@ extension _SceneDock on _HouseEditorState {
   /// The day of the house, dawn to dark, under one finger.
   Widget lightPanel() {
     final t = Tokens.of(context);
-    final s = sceneSettings;
+    // As the scene has it: a dark app opens in the evening.
+    final s = sceneSettings.copyWith(dark: t.dark);
     final now =
         sunNow(history.present.extras.cost.region, DateTime.now());
     final day = now.day;
     void show(double hour) {
       hourTicks.update(hour);
-      setScene(s.copyWith(hour: hour, day: day));
+      setScene(sceneSettings.copyWith(hour: hour, day: day));
     }
 
     final small = TextStyle(
@@ -480,7 +483,8 @@ class DayTrack extends StatelessWidget {
               trackHeight: 8,
               activeTrackColor: Colors.transparent,
               inactiveTrackColor: Colors.transparent,
-              thumbColor: t.panel,
+              // Light in both themes, to stand out on the strip.
+              thumbColor: t.dark ? t.ink : t.panel,
               overlayColor: Colors.transparent,
               thumbShape: const RoundSliderThumbShape(
                   enabledThumbRadius: 13, elevation: 3, pressedElevation: 5)),

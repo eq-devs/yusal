@@ -117,6 +117,8 @@ void main() {
       await mount(t, dark: dark);
       expect(scene(t).settings.night, dark, reason: 'before any choice');
       await tap(t, 'quick-sun');
+      // The clock says what the picture shows.
+      expect(find.textContaining('日落后'), dark ? findsOneWidget : findsNothing);
       final track = t.getRect(find.byKey(const ValueKey('scene-hour')));
       Future<void> at(double hour) async {
         await t.tapAt(

@@ -547,7 +547,8 @@ extension _SceneTab on _HouseEditorState {
   List<Widget> lightControls(void Function(SceneSettings) set) {
     final t = Tokens.of(context);
     final s = sceneSettings;
-    final hour = s.hour;
+    // As the scene has it: a dark app opens in the evening.
+    final hour = s.copyWith(dark: t.dark).hour;
     final hh =
         '${hour.floor().toString().padLeft(2, '0')}:${((hour % 1) * 60).round().toString().padLeft(2, '0')}';
     final north = (360 - history.present.footprint.northAngleDeg) % 360;

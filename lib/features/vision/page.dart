@@ -144,31 +144,23 @@ class _Journey extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    return YCard(
-        key: const Key('vision-journey'),
-        padding: const EdgeInsets.symmetric(vertical: YSpace.sm),
-        child: Column(children: [
+    // Flat on the page, as every list of rows is.
+    return Column(key: const Key('vision-journey'), children: [
           for (final (n, stage) in visionStages.indexed)
             InkWell(
                 key: Key('vision-stage-$n'),
                 onTap: stage.items.isEmpty ? null : () => onOpen(n),
                 child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: yTouch + 8),
+                    constraints: const BoxConstraints(minHeight: yTouch),
                     child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: YSpace.lg, vertical: YSpace.sm),
+                        padding:
+                            const EdgeInsets.symmetric(vertical: YSpace.xs),
                         child: Row(children: [
                           _StepDot(n: n + 1, done: stage.items.isEmpty),
                           const SizedBox(width: YSpace.md),
                           Expanded(
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                Text(stage.title(), style: YText.bodyStrong),
-                                Text(stage.line(),
-                                    style: YText.caption
-                                        .copyWith(color: t.muted)),
-                              ])),
+                              child: Text(stage.title(),
+                                  style: YText.bodyStrong)),
                           const SizedBox(width: YSpace.sm),
                           if (stage.items.isEmpty)
                             StatusPill(
@@ -185,7 +177,7 @@ class _Journey extends StatelessWidget {
                                 size: 18, color: t.faint),
                           ],
                         ])))),
-        ]));
+        ]);
   }
 }
 
@@ -275,14 +267,7 @@ class _VisionCard extends StatelessWidget {
                         ])),
                   ])),
           const SizedBox(height: YSpace.md),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: Text(item.title(), style: YText.bodyStrong)),
-            const SizedBox(width: YSpace.sm),
-            StatusPill(
-                tr3('构想', 'Идея', 'Идея', 'Idea',
-                    ky: 'Идея', uz: "G'oya"),
-                color: t.muted),
-          ]),
+          Text(item.title(), style: YText.bodyStrong),
           // How many asked for it, right under its name.
           if (need != null && n + m >= _shownFrom)
             Text(

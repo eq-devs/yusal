@@ -65,7 +65,7 @@ void main() {
     expect(find.text('The stairs are too steep'), findsOneWidget);
     await t.tap(find.text('$mason commented on your house'));
     await t.pumpAndSettle();
-    expect(find.byType(NoticeDetailPage), findsOneWidget);
+    expect(find.byType(NoticeSheet), findsOneWidget);
   });
 
   testWidgets(
@@ -102,5 +102,102 @@ void main() {
     final page = t.widget<PostPage>(find.byType(PostPage));
     expect(page.postId, 'post_erlan');
     expect(page.comments, isTrue);
+  });
+
+  testWidgets('the kinds of notice are pages: a swipe goes to the next',
+      (t) async {
+    final b = MockBackend(
+        clock: MockClock(DateTime.utc(2026, 11, 3, 9)),
+        latency: Duration.zero,
+        autoReviewDelay: Duration.zero)
+      ..signInAs(SeedIds.mason);
+    await b.comment('post_erlan', 'The stairs are too steep');
+    await b.toggleLike('post_erlan');
+    b.signInAs(b.posts['post_erlan']!.ownerId);
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: NoticesPage())));
+    await t.pumpAndSettle();
+    final mason = b.accounts[SeedIds.mason]!.displayName;
+    bool on(String group) => t
+        .getSemantics(find.byKey(Key('notice-group-$group')))
+        .flagsCollection
+        .isSelected
+        .toBoolOrNull()!;
+    expect(on('all'), isTrue);
+    expect(find.text('$mason commented on your house'), findsOneWidget);
+    expect(find.text('$mason liked your house'), findsOneWidget);
+    // All → comments: the like is not on this page, and the pill follows.
+    await t.fling(find.byKey(const Key('notice-pages')), const Offset(-250, 0), 900);
+    await t.pumpAndSettle();
+    expect(on('comments'), isTrue);
+    expect(on('all'), isFalse);
+    expect(find.text('$mason commented on your house'), findsOneWidget);
+    expect(find.text('$mason liked your house'), findsNothing);
+    await t.fling(find.byKey(const Key('notice-pages')), const Offset(-250, 0), 900);
+    await t.pumpAndSettle();
+    expect(on('interactions'), isTrue);
+    expect(find.text('$mason liked your house'), findsOneWidget);
+    // A pill goes to its page too.
+    await t.tap(find.byKey(const Key('notice-group-all')));
+    await t.pumpAndSettle();
+    expect(on('all'), isTrue);
+    expect(find.text('$mason commented on your house'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a comment comes up whole, and is answered where it is read',
+      (t) async {
+    final b = MockBackend(
+        clock: MockClock(DateTime.utc(2026, 11, 3, 9)),
+        latency: Duration.zero,
+        autoReviewDelay: Duration.zero)
+      ..signInAs(SeedIds.mason);
+    // Longer than the 140 characters a notice carries.
+    final long = 'The stairs are too steep. ${'Count the risers again. ' * 9}End.';
+    final said = await b.comment('post_erlan', long);
+    b.signInAs(b.posts['post_erlan']!.ownerId);
+    // As the server sends it: the first 140 characters.
+    final whole = b.notices.values.singleWhere((n) => n.commentId == said.id);
+    final n = AppNotification(
+        id: whole.id,
+        accountId: whole.accountId,
+        kind: whole.kind,
+        refType: whole.refType,
+        refId: whole.refId,
+        createdAt: whole.createdAt,
+        title: whole.title,
+        actorId: whole.actorId,
+        actorName: whole.actorName,
+        commentId: whole.commentId,
+        text: long.substring(0, 140));
+    b.notices[n.id] = n;
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: NoticesPage())));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(Key('notice-${n.id}')));
+    await t.pumpAndSettle();
+    // One sheet over the list, not a page and then another.
+    expect(find.byType(NoticeSheet), findsOneWidget);
+    expect(find.byType(NoticeDetailPage), findsNothing);
+    expect(find.text(long), findsOneWidget);
+    expect(b.notices[n.id]!.read, isTrue);
+    // Useful, without leaving.
+    await t.tap(find.byKey(const Key('notice-detail-helpful')));
+    await t.pumpAndSettle();
+    expect((await b.comments('post_erlan')).singleWhere((c) => c.id == said.id).helpful,
+        isTrue);
+    // A reply goes under their comment.
+    await t.enterText(find.byKey(const Key('notice-detail-reply')), 'Thanks, 17 now');
+    await t.pump();
+    await t.tap(find.byKey(const Key('notice-detail-send')));
+    await t.pumpAndSettle();
+    final reply = (await b.comments('post_erlan'))
+        .singleWhere((c) => c.text == 'Thanks, 17 now');
+    expect(reply.parentId, said.id);
+    expect(t.takeException(), isNull);
   });
 }

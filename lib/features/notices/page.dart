@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/features/notices/repository/notice_repository.dart';
 import 'package:yusal/features/notices/state/notices.dart';
 import 'package:yusal/features/shared/model/admin_models.dart';
@@ -115,7 +117,8 @@ class _SignInFirst extends StatelessWidget {
 /// The message center: every notice newest first, narrowed by a pill to
 /// comments, activity (likes, helpful marks, designs started from mine) or
 /// system messages (moderators' decisions), each pill with its unread
-/// count. A notice opens its detail; the detail opens the house or comment.
+/// count; each is a page, so a swipe goes from one to the next. A notice
+/// comes up whole in a sheet, which opens the house or comment.
 class NoticesPage extends StatefulWidget {
   const NoticesPage({super.key, this.group});
 
@@ -127,7 +130,12 @@ class NoticesPage extends StatefulWidget {
 
 class _NoticesPageState extends State<NoticesPage> {
   final _refresh = LiveRefresh();
-  late NoticeGroup? _group = widget.group;
+
+  /// "All", then each group: the pages, in the pills' order.
+  static const _kinds = <NoticeGroup?>[null, ...NoticeGroup.values];
+  late int _at = _kinds.indexOf(widget.group);
+  late final _pages = PageController(initialPage: _at);
+  final _pills = [for (final _ in _kinds) GlobalKey()];
 
   @override
   void initState() {
@@ -137,6 +145,24 @@ class _NoticesPageState extends State<NoticesPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) pushArrived(context);
     });
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// A pill slides its page in, as a swipe would.
+  void _show(int i) {
+    if (!_pages.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pages.jumpToPage(i);
+    } else {
+      _pages.animateToPage(i,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic);
+    }
   }
 
   @override
@@ -161,10 +187,40 @@ class _NoticesPageState extends State<NoticesPage> {
         provider: noticesProvider,
         builder: (context, list) {
           final unread = list.where((n) => !n.read).length;
-          final shown = [
-            for (final n in list)
-              if (_group == null || noticeGroup(n.kind) == _group) n
-          ];
+          Widget page(NoticeGroup? g) {
+            final shown = [
+              for (final n in list)
+                if (g == null || noticeGroup(n.kind) == g) n
+            ];
+            return BrandRefresh(
+                onRefresh: _refresh.call,
+                child: ListView(
+                    key: PageStorageKey('notices-${g?.name ?? 'all'}'),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.only(
+                        bottom: 8 + MediaQuery.paddingOf(context).bottom),
+                    children: [
+                      if (shown.isEmpty)
+                        Padding(
+                            padding: const EdgeInsets.only(top: 80),
+                            child: EmptyState(
+                                icon: g == null ? YIcons.bell : _groupIcon(g),
+                                art: PlanFan(
+                                    badge: g == null
+                                        ? YIcons.bell
+                                        : _groupIcon(g)),
+                                title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
+                      else
+                        for (final (i, n) in shown.indexed) ...[
+                          if (i > 0) const Divider(indent: 68, endIndent: 20),
+                          Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
+                              child: _NoticeRow(n: n, t: t)),
+                        ],
+                    ]));
+          }
+
           return Scaffold(
               appBar: AppBar(title: title, actions: [
                 IconButton(
@@ -198,56 +254,47 @@ class _NoticesPageState extends State<NoticesPage> {
                     icon: const Icon(YIcons.check)),
                 const SizedBox(width: YSpace.xs),
               ]),
-              body: BrandRefresh(
-                  onRefresh: _refresh.call,
-                  child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.only(
-                          bottom: 8 + MediaQuery.paddingOf(context).bottom),
-                      children: [
-                        // Wraps at large text: every pill stays in reach.
-                        Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                            child: Wrap(spacing: YSpace.sm, children: [
-                              _GroupPill(
-                                  key: const Key('notice-group-all'),
-                                  label: tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi'),
-                                  unread: 0,
-                                  selected: _group == null,
-                                  onTap: () => setState(() => _group = null)),
-                              for (final g in NoticeGroup.values)
-                                _GroupPill(
-                                    key: Key('notice-group-${g.name}'),
-                                    label: noticeGroupName(g),
-                                    unread: list
+              body: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // One row, whatever the text size: the list keeps the
+                    // page, and the pill of the page shown slides into view.
+                    SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                        child: Row(spacing: YSpace.sm, children: [
+                          for (final (i, g) in _kinds.indexed)
+                            KeyedSubtree(key: _pills[i], child: _GroupPill(
+                                key: Key('notice-group-${g?.name ?? 'all'}'),
+                                label: g == null
+                                    ? tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi')
+                                    : noticeGroupName(g),
+                                unread: g == null
+                                    ? 0
+                                    : list
                                         .where((n) =>
                                             !n.read && noticeGroup(n.kind) == g)
                                         .length,
-                                    selected: _group == g,
-                                    onTap: () => setState(() => _group = g)),
-                            ])),
-                        if (shown.isEmpty)
-                          Padding(
-                              padding: const EdgeInsets.only(top: 80),
-                              child: EmptyState(
-                                  icon: _group == null
-                                      ? YIcons.bell
-                                      : _groupIcon(_group!),
-                                  art: PlanFan(
-                                      badge: _group == null
-                                          ? YIcons.bell
-                                          : _groupIcon(_group!)),
-                                  title: tr3('暂无消息', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
-                        else
-                          for (final (i, n) in shown.indexed) ...[
-                            if (i > 0)
-                              const Divider(indent: 60, endIndent: 20),
-                            Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 20),
-                                child: _NoticeRow(n: n, t: t)),
-                          ],
-                      ])));
+                                selected: _at == i,
+                                onTap: () => _show(i))),
+                        ])),
+                    // Each kind is a page: a swipe goes to the next one.
+                    Expanded(
+                        child: PageView(
+                            key: const Key('notice-pages'),
+                            controller: _pages,
+                            onPageChanged: (i) {
+                              setState(() => _at = i);
+                              final pill = _pills[i].currentContext;
+                              if (pill != null) {
+                                Scrollable.ensureVisible(pill,
+                                    alignment: 0.5,
+                                    duration:
+                                        const Duration(milliseconds: 200));
+                              }
+                            },
+                            children: [for (final g in _kinds) page(g)])),
+                  ]));
         });
   }
 }
@@ -281,7 +328,10 @@ class _GroupPill extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: yTouch),
                 child: Center(
                     widthFactor: 1,
-                    child: DecoratedBox(
+                    child: AnimatedContainer(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 200),
                         decoration: ShapeDecoration(
                             color: selected ? t.ink : t.surface,
                             shape: const StadiumBorder()),
@@ -319,7 +369,7 @@ class _NoticeRow extends StatelessWidget {
       label: n.read ? null : tr3('未读', 'Оқылмаған', 'Не прочитано', 'Unread', ky: 'Окулбаган', uz: 'Oʻqilmagan'),
       child: InkWell(
           key: Key('notice-${n.id}'),
-          onTap: () => openNotice(context, n),
+          onTap: () => showNotice(context, n),
           child: Padding(
               padding: const EdgeInsets.symmetric(vertical: YSpace.md),
               child: Row(
@@ -358,7 +408,10 @@ class _NoticeRow extends StatelessWidget {
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                          // All of it is in the sheet the row opens.
                           Text(noticeEvent(n),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                   fontSize: YFont.body,
                                   fontWeight: n.read
@@ -367,7 +420,7 @@ class _NoticeRow extends StatelessWidget {
                           if (n.text.isNotEmpty) ...[
                             const SizedBox(height: 2),
                             Text(_said(n),
-                                maxLines: 2,
+                                maxLines: 4,
                                 overflow: TextOverflow.ellipsis,
                                 style: YText.body.copyWith(color: t.muted)),
                           ],
@@ -390,29 +443,74 @@ class _NoticeRow extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: YText.caption.copyWith(color: t.muted)),
                         ])),
+                    // The house it is about, as its drawing; at large text
+                    // the words get the whole row.
+                    if (n.refType == RefType.post &&
+                        n.kind != NoticeKind.contentRemoved &&
+                        MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+                      Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                              start: YSpace.md),
+                          child: _HousePicture(n.refId, size: 52)),
                   ]))));
-    // Swiped aside, an unread notice can be marked read without opening
-    // it; opening it still does the same.
-    return SwipeActions(
-        enabled: !n.read,
-        actions: () => [
-              PeekAction(
-                  label: tr3('标为已读', 'Оқылды деп белгілеу',
-                      'Отметить прочитанным', 'Mark read',
-                      ky: 'Окулду деп белгилөө',
-                      uz: 'Oʻqilgan deb belgilash'),
-                  icon: YIcons.check,
-                  onTap: () {
-                    Haptic.tick();
-                    context
-                        .read(notificationRepositoryProvider)
-                        .markRead(n.id)
-                        .then((_) {
-                      if (context.mounted) pushArrived(context);
-                    }, onError: (Object _) {});
-                  }),
-            ],
-        child: row);
+    return row;
+  }
+}
+
+/// The drawing of the house a notice is about; nothing while it loads or
+/// when the house has none.
+class _HousePicture extends StatefulWidget {
+  const _HousePicture(this.postId, {this.size, this.height});
+  final String postId;
+
+  /// A square of this side, or with [height] a strip as wide as it gets.
+  final double? size;
+  final double? height;
+  @override
+  State<_HousePicture> createState() => _HousePictureState();
+}
+
+class _HousePictureState extends State<_HousePicture> {
+  ImageProvider? _image;
+
+  @override
+  void initState() {
+    super.initState();
+    void take(List<int>? bytes) {
+      if (bytes == null || bytes.isEmpty) return;
+      _image = MemoryImage(Uint8List.fromList(bytes));
+    }
+
+    final found = context.read(postRepositoryProvider).postPreview(widget.postId);
+    if (found is! Future<List<int>?>) {
+      take(found);
+    } else {
+      found.then((bytes) {
+        if (mounted) setState(() => take(bytes));
+      }, onError: (Object _) {
+        // No picture is shown as no picture.
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final image = _image;
+    if (image == null) return const SizedBox.shrink();
+    return ExcludeSemantics(
+        child: Container(
+            width: widget.size,
+            height: widget.height ?? widget.size,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(
+                    widget.height != null ? YRadius.card : YRadius.control)),
+            child: Image(
+                    image: image,
+                    fit: widget.height != null ? BoxFit.contain : BoxFit.cover,
+                    gaplessPlayback: true)));
   }
 }
 
@@ -434,6 +532,35 @@ IconData noticeIcon(NoticeKind k) => switch (k) {
 /// Opens a notice's detail page.
 Future<void> openNotice(BuildContext context, AppNotification n) =>
     pushPage<void>(context, (_) => pageFor(ToNotice(n.id, notice: n)));
+
+/// A notice tapped in the list comes up whole over the list: who, all of
+/// what they said, the house, and what can be done about it.
+Future<void> showNotice(BuildContext context, AppNotification n) {
+  // Opening it reads it; the mark follows in the background.
+  if (!n.read) {
+    context.read(notificationRepositoryProvider).markRead(n.id).then((_) {
+      if (context.mounted) pushArrived(context);
+    }, onError: (Object _) {});
+  }
+  return showMotionSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => NoticeSheet(n));
+}
+
+/// What [showNotice] shows.
+class NoticeSheet extends StatelessWidget {
+  const NoticeSheet(this.n, {super.key});
+  final AppNotification n;
+  @override
+  Widget build(BuildContext context) => SafeArea(
+      child: Padding(
+          padding:
+              EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: _NoticeDetail(n))));
+}
 
 /// Opens what a tapped push is about: its notice's detail, or with older
 /// pushes that name no notice, the notices list.
@@ -662,9 +789,76 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           (a.target == 'account' || a.targetId == n.refId));
       if (waiting && mounted) setState(() => _appealed = true);
     }, onError: (Object _) {});
+    if (_answerable) {
+      // Not found (deleted since, or far back): the start of it stays.
+      _find().catchError((Object _) {});
+    }
   }
 
   bool get _aboutComment => n.commentId.isNotEmpty;
+
+  /// Someone's words on a house, which can be answered here.
+  bool get _answerable =>
+      _aboutComment &&
+      (n.kind == NoticeKind.postCommented ||
+          n.kind == NoticeKind.commentReplied);
+
+  /// The comment itself, once found: the notice carries only its start.
+  PostComment? _comment;
+  final _reply = TextEditingController();
+  bool _replying = false;
+
+  @override
+  void dispose() {
+    _reply.dispose();
+    super.dispose();
+  }
+
+  Future<void> _find() async {
+    final posts = context.read(postRepositoryProvider);
+    String? before;
+    // The newest pages: a notice is about something recent.
+    for (var i = 0; i < 3; i++) {
+      final page = await posts.commentPage(n.refId, before: before);
+      final found = page.items.where((c) => c.id == n.commentId).firstOrNull;
+      if (found != null) {
+        if (mounted) setState(() => _comment = found);
+        return;
+      }
+      before = page.next;
+      if (before == null) return;
+    }
+  }
+
+  Future<void> _sendReply() async {
+    final c = _comment;
+    final text = _reply.text.trim();
+    if (c == null || text.isEmpty || _replying) return;
+    setState(() => _replying = true);
+    try {
+      final sent = await attempt(
+          context,
+          () => context
+              .read(postRepositoryProvider)
+              .comment(n.refId, text, parentId: c.parentId ?? c.id),
+          success: tr3('已回复', 'Жауап жіберілді', 'Ответ отправлен', 'Reply sent', ky: 'Жооп жөнөтүлдү', uz: 'Javob yuborildi'));
+      if (sent != null && mounted) {
+        _reply.clear();
+        FocusScope.of(context).unfocus();
+      }
+    } finally {
+      if (mounted) setState(() => _replying = false);
+    }
+  }
+
+  Future<void> _markHelpful() async {
+    final c = _comment;
+    if (c == null) return;
+    Haptic.tick();
+    final done = await attempt(context,
+        () => context.read(postRepositoryProvider).markHelpful(c.id, !c.helpful));
+    if (done != null && mounted) setState(() => _comment = done);
+  }
 
   /// A notice about someone's act on my house, with their name known.
   bool get _named =>
@@ -753,7 +947,49 @@ class _NoticeDetailState extends State<_NoticeDetail> {
         else
           YCard(
               key: const Key('notice-detail-quote'),
-              child: Text(_said(n), style: YText.body)),
+              child: Text(_comment?.text ?? _said(n), style: YText.body)),
+      ],
+      // The house, as its drawing.
+      if (n.refType == RefType.post && !removed) ...[
+        const SizedBox(height: YSpace.md),
+        _HousePicture(n.refId, height: 168),
+      ],
+      if (_comment case final c?) ...[
+        const SizedBox(height: YSpace.md),
+        Row(children: [
+          Expanded(
+              child: TextField(
+                  key: const Key('notice-detail-reply'),
+                  controller: _reply,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _sendReply(),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                      hintText: tr3('回复 ${n.actorName}', '${n.actorName} — жауап', 'Ответить ${n.actorName}', 'Reply to ${n.actorName}', ky: '${n.actorName} — жооп', uz: '${n.actorName}ga javob')))),
+          const SizedBox(width: YSpace.sm),
+          IconButton.filled(
+              key: const Key('notice-detail-send'),
+              tooltip: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
+              onPressed:
+                  _reply.text.trim().isEmpty || _replying ? null : _sendReply,
+              icon: const Icon(YIcons.send)),
+        ]),
+        // Only the house's author says a critique was useful.
+        if (n.kind == NoticeKind.postCommented && c.parentId == null) ...[
+          const SizedBox(height: YSpace.sm),
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                  key: const Key('notice-detail-helpful'),
+                  onPressed: _markHelpful,
+                  icon: Icon(YIcons.thumb,
+                      size: 18, color: c.helpful ? t.accent : null),
+                  label: Text(c.helpful
+                      ? tr3('已标为有用', 'Пайдалы деп белгіленді', 'Отмечено полезным', 'Marked useful', ky: 'Пайдалуу деп белгиленди', uz: 'Foydali deb belgilandi')
+                      : tr3('有用', 'Пайдалы', 'Полезно', 'Useful', ky: 'Пайдалуу', uz: 'Foydali')))),
+        ],
       ],
       if (_answer case final a?) ...[
         const SizedBox(height: YSpace.md),

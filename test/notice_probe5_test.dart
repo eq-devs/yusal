@@ -361,11 +361,11 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(Key('notice-$id')));
     await t.pumpAndSettle();
-    expect(find.text('Notification'), findsOneWidget);
+    expect(find.text('Open the house'), findsOneWidget);
     setLang(AppLang.ru);
     await t.pumpAndSettle();
-    expect(find.text('Уведомление'), findsOneWidget);
-    expect(find.text('Notification'), findsNothing);
+    expect(find.text('Открыть дом'), findsOneWidget);
+    expect(find.text('Open the house'), findsNothing);
     appNavigator.currentState!.pop();
     await t.pumpAndSettle();
     expect(find.text(noticeGroupName(g)), findsWidgets);

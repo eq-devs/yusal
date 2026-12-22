@@ -103,5 +103,9 @@ void main() {
     await t.tap(find.byKey(const Key('notices-button')).hitTestable().first);
     await t.pumpAndSettle();
     await snap('3-notices');
+    await t.tap(find.byWidgetPredicate((w) =>
+        w is InkWell && '${w.key}'.contains('notice-n')).first);
+    await t.pumpAndSettle();
+    await snap('4-notice-open');
   });
 }

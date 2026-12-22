@@ -276,7 +276,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('notice-detail-text')), findsOneWidget);
       expect(t.takeException(), isNull);
-      await t.pageBack();
+      Navigator.of(t.element(find.byType(NoticeSheet))).pop();
       await t.pumpAndSettle();
       expect(find.byKey(Key('notice-unread-$id')), findsOneWidget,
           reason: 'the server still has it unread');
@@ -348,7 +348,7 @@ void main() {
     expect(find.text('comment number 0'), findsOneWidget);
     await t.tap(find.text('comment number 0'));
     await t.pumpAndSettle();
-    expect(find.byType(NoticeDetailPage), findsOneWidget);
+    expect(find.byType(NoticeSheet), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

@@ -412,7 +412,7 @@ class ShellBar extends StatelessWidget {
                                     ]))),
                         if (voice) ...[
                           const SizedBox(width: 10),
-                          VoiceSlot(size: lerpDouble(52, 44, t)!),
+                          VoiceSlot(size: lerpDouble(52, 44, t)!, beside: true),
                         ],
                       ]));
                 })));

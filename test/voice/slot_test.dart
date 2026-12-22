@@ -66,6 +66,30 @@ void main() {
     expect(bubble.right, lessThanOrEqualTo(800 - 80));
   });
 
+  testWidgets("beside a bar, what the orb says takes the bar's place",
+      (t) async {
+    await pump(
+        t,
+        const VoicePage(
+            child: Align(
+                alignment: Alignment(0.9, 0.8),
+                child: VoiceSlot(size: 52, beside: true))),
+        script: [const VoiceTurn(reply: '好的。')]);
+    final slot = t.getRect(find.byType(VoiceSlot));
+    await t.tap(orb);
+    await t.pump();
+    await t.enterText(find.byKey(const Key('voice-input')), '你好');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    await t.pumpAndSettle();
+    // On the orb's own line and up to it: nothing opens over the page.
+    final bubble = t.getRect(find.byKey(const Key('voice-bar')));
+    expect(bubble.right, lessThan(slot.left));
+    expect(bubble.bottom, closeTo(slot.bottom, 2));
+    expect(bubble.top, greaterThan(slot.top - 12));
+    // As wide as a bar gets, not a small bubble.
+    expect(bubble.width, closeTo(420, 1));
+  });
+
   testWidgets('the orb sits on the place a page keeps for it', (t) async {
     final navigator = await pump(
         t,

@@ -144,9 +144,10 @@ const _suggestionOrder = [
 
 /// Voice control in the manner of a phone assistant: a small orb in the
 /// corner that turns and breathes while it listens and works, what was
-/// heard and the outcome in a bubble beside it. The answer stays until it
-/// is closed or the next sentence starts. The page underneath stays
-/// visible.
+/// heard and the outcome in a bubble beside it. A short outcome goes away
+/// by itself after a few seconds ([_VoiceBarState.away]); a question, a
+/// long answer or one being read stays until it is closed or the next
+/// sentence starts. The page underneath stays visible.
 ///
 /// Tapping the orb starts listening and tapping it again sends; without
 /// speech, or on a long press, it opens a text field instead.
@@ -283,6 +284,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     flashing?.cancel();
     quiet?.cancel();
     levels?.cancel();
+    away?.cancel();
     glow.dispose();
     level.dispose();
     input.dispose();
@@ -294,10 +296,30 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     if (mounted) setState(() {});
   }
 
+  /// Puts a short outcome away by itself: it said what happened, and the
+  /// bar it covers is wanted back.
+  Timer? away;
+  static const _doneFor = Duration(seconds: 4);
+  static const _failedFor = Duration(seconds: 6);
+
+  /// At most this many characters count as a short outcome.
+  static const _shortReply = 48;
+
   void _changed() {
     if (!mounted) return;
     final finished = s.phase == VoicePhase.done || s.phase == VoicePhase.failed;
     if (s.busy || finished) bannerShown = true;
+    away?.cancel();
+    away = null;
+    if (finished &&
+        s.options.isEmpty &&
+        (s.phase == VoicePhase.failed || s.reply.length <= _shortReply)) {
+      away = Timer(s.phase == VoicePhase.failed ? _failedFor : _doneFor, () {
+        // Opened to read the steps, or being read aloud: it stays.
+        if (!mounted || expanded || (widget.reader?.speaking.value ?? false)) return;
+        setState(() => bannerShown = false);
+      });
+    }
     if (finished && mic == _Mic.off && !flash && flashing == null) {
       flash = true;
       if (s.phase == VoicePhase.failed) Haptic.error();
@@ -537,18 +559,23 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     // A floating surface in the app's one style: its fill, a hairline and
     // the soft shadow the tab bar has.
     final tk = YTokens.of(context);
+    // Beside the orb what is said has the shape of the bar it covers.
+    final beside = this.slot != null &&
+        this.slot!.center.dy >= MediaQuery.sizeOf(context).height / 2 &&
+        VoiceSlot.speaksBeside;
+    final round = beside ? 28.0 : 22.0;
     Widget card(
             {required Widget child, Key? key, EdgeInsets? padding}) =>
         DecoratedBox(
             key: key,
             decoration: BoxDecoration(
                 color: tk.card,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(round),
                 border: Border.all(color: tk.line),
                 boxShadow: tk.softShadow),
             child: Material(
                 type: MaterialType.transparency,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(round),
                 clipBehavior: Clip.antiAlias,
                 child: Padding(
                 padding: padding ??
@@ -571,8 +598,12 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                         children: [
                       // Only as wide as its text: a short answer is a
                       // small bubble.
-                      Row(mainAxisSize: MainAxisSize.min, children: [
+                      Row(
+                          mainAxisSize:
+                              beside ? MainAxisSize.max : MainAxisSize.min,
+                          children: [
                         Flexible(
+                            fit: beside ? FlexFit.tight : FlexFit.loose,
                             // The assistant's answer is written out, a few
                             // letters at a time; status lines just show.
                             child: _answerText(
@@ -828,10 +859,15 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
             margin: EdgeInsets.only(
                 top: pill != null && down ? 8 : 0,
                 bottom: pill != null && !down ? 8 : 0),
-            child: Align(
-                alignment: Alignment.centerRight,
-                heightFactor: 1,
-                child: banner)),
+            child: beside
+                ? ConstrainedBox(
+                    constraints: const BoxConstraints(
+                        minWidth: double.infinity, minHeight: 54),
+                    child: banner)
+                : Align(
+                    alignment: Alignment.centerRight,
+                    heightFactor: 1,
+                    child: banner)),
       // As tall as the orb, so the two share a centre line.
       if (pill != null)
         Container(
@@ -898,6 +934,21 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                     Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Expanded(child: bubbles),
                   const SizedBox(width: 10),
+                  orbButton,
+                ]))
+          else if (beside)
+            // On the page's slot, and what it says takes the bar's place
+            // beside it: nothing opens over the page.
+            Positioned(
+                left: 16,
+                right: math.max(0, screen.width - slot.right),
+                bottom: keyboard > 0
+                    ? math.max(keyboard + 12, screen.height - slot.bottom)
+                    : screen.height - slot.bottom,
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Expanded(child: bubbles),
+                  if (parts.isNotEmpty) const SizedBox(width: 10),
                   orbButton,
                 ]))
           else
@@ -993,7 +1044,7 @@ class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
     final size = widget.size;
     final mood = widget.mood;
     final (fill, ink) = switch (mood) {
-      _Mood.idle => (t.card, t.ink),
+      _Mood.idle => (t.ink, t.card),
       _Mood.listening => (t.accent, t.accentInk),
       _Mood.thinking => (t.accentSoft, t.accent),
       _Mood.done => (t.card, t.ok),

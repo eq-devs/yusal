@@ -320,14 +320,25 @@ void main() {
         (await store.listProjects())
             .where((p) => p.document.meta.name == '${first.document.meta.name} 副本'),
         hasLength(1));
-    // Deleting asks once, and the next house takes its place.
+    // Deleting does not ask; it can be taken back.
     final gone = t.widget<Text>(find.byKey(const Key('home-name'))).data!;
     await t.tap(find.byTooltip('更多').first);
     await t.pumpAndSettle();
+    final all = [for (final p in await store.listProjects()) p.id];
     await t.tap(find.byKey(const Key('house-delete')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    // Gone at once, with a way back for a few seconds.
+    expect((await store.listProjects()).map((p) => p.document.meta.name),
+        isNot(contains(gone)));
+    await t.tap(find.text('撤销'));
     await t.pumpAndSettle();
-    await t.tap(find.byType(FilledButton).last);
+    // Back as it was: the same house in the same place.
+    expect([for (final p in await store.listProjects()) p.id], all);
+    await t.tap(find.byTooltip('更多').first);
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('house-delete')));
+    await t.pumpAndSettle(const Duration(seconds: 8));
     final left = await store.listProjects();
     expect(left, hasLength(2));
     expect(left.map((p) => p.document.meta.name), isNot(contains(gone)));

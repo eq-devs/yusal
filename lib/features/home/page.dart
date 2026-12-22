@@ -209,9 +209,7 @@ class _HomePageState extends State<HomePage> {
                                       child:
                                               Row(children: [
                                                 // The same on both tabs:
-                                                // who, where, what is new.
-                                                const MeButton(),
-                                                const SizedBox(width: 4),
+                                                // where, then who.
                                                 Expanded(
                                                     child: Align(
                                                         alignment:
@@ -267,7 +265,8 @@ class _HomePageState extends State<HomePage> {
                                                         () => ShellNav.maybeOf(
                                                                 context)
                                                             ?.newDesign()),
-                                                const NoticesButton(),
+                                                const MeButton(
+                                                    mark: UnreadBadge.new),
                                               ]))),
                               SliverToBoxAdapter(
                                   child: Padding(

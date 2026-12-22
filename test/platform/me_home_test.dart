@@ -112,21 +112,69 @@ void main() {
         t.widget<SettingsRow>(find.byKey(Key(key))).value;
     expect(value('me-profile'), '3');
     expect(value('me-favourites'), '${(await b.likedPosts()).length}');
-    // The language and the theme, without opening the settings.
-    expect(value('me-settings'), contains(' · '));
+    // The language and the theme are changed right here.
+    expect(find.byKey(const Key('me-theme')), findsOneWidget);
+    expect(find.byKey(const Key('me-language')), findsOneWidget);
     // The intro is a setting now; leaving is the last thing on the sheet.
     expect(find.byKey(const Key('me-intro')), findsNothing);
     final rows = [
-      for (final k in ['me-profile', 'me-backup', 'me-settings', 'me-feedback', 'me-sign-out'])
+      for (final k in ['me-settings', 'me-notices', 'me-theme', 'me-profile', 'me-backup', 'me-feedback', 'me-sign-out'])
         t.getTopLeft(find.byKey(Key(k))).dy
     ];
     expect(rows, orderedEquals([...rows]..sort()));
     await t.tap(find.byKey(const Key('me-settings')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('me-intro')), 300,
-        scrollable: find.byType(Scrollable).last);
+    // Five rows at most, each a page of its own.
+    expect(find.byType(SettingsRow).evaluate().length, lessThanOrEqualTo(5));
+    await t.tap(find.byKey(const Key('me-about')));
+    await t.pumpAndSettle();
     expect(find.byKey(const Key('me-intro')), findsOneWidget);
     expect(find.byKey(const Key('me-sign-out')), findsNothing);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the avatar carries the unread count, and the sheet says what '
+      'they are', (t) async {
+    final house =
+        (await MockBackend(latency: Duration.zero).feed(const FeedFilter()))
+            .first;
+    final b = _Posts(0)
+      ..signInAs(SeedIds.owner)
+      ..notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, house.id)
+      ..notice(SeedIds.owner, NoticeKind.postLiked, RefType.post, house.id);
+    appLang = AppLang.zh;
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: MaterialApp(
+            home: Scaffold(
+                body: ShellNav(
+                    go: (_) {},
+                    drafting: ThemeData(),
+                    newDesign: () {},
+                    openMe: () {},
+                    child: const Column(children: [
+                      MeButton(mark: UnreadBadge.new),
+                      Expanded(child: MeSheet()),
+                    ]))))));
+    await t.pumpAndSettle();
+    final unread = await b.unreadNotifications();
+    expect(unread, greaterThanOrEqualTo(2));
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('me-button')),
+            matching: find.text('$unread')),
+        findsOneWidget);
+    final card = find.byKey(const Key('me-notices'));
+    expect(find.descendant(of: card, matching: find.text('$unread 条未读')),
+        findsOneWidget);
+    // The newest two, each on a line; the rest are behind the card.
+    expect(
+        find.descendant(
+            of: card, matching: find.byType(Row)).evaluate().length,
+        3);
+    await t.tap(card);
+    await t.pumpAndSettle();
+    expect(find.byType(NoticesPage), findsOneWidget);
   });
 }

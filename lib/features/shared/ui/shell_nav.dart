@@ -44,9 +44,10 @@ class ShellNav extends InheritedWidget {
 }
 
 /// The way to Me at the top of a main page: the person's initial, or the
-/// profile glyph before they sign in.
+/// profile glyph before they sign in. [mark] puts what is new on it.
 class MeButton extends StatelessWidget {
-  const MeButton({super.key});
+  const MeButton({super.key, this.mark});
+  final Widget Function(Widget child)? mark;
 
   @override
   Widget build(BuildContext context) {
@@ -54,14 +55,16 @@ class MeButton extends StatelessWidget {
     if (open == null) return const SizedBox.shrink();
     return OnChange(builder: (context) {
       final name = context.session.currentAccount?.displayName;
+      final face =
+          name == null ? const Icon(YIcons.profile) : Avatar(name, size: 32);
       return IconButton(
           key: const Key('me-button'),
           tooltip: tr3('我的', 'Менің', 'Профиль', 'Profile',
               ky: 'Профиль', uz: 'Profil'),
           onPressed: open,
-          icon: name == null
-              ? const Icon(YIcons.profile)
-              : Avatar(name, size: 32));
+          // A low header would squeeze the round face inside the padding.
+          padding: EdgeInsets.zero,
+          icon: mark?.call(face) ?? face);
     });
   }
 }

@@ -13,6 +13,7 @@ import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
+import 'support/notices_button.dart';
 import 'support/mock/mock_clock.dart';
 import 'support/mock/mock_seed.dart';
 import 'support/test_scope.dart';

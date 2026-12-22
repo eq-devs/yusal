@@ -552,7 +552,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
   }
 }
 
-/// The same on both tabs: who, where, and what is new.
+/// The same on both tabs: where one is, and who, with what is new.
 class _Header extends StatelessWidget {
   const _Header();
 
@@ -561,10 +561,8 @@ class _Header extends StatelessWidget {
     final t = YTokens.of(context);
     return Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
-            YSpace.sm, YSpace.sm, YSpace.sm, 0),
+            YSpace.gutter, YSpace.sm, YSpace.md, 0),
         child: Row(children: [
-          const MeButton(),
-          const SizedBox(width: 4),
           Expanded(
               child: Text(
                   tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses',
@@ -572,7 +570,7 @@ class _Header extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: display(size: 26, color: t.ink))),
-          const NoticesButton(),
+          const MeButton(mark: UnreadBadge.new),
         ]));
   }
 }

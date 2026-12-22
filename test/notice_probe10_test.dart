@@ -21,6 +21,7 @@ import 'package:yusal/service/storage/project_store.dart';
 
 import 'notice_probe7_test.dart' show Probe7;
 import 'storage_test.dart' show MemoryFiles;
+import 'support/notices_button.dart';
 import 'support/mock/mock_seed.dart';
 import 'support/test_scope.dart';
 

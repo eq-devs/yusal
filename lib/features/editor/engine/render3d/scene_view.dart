@@ -662,7 +662,13 @@ class ScenePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The ground runs 70 m past the house: without an edge it covered
+    // whatever is beside the view, the whole page under one sliding away.
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
     timed('paint.scene3d', () => _paint(canvas, size));
+    canvas.restore();
     sized('scene3d.drawn', () => _items.length);
     sized('scene3d.culled', () => culled);
   }

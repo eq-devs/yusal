@@ -376,7 +376,8 @@ class IconAction extends StatelessWidget {
       required this.label,
       required this.onPressed,
       this.color,
-      this.backing = true});
+      this.backing = true,
+      this.onPaper = false});
   final Widget icon;
 
   /// Read by screen readers and shown on long press.
@@ -386,9 +387,13 @@ class IconAction extends StatelessWidget {
 
   /// False once the bar has a solid background of its own.
   final bool backing;
+
+  /// Over a drawing: paper is light at night too, so the button is a light
+  /// disc with a shadow of its own in both themes.
+  final bool onPaper;
   @override
   Widget build(BuildContext context) {
-    final t = YTokens.of(context);
+    final t = onPaper ? YTokens.light : YTokens.of(context);
     return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: IconButton(
@@ -397,6 +402,8 @@ class IconAction extends StatelessWidget {
             style: IconButton.styleFrom(
                 backgroundColor: backing ? t.onImage : Colors.transparent,
                 foregroundColor: color ?? t.ink,
+                elevation: onPaper ? 3 : 0,
+                shadowColor: t.shadow,
                 minimumSize: const Size(40, 40),
                 padding: EdgeInsets.zero),
             icon: icon));

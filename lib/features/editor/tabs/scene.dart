@@ -436,7 +436,9 @@ extension _SceneTab on _HouseEditorState {
     final s = sceneSettings;
     final set = setScene;
     return [
-      costToggle(),
+      // On a phone the money has one door, the cost page; the house
+      // priced part by part is reached from there.
+      if (!phone) costToggle(),
       PillToggle(
           label: tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
           selected: s.roof,

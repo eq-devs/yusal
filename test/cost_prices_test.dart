@@ -55,4 +55,40 @@ void main() {
     await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
     await t.pumpAndSettle();
   });
+
+  testWidgets('each view of the cost takes the place of the one before',
+      (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var n = 0;
+    final doc =
+        createTemplate('three', '2026-11-15T00:00:00Z', () => 'id${n++}');
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: HouseEditor(
+                entry: ProjectEntry('project', doc),
+                store: ProjectStore(fileSystem: MemoryFiles()),
+                initialTab: 'cost'))));
+    await t.pumpAndSettle();
+    final part = find.byKey(const ValueKey('cost-part-roof'));
+    final switcher = find.byKey(const Key('cost-sections'));
+    // It opens on where the money goes, part by part.
+    expect(part, findsOneWidget);
+    await t.ensureVisible(switcher);
+    await t.tap(find.byKey(const ValueKey('cost-section-materials')));
+    await t.pumpAndSettle();
+    // The materials stand right under the switch, not after the parts.
+    expect(part, findsNothing);
+    await t.tap(find.byKey(const ValueKey('cost-section-prices')));
+    await t.pumpAndSettle();
+    expect(part, findsNothing);
+    expect(find.byKey(const Key('cost-prices')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('cost-section-parts')));
+    await t.pumpAndSettle();
+    expect(part, findsOneWidget);
+    expect(find.byKey(const Key('cost-prices')), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+  });
 }

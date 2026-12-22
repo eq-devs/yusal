@@ -857,8 +857,7 @@ extension _CostTab on _HouseEditorState {
         own
       ]),
       if (wide || budgetDetailsOpen || costSection == 'materials') materials,
-      if (regional.isNotEmpty &&
-          (wide || budgetDetailsOpen || costSection != null))
+      if (regional.isNotEmpty && (wide || budgetDetailsOpen))
         Note(tr3(
             '◆ 是${priceRegionName(spec.region ?? 'kz')}的地区价，来源：${regional.map((q) => priceSourceName(q.source)).toSet().join('、')}；最新日期 ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}。',
             '◆ — ${priceRegionName(spec.region ?? 'kz')} аймағының бағасы, дереккөз: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; соңғы күні ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
@@ -866,7 +865,7 @@ extension _CostTab on _HouseEditorState {
             '◆ marks a price of the region “${priceRegionName(spec.region ?? 'kz')}”, source: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; latest date ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
             ky: '◆ — «${priceRegionName(spec.region ?? 'kz')}» аймагынын баасы, булак: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; акыркы күнү ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
             uz: '◆ — “${priceRegionName(spec.region ?? 'kz')}” hududi narxi, manba: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; oxirgi sana ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.')),
-      if (wide || budgetDetailsOpen || costSection != null)
+      if (wide || budgetDetailsOpen)
       Note(tr3('点单价可修改，清空恢复示例价。', 'Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады.', 'Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена.', "Tap a price to change it; clear the field to get the approximate price back.", ky: 'Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз.', uz: 'Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang.')),
     ]));
   }
@@ -968,30 +967,40 @@ extension _CostTab on _HouseEditorState {
     ]..sort((a, b) => b.budget.compareTo(a.budget));
     final sum = parts.fold(0.0, (s, p) => s + p.budget);
     const tabular = [FontFeature.tabularFigures()];
-    Widget section(String key, IconData icon, String label) {
+    // One of four views of the same money at a time; each takes the
+    // whole place under the switch.
+    Widget section(String? key, String label) {
       final on = costSection == key;
-      return Padding(
-          padding: const EdgeInsetsDirectional.only(end: 8),
-          child: Material(
-              color: on ? t.ink : Colors.transparent,
-              shape: StadiumBorder(
-                  side: BorderSide(color: on ? t.ink : t.line)),
-              child: InkWell(
-                  key: ValueKey('cost-section-$key'),
-                  customBorder: const StadiumBorder(),
-                  onTap: () => update(() => costSection = on ? null : key),
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 9),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(icon, size: 16, color: on ? t.panel : t.ink),
-                        const SizedBox(width: 6),
-                        Text(label,
-                            style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: on ? t.panel : t.ink)),
-                      ])))));
+      return Expanded(
+          child: Semantics(
+              button: true,
+              selected: on,
+              child: Material(
+                  color: on ? t.panel : Colors.transparent,
+                  elevation: on ? 1 : 0,
+                  shadowColor: Colors.black.withValues(alpha: 0.3),
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                      key: ValueKey('cost-section-${key ?? 'parts'}'),
+                      customBorder: const StadiumBorder(),
+                      onTap: on
+                          ? null
+                          : () {
+                              Haptic.tick();
+                              update(() => costSection = key);
+                            },
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 36),
+                          child: Center(
+                              child: Text(label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: on
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: on ? t.ink : t.muted))))))));
     }
 
     return Padding(
@@ -1035,26 +1044,32 @@ extension _CostTab on _HouseEditorState {
               style: TextStyle(
                   fontSize: 14, color: t.muted, fontFeatures: tabular)),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                section(
-                    'stages',
-                    YIcons.calendar,
-                    tr3('分阶段', 'Кезеңдер', 'По этапам', 'By stage',
-                        ky: 'Этаптар', uz: 'Bosqichlar')),
-                section(
-                    'materials',
-                    YIcons.list,
-                    tr3('材料清单', 'Материалдар', 'Материалы', 'Materials',
-                        ky: 'Материалдар', uz: 'Materiallar')),
-                section(
-                    'prices',
-                    YIcons.tag,
-                    tr3('单价', 'Бағалар', 'Цены', 'Prices',
-                        ky: 'Баалар', uz: 'Narxlar')),
-              ])),
-          if (sum > 0) ...[
+          Material(
+              key: const Key('cost-sections'),
+              color: softFill(t),
+              shape: const StadiumBorder(),
+              child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Row(children: [
+                    section(
+                        null,
+                        tr3('构件', 'Бөліктер', 'Части', 'Parts',
+                            ky: 'Бөлүктөр', uz: 'Qismlar')),
+                    section(
+                        'stages',
+                        tr3('阶段', 'Кезеңдер', 'Этапы', 'Stages',
+                            ky: 'Этаптар', uz: 'Bosqichlar')),
+                    section(
+                        'materials',
+                        tr3('材料', 'Материалдар', 'Материалы', 'Materials',
+                            ky: 'Материалдар', uz: 'Materiallar')),
+                    section(
+                        'prices',
+                        tr3('单价', 'Бағалар', 'Цены', 'Prices',
+                            ky: 'Баалар', uz: 'Narxlar')),
+                  ]))),
+          if (sum > 0 && costSection == null) ...[
+
             const SizedBox(height: 16),
             ClipRRect(
                 borderRadius: BorderRadius.circular(4),

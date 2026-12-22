@@ -457,6 +457,9 @@ extension _PhoneLayout on _HouseEditorState {
   Widget viewSwitch() {
     final t = Tokens.of(context);
     final flat = tab == 'plan';
+    // The house priced part by part belongs to the cost, though it is
+    // drawn by the 3D view.
+    final priced = tab == 'ext' && costView;
     Widget segment(String key, String label, String tip, bool on, String to,
             IconData icon, double width, {VoidCallback? go}) =>
         Semantics(
@@ -512,7 +515,9 @@ extension _PhoneLayout on _HouseEditorState {
               return ThumbRow(
                   selected: flat
                       ? 0
-                      : tab == 'ext' || tab == 'walk'
+                      : priced
+                          ? 2
+                          : tab == 'ext' || tab == 'walk'
                           ? 1
                           : tab == 'cost'
                               ? 2
@@ -524,8 +529,9 @@ extension _PhoneLayout on _HouseEditorState {
                   children: [
                     segment('quick-2d', plan, plan, flat, 'plan',
                         YIcons.plan, w),
-                    segment('quick-3d', '3D', '3D', tab == 'ext', 'ext',
-                        YIcons.cube, w),
+                    segment('quick-3d', '3D', '3D', tab == 'ext' && !priced,
+                        'ext', YIcons.cube, w,
+                        go: priced ? leaveCostView : null),
                     segment(
                         'quick-cost',
                         costChipText.isEmpty ? cost : costChipText,
@@ -533,7 +539,9 @@ extension _PhoneLayout on _HouseEditorState {
                         tab == 'cost',
                         'cost',
                         YIcons.tag,
-                        w),
+                        w,
+                        // From a part, back to the whole estimate.
+                        go: priced ? backFromCost : null),
                   ]);
             })));
   }

@@ -30,8 +30,15 @@ void main() {
                   store: ProjectStore(fileSystem: MemoryFiles())))));
       await tester.pumpAndSettle();
       final toggle = find.byKey(const Key('scene-cost'));
-      await tester.ensureVisible(toggle);
-      await tester.tap(toggle);
+      if (toggle.evaluate().isEmpty) {
+        // On a phone the priced house is reached from the cost page.
+        await tester.tap(find.byKey(const ValueKey('quick-cost')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('budget-view-model')));
+      } else {
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+      }
       await tester.pumpAndSettle();
       final scene = find.byType(SceneView);
       final state = tester.state(scene);

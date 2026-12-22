@@ -624,6 +624,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   bool costApart = true;
   bool costEntered = false;
 
+  /// Whether the sheet under the house is pulled up to show every part.
+  bool costUp = false;
+
+  /// The house builds itself once, the first time the stages are asked
+  /// for; this is that showing, and whether it has been given.
+  Timer? costPlay;
+  bool costPlayed = false;
+
   /// The stage the shopping list is narrowed to.
   String? shoppingStage;
 
@@ -1332,6 +1340,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     LastOpenProject.write(null);
     wallHoldTimer?.cancel();
     previewTimer?.cancel();
+    costPlay?.cancel();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();

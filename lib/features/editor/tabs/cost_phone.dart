@@ -86,7 +86,9 @@ extension _PhoneCost on _HouseEditorState {
     final step = costLens != 'stage' || steps.isEmpty
         ? null
         : steps.where((s) => s.stage == costStep).firstOrNull ?? steps.first;
-    final apart = costLens == 'parts' && part == null && costApart;
+    final whole = costLens == 'parts' && part == null;
+    final up = whole && costUp;
+    final apart = whole && costApart && !costUp;
     final still = Motion.reduced(context);
     // The house is seen whole for a moment, then comes apart by itself.
     if (!costEntered && !list) {
@@ -113,9 +115,9 @@ extension _PhoneCost on _HouseEditorState {
                   ? h * 0.64
                   : step != null
                       ? h * 0.56
-                      : apart
-                          ? 16 + 140 * scale + 16 + dock
-                          : h * 0.6);
+                      : up
+                          ? h * 0.6
+                          : 24 + 84 * scale + 8 + dock);
       final time = still ? Duration.zero : Motion.enter;
       final Widget body = list
           ? shoppingPage()
@@ -130,7 +132,7 @@ extension _PhoneCost on _HouseEditorState {
                 ])
               : step != null
                   ? costStepBody(steps, step, split)
-                  : costWholeBody(split, apart);
+                  : costWholeBody(split, up);
       return Stack(clipBehavior: Clip.none, children: [
         if (!list)
           AnimatedPositioned(
@@ -149,9 +151,12 @@ extension _PhoneCost on _HouseEditorState {
                       child: Stack(children: [
                         Positioned.fill(
                             bottom: 28, child: costModel(split, part, step)),
-                        if (costLens == 'parts' && part == null)
+                        // By the sheet, where the thumb is.
+                        if (whole)
                           PositionedDirectional(
-                              top: 12, end: 12, child: costApartButton()),
+                              bottom: 28 + 12,
+                              end: 12,
+                              child: costApartButton(apart)),
                       ])))),
         AnimatedPositioned(
             duration: time,
@@ -169,7 +174,7 @@ extension _PhoneCost on _HouseEditorState {
                 clipBehavior: Clip.antiAlias,
                 child: Padding(
                     padding: EdgeInsets.only(
-                        top: list ? 0 : 16, bottom: dock + down),
+                        top: list || whole ? 0 : 16, bottom: dock + down),
                     child: costSlide(
                         page: list
                             ? 'list'
@@ -194,45 +199,49 @@ extension _PhoneCost on _HouseEditorState {
   /// each with its label; with a part open, that part and the rest faint;
   /// by stage, what stands by the end of it.
   Widget costModel(CostBreakdown split, PartCost? part, BuildStep? step) {
-    final apart = costLens == 'parts' && part == null && costApart;
+    final apart = costLens == 'parts' && part == null && costApart && !costUp;
     final parts = [
       for (final p in split.parts)
         if (p.budget > 0 && costPartColors.containsKey(p.part)) p
     ]..sort((a, b) => b.budget.compareTo(a.budget));
-    return SceneView(
-        key: const Key('cost-model'),
-        doc: history.present,
-        derived: derived,
-        roomName: displayRoomName,
-        settings: const SceneSettings(
-            hour: 11,
-            site: false,
-            furniture: false,
-            foundation: true,
-            hologram: true),
-        walk: false,
-        cost: CostLook(
-            render: apart ? CostRender.exploded : CostRender.solid,
-            lift: apart && costEntered ? 1 : 0,
-            opaque: true,
-            focus:
-                part != null && !_unseen.contains(part.part) ? part.part : null,
-            built: step?.parts),
-        tags: [
-          if (apart && costEntered)
-            for (final p in parts)
-              SceneTag(p.part, costPartName(p.part), shortCash(p.budget),
-                  costPartColors[p.part]!)
-        ],
-        tagStyle: const SceneTagStyle(
-            panel: Color(0xff151B26),
-            ink: Color(0xffFFFFFF),
-            muted: Color(0xffB8C0CC),
-            line: Color(0xff3A4352)),
-        // The corner the button stands in.
-        tagCorner: const Size(124, 64),
-        tagEvery: true,
-        onPick: costLens == 'parts' ? pickCostPart : null);
+    return LayoutBuilder(
+        builder: (context, box) => SceneView(
+            key: const Key('cost-model'),
+            doc: history.present,
+            derived: derived,
+            roomName: displayRoomName,
+            settings: const SceneSettings(
+                hour: 11,
+                site: false,
+                furniture: false,
+                foundation: true,
+                hologram: true),
+            walk: false,
+            cost: CostLook(
+                render: apart ? CostRender.exploded : CostRender.solid,
+                lift: apart && costEntered ? 1 : 0,
+                opaque: true,
+                focus: part != null && !_unseen.contains(part.part)
+                    ? part.part
+                    : null,
+                built: step?.parts),
+            tags: [
+              if (apart && costEntered)
+                for (final p in parts)
+                  SceneTag(p.part, costPartName(p.part), shortCash(p.budget),
+                      costPartColors[p.part]!)
+            ],
+            tagStyle: const SceneTagStyle(
+                panel: Color(0xff151B26),
+                ink: Color(0xffFFFFFF),
+                muted: Color(0xffB8C0CC),
+                line: Color(0xff3A4352)),
+            // The corner the button stands in.
+            tagObstacles: [
+              Rect.fromLTWH(box.maxWidth - 124, box.maxHeight - 64, 124, 64)
+            ],
+            tagEvery: true,
+            onPick: costLens == 'parts' ? pickCostPart : null));
   }
 
   /// A tap on the house: the part under the finger opens, and a tap on
@@ -249,8 +258,9 @@ extension _PhoneCost on _HouseEditorState {
     openCost(has ? 'part:$part' : null);
   }
 
-  /// Takes the house apart and puts it back.
-  Widget costApartButton() => Material(
+  /// Takes the house apart and puts it back. Apart, it needs the room the
+  /// pulled-up sheet takes, so the sheet goes down for it.
+  Widget costApartButton(bool apart) => Material(
       color: Colors.white.withValues(alpha: 0.14),
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
@@ -258,7 +268,10 @@ extension _PhoneCost on _HouseEditorState {
           key: const Key('cost-apart'),
           onTap: () {
             Haptic.tick();
-            update(() => costApart = !costApart);
+            update(() {
+              costApart = !apart;
+              costUp = false;
+            });
           },
           child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
@@ -268,7 +281,7 @@ extension _PhoneCost on _HouseEditorState {
                     const Icon(YIcons.layers, size: 18, color: Colors.white),
                     const SizedBox(width: 8),
                     Text(
-                        costApart
+                        apart
                             ? tr3('合上', 'Жинау', 'Собрать', 'Put back',
                                 ky: 'Жыйноо', uz: 'Yigʻish')
                             : tr3('拆开', 'Бөлшектеу', 'Разобрать', 'Take apart',
@@ -279,81 +292,85 @@ extension _PhoneCost on _HouseEditorState {
                             color: Colors.white)),
                   ])))));
 
-  /// The whole house: its figure, and its parts. Taken apart the labels by
-  /// the house are the list, so the parts are a row to slide through;
-  /// whole, they are the list.
-  Widget costWholeBody(CostBreakdown split, bool apart) {
+  /// The whole house: its figure, and, with the sheet pulled up, its
+  /// parts. A pull or a tap on the handle moves the sheet between the two.
+  Widget costWholeBody(CostBreakdown split, bool up) {
     final t = Tokens.of(context);
     final parts = [
       for (final p in split.parts)
         if (p.budget > 0) p
     ]..sort((a, b) => b.budget.compareTo(a.budget));
-    Widget chip(PartCost p) => Padding(
-        padding: const EdgeInsetsDirectional.only(end: 8),
-        child: Material(
-            color: softFill(t),
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-                key: ValueKey('cost-part-${p.part}'),
-                onTap: () => openCost('part:${p.part}'),
-                child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Container(
-                              width: 8,
-                              height: 8,
+    void pull(bool to) {
+      if (costUp == to) return;
+      Haptic.tick();
+      update(() => costUp = to);
+    }
+
+    // Where the head has to scroll with the rows, a pull on it scrolls;
+    // the handle alone moves the sheet.
+    Widget head(bool tight) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragUpdate: tight
+            ? null
+            : (d) {
+                if (d.delta.dy.abs() > 1) pull(d.delta.dy < 0);
+              },
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(
+              button: true,
+              label: up
+                  ? tr3('收起', 'Жию', 'Свернуть', 'Lower',
+                      ky: 'Жыйноо', uz: 'Yigʻish')
+                  : tr3('每一块多少钱', 'Әр бөлік қанша',
+                      'Сколько стоит каждая часть', 'What each part costs',
+                      ky: 'Ар бир бөлүк канча', uz: 'Har bir qism qancha'),
+              excludeSemantics: true,
+              child: GestureDetector(
+                  key: const Key('cost-grab'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => pull(!up),
+                  child: SizedBox(
+                      height: 24,
+                      child: Center(
+                          child: Container(
+                              width: 36,
+                              height: 5,
                               decoration: BoxDecoration(
-                                  color: costPartColors[p.part] ?? costShell,
-                                  shape: BoxShape.circle)),
-                          const SizedBox(width: 6),
-                          Text('${costPartName(p.part)} ${shortCash(p.budget)}',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  color: t.ink,
-                                  fontFeatures: _figures)),
-                        ]))))));
-    final head = Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-        child: costHead(split.estimate));
-    // Taken apart the sheet is as tall as these two lines; where the
-    // screen is too short for that it scrolls, and nothing is cut.
-    if (apart) {
+                                  color: t.line,
+                                  borderRadius: BorderRadius.circular(3))))))),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: costHead(split.estimate)),
+        ]));
+    // Down, the sheet is as tall as its head; where the screen is too
+    // short for that it scrolls, and nothing is cut.
+    if (!up) {
       return SingleChildScrollView(
           key: const Key('cost-overview'),
           physics: const ClampingScrollPhysics(),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            head,
-            Padding(
-                padding: const EdgeInsetsDirectional.only(start: 20),
-                child: fadeRow([
-                  // What stands nowhere in the house comes first: the
-                  // rest has its label up there.
-                  for (final p in parts)
-                    if (_unseen.contains(p.part)) chip(p),
-                  for (final p in parts)
-                    if (!_unseen.contains(p.part)) chip(p),
-                ])),
-          ]));
+          child: head(false));
     }
-    return costHeaded(
-        const PageStorageKey('cost-whole'),
-        16,
-        [head, const SizedBox(height: 4)],
-        splitRows([
-          for (final p in parts)
-            (
-              'part:${p.part}',
-              costPartName(p.part),
-              p.budget,
-              costPartColors[p.part] ?? costShell
-            )
-        ]),
-        key: const Key('cost-overview'));
+    return LayoutBuilder(
+        key: const Key('cost-overview'),
+        builder: (context, c) => costHeaded(
+            const PageStorageKey('cost-whole'),
+            16,
+            [head(_tight(context, c)), const SizedBox(height: 4)],
+            splitRows([
+              for (final p in parts)
+                (
+                  'part:${p.part}',
+                  costPartName(p.part),
+                  p.budget,
+                  costPartColors[p.part] ?? costShell
+                )
+            ])));
   }
+
+  /// Whether a sheet this tall is too short for its head to stay put.
+  static bool _tight(BuildContext context, BoxConstraints c) =>
+      c.maxHeight < 300 * MediaQuery.textScalerOf(context).scale(1);
 
   /// A head that stays and rows that scroll under it; on a screen too
   /// short for the head to stay, it scrolls with them.
@@ -363,8 +380,7 @@ extension _PhoneCost on _HouseEditorState {
     return LayoutBuilder(
         key: key,
         builder: (context, c) {
-          final short =
-              c.maxHeight < 300 * MediaQuery.textScalerOf(context).scale(1);
+          final short = _tight(context, c);
           final list = ListView(
               key: rowsKey,
               padding: const EdgeInsets.only(bottom: 12),
@@ -441,44 +457,39 @@ extension _PhoneCost on _HouseEditorState {
       for (final s in stageCosts[step.stage] ?? const <String>[])
         if ((split.stages[s] ?? const []).isNotEmpty) s
     ];
-    return costHeaded(PageStorageKey('cost-stage-${step.stage}'), 20, [
+    void to(int i) {
+      costPlay?.cancel();
+      if (i < 0 || i >= steps.length || i == at) return;
+      Haptic.tick();
+      update(() => costStep = steps[i].stage);
+    }
+
+    Widget turn(String key, String tip, IconData icon, int i) => IconButton(
+        key: Key(key),
+        tooltip: tip,
+        onPressed: i < 0 || i >= steps.length ? null : () => to(i),
+        icon: Icon(icon, size: 22));
+    return costHeaded(PageStorageKey('cost-stage-rows-${step.stage}'), 20, [
       Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: costStepper(steps, at, to)),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 2),
           child: Row(children: [
-            for (final (i, s) in steps.indexed)
-              Expanded(
-                  child: Semantics(
-                      button: true,
-                      selected: i == at,
-                      label: this.costStageName(s.stage),
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                          key: ValueKey('cost-stage-${s.stage}'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            Haptic.tick();
-                            update(() => costStep = s.stage);
-                          },
-                          child: SizedBox(
-                              height: 44,
-                              child: Center(
-                                  child: AnimatedContainer(
-                                      duration: Motion.fast,
-                                      height: i == at ? 10 : 6,
-                                      margin: const EdgeInsets.symmetric(
-                                          horizontal: 2),
-                                      decoration: BoxDecoration(
-                                          color: i < at
-                                              ? t.ink
-                                              : i == at
-                                                  ? t.accent
-                                                  : t.line,
-                                          borderRadius:
-                                              BorderRadius.circular(5)))))))),
+            turn(
+                'cost-stage-prev',
+                tr3('上一步', 'Алдыңғы кезең', 'Предыдущий этап', 'Step before',
+                    ky: 'Мурунку этап', uz: 'Oldingi bosqich'),
+                YIcons.chevronLeft,
+                at - 1),
+            Expanded(child: costInsideHead(split, null, step, back: false)),
+            turn(
+                'cost-stage-next',
+                tr3('下一步', 'Келесі кезең', 'Следующий этап', 'Next step',
+                    ky: 'Кийинки этап', uz: 'Keyingi bosqich'),
+                YIcons.chevronRight,
+                at + 1),
           ])),
-      Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
-          child: costInsideHead(split, null, step, back: false)),
       Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
           child: Text(
@@ -526,6 +537,142 @@ extension _PhoneCost on _HouseEditorState {
     ]);
   }
 
+  /// The steps as one slider: a knob on the step looked at, to drag or to
+  /// put down anywhere, and under each step its name, or its number where
+  /// the names are too long to stand side by side.
+  Widget costStepper(List<BuildStep> steps, int at, void Function(int) to) {
+    final t = Tokens.of(context);
+    final n = steps.length;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3);
+    return LayoutBuilder(builder: (context, c) {
+      final col = c.maxWidth / n;
+      final rtl = Directionality.of(context) == TextDirection.rtl;
+      int under(double x) {
+        final i = (x / col).floor().clamp(0, n - 1);
+        return rtl ? n - 1 - i : i;
+      }
+
+      TextStyle style(bool on) => TextStyle(
+          fontSize: 12,
+          height: 1.2,
+          color: on ? t.ink : t.muted,
+          fontWeight: on ? FontWeight.w700 : FontWeight.w400,
+          fontFeatures: _figures);
+      final names = [for (final s in steps) costStageShort(s.stage)];
+      final fits = names.every((name) {
+        final p = TextPainter(
+            text: TextSpan(text: name, style: style(true)),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 1)
+          ..layout();
+        final w = p.width;
+        p.dispose();
+        return w <= col - 4;
+      });
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        Semantics(
+            slider: true,
+            value: this.costStageName(steps[at].stage),
+            increasedValue:
+                at + 1 < n ? this.costStageName(steps[at + 1].stage) : null,
+            decreasedValue:
+                at > 0 ? this.costStageName(steps[at - 1].stage) : null,
+            onIncrease: at + 1 < n ? () => to(at + 1) : null,
+            onDecrease: at > 0 ? () => to(at - 1) : null,
+            child: GestureDetector(
+                key: const Key('cost-stage-track'),
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (d) => to(under(d.localPosition.dx)),
+                onHorizontalDragStart: (d) => to(under(d.localPosition.dx)),
+                onHorizontalDragUpdate: (d) => to(under(d.localPosition.dx)),
+                child: SizedBox(
+                    height: 44,
+                    child: Stack(children: [
+                      Positioned.fill(
+                          child: Row(children: [
+                        for (var i = 0; i < n; i++)
+                          Expanded(
+                              child: AnimatedContainer(
+                                  duration: Motion.fast,
+                                  height: 8,
+                                  margin:
+                                      const EdgeInsets.symmetric(horizontal: 1),
+                                  decoration: BoxDecoration(
+                                      color: i <= at ? t.accent : t.line,
+                                      borderRadius: BorderRadius.circular(4)))),
+                      ])),
+                      AnimatedPositionedDirectional(
+                          duration: Motion.reduced(context)
+                              ? Duration.zero
+                              : Motion.fast,
+                          curve: Curves.easeOutCubic,
+                          start: col * (at + 0.5) - 14,
+                          top: 8,
+                          width: 28,
+                          height: 28,
+                          child: const DecoratedBox(
+                              key: Key('cost-stage-knob'),
+                              decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                        color: Color(0x59000000),
+                                        blurRadius: 4,
+                                        offset: Offset(0, 1)),
+                                    BoxShadow(
+                                        color: Color(0x14000000),
+                                        spreadRadius: 1),
+                                  ]))),
+                    ])))),
+        Row(children: [
+          for (final (i, s) in steps.indexed)
+            Expanded(
+                child: Semantics(
+                    button: true,
+                    selected: i == at,
+                    label: this.costStageName(s.stage),
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                        key: ValueKey('cost-stage-${s.stage}'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => to(i),
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 28),
+                            child: Center(
+                                child: Text(fits ? names[i] : '${i + 1}',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    textScaler: scaler,
+                                    style: style(i == at))))))),
+        ]),
+      ]);
+    });
+  }
+
+  /// The first time the stages are asked for, the house is built once
+  /// before the eyes, the knob going with it; then it rests on the first
+  /// step that leaves something standing.
+  void playCostSteps() {
+    if (costPlayed) return;
+    costPlayed = true;
+    final steps = [
+      for (final s in buildSteps(this.costParts().estimate))
+        if (s.amount > 0) s
+    ];
+    if (steps.length < 3 || Motion.reduced(context)) return;
+    var i = 0;
+    costStep = steps.first.stage;
+    costPlay?.cancel();
+    costPlay = Timer.periodic(const Duration(milliseconds: 420), (timer) {
+      if (!mounted || costLens != 'stage') return timer.cancel();
+      i++;
+      if (i == steps.length) timer.cancel();
+      update(() => costStep = steps[i == steps.length ? 1 : i].stage);
+    });
+  }
+
   /// The three things the page is asked, and the assistant beside them.
   Widget costDock() {
     final t = Tokens.of(context);
@@ -535,7 +682,7 @@ extension _PhoneCost on _HouseEditorState {
       tr3('施工', 'Құрылыс', 'Стройка', 'Build', ky: 'Курулуш', uz: 'Qurilish'),
       tr3('清单', 'Тізім', 'Список', 'List', ky: 'Тизме', uz: 'Roʻyxat'),
     ];
-    const icons = [YIcons.cube, YIcons.progress, YIcons.list];
+    const icons = [YIcons.cube, YIcons.tools, YIcons.list];
     return Row(children: [
       Expanded(
           child: Material(
@@ -563,16 +710,29 @@ extension _PhoneCost on _HouseEditorState {
                                     child: InkWell(
                                         key: ValueKey('cost-lens-$lens'),
                                         customBorder: const StadiumBorder(),
-                                        onTap: costLens == lens
-                                            ? null
-                                            : () {
-                                                Haptic.tick();
-                                                update(() {
-                                                  costLens = lens;
-                                                  costOpen = null;
-                                                  scenePicked = null;
-                                                });
-                                              },
+                                        // A tap on the one already
+                                        // open is back at its start.
+                                        onTap: () {
+                                          final again = costLens == lens;
+                                          Haptic.tick();
+                                          costPlay?.cancel();
+                                          update(() {
+                                            costLens = lens;
+                                            costOpen = null;
+                                            scenePicked = null;
+                                            if (!again) return;
+                                            costUp = false;
+                                            if (lens == 'stage') {
+                                              costStep = null;
+                                            }
+                                            if (lens == 'list') {
+                                              shoppingStage = null;
+                                            }
+                                          });
+                                          if (lens == 'stage' && !again) {
+                                            playCostSteps();
+                                          }
+                                        },
                                         child: SizedBox(
                                             width: w,
                                             height: 48,

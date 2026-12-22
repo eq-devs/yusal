@@ -432,7 +432,7 @@ void main() {
             await t.drag(find.byType(Scrollable).last, const Offset(0, -3000));
             await t.pumpAndSettle();
             expect(t.takeException(), isNull, reason: '${n.kind} detail');
-            await t.pageBack();
+            Navigator.of(t.element(find.byType(NoticeSheet))).pop();
             await t.pumpAndSettle();
           }
         }

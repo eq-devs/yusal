@@ -124,7 +124,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(Key('notice-${b.notices.keys.single}')));
       await t.pumpAndSettle();
-      expect(find.byType(NoticeDetailPage), findsOneWidget);
+      expect(find.byType(NoticeSheet), findsOneWidget);
       final open = find.byKey(const Key('notice-detail-open'));
       if (page == null) {
         expect(open, findsNothing);
@@ -176,7 +176,7 @@ void main() {
     await t.tap(find.byKey(Key('notice-${first.id}')));
     await t.pumpAndSettle();
     expect(b.notices[first.id]!.read, isTrue);
-    await t.pageBack();
+    Navigator.of(t.element(find.byType(NoticeSheet))).pop();
     await t.pumpAndSettle();
     // The list's row is no longer bold.
     final title = t.widget<Text>(find
@@ -360,7 +360,7 @@ void main() {
     final oldest = b.notices.values
         .reduce((a, c) => a.createdAt.isBefore(c.createdAt) ? a : c);
     await t.scrollUntilVisible(find.byKey(Key('notice-${oldest.id}')), 2000,
-        scrollable: find.byType(Scrollable).first);
+        scrollable: find.byType(Scrollable).last);
     expect(find.byKey(Key('notice-${oldest.id}')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -403,7 +403,7 @@ void main() {
           await t.drag(find.byType(Scrollable).last, const Offset(0, -2000));
           await t.pumpAndSettle();
           expect(t.takeException(), isNull, reason: '${n.kind} detail');
-          await t.pageBack();
+          Navigator.of(t.element(find.byType(NoticeSheet))).pop();
           await t.pumpAndSettle();
         }
       }

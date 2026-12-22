@@ -462,7 +462,11 @@ void main() {
         expect(t.takeException(), isNull);
         await t.scrollUntilVisible(
             find.byKey(const Key('notice-detail-open')), 400,
-            scrollable: find.byType(Scrollable).last);
+            scrollable: find
+                .descendant(
+                    of: find.byType(NoticeSheet),
+                    matching: find.byType(Scrollable))
+                .first);
         expect(find.byKey(const Key('notice-detail-open')).hitTestable(),
             findsOneWidget);
       });

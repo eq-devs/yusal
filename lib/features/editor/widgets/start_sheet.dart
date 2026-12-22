@@ -165,7 +165,7 @@ class _NewDesignFormState extends State<_NewDesignForm> {
     final back = widget.onBack;
     return ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         children: [
           SizedBox(
               height: 44,

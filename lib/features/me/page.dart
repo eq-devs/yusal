@@ -26,6 +26,8 @@ import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/trust/repository/trust_repository.dart';
 import 'package:yusal/features/trust/state/trust.dart';
 import 'package:yusal/features/me/state/me.dart';
+import 'package:yusal/features/vision/state/vision.dart';
+import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/notices/state/notices.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -37,6 +39,40 @@ class MePage extends ConsumerWidget {
   const MePage({super.key});
 
   static const _langs = languageNames;
+
+  static String _themeName(ThemeChoice c) => switch (c) {
+        ThemeChoice.auto => tr3('跟随系统', 'Жүйе бойынша', 'Как в системе', 'System', ky: 'Система', uz: 'Tizim'),
+        ThemeChoice.day => tr3('日间', 'Күндіз', 'Светлая', 'Light', ky: 'Жарык', uz: 'Yorugʻ'),
+        ThemeChoice.night => tr3('夜间', 'Түн', 'Тёмная', 'Dark', ky: 'Караңгы', uz: 'Qorongʻi'),
+      };
+
+  /// Asks first; the confirmation grows out of the button of [context].
+  static Future<void> _signOut(BuildContext context) async {
+    if (await confirmFrom(
+            context,
+            tr3(
+                '退出登录？',
+                'Шығасыз ба?',
+                'Выйти из аккаунта?',
+                'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
+            body: tr3(
+                '本机的设计会保留，再次登录即可继续。',
+                'Құрылғыдағы жобалар сақталады, қайта кірсеңіз жалғастырасыз.',
+                'Проекты на этом устройстве сохранятся, войдите снова, чтобы продолжить.',
+                'Designs on this device are kept; sign in again to continue.', ky: 'Бул түзмөктөгү долбоорлор сакталат; улантуу үчүн кайра кириңиз.', uz: 'Bu qurilmadagi loyihalar saqlanadi; davom etish uchun qayta kiring.'),
+            icon: YIcons.logout,
+            ok: tr3('退出', 'Шығу',
+                'Выйти',
+                'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
+        context.mounted) {
+      await attempt(
+          context,
+          () => context
+              .read(
+                  authRepositoryProvider)
+              .signOut());
+    }
+  }
 
   static String _settingsName() => tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar');
 
@@ -161,10 +197,16 @@ class MeSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(settingsProvider);
+    final app = ref.watch(settingsProvider);
     return OnChange(builder: (context) {
       final account = context.session.currentAccount;
       final nav = ShellNav.maybeOf(context);
+      final t = YTokens.of(context);
+      // The rows' figures arrive after the rows: a row never waits.
+      final counts =
+          account == null ? null : ref.watch(meCountsProvider).valueOrNull;
+      final votes = ref.watch(visionVotesProvider).valueOrNull?.mine.length ?? 0;
+      String? count(int? n) => n == null || n == 0 ? null : '$n';
       return SafeArea(
           child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
@@ -178,7 +220,7 @@ class MeSheet extends ConsumerWidget {
                       const _GuestCard()
                     else
                       _AccountHeader(account: account),
-                    const SizedBox(height: YSpace.md),
+                    const SizedBox(height: YSpace.lg),
                     if (account != null) ...[
                       SettingsRow(
                           key: const Key('me-profile'),
@@ -187,6 +229,7 @@ class MeSheet extends ConsumerWidget {
                               'Мои публикации', 'My posts',
                               ky: 'Менин жарыяларым',
                               uz: 'Mening eʼlonlarim'),
+                          value: count(counts?.posts),
                           onTap: () => pushPage<void>(
                               context,
                               (_) => nav == null
@@ -203,6 +246,7 @@ class MeSheet extends ConsumerWidget {
                           title: tr3('收藏', 'Таңдаулы', 'Избранное',
                               'Favourites',
                               ky: 'Тандалгандар', uz: 'Sevimlilar'),
+                          value: count(counts?.favourites),
                           onTap: () => pushPage<void>(
                               context,
                               (_) => FavouritesPage(
@@ -216,25 +260,34 @@ class MeSheet extends ConsumerWidget {
                               'Резервные копии', 'Backups',
                               ky: 'Резервдик көчүрмөлөр',
                               uz: 'Zaxira nusxalar'),
+                          value: switch (counts?.backedUp) {
+                            final at? => ago(at, context.now),
+                            null => null,
+                          },
                           onTap: () => pushPage<void>(
                               context, (_) => pageFor(const ToBackup()))),
+                      // The account's own things above, the app's below.
+                      const Divider(height: YSpace.xl),
                     ],
                     SettingsRow(
                         key: const Key('me-settings'),
                         icon: YIcons.settings,
                         title: MePage._settingsName(),
+                        value: [
+                          MePage._langs.firstWhere((l) => l.$1 == app.lang).$2,
+                          MePage._themeName(app.theme),
+                        ].join(' · '),
                         onTap: () => pushPage<void>(context,
                             (_) => MeSettingsPage(palette: nav?.palette))),
-                    const _VisionEntry(),
                     SettingsRow(
-                        key: const Key('me-intro'),
-                        icon: YIcons.discover,
-                        title: tr3('看一遍介绍', 'Таныстыруды көру',
-                            'Посмотреть знакомство', 'Watch the intro',
-                            ky: 'Тааныштырууну көрүү',
-                            uz: 'Tanishtiruvni koʻrish'),
+                        key: const Key('me-vision'),
+                        icon: YIcons.idea,
+                        title: _visionTitle(),
+                        value: votes == 0
+                            ? null
+                            : tr3('投了 $votes 票', '$votes дауыс', 'Голосов: $votes', '$votes voted', ky: '$votes добуш', uz: '$votes ovoz'),
                         onTap: () => pushPage<void>(
-                            context, (_) => const IntroPage())),
+                            context, (_) => pageFor(const ToVision()))),
                     SettingsRow(
                         key: const Key('me-feedback'),
                         icon: YIcons.chat,
@@ -243,6 +296,20 @@ class MeSheet extends ConsumerWidget {
                             ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
                         onTap: () => pushPage<void>(
                             context, (_) => const FeedbackPage())),
+                    // Leaving is last and quiet: not one more row to
+                    // mistake for a setting.
+                    if (account != null) ...[
+                      const SizedBox(height: YSpace.sm),
+                      Center(
+                          child: Builder(
+                              builder: (context) => TextButton(
+                                  key: const Key('me-sign-out'),
+                                  style: TextButton.styleFrom(
+                                      foregroundColor: t.muted,
+                                      minimumSize: const Size(0, yTouch)),
+                                  onPressed: () => MePage._signOut(context),
+                                  child: Text(tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish'))))),
+                    ],
                   ])));
     });
   }
@@ -261,9 +328,7 @@ class MeSettingsPage extends ConsumerWidget {
     final app = ref.watch(settingsProvider);
     final choose = ref.read(settingsProvider.notifier);
     final themes = [
-      (ThemeChoice.auto, tr3('跟随系统', 'Жүйе бойынша', 'Как в системе', 'System', ky: 'Система', uz: 'Tizim')),
-      (ThemeChoice.day, tr3('日间', 'Күндіз', 'Светлая', 'Light', ky: 'Жарык', uz: 'Yorugʻ')),
-      (ThemeChoice.night, tr3('夜间', 'Түн', 'Тёмная', 'Dark', ky: 'Караңгы', uz: 'Qorongʻi')),
+      for (final c in ThemeChoice.values) (c, MePage._themeName(c)),
     ];
     return OnChange(builder: (context) {
       final account = context.session.currentAccount;
@@ -377,6 +442,16 @@ class MeSettingsPage extends ConsumerWidget {
             title: tr3('关于', 'Қолданба туралы', 'О приложении', 'About', ky: 'Колдонмо жөнүндө', uz: 'Ilova haqida'),
             children: [
               SettingsRow(
+                  key: const Key('me-intro'),
+ tint: t.muted,
+                  icon: YIcons.discover,
+                  title: tr3('看一遍介绍', 'Таныстыруды көру',
+                      'Посмотреть знакомство', 'Watch the intro',
+                      ky: 'Тааныштырууну көрүү',
+                      uz: 'Tanishtiruvni koʻrish'),
+                  onTap: () => pushPage<void>(
+                      context, (_) => const IntroPage())),
+              SettingsRow(
                   key: const Key('me-privacy-policy'),
  tint: t.muted,
                   icon: YIcons.shield,
@@ -409,39 +484,6 @@ class MeSettingsPage extends ConsumerWidget {
           ]),
         if (account != null) ...[
           const SizedBox(height: YSpace.xl),
-          // Leaving is a button of its own, not one more row to mistake
-          // for a setting.
-          Builder(builder: (context) => OutlinedButton.icon(
-              key: const Key('me-sign-out'),
-              icon: const Icon(YIcons.logout, size: 20),
-              label: Text(tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish')),
-              onPressed: () async {
-                      if (await confirmFrom(
-                              context,
-                              tr3(
-                                  '退出登录？',
-                                  'Шығасыз ба?',
-                                  'Выйти из аккаунта?',
-                                  'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
-                              body: tr3(
-                                  '本机的设计会保留，再次登录即可继续。',
-                                  'Құрылғыдағы жобалар сақталады, қайта кірсеңіз жалғастырасыз.',
-                                  'Проекты на этом устройстве сохранятся, войдите снова, чтобы продолжить.',
-                                  'Designs on this device are kept; sign in again to continue.', ky: 'Бул түзмөктөгү долбоорлор сакталат; улантуу үчүн кайра кириңиз.', uz: 'Bu qurilmadagi loyihalar saqlanadi; davom etish uchun qayta kiring.'),
-                              icon: YIcons.logout,
-                              ok: tr3('退出', 'Шығу',
-                                  'Выйти',
-                                  'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
-                          context.mounted) {
-                        await attempt(
-                            context,
-                            () => context
-                                .read(
-                                    authRepositoryProvider)
-                                .signOut());
-                      }
-                    })),
-          const SizedBox(height: YSpace.xs),
           Center(
               child: Builder(builder: (context) => TextButton(
                   key: const Key('me-delete-account'),
@@ -604,27 +646,37 @@ class _GuestCard extends StatelessWidget {
 }
 
 class _AccountHeader extends StatelessWidget {
-  const _AccountHeader({required this.account});
+  _AccountHeader({required this.account});
   final Account account;
+  late final _houses = ProjectStore.app.listProjects();
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     return Row(children: [
       // No ring around it: a ring reads as "something new", and there
       // is nothing behind it.
-      Avatar(account.displayName, size: 64),
+      Avatar(account.displayName, size: 60),
       const SizedBox(width: YSpace.lg),
       Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(account.displayName,
             maxLines: 1, overflow: TextOverflow.ellipsis, style: YText.title),
-        // The sign-in it was made with; no phone number is asked for.
-        if (account.email.isNotEmpty)
-          Text(account.email,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: YText.label.copyWith(color: t.muted)),
+        // What is theirs here: the houses on this device. The sign-in is
+        // in the settings.
+        FutureBuilder<List<ProjectEntry>>(
+            future: _houses,
+            builder: (context, snap) {
+              final n = snap.data?.length ?? 0;
+              return n == 0
+                  ? const SizedBox.shrink()
+                  : Text(
+                      tr3('$n 套房子', '$n үй', 'Домов: $n', n == 1 ? '1 house' : '$n houses', ky: '$n үй', uz: '$n ta uy'),
+                      key: const Key('me-houses'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: YText.label.copyWith(color: t.muted));
+            }),
 
       ])),
       IconButton(
@@ -854,14 +906,5 @@ class PrivacyPage extends StatelessWidget {
 
 /// "愿景": what Üisal will add next, each as a coming-soon concept people
 /// can vote for.
-class _VisionEntry extends StatelessWidget {
-  const _VisionEntry();
-  @override
-  Widget build(BuildContext context) =>
-            SettingsRow(
-                key: const Key('me-vision'),
-                icon: YIcons.idea,
-                title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
-                onTap: () => pushPage<void>(
-                    context, (_) => pageFor(const ToVision())));
-}
+String _visionTitle() =>
+    tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar');

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/me/page.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/shared/model/models.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -95,5 +96,37 @@ void main() {
     await t.tap(find.byKey(const Key('me-next')));
     await t.pumpAndSettle();
     expect(find.byType(NoticesPage), findsOneWidget);
+  });
+
+  testWidgets('the sheet says how much is behind each row, and ends with '
+      'signing out', (t) async {
+    appLang = AppLang.zh;
+    addTearDown(() => appLang = AppLang.zh);
+    final b = _Posts(3)..signInAs(SeedIds.owner);
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: Scaffold(body: MeSheet()))));
+    await t.pumpAndSettle();
+    String? value(String key) =>
+        t.widget<SettingsRow>(find.byKey(Key(key))).value;
+    expect(value('me-profile'), '3');
+    expect(value('me-favourites'), '${(await b.likedPosts()).length}');
+    // The language and the theme, without opening the settings.
+    expect(value('me-settings'), contains(' · '));
+    // The intro is a setting now; leaving is the last thing on the sheet.
+    expect(find.byKey(const Key('me-intro')), findsNothing);
+    final rows = [
+      for (final k in ['me-profile', 'me-backup', 'me-settings', 'me-feedback', 'me-sign-out'])
+        t.getTopLeft(find.byKey(Key(k))).dy
+    ];
+    expect(rows, orderedEquals([...rows]..sort()));
+    await t.tap(find.byKey(const Key('me-settings')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('me-intro')), 300,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.byKey(const Key('me-intro')), findsOneWidget);
+    expect(find.byKey(const Key('me-sign-out')), findsNothing);
+    expect(t.takeException(), isNull);
   });
 }

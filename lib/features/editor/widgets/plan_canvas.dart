@@ -26,6 +26,7 @@ extension _PlanCanvas on _HouseEditorState {
                             tool == EditorTool.placeUtility) &&
                         draggingOpening == null &&
                         furnitureGrip == null &&
+                        roomSide == null &&
                         utilityDown == null) ||
                     pointers.length > 1,
                 minScale: 0.4,
@@ -212,7 +213,9 @@ extension _PlanCanvas on _HouseEditorState {
                                   selectedFurniture: selectedFurnitureId,
                                   selectedOpening: selectedOpeningId,
                                   selectedRoom: selectedRoomId,
+                                  roomGrips: [for (final l in roomSides) (line: l, at: l == roomSide ? roomSideAt : null)],
                                   showFurniture: showFurniture,
+                                  furnitureLabels: !phone || canvasZoom >= 1.6,
                                   showDimensions: showDimensions,
                                   foundation: showFoundation && floorIndex == 0 ? foundationTakeoff(history.present, derived) : null,
                                   sleeves: history.present.extras.sleeves,

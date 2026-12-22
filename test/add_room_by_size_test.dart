@@ -6,6 +6,7 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'storage_test.dart' show MemoryFiles;
+import 'tabs.dart' show openPanel;
 
 void main() {
   testWidgets('a room is added from its use, size and corner', (t) async {
@@ -27,8 +28,7 @@ void main() {
         child: MaterialApp(
             home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('plan-add-room')));
-    await t.pumpAndSettle();
+    await openPanel(t, 'plan-add-room', 'add-room-size');
 
     // Picking a use fills in its usual size.
     await t.tap(find.byKey(const Key('add-room-bathroom')));

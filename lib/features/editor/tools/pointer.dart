@@ -26,7 +26,11 @@ extension _PlanPointer on _HouseEditorState {
     gestureScreen = e.position;
     wallGesture = null;
     if (pointers.length == 1) {
-      if (browse && beginUtilityGesture(e.localPosition, size)) {
+      if (browse && beginRoomSide(e.localPosition, size)) {
+        // Not the wall's own menu: the room is what is held.
+        wallHoldTimer?.cancel();
+        update(() {});
+      } else if (browse && beginUtilityGesture(e.localPosition, size)) {
         update(() {});
       } else if (browse && beginFurnitureGesture(e.localPosition, size)) {
         update(() {});
@@ -130,6 +134,10 @@ extension _PlanPointer on _HouseEditorState {
     }
     if (single && utilityDown != null) {
       update(() => previewUtility(e.localPosition, size));
+      return;
+    }
+    if (single && roomSide != null) {
+      update(() => previewRoomSide(e.localPosition, size));
       return;
     }
     if (single && furnitureGrip != null) {
@@ -238,6 +246,13 @@ extension _PlanPointer on _HouseEditorState {
       if (!moved) {
         tapObject(e.localPosition, size);
       }
+      return;
+    }
+    if (single && roomSide != null) {
+      final moved = finishRoomSide();
+      pointers.remove(e.pointer);
+      downPoint = null;
+      if (!moved) tapObject(e.localPosition, size);
       return;
     }
     if (single && furnitureGrip != null) {

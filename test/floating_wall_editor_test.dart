@@ -62,8 +62,6 @@ void main() {
   }
 
   Future<void> tool(WidgetTester t, String name) async {
-    // On phones the tools are on the add button's sheet.
-    if (find.byTooltip(name).evaluate().isEmpty) await openAdd(t);
     await t.ensureVisible(find.byTooltip(name));
     await t.pumpAndSettle();
     await t.tap(find.byTooltip(name));
@@ -357,10 +355,10 @@ void main() {
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
       await mount(t, initial(), scale: 1.8, reduce: true);
-      // A row of tools on the short screen, one add button on the phone.
+      // A row of tools on the short screen, one bar on the phone.
       expect(
           find.byTooltip('墙体').evaluate().length +
-              find.byKey(const Key('plan-add')).evaluate().length,
+              find.byKey(const Key('quick-wall')).evaluate().length,
           1);
       for (final key in ['ext', 'walk', 'det', 'qty', 'iss', 'plan']) {
         await showTab(t, key);
@@ -505,7 +503,7 @@ void main() {
             CommandContext(newId: next, now: () => '2026-10-01T00:00:00Z'))
         as Applied;
     final session = await mount(t, composeDocument(doc.meta, result.newState));
-    await tool(t, '墙体调整');
+    await openPanel(t, 'quick-wall', 'add-selectWall');
     await t.tapAt(point(t, 7000, 5000));
     await t.pumpAndSettle();
     expect(find.byTooltip('删除墙体'), findsOneWidget);

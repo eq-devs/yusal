@@ -151,13 +151,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await mount(tester, house(), textScale: 1.8);
     expect(tester.takeException(), isNull);
-    // On a phone the common tools are on the bar, the rest behind "more".
-    for (final key in ['plan-add-room', 'quick-door', 'quick-window', 'quick-furniture']) {
+    // On a phone the bar holds five things, each with its own panel.
+    for (final key in ['plan-add-room', 'quick-wall', 'quick-opening', 'quick-furniture', 'quick-layers']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    await tester.tap(find.byKey(const Key('plan-add')));
+    await tester.tap(find.byKey(const Key('quick-wall')));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('墙体'), findsOneWidget);
+    expect(find.byKey(const Key('add-selectWall')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   testWidgets(

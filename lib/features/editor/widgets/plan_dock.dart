@@ -1,0 +1,310 @@
+part of '../page.dart';
+
+/// What the plan's bar opens in its own place, one at a time.
+enum PlanPanel { room, wall, opening, furniture, show }
+
+/// The phone's plan bar: five things a house is made of and looked at by.
+/// Each opens in the bar's place, as the 3D view's do; with a tool in hand
+/// the panel says what to do next and holds the way out.
+extension _PlanDock on _HouseEditorState {
+  /// The panel that belongs to the tool in hand, however it was taken up.
+  PlanPanel? get heldPanel => switch (tool) {
+        EditorTool.browse => null,
+        EditorTool.placeOpening || EditorTool.opening => PlanPanel.opening,
+        EditorTool.placeFurniture ||
+        EditorTool.placeUtility =>
+          PlanPanel.furniture,
+        EditorTool.measure => PlanPanel.show,
+        EditorTool.wall ||
+        EditorTool.drawWall ||
+        EditorTool.selectWall ||
+        EditorTool.editWall ||
+        EditorTool.resize ||
+        EditorTool.trace =>
+          PlanPanel.wall,
+        _ => PlanPanel.room,
+      };
+
+  PlanPanel? get openPlanPanel =>
+      tab == 'plan' ? heldPanel ?? planPanel : null;
+
+  void closePlanPanel() => update(() {
+        resetInteraction();
+        planPanel = null;
+        dockDetent = DockDetent.small;
+      });
+
+  /// Opens [panel] with nothing in hand; walls and openings go straight to
+  /// the tool, since there is one thing most people open them for.
+  void showPlanPanel(PlanPanel panel) => update(() {
+        resetInteraction();
+        planPanel = panel;
+        dockDetent = panel == PlanPanel.furniture
+            ? DockDetent.medium
+            : DockDetent.small;
+        if (panel == PlanPanel.wall) startWallDrawing();
+        if (panel == PlanPanel.opening) startOpening(OpeningKind.door);
+      });
+
+  String planPanelName(PlanPanel panel) => switch (panel) {
+        PlanPanel.room =>
+          tr3('房间', 'Бөлме', 'Комната', 'Room', ky: 'Бөлмө', uz: 'Xona'),
+        PlanPanel.wall =>
+          tr3('墙', 'Қабырға', 'Стена', 'Wall', ky: 'Дубал', uz: 'Devor'),
+        PlanPanel.opening => tr3('门窗', 'Есік-терезе', 'Двери', 'Doors',
+            ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
+        PlanPanel.furniture => tr3('家具', 'Жиһаз', 'Мебель', 'Furniture',
+            ky: 'Эмерек', uz: 'Mebel'),
+        PlanPanel.show => sceneShowName,
+      };
+
+  Widget planBar() {
+    Widget button(String key, IconData icon, PlanPanel panel,
+            {bool accent = false}) =>
+        dockButton(key, icon, planPanelName(panel), false,
+            () => showPlanPanel(panel),
+            accent: accent);
+    return Padding(
+        // The same bar as the 3D view's.
+        padding: const EdgeInsets.all(_PhoneLayout.barPad),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // Nothing drawn yet: the first room is the one thing to do, so
+          // it alone is large.
+          if (emptyFloor) ...[
+            FilledButton.icon(
+                key: const Key('plan-add-room'),
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size(double.infinity, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 16)),
+                onPressed: () => showPlanPanel(PlanPanel.room),
+                icon: const Icon(YIcons.houseAdd, size: 20),
+                label: Text(
+                    tr3('加房间', 'Бөлме қосу', 'Добавить комнату', 'Add a room',
+                        ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis)),
+            const SizedBox(height: 4),
+          ],
+          Row(children: [
+            if (!emptyFloor)
+              button('plan-add-room', YIcons.houseAdd, PlanPanel.room,
+                  accent: true),
+            button('quick-wall', YIcons.wall, PlanPanel.wall),
+            button('quick-opening', YIcons.door, PlanPanel.opening),
+            button('quick-furniture', YIcons.chair, PlanPanel.furniture),
+            button('quick-layers', YIcons.eye, PlanPanel.show),
+          ]),
+        ]));
+  }
+
+  /// The open panel: what it is for or what to do next, and its choices.
+  Widget planPanelCard(PlanPanel panel) {
+    final t = Tokens.of(context);
+    final rows = switch (panel) {
+      PlanPanel.room => roomChoices(),
+      PlanPanel.wall => wallChoices(),
+      PlanPanel.opening => openingChoices(),
+      PlanPanel.furniture => const <Widget>[],
+      PlanPanel.show => showChoices(),
+    };
+    final held = heldPanel != null;
+    return Padding(
+        key: ValueKey('plan-panel-${panel.name}'),
+        padding: EdgeInsets.fromLTRB(20, 0, 8, rows.isEmpty ? 8 : 16),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(children: [
+                    if (held)
+                      for (final c in hintChildren(t, false))
+                        c
+                    else ...[
+                      Expanded(child: _panelTitle(planPanelName(panel), '')),
+                      if (panel == PlanPanel.furniture)
+                        Btn(
+                            key: const Key('add-utility'),
+                            label: '水电'.trKey(
+                                'Су-электр',
+                                'Электрика и вода',
+                                'Electrical and water',
+                                'Электр жана суу',
+                                'Elektr va suv'),
+                            icon: YIcons.bolt,
+                            onPressed: () async {
+                              await chooseUtility();
+                              if (mounted && browse) closePlanPanel();
+                            }),
+                      IconButton(
+                          key: const Key('plan-panel-close'),
+                          tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close',
+                              ky: 'Жабуу', uz: 'Yopish'),
+                          onPressed: closePlanPanel,
+                          icon: const Icon(YIcons.close, size: 20)),
+                    ],
+                  ])),
+              for (final (i, row) in rows.indexed)
+                Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 8, right: 12),
+                    child: row),
+            ]));
+  }
+
+  Widget _choice(String key, String label, bool on, VoidCallback pick,
+          {IconData? icon}) =>
+      Btn(
+          key: ValueKey(key),
+          label: label,
+          icon: icon,
+          selected: on,
+          onPressed: () {
+            Haptic.tick();
+            pick();
+          });
+
+  /// A kind of room is put on the plan at its usual size, to be slid into
+  /// place; under them the other ways to get a room.
+  List<Widget> roomChoices() {
+    final stamp = stamping && !stampStair;
+    // Splitting, drawing and stairs want the plan, not more choices.
+    if (!browse && !stamp) return const [];
+    void take(String key) => update(() {
+          resetInteraction();
+          toolBody(key);
+        });
+    return [
+      fadeRow([
+        for (final type in RoomType.values)
+          _choice('room-kind-${type.name}', roomTypeName(type),
+              stamp && brush == type, () => stampRoom(type)),
+      ]),
+      if (!stamp)
+        fadeRow([
+          _choice(
+              'add-stair',
+              tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
+                  ky: 'Тепкич', uz: 'Zinapoya'),
+              false,
+              startStairStamp,
+              icon: YIcons.stairs),
+          _choice('add-split', toolLabel('拉线分房'), false, () => take('split'),
+              icon: YIcons.split),
+          _choice('add-box', toolLabel('拖动划房'), false, () => take('box'),
+              icon: YIcons.room),
+          _choice(
+              'add-room-size',
+              tr3('按尺寸', 'Өлшеммен', 'По размерам', 'By size',
+                  ky: 'Өлчөмү боюнча', uz: 'Oʻlcham boʻyicha'),
+              false,
+              addRoomBySize,
+              icon: YIcons.expand),
+        ]),
+    ];
+  }
+
+  /// Takes up a [type] room of the usual clear size, or gives the one in
+  /// hand another use where it lies.
+  void stampRoom(RoomType type) {
+    final (w, d) = _HouseEditorState.roomSizes[type]!;
+    final fp = history.present.footprint;
+    final size = (
+      w: math.min((w * 1000).round() + stampWalls, fp.width),
+      d: math.min((d * 1000).round() + stampWalls, fp.depth)
+    );
+    final at = stamping && !stampStair ? spatialStart : null;
+    if (at == null) return startStamp(type, size.w, size.d, 'bl');
+    update(() {
+      brush = type;
+      roomStamp = size;
+      setStamp(at.dx, at.dy);
+    });
+  }
+
+  List<Widget> wallChoices() => [
+        fadeRow([
+          _choice(
+              'add-wall',
+              tr3('画墙', 'Сызу', 'Рисовать', 'Draw', ky: 'Чийүү', uz: 'Chizish'),
+              tool == EditorTool.drawWall,
+              () => update(() {
+                    resetInteraction();
+                    startWallDrawing();
+                  })),
+          _choice(
+              'add-selectWall',
+              tr3('改墙', 'Өзгерту', 'Изменить', 'Change',
+                  ky: 'Өзгөртүү', uz: 'Oʻzgartirish'),
+              tool == EditorTool.selectWall || tool == EditorTool.editWall,
+              () => update(() {
+                    resetInteraction();
+                    toolBody('selectWall');
+                  })),
+          _choice('add-resize', toolLabel('房屋尺寸'), tool == EditorTool.resize,
+              () => update(() {
+                    resetInteraction();
+                    toolBody('resize');
+                  })),
+          _choice(
+              'add-trace', traceTitle, tool == EditorTool.trace, chooseTrace),
+        ]),
+      ];
+
+  String _capital(String s) => s[0].toUpperCase() + s.substring(1);
+
+  List<Widget> openingChoices() => [
+        fadeRow([
+          for (final (kind, icon) in const [
+            (OpeningKind.door, YIcons.door),
+            (OpeningKind.window, YIcons.window),
+            (OpeningKind.sliding, YIcons.flip),
+          ])
+            _choice(
+                'quick-${kind.name}',
+                _capital(openingNames[kind]!),
+                tool == EditorTool.placeOpening && placingOpening == kind,
+                () => update(() {
+                      resetInteraction();
+                      startOpening(kind);
+                    }),
+                icon: icon),
+        ]),
+      ];
+
+  List<Widget> showChoices() => [
+        if (browse) ...[
+          fadeRow([
+            for (final (label, on, set) in layerToggles())
+              PillToggle(label: label, selected: on, onChanged: set),
+          ]),
+          fadeRow([
+            _choice('add-measure', measureLabel, false,
+                () => toggleMeasure(true),
+                icon: YIcons.ruler),
+            _choice(
+                'plan-fit',
+                tr3('看全图', 'Толық көру', 'Весь план', 'Whole plan',
+                    ky: 'Толук көрүү', uz: 'Toʻliq koʻrish'),
+                false,
+                () => canvasTransform.value = Matrix4.identity(),
+                icon: YIcons.fit),
+          ]),
+          legend(),
+        ],
+      ];
+
+  /// The furniture to choose from, as the sheet rises with it.
+  Widget? planPanelBody(PlanPanel? panel) {
+    if (panel != PlanPanel.furniture || !browse) return null;
+    return Padding(
+        key: const ValueKey('dock-furniture'),
+        padding: const EdgeInsets.fromLTRB(20, 0, 16, 16),
+        child: furniturePalette((kind) {
+          Haptic.tick();
+          update(() => dockDetent = DockDetent.small);
+          resetInteraction();
+          startFurniture(kind);
+        }, title: const SizedBox.shrink()));
+  }
+}

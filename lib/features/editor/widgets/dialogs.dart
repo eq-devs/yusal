@@ -495,19 +495,8 @@ extension _EditorDialogs on _HouseEditorState {
                             ]))))));
   }
 
-  /// Everything that can be put into the house. On a phone it is the
-  /// bottom sheet rising over its bar; elsewhere a sheet of its own.
+  /// Everything that can be put into the house, past the row of tools.
   Future<void> moreTools() async {
-    if (phone) {
-      Haptic.tick();
-      update(() {
-        dockPage = 'add';
-        dockDetent = dockDetent == DockDetent.small
-            ? DockDetent.medium
-            : DockDetent.small;
-      });
-      return;
-    }
     final choice = await showMotionSheet<String>(
         context: context,
         isScrollControlled: true,

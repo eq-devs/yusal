@@ -398,6 +398,7 @@ class Btn extends StatelessWidget {
   const Btn(
       {super.key,
       required this.label,
+      this.short,
       this.onPressed,
       this.icon,
       this.tooltip,
@@ -405,6 +406,9 @@ class Btn extends StatelessWidget {
       this.selected = false,
       this.primary = false});
   final String label;
+
+  /// One word for it, where it stands on the phone's bar under its icon.
+  final String? short;
   final VoidCallback? onPressed;
   final IconData? icon;
   final String? tooltip;

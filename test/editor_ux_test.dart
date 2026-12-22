@@ -123,16 +123,11 @@ void main() {
   });
 
   testWidgets(
-      'on a phone the state and the layers are over the plan, the tools under it',
+      'on a phone the state is over the plan, the tools under it',
       (t) async {
     await mount(t, initial(), size: const Size(390, 844));
-    // Looking: layers in the bar beside "more", the cost in the view
-    // switch under it at the right, and still there with a tool in hand.
-    final layers = t.getRect(find.byKey(const Key('plan-layers')));
+    // Looking: the cost is in the view switch under the bar at the right.
     final more = t.getRect(find.byKey(const Key('editor-more')));
-    expect(layers.center.dy, closeTo(more.center.dy, 1));
-    expect(layers.right, lessThanOrEqualTo(more.left));
-    expect(layers.width, greaterThanOrEqualTo(44));
     final cost = t.getRect(find.byKey(const ValueKey('quick-cost')));
     expect(cost.center.dx, greaterThan(390 / 2));
     expect(cost.top, greaterThanOrEqualTo(more.bottom));
@@ -140,10 +135,11 @@ void main() {
     // level with the door, not a bar of its own.
     expect(find.byType(FilledButton), findsNothing);
     final room = t.getRect(find.byKey(const Key('plan-add-room')));
-    final door = t.getRect(find.byKey(const Key('quick-door')));
+    final door = t.getRect(find.byKey(const Key('quick-opening')));
     expect(room.center.dy, closeTo(door.center.dy, 1));
     expect(room.height, greaterThanOrEqualTo(44));
-    expect(find.byKey(const Key('phone-undo')), findsOneWidget);
+    // Nothing changed yet, so nothing to undo.
+    expect(find.byKey(const Key('phone-undo')), findsNothing);
     expect(find.byTooltip('改名'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -164,7 +160,7 @@ void main() {
       expect(size.width, greaterThan(100), reason: key);
     }
     // With a tool in hand the corner is the tool's.
-    await t.tap(find.byKey(const Key('quick-door')));
+    await t.tap(find.byKey(const Key('quick-opening')));
     await t.pumpAndSettle();
     expect(peek, findsNothing);
     await t.tap(find.byKey(const Key('tool-done')));
@@ -176,21 +172,20 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('on a phone the common tools are on the bar, the rest behind more',
+  testWidgets('on a phone the bar is five things, each with its own panel',
       (t) async {
     await mount(t, initial(), size: const Size(390, 844));
-    for (final key in ['plan-add-room', 'quick-door', 'quick-window', 'quick-furniture']) {
+    for (final key in ['plan-add-room', 'quick-wall', 'quick-opening', 'quick-furniture', 'quick-layers']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    expect(find.byTooltip('墙体'), findsNothing);
-    await t.tap(find.byKey(const Key('plan-add')));
+    // Doors and windows: a door is in hand at once, a window one tap away.
+    await openPanel(t, 'quick-opening', 'quick-window');
+    expect(find.byKey(const Key('quick-opening')), findsNothing);
+    await t.tap(find.byKey(const Key('tool-done')));
     await t.pumpAndSettle();
-    for (final tip in ['墙体', '拖动划房', '拉线分房']) {
-      expect(find.byTooltip(tip), findsOneWidget, reason: tip);
-    }
-    await t.tap(find.byTooltip('拖动划房'));
-    await t.pumpAndSettle();
-    expect(find.byTooltip('拖动划房'), findsNothing, reason: 'the sheet closed');
+    expect(find.byKey(const Key('quick-opening')), findsOneWidget);
+    await openPanel(t, 'plan-add-room', 'add-box');
+    expect(find.byKey(const Key('add-box')), findsNothing);
     // The tool in hand has its own way back to just looking.
     await t.tap(find.byKey(const Key('tool-done')));
     await t.pumpAndSettle();

@@ -16,6 +16,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
 import 'package:flutter/services.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_snap.dart';
 import 'package:yusal/features/editor/engine/core/history/design_history.dart';
@@ -94,6 +95,7 @@ part 'widgets/chimney_sheet.dart';
 part 'widgets/trace_sheet.dart';
 part 'widgets/header.dart';
 part 'widgets/phone_layout.dart';
+part 'widgets/plan_dock.dart';
 part 'tabs/plan.dart';
 part 'widgets/selection_cards.dart';
 part 'tools/furniture.dart';
@@ -117,6 +119,7 @@ part 'tools/drag.dart';
 part 'tools/stair.dart';
 part 'tools/picking.dart';
 part 'tools/pointer.dart';
+part 'tools/room_side.dart';
 part 'widgets/cost_panel.dart';
 part 'widgets/cost_tools.dart';
 part 'widgets/market_prices.dart';
@@ -495,11 +498,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// The selection card pulled up to its tallest stop.
   bool panelFull = false;
 
-  /// Phones: how far the bottom sheet is up while nothing is selected, and
-  /// what it shows past its bar ('add': the tools, 'furniture': the
-  /// furniture to place).
+  /// Phones: how far the bottom sheet is up while nothing is selected.
   DockDetent dockDetent = DockDetent.small;
-  String dockPage = 'add';
+
+  /// What the plan's bar has opened in its place; null for the bar.
+  PlanPanel? planPanel;
+
+  /// Whether a tool was in hand when the page was last drawn: put down, it
+  /// takes its panel with it.
+  bool toolHeld = false;
+
+  /// The room's uses stand in place of its buttons.
+  bool roomUses = false;
 
   /// Phone and upright tablet: the drawing fills the page under floating
   /// bars. Decided by the last build.
@@ -532,6 +542,17 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   FurnitureGrip? furnitureGrip;
   Offset? furnitureDown;
   List<PlanRect> highlights = [];
+
+  /// The side of the selected room in hand, where its wall is now, and how
+  /// far beside the wall's axis the finger took it.
+  RoomSideLine? roomSide;
+  int roomSideAt = 0;
+  double roomSideGrab = 0;
+  (FloorBase, String, List<RoomSideLine>)? roomSidesMemo;
+
+  /// What the last change came to, shown beside undo for a moment.
+  String? changeNote;
+  Timer? changeNoteTimer;
   Level? issueFilter;
 
   /// "All" lists what asks for a change; the checks for the builder and
@@ -777,6 +798,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       // What was selected or in hand on the plan stays there: a key press
       // on another tab must not act on something no longer on screen.
       resetInteraction();
+      planPanel = null;
+      dockDetent = DockDetent.small;
       tab = value;
       lastInGroup[tabGroup] = value;
     });
@@ -796,6 +819,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   void clearSelection() {
     panelFull = false;
+    roomUses = false;
     selectedRoomId = null;
     selectedOpeningId = null;
     selectedFurnitureId = null;
@@ -1339,6 +1363,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   void dispose() {
     LastOpenProject.write(null);
     wallHoldTimer?.cancel();
+    changeNoteTimer?.cancel();
     previewTimer?.cancel();
     costPlay?.cancel();
     canvasTransform.removeListener(onCanvasTransformChanged);
@@ -1492,6 +1517,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     dragged = false;
     dragAttempted = false;
     dragValid = false;
+    roomSide = null;
     furnitureDraft = null;
     furnitureGrip = null;
     furnitureDown = null;
@@ -1679,6 +1705,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     setState(() {
       cancelDrag();
       history.undo();
+      changeNote = null;
       changed();
       dropStaleWallState();
       if (tool == EditorTool.editWall) {
@@ -1696,6 +1723,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     setState(() {
       cancelDrag();
       history.redo();
+      changeNote = null;
       changed();
       dropStaleWallState();
       if (tool == EditorTool.editWall) {
@@ -1718,10 +1746,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             newId: () => const Uuid().v4(),
             now: () => DateTime.now().toUtc().toIso8601String()));
     if (result is Applied) {
+      final before = derived;
+      final notes = phone && tab == 'plan';
+      final cost = notes ? estimate.total : 0;
       setState(() {
         if (history
             .commit(composeDocument(history.present.meta, result.newState))) {
           changed();
+          if (notes) noteChange(before, cost);
         }
       });
     } else if (!quiet) {
@@ -3239,7 +3271,11 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   String get interactionHint =>
       (placementHint == null ? null : coreMessage(placementHint!)) ??
-      (tool == EditorTool.drawWall
+      (phone && tool == EditorTool.drawWall
+          ? tr3('按住 ＋ 拖出新墙', '＋ ұстап қабырға тартыңыз',
+              'Зажмите ＋ и вытяните стену', 'Hold ＋ and drag out a wall',
+              ky: '＋ кармап дубал сүйрөңүз', uz: '＋ ni bosib devor chizing')
+          : tool == EditorTool.drawWall
           ? tr3(
               '按住 ＋ 拖出新墙 · 点墙修改 · 拖空白处移动画布',
               '＋ белгісін ұстап қабырға тартыңыз · қабырғаны басып өзгертіңіз · бос жерді сүйреп жылжытыңыз',

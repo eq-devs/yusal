@@ -48,6 +48,9 @@ extension _SelectionCards on _HouseEditorState {
       String? subtitle,
       required List<Widget> children,
       String? summary,
+      VoidCallback? onSummary,
+      Key? summaryKey,
+      Widget? inBar,
       List<Widget> actions = const [],
       String? deleteLabel,
       VoidCallback? onDelete}) {
@@ -65,7 +68,7 @@ extension _SelectionCards on _HouseEditorState {
             visualDensity: VisualDensity.compact,
             onPressed: onDelete,
             icon: Icon(YIcons.delete, size: 20, color: t.crit)),
-      if (!wide)
+      if (!wide && !phone)
         IconButton(
             tooltip: panelCollapsed
                 ? tr3('展开', 'Ашу', 'Развернуть', 'Expand', ky: 'Жайып көрсөтүү', uz: 'Yoyish')
@@ -84,37 +87,82 @@ extension _SelectionCards on _HouseEditorState {
           icon: const Icon(YIcons.close, size: 18)),
     ]);
     // Phones: the card is the content of the page's one bottom sheet, which
-    // brings its own grip and three stops.
+    // brings its own grip and three stops. What is done to the thing most
+    // stands where the tools stood, in the same places; the rest rises.
     if (phone) {
+      final bar = [
+        for (final a in actions)
+          if (a is Btn && a.short != null) a
+      ].take(4).toList();
+      final rest = [
+        for (final a in actions)
+          if (!bar.contains(a)) a
+      ];
       return DockParts(
           header: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+              padding: const EdgeInsets.fromLTRB(_PhoneLayout.barPad, 0,
+                  _PhoneLayout.barPad, _PhoneLayout.barPad),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    head,
-                    if (panelCollapsed && summary != null)
-                      Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(summary,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: mono(size: 12, color: t.muted))),
-                    if (actions.isNotEmpty)
-                      Padding(
-                          padding: const EdgeInsets.only(top: 6, bottom: 4),
-                          child: fadeRow(actions)),
+                    Padding(
+                        padding: const EdgeInsets.only(left: 12), child: head),
+                    if (summary != null)
+                      Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: InkWell(
+                              key: summaryKey,
+                              borderRadius: BorderRadius.circular(8),
+                              onTap: onSummary ??
+                                  () => update(() => panelCollapsed = false),
+                              child: Container(
+                                  constraints:
+                                      const BoxConstraints(minHeight: 32),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 6),
+                                  child: Text(summary,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: mono(size: 15, color: t.ink))))),
+                    const SizedBox(height: 4),
+                    if (inBar != null)
+                      inBar
+                    else
+                      Row(children: [
+                        for (final a in bar)
+                          dockButton(
+                              switch (a.key) {
+                                final ValueKey<String> k => k.value,
+                                _ => 'do-${a.short}',
+                              },
+                              a.icon!,
+                              a.short!,
+                              false,
+                              a.onPressed ?? () {}),
+                        dockButton(
+                            'selection-more',
+                            YIcons.more,
+                            tr3('更多', 'Тағы', 'Ещё', 'More',
+                                ky: 'Дагы', uz: 'Yana'),
+                            !panelCollapsed,
+                            () => update(() {
+                                  panelCollapsed = !panelCollapsed;
+                                  panelFull = false;
+                                })),
+                      ]),
                   ])),
           body: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 12),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (subtitle != null)
-                      Text(subtitle,
-                          style: TextStyle(fontSize: 12, color: t.muted)),
+                    if (rest.isNotEmpty)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child:
+                              Wrap(spacing: 8, runSpacing: 8, children: rest)),
                     ...children,
                   ])));
     }
@@ -267,6 +315,37 @@ extension _SelectionCards on _HouseEditorState {
         room.type == RoomType.dining;
     final area = stats.area / 1e6;
     final label = info.labelArea == null ? null : info.labelArea! / 100;
+    final doings = Wrap(spacing: 8, runSpacing: 8, children: [
+            Btn(
+                label: tr3('走进去看看', 'Ішіне кіріп көру', 'Войти и осмотреться', 'Walk in and look around', ky: 'Кирип, айланага көз чаптыруу', uz: 'Kirib, atrofni koʻrish'),
+                icon: YIcons.walk,
+                onPressed: () => walkInto(room.id)),
+            Btn(
+                label: tr3(
+                    '与相邻房间合并', 'Көршімен біріктіру', 'Объединить с соседней', 'Merge with the next room', ky: 'Кийинки бөлмө менен бириктирүү', uz: 'Keyingi xona bilan birlashtirish'),
+                icon: YIcons.join,
+                onPressed: () => mergeRoom(room)),
+            Btn(
+                label: tr3('删除房间', 'Бөлмені жою', 'Удалить комнату', 'Delete the room', ky: 'Бөлмөнү өчүрүү', uz: 'Xonani oʻchirish'),
+                icon: YIcons.delete,
+                danger: true,
+                onPressed: () {
+                  final updated = paintCells(
+                      history.present,
+                      floor.id,
+                      regionCells(base.axes, room.regions).cells.toList(),
+                      room.type,
+                      () => const Uuid().v4(),
+                      erase: true);
+                  update(() {
+                    clearSelection();
+                    if (history
+                        .commit(withExtras(updated, history.present.extras))) {
+                      changed();
+                    }
+                  });
+                }),
+          ]);
     return panel(
         title: titleText(name, onTap: () async {
           final value = await askText(
@@ -274,12 +353,37 @@ extension _SelectionCards on _HouseEditorState {
           if (value != null && value.trim().isNotEmpty) {
             action('RenameRoom', {'roomId': room.id, 'value': value.trim()});
           }
-        }, tag: TagPill(roomTypeName(room.type), t.chk)),
-        summary:
-            '${stats.clearWidth.round()} × ${stats.clearDepth.round()} · ${dec(area.toStringAsFixed(1))} $unitM2',
+        },
+            // Said once: a bedroom called "Bedroom" needs no tag.
+            tag: phone && name.startsWith(roomTypeName(room.type))
+                ? null
+                : TagPill(roomTypeName(room.type), t.chk)),
+        summary: roomSizeText(room),
+        summaryKey: const Key('room-size'),
+        onSummary: () => editRoomSize(room),
+        inBar: roomUses
+            ? ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                    child: fadeRow([
+                  for (final type in RoomType.values)
+                    Btn(
+                        key: ValueKey('room-use-${type.name}'),
+                        label: roomTypeName(type),
+                        selected: room.type == type,
+                        onPressed: () {
+                          update(() => roomUses = false);
+                          if (type != room.type) {
+                            action('SetRoomType',
+                                {'roomId': room.id, 'value': type});
+                          }
+                        }),
+                ])))
+            : null,
         // The three things done to a room most, in reach while folded.
         actions: [
-          Btn(
+          if (!phone)
+            Btn(
               key: const Key('room-size'),
               label: tr3('尺寸', 'Өлшем', 'Размер', 'Size', ky: 'Өлчөм', uz: 'Oʻlcham'),
               icon: YIcons.expand,
@@ -287,11 +391,14 @@ extension _SelectionCards on _HouseEditorState {
           Btn(
               key: const Key('room-use'),
               label: tr3('改用途', 'Түрін өзгерту', 'Назначение', 'Use', ky: 'Колдонулушу', uz: 'Vazifasi'),
+              short: tr3('用途', 'Түрі', 'Тип', 'Use', ky: 'Түрү', uz: 'Turi'),
               icon: YIcons.tag,
-              onPressed: () => update(() => panelCollapsed = false)),
+              onPressed: () => update(() =>
+                  phone ? roomUses = true : panelCollapsed = false)),
           Btn(
               key: const Key('room-door'),
               label: tr3('加门', 'Есік қосу', 'Дверь', 'Door', ky: 'Эшик', uz: 'Eshik'),
+              short: tr3('门', 'Есік', 'Дверь', 'Door', ky: 'Эшик', uz: 'Eshik'),
               icon: YIcons.door,
               onPressed: () => update(() {
                     clearSelection();
@@ -306,6 +413,7 @@ extension _SelectionCards on _HouseEditorState {
           Btn(
               key: const Key('room-window'),
               label: tr3('加窗', 'Терезе қосу', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
+              short: tr3('窗', 'Терезе', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
               icon: YIcons.window,
               onPressed: () => update(() {
                     clearSelection();
@@ -320,16 +428,23 @@ extension _SelectionCards on _HouseEditorState {
           Btn(
               key: const Key('room-furniture'),
               label: tr3('放家具', 'Жиһаз қою', 'Мебель', 'Furniture', ky: 'Эмерек', uz: 'Mebel'),
+              short: tr3('家具', 'Жиһаз', 'Мебель', 'Furniture', ky: 'Эмерек', uz: 'Mebel'),
               icon: YIcons.chair,
-              onPressed: chooseFurniture),
+              onPressed: phone
+                  ? () => showPlanPanel(PlanPanel.furniture)
+                  : chooseFurniture),
         ],
         children: [
+          if (phone) ...[doings, const SizedBox(height: 12)],
           KvGrid([
+            // On a phone both stand in the card's own line.
+            if (!phone) ...[
             Kv('${stats.clearWidth.round()} × ${stats.clearDepth.round()}',
                 tr3('净尺寸 mm · 点这里改', 'Таза өлшем, мм · өзгерту', 'В свету, мм · изменить', 'Clear size, mm · tap to change', ky: 'Таза өлчөм, мм · өзгөртүү', uz: 'Sof oʻlcham, mm · oʻzgartirish'),
                 onTap: () => editRoomSize(room)),
             Kv('${dec(area.toStringAsFixed(1))} $unitM2',
                 tr3('按尺寸计算', 'Өлшем бойынша есеп', 'Расчёт по размерам', 'Calculated from dimensions', ky: 'Өлчөмдөрдөн эсептелди', uz: 'Oʻlchamlardan hisoblandi')),
+            ],
             Kv(
                 label == null
                     ? '—'
@@ -365,6 +480,7 @@ extension _SelectionCards on _HouseEditorState {
             Kv('${dec((stats.volume / 1e9).toStringAsFixed(1))} $unitM3',
                 '${tr3('房间容积 (层高', 'Бөлме көлемі (биіктігі', 'Объём комнаты (высота', 'Room volume (height', ky: 'Бөлмөнүн көлөмү (бийиктиги', uz: 'Xona hajmi (balandligi')} ${m2dp(floor.height)})'),
           ]),
+          if (!phone)
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final type in RoomType.values)
               ChoiceChip(
@@ -402,37 +518,7 @@ extension _SelectionCards on _HouseEditorState {
                           height: 1.5,
                           color: info.note.isEmpty ? t.ink : t.muted)))),
           const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            Btn(
-                label: tr3('走进去看看', 'Ішіне кіріп көру', 'Войти и осмотреться', 'Walk in and look around', ky: 'Кирип, айланага көз чаптыруу', uz: 'Kirib, atrofni koʻrish'),
-                icon: YIcons.walk,
-                onPressed: () => walkInto(room.id)),
-            Btn(
-                label: tr3(
-                    '与相邻房间合并', 'Көршімен біріктіру', 'Объединить с соседней', 'Merge with the next room', ky: 'Кийинки бөлмө менен бириктирүү', uz: 'Keyingi xona bilan birlashtirish'),
-                icon: YIcons.join,
-                onPressed: () => mergeRoom(room)),
-            Btn(
-                label: tr3('删除房间', 'Бөлмені жою', 'Удалить комнату', 'Delete the room', ky: 'Бөлмөнү өчүрүү', uz: 'Xonani oʻchirish'),
-                icon: YIcons.delete,
-                danger: true,
-                onPressed: () {
-                  final updated = paintCells(
-                      history.present,
-                      floor.id,
-                      regionCells(base.axes, room.regions).cells.toList(),
-                      room.type,
-                      () => const Uuid().v4(),
-                      erase: true);
-                  update(() {
-                    clearSelection();
-                    if (history
-                        .commit(withExtras(updated, history.present.extras))) {
-                      changed();
-                    }
-                  });
-                }),
-          ]),
+          if (!phone) doings,
         ]);
   }
 
@@ -566,7 +652,10 @@ extension _SelectionCards on _HouseEditorState {
           if (value != null) {
             action('SetOpeningLabel', {'openingId': o.id, 'value': value});
           }
-        }, tag: TagPill(openingKindName(o), isDoor ? t.accent : t.chk)),
+        },
+            tag: phone
+                ? null
+                : TagPill(openingKindName(o), isDoor ? t.accent : t.chk)),
         subtitle: tr3(
             '也可以直接在图上拖动它，换位置或换到别的墙上',
             'Сызбада сүйреп, орнын не қабырғасын ауыстыруға болады',
@@ -598,13 +687,17 @@ extension _SelectionCards on _HouseEditorState {
                     OpeningKind.sliding =>
                       tr3('推拉门', 'сырғымалы есік', 'раздвижная дверь', 'sliding door', ky: 'жылма эшик', uz: 'surma eshik'),
                   }}',
+                  // A door turns into a window from "more"; a window and a
+                  // sliding door have the room for it on the bar.
+                  short: isDoor ? null : _capital(openingNames[kind]!),
                   icon: YIcons.swap,
                   onPressed: () => action(
                       'SetOpeningKind', {'openingId': o.id, 'kind': kind})),
           if (o is DoorOpening) ...[
             Btn(
                 label: tr3('门轴换边', 'Топсаны ауыстыру', 'Перевесить петли', 'Swap the hinges', ky: 'Илгичтерди алмаштыруу', uz: 'Ilgaklarni almashtirish'),
-                icon: YIcons.flip,
+                short: tr3('换边', 'Топса', 'Петли', 'Hinges', ky: 'Илгич', uz: 'Ilgak'),
+              icon: YIcons.flip,
                 onPressed: () => action('FlipDoor', {
                       'openingId': o.id,
                       'hinge': o.hinge == Hinge.start ? 'end' : 'start'
@@ -612,6 +705,7 @@ extension _SelectionCards on _HouseEditorState {
             Btn(
                 label: tr3(
                     '换开门方向', 'Ашылу бағыты', 'Сменить направление открывания', 'Switch the swing direction', ky: 'Ачылуу багытын алмаштыруу', uz: 'Ochilish yoʻnalishini almashtirish'),
+                short: tr3('方向', 'Бағыт', 'Открыть', 'Swing', ky: 'Багыт', uz: 'Yoʻnalish'),
                 icon: YIcons.sort,
                 onPressed: () => action('FlipDoor', {
                       'openingId': o.id,
@@ -629,6 +723,7 @@ extension _SelectionCards on _HouseEditorState {
           ],
           Btn(
               label: tr3('放到墙中间', 'Қабырға ортасына', 'По центру стены', 'Centre on the wall', ky: 'Дубалдын ортосуна коюу', uz: 'Devor oʻrtasiga joylash'),
+              short: tr3('居中', 'Ортаға', 'В центр', 'Centre', ky: 'Ортого', uz: 'Markaz'),
               icon: YIcons.alignCenter,
               onPressed: () => action('MoveOpening', {
                     'openingId': o.id,
@@ -701,7 +796,10 @@ extension _SelectionCards on _HouseEditorState {
           if (value != null) {
             action('UpdateFurniture', {'furnitureId': f.id, 'label': value});
           }
-        }, tag: TagPill(furnitureName(f.kind), t.rug)),
+        },
+            tag: phone && f.label == null
+                ? null
+                : TagPill(furnitureName(f.kind), t.rug)),
         subtitle: tr3(
             '拖动移动 · 拖右下角圆点改大小 · 拖上方圆圈旋转',
             'Сүйреп жылжытыңыз · оң төменгі нүкте — өлшем · жоғарғы шеңбер — бұру',
@@ -720,11 +818,13 @@ extension _SelectionCards on _HouseEditorState {
         actions: [
           Btn(
               label: tr3('旋转 90°', '90° бұру', 'Повернуть на 90°', 'Rotate 90°', ky: '90° буруу', uz: '90° burish'),
+              short: tr3('旋转', 'Бұру', 'Повернуть', 'Rotate', ky: 'Буруу', uz: 'Burish'),
               icon: YIcons.rotate,
               onPressed: () =>
                   action('RotateFurniture', {'furnitureId': f.id})),
           Btn(
               label: tr3('复制', 'Көшіру', 'Копировать', 'Copy', ky: 'Көчүрүү', uz: 'Nusxalash'),
+              short: tr3('复制', 'Көшіру', 'Копия', 'Copy', ky: 'Көчүрүү', uz: 'Nusxa'),
               icon: YIcons.copy,
               onPressed: () {
                 final id = const Uuid().v4();
@@ -745,6 +845,7 @@ extension _SelectionCards on _HouseEditorState {
               }),
           Btn(
               label: tr3('换类型', 'Түрін ауыстыру', 'Сменить тип', 'Change the type', ky: 'Түрүн өзгөртүү', uz: 'Turini oʻzgartirish'),
+              short: tr3('换一件', 'Ауыстыру', 'Заменить', 'Swap', ky: 'Алмаштыруу', uz: 'Almashtirish'),
               icon: YIcons.grid,
               onPressed: () async {
                 final kind = await pickFurnitureKind();

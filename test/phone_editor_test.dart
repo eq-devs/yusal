@@ -5,10 +5,13 @@ import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/dock_sheet.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import 'storage_test.dart' show MemoryFiles;
+import 'tabs.dart' show openPanel;
 
 /// The phone layout of the design tool: the drawing fills the page under
 /// two floating bars, and everything else is one tap away on a sheet.
@@ -90,13 +93,13 @@ void main() {
     expect(find.byKey(const Key('plan-add-room')), findsNothing);
     expect(t.getRect(find.byType(VoiceSlot)).top,
         greaterThan(t.getRect(grip).bottom));
-    // One line first.
-    expect(find.byTooltip('展开'), findsOneWidget);
+    // Its buttons first; the rest is below the page's edge.
+    expect(find.text('删除房间'), findsNothing);
     final folded = t.getRect(grip).top;
     // Pulled up: the usual card.
     await t.fling(grip, const Offset(0, -60), 900);
     await t.pumpAndSettle();
-    expect(find.byTooltip('收起'), findsOneWidget);
+    expect(find.text('删除房间'), findsOneWidget);
     final open = t.getRect(grip).top;
     expect(open, lessThan(folded));
     // Pulled up again: as tall as it gets, never taller than the drawing.
@@ -107,84 +110,77 @@ void main() {
     // Pushed down twice: back to one line, not gone.
     await t.fling(grip, const Offset(0, 60), 900);
     await t.pumpAndSettle();
-    expect(find.byTooltip('收起'), findsOneWidget);
+    expect(find.text('删除房间'), findsOneWidget);
     await t.fling(grip, const Offset(0, 60), 900);
     await t.pumpAndSettle();
-    expect(find.byTooltip('展开'), findsOneWidget);
+    expect(find.text('删除房间'), findsNothing);
     expect(t.getRect(grip).top, closeTo(folded, 1));
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('add rises the one bottom sheet; it never closes or dims',
+  testWidgets("furniture rises in the bar's place; it never dims the plan",
       (t) async {
     await mount(t, house());
-    final grip = find.byKey(const Key('dock-grip'));
-    final rest = t.getRect(grip).top;
-    expect(find.byTooltip('拖动划房'), findsNothing, reason: 'tools below');
-    await t.tap(find.byKey(const Key('plan-add')));
-    await t.pumpAndSettle();
+    final rest = t.getRect(find.byType(DockSheet)).top;
+    await openPanel(t, 'quick-furniture');
     // Not a route over the page: the same sheet, risen, the plan live.
     expect(find.byType(BottomSheet), findsNothing);
-    expect(find.byTooltip('拖动划房'), findsOneWidget);
-    final open = t.getRect(grip).top;
-    expect(open, lessThan(rest - 100));
-    // Furniture, on the bar, is a page inside the sheet, with a way back.
-    await t.tap(find.byKey(const ValueKey('quick-furniture')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('dock-back')), findsOneWidget);
+    expect(t.getRect(find.byType(DockSheet)).top, lessThan(rest - 100));
     await t.tap(find.byKey(const ValueKey('furniture-sofa')));
     await t.pumpAndSettle();
-    // The sheet is back at its bar with the piece in hand.
-    expect(t.getRect(grip).top, closeTo(rest, 1));
-    expect(find.byKey(const Key('dock-back')), findsNothing);
-    expect(find.byKey(const Key('tool-done')), findsOneWidget);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('the sheet follows the finger and settles on the nearest stop',
-      (t) async {
-    await mount(t, house());
-    final grip = find.byKey(const Key('dock-grip'));
-    final rest = t.getRect(grip).top;
-    final g = await t.startGesture(t.getCenter(grip));
-    await g.moveBy(const Offset(0, -20));
-    await g.moveBy(const Offset(0, -60));
-    await t.pump();
-    // Mid-drag the sheet is where the finger is, not at a stop.
-    expect(t.getRect(grip).top, closeTo(rest - 60, 2));
-    await t.pump(const Duration(seconds: 1));
-    await g.up();
-    await t.pumpAndSettle();
-    // Let go slowly near the bottom: back down.
-    expect(t.getRect(grip).top, closeTo(rest, 1));
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('layers are switches on a sheet, with the ruler and the key',
-      (t) async {
-    await mount(t, house());
-    expect(painter(t).showDimensions, isTrue);
-    await t.tap(find.byKey(const Key('plan-layers')));
-    await t.pumpAndSettle();
-    expect(find.byType(SwitchListTile), findsNWidgets(4));
-    expect(find.textContaining('承重墙'), findsOneWidget);
-    await t.tap(find.widgetWithText(SwitchListTile, '尺寸'));
-    await t.pumpAndSettle();
-    // The sheet stays up and the drawing changes behind it.
-    expect(
-        t
-            .widget<SwitchListTile>(find.widgetWithText(SwitchListTile, '尺寸'))
-            .value,
-        isFalse);
-    expect(painter(t).showDimensions, isFalse);
-    await t.tap(find.text('测距'));
-    await t.pumpAndSettle();
-    // The ruler is a tool with its own way out.
-    expect(find.byType(SwitchListTile), findsNothing);
+    // The sheet is down again with the piece in hand.
+    expect(t.getRect(find.byType(DockSheet)).top, closeTo(rest, 24));
     expect(find.byKey(const Key('tool-done')), findsOneWidget);
     await t.tap(find.byKey(const Key('tool-done')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('tool-done')), findsNothing);
+    expect(find.byKey(const Key('quick-furniture')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a panel follows the finger, and pulled down gives the bar back',
+      (t) async {
+    await mount(t, house());
+    await openPanel(t, 'quick-furniture');
+    final grip = find.byKey(const Key('dock-grip'));
+    final open = t.getRect(grip).top;
+    final g = await t.startGesture(t.getCenter(grip));
+    await g.moveBy(const Offset(0, 20));
+    await g.moveBy(const Offset(0, 60));
+    await t.pump();
+    expect(t.getRect(grip).top, closeTo(open + 60, 2));
+    await t.pump(const Duration(seconds: 1));
+    await g.up();
+    await t.pumpAndSettle();
+    // Let go slowly near its stop: back up.
+    expect(t.getRect(grip).top, closeTo(open, 1));
+    for (final panel in ['quick-furniture', 'quick-layers']) {
+      if (panel != 'quick-furniture') await openPanel(t, panel);
+      await t.fling(grip, const Offset(0, 120), 1200);
+      await t.pumpAndSettle();
+      expect(find.byKey(ValueKey(panel)), findsOneWidget, reason: panel);
+    }
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets("what the plan shows is switched in the bar's place",
+      (t) async {
+    await mount(t, house());
+    expect(painter(t).showDimensions, isTrue);
+    await openPanel(t, 'quick-layers');
+    expect(find.byType(PillToggle), findsNWidgets(4));
+    expect(find.textContaining('承重墙'), findsOneWidget);
+    await t.tap(find.widgetWithText(PillToggle, '尺寸'));
+    await t.pumpAndSettle();
+    // The panel stays and the drawing changes behind it.
+    expect(find.byType(PillToggle), findsNWidgets(4));
+    expect(painter(t).showDimensions, isFalse);
+    await t.tap(find.byKey(const Key('add-measure')));
+    await t.pumpAndSettle();
+    // The ruler is a tool with its own way out.
+    expect(find.byType(PillToggle), findsNothing);
+    await t.tap(find.byKey(const Key('tool-done')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('quick-layers')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -230,11 +226,10 @@ void main() {
 
   testWidgets('an upright tablet gets the same layout', (t) async {
     await mount(t, house(), size: const Size(820, 1180));
-    expect(find.byKey(const Key('plan-add')), findsOneWidget);
+    expect(find.byKey(const Key('quick-wall')), findsOneWidget);
     expect(find.byKey(const ValueKey('group-build')), findsNothing);
-    await t.tap(find.byKey(const Key('plan-add')));
-    await t.pumpAndSettle();
-    expect(find.byTooltip('拖动划房'), findsOneWidget);
+    await openPanel(t, 'plan-add-room');
+    expect(find.byKey(const Key('add-box')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

@@ -103,11 +103,13 @@ Future<void> openTab(WidgetTester t, String key) async {
   await t.tap(page);
 }
 
-/// Opens the phone's "add" sheet, where the plan tools are; does nothing
-/// where the tools sit in a row on the page.
-Future<void> openAdd(WidgetTester t) async {
-  final add = find.byKey(const Key('plan-add'));
-  if (add.evaluate().isEmpty) return;
-  await t.tap(add);
-  await t.pumpAndSettle();
+/// Opens one of the five things on the phone's plan bar, then a choice in
+/// its panel when one is named.
+Future<void> openPanel(WidgetTester t, String bar, [String? choice]) async {
+  for (final key in [bar, if (choice != null) choice]) {
+    await t.ensureVisible(find.byKey(ValueKey(key)));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(ValueKey(key)));
+    await t.pumpAndSettle();
+  }
 }

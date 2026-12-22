@@ -93,8 +93,8 @@ void main() {
     expect(find.byKey(const Key('selection-grip')), findsOneWidget);
     expect(find.byKey(const Key('room-use')), findsOneWidget);
     expect(find.byKey(const Key('room-door')), findsOneWidget);
-    // Folded: the list of uses is not on screen yet.
-    expect(find.widgetWithText(ChoiceChip, '厨房'), findsNothing);
+    // The uses are not on screen until asked for.
+    expect(find.byKey(const Key('room-use-kitchen')), findsNothing);
     final card = t.getRect(find.byType(DockSheet));
     expect(card.height, lessThan(160));
     // The room's centre is above the card.
@@ -108,10 +108,66 @@ void main() {
             .value,
         centre - t.getTopLeft(canvas));
     expect(shown.dy + t.getTopLeft(canvas).dy, lessThan(card.top));
-    // Asking for the uses unfolds it.
+    // They stand in the buttons' place; the card grows no taller, and one
+    // picked puts the buttons back.
     await t.tap(find.byKey(const Key('room-use')));
     await t.pumpAndSettle();
-    expect(find.widgetWithText(ChoiceChip, '厨房'), findsOneWidget);
+    expect(t.getRect(find.byType(DockSheet)).height,
+        lessThanOrEqualTo(card.height + 1));
+    await t.tap(find.byKey(const Key('room-use-kitchen')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('room-use')), findsOneWidget);
+    expect(find.byKey(const Key('phone-undo')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a side of the selected room is pulled and undone',
+      (t) async {
+    final session = await mount(
+        t,
+        house(walls: [
+          [0, 5000, 10000, 5000]
+        ]));
+    await t.tapAt(point(t, 5000, 1500));
+    await t.pumpAndSettle();
+    // The outer walls stay; the one wall inside has a grip.
+    final line = painter(t).roomGrips.single.line;
+    expect(line.pos, 5000);
+    final before = painter(t).base.wallSegments.length;
+    final g = await t.startGesture(point(t, 5000, 5000));
+    await t.pump();
+    for (final y in [5400.0, 6000.0, 6500.0]) {
+      await g.moveTo(point(t, 5000, y));
+      await t.pump();
+    }
+    // Under the finger already, on the card too, and nothing saved yet.
+    expect(painter(t).roomGrips.single.at, 6500);
+    expect(find.textContaining('9520 × 6200'), findsOneWidget);
+    expect(find.byKey(const Key('phone-undo')), findsNothing);
+    await g.up();
+    await t.pump();
+    // Still selected, and undo says what it would take back.
+    expect(find.byKey(const Key('room-size')), findsOneWidget);
+    expect(find.byKey(const Key('change-note')), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('change-note')), findsNothing);
+    var doc = await saved(t, session);
+    int wallAt(HouseDocument d) => deriveFloorBase(d, d.floors.single.id)
+        .wallSegments
+        .firstWhere((w) =>
+            w.axis.dir == AxisDir.H &&
+            w.axis.pos != 0 &&
+            w.axis.pos != 12000)
+        .axis
+        .pos;
+    expect(wallAt(doc), 6500);
+    expect(painter(t).base.wallSegments, hasLength(before));
+    await t.tap(find.byKey(const Key('phone-undo')));
+    await t.pumpAndSettle();
+    doc = await saved(t, session);
+    expect(wallAt(doc), 5000);
+    expect(find.byKey(const Key('phone-redo')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -149,12 +205,8 @@ void main() {
 
   testWidgets('a room of a set size is slid to a wall and put down', (t) async {
     final session = await mount(t, house());
-    await t.tap(find.byKey(const Key('plan-add-room')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('add-room-kitchen')));
-    await t.pump();
-    await t.tap(find.byKey(const Key('add-room-go')));
-    await t.pumpAndSettle();
+    // Its kind is the one thing asked; the usual size comes with it.
+    await openPanel(t, 'plan-add-room', 'room-kind-kitchen');
     expect(find.byKey(const Key('stamp-place')), findsOneWidget);
     // Starts in the lower left corner; dragged by its middle to the
     // upper right, it stops against both outer walls.
@@ -189,9 +241,7 @@ void main() {
   testWidgets('a wall pulled from the middle of a wall slides along it first',
       (t) async {
     final session = await mount(t, house());
-    await openAdd(t);
-    await t.tap(find.byTooltip('墙体'));
-    await t.pumpAndSettle();
+    await openPanel(t, 'quick-wall');
     // Pressed on the top wall's middle, slid left to 4 m, then pulled down
     // to the opposite wall.
     final g = await t.startGesture(point(t, 5000, 12000));
@@ -222,9 +272,7 @@ void main() {
   });
 
   Future<void> pickStair(WidgetTester t) async {
-    // Stairs lead the tools behind "more".
-    await t.tap(find.byKey(const ValueKey('plan-add')));
-    await t.pumpAndSettle();
+    await openPanel(t, 'plan-add-room');
     await t.tap(find.byKey(const ValueKey('add-stair')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));

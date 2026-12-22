@@ -4,6 +4,8 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/perf/engine_perf.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart'
+    show RoomSideLine;
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/wall_gaps.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
@@ -103,6 +105,7 @@ class FloorPlanPainter extends CustomPainter {
       this.selectedFurniture,
       this.selectedDimension,
       this.selectedRoom,
+      this.roomGrips = const [],
       this.below,
       this.belowOpenings = const [],
       this.belowLabel,
@@ -125,6 +128,7 @@ class FloorPlanPainter extends CustomPainter {
       this.utilities = const [],
       this.selectedUtility,
       this.showLabels = true,
+      this.furnitureLabels = true,
       this.showGaps = false,
       this.areaBasis = AreaBasis.clear,
       this.selectedOpening,
@@ -183,6 +187,10 @@ class FloorPlanPainter extends CustomPainter {
   final List<FurnitureItem> furniture;
   final String? selectedFurniture;
   final String? selectedRoom;
+
+  /// The sides of the selected room that can be pulled; [at] is where the
+  /// wall is now for the one in hand.
+  final List<({RoomSideLine line, int? at})> roomGrips;
   final bool showFurniture;
   final bool showDimensions;
 
@@ -255,6 +263,10 @@ class FloorPlanPainter extends CustomPainter {
 
   /// Room names, furniture names and the north arrow; off for thumbnails.
   final bool showLabels;
+
+  /// Names on the furniture; off where the plan is so small that they run
+  /// into the room's own name. The piece selected keeps its name.
+  final bool furnitureLabels;
 
   /// Room left around the plan when the caller gives no insets. The
   /// overall dimension chains sit 42 px out with their figures beyond, so
@@ -960,6 +972,102 @@ class FloorPlanPainter extends CustomPainter {
     }
   }
 
+  /// The selected room outlined on its inner faces, a grip on every wall
+  /// of it that can be pulled, and the sizes on both sides of the wall in
+  /// hand.
+  void drawRoomSelection(Canvas canvas, Size size) {
+    final room = base.roomsById[selectedRoom];
+    if (room == null) return;
+    var outline = Path();
+    for (final r in room.clearRects) {
+      final part = Path()..addRect(rectangle(r, size));
+      outline = Path.combine(PathOperation.union, outline, part);
+    }
+    canvas.drawPath(
+        outline,
+        Paint()
+          ..color = tokens.accent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = px(2));
+    for (final (:line, :at) in roomGrips) {
+      final h = line.side.horizontal;
+      final middle = (line.from + line.to) / 2;
+      Offset on(double cross) =>
+          h ? point(cross, middle, size) : point(middle, cross, size);
+      final pos = (at ?? line.pos).toDouble();
+      if (at != null) {
+        final stopped = at == line.min || at == line.max;
+        for (final g in base.roomGeometry) {
+          for (final r in g.clearRects) {
+            final (a, b) = h ? (r.left, r.right) : (r.bottom, r.top);
+            final (lo, hi) = h ? (r.bottom, r.top) : (r.left, r.right);
+            if (middle < lo || middle > hi) continue;
+            if ((a - pos - line.half).abs() > 2 &&
+                (b - pos + line.half).abs() > 2) {
+              continue;
+            }
+            drawRoomSpan(canvas, on(a), on(b), b - a,
+                stopped && g.id != selectedRoom ? tokens.warnText : tokens.ink);
+          }
+        }
+      }
+      final grip = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: on(pos), width: px(h ? 10 : 30), height: px(h ? 30 : 10)),
+          Radius.circular(px(5)));
+      canvas
+        ..drawRRect(
+            grip, Paint()..color = at == null ? tokens.panel : tokens.accent)
+        ..drawRRect(
+            grip,
+            Paint()
+              ..color = tokens.accent
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = px(2));
+    }
+  }
+
+  /// A dimension line from [a] to [b] with its figure in the middle.
+  void drawRoomSpan(
+      Canvas canvas, Offset a, Offset b, double length, Color color) {
+    final pen = Paint()
+      ..color = color
+      ..strokeWidth = px(1.5);
+    final along = (b - a) / (b - a).distance;
+    final tick = Offset(-along.dy, along.dx) * px(5);
+    canvas
+      ..drawLine(a, b, pen)
+      ..drawLine(a - tick, a + tick, pen)
+      ..drawLine(b - tick, b + tick, pen);
+    final figure = TextPainter(
+        text: TextSpan(
+            text: '${length.round()}',
+            style: mono(
+                size: px(14), weight: FontWeight.w600, color: tokens.panel)),
+        textDirection: TextDirection.ltr)
+      ..layout();
+    final width = figure.width + px(14);
+    final height = figure.height + px(6);
+    // Over the line where it is long enough, beside it where it is not.
+    final tight = (b - a).dx.abs() > (b - a).dy.abs()
+        ? (b - a).dx.abs() < width + px(24)
+        : (b - a).dy.abs() < height + px(24);
+    final box = Rect.fromCenter(
+        center: (a + b) / 2 +
+            (tight
+                ? Offset(along.dy.abs() * (width / 2 + px(12)),
+                    -along.dx.abs() * (height / 2 + px(12)))
+                : Offset.zero),
+        width: width,
+        height: height);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(box, Radius.circular(box.height / 2)),
+        Paint()..color = color);
+    figure
+      ..paint(canvas, box.center - Offset(figure.width / 2, figure.height / 2))
+      ..dispose();
+  }
+
   /// What a [PlanOverlayPainter] draws over a [layered] plan.
   void paintOverlay(Canvas canvas, Size size) => drawOverlays(canvas, size,
       base.axes.v.last.pos.toDouble(), base.axes.h.last.pos.toDouble());
@@ -1079,6 +1187,7 @@ class FloorPlanPainter extends CustomPainter {
   void drawOverlays(Canvas canvas, Size size, double width, double depth) {
     final t = tokens;
     if (selectedOpening != null) drawOpeningClearances(canvas, size);
+    if (selectedRoom != null) drawRoomSelection(canvas, size);
 
     if (wallHandle != null) {
       final rect = rectangle(wallHandle!, size);
@@ -1787,7 +1896,7 @@ class FloorPlanPainter extends CustomPainter {
     final name = f.label ?? furnitureName(f.kind);
     final w = r.width;
     final h = r.height;
-    if (!showLabels) {
+    if (!showLabels || !furnitureLabels && !selected) {
       // Previews draw shapes only.
     } else if (f.kind == FurnitureKind.rug) {
       // Rug names sit along the lower edge, clear of what stands on them.
@@ -1874,6 +1983,7 @@ class FloorPlanPainter extends CustomPainter {
       selectedUtility != o.selectedUtility ||
       selectedDimension != o.selectedDimension ||
       showFurniture != o.showFurniture ||
+      furnitureLabels != o.furnitureLabels ||
       showDimensions != o.showDimensions ||
       showLabels != o.showLabels ||
       showGaps != o.showGaps ||

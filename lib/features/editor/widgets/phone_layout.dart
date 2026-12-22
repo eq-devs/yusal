@@ -58,8 +58,10 @@ extension _PhoneLayout on _HouseEditorState {
       return Stack(children: [
         Positioned.fill(child: tabBody(false)),
         PositionedDirectional(
-            top: 8,
-            end: 8,
+            // As far in from the picture's edges as the bar is from the
+            // screen's.
+            top: 8 + _PhoneLayout.sideGap,
+            end: 8 + _PhoneLayout.sideGap,
             child: Material(
                 color: t.panel.withValues(alpha: 0.96),
                 elevation: 2,
@@ -73,7 +75,7 @@ extension _PhoneLayout on _HouseEditorState {
                         ky: 'Сыртка чыгуу', uz: 'Tashqariga chiqish'),
                     onPressed: () => showTab('ext'),
                     constraints:
-                        const BoxConstraints(minWidth: 44, minHeight: 44),
+                        const BoxConstraints(minWidth: 48, minHeight: 48),
                     icon: const Icon(YIcons.close, size: 22)))),
       ]);
     }

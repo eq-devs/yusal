@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-22 Walking inside the house, the phone's back left the whole design instead of going back out to 3D, and the way out sat in the picture's very corner. → `test/redesign_test.dart` walks in and goes back.
 - 2026-12-22 Tapping the house in 3D often did nothing: after a rebuild that drew nothing new, the tap was asked of a painter that had never painted. → `test/scene_dock_test.dart` 'a finger on the house finds the part, tap after tap'.
 - 2026-12-22 On a phone the cost page was one long scroll, so a pull could take the house and the total off the screen, and the materials were a table whose Kazakh words ran into each other. → `test/cost_prices_test.dart` 'the house and its total stay however far the page is pulled' and 'the shopping list is rows, narrowed by stage'.
 - 2026-12-22 On My home a card at the side showed the plan and the one in the middle the live 3D, so every swipe swapped one drawing for another. One house is one picture now (`HouseStill`). → `test/platform/my_home_test.dart` 'every house on My home is the same picture, at the side too'.

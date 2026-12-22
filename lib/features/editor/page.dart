@@ -95,6 +95,7 @@ part 'widgets/balcony_sheet.dart';
 part 'widgets/chimney_sheet.dart';
 part 'widgets/trace_sheet.dart';
 part 'widgets/header.dart';
+part 'widgets/wall_card.dart';
 part 'widgets/phone_layout.dart';
 part 'widgets/plan_dock.dart';
 part 'tabs/plan.dart';
@@ -1030,6 +1031,15 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   static const openingDragAnchor = Offset(36, 104);
   static const openingDropPoint = Offset(36, 76);
 
+  /// The room the furniture panel was opened from; null from the bar.
+  String? furnishRoomId;
+
+  /// What "furnish" last put in, while it is still the last thing done.
+  ({List<String> rooms, int variant, List<FurnitureItem> all})? furnished;
+
+  /// The kind of opening last picked, this time in the editor.
+  OpeningKind? lastOpening;
+
   void startOpening(OpeningKind kind) {
     placingOpening = kind;
     tool = EditorTool.placeOpening;
@@ -1338,7 +1348,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   void onCanvasTransformChanged() {
     if (!mounted) return;
     final zoom = canvasZoom;
-    final follows = menuWall != null || loupeAt != null;
+    final follows = menuWall != null && !phone || loupeAt != null;
     if (zoom == lastCanvasZoom && !follows) return;
     lastCanvasZoom = zoom;
     if (follows) {
@@ -1623,6 +1633,16 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       if (at != null) showOpeningInTheWay(at);
       return;
     }
+    // From the bar it stays in hand: a house has a dozen windows, and each
+    // wall tapped gets one until 结束.
+    if (phone && planPanel == PlanPanel.opening) {
+      Haptic.tick();
+      update(() => placementHint = tr3('接着点下一面墙', 'Келесі қабырғаны басыңыз',
+          'Нажмите на следующую стену', 'Tap the next wall',
+          ky: 'Кийинки дубалды басыңыз', uz: 'Keyingi devorga bosing'));
+      return;
+    }
+    if (phone) tool = EditorTool.browse;
     // Select it at once: its card says how to change or delete it.
     final added = floor.openings.where((o) => !ids.contains(o.id)).firstOrNull;
     if (added != null) selectOpening(added);
@@ -2476,16 +2496,25 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
     menuWall = wall;
     menuPoint = point;
+    panelCollapsed = phoneTools;
     // Selecting ends "continue from the last wall"; the menu can restart it.
     drawingOrigin = null;
     Haptic.tick();
   }
 
   Future<void> wallMenuAction(String choice) async {
-    final wall = menuWall;
-    final point = menuPoint;
-    if (wall == null || point == null) return;
-    setState(closeWallMenu);
+    final wall = menuWall ?? barWall;
+    if (wall == null) return;
+    final point = pointOnWall(wall);
+    // The bar's card stays with its wall while a size is typed; an inner
+    // wall is found again by its ends, an outer one by where it runs.
+    if (!phone || wall.axis.kind != 'boundary') setState(closeWallMenu);
+    void again() {
+      if (!mounted || !identical(menuWall, wall)) return;
+      update(() => menuWall =
+          base.wallSegments.where((w) => w.ref == wall.ref).firstOrNull);
+    }
+
     if (choice == 'add') {
       setState(() {
         clearWallSelection();
@@ -2501,8 +2530,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       });
       return;
     }
-    if (choice == 'area') return chooseWallTarget(wall);
-    if (choice == 'footprint') return footprintOptions();
+    if (choice == 'area' || choice == 'target-area') {
+      return chooseWallTarget(wall);
+    }
+    if (choice == 'footprint') {
+      await footprintOptions();
+      return again();
+    }
+    if (choice == 'open' || choice == 'default') {
+      action('SetWallOverride',
+          {'floorId': floor.id, 'anchor': wall.ref.anchor, 'type': choice});
+      return again();
+    }
     if (choice == 'outerThickness') {
       final value = await showDialog<int>(
           context: context,
@@ -2515,12 +2554,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           'value': value
         });
       }
-      return;
+      return again();
     }
     if (choice == 'length') await preciseWallLength();
     if (choice == 'move') await preciseWallPosition();
     if (choice == 'thickness') await wallSettings(directThickness: true);
-    if (choice == 'height') await chooseWallHeight();
+    if (choice == 'height') {
+      await chooseWallHeight();
+      final (from, to) = (editStart, editEnd);
+      if (mounted && from != null && to != null) {
+        update(() => refreshWallSelection(from, to));
+      }
+    }
     if (choice == 'delete') await deleteSelectedWall();
   }
 

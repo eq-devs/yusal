@@ -11,8 +11,11 @@ import 'package:yusal/features/editor/engine/core/commands/spatial_wall_commands
 import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/opening_constraints.dart';
 import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
+import 'package:yusal/features/editor/engine/core/commands/furnish_room.dart';
 import 'package:yusal/features/editor/engine/core/commands/outline_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/mirror_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_follow.dart';
 
 class DesignCommand {
   DesignCommand(this.kind, Map<String, dynamic> arguments)
@@ -89,6 +92,17 @@ List<ValidationError> validateDesignState(UndoableDesignState state) =>
 /// are immutable, so caching by identity is safe.
 final _validInputs = Expando<bool>('validInputs');
 
+/// The commands that move walls and leave the rooms as they are: what
+/// stands against such a wall goes with it.
+const _wallMovers = {
+  'MoveRoomSide',
+  'ResizeRoom',
+  'MoveDrawnWall',
+  'MoveLocalWall',
+  'MoveAxis',
+  'SetFootprintSize',
+};
+
 CommandResult executeCommand(UndoableDesignState state, DesignCommand command,
         CommandContext context) =>
     timed('command.${command.kind}',
@@ -133,9 +147,16 @@ CommandResult _executeCommand(
     }
     // Geometry operations build documents without extras; carry them over.
     final next = extractDesignState(document);
-    return Applied(next.withExtras(prunedExtras(
-        document.extras.isEmpty ? state.extras : document.extras,
-        next.floors)));
+    var extras = document.extras.isEmpty ? state.extras : document.extras;
+    if (_wallMovers.contains(command.kind) &&
+        (extras.furniture.isNotEmpty || extras.utilities.isNotEmpty)) {
+      for (final f in doc.floors) {
+        if (sameFloorInputs(doc, document, f.id)) continue;
+        extras = furnishingsAfterWalls(extras, f.id, deriveFloorBase(doc, f.id),
+            deriveFloorBase(document, f.id));
+      }
+    }
+    return Applied(next.withExtras(prunedExtras(extras, next.floors)));
   }
 
   try {
@@ -216,6 +237,24 @@ CommandResult _executeCommand(
       return result.accepted
           ? apply(result.document!)
           : Rejected('WALL_CONFLICT', result.error!);
+    }
+    // Furniture for whole rooms at once, from the plan's own button.
+    if (command.kind == 'FurnishRooms') {
+      final extras = state.extras;
+      final added = [
+        for (final id in args['roomIds'] as List<String>)
+          ...furnishRoom(
+              composeDocument(doc.meta, state),
+              args['floorId'] as String,
+              id,
+              args['variant'] as int,
+              context.newId)
+      ];
+      if (added.isEmpty) {
+        return const Rejected('NO_SPACE', '这里放不下更多家具了');
+      }
+      return Applied(state.withExtras(
+          extras.copyWith(furniture: [...extras.furniture, ...added])));
     }
     if (command.kind == 'MoveDrawnWall') {
       final result = moveDrawnWall(doc, args, context.newId);

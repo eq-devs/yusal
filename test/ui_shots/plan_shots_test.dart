@@ -9,9 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/shared/brand/yicons.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -144,6 +146,58 @@ void main() {
     await t.pump();
     await snap('room_dragged');
     await t.pumpAndSettle();
+    await t.tap(find.widgetWithIcon(IconButton, YIcons.close).last);
+    await t.pumpAndSettle();
+
+    // A wall in the bar: an inner one, then an outer one with all it does.
+    await t.tapAt(at(5900, 6000));
+    await t.pumpAndSettle();
+    await snap('wall_inner');
+    await tap('selection-more');
+    await snap('wall_inner_more');
+    await tap('selection-more');
+    await t.tap(find.widgetWithIcon(IconButton, YIcons.close).last);
+    await t.pumpAndSettle();
+    await t.tapAt(at(3500, 12850));
+    await t.pumpAndSettle();
+    await snap('wall_outer');
+    await tap('selection-more');
+    await snap('wall_outer_more');
+    await t.tap(find.widgetWithIcon(IconButton, YIcons.close).last);
+    await t.pumpAndSettle();
+
+    // Furniture for the whole floor, then another way.
+    final ctx = CommandContext(newId: () => 'id${n++}', now: () => '');
+    final upper = executeCommand(
+        extractDesignState(doc).withExtras(HouseExtras()),
+        DesignCommand('AddFloor', {'floorId': doc.floors.first.id}),
+        ctx) as Applied;
+    final bare = composeDocument(doc.meta, upper.newState);
+    final second = await store.createProject(bare);
+    await t.pumpWidget(ProviderScope(
+        child: RepaintBoundary(
+            key: shotKey,
+            child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: buildTheme(Tokens.light),
+                home: HouseEditor(
+                    key: const ValueKey('bare'),
+                    entry: ProjectEntry(second, bare),
+                    store: store)))));
+    await t.pumpAndSettle();
+    await snap('two_floors');
+    await tap('quick-opening');
+    await snap('openings');
+    await tap('tool-done');
+    await tap('quick-furniture');
+    await snap('furnish');
+    await tap('furnish');
+    await snap('furnished');
+    await tap('furnish-other');
+    await snap('furnished_other');
+    await tap('furnish-done');
+    await tap('see-floor-1');
+    await snap('upper_floor');
     debugDisableShadows = true;
   });
 }

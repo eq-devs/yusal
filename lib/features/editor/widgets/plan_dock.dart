@@ -39,12 +39,22 @@ extension _PlanDock on _HouseEditorState {
   void showPlanPanel(PlanPanel panel) => update(() {
         resetInteraction();
         planPanel = panel;
+        furnishRoomId = null;
+        furnished = null;
         dockDetent = panel == PlanPanel.furniture
             ? DockDetent.medium
             : DockDetent.small;
         if (panel == PlanPanel.wall) startWallDrawing();
-        if (panel == PlanPanel.opening) startOpening(OpeningKind.door);
+        if (panel == PlanPanel.opening) startOpening(nextOpening);
       });
+
+  /// What the openings panel starts with: the kind last put up; at first a
+  /// door, and windows once the floor has one.
+  OpeningKind get nextOpening =>
+      lastOpening ??
+      (floor.openings.any((o) => o is DoorOpening)
+          ? OpeningKind.window
+          : OpeningKind.door);
 
   String planPanelName(PlanPanel panel) => switch (panel) {
         PlanPanel.room =>
@@ -123,7 +133,22 @@ extension _PlanDock on _HouseEditorState {
                         c
                     else ...[
                       Expanded(child: _panelTitle(planPanelName(panel), '')),
-                      if (panel == PlanPanel.furniture)
+                      if (panel == PlanPanel.furniture && justFurnished) ...[
+                        Btn(
+                            key: const Key('furnish-other'),
+                            label: tr3('换一种', 'Басқаша', 'Иначе',
+                                'Another way', ky: 'Башкача', uz: 'Boshqacha'),
+                            icon: YIcons.refresh,
+                            onPressed: furnishAnotherWay),
+                        const SizedBox(width: 8),
+                        Btn(
+                            key: const Key('furnish-done'),
+                            label: tr3('好了', 'Дайын', 'Готово', 'Done',
+                                ky: 'Даяр', uz: 'Tayyor'),
+                            primary: true,
+                            onPressed: closePlanPanel),
+                        const SizedBox(width: 12),
+                      ] else if (panel == PlanPanel.furniture)
                         Btn(
                             key: const Key('add-utility'),
                             label: '水电'.trKey(
@@ -137,7 +162,8 @@ extension _PlanDock on _HouseEditorState {
                               await chooseUtility();
                               if (mounted && browse) closePlanPanel();
                             }),
-                      IconButton(
+                      if (panel != PlanPanel.furniture || !justFurnished)
+                        IconButton(
                           key: const Key('plan-panel-close'),
                           tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close',
                               ky: 'Жабуу', uz: 'Yopish'),
@@ -266,6 +292,7 @@ extension _PlanDock on _HouseEditorState {
                 tool == EditorTool.placeOpening && placingOpening == kind,
                 () => update(() {
                       resetInteraction();
+                      lastOpening = kind;
                       startOpening(kind);
                     }),
                 icon: icon),
@@ -305,6 +332,62 @@ extension _PlanDock on _HouseEditorState {
           update(() => dockDetent = DockDetent.small);
           resetInteraction();
           startFurniture(kind);
-        }, title: const SizedBox.shrink()));
+        },
+            title: roomsToFurnish.isEmpty || justFurnished
+                ? const SizedBox.shrink()
+                : FilledButton.icon(
+                    key: const Key('furnish'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 46)),
+                    onPressed: () => furnishRooms(roomsToFurnish, 0),
+                    icon: const Icon(YIcons.ai, size: 20),
+                    label: Text(tr3('一键布置', 'Бірден жиһаздау',
+                        'Расставить мебель', 'Furnish for me',
+                        ky: 'Дароо жайгаштыруу', uz: 'Birdan jihozlash')))));
+  }
+
+  /// The room the panel was opened from; from the bar, every room of the
+  /// floor with nothing in it yet.
+  List<String> get roomsToFurnish {
+    if (furnishRoomId case final id?) return [id];
+    bool bare(Room room) {
+      final clear = base.roomsById[room.id]?.clearRects ?? const [];
+      return !floorFurniture.any((f) => clear
+          .any((r) => r.contains(f.x + f.width / 2, f.y + f.depth / 2)));
+    }
+
+    return [
+      for (final r in floor.rooms)
+        if (r.type != RoomType.custom && bare(r)) r.id
+    ];
+  }
+
+  bool get justFurnished =>
+      furnished != null &&
+      identical(furnished!.all, history.present.extras.furniture);
+
+  /// Furnishes [rooms] in one step; the sheet goes down so they show.
+  bool furnishRooms(List<String> rooms, int variant) {
+    final done = action('FurnishRooms',
+        {'floorId': floor.id, 'roomIds': rooms, 'variant': variant});
+    if (done is! Applied) return false;
+    Haptic.snap();
+    update(() {
+      showFurniture = true;
+      dockDetent = DockDetent.small;
+      furnished = (
+        rooms: rooms,
+        variant: variant,
+        all: history.present.extras.furniture
+      );
+    });
+    return true;
+  }
+
+  /// The next layout in place of the last, still one step to undo.
+  void furnishAnotherWay() {
+    final last = furnished!;
+    history.undo();
+    furnishRooms(last.rooms, last.variant + 1);
   }
 }

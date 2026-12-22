@@ -222,8 +222,7 @@ void main() {
     final session = await mount(t, initial(), size: const Size(390, 844));
     await t.tapAt(point(t, 6000, 120));
     await t.pumpAndSettle();
-    expect(find.text('在点的位置加'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('wall-sheet-door')));
+    await t.tap(find.byKey(const ValueKey('wall-add-door')));
     await t.pumpAndSettle();
     final house = deriveHouse(await saved(t, session));
     final door = house.floors.first.openings.single;

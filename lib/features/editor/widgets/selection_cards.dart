@@ -28,6 +28,7 @@ extension _SelectionCards on _HouseEditorState {
       final room = floor.rooms.where((r) => r.id == selectedRoomId).firstOrNull;
       if (room != null) return roomCard(room);
     }
+    if (barWall case final wall?) return wallCard(wall);
     return null;
   }
 
@@ -37,7 +38,10 @@ extension _SelectionCards on _HouseEditorState {
       selectedFurnitureId ??
       selectedOpeningId ??
       selectedRoomId ??
-      '';
+      switch (barWall) {
+        final w? => 'wall:${w.axis.dir.name}:${w.axis.kind}',
+        null => '',
+      };
 
   bool get wideLayout => !compact && MediaQuery.sizeOf(context).width >= 1000;
 
@@ -52,8 +56,10 @@ extension _SelectionCards on _HouseEditorState {
       Key? summaryKey,
       Widget? inBar,
       List<Widget> actions = const [],
+      bool more = true,
       String? deleteLabel,
-      VoidCallback? onDelete}) {
+      VoidCallback? onDelete,
+      VoidCallback? onClose}) {
     final t = Tokens.of(context);
     final wide = wideLayout;
     // Delete sits in the header, where it is always in reach, like the
@@ -83,7 +89,7 @@ extension _SelectionCards on _HouseEditorState {
       IconButton(
           tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close', ky: 'Жабуу', uz: 'Yopish'),
           visualDensity: VisualDensity.compact,
-          onPressed: () => update(clearSelection),
+          onPressed: onClose ?? () => update(clearSelection),
           icon: const Icon(YIcons.close, size: 18)),
     ]);
     // Phones: the card is the content of the page's one bottom sheet, which
@@ -140,7 +146,8 @@ extension _SelectionCards on _HouseEditorState {
                               a.short!,
                               false,
                               a.onPressed ?? () {}),
-                        dockButton(
+                        if (more)
+                          dockButton(
                             'selection-more',
                             YIcons.more,
                             tr3('更多', 'Тағы', 'Ещё', 'More',
@@ -431,7 +438,10 @@ extension _SelectionCards on _HouseEditorState {
               short: tr3('家具', 'Жиһаз', 'Мебель', 'Furniture', ky: 'Эмерек', uz: 'Mebel'),
               icon: YIcons.chair,
               onPressed: phone
-                  ? () => showPlanPanel(PlanPanel.furniture)
+                  ? () {
+                      showPlanPanel(PlanPanel.furniture);
+                      update(() => furnishRoomId = room.id);
+                    }
                   : chooseFurniture),
         ],
         children: [

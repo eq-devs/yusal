@@ -46,7 +46,9 @@ void main() {
       // the wall commands.
       ..remove('ResizeRoom')
       // The same, one side at a time, under a finger on the plan.
-      ..remove('MoveRoomSide');
+      ..remove('MoveRoomSide')
+      // The plan's one-tap furnishing; voice places pieces by name.
+      ..remove('FurnishRooms');
     final inCatalog = {for (final c in commandCatalog) c.kind};
     expect(inCatalog.difference(inSource), isEmpty,
         reason: 'in the catalog, not in the engine');

@@ -364,9 +364,7 @@ void main() {
     expect(painter(t).below, isNotNull);
     expect(painter(t).belowOpenings, isEmpty);
     // The second floor shows where the stair comes up.
-    await t.tap(find.byKey(const Key('floor-pill')));
-    await t.pumpAndSettle();
-    await t.tap(find.text('二楼'));
+    await t.tap(find.byKey(const ValueKey('see-floor-1')));
     await t.pumpAndSettle();
     expect(painter(t).belowOpenings, hasLength(1));
     expect(

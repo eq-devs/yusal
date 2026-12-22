@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/service/storage/project_store.dart';
+
+import 'storage_test.dart' show MemoryFiles;
+import 'tabs.dart';
+
+/// The phone's plan: what is tapped is worked on in the bar, one thing in
+/// hand serves many walls, floors are one tap apart.
+void main() {
+  var sequence = 0;
+  String next() => 'pb${sequence++}';
+  final ctx = CommandContext(newId: next, now: () => '2026-12-22T00:00:00Z');
+  HouseDocument run(HouseDocument doc, String kind, Map<String, dynamic> args) {
+    final r =
+        executeCommand(extractDesignState(doc), DesignCommand(kind, args), ctx);
+    expect(r, isA<Applied>(), reason: '$kind: $r');
+    return composeDocument(doc.meta, (r as Applied).newState);
+  }
+
+  /// Two rooms, one over the other, with a wall at 5 m.
+  HouseDocument house() {
+    final doc = createHouse(
+        name: '底栏',
+        width: 10000,
+        depth: 12000,
+        columns: 1,
+        rows: 1,
+        initialRoom: true,
+        timestamp: ctx.now(),
+        newId: next);
+    return run(doc, 'AddDrawnWall', {
+      'floorId': doc.floors.first.id,
+      'x0': 0,
+      'y0': 5000,
+      'x1': 10000,
+      'y1': 5000
+    });
+  }
+
+  final canvas = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is FloorPlanPainter);
+  FloorPlanPainter painter(WidgetTester t) =>
+      t.widget<CustomPaint>(canvas).painter! as FloorPlanPainter;
+  Offset point(WidgetTester t, double x, double y) =>
+      t.getTopLeft(canvas) + painter(t).point(x, y, t.getSize(canvas));
+
+  Future<Future<HouseDocument> Function()> mount(
+      WidgetTester t, HouseDocument doc) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(doc);
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
+    await t.pumpAndSettle();
+    addTearDown(() async {
+      await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
+      await t.pumpAndSettle();
+    });
+    return () async {
+      await t.pump(const Duration(milliseconds: 1600));
+      await t.pumpAndSettle();
+      return store.openProject(id);
+    };
+  }
+
+  Future<void> tap(WidgetTester t, String key) async {
+    await t.tap(find.byKey(ValueKey(key)));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('a tapped wall is worked on in the bar', (t) async {
+    final saved = await mount(t, house());
+    await t.tapAt(point(t, 3000, 5000));
+    await t.pumpAndSettle();
+    expect(find.text('内墙'), findsOneWidget);
+    // In the bar at the bottom, nothing over the plan.
+    expect(t.getTopLeft(find.byKey(const ValueKey('wall-thickness'))).dy,
+        greaterThan(844 - 120));
+
+    // It stays while the wall is dragged.
+    final g = await t.startGesture(point(t, 5000, 5000));
+    await t.pump();
+    await g.moveTo(point(t, 5000, 5400));
+    await t.pump();
+    await g.moveTo(point(t, 5000, 6000));
+    await t.pump();
+    expect(find.text('内墙'), findsOneWidget);
+    await g.up();
+    await t.pumpAndSettle();
+    expect(find.text('内墙'), findsOneWidget);
+    final moved = await saved();
+    expect(
+        resolveFloorAxes(moved, moved.floors.first.id)!
+            .h
+            .map((a) => a.pos)
+            .toList(),
+        contains(6000));
+
+    await tap(t, 'wall-add-door');
+    expect((await saved()).floors.first.openings.single, isA<DoorOpening>());
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('an outer wall has the same card, and can be let go', (t) async {
+    final saved = await mount(t, house());
+    await t.tapAt(point(t, 3000, 60));
+    await t.pumpAndSettle();
+    expect(find.text('外墙'), findsOneWidget);
+    expect(find.byKey(const ValueKey('selection-delete')), findsNothing);
+    expect(painter(t).highlights, hasLength(1), reason: 'marked on the plan');
+    await tap(t, 'wall-add-window');
+    expect((await saved()).floors.first.openings.single, isA<WindowOpening>());
+
+    await t.tapAt(point(t, 7000, 60));
+    await t.pumpAndSettle();
+    expect(find.text('外墙'), findsOneWidget);
+    await t.tap(find.byTooltip('关闭'));
+    await t.pumpAndSettle();
+    expect(find.text('外墙'), findsNothing);
+    expect(find.byKey(const ValueKey('quick-opening')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('one window in hand goes on wall after wall', (t) async {
+    final saved = await mount(t, house());
+    // The first thing a floor needs is a door, after it windows.
+    await openPanel(t, 'quick-opening');
+    await t.tapAt(point(t, 5000, 60));
+    await t.pumpAndSettle();
+    expect((await saved()).floors.first.openings.single, isA<DoorOpening>());
+    await tap(t, 'tool-done');
+
+    await openPanel(t, 'quick-opening');
+    for (final (x, y) in const [(60.0, 2500.0), (9940.0, 2500.0)]) {
+      await t.tapAt(point(t, x, y));
+      await t.pumpAndSettle();
+    }
+    expect((await saved()).floors.first.openings.whereType<WindowOpening>(),
+        hasLength(2));
+    await tap(t, 'tool-done');
+    expect(find.byKey(const ValueKey('quick-opening')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('floors are one tap apart once there are two', (t) async {
+    final one = house();
+    await mount(t, one);
+    expect(find.byKey(const ValueKey('see-floor-0')), findsNothing);
+    await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
+
+    await mount(t, run(one, 'AddFloor', {'floorId': one.floors.first.id}));
+    expect(painter(t).below, isNull);
+    await tap(t, 'see-floor-1');
+    expect(painter(t).below, isNotNull);
+    await tap(t, 'see-floor-0');
+    expect(painter(t).below, isNull);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a tapped socket has its card in the bar', (t) async {
+    final doc = house();
+    final saved = await mount(
+        t,
+        run(doc, 'AddUtility', {
+          'id': 'socket',
+          'floorId': doc.floors.first.id,
+          'kind': UtilityKind.socket,
+          'x': 3000,
+          'y': 2000
+        }));
+    final dynamic editor = t.state(find.byType(HouseEditor));
+    // ignore: avoid_dynamic_calls
+    editor.update(() => editor.showUtilities = true);
+    await t.pumpAndSettle();
+    await t.tapAt(point(t, 3000, 2000));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('utility-kind')), findsOneWidget);
+    await tap(t, 'selection-delete');
+    expect((await saved()).extras.utilities, isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('one tap furnishes the room, another way is one tap more',
+      (t) async {
+    var doc = house();
+    final room = doc.floors.first.rooms.first;
+    doc =
+        run(doc, 'SetRoomType', {'roomId': room.id, 'value': RoomType.bedroom});
+    final saved = await mount(t, doc);
+    final clear = deriveFloorBase(doc, doc.floors.first.id).roomsById[room.id];
+    await t.tapAt(point(t, clear!.labelAnchor.x, clear.labelAnchor.y));
+    await t.pumpAndSettle();
+    await tap(t, 'room-furniture');
+    await tap(t, 'furnish');
+    String layout(HouseDocument d) => [
+          for (final f in d.extras.furniture) '${f.kind.name} ${f.x} ${f.y}'
+        ].join(', ');
+    final first = layout(await saved());
+    expect(first, contains('bed'));
+    await tap(t, 'furnish-other');
+    final second = layout(await saved());
+    expect(second, isNot(first));
+    expect(second, contains('bed'));
+    await tap(t, 'furnish-done');
+    // One step back, and the room is as it was.
+    await tap(t, 'phone-undo');
+    expect((await saved()).extras.furniture, isEmpty);
+    expect(t.takeException(), isNull);
+  });
+}

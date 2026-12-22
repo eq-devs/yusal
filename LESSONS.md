@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-22 Opening or closing search on Discover made the houses blink: the field pushed the feed down, and `Flip` showed one frame at the new place before drawing the move. The field takes the bar's own room now, and `Flip` looks while painting. → `test/platform/explore_test.dart` 'opening and closing search moves nothing under the bar', `test/fx_widgets_test.dart` 'Flip'.
 - 2026-12-22 The voice button still blinked going into and out of a house's page: it was handed between the page's slot and the live one as pages moved, and that page's bar had a dead one of its own. The slot always draws it at rest now, and the page has none. → `test/voice/slot_test.dart` 'while a page slides away the orb stays in its own bar' (every frame) and 'a house's page has no orb, not even a still one'.
 - 2026-12-22 Walking inside the house, the phone's back left the whole design instead of going back out to 3D, and the way out sat in the picture's very corner. → `test/redesign_test.dart` walks in and goes back.
 - 2026-12-22 Tapping the house in 3D often did nothing: after a rebuild that drew nothing new, the tap was asked of a painter that had never painted. → `test/scene_dock_test.dart` 'a finger on the house finds the part, tap after tap'.

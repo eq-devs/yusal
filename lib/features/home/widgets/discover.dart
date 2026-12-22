@@ -263,8 +263,17 @@ class _SearchSuggestionsState extends State<SearchSuggestions> {
         // The title already in the field needs no offer.
         : [for (final s in _titles) if (s != typed) s];
     if (rows.isEmpty) return const SizedBox.shrink();
-    return Padding(
-        padding: const EdgeInsets.only(top: 6),
+    // Over the feed, not above it: what is found under it stays put.
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            color: t.card,
+            borderRadius: BorderRadius.circular(YRadius.card),
+            border: Border.all(color: t.line),
+            boxShadow: t.softShadow),
+        child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(YRadius.card),
+        clipBehavior: Clip.antiAlias,
         child: Column(
             key: const Key('search-suggestions'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -273,13 +282,12 @@ class _SearchSuggestionsState extends State<SearchSuggestions> {
                 Stagger(
                     index: i,
                     child: InkWell(
-                        borderRadius: BorderRadius.circular(YRadius.row),
                         onTap: () => widget.onPick(row),
                         child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 44),
                             child: Padding(
                                 padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
+                                    const EdgeInsets.symmetric(horizontal: 16),
                                 child: Row(children: [
                                   Icon(
                                       typed.isEmpty
@@ -298,6 +306,6 @@ class _SearchSuggestionsState extends State<SearchSuggestions> {
                                   Icon(YIcons.arrowNw,
                                       size: 16, color: t.faint),
                                 ]))))),
-            ]));
+            ])));
   }
 }

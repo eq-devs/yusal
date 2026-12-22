@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'package:yusal/features/shared/motion/accordion.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
@@ -767,14 +768,13 @@ class Flip extends StatefulWidget {
 class _FlipState extends State<Flip> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 440), value: 1);
-  Offset _from = Offset.zero;
+  bool _still = false;
 
-  void _measure() {
-    if (!mounted) return;
+  /// How far off its new place it was last, in the frame being painted.
+  Offset _moved(RenderBox box) {
     final seats =
         context.getInheritedWidgetOfExactType<_FlipSeats>()?.seats;
-    final box = context.findRenderObject();
-    if (seats == null || box is! RenderBox || !box.hasSize) return;
+    if (seats == null) return Offset.zero;
     // Where it sits in the scrolled content, so scrolling is not a move.
     final scroll = Scrollable.maybeOf(context);
     final found = scroll?.context.findRenderObject();
@@ -791,12 +791,15 @@ class _FlipState extends State<Flip> with SingleTickerProviderStateMixin {
     }
     final was = seats[widget.id];
     seats[widget.id] = seat;
-    if (was == null || Motion.reduced(context)) return;
+    if (was == null || _still) return Offset.zero;
     final moved = was - seat;
     // A nudge is not a journey; a place too far off was never on screen.
-    if (moved.distance < 4 || moved.distance > 1400) return;
-    setState(() => _from = moved);
-    _c.forward(from: 0);
+    if (moved.distance < 4 || moved.distance > 1400) return Offset.zero;
+    // Not while painting: the clock starts once this frame is out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _c.forward(from: 0);
+    });
+    return moved;
   }
 
   @override
@@ -807,12 +810,87 @@ class _FlipState extends State<Flip> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    return AnimatedBuilder(
-        animation: _c,
-        child: widget.child,
-        builder: (context, child) => Transform.translate(
-            offset: _from * (1 - Curves.easeOutCubic.transform(_c.value)),
-            child: child));
+    _still = Motion.reduced(context);
+    return _FlipBox(clock: _c, moved: _moved, child: widget.child);
   }
+}
+
+class _FlipBox extends SingleChildRenderObjectWidget {
+  const _FlipBox({required this.clock, required this.moved, super.child});
+  final Animation<double> clock;
+  final Offset Function(RenderBox) moved;
+
+  @override
+  _RenderFlip createRenderObject(BuildContext context) =>
+      _RenderFlip(clock, moved);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderFlip box) =>
+      box.look();
+}
+
+/// Looks for its new place while painting, when the whole list is laid
+/// out: asked after the frame, one frame had already shown it there, and
+/// the list blinked before it moved.
+class _RenderFlip extends RenderProxyBox {
+  _RenderFlip(this._clock, this._moved);
+  final Animation<double> _clock;
+  final Offset Function(RenderBox) _moved;
+  bool _look = true;
+  bool _waiting = false;
+  Offset _from = Offset.zero;
+
+  void look() {
+    _look = true;
+    markNeedsPaint();
+  }
+
+  void _tick() {
+    _waiting = false;
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _clock.addListener(_tick);
+  }
+
+  @override
+  void detach() {
+    _clock.removeListener(_tick);
+    super.detach();
+  }
+
+  Offset get _shift =>
+      _from *
+      (_waiting ? 1 : 1 - Curves.easeOutCubic.transform(_clock.value));
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_look) {
+      _look = false;
+      final moved = _moved(this);
+      if (moved != Offset.zero) {
+        _from = moved;
+        _waiting = true;
+      }
+    }
+    super.paint(context, offset + _shift);
+  }
+
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) =>
+      transform.translateByDouble(_shift.dx, _shift.dy, 0, 1);
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      hitTestChildren(result, position: position);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      result.addWithPaintOffset(
+          offset: _shift,
+          position: position,
+          hitTest: (result, at) => super.hitTestChildren(result, position: at));
 }

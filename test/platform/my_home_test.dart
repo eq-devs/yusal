@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/auth/page.dart';
 import 'package:yusal/features/backup/page.dart' show PlatformReload;
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/home/page.dart';
@@ -232,6 +233,42 @@ void main() {
     expect(showing<ComparePage>(t), isFalse);
     expect(t.widget<HouseEditor>(find.byType(HouseEditor)).entry.id,
         isNot(shown));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('costs in two currencies are not called cheaper', (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _add(t, store, '第一栋');
+    // The other house is priced in yuan: its total is a smaller number,
+    // not a cheaper house.
+    var id = 0;
+    final plain = createHouse(
+        name: '第二栋',
+        width: 10000,
+        depth: 13000,
+        columns: 1,
+        rows: 1,
+        timestamp: '2026-11-04T00:00:00Z',
+        newId: () => 'cny_${id++}');
+    await store.createProject(withExtras(
+        plain,
+        plain.extras.copyWith(
+            cost: plain.extras.cost.copyWith(currency: Currency.cny))));
+    t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('home-houses')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('houses-compare')));
+    await t.pumpAndSettle();
+    final cells = t
+        .widgetList<Text>(find.descendant(
+            of: find.byKey(const Key('compare-cost')),
+            matching: find.byType(Text)))
+        .skip(1) // the label
+        .map((w) => w.style?.color)
+        .toList();
+    expect(cells, hasLength(2));
+    expect(cells[0], cells[1], reason: 'neither side is marked cheaper');
     expect(t.takeException(), isNull);
   });
 

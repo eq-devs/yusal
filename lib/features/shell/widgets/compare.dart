@@ -133,7 +133,10 @@ class _ComparePageState extends State<ComparePage> {
                   'cost',
                   tr3('造价', 'Құны', 'Стоимость', 'Cost', ky: 'Баасы', uz: 'Narxi'),
                   (s) => s.total == null ? '—' : '≈ ${shortAmount(s.total!)} ${currencySymbol(s.currency)}',
-                  better: (x, y) => x.total == null || y.total == null
+                  // Totals in two currencies are not comparable.
+                  better: (x, y) => x.total == null ||
+                          y.total == null ||
+                          x.currency != y.currency
                       ? 0
                       : x.total!.compareTo(y.total!)),
               Divider(height: 1, color: t.line),

@@ -7,7 +7,7 @@ part of '../page.dart';
 /// drawing with a way back.
 extension _PhoneLayout on _HouseEditorState {
   /// Two rows: "add room" and the assistant, then the common tools.
-  static const bottomBar = 118.0;
+  static const bottomBar = 128.0;
 
   /// Taller with large text, so the name and the floor both fit; and
   /// with the view switch under them on the pages it moves between.
@@ -17,6 +17,14 @@ extension _PhoneLayout on _HouseEditorState {
 
   /// The space under the floating tools.
   static const dockGap = 8.0;
+
+  /// Either side of what floats over the drawing.
+  static const sideGap = 16.0;
+
+  /// Inside the bar of tools, all round; its corners are its buttons'
+  /// drawn that much further out.
+  static const barPad = 8.0;
+  static const barRadius = 28.0;
 
   /// How far the 3D view reaches up behind the top bar.
   static const sceneRise = 160.0;
@@ -125,14 +133,17 @@ extension _PhoneLayout on _HouseEditorState {
     // views have their own buttons there.
     final Widget? above = tab == 'ext' && !costView
         ? Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 10, 12),
+            padding: const EdgeInsets.fromLTRB(
+                _PhoneLayout.sideGap, 0, _PhoneLayout.sideGap, 12),
             child: Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: sceneFit()))
         : detent == DockDetent.large || tab != 'plan'
         ? null
         : Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            // The upright pill stands on the assistant's centre line.
+            padding: const EdgeInsets.fromLTRB(
+                _PhoneLayout.sideGap, 0, _PhoneLayout.sideGap + 4, 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                   child: hint ??
@@ -183,6 +194,8 @@ extension _PhoneLayout on _HouseEditorState {
             maxHeight: math.max(200, room),
             color: t.panel,
             gripColor: t.line,
+            // The 3D view's bar opens nothing by itself, so it has no grip.
+            grip: tab == 'plan' || panel != null || selected,
             reduceMotion: Motion.reduced(context),
             onDetent: (d) => update(() {
                   if (selected) {
@@ -230,14 +243,18 @@ extension _PhoneLayout on _HouseEditorState {
           // the page showing around it; a selection's card rises in it.
           Padding(
               padding: EdgeInsets.fromLTRB(
-                  10, 0, 10, down + _PhoneLayout.dockGap),
+                  _PhoneLayout.sideGap,
+                  0,
+                  _PhoneLayout.sideGap,
+                  down + _PhoneLayout.dockGap),
               child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                         child: DecoratedBox(
                             decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(28),
+                                borderRadius: BorderRadius.circular(
+                                    _PhoneLayout.barRadius),
                                 boxShadow: [
                                   BoxShadow(
                                       color: Colors.black.withValues(
@@ -246,7 +263,8 @@ extension _PhoneLayout on _HouseEditorState {
                                       offset: const Offset(0, 4))
                                 ]),
                             child: ClipRRect(
-                                borderRadius: BorderRadius.circular(28),
+                                borderRadius: BorderRadius.circular(
+                                    _PhoneLayout.barRadius),
                                 child: sheet))),
                     // On the tools' centre line, a gap away when it shows.
                     if (!raised)
@@ -254,10 +272,10 @@ extension _PhoneLayout on _HouseEditorState {
                           valueListenable: VoiceSlot.revision,
                           builder: (context, _, slot) => Padding(
                               padding: EdgeInsetsDirectional.only(
-                                  start: VoiceSlot.wanted() ? 10 : 0),
+                                  start: VoiceSlot.wanted() ? 12 : 0),
                               child: slot),
                           child: const SizedBox(
-                              height: 54,
+                              height: 64,
                               child: Center(
                                   widthFactor: 1,
                                   child: VoiceSlot(size: 52, beside: true)))),
@@ -593,7 +611,55 @@ extension _PhoneLayout on _HouseEditorState {
   /// Room the bar keeps at the bottom of the screen: the view switch, one
   /// row of tools, and on an empty floor the first-room button between.
   double get phoneBar =>
-      (emptyFloor ? _PhoneLayout.bottomBar : 68) + _PhoneLayout.dockGap;
+      (emptyFloor ? _PhoneLayout.bottomBar : 74) + _PhoneLayout.dockGap;
+
+  /// One tool of the bar: what it is over what it is called, a finger
+  /// wide and tall.
+  Widget dockButton(String key, IconData icon, String label, bool on,
+      VoidCallback onTap,
+      {bool accent = false}) {
+    final t = Tokens.of(context);
+    final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(
+            _PhoneLayout.barRadius - _PhoneLayout.barPad));
+    final ink = on ? t.panel : t.ink;
+    return Expanded(
+        child: Semantics(
+            button: true,
+            selected: on,
+            child: Material(
+                color: on ? t.ink : Colors.transparent,
+                shape: shape,
+                child: InkWell(
+                    key: ValueKey(key),
+                    customBorder: shape,
+                    onTap: onTap,
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(icon,
+                                  size: 22,
+                                  color: accent && !on ? t.accent : ink),
+                              const SizedBox(height: 4),
+                              // A long word is drawn smaller, not cut.
+                              Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 2),
+                                  child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(label,
+                                          textScaler: MediaQuery.textScalerOf(
+                                                  context)
+                                              .clamp(maxScaleFactor: 1.2),
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              height: 1.2,
+                                              fontWeight: FontWeight.w600,
+                                              color: ink)))),
+                            ]))))));
+  }
 
   Widget phoneToolbar() {
     final t = Tokens.of(context);
@@ -614,47 +680,14 @@ extension _PhoneLayout on _HouseEditorState {
     final open = flat && dockDetent != DockDetent.small && dockPage == 'add';
     Widget quick(String key, IconData icon, String label, bool on,
             VoidCallback onTap, {bool accent = false}) =>
-        Expanded(
-            child: Semantics(
-                button: true,
-                selected: on,
-                child: Material(
-                    color: on ? t.ink : Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    child: InkWell(
-                        key: ValueKey(key),
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: onTap,
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 46),
-                            child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(icon,
-                                      size: 20,
-                                      color: on
-                                          ? t.panel
-                                          : accent
-                                              ? t.accent
-                                              : t.ink),
-                                  const SizedBox(height: 2),
-                                  Text(label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textScaler: MediaQuery.textScalerOf(context)
-                                          .clamp(maxScaleFactor: 1.2),
-                                      style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: on ? t.panel : t.ink)),
-                                ]))))));
+        dockButton(key, icon, label, on, onTap, accent: accent);
     final stamp = flat && stamping && !stampStair;
     if (tab == 'ext') return sceneBar();
     return Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+        // The grip is the space above.
+        padding: const EdgeInsets.fromLTRB(
+            _PhoneLayout.barPad, 0, _PhoneLayout.barPad, _PhoneLayout.barPad),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: 4),
           if (emptyFloor) ...[
             Row(children: [
               Expanded(

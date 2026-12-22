@@ -1,7 +1,7 @@
 part of '../page.dart';
 
 /// What the 3D view's bar opens in its own place, one at a time.
-enum ScenePanel { look, cut, light }
+enum ScenePanel { angle, show, cut, light }
 
 /// Where the regions of the price lists are, for the sun over the house:
 /// latitude and longitude of each region's main city; the whole country is
@@ -54,7 +54,8 @@ extension _SceneDock on _HouseEditorState {
     if (tab != 'ext' || costView) return null;
     if (scenePicked != null) return partPanel(scenePicked!);
     return switch (scenePanel) {
-      ScenePanel.look => lookPanel(),
+      ScenePanel.angle => anglePanel(),
+      ScenePanel.show => showPanel(),
       ScenePanel.cut => cutPanel(),
       ScenePanel.light => lightPanel(),
       null => null,
@@ -73,7 +74,7 @@ extension _SceneDock on _HouseEditorState {
           {required Widget title, required List<Widget> children}) =>
       Padding(
           key: key,
-          padding: const EdgeInsets.fromLTRB(18, 0, 8, 14),
+          padding: const EdgeInsets.fromLTRB(20, 0, 8, 16),
           child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -88,7 +89,7 @@ extension _SceneDock on _HouseEditorState {
                       icon: const Icon(YIcons.close, size: 20)),
                 ]),
                 for (final child in children)
-                  Padding(padding: const EdgeInsets.only(right: 10), child: child),
+                  Padding(padding: const EdgeInsets.only(right: 12), child: child),
               ]));
 
   /// A name and, beside it, what there is to say about it.
@@ -112,55 +113,19 @@ extension _SceneDock on _HouseEditorState {
   }
 
   Widget sceneBar() {
-    final t = Tokens.of(context);
-    Widget button(String key, IconData icon, String label, bool on,
-            VoidCallback onTap) =>
-        Expanded(
-            child: Semantics(
-                button: true,
-                selected: on,
-                child: Material(
-                    color: on ? t.ink : Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                    child: InkWell(
-                        key: ValueKey(key),
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: onTap,
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 46),
-                            child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(icon,
-                                      size: 20, color: on ? t.panel : t.ink),
-                                  const SizedBox(height: 2),
-                                  Text(label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textScaler:
-                                          MediaQuery.textScalerOf(context)
-                                              .clamp(maxScaleFactor: 1.2),
-                                      style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: on ? t.panel : t.ink)),
-                                ]))))));
     void open(ScenePanel panel) => update(() => scenePanel = panel);
     return Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+        padding: const EdgeInsets.all(_PhoneLayout.barPad),
         child: Row(children: [
-          button(
-              'quick-look',
-              YIcons.eye,
-              tr3('看', 'Көрініс', 'Вид', 'View', ky: 'Көрүнүш', uz: 'Koʻrinish'),
-              false,
-              () => open(ScenePanel.look)),
+          dockButton('quick-angle', YIcons.rotate, sceneAngleName, false,
+              () => open(ScenePanel.angle)),
+          dockButton('quick-show', YIcons.eye, sceneShowName, false,
+              () => open(ScenePanel.show)),
           // Lit while the house is open; a tap then closes it.
-          button(
+          dockButton(
               'quick-cut',
               YIcons.layers,
-              tr3('剖', 'Кесу', 'Разрез', 'Cut', ky: 'Кесүү', uz: 'Kesim'),
+              tr3('剖开', 'Кесу', 'Разрез', 'Cut', ky: 'Кесүү', uz: 'Kesim'),
               sceneSettings.cut, () {
             final cut = !sceneSettings.cut;
             update(() {
@@ -168,10 +133,10 @@ extension _SceneDock on _HouseEditorState {
               scenePanel = cut ? ScenePanel.cut : null;
             });
           }),
-          button(
+          dockButton(
               'quick-sun',
               YIcons.light,
-              tr3('光', 'Жарық', 'Свет', 'Light', ky: 'Жарык', uz: 'Yorugʻlik'),
+              tr3('光线', 'Жарық', 'Свет', 'Light', ky: 'Жарык', uz: 'Yorugʻlik'),
               false, () {
             update(() {
               scenePanel = ScenePanel.light;
@@ -182,7 +147,7 @@ extension _SceneDock on _HouseEditorState {
               }
             });
           }),
-          button(
+          dockButton(
               'quick-walk',
               YIcons.walk,
               tr3('走进去', 'Ішіне кіру', 'Внутрь', 'Inside',
@@ -192,20 +157,27 @@ extension _SceneDock on _HouseEditorState {
         ]));
   }
 
-  /// From which side, what is there, and how it is drawn.
-  Widget lookPanel() {
+  String get sceneAngleName => tr3('角度', 'Бұрыш', 'Ракурс', 'Angle',
+      ky: 'Бурч', uz: 'Burchak');
+
+  String get sceneShowName => tr3('显示', 'Көрсету', 'Показать', 'Show',
+      ky: 'Көрсөтүү', uz: 'Koʻrsatish');
+
+  /// From which side the house is looked at.
+  Widget anglePanel() => _panel(const Key('scene-angle'),
+      title: _panelTitle(sceneAngleName, ''),
+      children: [fadeRow(viewButtons())]);
+
+  /// What of the house is there, and how it is drawn.
+  Widget showPanel() {
     final s = sceneSettings;
     final floors = history.present.floors;
     Widget toggle(String label, bool on, SceneSettings Function(bool) next) =>
         PillToggle(
             label: label, selected: on, onChanged: (v) => setScene(next(v)));
-    return _panel(const Key('scene-look'),
-        title: _panelTitle(
-            tr3('看', 'Көрініс', 'Вид', 'View', ky: 'Көрүнүш', uz: 'Koʻrinish'),
-            ''),
+    return _panel(const Key('scene-show'),
+        title: _panelTitle(sceneShowName, ''),
         children: [
-          fadeRow(viewButtons()),
-          const SizedBox(height: 8),
           fadeRow([
             toggle(
                 tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),

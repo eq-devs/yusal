@@ -42,6 +42,7 @@ class DockSheet extends StatefulWidget {
     this.reduceMotion = false,
     this.onHeight,
     this.onDismiss,
+    this.grip = true,
   });
 
   final Widget header;
@@ -72,13 +73,17 @@ class DockSheet extends StatefulWidget {
   /// what it shows is put away. Null where there is nothing to go back to.
   final VoidCallback? onDismiss;
 
+  /// Off for a bar that neither rises nor closes: no handle, and no room
+  /// for one.
+  final bool grip;
+
   @override
   State<DockSheet> createState() => _DockSheetState();
 }
 
 class _DockSheetState extends State<DockSheet>
     with SingleTickerProviderStateMixin {
-  static const _grip = 18.0;
+  double get _grip => widget.grip ? 18 : 0;
 
   /// iOS's sheet spring: quick, no bounce to speak of.
   static const _spring =
@@ -158,6 +163,7 @@ class _DockSheetState extends State<DockSheet>
     if (old.detent != widget.detent ||
         old.maxHeight != widget.maxHeight ||
         old.bottomPadding != widget.bottomPadding ||
+        old.grip != widget.grip ||
         (old.body == null) != (widget.body == null)) {
       if (!_dragging) _settle(widget.detent);
     }
@@ -317,7 +323,7 @@ class _DockSheetState extends State<DockSheet>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      drag,
+                      if (widget.grip) drag,
                       // Reduce motion: new content is simply there.
                       Expanded(
                           child: ClipRect(

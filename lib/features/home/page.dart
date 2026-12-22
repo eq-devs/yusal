@@ -20,7 +20,6 @@ import 'package:yusal/features/home/widgets/critiques.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/home/util/reuse.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/service/storage/ui_prefs.dart';
 
 /// Discover: houses people designed, newest first. Look, like, rate,
@@ -201,7 +200,7 @@ class _HomePageState extends State<HomePage> {
                               SliverToBoxAdapter(
                                   child: SizedBox(
                                       height: ExploreInset.of(context))),
-                              // The logo and the page's three actions stay
+                              // Who, the page's name and its three actions stay
                               // at the top while the feed scrolls.
                               SliverPersistentHeader(
                                   pinned: true,
@@ -209,10 +208,15 @@ class _HomePageState extends State<HomePage> {
                                       extent: barExtent,
                                       child:
                                               Row(children: [
+                                                // The same on both tabs:
+                                                // who, where, what is new.
+                                                const MeButton(),
+                                                const SizedBox(width: 4),
                                                 Expanded(
                                                     child: Align(
-                                                        alignment: Alignment
-                                                            .centerLeft,
+                                                        alignment:
+                                                            AlignmentDirectional
+                                                                .centerStart,
                                                         child: Semantics(
                                                             button: true,
                                                             label: tr3('刷新', 'Жаңарту', 'Обновить', 'Refresh', ky: 'Жаңылоо', uz: 'Yangilash'),
@@ -223,9 +227,13 @@ class _HomePageState extends State<HomePage> {
                                                                 key: const Key('explore-logo'),
                                                                 behavior: HitTestBehavior.opaque,
                                                                 onTap: _logoTapped,
-                                                                child: const Padding(
-                                                                    padding: EdgeInsets.symmetric(vertical: 9),
-                                                                    child: YusalLogo(height: 26))))))),
+                                                                child: Padding(
+                                                                    padding: const EdgeInsets.symmetric(vertical: 4),
+                                                                    child: Text(
+                                                                        tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Ачылыштар', uz: 'Kashf qilish'),
+                                                                        maxLines: 1,
+                                                                        overflow: TextOverflow.ellipsis,
+                                                                        style: display(size: 26, color: YTokens.of(context).ink)))))))),
                                                 IconButton(
                                                     key: const Key(
                                                         'explore-search'),
@@ -260,7 +268,6 @@ class _HomePageState extends State<HomePage> {
                                                                 context)
                                                             ?.newDesign()),
                                                 const NoticesButton(),
-                                                const MeButton(),
                                               ]))),
                               SliverToBoxAdapter(
                                   child: Padding(
@@ -645,7 +652,7 @@ class _PinnedFilters extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_PinnedFilters old) => true;
 }
 
-/// The logo with search, new design and notices: always at the top, on the
+/// Me, the page's name, search, new design and notices: always at the top, on the
 /// page's own flat colour.
 class _PinnedBar extends SliverPersistentHeaderDelegate {
   const _PinnedBar({required this.child, required this.extent});

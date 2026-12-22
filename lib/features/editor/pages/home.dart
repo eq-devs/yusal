@@ -28,6 +28,10 @@ abstract interface class DesignList {
   /// Gives the design a new name, here in the list.
   Future<void> rename(ProjectEntry entry, String name);
 
+  /// A second design like [entry], to try another way without losing
+  /// this one.
+  Future<void> duplicate(ProjectEntry entry);
+
   /// Puts the designs in the order of [ids] and keeps it.
   Future<void> reorder(List<String> ids);
   Future<void> deleteCorrupt(String id);
@@ -778,6 +782,29 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       message(tr3('改名失败，请重试', 'Атауын өзгерту сәтсіз', 'Не удалось переименовать',
           "Couldn't rename",
           ky: 'Атын өзгөртүү мүмкүн болбоду', uz: 'Nomini oʻzgartirib boʻlmadi'));
+    }
+  }
+
+  @override
+  Future<void> duplicate(ProjectEntry entry) async {
+    final doc = entry.document;
+    final now = DateTime.now().toUtc().toIso8601String();
+    try {
+      await store.createProject(composeDocument(
+          Meta(
+              name: tr3('${doc.meta.name} 副本', '${doc.meta.name} (көшірме)',
+                  '${doc.meta.name} (копия)', '${doc.meta.name} (copy)',
+                  ky: '${doc.meta.name} (көчүрмө)',
+                  uz: '${doc.meta.name} (nusxa)'),
+              createdAt: now,
+              updatedAt: now),
+          extractDesignState(doc)));
+      await refresh();
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.duplicate');
+      message(tr3('复制失败，请重试', 'Көшіру сәтсіз', 'Не удалось скопировать',
+          "Couldn't copy",
+          ky: 'Көчүрүү мүмкүн болбоду', uz: 'Nusxa olib boʻlmadi'));
     }
   }
 

@@ -42,6 +42,12 @@ class _MyHomeState extends ConsumerState<MyHome> {
   /// The design shown, when it is not the first.
   String? _shownId;
 
+  /// The houses side by side; a little of the next shows at the edge.
+  final _pages = PageController(viewportFraction: 0.9);
+
+  /// Past the last house, on the card that starts another.
+  bool _onNew = false;
+
   /// The house worked out once per design, for the scene and the figures.
   HouseDocument? _of;
   DerivedHouse? _derived;
@@ -61,6 +67,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
   @override
   void dispose() {
     _session?.changes.removeListener(_changed);
+    _pages.dispose();
     super.dispose();
   }
 
@@ -90,109 +97,335 @@ class _MyHomeState extends ConsumerState<MyHome> {
     final projects = list.projects;
     final entry = projects.where((p) => p.id == _shownId).firstOrNull ??
         projects.firstOrNull;
-    final List<Widget> body;
-    if (!list.loaded) {
-      body = const [];
-    } else if (entry == null) {
-      body = [_Start(list: list)];
-    } else {
-      _read(entry.document);
-      body = _house(context, entry);
+    final shown = entry == null ? 0 : projects.indexOf(entry);
+    // After a delete, or a choice made elsewhere, the pages follow.
+    if (!_onNew && _pages.hasClients && (_pages.page?.round() ?? 0) != shown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _pages.hasClients && !_onNew) _pages.jumpToPage(shown);
+      });
     }
+    // The page stays where it is: the houses pass sideways, and what is
+    // under them is about the one in the middle.
     return Scaffold(
         body: MediaQuery.withClampedTextScaling(
-            maxScaleFactor: 1.6,
-            child: ListView(
-                primary: true,
-                padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom + 24),
-                children: [
-                  Center(
-                      child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 560),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _Header(
-                                    entry: list.loaded ? entry : null,
-                                    count: projects.length,
-                                    onAllHouses: () => _houses(entry)),
-                                ...body,
-                              ]))),
-                ])));
+            maxScaleFactor: 1.3,
+            child: Padding(
+                padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom + 8),
+                child: Center(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 560),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const _Header(),
+                              if (!list.loaded)
+                                const Spacer()
+                              else if (entry == null)
+                                Expanded(
+                                    child: SingleChildScrollView(
+                                        child: _Start(list: list)))
+                              else ...[
+                                Expanded(
+                                    child: PageView.builder(
+                                        key: const Key('home-pages'),
+                                        controller: _pages,
+                                        itemCount: projects.length + 1,
+                                        onPageChanged: (i) {
+                                          Haptic.tick();
+                                          setState(() {
+                                            _onNew = i >= projects.length;
+                                            if (!_onNew) {
+                                              _shownId = projects[i].id;
+                                            }
+                                          });
+                                        },
+                                        itemBuilder: (context, i) => Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                6, YSpace.sm, 6, 0),
+                                            child: i >= projects.length
+                                                ? _newCard(context)
+                                                : _card(
+                                                    context,
+                                                    projects[i],
+                                                    !_onNew &&
+                                                        projects[i].id ==
+                                                            entry.id)))),
+                                _Dots(
+                                    count: projects.length + 1,
+                                    at: _onNew ? projects.length : shown),
+                                if (_onNew)
+                                  ..._newHouse(context)
+                                else ...[
+                                  _read0(entry),
+                                  ..._house(context, entry),
+                                ],
+                              ],
+                            ]))))));
   }
 
-  /// My houses, on a sheet: each design (a tap shows it here), comparing
-  /// two side by side, a new house, and the page that arranges them all.
-  Future<void> _houses(ProjectEntry? shown) async {
-    final list = widget.list;
+  /// Works the shown house out before its figures are read.
+  Widget _read0(ProjectEntry entry) {
+    _read(entry.document);
+    return const SizedBox.shrink();
+  }
+
+  /// One house on its card: as it will stand when it is the one in the
+  /// middle, its plan while it waits at the side.
+  Widget _card(BuildContext context, ProjectEntry entry, bool current) {
     final t = YTokens.of(context);
-    final choice = await showMotionSheet<String>(
+    if (current) _read(entry.document);
+    final derived = current ? _derived : null;
+    final preview = entry.preview;
+    return Semantics(
+        button: true,
+        label: entry.document.meta.name,
+        child: Material(
+            key: Key('home-house-${entry.id}'),
+            color: t.surface,
+            borderRadius: BorderRadius.circular(YRadius.sheet),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                onTap: current
+                    ? () => widget.list.open(entry, tab: 'ext')
+                    : () => _pages.animateToPage(
+                        widget.list.projects.indexOf(entry),
+                        duration: Motion.enter,
+                        curve: Curves.easeOutCubic),
+                onLongPress: () {
+                  Haptic.thud();
+                  _menu(entry);
+                },
+                child: Stack(fit: StackFit.expand, children: [
+                  if (derived != null)
+                    IgnorePointer(
+                        child: RepaintBoundary(
+                            child: SceneView(
+                                doc: entry.document,
+                                derived: derived,
+                                roomName: roomLabel,
+                                settings: SceneSettings(dark: t.dark),
+                                walk: false)))
+                  else if (preview != null)
+                    Padding(
+                        padding: const EdgeInsets.all(28),
+                        child: Image.memory(imageBytes(preview),
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                            excludeFromSemantics: true)),
+                  PositionedDirectional(
+                      top: 6,
+                      end: 6,
+                      child: IconButton(
+                          key: Key('home-more-${entry.id}'),
+                          tooltip: tr3('更多', 'Тағы', 'Ещё', 'More',
+                              ky: 'Дагы', uz: 'Yana'),
+                          onPressed: () => _menu(entry),
+                          icon: const Icon(YIcons.more))),
+                ]))));
+  }
+
+  /// After the last house: the next one.
+  Widget _newCard(BuildContext context) {
+    final t = YTokens.of(context);
+    return Material(
+        key: const Key('home-new-card'),
+        color: t.surface,
+        borderRadius: BorderRadius.circular(YRadius.sheet),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+            onTap: () => widget.list.createFromTemplate('wizard'),
+            child: const Center(child: PlanFan(scale: 1.2))));
+  }
+
+  List<Widget> _newHouse(BuildContext context) {
+    final t = YTokens.of(context);
+    final list = widget.list;
+    return [
+      Padding(
+          padding: const EdgeInsets.fromLTRB(
+              YSpace.gutter, YSpace.md, YSpace.gutter, 0),
+          child: Text(
+              tr3('新的房子', 'Жаңа үй', 'Новый дом', 'A new house',
+                  ky: 'Жаңы үй', uz: 'Yangi uy'),
+              style: YText.heading.copyWith(color: t.ink))),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(
+              YSpace.gutter, YSpace.lg, YSpace.gutter, 0),
+          child: FilledButton(
+              key: const Key('home-new'),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+              onPressed: () => list.createFromTemplate('wizard'),
+              child: Text(tr3('开始设计', 'Жобалауды бастау', 'Начать проект',
+                  'Start designing',
+                  ky: 'Долбоорду баштоо', uz: 'Loyihani boshlash')))),
+      Align(
+          child: TextButton(
+              key: const Key('home-more'),
+              onPressed: list.createFromTemplate,
+              child: Text(tr3('其它方式', 'Басқа жолдар', 'Другие способы',
+                  'Other ways',
+                  ky: 'Башка жолдор', uz: 'Boshqa yoʻllar')))),
+    ];
+  }
+
+  /// What can be done with one house, on a menu under it: a long press,
+  /// or its ⋯.
+  Future<void> _menu(ProjectEntry entry) async {
+    final list = widget.list;
+    final several = list.projects.length > 1;
+    final preview = entry.preview;
+    final choice = await showGeneralDialog<String>(
         context: context,
-        builder: (context) {
-          Widget row(String key, IconData icon, String text) => ListTile(
-              key: Key('houses-$key'),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: YSpace.gutter),
-              leading: Icon(icon, size: 22),
-              title: Text(text),
-              trailing: Icon(YIcons.chevronRight, size: 18, color: t.muted),
-              onTap: () => Navigator.pop(context, key));
+        barrierDismissible: true,
+        barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        barrierColor: YTokens.of(context).scrim,
+        transitionDuration: Motion.reduced(context) ? Duration.zero : Motion.enter,
+        transitionBuilder: (context, a, _, child) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(
+                scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack)
+                    .drive(Tween(begin: 0.94, end: 1.0)),
+                child: child)),
+        pageBuilder: (context, a1, a2) {
+          final t = YTokens.of(context);
+          Widget row(String key, IconData icon, String text,
+                  {bool danger = false, bool last = false}) =>
+              InkWell(
+                  key: Key('house-$key'),
+                  onTap: () => Navigator.pop(context, key),
+                  child: Container(
+                      constraints: const BoxConstraints(minHeight: 50),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                          border: last
+                              ? null
+                              : Border(bottom: BorderSide(color: t.line))),
+                      child: Row(children: [
+                        Expanded(
+                            child: Text(text,
+                                style: YText.bodyStrong.copyWith(
+                                    color: danger ? t.crit : t.ink))),
+                        Icon(icon, size: 20, color: danger ? t.crit : t.ink),
+                      ])));
           return SafeArea(
-              child: SingleChildScrollView(
-                  child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        YSpace.gutter, 0, YSpace.gutter, YSpace.sm),
-                    child: Text(
-                        tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses',
-                            ky: 'Үйлөрүм', uz: 'Uylarim'),
-                        style: YText.heading.copyWith(color: t.ink))),
-                for (final p in list.projects)
-                  _Other(
-                      key: Key('houses-${p.id}'),
-                      entry: p,
-                      on: p.id == shown?.id,
-                      onTap: () => Navigator.pop(context, 'show:${p.id}')),
-                Divider(
-                    height: 9,
-                    indent: YSpace.gutter,
-                    endIndent: YSpace.gutter,
-                    color: t.line),
-                if (list.projects.length > 1)
-                  row(
-                      'compare',
-                      YIcons.swap,
-                      tr3('并排比一比', 'Қатар салыстыру', 'Сравнить рядом',
-                          'Compare side by side',
-                          ky: 'Катар салыштыруу', uz: 'Yonma-yon solishtirish')),
-                row(
-                    'new',
-                    YIcons.houseAdd,
-                    tr3('新的房子', 'Жаңа үй', 'Новый дом', 'A new house',
-                        ky: 'Жаңы үй', uz: 'Yangi uy')),
-                row(
-                    'manage',
-                    YIcons.edit,
-                    tr3('改名、排序、删除', 'Атау, реттеу, жою',
-                        'Имя, порядок, удаление', 'Rename, arrange, delete',
-                        ky: 'Аты, тартиби, өчүрүү',
-                        uz: 'Nom, tartib, oʻchirish')),
-              ])));
+              child: Center(
+                  child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(YSpace.gutter),
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 320),
+                          child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Material(
+                                    color: t.surface,
+                                    elevation: 12,
+                                    shadowColor: t.shadow,
+                                    borderRadius: BorderRadius.circular(YRadius.sheet),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: AspectRatio(
+                                        aspectRatio: 1.05,
+                                        child: Stack(children: [
+                                          if (preview != null)
+                                            Positioned.fill(
+                                                child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.all(28),
+                                                    child: Image.memory(
+                                                        imageBytes(preview),
+                                                        fit: BoxFit.contain,
+                                                        excludeFromSemantics:
+                                                            true))),
+                                          PositionedDirectional(
+                                              start: 16,
+                                              end: 16,
+                                              bottom: 12,
+                                              child: Text(
+                                                  entry.document.meta.name,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: YText.bodyStrong
+                                                      .copyWith(color: t.ink))),
+                                        ]))),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                    width: 250,
+                                    child: Material(
+                                        color: t.card,
+                                        elevation: 8,
+                                        shadowColor: t.shadow,
+                                        borderRadius: BorderRadius.circular(YRadius.bubble),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              row(
+                                                  'rename',
+                                                  YIcons.edit,
+                                                  tr3('改名', 'Атауын өзгерту',
+                                                      'Переименовать', 'Rename',
+                                                      ky: 'Атын өзгөртүү',
+                                                      uz: 'Nomini oʻzgartirish')),
+                                              row(
+                                                  'copy',
+                                                  YIcons.copy,
+                                                  tr3('复制一份', 'Көшірме жасау',
+                                                      'Сделать копию',
+                                                      'Make a copy',
+                                                      ky: 'Көчүрмө жасоо',
+                                                      uz: 'Nusxa olish')),
+                                              if (several)
+                                                row(
+                                                    'compare',
+                                                    YIcons.swap,
+                                                    tr3(
+                                                        '和另一套并排比',
+                                                        'Қатар салыстыру',
+                                                        'Сравнить рядом',
+                                                        'Compare side by side',
+                                                        ky: 'Катар салыштыруу',
+                                                        uz: 'Yonma-yon solishtirish')),
+                                              if (several)
+                                                row(
+                                                    'all',
+                                                    YIcons.grid,
+                                                    tr3('排顺序', 'Ретін өзгерту',
+                                                        'Изменить порядок',
+                                                        'Arrange',
+                                                        ky: 'Тартибин өзгөртүү',
+                                                        uz: 'Tartiblash')),
+                                              row(
+                                                  'delete',
+                                                  YIcons.delete,
+                                                  tr3('删除', 'Жою', 'Удалить',
+                                                      'Delete',
+                                                      ky: 'Өчүрүү',
+                                                      uz: 'Oʻchirish'),
+                                                  danger: true,
+                                                  last: true),
+                                            ]))),
+                              ])))));
         });
     if (choice == null || !mounted) return;
-    if (choice.startsWith('show:')) {
-      return setState(() => _shownId = choice.substring(5));
+    switch (choice) {
+      case 'rename':
+        final name = await askText(
+            context,
+            tr3('改名', 'Атауын өзгерту', 'Переименовать', 'Rename',
+                ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish'),
+            initial: entry.document.meta.name, lines: 1);
+        if (name != null) await list.rename(entry, name);
+      case 'copy':
+        await list.duplicate(entry);
+      case 'compare':
+        await pushPage<void>(
+            context, (_) => ComparePage(list: list, first: entry));
+      case 'all':
+        widget.onAllHouses();
+      case 'delete':
+        await list.delete(entry);
     }
-    if (choice == 'compare' && shown != null) {
-      await pushPage<void>(
-          context, (_) => ComparePage(list: list, first: shown));
-      return;
-    }
-    if (choice == 'new') return list.createFromTemplate();
-    if (choice == 'manage') widget.onAllHouses();
   }
 
   List<Widget> _house(BuildContext context, ProjectEntry entry) {
@@ -208,70 +441,30 @@ class _MyHomeState extends ConsumerState<MyHome> {
       _ => const <HousePost>[],
     };
     final post = posts.where((p) => p.projectId == entry.id).firstOrNull;
-    final derived = _derived;
-    final others = [
-      for (final p in list.projects)
-        if (p.id != entry.id) p
-    ];
     return [
-      // The house itself, as it will stand; a tap opens it in 3D.
+      // Which house this is; the page's title says only whose they are.
       Padding(
           padding: const EdgeInsets.fromLTRB(
-              YSpace.gutter, YSpace.sm, YSpace.gutter, 0),
-          child: Semantics(
-              button: true,
-              label: tr3('看 3D', '3D көру', 'Смотреть в 3D', 'See it in 3D',
-                  ky: '3D көрүү', uz: '3D koʻrish'),
-              excludeSemantics: true,
-              child: Material(
-                  key: Key('home-house-${entry.id}'),
-                  color: t.surface,
-                  borderRadius: BorderRadius.circular(YRadius.card),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                      onTap: () => list.open(entry, tab: 'ext'),
-                      child: AspectRatio(
-                          aspectRatio: 4 / 3,
-                          child: derived == null
-                              ? const SizedBox.expand()
-                              : IgnorePointer(
-                                  child: RepaintBoundary(
-                                      child: SceneView(
-                                          doc: entry.document,
-                                          derived: derived,
-                                          roomName: roomLabel,
-                                          settings:
-                                              SceneSettings(dark: t.dark),
-                                          walk: false)))))))),
-      Padding(
-          padding: const EdgeInsets.fromLTRB(
-              YSpace.gutter, YSpace.lg, YSpace.gutter, YSpace.sm),
-          child: Row(children: [
-            Expanded(
-                child: FilledButton(
-                    key: const Key('home-edit'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 52)),
-                    onPressed: () => list.open(entry),
-                    child: Text(tr3('继续设计', 'Жобалауды жалғастыру',
-                        'Продолжить', 'Keep designing',
-                        ky: 'Улантуу', uz: 'Davom etish')))),
-            const SizedBox(width: YSpace.sm),
-            IconButton.outlined(
-                key: const Key('home-share'),
-                tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
-                    ky: 'Жөнөтүү', uz: 'Yuborish'),
-                style: IconButton.styleFrom(
-                    minimumSize: const Size(52, 52),
-                    side: BorderSide(color: t.line)),
-                onPressed: () => list.open(entry, tab: 'send'),
-                icon: const Icon(YIcons.share)),
-          ])),
+              YSpace.gutter, YSpace.md, YSpace.gutter, 0),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(entry.document.meta.name,
+                    key: const Key('home-name'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: YText.heading.copyWith(color: t.ink)),
+                Text(sizeLine(entry.document),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: YText.label.copyWith(
+                        color: t.muted, fontFeatures: YText.tabular)),
+              ])),
       // What the house costs, what to look at, what others said: three
       // figures side by side, each opening its page.
       Padding(
           padding: const EdgeInsets.fromLTRB(
-              YSpace.gutter - 8, YSpace.sm, YSpace.gutter - 8, YSpace.md),
+              YSpace.gutter - 8, YSpace.sm, YSpace.gutter - 8, 0),
           child: IntrinsicHeight(
               child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -321,78 +514,84 @@ class _MyHomeState extends ConsumerState<MyHome> {
                             onTap: () => pushPage<void>(context,
                                 (_) => pageFor(ToPublishPost(entry))))),
               ]))),
-      if (others.isNotEmpty) ...[
-        Divider(
-            height: 1,
-            indent: YSpace.gutter,
-            endIndent: YSpace.gutter,
-            color: t.line),
-        const SizedBox(height: YSpace.sm),
-        for (final o in others.take(3))
-          _Other(
-              key: Key('home-other-${o.id}'),
-              entry: o,
-              onTap: () => setState(() => _shownId = o.id)),
-      ],
+      Padding(
+          padding: const EdgeInsets.fromLTRB(
+              YSpace.gutter, YSpace.md, YSpace.gutter, YSpace.sm),
+          child: Row(children: [
+            Expanded(
+                child: FilledButton(
+                    key: const Key('home-edit'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 52)),
+                    onPressed: () => list.open(entry),
+                    child: Text(tr3('继续设计', 'Жобалауды жалғастыру',
+                        'Продолжить', 'Keep designing',
+                        ky: 'Улантуу', uz: 'Davom etish')))),
+            const SizedBox(width: YSpace.sm),
+            IconButton.outlined(
+                key: const Key('home-share'),
+                tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
+                    ky: 'Жөнөтүү', uz: 'Yuborish'),
+                style: IconButton.styleFrom(
+                    minimumSize: const Size(52, 52),
+                    side: BorderSide(color: t.line)),
+                onPressed: () => list.open(entry, tab: 'send'),
+                icon: const Icon(YIcons.share)),
+          ])),
     ];
   }
 }
 
-/// The house's name and size, which lead to every design, and the two
-/// buttons every page keeps at its top.
+/// The same on both tabs: who, where, and what is new.
 class _Header extends StatelessWidget {
-  const _Header(
-      {required this.entry, required this.count, required this.onAllHouses});
-  final ProjectEntry? entry;
-  final int count;
-  final VoidCallback onAllHouses;
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    final e = entry;
-    final title = e == null
-        ? tr3('我的家', 'Үйім', 'Мой дом', 'My home', ky: 'Үйүм', uz: 'Uyim')
-        : e.document.meta.name;
     return Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
-            YSpace.gutter - 8, YSpace.sm, YSpace.sm, 0),
+            YSpace.sm, YSpace.sm, YSpace.sm, 0),
         child: Row(children: [
-          Expanded(
-              child: InkWell(
-                  key: const Key('home-houses'),
-                  borderRadius: BorderRadius.circular(YRadius.control),
-                  onTap: e == null ? null : onAllHouses,
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Flexible(
-                                  child: Text(title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: display(size: 26, color: t.ink))),
-                              if (e != null)
-                                Icon(YIcons.chevronDown,
-                                    size: 22, color: t.muted),
-                            ]),
-                            if (e != null)
-                              Text(
-                                  count > 1
-                                      ? '${sizeLine(e.document)} · ${tr3('共 $count 套', 'Барлығы: $count', 'Всего: $count', '$count in all', ky: 'Баары: $count', uz: 'Jami: $count')}'
-                                      : sizeLine(e.document),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: YText.label.copyWith(
-                                      color: t.muted,
-                                      fontFeatures: YText.tabular)),
-                          ])))),
-          const NoticesButton(),
           const MeButton(),
+          const SizedBox(width: 4),
+          Expanded(
+              child: Text(
+                  tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses',
+                      ky: 'Үйлөрүм', uz: 'Uylarim'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: display(size: 26, color: t.ink))),
+          const NoticesButton(),
         ]));
+  }
+}
+
+/// Which of the houses is in the middle.
+class _Dots extends StatelessWidget {
+  const _Dots({required this.count, required this.at});
+  final int count;
+  final int at;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return ExcludeSemantics(
+        child: Padding(
+            padding: const EdgeInsets.only(top: YSpace.sm),
+            child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < count; i++)
+                    AnimatedContainer(
+                        duration: Motion.fast,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: i == at ? 18 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                            color: i == at ? t.ink : t.line,
+                            borderRadius: BorderRadius.circular(YRadius.pill))),
+                ])));
   }
 }
 
@@ -454,62 +653,6 @@ class _Figure extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: YText.caption.copyWith(color: t.muted)),
                     ]))));
-  }
-}
-
-/// Another of my designs: its drawing, name and size; a tap shows it
-/// above in place of the one there.
-class _Other extends StatelessWidget {
-  const _Other(
-      {super.key, required this.entry, required this.onTap, this.on = false});
-  final ProjectEntry entry;
-  final VoidCallback onTap;
-
-  /// The one shown now, checked in the list of them all.
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    final preview = entry.preview;
-    return InkWell(
-        onTap: onTap,
-        child: Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: YSpace.gutter, vertical: 8),
-            child: Row(children: [
-              ClipRRect(
-                  borderRadius: BorderRadius.circular(YRadius.control),
-                  child: ColoredBox(
-                      color: t.surface,
-                      child: SizedBox(
-                          width: 56,
-                          height: 56,
-                          child: preview == null
-                              ? null
-                              : Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: Image.memory(imageBytes(preview),
-                                      fit: BoxFit.contain,
-                                      gaplessPlayback: true,
-                                      excludeFromSemantics: true))))),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                    Text(entry.document.meta.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: YText.bodyStrong.copyWith(color: t.ink)),
-                    Text(sizeLine(entry.document),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: YText.caption.copyWith(
-                            color: t.muted, fontFeatures: YText.tabular)),
-                  ])),
-              if (on) Icon(YIcons.check, size: 22, color: t.accent),
-            ])));
   }
 }
 

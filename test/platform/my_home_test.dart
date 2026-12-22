@@ -211,9 +211,9 @@ void main() {
     final (_, store) = await launch(t, size: phone, home: true);
     await _add(t, store, '第一栋');
     await _add(t, store, '第二栋');
-    await t.tap(find.byKey(const Key('home-houses')));
+    await t.tap(find.byTooltip('更多').first);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('houses-compare')));
+    await t.tap(find.byKey(const Key('house-compare')));
     await t.pumpAndSettle();
     expect(showing<ComparePage>(t), isTrue);
     expect(showing<HouseEditor>(t), isFalse);
@@ -256,9 +256,9 @@ void main() {
             cost: plain.extras.cost.copyWith(currency: Currency.cny))));
     t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('home-houses')));
+    await t.tap(find.byTooltip('更多').first);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('houses-compare')));
+    await t.tap(find.byKey(const Key('house-compare')));
     await t.pumpAndSettle();
     final cells = t
         .widgetList<Text>(find.descendant(
@@ -272,37 +272,72 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the name leads to My houses, and another design takes the top',
+  testWidgets('my houses pass sideways on a page that stays put', (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _add(t, store, '第一栋');
+    await _add(t, store, '第二栋');
+    final names = [
+      for (final p in await store.listProjects()) p.document.meta.name
+    ];
+    String shown() => t.widget<Text>(find.byKey(const Key('home-name'))).data!;
+    expect(shown(), names[0]);
+    // Nothing on the page moves up or down: the title and the house stay.
+    final title = t.getTopLeft(find.text('我的房子'));
+    await t.drag(find.byKey(const Key('home-edit')), const Offset(0, -400));
+    await t.pumpAndSettle();
+    expect(t.getTopLeft(find.text('我的房子')), title);
+    // A swipe brings the next house, and what is under it is about it.
+    await t.fling(find.byKey(const Key('home-pages')), const Offset(-300, 0), 900);
+    await t.pumpAndSettle();
+    expect(shown(), names[1]);
+    // Past the last house, the next one to build.
+    await t.fling(find.byKey(const Key('home-pages')), const Offset(-300, 0), 900);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('home-name')), findsNothing);
+    expect(find.byKey(const Key('home-new')), findsOneWidget);
+    await t.fling(find.byKey(const Key('home-pages')), const Offset(300, 0), 900);
+    await t.pumpAndSettle();
+    expect(shown(), names[1]);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a house is renamed, copied, arranged and deleted from its menu',
       (t) async {
     final (_, store) = await launch(t, size: phone, home: true);
     await _add(t, store, '第一栋');
     await _add(t, store, '第二栋');
-    final first = (await store.listProjects()).first.document.meta.name;
-    final other = first == '第一栋' ? '第二栋' : '第一栋';
-    await t.ensureVisible(find.text(other));
+    final first = (await store.listProjects()).first;
+    // A long press on the house, or its ⋯.
+    await t.longPress(find.byKey(Key('home-house-${first.id}')));
     await t.pumpAndSettle();
-    await t.tap(find.text(other));
+    for (final k in ['rename', 'copy', 'compare', 'all', 'delete']) {
+      expect(find.byKey(Key('house-$k')), findsOneWidget, reason: k);
+    }
+    await t.tap(find.byKey(const Key('house-copy')));
     await t.pumpAndSettle();
-    // The other one is now the house at the top.
-    await t.drag(find.byType(Scrollable).first, const Offset(0, 2000));
-    await t.pumpAndSettle();
+    expect((await store.listProjects()).length, 3);
     expect(
-        find.descendant(
-            of: find.byKey(const Key('home-houses')),
-            matching: find.text(other)),
-        findsOneWidget);
-    // Its name opens the sheet of my houses, which leads to them all.
-    await t.tap(find.byKey(const Key('home-houses')));
+        (await store.listProjects())
+            .where((p) => p.document.meta.name == '${first.document.meta.name} 副本'),
+        hasLength(1));
+    // Deleting asks once, and the next house takes its place.
+    final gone = t.widget<Text>(find.byKey(const Key('home-name'))).data!;
+    await t.tap(find.byTooltip('更多').first);
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('houses-compare')), findsOneWidget);
-    expect(find.byKey(const Key('houses-new')), findsOneWidget);
-    await t.tap(find.byKey(const Key('houses-manage')));
+    await t.tap(find.byKey(const Key('house-delete')));
+    await t.pumpAndSettle();
+    await t.tap(find.byType(FilledButton).last);
+    await t.pumpAndSettle();
+    final left = await store.listProjects();
+    expect(left, hasLength(2));
+    expect(left.map((p) => p.document.meta.name), isNot(contains(gone)));
+    expect(find.byKey(const Key('home-name')), findsOneWidget);
+    // The page that puts them in order is on the menu too.
+    await t.tap(find.byTooltip('更多').first);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('house-all')));
     await t.pumpAndSettle();
     expect(showing<ProjectsPage>(t), isTrue);
-    expect(
-        find.descendant(
-            of: find.byType(ProjectsPage), matching: find.text('第二栋')),
-        findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

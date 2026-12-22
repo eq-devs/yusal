@@ -124,7 +124,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the house stands on the page\'s margins, at any width',
+  testWidgets("the house stands on the page's margins, at any width",
       (t) async {
     for (final width in [320.0, 390.0, 800.0]) {
       final (_, store) =

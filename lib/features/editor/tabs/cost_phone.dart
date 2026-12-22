@@ -102,10 +102,9 @@ extension _PhoneCost on _HouseEditorState {
       final h = box.maxHeight;
       final down = safeInsets.bottom;
       final scale = MediaQuery.textScalerOf(context).scale(1);
-      // The bar rests on the home indicator's own margin; a phone without
-      // one gives it the page's.
-      final rest = down > 0 ? 0.0 : 16.0;
-      final dock = 12 + 56 + rest;
+      // The bar stands where the plan's and the 3D view's do.
+      const rest = _PhoneLayout.dockGap;
+      const dock = 12 + 56 + rest;
       final sheet = list
           ? h
           : math.min(
@@ -182,7 +181,11 @@ extension _PhoneCost on _HouseEditorState {
                         deep: part != null,
                         child: body)))),
         Positioned(
-            left: 16, right: 16, bottom: rest, height: 56, child: costDock()),
+            left: _PhoneLayout.sideGap,
+            right: _PhoneLayout.sideGap,
+            bottom: rest,
+            height: 56,
+            child: costDock()),
       ]);
     });
   }
@@ -611,10 +614,10 @@ extension _PhoneCost on _HouseEditorState {
       ValueListenableBuilder<int>(
           valueListenable: VoiceSlot.revision,
           builder: (context, _, slot) => Padding(
-              padding:
-                  EdgeInsetsDirectional.only(start: VoiceSlot.wanted() ? 8 : 0),
+              padding: EdgeInsetsDirectional.only(
+                  start: VoiceSlot.wanted() ? 12 : 0),
               child: slot),
-          child: const VoiceSlot(size: 56, beside: true)),
+          child: const VoiceSlot(size: 52, beside: true)),
     ]);
   }
 

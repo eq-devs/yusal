@@ -118,7 +118,7 @@ void main() {
       final r = t.getRect(key('cost-lens-$lens'));
       expect(r.height, greaterThanOrEqualTo(44));
       expect(r.left, greaterThanOrEqualTo(16));
-      expect(screen.bottom - r.bottom, greaterThanOrEqualTo(16));
+      expect(screen.bottom - r.bottom, greaterThanOrEqualTo(12));
     }
     await end(t);
   });

@@ -57,11 +57,11 @@ class Probe extends MockBackend {
 
   @override
   Future<PostComment> comment(String postId, String text,
-      {int? rating, String? topic, String? parentId}) {
+      {int? rating, String? topic, String? room, String? parentId}) {
     commentCalls++;
     if (failComment) return Future.error(_net);
     return super.comment(postId, text,
-        rating: rating, topic: topic, parentId: parentId);
+        rating: rating, topic: topic, room: room, parentId: parentId);
   }
 
   @override

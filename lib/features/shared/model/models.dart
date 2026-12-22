@@ -433,6 +433,7 @@ class PostComment {
       required this.createdAt,
       this.rating,
       this.topic,
+      this.room,
       this.parentId,
       this.helpful = false});
   final String id;
@@ -444,6 +445,10 @@ class PostComment {
 
   /// Which aspect the critique is about, one of [feedbackTopics].
   final String? topic;
+
+  /// The room of the house's plan the critique points at, by its id in
+  /// the post's snapshot; null when it is about the whole house.
+  final String? room;
 
   /// Set on a reply; replies are one level deep and carry no rating.
   final String? parentId;
@@ -461,6 +466,7 @@ class PostComment {
           createdAt: createdAt,
           rating: clearRating ? null : rating ?? this.rating,
           topic: topic,
+          room: room,
           parentId: parentId,
           helpful: helpful ?? this.helpful);
 }

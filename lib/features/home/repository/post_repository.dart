@@ -52,10 +52,11 @@ abstract interface class PostRepository {
   Future<CommentPage> commentPage(String postId,
       {String? before, int limit = commentPageSize});
 
-  /// A critique (optionally rated and about one [feedbackTopics] entry) or,
+  /// A critique (optionally rated, about one [feedbackTopics] entry, and
+  /// pointing at one [room] of the plan) or,
   /// with [parentId], a reply to one. Replies carry no rating or topic.
   Future<PostComment> comment(String postId, String text,
-      {int? rating, String? topic, String? parentId});
+      {int? rating, String? topic, String? room, String? parentId});
   Future<void> deleteComment(String id);
 
   /// The house's author marks a critique as useful (or takes it back).
@@ -350,6 +351,10 @@ final class HttpPostRepository implements PostRepository {
       createdAt: DateTime.parse(j['created_at'] as String),
       rating: j['rating'] as int?,
       topic: j['topic'] as String?,
+      room: switch (j['room']) {
+        final String r when r.isNotEmpty => r,
+        _ => null,
+      },
       parentId: j['parent_id'] as String?,
       helpful: j['helpful'] as bool? ?? false);
 
@@ -376,12 +381,13 @@ final class HttpPostRepository implements PostRepository {
 
   @override
   Future<PostComment> comment(String postId, String text,
-      {int? rating, String? topic, String? parentId}) async {
+      {int? rating, String? topic, String? room, String? parentId}) async {
     final c = _comment(
         await api.request('POST', '/client/posts/$postId/comments', body: {
       'text': text,
       if (rating != null) 'rating': rating,
       if (topic != null) 'topic': topic,
+      if (room != null) 'room': room,
       if (parentId != null) 'parent_id': parentId,
     }) as Map<String, dynamic>);
     api.notify();

@@ -649,7 +649,7 @@ class MockBackend implements Backend, ClockSource {
 
   @override
   Future<PostComment> comment(String postId, String text,
-          {int? rating, String? topic, String? parentId}) =>
+          {int? rating, String? topic, String? room, String? parentId}) =>
       _io(() {
         final me = _me;
         _requireActive();
@@ -664,7 +664,7 @@ class MockBackend implements Backend, ClockSource {
                 parent.parentId != null)) {
           throw const ApiFailure(ApiCodes.notFound, 'parent');
         }
-        if (parent != null && (rating != null || topic != null)) {
+        if (parent != null && (rating != null || topic != null || room != null)) {
           throw const ApiFailure(ApiCodes.invalidInput, 'reply');
         }
         if (parent != null && text.trim().isEmpty) {
@@ -672,6 +672,10 @@ class MockBackend implements Backend, ClockSource {
         }
         if (topic != null && !feedbackTopics.contains(topic)) {
           throw const ApiFailure(ApiCodes.invalidInput, 'topic');
+        }
+        if (room != null &&
+            !RegExp(r'^[A-Za-z0-9._:-]{1,64}$').hasMatch(room)) {
+          throw const ApiFailure(ApiCodes.invalidInput, 'room');
         }
         if (text.trim().isEmpty && rating == null) {
           throw const ApiFailure(ApiCodes.invalidInput, 'empty');
@@ -719,6 +723,7 @@ class MockBackend implements Backend, ClockSource {
             text: text.trim(),
             rating: rating,
             topic: topic,
+            room: room,
             parentId: parentId,
             createdAt: now);
         posts[postId] = p.copyWith(

@@ -10,6 +10,8 @@ import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/editor/state/plan_cover.dart';
+import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -331,6 +333,9 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
   /// The letters after an "@" being typed at the caret, or null.
   String? mention;
 
+  /// The room the comment points at, if one was picked.
+  String? room;
+
   @override
   void initState() {
     super.initState();
@@ -367,9 +372,10 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
     try {
       await context
           .read(postRepositoryProvider)
-          .comment(widget.post.id, text.text);
+          .comment(widget.post.id, text.text, room: room);
       Funnel.commentPosted(reply: false);
       text.clear();
+      room = null;
       if (!mounted) return;
       widget.onSent?.call();
     } on ApiFailure catch (f) {
@@ -401,6 +407,61 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
                   uz: 'Reja, narx, qurilish haqida nima deb oʻylaysiz…'))),
       if (mention != null)
         _MentionChoices(post: widget.post, typed: mention!, onPick: _pick),
+      // Which room it is about: one tap, or none.
+      if (widget.post.snapshotId.isNotEmpty)
+        Live<DesignSnapshot?>(
+            provider:
+                coverSnapshotProvider((widget.post.snapshotId, widget.post.id)),
+            loading: const SizedBox.shrink(),
+            error: (_, __) => const SizedBox.shrink(),
+            builder: (context, snap) {
+              final rooms = planRooms(snap);
+              if (rooms.isEmpty) return const SizedBox.shrink();
+              final t = YTokens.of(context);
+              return Padding(
+                  padding: const EdgeInsets.only(top: YSpace.sm),
+                  child: SingleChildScrollView(
+                      key: const Key('critique-rooms'),
+                      scrollDirection: Axis.horizontal,
+                      child: Row(spacing: YSpace.sm, children: [
+                        for (final r in rooms)
+                          Semantics(
+                              button: true,
+                              selected: room == r.id,
+                              child: InkWell(
+                                  key: Key('critique-room-${r.id}'),
+                                  customBorder: const StadiumBorder(),
+                                  onTap: () {
+                                    Haptic.tick();
+                                    setState(() =>
+                                        room = room == r.id ? null : r.id);
+                                  },
+                                  child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                          minHeight: yTouch),
+                                      child: Center(
+                                          widthFactor: 1,
+                                          child: DecoratedBox(
+                                              decoration: ShapeDecoration(
+                                                  color: room == r.id
+                                                      ? t.ink
+                                                      : t.surface,
+                                                  shape: const StadiumBorder()),
+                                              child: Padding(
+                                                  padding:
+                                                      const EdgeInsets.fromLTRB(
+                                                          14, 8, 14, 8),
+                                                  child: Text(r.name,
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                          fontSize: YFont.small,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: room == r.id
+                                                              ? t.bg
+                                                              : t.ink)))))))),
+                      ])));
+            }),
       const SizedBox(height: YSpace.md),
       Align(
           alignment: Alignment.centerRight,
@@ -506,6 +567,18 @@ class _CritiqueTile extends StatelessWidget {
                                     style: TextStyle(
                                         color: t.muted,
                                         fontSize: YFont.caption)),
+                                // The room it points at, by name.
+                                if (c.room case final room?
+                                    when post.snapshotId.isNotEmpty)
+                                  RoomOnPlan(
+                                      snapshotId: post.snapshotId,
+                                      postId: post.id,
+                                      roomId: room,
+                                      builder: (context, _, name) => name == null
+                                          ? const SizedBox.shrink()
+                                          : StatusPill(name,
+                                              key: Key('critique-room-of-${c.id}'),
+                                              color: t.muted)),
                               ]),
                           if (c.text.isNotEmpty)
                             Padding(

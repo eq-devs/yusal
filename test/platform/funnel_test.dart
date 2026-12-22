@@ -30,10 +30,10 @@ class _Refusing extends MockBackend {
 
   @override
   Future<PostComment> comment(String postId, String text,
-      {int? rating, String? topic, String? parentId}) async {
+      {int? rating, String? topic, String? room, String? parentId}) async {
     if (refuse) throw const ApiFailure(ApiCodes.rateLimited);
     return super.comment(postId, text,
-        rating: rating, topic: topic, parentId: parentId);
+        rating: rating, topic: topic, room: room, parentId: parentId);
   }
 
   @override

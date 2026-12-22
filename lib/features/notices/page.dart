@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
+import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -805,6 +806,9 @@ class _NoticeDetailState extends State<_NoticeDetail> {
 
   /// The comment itself, once found: the notice carries only its start.
   PostComment? _comment;
+
+  /// The plan the house was published with, for a comment about a room.
+  String? _snapshotId;
   final _reply = TextEditingController();
   bool _replying = false;
 
@@ -823,6 +827,12 @@ class _NoticeDetailState extends State<_NoticeDetail> {
       final found = page.items.where((c) => c.id == n.commentId).firstOrNull;
       if (found != null) {
         if (mounted) setState(() => _comment = found);
+        if (found.room != null) {
+          final post = await posts.post(n.refId);
+          if (mounted && post != null && post.snapshotId.isNotEmpty) {
+            setState(() => _snapshotId = post.snapshotId);
+          }
+        }
         return;
       }
       before = page.next;
@@ -952,7 +962,30 @@ class _NoticeDetailState extends State<_NoticeDetail> {
       // The house, as its drawing.
       if (n.refType == RefType.post && !removed) ...[
         const SizedBox(height: YSpace.md),
-        _HousePicture(n.refId, height: 168),
+        // The room they mean, marked on its floor; else the whole house.
+        if ((_comment?.room, _snapshotId) case (final room?, final snap?))
+          RoomOnPlan(
+              snapshotId: snap,
+              postId: n.refId,
+              roomId: room,
+              builder: (context, plan, name) => plan == null
+                  ? _HousePicture(n.refId, height: 168)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                          ClipRRect(
+                              borderRadius: BorderRadius.circular(YRadius.card),
+                              child: SizedBox(
+                                  key: const Key('notice-detail-room'),
+                                  height: 200,
+                                  width: double.infinity,
+                                  child: ExcludeSemantics(child: plan))),
+                          const SizedBox(height: YSpace.xs),
+                          Text(name!,
+                              style: YText.caption.copyWith(color: t.muted)),
+                        ]))
+        else
+          _HousePicture(n.refId, height: 168),
       ],
       if (_comment case final c?) ...[
         const SizedBox(height: YSpace.md),

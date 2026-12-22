@@ -61,11 +61,11 @@ class Probe6 extends MockBackend {
 
   @override
   Future<PostComment> comment(String postId, String text,
-          {int? rating, String? topic, String? parentId}) =>
+          {int? rating, String? topic, String? room, String? parentId}) =>
       failComment != null
           ? Future.error(ApiFailure(failComment!))
           : super.comment(postId, text,
-              rating: rating, topic: topic, parentId: parentId);
+              rating: rating, topic: topic, room: room, parentId: parentId);
 
   @override
   Future<HousePost?> post(String id) =>

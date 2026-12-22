@@ -89,6 +89,67 @@ class _CoverSheet extends StatelessWidget {
   }
 }
 
+/// The rooms of a published plan a comment can point at, floor by floor
+/// as drawn: their ids and the names shown on the plan.
+List<({String id, String name})> planRooms(DesignSnapshot? snapshot) => [
+      for (final f in _document(snapshot)?.floors ?? const <Floor>[])
+        for (final r in f.rooms) (id: r.id, name: shownRoomName(r))
+    ];
+
+/// The floor of a published plan with one room marked, for a comment that
+/// points at it: [builder] gets the drawing and the room's name, or nulls
+/// while the plan loads, when it cannot be read, or has no such room.
+class RoomOnPlan extends StatelessWidget {
+  const RoomOnPlan(
+      {super.key,
+      required this.snapshotId,
+      required this.roomId,
+      required this.builder,
+      this.postId});
+  final String snapshotId;
+  final String? postId;
+  final String roomId;
+  final Widget Function(BuildContext context, Widget? plan, String? name)
+      builder;
+
+  @override
+  Widget build(BuildContext context) => Live<DesignSnapshot?>(
+      provider: coverSnapshotProvider((snapshotId, postId)),
+      loading: builder(context, null, null),
+      error: (context, _) => builder(context, null, null),
+      builder: (context, snap) {
+        final doc = _document(snap);
+        final at = doc?.floors.indexWhere((f) => f.rooms.any((r) => r.id == roomId)) ?? -1;
+        if (doc == null || at < 0) return builder(context, null, null);
+        final rooms = doc.floors[at].rooms;
+        final floor = deriveHouse(doc).floors[at];
+        return builder(
+            context,
+            RepaintBoundary(
+                child: ColoredBox(
+                    color: YTokens.paper,
+                    child: CustomPaint(
+                        painter: FloorPlanPainter(
+                            floor.base,
+                            {for (final r in rooms) r.id: ''},
+                            // The room in the accent; the rest step back.
+                            {
+                              for (final r in rooms)
+                                r.id: r.id == roomId
+                                    ? YTokens.of(context).accent
+                                    : Color.lerp(roomColors[r.type],
+                                        YTokens.paper, 0.6)!
+                            },
+                            openings: floor.openings,
+                            stairs: floor.stairs,
+                            furniture: doc.extras.furniture,
+                            showDimensions: false,
+                            showLabels: false,
+                            viewportInsets: const EdgeInsets.all(18))))),
+            shownRoomName(rooms.firstWhere((r) => r.id == roomId)));
+      });
+}
+
 /// Shared public entry point. Never opens the editor or writes local projects.
 class PlanAttachment extends StatelessWidget {
   const PlanAttachment(

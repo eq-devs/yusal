@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/app.dart';
+import 'package:yusal/features/editor/widgets/plan_viewer.dart';
 import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/notices/page.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -240,6 +241,57 @@ void main() {
         of: find.byType(NoticeSheet), matching: find.byType(Image));
     expect(large, findsOneWidget);
     expect(t.getSize(large).height, 168);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a comment can point at a room, and the notice marks it on '
+      'the plan', (t) async {
+    final b = MockBackend(
+        clock: MockClock(DateTime.utc(2026, 11, 3, 9)),
+        latency: Duration.zero,
+        autoReviewDelay: Duration.zero)
+      ..signInAs(SeedIds.mason);
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: PostPage(postId: 'post_erlan'))));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('post-comment')));
+    await t.pumpAndSettle();
+    // The plan's rooms, one tap each; none is picked to begin with.
+    final rooms = planRooms(b.snapshots['snap_erlan']);
+    expect(rooms, isNotEmpty);
+    final room = rooms[1];
+    final chip = find.byKey(Key('critique-room-${room.id}'));
+    await t.ensureVisible(chip);
+    await t.tap(chip);
+    await t.pump();
+    await t.enterText(find.byKey(const Key('critique-text')), 'Too narrow here');
+    await t.tap(find.byKey(const Key('critique-send')));
+    await t.pumpAndSettle();
+    final said = (await b.comments('post_erlan'))
+        .singleWhere((c) => c.text == 'Too narrow here');
+    expect(said.room, room.id);
+    // Without a tap a comment is about the whole house, as before.
+    final plain = await b.comment('post_erlan', 'Nice house');
+    expect(plain.room, isNull);
+
+    // The owner opens the notice: that floor, that room, by name.
+    b.signInAs(b.posts['post_erlan']!.ownerId);
+    await t.pumpWidget(TestScope(
+        key: const ValueKey('owner'),
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: NoticesPage())));
+    await t.pumpAndSettle();
+    final n = b.notices.values.singleWhere((n) => n.commentId == said.id);
+    await t.tap(find.byKey(Key('notice-${n.id}')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('notice-detail-room')), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byType(NoticeSheet), matching: find.text(room.name)),
+        findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

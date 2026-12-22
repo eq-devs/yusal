@@ -41,10 +41,10 @@ class Gated extends MockBackend {
 
   @override
   Future<PostComment> comment(String postId, String text,
-      {int? rating, String? topic, String? parentId}) async {
+      {int? rating, String? topic, String? room, String? parentId}) async {
     if (gate case final g?) await g.future;
     return super.comment(postId, text,
-        rating: rating, topic: topic, parentId: parentId);
+        rating: rating, topic: topic, room: room, parentId: parentId);
   }
 
   @override

@@ -203,6 +203,20 @@ CommandResult _executeCommand(
           ? apply(result.document!)
           : Rejected('WALL_CONFLICT', result.error!);
     }
+    // A side of a room pulled on the plan; the finger's own command, so
+    // the assistant does not see it either.
+    if (command.kind == 'MoveRoomSide') {
+      final result = moveRoomSide(
+          doc,
+          args['floorId'] as String,
+          args['roomId'] as String,
+          args['side'] as RoomSide,
+          args['pos'] as int,
+          context.newId);
+      return result.accepted
+          ? apply(result.document!)
+          : Rejected('WALL_CONFLICT', result.error!);
+    }
     if (command.kind == 'MoveDrawnWall') {
       final result = moveDrawnWall(doc, args, context.newId);
       return result.accepted

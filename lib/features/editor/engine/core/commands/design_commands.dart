@@ -792,9 +792,10 @@ HouseDocument moveOpeningOnto(HouseDocument doc, String id,
       }
     });
 
-/// [o] moved along its wall to [position].
-Opening openingMovedTo(Opening o, OpeningPosition position, {int? width}) =>
-    _opening(o, position: position, width: width);
+/// [o] moved along its wall to [position], or onto the wall at [anchor].
+Opening openingMovedTo(Opening o, OpeningPosition position,
+        {BoundaryAnchor? anchor, int? width}) =>
+    _opening(o, anchor: anchor, position: position, width: width);
 
 Opening _opening(Opening o,
     {String? id,

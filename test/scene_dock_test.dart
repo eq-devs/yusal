@@ -116,6 +116,25 @@ void main() {
     expect(find.byKey(const ValueKey('quick-look')), findsOneWidget);
   });
 
+  testWidgets('a finger on the house finds the part, tap after tap', (t) async {
+    await mount(t);
+    final panel = find.byKey(const Key('scene-part'));
+    Future<void> touch(Offset at) async {
+      await t.tapAt(at);
+      await t.pumpAndSettle();
+    }
+
+    for (var i = 0; i < 2; i++) {
+      await touch(const Offset(170, 380));
+      expect(panel, findsOneWidget);
+      // Beside the house lets it go; there again changes nothing drawn.
+      await touch(const Offset(30, 250));
+      expect(panel, findsNothing);
+      await touch(const Offset(30, 250));
+    }
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a tapped part says what it costs and changes its make',
       (t) async {
     await mount(t);

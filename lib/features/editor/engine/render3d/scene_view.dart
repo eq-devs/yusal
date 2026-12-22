@@ -1241,17 +1241,26 @@ class ScenePainter extends CustomPainter {
   /// Repaints only when what it shows changed: a rebuild of the editor
   /// around the view (a button's ripple, the perf meter) costs nothing.
   @override
-  bool shouldRepaint(covariant ScenePainter old) =>
-      !identical(model, old.model) ||
-      !_sameCamera(camera, old.camera) ||
-      settings != old.settings ||
-      northAngleDeg != old.northAngleDeg ||
-      walk != old.walk ||
-      labels != old.labels ||
-      selected != old.selected ||
-      fast != old.fast ||
-      !identical(gpu, old.gpu) ||
-      pixelRatio != old.pixelRatio;
+  bool shouldRepaint(covariant ScenePainter old) {
+    final changed = !identical(model, old.model) ||
+        !_sameCamera(camera, old.camera) ||
+        settings != old.settings ||
+        northAngleDeg != old.northAngleDeg ||
+        walk != old.walk ||
+        labels != old.labels ||
+        selected != old.selected ||
+        fast != old.fast ||
+        !identical(gpu, old.gpu) ||
+        pixelRatio != old.pixelRatio;
+    // The old picture stays on screen, so what a finger is on is asked of
+    // what the old painter drew: this one never draws.
+    if (!changed) {
+      _items = old._items;
+      _gpuFrame = old._gpuFrame;
+      _gpuSize = old._gpuSize;
+    }
+    return changed;
+  }
 
   static bool _same(Vec3 a, Vec3 b) => a.x == b.x && a.y == b.y && a.z == b.z;
   static bool _sameCamera(Camera a, Camera b) =>

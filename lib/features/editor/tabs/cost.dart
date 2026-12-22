@@ -312,7 +312,21 @@ extension _CostTab on _HouseEditorState {
         : action('UpdateCostItem', {'itemId': item.id, ...args});
   }
 
+  /// Counts in [c]; the prices are that currency's examples from then on.
+  void setCostCurrency(Currency c) {
+    if (c == estimate.currency) return;
+    if (action('SetCost', {'currency': c}) is! Applied) return;
+    notify(tr3(
+        '已换成${currencyName(c)}，单价改用该货币的示例价格',
+        '${currencyName(c)} таңдалды, бағалар осы валютадағы мысалға ауысты',
+        'Выбрано: ${currencyName(c)}, цены заменены примерными в этой валюте',
+        'Selected: ${currencyName(c)}; prices replaced with approximate ones in this currency',
+        ky: 'Тандалды: ${currencyName(c)}; баалар ушул валютадагы болжолдуу бааларга алмаштырылды',
+        uz: 'Tanlandi: ${currencyName(c)}; narxlar shu valyutadagi taxminiy narxlarga almashtirildi'));
+  }
+
   Widget costTab(bool wide) {
+    if (phone) return phoneCost();
     Widget setting(String label, Widget control) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -346,23 +360,11 @@ extension _CostTab on _HouseEditorState {
         items: [
           for (final c in [Currency.kzt, e.currency]) (c, currencyName(c))
         ],
-        onChanged: (c) {
-          if (c == e.currency) return;
-          if (action('SetCost', {'currency': c}) is! Applied) return;
-          notify(tr3(
-              '已换成${currencyName(c)}，单价改用该货币的示例价格',
-              '${currencyName(c)} таңдалды, бағалар осы валютадағы мысалға ауысты',
-              'Выбрано: ${currencyName(c)}, цены заменены примерными в этой валюте',
-              'Selected: ${currencyName(c)}; prices replaced with approximate ones in this currency',
-              ky: 'Тандалды: ${currencyName(c)}; баалар ушул валютадагы болжолдуу бааларга алмаштырылды',
-              uz: 'Tanlandi: ${currencyName(c)}; narxlar shu valyutadagi taxminiy narxlarga almashtirildi'));
-        });
+        onChanged: setCostCurrency);
     final summary = InfoCard(
-        // On a phone the total stands large above it.
-        title: tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства',
+        title: '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства',
                 'Construction estimate',
-                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi') +
-            (wide || budgetDetailsOpen ? ' · ${cash(e.total)}' : ''),
+                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
         // Prices are Kazakhstan's: said in words where ₸ is not known.
         subtitle: (e.currency == Currency.kzt &&
                     (appLang == AppLang.zh || appLang == AppLang.en)
@@ -376,7 +378,7 @@ extension _CostTab on _HouseEditorState {
             : tr3('单价是 2026 年乡村自建房的大致示例，请换成当地报价。', 'Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.', 'Цены — примерные для сельского дома в 2026 году, замените их местными.', 'Prices are approximate for a rural house in 2026; replace them with local ones.', ky: 'Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.', uz: 'Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.')),
         trailing: wide ? currency : null,
         children: [
-          if (!budgetDetailsOpen && wide)
+          if (!budgetDetailsOpen)
             Align(alignment: Alignment.centerLeft, child: Btn(
                 key: const Key('budget-view-model'),
                 label: modelCostsLabel, icon: YIcons.layers,
@@ -842,22 +844,13 @@ extension _CostTab on _HouseEditorState {
                 subtitle: Text('${qty(line.quantity)} ${unitName(line.unit)} × ${cash(line.price)}/${unitName(line.unit)}'),
                 trailing: const Icon(YIcons.edit, size: 16),
                 onTap: () => editPrice(line, e.currency))]))]),
-      // A phone opens on the answer: what the house costs and where the
-      // money goes; the workings follow for whoever reads on.
-      if (!wide && !budgetDetailsOpen) costOverview(),
-      // On a phone the workings wait behind the overview's three
-      // buttons, one of them open at a time.
-      // Each price beside the one it would be without mine, then how the
-      // estimate is put together.
-      if (!wide && !budgetDetailsOpen && costSection == 'prices') costPrices(),
-      if (wide || budgetDetailsOpen || costSection == 'prices') summary,
-      if (wide || budgetDetailsOpen || costSection == 'stages')
+      summary,
       grid2([
         for (final s in stages.where((s) => s != 'other')) stageCard(s),
         own
       ]),
-      if (wide || budgetDetailsOpen || costSection == 'materials') materials,
-      if (regional.isNotEmpty && (wide || budgetDetailsOpen))
+      materials,
+      if (regional.isNotEmpty)
         Note(tr3(
             '◆ 是${priceRegionName(spec.region ?? 'kz')}的地区价，来源：${regional.map((q) => priceSourceName(q.source)).toSet().join('、')}；最新日期 ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}。',
             '◆ — ${priceRegionName(spec.region ?? 'kz')} аймағының бағасы, дереккөз: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; соңғы күні ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
@@ -865,7 +858,6 @@ extension _CostTab on _HouseEditorState {
             '◆ marks a price of the region “${priceRegionName(spec.region ?? 'kz')}”, source: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; latest date ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
             ky: '◆ — «${priceRegionName(spec.region ?? 'kz')}» аймагынын баасы, булак: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; акыркы күнү ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
             uz: '◆ — “${priceRegionName(spec.region ?? 'kz')}” hududi narxi, manba: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; oxirgi sana ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.')),
-      if (wide || budgetDetailsOpen)
       Note(tr3('点单价可修改，清空恢复示例价。', 'Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады.', 'Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена.', "Tap a price to change it; clear the field to get the approximate price back.", ky: 'Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз.', uz: 'Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang.')),
     ]));
   }
@@ -950,176 +942,6 @@ extension _CostTab on _HouseEditorState {
                                   color: t.ink,
                                   fontFeatures: tabular))),
                     ]))),
-          ],
-        ]));
-  }
-
-  /// The total large, its range and price per square metre, then one
-  /// bar and one line for each part of the house, dearest first. A line
-  /// opens that part.
-  Widget costOverview() {
-    final t = Tokens.of(context);
-    final e = estimate;
-    final sym = currencySymbol(e.currency);
-    final parts = [
-      for (final p in this.costParts().parts)
-        if (p.budget > 0) p
-    ]..sort((a, b) => b.budget.compareTo(a.budget));
-    final sum = parts.fold(0.0, (s, p) => s + p.budget);
-    const tabular = [FontFeature.tabularFigures()];
-    // One of four views of the same money at a time; each takes the
-    // whole place under the switch.
-    Widget section(String? key, String label) {
-      final on = costSection == key;
-      return Expanded(
-          child: Semantics(
-              button: true,
-              selected: on,
-              child: Material(
-                  color: on ? t.panel : Colors.transparent,
-                  elevation: on ? 1 : 0,
-                  shadowColor: Colors.black.withValues(alpha: 0.3),
-                  shape: const StadiumBorder(),
-                  child: InkWell(
-                      key: ValueKey('cost-section-${key ?? 'parts'}'),
-                      customBorder: const StadiumBorder(),
-                      onTap: on
-                          ? null
-                          : () {
-                              Haptic.tick();
-                              update(() => costSection = key);
-                            },
-                      child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 36),
-                          child: Center(
-                              child: Text(label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: on
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
-                                      color: on ? t.ink : t.muted))))))));
-    }
-
-    return Padding(
-        key: const Key('cost-overview'),
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // The house, coloured by where the money goes; a tap opens it.
-          Semantics(
-              button: true,
-              label: modelCostsLabel,
-              excludeSemantics: true,
-              child: InkWell(
-                  key: const Key('budget-view-model'),
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => inspectBudgetPart(null),
-                  child: SizedBox(
-                      height: 170,
-                      child: IgnorePointer(
-                          child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: SceneView(
-                                  doc: history.present,
-                                  derived: derived,
-                                  roomName: displayRoomName,
-                                  settings: SceneSettings(
-                                      dark: t.dark, site: false),
-                                  walk: false,
-                                  cost: const CostLook())))))),
-          const SizedBox(height: 8),
-          Text(costChipText,
-              style: TextStyle(
-                  fontSize: 32,
-                  height: 1.15,
-                  fontWeight: FontWeight.w700,
-                  color: t.ink,
-                  fontFeatures: tabular)),
-          const SizedBox(height: 4),
-          Text(
-              '${groupDigits(e.low)} – ${groupDigits(e.high)} $sym · '
-              '${groupDigits(e.perArea)} $sym/$unitM2',
-              style: TextStyle(
-                  fontSize: 14, color: t.muted, fontFeatures: tabular)),
-          const SizedBox(height: 12),
-          Material(
-              key: const Key('cost-sections'),
-              color: softFill(t),
-              shape: const StadiumBorder(),
-              child: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: Row(children: [
-                    section(
-                        null,
-                        tr3('构件', 'Бөліктер', 'Части', 'Parts',
-                            ky: 'Бөлүктөр', uz: 'Qismlar')),
-                    section(
-                        'stages',
-                        tr3('阶段', 'Кезеңдер', 'Этапы', 'Stages',
-                            ky: 'Этаптар', uz: 'Bosqichlar')),
-                    section(
-                        'materials',
-                        tr3('材料', 'Материалдар', 'Материалы', 'Materials',
-                            ky: 'Материалдар', uz: 'Materiallar')),
-                    section(
-                        'prices',
-                        tr3('单价', 'Бағалар', 'Цены', 'Prices',
-                            ky: 'Баалар', uz: 'Narxlar')),
-                  ]))),
-          if (sum > 0 && costSection == null) ...[
-
-            const SizedBox(height: 16),
-            ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: SizedBox(
-                    height: 8,
-                    child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final p in parts)
-                            Expanded(
-                                flex: math.max(
-                                    1, (p.budget / sum * 1000).round()),
-                                child: ColoredBox(
-                                    color:
-                                        costPartColors[p.part] ?? costShell)),
-                        ]))),
-            const SizedBox(height: 8),
-            for (final p in parts)
-              InkWell(
-                  key: ValueKey('cost-part-${p.part}'),
-                  onTap: () => inspectBudgetPart(p.part),
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Row(children: [
-                        Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                                color: costPartColors[p.part] ?? costShell,
-                                borderRadius: BorderRadius.circular(3))),
-                        const SizedBox(width: 12),
-                        Expanded(
-                            child: Text(costPartName(p.part),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 15, color: t.ink))),
-                        Text('${(p.budget / sum * 100).round()}%',
-                            style: TextStyle(
-                                fontSize: 13,
-                                color: t.muted,
-                                fontFeatures: tabular)),
-                        const SizedBox(width: 12),
-                        Text(shortCash(p.budget),
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: t.ink,
-                                fontFeatures: tabular)),
-                        Icon(YIcons.chevronRight, size: 18, color: t.muted),
-                      ]))),
           ],
         ]));
   }

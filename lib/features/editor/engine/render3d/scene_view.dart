@@ -52,7 +52,8 @@ class SceneSettings {
       this.maxFloor = 999,
       this.dark = false,
       this.site = true,
-      this.hologram = false})
+      this.hologram = false,
+      this.backdrop})
       : _hour = hour;
   final bool roof;
   final SceneStyle style;
@@ -67,6 +68,9 @@ class SceneSettings {
   /// The cost view's house taken apart: glowing see-through parts on a
   /// dark ground, with no ground, sun or shadows.
   final bool hologram;
+
+  /// The page the house stands on, in place of sky and ground.
+  final Color? backdrop;
   final double cutHeight;
   final double? _hour;
 
@@ -89,7 +93,8 @@ class SceneSettings {
           int? maxFloor,
           bool? dark,
           bool? site,
-          bool? hologram}) =>
+          bool? hologram,
+          Color? backdrop}) =>
       SceneSettings(
           roof: roof ?? this.roof,
           style: style ?? this.style,
@@ -102,7 +107,8 @@ class SceneSettings {
           maxFloor: maxFloor ?? this.maxFloor,
           dark: dark ?? this.dark,
           site: site ?? this.site,
-          hologram: hologram ?? this.hologram);
+          hologram: hologram ?? this.hologram,
+          backdrop: backdrop ?? this.backdrop);
 
   /// The clock decides, not the app's theme. A line drawing is paper: it
   /// has no time of day.
@@ -119,6 +125,7 @@ class SceneSettings {
       dark == other.dark &&
       site == other.site &&
       hologram == other.hologram &&
+      backdrop == other.backdrop &&
       cutHeight == other.cutHeight &&
       _hour == other._hour &&
       day == other.day &&
@@ -126,7 +133,7 @@ class SceneSettings {
 
   @override
   int get hashCode => Object.hash(roof, style, furniture, foundation, cut, dark,
-      site, cutHeight, _hour, day, maxFloor, hologram);
+      site, cutHeight, _hour, day, maxFloor, hologram, backdrop);
 }
 
 class Camera {
@@ -345,6 +352,7 @@ class ScenePainter extends CustomPainter {
   Color get sky => settings.hologram
       ? skyHologram
       : switch (settings.style) {
+          _ when settings.backdrop != null => settings.backdrop!,
           SceneStyle.lines => paper,
           _ when settings.night => skyNight,
           SceneStyle.white => const Color(0xffECEDED),
@@ -859,7 +867,9 @@ class ScenePainter extends CustomPainter {
       ])
         camera.toCamera(p)
     ]);
-    if (groundPoly.length >= 3 && !settings.hologram) {
+    if (groundPoly.length >= 3 &&
+        !settings.hologram &&
+        settings.backdrop == null) {
       final path = Path();
       for (var i = 0; i < groundPoly.length; i++) {
         final p = project(groundPoly[i], size, focal)!;

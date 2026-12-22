@@ -22,13 +22,23 @@ class Seg<T> extends StatelessWidget {
       required this.value,
       required this.items,
       required this.onChanged,
-      this.label});
+      this.label,
+      this.fill = false});
   final T value;
   final List<(T, String)> items;
   final ValueChanged<T> onChanged;
   final String? label;
+
+  /// Equal segments over the whole width, a finger tall.
+  final bool fill;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => fill
+      ? LayoutBuilder(
+          builder: (context, c) =>
+              _build(context, (c.maxWidth - 6) / items.length))
+      : _build(context, null);
+
+  Widget _build(BuildContext context, double? width) {
     final t = Tokens.of(context);
     return Semantics(
         label: label,
@@ -55,6 +65,7 @@ class Seg<T> extends StatelessWidget {
                     button: true,
                     selected: v == value,
                     child: SizedBox(
+                        width: width,
                         child: Material(
                             color: Colors.transparent,
                             child: InkWell(
@@ -66,9 +77,15 @@ class Seg<T> extends StatelessWidget {
                                   onChanged(v);
                                 },
                                 child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12, vertical: 6),
+                                    padding: width == null
+                                        ? const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 6)
+                                        : const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 11),
                                     child: Text(text,
+                                        textAlign: width == null
+                                            ? null
+                                            : TextAlign.center,
                                         style: TextStyle(
                                             fontSize: 13,
                                             height: 1.2,

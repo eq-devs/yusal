@@ -1139,16 +1139,21 @@ extension _CostTools on _HouseEditorState {
     final split = this.costParts();
     final e = split.estimate;
     final p = part == null ? null : split.of(part);
-    if (tab != 'ext') showTab('ext');
-    update(() {
-      costView = true;
-      budgetDetailsOpen = false;
-      costStage = null;
-      costPlanMode = false;
-      costPreview = null;
-      costMore = false;
-      scenePicked = p == null ? null : PartSource(p.part);
-    });
+    if (phone) {
+      if (tab != 'cost') showTab('cost');
+      openCost(p == null ? null : 'part:${p.part}');
+    } else {
+      if (tab != 'ext') showTab('ext');
+      update(() {
+        costView = true;
+        budgetDetailsOpen = false;
+        costStage = null;
+        costPlanMode = false;
+        costPreview = null;
+        costMore = false;
+        scenePicked = p == null ? null : PartSource(p.part);
+      });
+    }
     if (costHidden == null) loadCostHidden();
     if (costPlans == null) loadCostPlans();
     return {
@@ -1247,11 +1252,16 @@ extension _CostTools on _HouseEditorState {
         if (spent.over >= 0.5) 'stages_ran_over_by': spent.over.round(),
       }
     };
-    update(() {
-      costStage = last < 0 ? 0 : last;
-      costPlanMode = false;
-      scenePicked = null;
-    });
+    if (phone) {
+      costByStage = true;
+      openCost('stage:${steps[last < 0 ? 0 : last].stage}');
+    } else {
+      update(() {
+        costStage = last < 0 ? 0 : last;
+        costPlanMode = false;
+        scenePicked = null;
+      });
+    }
     return {
       'currency': said['currency'],
       'total': said['total'],

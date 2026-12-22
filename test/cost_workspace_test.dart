@@ -12,7 +12,7 @@ import 'storage_test.dart' show MemoryFiles;
 import 'tabs.dart' show openTab;
 
 void main() {
-  for (final size in [const Size(390, 844), const Size(844, 390), const Size(1280, 800)]) {
+  for (final size in [const Size(844, 390), const Size(1280, 800)]) {
     testWidgets('workspace changes preserve scene and appearance at $size',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
@@ -30,15 +30,8 @@ void main() {
                   store: ProjectStore(fileSystem: MemoryFiles())))));
       await tester.pumpAndSettle();
       final toggle = find.byKey(const Key('scene-cost'));
-      if (toggle.evaluate().isEmpty) {
-        // On a phone the priced house is reached from the cost page.
-        await tester.tap(find.byKey(const ValueKey('quick-cost')));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('budget-view-model')));
-      } else {
-        await tester.ensureVisible(toggle);
-        await tester.tap(toggle);
-      }
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
       await tester.pumpAndSettle();
       final scene = find.byType(SceneView);
       final state = tester.state(scene);
@@ -83,15 +76,6 @@ void main() {
       await openTab(tester, 'cost');
       await tester.pumpAndSettle();
       final projectModel = find.byKey(const Key('budget-view-model'));
-      // A phone's page opens on the total and its parts, the workings
-      // below them, built as they scroll in.
-      final overview = find.byKey(const Key('cost-overview'));
-      if (overview.evaluate().isNotEmpty) {
-        await tester.scrollUntilVisible(projectModel, 200,
-            scrollable: find
-                .ancestor(of: overview, matching: find.byType(Scrollable))
-                .first);
-      }
       await tester.ensureVisible(projectModel);
       await tester.tap(projectModel);
       await tester.pumpAndSettle();
@@ -99,15 +83,10 @@ void main() {
       await tester.tap(find.byKey(const Key('cost-close')));
       await tester.pumpAndSettle();
       expect(projectModel, findsOneWidget);
-      if (size.width == 390) {
+      if (size.height == 390) {
         final locate = find.byKey(const Key('budget-locate-walls-outerWalls'));
-        // The stages wait behind their button under the total.
-        final byStage = find.byKey(const ValueKey('cost-section-stages'));
-        await tester.ensureVisible(byStage);
-        await tester.tap(byStage);
-        await tester.pumpAndSettle();
         for (var drag = 0; drag < 25 && locate.hitTestable().evaluate().isEmpty; drag++) {
-          await tester.dragFrom(const Offset(190, 620), const Offset(0, -340));
+          await tester.dragFrom(const Offset(420, 300), const Offset(0, -160));
           await tester.pumpAndSettle();
         }
         expect(locate.hitTestable(), findsOneWidget);

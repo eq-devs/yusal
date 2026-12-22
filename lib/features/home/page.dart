@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:yusal/features/home/state/feed.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:flutter/material.dart';
@@ -97,10 +98,14 @@ class _HomePageState extends State<HomePage> {
       // What was looked for is offered again next time.
       SearchSuggestions.remember(search.text);
       search.clear();
-      searchChanged('');
+      // The whole feed is back with the bar, not a moment after it.
+      set(filter);
     }
+    _searchFocus.unfocus();
     setState(() => _searching = !_searching);
   }
+
+  final _searchFocus = FocusNode();
   int _retry = 0;
   final _refresh = LiveRefresh();
 
@@ -158,6 +163,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _searchTimer?.cancel();
     _scroll.dispose();
+    _searchFocus.dispose();
     search.dispose();
     super.dispose();
   }
@@ -178,12 +184,14 @@ class _HomePageState extends State<HomePage> {
     watchLang(context);
     final barExtent =
         44 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6) + 12;
+    final inset = ExploreInset.of(context);
     return Scaffold(
         body: SafeArea(
             child: Center(
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
-                    child: BrandRefresh(
+                    child: Stack(children: [
+                      BrandRefresh(
                         key: _pull,
                         onRefresh: _refresh.call,
                         edgeOffset: ExploreInset.of(context) + barExtent,
@@ -194,6 +202,9 @@ class _HomePageState extends State<HomePage> {
                             onNotification: _onScroll,
                             child: FlipScope(child: CustomScrollView(
                             controller: _scroll,
+                            // Looking at the houses puts the keyboard away.
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
                             physics: const AlwaysScrollableScrollPhysics(),
                             slivers: [
                               // Room for Discover's floating header.
@@ -207,105 +218,9 @@ class _HomePageState extends State<HomePage> {
                                   delegate: _PinnedBar(
                                       extent: barExtent,
                                       child:
-                                              Row(children: [
-                                                // The same on both tabs:
-                                                // where, then who.
-                                                Expanded(
-                                                    child: Align(
-                                                        alignment:
-                                                            AlignmentDirectional
-                                                                .centerStart,
-                                                        child: Semantics(
-                                                            button: true,
-                                                            label: tr3('刷新', 'Жаңарту', 'Обновить', 'Refresh', ky: 'Жаңылоо', uz: 'Yangilash'),
-                                                            child: Pressable(
-                                                                tilt: false,
-                                                                light: false,
-                                                                child: GestureDetector(
-                                                                key: const Key('explore-logo'),
-                                                                behavior: HitTestBehavior.opaque,
-                                                                onTap: _logoTapped,
-                                                                child: Padding(
-                                                                    padding: const EdgeInsets.symmetric(vertical: 4),
-                                                                    child: Text(
-                                                                        tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Ачылыштар', uz: 'Kashf qilish'),
-                                                                        maxLines: 1,
-                                                                        overflow: TextOverflow.ellipsis,
-                                                                        style: display(size: 26, color: YTokens.of(context).ink)))))))),
-                                                IconButton(
-                                                    key: const Key(
-                                                        'explore-search'),
-                                                    tooltip: _searching
-                                                        ? tr3('关闭搜索', 'Іздеуді жабу', 'Закрыть поиск', 'Close search', ky: 'Издөөнү жабуу', uz: 'Qidiruvni yopish')
-                                                        : tr3('搜索', 'Іздеу', 'Поиск', 'Search', ky: 'Издөө', uz: 'Qidirish'),
-                                                    icon: _searching
-                                                        ? const Icon(
-                                                            YIcons.close)
-                                                        : const YusalIcon(
-                                                            YIcon.search,
-                                                            size: 24),
-                                                    onPressed: _toggleSearch),
-                                                IconButton(
-                                                    key: const Key(
-                                                        'explore-create'),
-                                                    tooltip: tr3(
-                                                        '新建设计',
-                                                        'Жаңа жоба',
-                                                        'Новый проект',
-                                                        'New design',
-                                                        ky: 'Жаңы долбоор',
-                                                        uz: 'Yangi loyiha'),
-                                                    icon: const YusalIcon(
-                                                        YIcon.add,
-                                                        size: 26),
-                                                    // Starting from someone's
-                                                    // house is "use this one"
-                                                    // on its card, right here.
-                                                    onPressed: widget.onDesign ??
-                                                        () => ShellNav.maybeOf(
-                                                                context)
-                                                            ?.newDesign()),
-                                                const MeButton(
-                                                    mark: UnreadBadge.new),
-                                              ]))),
-                              SliverToBoxAdapter(
-                                  child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                          20, 0, 20, 0),
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            if (_searching) ...[
-                                              const SizedBox(height: 12),
-                                              SearchField(
-                                                controller: search,
-                                                onChanged: searchChanged,
-                                                autofocus: true,
-                                                hint: tr3(
-                                                    '搜索房子、地区',
-                                                    'Үй не аймақ іздеу',
-                                                    'Дом или район',
-                                                    'House or district',
-                                                    ky: 'Үй же район',
-                                                    uz: 'Uy yoki tuman')),
-                                              SearchSuggestions(
-                                                  controller: search,
-                                                  onPick: (title) {
-                                                    search.value =
-                                                        TextEditingValue(
-                                                            text: title,
-                                                            selection: TextSelection
-                                                                .collapsed(
-                                                                    offset: title
-                                                                        .length));
-                                                    SearchSuggestions.remember(
-                                                        title);
-                                                    set(filter);
-                                                  }),
-                                            ],
-                                            const SizedBox(height: 4),
-                                          ]))),
+                                          _bar(context))),
+                              const SliverToBoxAdapter(
+                                  child: SizedBox(height: 4)),
                               SliverPersistentHeader(
                                   pinned: true,
                                   delegate: _PinnedFilters(
@@ -514,8 +429,135 @@ class _HomePageState extends State<HomePage> {
                                         feed(context, data),
                                       ]),
                                   builder: feed),
-                            ]))))))));
+                            ])))),
+                      if (_searching)
+                        ListenableBuilder(
+                            listenable: _scroll,
+                            builder: (context, child) => Positioned(
+                                top: barExtent +
+                                    (_scroll.hasClients
+                                        ? math.max(0, inset - _scroll.offset)
+                                        : inset),
+                                left: 20,
+                                right: 20,
+                                bottom: 0,
+                                child: child!),
+                            child: _suggestions()),
+                    ])))));
   }
+
+  /// The page's name and its three actions; searching, the field takes
+  /// the name's place and the room of the other two, so nothing under the
+  /// bar moves.
+  Widget _bar(BuildContext context) => TweenAnimationBuilder(
+      tween: Tween<double>(end: _searching ? 1 : 0),
+      duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+      curve: Motion.settle,
+      builder: (context, open, _) => Row(children: [
+            Expanded(
+                child: Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: [
+                  if (open < 1)
+                    IgnorePointer(
+                        ignoring: _searching,
+                        child: Opacity(opacity: 1 - open, child: _title())),
+                  if (open > 0)
+                    IgnorePointer(
+                        ignoring: !_searching,
+                        child: Opacity(
+                            opacity: open,
+                            child: SearchField(
+                                controller: search,
+                                focusNode: _searchFocus,
+                                inBar: true,
+                                onChanged: searchChanged,
+                                autofocus: true,
+                                hint: tr3('搜索房子、地区', 'Үй не аймақ іздеу',
+                                    'Дом или район', 'House or district',
+                                    ky: 'Үй же район',
+                                    uz: 'Uy yoki tuman')))),
+                ])),
+            IconButton(
+                key: const Key('explore-search'),
+                tooltip: _searching
+                    ? tr3('关闭搜索', 'Іздеуді жабу', 'Закрыть поиск',
+                        'Close search',
+                        ky: 'Издөөнү жабуу', uz: 'Qidiruvni yopish')
+                    : tr3('搜索', 'Іздеу', 'Поиск', 'Search',
+                        ky: 'Издөө', uz: 'Qidirish'),
+                icon: _searching
+                    ? const Icon(YIcons.close)
+                    : const YusalIcon(YIcon.search, size: 24),
+                onPressed: _toggleSearch),
+            Offstage(
+                offstage: open == 1,
+                child: ClipRect(
+                    child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: 1 - open,
+                        child: Opacity(
+                            opacity: 1 - open,
+                            child:
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                              IconButton(
+                                  key: const Key('explore-create'),
+                                  tooltip: tr3('新建设计', 'Жаңа жоба',
+                                      'Новый проект', 'New design',
+                                      ky: 'Жаңы долбоор', uz: 'Yangi loyiha'),
+                                  icon: const YusalIcon(YIcon.add, size: 26),
+                                  // Starting from someone's house is "use
+                                  // this one" on its card, right here.
+                                  onPressed: widget.onDesign ??
+                                      () => ShellNav.maybeOf(context)
+                                          ?.newDesign()),
+                              const MeButton(mark: UnreadBadge.new),
+                            ]))))),
+          ]));
+
+  /// Where one is; a tap goes back to the newest houses.
+  Widget _title() => Semantics(
+      button: true,
+      label: tr3('刷新', 'Жаңарту', 'Обновить', 'Refresh',
+          ky: 'Жаңылоо', uz: 'Yangilash'),
+      child: Pressable(
+          tilt: false,
+          light: false,
+          child: GestureDetector(
+              key: const Key('explore-logo'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _logoTapped,
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(
+                      tr3('发现', 'Шолу', 'Обзор', 'Discover',
+                          ky: 'Ачылыштар', uz: 'Kashf qilish'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: display(
+                          size: 26, color: YTokens.of(context).ink))))));
+
+  /// Under the field while it is being typed in, over the feed.
+  Widget _suggestions() => ListenableBuilder(
+      listenable: _searchFocus,
+      builder: (context, child) =>
+          Offstage(offstage: !_searchFocus.hasFocus, child: child),
+      child: Align(
+          alignment: Alignment.topCenter,
+          // Part of the field: a tap here is not a tap away from it.
+          child: TextFieldTapRegion(
+              child: SingleChildScrollView(
+                  child: SearchSuggestions(
+                      controller: search,
+                      onPick: (title) {
+                        search.value = TextEditingValue(
+                            text: title,
+                            selection: TextSelection.collapsed(
+                                offset: title.length));
+                        SearchSuggestions.remember(title);
+                        _searchFocus.unfocus();
+                        set(filter);
+                      })))));
 
   Widget feed(BuildContext context, FeedPage data) {
     final wide = MediaQuery.sizeOf(context).width >= 700;

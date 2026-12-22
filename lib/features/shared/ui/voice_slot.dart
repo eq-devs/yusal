@@ -60,13 +60,13 @@ class VoiceSlot extends StatefulWidget {
   /// its buttons reach the corner where the orb sits).
   static final hidden = ValueNotifier<int>(0);
 
-  /// The orb at rest as the voice feature draws it, for a slot to hold
-  /// while the live one is off the screen.
+  /// The orb at rest as the voice feature draws it, for a slot to hold.
   static Widget Function(double size)? still;
 
-  /// True while the live orb is off the screen because pages are moving
-  /// or something covers the page. The slot then holds [still], so the
-  /// button goes with its bar instead of floating over both pages.
+  /// True while the orb has nothing to say. The slot then holds [still],
+  /// part of its page like any other button, so it comes and goes with
+  /// the page; the live one over it only takes the touches. False from
+  /// the moment it is pressed until the sentence is done with.
   static final holding = ValueNotifier<bool>(false);
 
   /// Whether a page is sliding in or out, or being swiped back.

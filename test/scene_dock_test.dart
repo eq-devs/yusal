@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -56,7 +57,13 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  const bar = ['quick-look', 'quick-cut', 'quick-sun', 'quick-walk'];
+  const bar = [
+    'quick-angle',
+    'quick-show',
+    'quick-cut',
+    'quick-sun',
+    'quick-walk'
+  ];
 
   testWidgets('the house runs under everything; one bar, one round button',
       (t) async {
@@ -74,6 +81,31 @@ void main() {
     }
     expect(t.takeException(), isNull);
   });
+
+  for (final size in const [Size(320, 568), Size(390, 844)]) {
+    testWidgets('the bar stands evenly at $size', (t) async {
+      await mount(t, size: size);
+      Rect at(String key) => t.getRect(find.byKey(ValueKey(key)));
+      final sheet = t.getRect(find
+          .ancestor(
+              of: find.byKey(const ValueKey('quick-angle')),
+              matching: find.byType(DockSheet))
+          .first);
+      final first = at(bar.first);
+      final last = at(bar.last);
+      // The same room on all four sides, and the screen's own margin.
+      expect(first.left - sheet.left, closeTo(8, 0.01));
+      expect(sheet.right - last.right, closeTo(8, 0.01));
+      expect(first.top - sheet.top, closeTo(8, 0.01));
+      expect(sheet.bottom - first.bottom, closeTo(8, 0.01));
+      expect(sheet.left, 16);
+      for (final key in bar) {
+        expect(at(key).height, greaterThanOrEqualTo(48), reason: key);
+        expect(at(key).width, greaterThanOrEqualTo(44), reason: key);
+      }
+      expect(t.takeException(), isNull);
+    });
+  }
 
   testWidgets('the night comes with the hour, in a light and a dark app',
       (t) async {
@@ -107,13 +139,13 @@ void main() {
 
   testWidgets('a panel is pulled down to the bar', (t) async {
     await mount(t);
-    await tap(t, 'quick-look');
-    expect(find.byKey(const Key('scene-look')), findsOneWidget);
-    expect(find.byKey(const ValueKey('quick-look')), findsNothing);
+    await tap(t, 'quick-show');
+    expect(find.byKey(const Key('scene-show')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick-show')), findsNothing);
     await t.drag(find.byKey(const Key('dock-grip')), const Offset(0, 90));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('scene-look')), findsNothing);
-    expect(find.byKey(const ValueKey('quick-look')), findsOneWidget);
+    expect(find.byKey(const Key('scene-show')), findsNothing);
+    expect(find.byKey(const ValueKey('quick-show')), findsOneWidget);
   });
 
   testWidgets('a finger on the house finds the part, tap after tap', (t) async {
@@ -155,7 +187,7 @@ void main() {
     expect(about(), isNot(before));
     await pick(t, null);
     expect(panel, findsNothing);
-    expect(find.byKey(const ValueKey('quick-look')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick-show')), findsOneWidget);
     // The roof is asked for on the roof.
     await pick(t, const PartSource('roof'));
     expect(find.byKey(const Key('scene-roof-style')), findsOneWidget);
@@ -186,7 +218,7 @@ void main() {
     }
 
     final always = top.difference(bar.toSet())..add('scene-panel-close');
-    for (final key in ['quick-look', 'quick-sun', 'quick-cut']) {
+    for (final key in ['quick-angle', 'quick-show', 'quick-sun', 'quick-cut']) {
       await tap(t, key);
       await look(key, always);
       await tap(t, 'scene-panel-close');
@@ -204,7 +236,7 @@ void main() {
   for (final size in const [Size(320, 568), Size(820, 1180)]) {
     testWidgets('every panel fits $size', (t) async {
       await mount(t, size: size);
-      for (final key in ['quick-look', 'quick-sun', 'quick-cut']) {
+      for (final key in ['quick-angle', 'quick-show', 'quick-sun', 'quick-cut']) {
         await tap(t, key);
         await tap(t, 'scene-panel-close');
       }

@@ -395,6 +395,18 @@ void main() {
     await t.pumpAndSettle();
     expect(scene().walk, isTrue);
     expect(scene().walkStart!.token, start.token);
+    // The way out stands clear of the corner.
+    final out = t.getRect(find.byKey(const Key('walk-close')));
+    final page = t.getSize(find.byType(HouseEditor));
+    expect(page.width - out.right, greaterThanOrEqualTo(16));
+    expect(out.top, greaterThanOrEqualTo(16));
+    // The phone's own back goes out to 3D too, not out of the design.
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(find.byType(HouseEditor), findsOneWidget);
+    expect(scene().walk, isFalse);
+    await t.tap(find.byKey(const ValueKey('quick-walk')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('walk-close')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('quick-2d')));

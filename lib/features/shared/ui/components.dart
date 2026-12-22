@@ -14,8 +14,15 @@ class SearchField extends StatelessWidget {
       required this.controller,
       required this.hint,
       required this.onChanged,
+      this.focusNode,
+      this.inBar = false,
       this.autofocus = false});
   final TextEditingController controller;
+  final FocusNode? focusNode;
+
+  /// In a page's top bar: as low as its buttons, and the bar's own close
+  /// button clears it.
+  final bool inBar;
   final String hint;
   final ValueChanged<String> onChanged;
 
@@ -36,6 +43,7 @@ class SearchField extends StatelessWidget {
               Expanded(
                   child: TextField(
                       controller: controller,
+                      focusNode: focusNode,
                       onChanged: onChanged,
                       autofocus: autofocus,
                       textInputAction: TextInputAction.search,
@@ -46,8 +54,8 @@ class SearchField extends StatelessWidget {
                           filled: false,
                           hintText: hint,
                           contentPadding:
-                              const EdgeInsets.symmetric(vertical: 14)))),
-              if (controller.text.isEmpty)
+                              EdgeInsets.symmetric(vertical: inBar ? 10 : 14)))),
+              if (inBar || controller.text.isEmpty)
                 const SizedBox(width: YSpace.lg)
               else
                 IconButton(

@@ -28,10 +28,15 @@ class CostLook {
       this.built,
       this.marked,
       this.colors,
-      this.natural = false});
+      this.natural = false,
+      this.opaque = false});
 
   final CostRender render;
   final SourceRef? source;
+
+  /// Taken apart, the parts stay solid instead of turning to glass: on a
+  /// phone a part is a thing to tap, and glass over glass is hard to read.
+  final bool opaque;
 
   /// The house keeps its own colours, its furniture and its plot; only
   /// what is not looked at goes faint. How the plain 3D view answers a
@@ -68,7 +73,8 @@ class CostLook {
       built: built,
       marked: marked,
       colors: colors,
-      natural: natural);
+      natural: natural,
+      opaque: opaque);
 
   @override
   bool operator ==(Object other) =>
@@ -78,6 +84,7 @@ class CostLook {
       other.focus == focus &&
       other.lift == lift &&
       other.natural == natural &&
+      other.opaque == opaque &&
       setEquals(other.built, built) &&
       setEquals(other.marked, marked) &&
       mapEquals(other.colors, colors);
@@ -88,6 +95,7 @@ class CostLook {
       focus,
       lift,
       natural,
+      opaque,
       built == null ? null : Object.hashAllUnordered(built!),
       marked == null ? null : Object.hashAllUnordered(marked!),
       colors == null ? null : Object.hashAllUnordered(colors!.values));
@@ -248,11 +256,13 @@ SceneModel costScene(
                 : 0.1)
         : look.render == CostRender.xray
             ? (shell ? 0.12 : 0.72)
-            : look.explode || look.render == CostRender.hologram
-                ? 0.34
-                : f.alpha < 1
-                    ? f.alpha
-                    : 1.0;
+            : look.opaque && f.alpha >= 1
+                ? 1.0
+                : look.explode || look.render == CostRender.hologram
+                    ? 0.34
+                    : f.alpha < 1
+                        ? f.alpha
+                        : 1.0;
     final partColor = costPartColors[part]!;
     final tint = look.natural
         ? f.color

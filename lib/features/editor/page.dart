@@ -604,11 +604,21 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// finished house.
   int? costStage;
 
-  /// What a phone's cost page has open: `part:` or `stage:` and its key,
-  /// 'list' (what to buy) or 'basis' (the prices); null for the whole
-  /// house, split by part or by stage.
+  /// What a phone's cost page has open: `part:` and its key, or 'basis'
+  /// (the prices); null for the whole house.
   String? costOpen;
-  bool costByStage = false;
+
+  /// The question a phone's cost page answers: 'parts' (where the money
+  /// goes), 'stage' (when it is paid) or 'list' (what to buy).
+  String costLens = 'parts';
+
+  /// The building stage looked at under 'stage'; null for the first.
+  String? costStep;
+
+  /// Whether the house stands taken apart there, and whether it has been
+  /// seen whole once, so that it comes apart before the eyes.
+  bool costApart = true;
+  bool costEntered = false;
 
   /// The stage the shopping list is narrowed to.
   String? shoppingStage;

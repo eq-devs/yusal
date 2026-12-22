@@ -1305,7 +1305,12 @@ class SceneView extends StatefulWidget {
       this.tags = const [],
       this.tagStyle,
       this.tagObstacles = const [],
-      this.tagCorner = Size.zero});
+      this.tagCorner = Size.zero,
+      this.tagEvery = false});
+
+  /// Every part that has room gets its label, however small the house is
+  /// in the view: where the labels are the list of parts.
+  final bool tagEvery;
 
   /// Labels to stand by parts of the house, dearest first, in the
   /// colours of [tagStyle]; the view's top right corner of [tagCorner]
@@ -2046,12 +2051,14 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     final radius =
         math.max(hi.x - lo.x, math.max(hi.y - lo.y, hi.z - lo.z)) / 2;
     final coverage = radius * focal / distance / size.shortestSide;
-    tagsShown = tagsFit(coverage, tagsShown);
-    final limit = coverage < 0.38
-        ? 1
-        : coverage < 0.55
-            ? math.min(2, tagLimit(size))
-            : tagLimit(size);
+    tagsShown = widget.tagEvery || tagsFit(coverage, tagsShown);
+    final limit = widget.tagEvery
+        ? widget.tags.length
+        : coverage < 0.38
+            ? 1
+            : coverage < 0.55
+                ? math.min(2, tagLimit(size))
+                : tagLimit(size);
     if (!tagsShown) return const [];
     final detailed = coverage >= 0.7;
     final base = DefaultTextStyle.of(context).style;

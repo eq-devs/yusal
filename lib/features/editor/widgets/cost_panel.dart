@@ -1570,6 +1570,41 @@ extension _CostPanel on _HouseEditorState {
         const SizedBox(height: 4),
       ],
     ];
+    // Other ways of building this part, each with what it does to the
+    // whole budget; a tap builds it that way (and can be undone).
+    final choiceRows = <Widget>[];
+    final choices = [
+      for (final c in costChoiceList())
+        if (c.part == p.part) c
+    ];
+    for (final g in {for (final c in choices) c.group}) {
+      choiceRows
+        ..add(const SizedBox(height: 8))
+        ..add(Text(
+            '${tr3('换一种', 'Басқасы', 'Другой вариант', 'Another', ky: 'Башкасы', uz: 'Boshqasi')} · ${costGroupName(g)}',
+            style: muted))
+        ..add(const SizedBox(height: 4))
+        ..add(Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final c in choices)
+            if (c.group == g)
+              ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  key: ValueKey('cost-choice-$g-${c.value.name}'),
+                  selected: c.current,
+                  label: Text(c.current
+                      ? costChoiceName(c)
+                      : '${costChoiceName(c)} ${costSigned(c.delta, cur)}'),
+                  onSelected: c.current ? null : (_) => applyChoice(c)),
+        ]))
+        ..addAll([
+          for (final c in choices)
+            if (c.group == g && !c.current)
+              ...costCautionRows(g, c.value, t, name: costChoiceName(c))
+        ]);
+    }
+
+    // On a phone the ways to build the part come before what it takes.
+    if (!head) rows.addAll(choiceRows);
     final visible = [
       for (final m in p.rows)
         if (!hidden.contains('m:${p.part}:${m.key}')) m
@@ -1621,38 +1656,7 @@ extension _CostPanel on _HouseEditorState {
         ('m:${p.part}:${m.key}', nameOf(m), amountOf(m), null)
     ]));
 
-    // Other ways of building this part, each with what it does to the
-    // whole budget; a tap builds it that way (and can be undone).
-    final choices = [
-      for (final c in costChoiceList())
-        if (c.part == p.part) c
-    ];
-    for (final g in {for (final c in choices) c.group}) {
-      rows
-        ..add(const SizedBox(height: 8))
-        ..add(Text(
-            '${tr3('换一种', 'Басқасы', 'Другой вариант', 'Another', ky: 'Башкасы', uz: 'Boshqasi')} · ${costGroupName(g)}',
-            style: muted))
-        ..add(const SizedBox(height: 4))
-        ..add(Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final c in choices)
-            if (c.group == g)
-              ChoiceChip(
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  key: ValueKey('cost-choice-$g-${c.value.name}'),
-                  selected: c.current,
-                  label: Text(c.current
-                      ? costChoiceName(c)
-                      : '${costChoiceName(c)} ${costSigned(c.delta, cur)}'),
-                  onSelected: c.current ? null : (_) => applyChoice(c)),
-        ]))
-        ..addAll([
-          for (final c in choices)
-            if (c.group == g && !c.current)
-              ...costCautionRows(g, c.value, t, name: costChoiceName(c))
-        ]);
-    }
-
+    if (head) rows.addAll(choiceRows);
     // The sums behind the figure: the shopping list's priced products,
     // less what the family has, and the estimate's lines for this part.
     final awaiting = split.awaiting(p);

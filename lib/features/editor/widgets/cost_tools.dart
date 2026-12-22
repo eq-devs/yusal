@@ -1141,6 +1141,7 @@ extension _CostTools on _HouseEditorState {
     final p = part == null ? null : split.of(part);
     if (phone) {
       if (tab != 'cost') showTab('cost');
+      costLens = 'parts';
       openCost(p == null ? null : 'part:${p.part}');
     } else {
       if (tab != 'ext') showTab('ext');
@@ -1253,8 +1254,9 @@ extension _CostTools on _HouseEditorState {
       }
     };
     if (phone) {
-      costByStage = true;
-      openCost('stage:${steps[last < 0 ? 0 : last].stage}');
+      costLens = 'stage';
+      costStep = steps[last < 0 ? 0 : last].stage;
+      openCost(null);
     } else {
       update(() {
         costStage = last < 0 ? 0 : last;

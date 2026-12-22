@@ -15,8 +15,7 @@ void main() {
     final (repos, _) = await launch(t, as: SeedIds.owner);
     await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('me-settings')));
-    await t.pumpAndSettle();
+    // Last on the sheet, under everything else.
     final signOut = find.byKey(const Key('me-sign-out'));
     await t.scrollUntilVisible(signOut, 300,
         scrollable: find.byType(Scrollable).last);
@@ -46,12 +45,16 @@ void main() {
       addTearDown(t.view.reset);
       final repos = MockBackend(latency: Duration.zero)
         ..signInAs(SeedIds.owner);
-      await t.pumpWidget(TestScope(
-          repos: repos,
-          store: ProjectStore(fileSystem: MemoryFiles()),
-          child: const MaterialApp(home: MeSettingsPage())));
-      await t.pumpAndSettle();
-      for (final key in ['me-sign-out', 'me-delete-account']) {
+      for (final (key, home) in <(String, Widget)>[
+        ('me-sign-out', const Scaffold(body: MeSheet())),
+        ('me-delete-account', const MeSettingsPage()),
+      ]) {
+        await t.pumpWidget(TestScope(
+            key: ValueKey('$lang $key'),
+            repos: repos,
+            store: ProjectStore(fileSystem: MemoryFiles()),
+            child: MaterialApp(home: home)));
+        await t.pumpAndSettle();
         final button = find.byKey(Key(key));
         await t.scrollUntilVisible(button, 300,
             scrollable: find.byType(Scrollable).last);

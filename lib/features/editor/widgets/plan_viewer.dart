@@ -228,18 +228,78 @@ class PlanAttachment extends StatelessWidget {
       LightboxRoute<void>(builder: (_) => PlanViewer(snapshot: snapshot!)));
 }
 
-class PlanViewer extends StatefulWidget {
-  const PlanViewer({super.key, required this.snapshot});
+/// The switch between a published house's plan and the house standing: on
+/// its cover and in the opened drawings.
+class PlanOrHouse extends StatelessWidget {
+  const PlanOrHouse(
+      {super.key, required this.threeD, required this.onChanged});
+  final bool threeD;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SegmentedButton<bool>(
+      showSelectedIcon: false,
+      segments: [
+        ButtonSegment(
+            value: false,
+            label: Text(
+                tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja'))),
+        ButtonSegment(
+            value: true,
+            label: Text(tr3('立体', '3D', '3D', '3D', ky: '3D', uz: '3D'))),
+      ],
+      selected: {threeD},
+      onSelectionChanged: (v) => onChanged(v.single));
+}
+
+/// A published house standing, as a picture: it does not turn, so the page
+/// it is on still scrolls under the finger.
+class StandingHouse extends StatefulWidget {
+  const StandingHouse({super.key, required this.snapshot});
   final DesignSnapshot snapshot;
+
+  @override
+  State<StandingHouse> createState() => _StandingHouseState();
+}
+
+class _StandingHouseState extends State<StandingHouse> {
+  late final doc = _document(widget.snapshot);
+  late final derived = doc == null ? null : deriveHouse(doc!);
+
+  @override
+  Widget build(BuildContext context) => doc == null
+      ? const SizedBox.shrink()
+      : IgnorePointer(
+          child: ClipRect(
+              child: SceneView(
+                  doc: doc!,
+                  derived: derived!,
+                  roomName: shownRoomName,
+                  settings: SceneSettings(
+                      furniture: false,
+                      site: false,
+                      dark: YTokens.of(context).dark),
+                  walk: false)));
+}
+
+class PlanViewer extends StatefulWidget {
+  const PlanViewer({super.key, required this.snapshot, this.threeD = false});
+  final DesignSnapshot snapshot;
+
+  /// Opens on the house standing rather than on its plan.
+  final bool threeD;
   @override
   State<PlanViewer> createState() => _PlanViewerState();
 }
 
 class _PlanViewerState extends State<PlanViewer> {
-  late HouseDocument? document = _document(widget.snapshot);
+  late final HouseDocument? document = _document(widget.snapshot);
+
+  /// Worked out once: a new one on every build started the scene again.
+  late final derived = document == null ? null : deriveHouse(document!);
   final transform = TransformationController();
   int floor = 0;
-  bool threeD = false;
+  late bool threeD = widget.threeD;
   bool roof = true;
   int viewToken = 0;
   @override
@@ -273,34 +333,26 @@ class _PlanViewerState extends State<PlanViewer> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               child: SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<bool>(
+                  child: PlanOrHouse(
                       key: const Key('viewer-view'),
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                            value: false,
-                            label: Text(tr3('平面', 'Жоспар', 'План', 'Plan',
-                                ky: 'План', uz: 'Reja'))),
-                        ButtonSegment(
-                            value: true,
-                            label: Text(tr3('立体', '3D', '3D', '3D',
-                                ky: '3D', uz: '3D'))),
-                      ],
-                      selected: {threeD},
-                      onSelectionChanged: (v) =>
-                          setState(() => threeD = v.single)))),
+                      threeD: threeD,
+                      onChanged: (v) => setState(() => threeD = v)))),
         Expanded(
             child: Stack(children: [
           Positioned.fill(
               child: threeD && doc != null
-                  ? SceneView(
+                  // The ground reaches past the view's edge.
+                  ? ClipRect(child: SceneView(
                       doc: doc,
-                      derived: deriveHouse(doc),
+                      derived: derived!,
                       roomName: shownRoomName,
                       settings: SceneSettings(
-                          roof: roof, furniture: false, site: false),
+                          roof: roof,
+                          furniture: false,
+                          site: false,
+                          dark: t.dark),
                       walk: false,
-                      viewToken: viewToken)
+                      viewToken: viewToken))
                   : ClipRect(
                       child: InteractiveViewer(
                       transformationController: transform,

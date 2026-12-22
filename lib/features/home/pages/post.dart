@@ -66,12 +66,23 @@ class _PostPageState extends ConsumerState<PostPage> {
   /// True once the cover has scrolled away: the bar then names the house.
   final _collapsed = ValueNotifier(false);
 
+  /// The cover shows the house standing instead of its plan.
+  bool _standing = false;
+
+  /// True while the bar still stands on the cover's light sheet: its
+  /// buttons and the status bar are dark on it, at night too.
+  final _onPaper = ValueNotifier(true);
+
   @override
   void initState() {
     super.initState();
     if (widget.preview case final p?) prefetchHouse(ref, p);
-    _scroll.addListener(() => _collapsed.value =
-        _scroll.hasClients && _scroll.offset > _coverHeight - 40);
+    _scroll.addListener(() {
+      final offset = _scroll.hasClients ? _scroll.offset : 0.0;
+      _collapsed.value = offset > _coverHeight - 40;
+      // The bar fades to the page's colour over its last toolbar height.
+      _onPaper.value = offset < _coverHeight - kToolbarHeight * 1.5;
+    });
   }
 
   /// The route has slid in. One thing moves at a time: the page swaps the
@@ -99,6 +110,7 @@ class _PostPageState extends ConsumerState<PostPage> {
   void dispose() {
     _scroll.dispose();
     _collapsed.dispose();
+    _onPaper.dispose();
     super.dispose();
   }
 
@@ -242,14 +254,21 @@ class _PostPageState extends ConsumerState<PostPage> {
           void openPlan() {
             if (snap == null) return;
             Navigator.of(context).push(LightboxRoute<void>(
-                builder: (_) => PlanViewer(snapshot: snap)));
+                builder: (_) =>
+                    PlanViewer(snapshot: snap, threeD: _standing)));
           }
 
           return Scaffold(
               body: Stack(children: [
               CustomScrollView(controller: _scroll, slivers: [
-                SliverAppBar(
+                ValueListenableBuilder<bool>(
+                    valueListenable: _onPaper,
+                    builder: (context, onPaper, _) => SliverAppBar(
                     pinned: true,
+                    systemOverlayStyle:
+                        onPaper && !(t.dark && _standing)
+                            ? SystemUiOverlayStyle.dark
+                            : null,
                     // Pulled past the top, the cover stretches with the
                     // finger instead of leaving a gap above it.
                     stretch: !Motion.reduced(context),
@@ -276,11 +295,12 @@ class _PostPageState extends ConsumerState<PostPage> {
                     // offer the home feed instead.
                     // Every control sits on a round backing: the cover is
                     // a light drawing in both themes.
-                    leading: _PostLeading(fromLink: fromLink),
+                    leading: _PostLeading(fromLink: fromLink, onPaper: onPaper),
                     actions: [
                       IconAction(
                           label: tr3('分享', 'Бөлісу', 'Поделиться', 'Share', ky: 'Бөлүшүү', uz: 'Ulashish'),
                           icon: const YusalIcon(YIcon.share, size: 20),
+                          onPaper: onPaper,
                           onPressed: share),
                       if (!visitorBar)
                         OptimisticLike(
@@ -302,18 +322,30 @@ class _PostPageState extends ConsumerState<PostPage> {
                                             ? YIcons.heartFill
                                             : YIcons.heart,
                                         size: 20)),
+                                onPaper: onPaper,
                                 onPressed: toggle)),
                       IconAction(
                           label: tr3('更多', 'Тағы', 'Ещё', 'More', ky: 'Дагы', uz: 'Yana'),
                           icon: const Icon(YIcons.more, size: 20),
+                          onPaper: onPaper,
                           onPressed: more),
                       const SizedBox(width: YSpace.sm),
                     ],
                     flexibleSpace: FlexibleSpaceBar(
                         background: _CoverFrame(
                             onTap: snap == null ? null : openPlan,
+                            view: snap?.planJson == null
+                                ? null
+                                : PlanOrHouse(
+                                    key: const Key('cover-view'),
+                                    threeD: _standing,
+                                    onChanged: (v) =>
+                                        setState(() => _standing = v)),
+                            house: _standing && snap?.planJson != null
+                                ? StandingHouse(snapshot: snap!)
+                                : null,
                             child: _PostCover(
-                                key: _cover, post: p, image: image)))),
+                                key: _cover, post: p, image: image))))),
                 SliverToBoxAdapter(
                     child: Center(
                         child: ConstrainedBox(
@@ -782,19 +814,22 @@ class _Quantities extends StatelessWidget {
 /// Back, or "home" when the page was opened from a shared link and has
 /// nothing to go back to.
 class _PostLeading extends StatelessWidget {
-  const _PostLeading({required this.fromLink});
+  const _PostLeading({required this.fromLink, this.onPaper = true});
   final bool fromLink;
+  final bool onPaper;
   @override
   Widget build(BuildContext context) => Center(
       child: fromLink
           ? IconAction(
               label: tr3('首页', 'Басты бет', 'Главная', 'Home', ky: 'Башкы бет', uz: 'Bosh sahifa'),
               icon: const Icon(YIcons.home, size: 20),
+              onPaper: onPaper,
               onPressed: () => Navigator.of(context).pushReplacement(
                   platformRoute((_) => pageFor(const ToShell()))))
           : IconAction(
               label: MaterialLocalizations.of(context).backButtonTooltip,
               icon: const Icon(YIcons.arrowLeft, size: 20),
+              onPaper: onPaper,
               onPressed: () => Navigator.maybePop(context)));
 }
 
@@ -852,6 +887,7 @@ class _PostSkeleton extends StatelessWidget {
         body: CustomScrollView(slivers: [
       SliverAppBar(
           pinned: true,
+          systemOverlayStyle: SystemUiOverlayStyle.dark,
           expandedHeight: _coverHeight,
           backgroundColor: t.bg,
           surfaceTintColor: Colors.transparent,
@@ -884,28 +920,45 @@ class _PostSkeleton extends StatelessWidget {
 
 /// Height of the cover while the page is at the top: the drawing gets most
 /// of the first screen, as a photo does in a feed post.
-const double _coverHeight = 340;
+const double _coverHeight = 372;
 
 /// The cover's frame: the drawing sits below the status bar and the back /
 /// share controls instead of under them, on the same paper as the sheet,
 /// and a tap opens the full drawings.
 class _CoverFrame extends StatelessWidget {
-  const _CoverFrame({required this.child, this.onTap});
+  const _CoverFrame({required this.child, this.onTap, this.view, this.house});
   final Widget child;
+
+  /// The house standing, edge to edge in place of the drawing.
+  final Widget? house;
+
+  /// The plan / house switch, on its own strip under the drawing.
+  final Widget? view;
+  static const double _strip = 52;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight - 8;
-    return ColoredBox(
-        color: YTokens.paper,
-        child: Padding(
-            padding: EdgeInsets.only(top: top),
-            child: Semantics(
+    return Semantics(
                 button: onTap != null,
                 label: onTap == null
                     ? null
                     : tr3('查看图纸', 'Сызбаны көру', 'Посмотреть чертежи', 'View drawings', ky: 'Чиймелерди көрүү', uz: 'Chizmalarni koʻrish'),
-                child: GestureDetector(onTap: onTap, child: child))));
+                child: GestureDetector(
+                    onTap: onTap,
+                    child: ColoredBox(
+                        color: YTokens.paper,
+                        child: Stack(children: [
+                          Positioned.fill(top: top, bottom: _strip, child: child),
+                          if (house case final house?)
+                            Positioned.fill(child: house),
+                          Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: _strip,
+                              child: Center(child: view)),
+                        ]))));
   }
 }
 

@@ -267,14 +267,20 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback(_followSlot);
   }
 
-  /// Lets the page's slot hold the orb while pages move or something
-  /// covers them; a sentence in hand keeps the live one.
+  /// Lets the page's slot hold the orb while it rests; pressed, or with a
+  /// sentence in hand, the live one shows itself.
   void _hold() {
+    // Under the page's own keyboard the button is away, not only dead.
+    final typingInPage = here &&
+        !VoiceSlot.moving &&
+        MediaQuery.viewInsetsOf(context).bottom > 0;
     final hold = s.loggedIn() &&
-        (VoiceSlot.moving || !here || VoiceSlot.hidden.value > 0) &&
+        !typingInPage &&
+        !pressed &&
         !active &&
         !typing &&
-        !answering;
+        !answering &&
+        mood == _Mood.idle;
     if (hold == VoiceSlot.holding.value) return;
     VoiceSlot.holding.value = hold;
     setState(() {});
@@ -899,7 +905,12 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                 constraints: const BoxConstraints(maxWidth: 420), child: pill)),
     ];
 
-    final orbButton = Semantics(
+    // At rest the page's slot draws it: nothing is handed over while
+    // pages move, so nothing can blink.
+    final orbButton = Opacity(
+        opacity: slot != null && VoiceSlot.holding.value ? 0 : 1,
+        alwaysIncludeSemantics: true,
+        child: Semantics(
         button: true,
         label: listening
             ? tr3('说完了', 'Айтып болдым', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor')
@@ -928,7 +939,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                 // shows another sign.
                 icon: !listening && typing && widget.speech == null
                     ? YIcons.close
-                    : null))));
+                    : null)))));
     final bubbles = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,

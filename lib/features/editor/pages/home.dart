@@ -23,7 +23,9 @@ abstract interface class DesignList {
 
   /// [anchor] is where the share sheet points on a tablet.
   Future<void> export(ProjectEntry entry, BuildContext anchor);
-  Future<void> delete(ProjectEntry entry);
+  /// Asks first; with [undo] it deletes at once and offers to take it
+  /// back, for a place where the house was just chosen by hand.
+  Future<void> delete(ProjectEntry entry, {bool undo = false});
 
   /// Gives the design a new name, here in the list.
   Future<void> rename(ProjectEntry entry, String name);
@@ -819,7 +821,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   }
 
   @override
-  Future<void> delete(ProjectEntry entry) async {
+  Future<void> delete(ProjectEntry entry, {bool undo = false}) async {
+    if (undo) return _deleteWithUndo(entry);
     if (!await confirmDelete(
         tr3('删除这个设计？', 'Бұл жобаны жою керек пе?', 'Удалить проект?', 'Delete the design?', ky: 'Долбоорду өчүрөсүзбү?', uz: 'Loyiha oʻchirilsinmi?'),
         entry.document.meta.name)) {
@@ -832,6 +835,34 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       FirebaseSetup.report(e, s, where: 'home.delete');
       message(tr3('删除失败，请重试', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
     }
+  }
+
+  Future<void> _deleteWithUndo(ProjectEntry entry) async {
+    final order = [for (final e in projects) e.id];
+    try {
+      await store.deleteProject(entry.id);
+      await refresh();
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.delete');
+      message(tr3('删除失败，请重试', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болгон жок', uz: 'Oʻchirib boʻlmadi'));
+      return;
+    }
+    if (!mounted) return;
+    showToast(
+        context,
+        tr3('已删除「${entry.document.meta.name}」', '«${entry.document.meta.name}» жойылды', '«${entry.document.meta.name}» удалён', 'Deleted “${entry.document.meta.name}”', ky: '«${entry.document.meta.name}» өчүрүлдү', uz: '“${entry.document.meta.name}” oʻchirildi'),
+        actionLabel: tr3('撤销', 'Қайтару', 'Отменить', 'Undo', ky: 'Кайтаруу', uz: 'Qaytarish'),
+        action: () async {
+      try {
+        // The same id and place: its backup and its post still know it.
+        await store.createProject(entry.document, id: entry.id);
+        await store.saveOrder(order);
+        await refresh();
+      } catch (e, s) {
+        FirebaseSetup.report(e, s, where: 'home.undelete');
+        message(tr3('没能恢复，请重试', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
+      }
+    });
   }
 
   @override

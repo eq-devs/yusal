@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/app.dart';
@@ -14,6 +17,18 @@ import 'support/mock/mock_seed.dart';
 import 'support/test_scope.dart';
 import 'support/mock/mock_backend.dart';
 import 'storage_test.dart' show MemoryFiles;
+
+/// Every post carries a 1 × 1 PNG as its plan.
+class _Drawn extends MockBackend {
+  _Drawn()
+      : super(
+            clock: MockClock(DateTime.utc(2026, 11, 3, 9)),
+            latency: Duration.zero,
+            autoReviewDelay: Duration.zero);
+  @override
+  FutureOr<List<int>?> postPreview(String postId) => base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+}
 
 void main() {
   setUp(() {
@@ -198,6 +213,33 @@ void main() {
     final reply = (await b.comments('post_erlan'))
         .singleWhere((c) => c.text == 'Thanks, 17 now');
     expect(reply.parentId, said.id);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a notice about a house shows its drawing, in the row and '
+      'when open', (t) async {
+    final b = _Drawn()..signInAs(SeedIds.mason);
+    await b.comment('post_erlan', 'The stairs are too steep');
+    b.signInAs(b.posts['post_erlan']!.ownerId);
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: NoticesPage())));
+    await t.pumpAndSettle();
+    final n = b.notices.values.single;
+    final row = find.byKey(Key('notice-${n.id}'));
+    final small = find.descendant(of: row, matching: find.byType(Image));
+    expect(small, findsOneWidget);
+    expect(t.getSize(small), const Size(52, 52));
+    // Beside the words, not over them.
+    expect(t.getRect(small).left,
+        greaterThan(t.getRect(find.text('The stairs are too steep')).right - 1));
+    await t.tap(row);
+    await t.pumpAndSettle();
+    final large = find.descendant(
+        of: find.byType(NoticeSheet), matching: find.byType(Image));
+    expect(large, findsOneWidget);
+    expect(t.getSize(large).height, 168);
     expect(t.takeException(), isNull);
   });
 }

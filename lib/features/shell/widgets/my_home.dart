@@ -424,7 +424,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
       case 'all':
         widget.onAllHouses();
       case 'delete':
-        await list.delete(entry);
+        await list.delete(entry, undo: true);
     }
   }
 

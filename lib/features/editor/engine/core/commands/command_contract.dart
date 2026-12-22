@@ -11,6 +11,7 @@ import 'package:yusal/features/editor/engine/core/commands/spatial_wall_commands
 import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/opening_constraints.dart';
 import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
+import 'package:yusal/features/editor/engine/core/commands/furnish_room.dart';
 import 'package:yusal/features/editor/engine/core/commands/outline_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/mirror_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
@@ -236,6 +237,24 @@ CommandResult _executeCommand(
       return result.accepted
           ? apply(result.document!)
           : Rejected('WALL_CONFLICT', result.error!);
+    }
+    // Furniture for whole rooms at once, from the plan's own button.
+    if (command.kind == 'FurnishRooms') {
+      final extras = state.extras;
+      final added = [
+        for (final id in args['roomIds'] as List<String>)
+          ...furnishRoom(
+              composeDocument(doc.meta, state),
+              args['floorId'] as String,
+              id,
+              args['variant'] as int,
+              context.newId)
+      ];
+      if (added.isEmpty) {
+        return const Rejected('NO_SPACE', '这里放不下更多家具了');
+      }
+      return Applied(state.withExtras(
+          extras.copyWith(furniture: [...extras.furniture, ...added])));
     }
     if (command.kind == 'MoveDrawnWall') {
       final result = moveDrawnWall(doc, args, context.newId);

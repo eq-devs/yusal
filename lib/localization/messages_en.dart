@@ -217,6 +217,10 @@ const _enByKk = <String, String>{
   'Құрылыс кезеңі қайталанады': 'A build stage is listed twice',
   'Бұлай жылжытсаңыз, екі бөлме біреуге қосылады: азырақ жылжытыңыз не алдымен көрші қабырғаны түзетіңіз':
       'Moving it this far would join two rooms into one. Move it less, or adjust the wall next to it first',
+  'Бұл жағы сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':
+      "This side is an outer wall. Change the house's length and width instead",
+  'Мұнда басқа жиһаз сыймайды':
+      'No more furniture fits here',
   'Бұл бөлменің екі жағы да сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':
       "Both sides of this room are outer walls. Change the house's length and width instead",
   'Қабырға терезеге тиеді, терезені жылжытатын орын жоқ: алдымен терезені алып тастаңыз':

@@ -662,7 +662,13 @@ class ScenePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // The ground runs 70 m past the house: without an edge it covered
+    // whatever is beside the view, the whole page under one sliding away.
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
     timed('paint.scene3d', () => _paint(canvas, size));
+    canvas.restore();
     sized('scene3d.drawn', () => _items.length);
     sized('scene3d.culled', () => culled);
   }
@@ -1482,15 +1488,34 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     if (cost == null || old == null || !mounted) shownLift = cost?.lift ?? 0;
     recolour();
     if (!mounted) return;
-    if (cost != null && cost.lift != shownLift) startMotion();
+    final moves = cost != null && cost.lift != shownLift;
+    settled =
+        moves ? costScene(baseModel, widget.doc, widget.derived, cost) : model;
+    if (moves) startMotion();
     if (cost?.natural != true &&
         (cost?.focus != old?.focus || cost?.source != old?.source)) {
       lookAtFocus(cost?.focus);
+    } else if (moves && framed) {
+      // The house grows as it opens: an untouched view keeps all of it.
+      flyToPose(framePose());
     } else if (!lookOnly && framed && !widget.walk) {
       // A house that grew or shrank (a floor added, walls moved) is framed
       // again while the view is still the untouched preset.
       applyView(widget.view);
     }
+  }
+
+  /// The house as it will stand once it has opened or closed: what the
+  /// camera goes to, so it arrives with the house and not a step after.
+  late SceneModel settled;
+
+  double get aspect =>
+      viewSize.isEmpty ? 1.5 : viewSize.width / viewSize.height;
+
+  /// Where the untouched view stands to have the whole house in it.
+  ({Vec3 target, double distance, double yaw, double pitch}) framePose() {
+    final p = viewPose(settled, widget.view, aspect: aspect);
+    return (target: p.target, distance: p.distance, yaw: p.yaw, pitch: p.pitch);
   }
 
   /// How far the house is taken apart right now, on its way to the look
@@ -1540,8 +1565,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
 
   /// Turns the camera to [part], or back to the whole house.
   void lookAtFocus(String? part) {
-    final aspect = viewSize.isEmpty ? 1.5 : viewSize.width / viewSize.height;
-    final house = viewPose(model, widget.view, aspect: aspect);
+    final house = framePose();
     final box = part == null
         ? null
         : partBounds(baseModel, widget.doc, widget.derived, part,
@@ -1555,7 +1579,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       return;
     }
     final (lo, hi) = box;
-    final (hlo, hhi) = model.bounds;
+    final (hlo, hhi) = settled.bounds;
     // A part as big as the house (the outside walls) is shown by showing
     // the house.
     if ((hi - lo).length > 0.8 * (hhi - hlo).length) {
@@ -1594,8 +1618,6 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
             ? math.min(want, shownLift + step)
             : math.max(want, shownLift - step);
         recolour();
-        // The house grows as it opens: an untouched view keeps all of it.
-        if (framed && flyAt >= 1) applyView(widget.view);
         busy = shownLift != want;
       }
       final from = flyFrom;
@@ -1940,7 +1962,13 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
               if (c.biggest != viewSize) {
                 viewSize = c.biggest;
                 if (framed && !widget.walk) {
-                  applyView(widget.view);
+                  // On its way there already: it goes to where the house
+                  // fits now, from where it is.
+                  if (flyAt < 1) {
+                    flyTo = framePose();
+                  } else {
+                    applyView(widget.view);
+                  }
                   painter = painter!.withCamera(camera);
                 }
               }

@@ -1,12 +1,16 @@
 // The phone's 3D page: one bar of four, each opening what belongs to it in
 // the bar's place, and a tap on the house asking what the part costs.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/sun_day.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
@@ -244,6 +248,96 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  testWidgets('the ground stays inside the view it is in', (t) async {
+    await mount(t);
+    final view = scene(t);
+    final shot = GlobalKey();
+    await t.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+            key: shot,
+            child: ColoredBox(
+                color: const Color(0xffff0000),
+                child: Center(
+                    child: SizedBox(
+                        width: 120,
+                        height: 160,
+                        child: SceneView(
+                            doc: view.doc,
+                            derived: view.derived,
+                            roomName: view.roomName,
+                            settings: view.settings,
+                            walk: false)))))));
+    await t.pump();
+    await t.runAsync(() async {
+      final image = await t
+          .renderObject<RenderRepaintBoundary>(find.byKey(shot))
+          .toImage();
+      final data = (await image.toByteData())!;
+      final (w, h) = (image.width, image.height);
+      image.dispose();
+      final at = t.getRect(find.byType(SceneView)).inflate(1);
+      for (var y = 0; y < h; y += 6) {
+        for (var x = 0; x < w; x += 6) {
+          if (at.contains(Offset(x.toDouble(), y.toDouble()))) continue;
+          expect(data.getUint32((y * w + x) * 4), 0xff0000ff,
+              reason: 'painted over the page at $x, $y');
+        }
+      }
+    });
+  });
+
+  testWidgets('opening a part of the cost, the house glides and never snaps',
+      (t) async {
+    await mount(t);
+    await tap(t, 'quick-cost');
+    // Two corners of the house on the screen, as this frame draws them.
+    List<Offset> corners() {
+      final e = find
+          .byWidgetPredicate(
+              (w) => w is CustomPaint && w.painter is ScenePainter)
+          .evaluate()
+          .single;
+      final p = (e.widget as CustomPaint).painter! as ScenePainter;
+      final box = e.renderObject! as RenderBox;
+      final focal = box.size.height / 2 / math.tan(p.camera.fov / 2);
+      return [
+        for (final v in [
+          const Vec3(0, 0, 0),
+          Vec3(p.model.width, 3, p.model.depth)
+        ])
+          box.localToGlobal(
+              p.project(p.camera.toCamera(v), box.size, focal)!)
+      ];
+    }
+
+    Future<void> glides(String what) async {
+      var was = corners();
+      var step = 0.0;
+      var most = 0.0;
+      for (var i = 0; i < 60; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+        final now = corners();
+        final moved = math.max(
+            (now[0] - was[0]).distance, (now[1] - was[1]).distance);
+        // Setting off may be quick; from there it changes pace gently.
+        if (i > 3) {
+          expect(moved, lessThan(step + 4), reason: '$what, frame $i');
+        }
+        was = now;
+        step = moved;
+        most = math.max(most, moved);
+      }
+      expect(most, greaterThan(1), reason: what);
+      await t.pumpAndSettle();
+    }
+
+    await t.tap(find.byKey(const ValueKey('cost-part-finish')));
+    await glides('opening');
+    await t.binding.handlePopRoute();
+    await glides('back');
+  });
 
   test('every price region has a place under the sun', () {
     expect(regionPlaces.keys.toSet(), priceRegions.toSet());

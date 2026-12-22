@@ -238,6 +238,8 @@ void batchElevenTests() {
     await t.pumpAndSettle();
     final home = t.getTopLeft(find.text('c')).dy;
     await t.pumpWidget(list(['c', 'a', 'b']));
+    // The very first frame is drawn from where it was: no blink.
+    expect(t.getTopLeft(find.text('c')).dy, home);
     await t.pump();
     await t.pump(const Duration(milliseconds: 16));
     final y = t.getTopLeft(find.text('c')).dy;

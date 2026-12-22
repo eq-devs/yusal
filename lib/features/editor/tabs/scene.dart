@@ -613,10 +613,7 @@ extension _SceneTab on _HouseEditorState {
     final c = walkControls();
     final go = c.first as Wrap;
     return [
-      Row(children: [
-        Expanded(child: fadeRow(go.children.skip(1).toList())),
-        if (!phone) const VoiceSlot(),
-      ]),
+      fadeRow(go.children.skip(1).toList()),
       if (history.present.floors.length > 1) c[1],
     ];
   }

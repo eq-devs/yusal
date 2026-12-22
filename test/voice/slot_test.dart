@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/assistant_mark.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
@@ -138,24 +139,44 @@ void main() {
             child: Align(alignment: Alignment(0.5, 0.8), child: VoiceSlot())));
     final still = find.descendant(
         of: find.byType(VoiceSlot), matching: find.byType(AssistantMark));
+    // At rest already the bar draws it, so nothing is handed over.
     expect(orb, findsOneWidget);
-    expect(still, findsNothing);
+    expect(still, findsOneWidget);
     navigator.currentState!.push(MaterialPageRoute<void>(
         builder: (_) => const Scaffold(body: Text('house'))));
     await t.pumpAndSettle();
     expect(orb, findsNothing);
     navigator.currentState!.pop();
-    await t.pump();
-    // Half way back: nothing floats over the two pages, the bar holds it.
-    await t.pump(const Duration(milliseconds: 100));
-    await t.pump(const Duration(milliseconds: 16));
-    expect(find.text('house'), findsOneWidget);
-    expect(orb, findsNothing);
-    expect(still, findsOneWidget);
+    // Every frame of the way back: one orb, in the bar, none over it.
+    for (var i = 0; i < 40; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(still, findsOneWidget, reason: 'frame $i');
+      if (orb.evaluate().isNotEmpty) {
+        expect(
+            t
+                .widget<Opacity>(find
+                    .ancestor(of: orb, matching: find.byType(Opacity))
+                    .first)
+                .opacity,
+            0,
+            reason: 'frame $i');
+      }
+    }
     await t.pumpAndSettle();
     expect(orb, findsOneWidget);
-    expect(still, findsNothing);
+    expect(still, findsOneWidget);
     expect(t.getRect(orb), t.getRect(find.byType(VoiceSlot)));
+  });
+
+  testWidgets("a house's page has no orb, not even a still one", (t) async {
+    await pump(
+        t,
+        Scaffold(
+            bottomNavigationBar: ActionBar(
+                child: FilledButton(
+                    onPressed: () {}, child: const Text('go')))));
+    expect(orb, findsNothing);
+    expect(find.byType(AssistantMark), findsNothing);
   });
 
   testWidgets('what it says opens above a slot at the bottom', (t) async {
@@ -255,7 +276,13 @@ void main() {
         HouseEditor(
             entry: ProjectEntry('project', doc),
             store: ProjectStore(fileSystem: MemoryFiles())));
-    // Walking inside is full screen and keeps no place for the orb.
+    // Walking inside is full screen and has no orb.
+    await openTab(t, 'walk');
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(orb, findsNothing);
+    expect(find.byType(VoiceSlot), findsNothing);
     for (final tab in ['ext']) {
       await openTab(t, tab);
       await t.pump(const Duration(seconds: 1));

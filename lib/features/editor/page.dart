@@ -253,6 +253,10 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   @override
   String get screenId => 'editor.$tab';
 
+  /// Walking inside, the screen is the room's.
+  @override
+  bool get showsAssistant => tab != 'walk';
+
   /// Floors as f1, f2…, and on the floor being edited rooms as r1…,
   /// openings as o1… and furniture as u1…, in document order.
   @override
@@ -3415,13 +3419,19 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     final t = Tokens.of(context);
     safeInsets = MediaQuery.paddingOf(context);
     final spatial = costView && tab == 'ext';
+    final walkedIn = tab == 'walk' && (phone || compact);
     return PopScope(
         // On a phone the other pages open over the drawing; back returns
         // to it before it leaves the design.
-        canPop: !spatial && !dirty && !phonePage,
+        canPop: !spatial && !dirty && !phonePage && !walkedIn,
         onPopInvokedWithResult: (didPop, result) async {
           if (!didPop && spatial) {
             backFromCost();
+            return;
+          }
+          // In from the 3D view, so back is out to it.
+          if (!didPop && walkedIn) {
+            showTab('ext');
             return;
           }
           if (!didPop && phonePage && tab == 'cost' && costOpen != null) {

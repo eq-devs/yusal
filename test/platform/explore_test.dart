@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:yusal/features/home/widgets/house_card.dart';
 import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/motion/touch.dart';
 import '../support/test_scope.dart';
@@ -138,6 +139,25 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(SearchField), findsNothing);
     expect(find.text('给父母盖的一层砖房'), findsOneWidget);
+  });
+
+  testWidgets('opening and closing search moves nothing under the bar',
+      (t) async {
+    await launch(t, size: const Size(390, 844));
+    final house = find.byType(HouseCard).first;
+    final sort = find.byKey(const Key('feed-sort'));
+    final at = (t.getRect(house), t.getRect(sort));
+    for (var tap = 0; tap < 2; tap++) {
+      await t.tap(find.byKey(const Key('explore-search')));
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(milliseconds: 16));
+        expect((t.getRect(house), t.getRect(sort)), at,
+            reason: 'tap $tap, frame $i');
+      }
+      await t.pumpAndSettle();
+    }
+    expect(find.byKey(const Key('explore-create')), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('a visitor starts a house from a public design', (t) async {

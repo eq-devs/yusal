@@ -197,8 +197,7 @@ void main() {
     expect(find.text('好的。'), findsOneWidget);
     expect(find.byKey(const Key('voice-brief')), findsNothing);
 
-    // A finished reply stays beside the orb until it is closed.
-    await t.pump(const Duration(seconds: 30));
+    // A short outcome stands beside the orb.
     expect(find.text('好的。'), findsOneWidget);
     final orb = t.getRect(find.byKey(const Key('voice-button')));
     final bubble = t.getRect(find.byKey(const Key('voice-bar')));
@@ -206,6 +205,37 @@ void main() {
     expect(bubble.bottom, greaterThan(orb.top));
     // A short answer is a small bubble, not a bar across the screen.
     expect(bubble.width, lessThan(200));
+    // It said what happened: it goes away by itself, no close to find.
+    await t.pump(const Duration(seconds: 3));
+    expect(find.byKey(const Key('voice-bar')), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-bar')), findsNothing);
+  });
+
+  testWidgets('a question or a long answer stays until it is closed',
+      (t) async {
+    final backend = ScriptedBackend([
+      const VoiceTurn(reply: '要几层？', options: ['一层', '两层']),
+      const VoiceTurn(
+          reply: '这面墙是承重墙，拆掉以前要先在两边立柱子，再在上面加一根梁，'
+              '梁的高度按跨度的十二分之一算，最好请结构工程师看一眼。'),
+    ]);
+    await pump(t, VoiceMock(backend));
+    await t.pump();
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pump();
+    await t.enterText(find.byKey(const Key('voice-input')), '盖个房子');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    await t.pumpAndSettle();
+    // It asked: the answer is the user's to give, however long it takes.
+    await t.pump(const Duration(seconds: 30));
+    expect(find.text('要几层？'), findsOneWidget);
+    await t.tap(find.text('两层'));
+    await t.pumpAndSettle();
+    // Something to read stays to be read.
+    await t.pump(const Duration(seconds: 30));
+    expect(find.byKey(const Key('voice-bar')), findsOneWidget);
     await t.tap(find.byKey(const Key('voice-close')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('voice-bar')), findsNothing);

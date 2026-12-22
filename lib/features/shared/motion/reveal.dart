@@ -93,63 +93,6 @@ class _TypewriterState extends State<Typewriter>
   }
 }
 
-/// A figure that counts up from zero the first time it is shown (an area,
-/// a cost), easing out so it lands softly on the real value. Later changes
-/// of [value] are shown at once: only the first sight counts. Screen
-/// readers get the real value throughout. Under reduce motion it is the
-/// value from the start.
-class CountUp extends StatefulWidget {
-  const CountUp(
-      {super.key,
-      required this.value,
-      required this.format,
-      this.style,
-      this.duration = const Duration(milliseconds: 700)});
-  final double value;
-  final String Function(double value) format;
-  final TextStyle? style;
-  final Duration duration;
-  @override
-  State<CountUp> createState() => _CountUpState();
-}
-
-class _CountUpState extends State<CountUp> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: widget.duration);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_c.status == AnimationStatus.dismissed) {
-      if (Motion.reduced(context)) {
-        _c.value = 1;
-      } else {
-        _c.forward();
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final curve = CurvedAnimation(parent: _c, curve: Curves.easeOutCubic);
-    return Semantics(
-        label: widget.format(widget.value),
-        excludeSemantics: true,
-        child: AnimatedBuilder(
-            animation: curve,
-            builder: (context, _) => Text(
-                widget.format(_c.isCompleted
-                    ? widget.value
-                    : widget.value * curve.value),
-                style: widget.style)));
-  }
-}
-
 /// The flash of a snap landing: a ring that leaves the point where a wall
 /// joined another (or a piece clicked into place) and fades in a fifth of
 /// a second, high contrast for its first frames: an impact frame for a

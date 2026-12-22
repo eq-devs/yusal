@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:flutter/material.dart';
-import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -150,12 +149,6 @@ class _PostPageState extends ConsumerState<PostPage> {
           final mine = me?.id == p.ownerId;
           final image =
               p.preview == null ? null : MemoryImage(imageBytes(p.preview!));
-          // Floor count is already on the fact sheet.
-          final shownTags = [
-            for (final tag in p.tags)
-              if (tag != 'one_floor' && tag != 'two_floors') tag
-          ];
-
           Future<void> share() async {
             final link = houseLink(p.id);
             final c = await pickOne<String>(
@@ -299,7 +292,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                     actions: [
                       IconAction(
                           label: tr3('分享', 'Бөлісу', 'Поделиться', 'Share', ky: 'Бөлүшүү', uz: 'Ulashish'),
-                          icon: const YusalIcon(YIcon.share, size: 20),
+                          icon: const YusalIcon(YIcon.share, size: 20, mono: true),
                           onPaper: onPaper,
                           onPressed: share),
                       if (!visitorBar)
@@ -338,6 +331,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                 ? null
                                 : PlanOrHouse(
                                     key: const Key('cover-view'),
+                                    onPaper: true,
                                     threeD: _standing,
                                     onChanged: (v) =>
                                         setState(() => _standing = v)),
@@ -359,25 +353,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                     children: [
                                       Text(p.title, style: display()),
                                       const SizedBox(height: 8),
-                                      _MetaLine(post: p),
-                                      if (shownTags.isNotEmpty ||
-                                          p.reuseCount > 0)
-                                        Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 10),
-                                            child: Wrap(
-                                                spacing: 6,
-                                                runSpacing: 6,
-                                                children: [
-                                                  for (final tag in shownTags)
-                                                    BrutalTag(
-                                                        postTagName(tag)),
-                                                  if (p.reuseCount > 0)
-                                                    StatusPill(
-                                                        reusedTimes(
-                                                            p.reuseCount),
-                                                        color: t.accent),
-                                                ])),
+                                      _MetaLine(post: p, mine: mine),
                                       const SizedBox(height: 16),
                                       // Who and what they say, before the
                                       // numbers: the post reads like a post.
@@ -387,8 +363,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                                         _Story(text: p.story),
                                       ],
                                       const SizedBox(height: 20),
-                                      _FactSheet(post: p, snapshot: snap),
-                                      const SizedBox(height: 16),
+                                      _FactSheet(post: p),
                                       FeedbackAsk(post: p),
                                       PlanAttachment(snapshot: snap),
                                       // Facts from the design.
@@ -608,135 +583,55 @@ class _PostPageState extends ConsumerState<PostPage> {
   }
 }
 
-/// The house at a glance, right under the title: size, floors, rooms,
-/// footprint and the estimate, so a visitor never has to scroll for them.
+/// The house at a glance, right under the title: what it costs, how big it
+/// is, floors and rooms, so a visitor never has to scroll for them.
 class _FactSheet extends StatelessWidget {
-  const _FactSheet({required this.post, required this.snapshot});
+  const _FactSheet({required this.post});
   final HousePost post;
-  final DesignSnapshot? snapshot;
   @override
   Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    const figure = TextStyle(
-        fontWeight: FontWeight.w800,
-        fontSize: YFont.body,
-        fontFeatures: [FontFeature.tabularFigures()]);
-    // The figures count up the first time the house is seen.
-    Widget cell(IconData icon, double value, String Function(double) format,
-            String label) =>
-        Container(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-            decoration: BoxDecoration(
-                color: t.surface,
-                borderRadius: BorderRadius.circular(YRadius.control)),
-            child: Column(children: [
-              Icon(icon, color: t.ink),
-              const SizedBox(height: 4),
-              CountUp(value: value, format: format, style: figure),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: t.muted, fontSize: YFont.caption)),
-            ]));
-    final area = cell(YIcons.measure, post.area.roundToDouble(),
-        (v) => '${v.round()} $sqm',
-        tr3('建筑面积', 'Ауданы', 'Площадь', 'Area', ky: 'Аянт', uz: 'Maydon'));
-    final floors = cell(YIcons.layers, post.floors.toDouble(),
-        (v) => '${v.round()}',
-        tr3('层数', 'Қабат', 'Этажей', 'Floors', ky: 'Кабаттар', uz: 'Qavatlar'));
-    final rooms = cell(YIcons.door, post.rooms.toDouble(), (v) => '${v.round()}',
-        tr3('房间', 'Бөлме', 'Комнат', 'Rooms', ky: 'Бөлмөлөр', uz: 'Xonalar'));
-    final costLabel = tr3('预估造价', 'Болжамды құн', 'Оценка стоимости',
-        'Cost estimate',
-        ky: 'Болжолдуу баасы', uz: 'Narx hisobi');
     final cost = post.estimatedCost;
-    final summary = snapshot?.summary ?? '';
+    final money = [
+      if (cost != null)
+        Figure(
+            small: true,
+            value: shortCost(cost),
+            label: tr3('预估造价', 'Болжамды құн', 'Оценка стоимости',
+                'Cost estimate',
+                ky: 'Болжолдуу баасы', uz: 'Narx hisobi')),
+      Figure(
+          small: true,
+          value: '${post.area.round()} $sqm',
+          label: tr3('建筑面积', 'Ауданы', 'Площадь', 'Area',
+              ky: 'Аянт', uz: 'Maydon')),
+    ];
+    final counts = [
+      Figure(
+          small: true,
+          value: '${post.floors}',
+          label: tr3('层', 'Қабат', 'Этажей', 'Floors',
+              ky: 'Кабаттар', uz: 'Qavatlar')),
+      Figure(
+          small: true,
+          value: '${post.rooms}',
+          label: tr3('个房间', 'Бөлме', 'Комнат', 'Rooms',
+              ky: 'Бөлмөлөр', uz: 'Xonalar')),
+    ];
+    // On the page's margin: a figure keeps 8 inside for its touch.
     return LayoutBuilder(builder: (context, c) {
-      // Wide enough: a bento of tiles, the estimate the big one beside
-      // the three facts. Narrow: the facts in a row, the estimate under.
-      final bento = cost != null &&
-          c.maxWidth >= 300 * MediaQuery.textScalerOf(context).scale(1);
-      final Widget tiles;
-      if (bento) {
-        tiles = IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-              flex: 5,
-              child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                      color: t.accentSoft,
-                      borderRadius: BorderRadius.circular(YRadius.control)),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        YusalIcon(YIcon.budget, color: t.ink),
-                        const SizedBox(height: 12),
-                        Text(costLabel, style: TextStyle(color: t.muted)),
-                        FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: CountUp(
-                                value: cost.toDouble(),
-                                format: (v) => '≈ ${money(v.round())}',
-                                style: figure.copyWith(fontSize: YFont.title))),
-                      ]))),
-          const SizedBox(width: 8),
-          Expanded(
-              flex: 6,
-              child: Column(children: [
-                Expanded(child: SizedBox(width: double.infinity, child: area)),
-                const SizedBox(height: 8),
-                Expanded(
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  Expanded(child: floors),
-                  const SizedBox(width: 8),
-                  Expanded(child: rooms),
-                ])),
-              ])),
-        ]));
-      } else {
-        tiles = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: area),
-            const SizedBox(width: 8),
-            Expanded(child: floors),
-            const SizedBox(width: 8),
-            Expanded(child: rooms),
-          ]),
-          if (cost != null)
-            Container(
-                margin: const EdgeInsets.only(top: 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                    color: t.accentSoft,
-                    borderRadius: BorderRadius.circular(YRadius.control)),
-                child: Row(children: [
-                  YusalIcon(YIcon.budget, color: t.ink),
-                  const SizedBox(width: 10),
-                  Expanded(
-                      child: Text(costLabel, style: TextStyle(color: t.muted))),
-                  const SizedBox(width: 8),
-                  // The amount stays whole: it shrinks rather than overflow.
-                  Flexible(
-                      child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: CountUp(
-                              value: cost.toDouble(),
-                              format: (v) => '≈ ${money(v.round())}',
-                              style: figure))),
-                ])),
-        ]);
-      }
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        tiles,
-        if (summary.isNotEmpty)
-          Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(summary,
-                  style: TextStyle(color: t.muted, fontSize: YFont.small))),
-      ]);
+      // Large text or a narrow phone: two rows of two.
+      final tight =
+          c.maxWidth < 330 * MediaQuery.textScalerOf(context).scale(1);
+      return Transform.translate(
+          offset: const Offset(-8, 0),
+          child: tight
+              ? Column(children: [
+                  FigureRow(children: money),
+                  FigureRow(children: counts),
+                ])
+              : FigureRow(
+                  flex: [if (cost != null) 6, 5, 3, 4],
+                  children: [...money, ...counts]));
     });
   }
 }
@@ -828,7 +723,7 @@ class _PostLeading extends StatelessWidget {
                   platformRoute((_) => pageFor(const ToShell()))))
           : IconAction(
               label: MaterialLocalizations.of(context).backButtonTooltip,
-              icon: const Icon(YIcons.arrowLeft, size: 20),
+              icon: const Icon(YIcons.chevronLeft, size: 20),
               onPaper: onPaper,
               onPressed: () => Navigator.maybePop(context)));
 }
@@ -962,10 +857,13 @@ class _CoverFrame extends StatelessWidget {
   }
 }
 
-/// Region, rating and likes on one line under the title.
+/// Region, tags, rating and how it did, on one line under the title.
 class _MetaLine extends StatelessWidget {
-  const _MetaLine({required this.post});
+  const _MetaLine({required this.post, required this.mine});
   final HousePost post;
+
+  /// A visitor sees the likes in the bar below.
+  final bool mine;
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
@@ -977,6 +875,12 @@ class _MetaLine extends StatelessWidget {
       YusalIcon(YIcon.location, size: 15, color: t.muted),
       const SizedBox(width: 2),
       Text(regionName(post.region), style: muted),
+      // The floors are among the figures below.
+      for (final tag in post.tags)
+        if (tag != 'one_floor' && tag != 'two_floors') ...[
+          dot(),
+          Text(postTagName(tag), style: muted),
+        ],
       if (post.rating != null) ...[
         dot(),
         Icon(YIcons.starFill, size: 15, color: t.accent),
@@ -984,13 +888,17 @@ class _MetaLine extends StatelessWidget {
         Text('${post.rating!.toStringAsFixed(1)} (${post.ratingCount})',
             style: muted.copyWith(color: t.ink, fontWeight: FontWeight.w600)),
       ],
-      if (post.likeCount > 0) ...[
+      if (mine && post.likeCount > 0) ...[
         dot(),
         Text(
             tr3('${post.likeCount} 人喜欢', '${post.likeCount} ұнатты',
                 'Нравится: ${post.likeCount}',
                 'Likes: ${post.likeCount}', ky: 'Жактыруулар: ${post.likeCount}', uz: 'Yoqtirishlar: ${post.likeCount}'),
             style: muted),
+      ],
+      if (post.reuseCount > 0) ...[
+        dot(),
+        Text(reusedTimes(post.reuseCount), style: muted),
       ],
     ]);
   }

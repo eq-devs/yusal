@@ -115,13 +115,27 @@ void main() {
     expect(find.text('我的测试设计'), findsOneWidget);
     expect(find.byKey(const Key('home-edit')), findsOneWidget);
     expect(find.text('造价'), findsOneWidget);
-    expect(find.text('处要看'), findsOneWidget);
+    expect(find.text('个问题'), findsOneWidget);
     // Not published yet: the way to ask for reviews.
     expect(find.byKey(const Key('home-ask')), findsOneWidget);
     final figures =
         HouseFigures.of((await store.listProjects()).single.document)!;
     expect(figures.estimate.total, greaterThan(0));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the house stands on the page\'s margins, at any width',
+      (t) async {
+    for (final width in [320.0, 390.0, 800.0]) {
+      final (_, store) =
+          await launch(t, size: Size(width, 844), home: true);
+      await _add(t, store, '我的测试设计');
+      final id = (await store.listProjects()).first.id;
+      final card = t.getRect(find.byKey(Key('home-house-$id')));
+      final button = t.getRect(find.byKey(const Key('home-edit')));
+      expect(card.left, closeTo(button.left, 0.5), reason: '$width');
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('the Discover feed no longer carries my house', (t) async {

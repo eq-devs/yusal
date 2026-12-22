@@ -12,6 +12,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shell/widgets/my_home.dart' show sizeLine;
 import 'package:yusal/features/shell/widgets/my_house.dart';
+import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 

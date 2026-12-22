@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
@@ -16,9 +17,11 @@ import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shell/widgets/compare.dart';
 import 'package:yusal/features/shell/widgets/my_house.dart';
+import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -42,7 +45,14 @@ class _MyHomeState extends ConsumerState<MyHome> {
   String? _shownId;
 
   /// The houses side by side; a little of the next shows at the edge.
-  final _pages = PageController(viewportFraction: 0.9);
+  /// Between two cards, and how far one keeps from its page's sides.
+  static const _gap = 4.0;
+  static const _maxWidth = 560.0;
+
+  /// The card in the middle stands on the page's own margins, whatever the
+  /// width; the next one shows beside it.
+  late PageController _pages;
+  double? _share;
 
   /// Past the last house, on the card that starts another.
   bool _onNew = false;
@@ -56,6 +66,21 @@ class _MyHomeState extends ConsumerState<MyHome> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final width = math.min(MediaQuery.sizeOf(context).width, _maxWidth);
+    final share = 1 - 2 * (YSpace.gutter - _gap) / width;
+    if (share != _share) {
+      final old = _share == null ? null : _pages;
+      _pages = PageController(
+          viewportFraction: share,
+          initialPage: old != null && old.hasClients
+              ? old.page?.round() ?? 0
+              : 0);
+      _share = share;
+      if (old != null) {
+        // Still held by the view until it has taken the new one.
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      }
+    }
     final session = ref.read(sessionProvider);
     if (identical(session, _session)) return;
     _session?.changes.removeListener(_changed);
@@ -104,7 +129,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
                 padding: EdgeInsets.only(top: pad.top, bottom: pad.bottom + 8),
                 child: Center(
                     child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 560),
+                        constraints: const BoxConstraints(maxWidth: _maxWidth),
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -139,7 +164,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                             index: i,
                                             child: Padding(
                                             padding: const EdgeInsets.fromLTRB(
-                                                6, YSpace.sm, 6, 0),
+                                                _gap, YSpace.sm, _gap, 0),
                                             child: i >= projects.length
                                                 ? _newCard(context)
                                                 : _card(
@@ -475,55 +500,47 @@ class _MyHomeState extends ConsumerState<MyHome> {
       Padding(
           padding: const EdgeInsets.fromLTRB(
               YSpace.gutter - 8, YSpace.sm, YSpace.gutter - 8, 0),
-          child: IntrinsicHeight(
-              child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                Expanded(
-                    flex: 4,
-                    child: _Figure(
-                        key: const Key('home-price'),
-                        value: total == null
-                            ? '—'
-                            : '≈ ${shortAmount(total)} ${currencySymbol(e!.currency)}',
-                        label: tr3('造价', 'Құны', 'Стоимость', 'Cost',
-                            ky: 'Наркы', uz: 'Narxi'),
-                        onTap: () => list.open(entry, tab: 'cost'))),
-                VerticalDivider(width: 1, color: t.line, indent: 8, endIndent: 8),
-                Expanded(
-                    flex: 3,
-                    child: _Figure(
-                        key: const Key('home-issues'),
-                        value: issues == null ? '—' : '$issues',
-                        label: tr3('处要看', 'қарау керек', 'проверить',
-                            'to look at',
-                            ky: 'кароо керек', uz: 'koʻrish kerak'),
-                        hot: f != null && f.crit > 0,
-                        onTap: () => list.open(entry, tab: 'iss'))),
-                VerticalDivider(width: 1, color: t.line, indent: 8, endIndent: 8),
-                // What others said, once it is out; before that, the way
-                // to ask.
-                Expanded(
-                    flex: 3,
-                    child: post != null
-                        ? _Figure(
-                            key: const Key('home-reviews'),
-                            value: '${post.commentCount}',
-                            label: tr3('条点评', 'пікір', 'отзывы', 'reviews',
-                                ky: 'пикир', uz: 'fikr'),
-                            onTap: () => pushPage<void>(
-                                context,
-                                (_) => pageFor(ToCritiques(post,
-                                    onEdit: () => list.open(entry)))))
-                        : _Figure(
-                            key: const Key('home-ask'),
-                            value: '+',
-                            label: tr3('问问大家', 'Сұрау', 'Спросить',
-                                'Ask others',
-                                ky: 'Суроо', uz: 'Soʻrash'),
-                            onTap: () => pushPage<void>(context,
-                                (_) => pageFor(ToPublishPost(entry))))),
-              ]))),
+          child: FigureRow(flex: const [
+            4,
+            3,
+            3
+          ], children: [
+            Figure(
+                key: const Key('home-price'),
+                value: total == null
+                    ? '—'
+                    : '≈ ${shortAmount(total)} ${currencySymbol(e!.currency)}',
+                label: tr3('造价', 'Құны', 'Стоимость', 'Cost',
+                    ky: 'Наркы', uz: 'Narxi'),
+                onTap: () => list.open(entry, tab: 'cost')),
+            Figure(
+                key: const Key('home-issues'),
+                value: issues == null ? '—' : '$issues',
+                label: tr3('个问题', 'мәселе', 'замечаний', 'issues',
+                    ky: 'маселе', uz: 'muammo'),
+                hot: f != null && f.crit > 0,
+                onTap: () => list.open(entry, tab: 'iss')),
+            // What others said, once it is out; before that, the way to
+            // ask.
+            post != null
+                ? Figure(
+                    key: const Key('home-reviews'),
+                    value: '${post.commentCount}',
+                    label: tr3('条点评', 'пікір', 'отзывы', 'reviews',
+                        ky: 'пикир', uz: 'fikr'),
+                    onTap: () => pushPage<void>(
+                        context,
+                        (_) => pageFor(ToCritiques(post,
+                            onEdit: () => list.open(entry)))))
+                : Figure(
+                    key: const Key('home-ask'),
+                    icon: YIcons.chat,
+                    value: '',
+                    label: tr3('问问大家', 'Сұрау', 'Спросить', 'Ask others',
+                        ky: 'Суроо', uz: 'Soʻrash'),
+                    onTap: () => pushPage<void>(
+                        context, (_) => pageFor(ToPublishPost(entry)))),
+          ])),
       Padding(
           padding: const EdgeInsets.fromLTRB(
               YSpace.gutter, YSpace.md, YSpace.gutter, YSpace.sm),
@@ -616,52 +633,6 @@ String sizeLine(HouseDocument doc) {
     final n => tr3('$n 层', '$n қабат', 'этажей: $n', 'floors: $n',
         ky: 'кабаттар: $n', uz: 'qavatlar: $n'),
   }}';
-}
-
-/// One figure under the house, with what it counts; a tap opens it.
-class _Figure extends StatelessWidget {
-  const _Figure(
-      {super.key,
-      required this.value,
-      required this.label,
-      required this.onTap,
-      this.hot = false});
-  final String value;
-  final String label;
-  final bool hot;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = YTokens.of(context);
-    return Semantics(
-        button: true,
-        label: '$value $label',
-        excludeSemantics: true,
-        child: InkWell(
-            borderRadius: BorderRadius.circular(YRadius.control),
-            onTap: onTap,
-            child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // A long amount shrinks to fit its column.
-                      FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(value,
-                              maxLines: 1,
-                              style: YText.title.copyWith(
-                                  color: hot ? t.crit : t.ink,
-                                  fontFeatures: YText.tabular))),
-                      Text(label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: YText.caption.copyWith(color: t.muted)),
-                    ]))));
-  }
 }
 
 /// No house yet: plans where the house will stand, and the ways to begin.

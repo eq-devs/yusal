@@ -9,6 +9,7 @@ import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/shared/ui/components.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 
 /// What the app attaches to feedback about itself, so nobody has to type
@@ -134,6 +135,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
               minLines: 5,
               maxLines: 10,
               maxLength: maxLength,
+              buildCounter: countNearLimit,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                   hintText: tr3('哪里不好用，想要什么', 'Не ыңғайсыз, не жетіспейді', 'Что неудобно, чего не хватает', 'What is awkward or missing', ky: 'Эмне ыңгайсыз, эмне жетишпейт', uz: 'Nima noqulay, nima yetishmaydi'))),
@@ -173,9 +175,6 @@ class _FeedbackPageState extends State<FeedbackPage> {
                             : summary,
                         style: YText.caption.copyWith(color: t.muted)));
               }),
-          Text(
-              tr3('不会附带你的设计。', 'Жобаларыңыз жіберілмейді.', 'Ваши проекты не передаются.', 'Your designs are not sent.', ky: 'Долбоорлоруңуз жөнөтүлбөйт.', uz: 'Loyihalaringiz yuborilmaydi.'),
-              style: YText.caption.copyWith(color: t.muted)),
         ]));
   }
 }

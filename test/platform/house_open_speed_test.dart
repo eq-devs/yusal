@@ -120,6 +120,8 @@ void main() {
       expect(asked.firstWhere((a) => a.$2 == path).$1, lessThan(_trip),
           reason: '$path leaves at the tap');
     }
+    // The commenter's name, asked for once the comment is there.
+    await t.pump(_trip);
     await t.pumpAndSettle();
   });
 }

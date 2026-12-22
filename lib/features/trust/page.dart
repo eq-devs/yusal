@@ -241,10 +241,10 @@ class NotificationSettingsPage extends StatelessWidget {
                                       toggled(PushCategory.community, v)))),
                         ]),
                     Padding(
-                        padding: const EdgeInsets.all(YSpace.sm),
+                        padding: const EdgeInsets.only(top: YSpace.sm),
                         child: Text(
                             tr3(
-                                '关掉的通知仍会出现在消息里，只是不推送到手机。',
+                                '关掉后不再推送，通知里仍能看到。',
                                 'Өшірілгендер хабарламалар тізімінде қалады.',
                                 'Отключённые уведомления остаются во входящих.',
                                 'Turned-off notifications stay in your inbox.', ky: 'Өчүрүлгөн билдирмелер кирүүчү кутуңузда калат.', uz: 'Oʻchirilgan bildirishnomalar kiruvchi qutingizda qoladi.'),

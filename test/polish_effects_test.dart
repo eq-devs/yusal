@@ -39,16 +39,6 @@ void main() {
     expect(find.text('Done'), findsOneWidget);
   });
 
-  testWidgets('count-up lands on the value and tells screen readers it',
-      (tester) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(_app(CountUp(value: 120, format: (v) => '${v.round()} m²')));
-    expect(find.bySemanticsLabel('120 m²'), findsOneWidget);
-    await tester.pumpAndSettle();
-    expect(find.text('120 m²'), findsOneWidget);
-    handle.dispose();
-  });
-
   testWidgets('hover reveal keeps the control visible without a mouse',
       (tester) async {
     await tester.pumpWidget(_app(HoverReveal(

@@ -7,7 +7,6 @@ import 'package:yusal/features/editor/engine/core/checks/construction_checks.dar
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
-import 'package:yusal/service/settings/settings.dart';
 
 /// What the home page says about one design: what the house costs, which
 /// parts of it take the money and how many findings wait in its issue
@@ -68,15 +67,3 @@ class HouseFigures {
     }
   }
 }
-
-/// An amount in a few characters, as the design tool's budget chip writes
-/// it: "18,4 млн", "1840 万", "18.4M".
-String shortAmount(double v) => v < 1e6
-    ? groupDigits((v / 1000).round() * 1000)
-    : isKk || isRu || isKy
-        ? '${dec((v / 1e6).toStringAsFixed(1))} млн'
-        : isUz
-            ? '${dec((v / 1e6).toStringAsFixed(1))} mln'
-            : isEn
-                ? '${(v / 1e6).toStringAsFixed(1)}M'
-                : '${(v / 1e4).round()} 万';

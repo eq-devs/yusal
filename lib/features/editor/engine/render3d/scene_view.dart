@@ -390,6 +390,19 @@ class ScenePainter extends CustomPainter {
   /// set of switches, not per frame.
   List<SceneEdge> edges(double sectionY) => _edgesFor(sectionY).$2;
 
+  /// [edges] at [sectionY] with the switches they were worked out for, to
+  /// work them out on another isolate and hand them to [keepEdges] here.
+  (String, List<SceneEdge>) workEdges(double sectionY) {
+    final e = _edgesFor(sectionY);
+    return (e.$1, e.$2);
+  }
+
+  /// Keeps edges of this view's model worked out elsewhere ([workEdges]),
+  /// unless some are already kept.
+  void keepEdges((String, List<SceneEdge>) edges) {
+    _edgeCache[model] ??= (edges.$1, edges.$2, null);
+  }
+
   /// The same, to ask whether a stretch of an outline lies on one.
   EdgeIndex edgeIndex(double sectionY) {
     final e = _edgesFor(sectionY);

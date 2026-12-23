@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:isolate';
 import 'dart:ui' as ui;
 
@@ -8,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_edges.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
@@ -46,6 +48,10 @@ class _Kept {
   /// Whether the house has been worked out (to a model, or to none).
   bool ready = false;
   SceneModel? model;
+
+  /// The model's edges, when they were worked out with it on another
+  /// isolate; handed to the first painter of it.
+  (String, List<SceneEdge>)? edges;
   Future<void>? working;
   (Size, SceneSettings)? key;
   ui.Image? image;
@@ -66,6 +72,39 @@ class _HouseStillState extends State<HouseStill> {
     }
   }
 
+  /// The painter of [model] as a card shows it.
+  static ScenePainter _painter(HouseDocument doc, SceneModel model, Size size,
+      SceneSettings settings, double ratio) {
+    final pose = viewPose(model, 'iso', aspect: size.aspectRatio);
+    return ScenePainter(
+      model: model,
+      camera: orbitCamera(pose.target, pose.yaw, pose.pitch, pose.distance),
+      settings: settings,
+      northAngleDeg: doc.footprint.northAngleDeg,
+      walk: false,
+      labels: true,
+      gpu: SceneGpu.instance,
+      pixelRatio: ratio,
+    );
+  }
+
+  /// The model and, worked out with it, its edges: the longest part of
+  /// drawing it the first time. Day or night, they are the same edges.
+  static (SceneModel?, (String, List<SceneEdge>)?) _modelAndEdges(
+      HouseDocument doc, String Function(Room) name) {
+    final model = _model(doc, name);
+    if (model == null) return (null, null);
+    final painter = ScenePainter(
+      model: model,
+      camera: orbitCamera(model.center, 0, 0.5, 20),
+      settings: const SceneSettings(),
+      northAngleDeg: doc.footprint.northAngleDeg,
+      walk: false,
+      labels: true,
+    );
+    return (model, painter.workEdges(0));
+  }
+
   /// Works [doc]'s house out, on its own isolate where there is one. The
   /// rooms are named here first: the names follow the app's language,
   /// which another isolate does not know.
@@ -75,8 +114,9 @@ class _HouseStillState extends State<HouseStill> {
         for (final r in f.rooms) r.id: roomLabel(r)
     };
     SceneModel? model;
+    (String, List<SceneEdge>)? edges;
     try {
-      model = await _apart(doc, names);
+      (model, edges) = await _apart(doc, names);
     } on Object catch (e) {
       // An isolate refused (a platform without them): work it out here.
       debugPrint('house picture worked out in place: $e');
@@ -84,14 +124,41 @@ class _HouseStillState extends State<HouseStill> {
     }
     kept
       ..model = model
+      ..edges = edges
       ..ready = true;
   }
 
   /// Not async and apart from [_work], so the closure sent to the isolate
   /// holds only the document and the names, nothing of the screen's.
-  static Future<SceneModel?> _apart(
+  static Future<(SceneModel?, (String, List<SceneEdge>)?)> _apart(
           HouseDocument doc, Map<String, String> names) =>
-      Isolate.run(() => _model(doc, (r) => names[r.id] ?? r.name));
+      Isolate.run(() => _modelAndEdges(doc, (r) => names[r.id] ?? r.name));
+
+  /// Pictures are drawn one at a time, a frame apart: each is frames' worth
+  /// of work, and the cards of every house asking at once (the theme just
+  /// changed) held one frame up for all of them.
+  static bool _drawing = false;
+  static final _waiting = Queue<Completer<void>>();
+
+  /// Waits for this picture's turn ([_drawing] is then true).
+  static Future<void> _turn() async {
+    if (!_drawing) {
+      _drawing = true;
+      return;
+    }
+    final mine = Completer<void>();
+    _waiting.add(mine);
+    await mine.future;
+  }
+
+  /// Hands the turn to the next picture waiting, if any.
+  static void _done() {
+    if (_waiting.isEmpty) {
+      _drawing = false;
+    } else {
+      _waiting.removeFirst().complete();
+    }
+  }
 
   /// Draws the picture for [size], once the card has come to rest at it.
   Future<void> _take(SceneModel model, Size size, double ratio) async {
@@ -107,34 +174,31 @@ class _HouseStillState extends State<HouseStill> {
     // work, which mid-swipe is a visible stutter. The card coming in shows
     // its picture once the swipe has come to rest.
     if (mounted) await _still();
-    if (kept.key != key) return;
-    if (!mounted) {
-      // Left for the next card of this house to take.
-      kept.key = null;
-      return;
+    await _turn();
+    try {
+      await SchedulerBinding.instance.endOfFrame;
+      if (kept.key != key) return;
+      if (!mounted) {
+        // Left for the next card of this house to take.
+        kept.key = null;
+        return;
+      }
+      final painter = _painter(widget.doc, model, size, widget.settings, ratio);
+      if (kept.edges case final edges?) painter.keepEdges(edges);
+      // Shown at the screen's own pixels: drawing it finer first would cost
+      // four times the GPU's work for nothing anyone could see on a card.
+      final image = await painter.still(
+        size,
+        longSide: (size.longestSide * ratio).round(),
+        sharpen: 1,
+      );
+      if (kept.key != key) return image.dispose();
+      // The one before goes with its last listener.
+      kept.image = image;
+      if (mounted) setState(() {});
+    } finally {
+      _done();
     }
-    final pose = viewPose(model, 'iso', aspect: size.aspectRatio);
-    final painter = ScenePainter(
-      model: model,
-      camera: orbitCamera(pose.target, pose.yaw, pose.pitch, pose.distance),
-      settings: widget.settings,
-      northAngleDeg: widget.doc.footprint.northAngleDeg,
-      walk: false,
-      labels: true,
-      gpu: SceneGpu.instance,
-      pixelRatio: ratio,
-    );
-    // Shown at the screen's own pixels: drawing it finer first would cost
-    // four times the GPU's work for nothing anyone could see on a card.
-    final image = await painter.still(
-      size,
-      longSide: (size.longestSide * ratio).round(),
-      sharpen: 1,
-    );
-    if (kept.key != key) return image.dispose();
-    // The one before goes with its last listener.
-    kept.image = image;
-    if (mounted) setState(() {});
   }
 
   /// Completes once the list this card is in has stopped moving, or after

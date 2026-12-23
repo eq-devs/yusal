@@ -193,4 +193,40 @@ void main() {
     expect(find.byKey(const Key('plan-panel-close')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  for (final size in const [Size(390, 844), Size(320, 568)]) {
+    testWidgets('undo is there with the sheet pulled all the way up, $size',
+        (t) async {
+      final wanted = VoiceSlot.wanted;
+      VoiceSlot.wanted = () => true;
+      addTearDown(() => VoiceSlot.wanted = wanted);
+      final doc = house();
+      final host = await open(t, doc);
+      t.view.physicalSize = size;
+      await t.pumpAndSettle();
+      host.runDesign('AddFurniture', {
+        'floorId': doc.floors.first.id,
+        'kind': FurnitureKind.chair,
+        'x': 1000,
+        'y': 1000
+      });
+      await t.pumpAndSettle();
+      await openPanel(t, 'quick-furniture');
+      final grip = find.byKey(const Key('dock-grip'));
+      final half = t.getRect(grip).top;
+      await t.fling(grip, const Offset(0, -200), 1500);
+      await t.pumpAndSettle();
+      expect(t.getRect(grip).top, lessThan(half - 50));
+      final undo = find.byKey(const Key('phone-undo'));
+      expect(t.getRect(undo).bottom, lessThan(t.getRect(grip).top));
+      expect(t.getRect(undo).top,
+          greaterThanOrEqualTo(t.getRect(canvas).top),
+          reason: 'clear of the bar at the top');
+      await t.tap(undo);
+      await t.pumpAndSettle();
+      expect(host.document.extras.furniture, isEmpty);
+      expect(find.byKey(const Key('plan-panel-close')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }

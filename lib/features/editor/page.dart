@@ -1286,13 +1286,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                 ? tr3('楼梯已挪好', 'Баспалдақ жылжытылды', 'Лестница перенесена',
                     'Stairs moved',
                     ky: 'Тепкич жылдырылды', uz: 'Zinapoya surildi')
-                : tr3(
-                    '楼梯已放好，楼上自动留出洞口 · 点楼梯可以挪动或换样式',
-                    'Баспалдақ қойылды, жоғарғы қабатта ойық қалдырылды · оны басып жылжытуға не түрін өзгертуге болады',
-                    'Лестница поставлена, проём наверху оставлен · нажмите на неё, чтобы передвинуть или сменить вид',
-                    'Stairs placed with an opening above · tap them to move or change the type',
-                    ky: 'Тепкич коюлду, үстүнкү кабатта оюк калтырылды · жылдыруу же түрүн өзгөртүү үчүн басыңыз',
-                    uz: 'Zinapoya qoʻyildi, yuqorida ochiq joy qoldirildi · surish yoki turini oʻzgartirish uchun bosing'),
+                : tr3('楼梯已放好', 'Баспалдақ қойылды', 'Лестница поставлена', 'Stairs placed', ky: 'Тепкич коюлду', uz: 'Zinapoya qoʻyildi'),
             undo: undo);
       }
       return;
@@ -1505,13 +1499,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         final firstFailure = status != _SaveStatus.failed;
         setState(() => status = _SaveStatus.failed);
         if (firstFailure) {
-          notify(tr3(
-              '没能保存到本机，请检查存储空间；稍后会自动重试，也可导出备份',
-              'Құрылғыға сақталмады, жадты тексеріңіз; кейін қайталанады, файлды экспорттауға болады',
-              'Не удалось сохранить. Проверьте место; повторим автоматически. Можно экспортировать файл',
-              "Couldn't save. Check storage space; we'll retry automatically. You can export the file",
-              ky: 'Сакталган жок. Эстутумду текшериңиз; кайра автоматтык түрдө аракет кылабыз. Файлды экспорттосоңуз болот',
-              uz: 'Saqlanmadi. Xotirani tekshiring; avtomatik qayta urinamiz. Faylni eksport qilishingiz mumkin'));
+          notify(tr3('没能保存，请检查存储空间', 'Сақталмады, жадты тексеріңіз', 'Не удалось сохранить. Проверьте место', "Couldn't save. Check storage space", ky: 'Сакталган жок. Эстутумду текшериңиз', uz: 'Saqlanmadi. Xotirani tekshiring'));
         }
       }
     } finally {
@@ -1765,13 +1753,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     update(resetInteraction);
     selectOpening(hit.opening);
     final name = openingNames[hit.opening.kind];
-    notify(tr3(
-        '这里已经有一扇$name，已选中它：可以改宽度、拖动它，或在别的墙上再加',
-        'Мұнда $name бар, ол таңдалды: енін өзгертіңіз, сүйреңіз не басқа қабырғаға қосыңыз',
-        'Здесь уже есть: $name. Выбрано: измените ширину, перетащите или добавьте на другой стене',
-        'There is already a ${name?.toLowerCase()} here; it is selected: change its width, drag it, or add one on another wall',
-        ky: 'Бул жерде $name бар, ал тандалды: туурасын өзгөртүңүз, сүйрөңүз же башка дубалга кошуңуз',
-        uz: 'Bu yerda $name bor, u tanlandi: enini oʻzgartiring, suring yoki boshqa devorga qoʻshing'));
+    notify(tr3('这里已经有一扇$name，已选中它', 'Мұнда $name бар, ол таңдалды', 'Здесь уже есть: $name. Выбрано', 'There is already a ${name?.toLowerCase()} here; it is selected', ky: 'Бул жерде $name бар, ал тандалды', uz: 'Bu yerda $name bor, u tanlandi'));
     return true;
   }
 
@@ -1937,13 +1919,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       derive();
     });
     notify(
-        tr3(
-            '已加上「${displayFloorName(floor.name)}」，现在画的是这一层',
-            '«${displayFloorName(floor.name)}» қосылды, енді осы қабатты сызасыз',
-            'Добавлен «${displayFloorName(floor.name)}», теперь вы чертите этот этаж',
-            "Added “${displayFloorName(floor.name)}”; you're now drawing this floor",
-            ky: '«${displayFloorName(floor.name)}» кошулду; азыр ушул кабатты чийип жатасыз',
-            uz: '“${displayFloorName(floor.name)}” qoʻshildi; endi shu qavatni chizyapsiz'),
+        tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'),
         undo: undo);
   }
 
@@ -3528,13 +3504,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                           _SaveStatus.saved => tr3(
                               '已保存', 'Сақталды', 'Сохранено', 'Saved',
                               ky: 'Сакталды', uz: 'Saqlandi'),
-                          _SaveStatus.indexPending => tr3(
-                              '设计已保存，索引待恢复',
-                              'Жоба сақталды, индекс қалпына келеді',
-                              'Проект сохранён, индекс требует восстановления',
-                              'Design saved; the index needs repair',
-                              ky: 'Долбоор сакталды; индексти оңдоо керек',
-                              uz: 'Loyiha saqlandi; indeksni tuzatish kerak'),
+                          _SaveStatus.indexPending => tr3('已保存', 'Сақталды', 'Сохранено', 'Saved', ky: 'Сакталды', uz: 'Saqlandi'),
                           _SaveStatus.unsaved => tr3(
                               '未保存', 'Сақталмаған', 'Не сохранено', 'Not saved',
                               ky: 'Сакталган жок', uz: 'Saqlanmagan'),

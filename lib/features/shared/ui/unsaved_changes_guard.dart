@@ -33,11 +33,6 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
                           'Сақталмаған өзгерістерді жою керек пе?',
                           'Отменить несохранённые изменения?',
                           'Discard unsaved changes?', ky: 'Сакталбаган өзгөртүүлөрдү өчүрөсүзбү?', uz: 'Saqlanmagan oʻzgarishlar oʻchirilsinmi?')),
-                      content: Text(tr3(
-                          '继续编辑可保留当前输入。',
-                          'Өңдеуді жалғастырсаңыз, енгізілгендер сақталады.',
-                          'Продолжите редактирование, чтобы сохранить введённое.',
-                          'Keep editing to save what you entered.', ky: 'Киргизгениңизди сактоо үчүн түзөтүүнү улантыңыз.', uz: 'Kiritganlaringizni saqlash uchun tahrirlashni davom ettiring.')),
                       actions: [
                         TextButton(
                             onPressed: () => Navigator.pop(context, false),

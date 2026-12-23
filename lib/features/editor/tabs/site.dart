@@ -107,11 +107,6 @@ extension _SiteTab on _HouseEditorState {
       return page([
         InfoCard(
             title: tr3('宅基地与院子', 'Учаске және аула', 'Участок и двор', 'Site and yard', ky: 'Участок жана короо', uz: 'Uchastka va hovli'),
-            subtitle: tr3(
-                '画出宅基地、院墙和大门，摆放牲畜棚、澡堂、厕所、水井、菜园等，并检查常见的间距要求。',
-                'Учаскені, қоршау мен қақпаны сызып, мал қорасы, монша, дәретхана, құдық, бақша т.б. орналастырыңыз; әдеттегі арақашықтық талаптары тексеріледі.',
-                'Начертите участок, забор и ворота, разместите сарай для скота, баню, туалет, колодец, огород и т. д.; типовые требования к расстояниям проверяются автоматически.',
-                'Draw the plot, fence and gate, and place the livestock barn, bathhouse, toilet, well, vegetable garden and so on; typical distance rules are checked automatically.', ky: 'Участокту, тосмону жана дарбазаны чийип, мал сарай, мончо, даараткана, кудук, огород ж.б. жайгаштырыңыз; адаттагы аралык эрежелери автоматтык түрдө текшерилет.', uz: 'Uchastka, panjara va darvozani chizing, molxona, hammom, hojatxona, quduq, tomorqa va boshqalarni joylashtiring; odatiy masofa qoidalari avtomatik tekshiriladi.'),
             children: [
               const SizedBox(height: 12),
               Align(

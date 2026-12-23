@@ -251,11 +251,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
           projects = list;
           error = store.indexWarning == null
               ? null
-              : tr3(
-                  '设计已保留，项目索引暂时无法更新；可继续编辑或导出。',
-                  'Жобалар сақталған, индекс жаңартылмады.',
-                  'Проекты сохранены, индекс не обновлён. Можно редактировать или экспортировать.',
-                  'Designs saved, index not updated. You can edit or export them.', ky: 'Долбоорлор сакталды, индекс жаңыланган жок. Аларды түзөтүп же экспорттосоңуз болот.', uz: 'Loyihalar saqlandi, indeks yangilanmadi. Ularni tahrirlash yoki eksport qilish mumkin.');
+              : tr3('设计都在，列表暂时没更新。', 'Жобалар сақталған, тізім жаңартылмады.', 'Проекты на месте, список пока не обновился.', "Your designs are safe; the list hasn't updated yet.", ky: 'Долбоорлор сакталган, тизме жаңыланган жок.', uz: 'Loyihalar saqlangan, roʻyxat yangilanmadi.');
         });
       }
     } catch (e, s) {
@@ -732,9 +728,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.rename');
-      message(tr3('改名失败，请重试', 'Атауын өзгерту сәтсіз', 'Не удалось переименовать',
-          "Couldn't rename",
-          ky: 'Атын өзгөртүү мүмкүн болбоду', uz: 'Nomini oʻzgartirib boʻlmadi'));
+      message(tr3('改名失败', 'Атауын өзгерту сәтсіз', 'Не удалось переименовать', "Couldn't rename", ky: 'Атын өзгөртүү мүмкүн болбоду', uz: 'Nomini oʻzgartirib boʻlmadi'));
     }
   }
 
@@ -755,9 +749,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.duplicate');
-      message(tr3('复制失败，请重试', 'Көшіру сәтсіз', 'Не удалось скопировать',
-          "Couldn't copy",
-          ky: 'Көчүрүү мүмкүн болбоду', uz: 'Nusxa olib boʻlmadi'));
+      message(tr3('复制失败', 'Көшіру сәтсіз', 'Не удалось скопировать', "Couldn't copy", ky: 'Көчүрүү мүмкүн болбоду', uz: 'Nusxa olib boʻlmadi'));
     }
   }
 
@@ -784,7 +776,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.delete');
-      message(tr3('删除失败，请重试', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
+      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
     }
   }
 
@@ -795,7 +787,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.delete');
-      message(tr3('删除失败，请重试', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болгон жок', uz: 'Oʻchirib boʻlmadi'));
+      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болгон жок', uz: 'Oʻchirib boʻlmadi'));
       return;
     }
     if (!mounted) return;
@@ -811,7 +803,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         await refresh();
       } catch (e, s) {
         FirebaseSetup.report(e, s, where: 'home.undelete');
-        message(tr3('没能恢复，请重试', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
+        message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
       }
     });
   }

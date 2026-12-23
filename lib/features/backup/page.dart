@@ -118,7 +118,7 @@ class _BackupTile extends StatelessWidget {
           await resolveConflict();
         } else {
           toast(context,
-              '${failureText(f)} · ${tr3('本地设计未受影响，待重试', 'Жергілікті жоба сақталды', 'Локальный проект не затронут', "The local design wasn't touched", ky: 'Түзмөктөгү долбоорго тийилген жок', uz: 'Qurilmadagi loyihaga tegilmadi')}');
+              '${failureText(f)} · ${tr3('本地设计未受影响', 'Жергілікті жоба сақталды', 'Локальный проект не затронут', "The local design wasn't touched", ky: 'Түзмөктөгү долбоорго тийилген жок', uz: 'Qurilmadagi loyihaga tegilmadi')}');
         }
       }
     }
@@ -135,11 +135,7 @@ class _BackupTile extends StatelessWidget {
         if (context.mounted) {
           toast(
               context,
-              tr3(
-                  '此备份的文件版本不受支持，无法恢复；原文件未改动。',
-                  'Бұл нұсқа қолдау көрсетілмейді.',
-                  'Версия файла не поддерживается; ничего не изменено.',
-                  "This file version isn't supported; nothing changed.", ky: 'Файлдын бул версиясы колдоого алынбайт; эч нерсе өзгөргөн жок.', uz: 'Faylning bu versiyasi qoʻllab-quvvatlanmaydi; hech narsa oʻzgarmadi.'));
+              tr3('不支持这个备份的版本，原文件没动。', 'Бұл нұсқа қолдау көрсетілмейді.', 'Версия файла не поддерживается; ничего не изменено.', "This file version isn't supported; nothing changed.", ky: 'Файлдын бул версиясы колдоого алынбайт; эч нерсе өзгөргөн жок.', uz: 'Faylning bu versiyasi qoʻllab-quvvatlanmaydi; hech narsa oʻzgarmadi.'));
         }
         return;
       }

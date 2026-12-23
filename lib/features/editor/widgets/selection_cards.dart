@@ -666,11 +666,7 @@ extension _SelectionCards on _HouseEditorState {
             tag: phone
                 ? null
                 : TagPill(openingKindName(o), isDoor ? t.accent : t.chk)),
-        subtitle: tr3(
-            '也可以直接在图上拖动它，换位置或换到别的墙上',
-            'Сызбада сүйреп, орнын не қабырғасын ауыстыруға болады',
-            'Можно перетащить на чертеже, чтобы сменить место или стену',
-            'Drag on the drawing to change its place or wall', ky: 'Ордун же дубалын өзгөртүү үчүн чиймеде сүйрөңүз', uz: 'Joyini yoki devorini oʻzgartirish uchun chizmada suring'),
+        subtitle: tr3('在图上拖动，可以换位置或换墙', 'Сызбада сүйреп, орнын не қабырғасын ауыстыруға болады', 'Можно перетащить на чертеже, чтобы сменить место или стену', 'Drag on the drawing to change its place or wall', ky: 'Ордун же дубалын өзгөртүү үчүн чиймеде сүйрөңүз', uz: 'Joyini yoki devorini oʻzgartirish uchun chizmada suring'),
         summary: '${o.width} × ${o.height} $unitMm',
         deleteLabel: tr3('删除${openingKindName(o)}', '${openingKindName(o)} жою',
             'Удалить: ${openingKindName(o)}',
@@ -1042,8 +1038,7 @@ String areaBasisName(AreaBasis b) => switch (b) {
     };
 
 String areaBasisHint(AreaBasis b) => switch (b) {
-      AreaBasis.clear => tr3('量到墙的完成面，是能用的地面',
-          'Қабырғаның әрленген бетіне дейін', 'До чистовой поверхности стен', 'To the finished wall surface', ky: 'Дубалдын бүткөн бетине чейин', uz: 'Devorning pardozlangan yuzasigacha'),
+      AreaBasis.clear => tr3('量到墙的完成面', 'Қабырғаның әрленген бетіне дейін', 'До чистовой поверхности стен', 'To the finished wall surface', ky: 'Дубалдын бүткөн бетине чейин', uz: 'Devorning pardozlangan yuzasigacha'),
       AreaBasis.centre =>
         tr3('量到四周墙的中线', 'Қабырғалардың осіне дейін', 'До осей окружающих стен', 'To the centrelines of the surrounding walls', ky: 'Айланадагы дубалдардын огуна чейин', uz: 'Atrofdagi devorlar oʻqigacha'),
       AreaBasis.outer => tr3(

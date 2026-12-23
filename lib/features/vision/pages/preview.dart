@@ -89,13 +89,7 @@ class _VisionPreviewPageState extends State<VisionPreviewPage> {
                     const SizedBox(width: YSpace.sm),
                     Expanded(
                         child: Text(
-                            tr3(
-                                '这是预览，数据是示例，还不能真的使用。可以点一点试试。',
-                                'Бұл алдын ала көрініс, деректер үлгі ретінде берілген, әзірге жұмыс істемейді. Басып көріңіз.',
-                                'Это предпросмотр с примером данных, пока он не работает. Попробуйте понажимать.',
-                                "This is a preview with sample data; it doesn't work yet. Tap around to try it.",
-                                ky: 'Бул алдын ала көрүнүш, маалыматтар үлгү катары берилген, азырынча иштебейт. Басып көрүңүз.',
-                                uz: 'Bu oldindan koʻrish, maʼlumotlar namuna, hozircha ishlamaydi. Bosib koʻring.'),
+                            tr3('这是预览，数据是示例。', 'Бұл алдын ала көрініс, деректер үлгі ретінде берілген.', 'Это предпросмотр с примером данных.', 'This is a preview with sample data.', ky: 'Бул алдын ала көрүнүш, маалыматтар үлгү катары берилген.', uz: 'Bu oldindan koʻrish, maʼlumotlar namuna.'),
                             style: YText.caption.copyWith(color: t.muted))),
                   ])),
               const SizedBox(height: YSpace.lg),

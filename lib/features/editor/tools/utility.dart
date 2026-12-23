@@ -36,15 +36,7 @@ extension _UtilityTool on _HouseEditorState {
                         Padding(
                             padding: const EdgeInsets.only(top: 4, bottom: 10),
                             child: Text(
-                                tr3(
-                                    '自动布置会按房间类型放灯、开关、插座、给排水、排气扇和窗下暖气片，之后可以拖动或删除。',
-                                    'Автоматты орналастыру бөлме түріне қарай шам, ажыратқыш, розетка, су-кәріз, желдеткіш және терезе астына радиатор қояды; кейін жылжытып не жоюға болады.',
-                                    'Авторасстановка размещает по типу комнаты светильники, выключатели, розетки, водопровод и канализацию, вентиляторы и радиаторы под окнами; затем их можно переместить или удалить.',
-                                    'Auto-place puts lights, switches, sockets, water and drains, fans and under-window radiators by room type; you can move or delete them afterwards.',
-                                    ky:
-                                        'Автоматтык жайгаштыруу бөлмөнүн түрүнө жараша шамдарды, өчүргүчтөрдү, розеткаларды, суу менен агызууну, желдеткичтерди жана терезе алдындагы радиаторлорду коёт; кийин аларды жылдырып же өчүрсөңүз болот.',
-                                    uz:
-                                        'Avtomatik joylash xona turiga qarab chiroqlar, oʻchirgichlar, rozetkalar, suv va oqova, ventilyatorlar va deraza ostidagi radiatorlarni qoʻyadi; keyin ularni surish yoki oʻchirish mumkin.'),
+                                tr3('自动布置会按房间类型放灯、开关、插座、给排水、排气扇和窗下暖气片。', 'Автоматты орналастыру бөлме түріне қарай шам, ажыратқыш, розетка, су-кәріз, желдеткіш және терезе астына радиатор қояды.', 'Авторасстановка размещает по типу комнаты светильники, выключатели, розетки, водопровод и канализацию, вентиляторы и радиаторы под окнами.', 'Auto-place puts lights, switches, sockets, water and drains, fans and under-window radiators by room type.', ky: 'Автоматтык жайгаштыруу бөлмөнүн түрүнө жараша шамдарды, өчүргүчтөрдү, розеткаларды, суу менен агызууну, желдеткичтерди жана терезе алдындагы радиаторлорду коёт.', uz: 'Avtomatik joylash xona turiga qarab chiroqlar, oʻchirgichlar, rozetkalar, suv va oqova, ventilyatorlar va deraza ostidagi radiatorlarni qoʻyadi.'),
                                 style:
                                     TextStyle(fontSize: 12, color: t.muted))),
                         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -144,13 +136,7 @@ extension _UtilityTool on _HouseEditorState {
     });
     if (placed is! Applied) return;
     notify(
-        tr3(
-            '已布置 ${spots.length} 个点位，可拖动调整',
-            '${spots.length} нүкте қойылды, сүйреп түзетуге болады',
-            'Расставлено точек: ${spots.length}, их можно перетаскивать',
-            'Points placed: ${spots.length}; you can drag them',
-            ky: 'Коюлган чекиттер: ${spots.length}; аларды сүйрөсөңүз болот',
-            uz: 'Qoʻyilgan nuqtalar: ${spots.length}; ularni surish mumkin'),
+        tr3('已布置 ${spots.length} 个点位', '${spots.length} нүкте қойылды', 'Расставлено точек: ${spots.length}', 'Points placed: ${spots.length}', ky: 'Коюлган чекиттер: ${spots.length}', uz: 'Qoʻyilgan nuqtalar: ${spots.length}'),
         undo: undo);
   }
 

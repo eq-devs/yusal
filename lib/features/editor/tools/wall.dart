@@ -187,10 +187,7 @@ extension _WallTool on _HouseEditorState {
       }
     }
     schedulePreview(editCommand!, editArgs!,
-        ok: tr3('松手完成，支持撤销', 'Жіберіңіз, болдырмауға болады',
-            'Отпустите, действие можно отменить', 'Release; you can undo this',
-            ky: 'Коё бериңиз; муну артка кайтарса болот',
-            uz: 'Qoʻyib yuboring; buni bekor qilish mumkin'),
+        ok: tr3('松手完成', 'Жіберіңіз', 'Отпустите', 'Release', ky: 'Коё бериңиз', uz: 'Qoʻyib yuboring'),
         failed: tr3('无法移动这段墙', 'Бұл қабырғаны жылжыту мүмкін емес',
             'Эту стену нельзя переместить', "This wall can't be moved",
             ky: 'Бул дубалды жылдырууга болбойт',

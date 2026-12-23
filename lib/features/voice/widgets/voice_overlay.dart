@@ -51,16 +51,8 @@ Future<bool> confirmAction(
               key: const Key('voice-confirm'),
               title: Text(action.title.of(lang)),
               content: Text(action.risk == Risk.outbound
-                  ? tr3(
-                  '确认后才会执行，取消则什么都不会发出。',
-                  'Растасаңыз ғана орындалады.',
-                  'Выполнится только после подтверждения.',
-                  'Runs only after you confirm.', ky: 'Сиз ырастагандан кийин гана аткарылат.', uz: 'Faqat siz tasdiqlagandan keyin bajariladi.')
-                  : tr3(
-                  '确认后才会改图，取消则设计保持不变。',
-                  'Растасаңыз ғана сызба өзгереді.',
-                  'Чертёж изменится только после подтверждения.',
-                  'The drawing changes only after you confirm.', ky: 'Сиз ырастагандан кийин гана чийме өзгөрөт.', uz: 'Chizma faqat siz tasdiqlagandan keyin oʻzgaradi.')),
+                  ? tr3('确认后才会执行。', 'Растасаңыз ғана орындалады.', 'Выполнится только после подтверждения.', 'Runs only after you confirm.', ky: 'Сиз ырастагандан кийин гана аткарылат.', uz: 'Faqat siz tasdiqlagandan keyin bajariladi.')
+                  : tr3('确认后才会改图。', 'Растасаңыз ғана сызба өзгереді.', 'Чертёж изменится только после подтверждения.', 'The drawing changes only after you confirm.', ky: 'Сиз ырастагандан кийин гана чийме өзгөрөт.', uz: 'Chizma faqat siz tasdiqlagandan keyin oʻzgaradi.')),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
@@ -109,7 +101,7 @@ String _failure(String? code) => switch (code) {
           'Нет связи с сервером, попробуйте ещё раз',
           "Can't reach the server; try again", ky: 'Серверге туташуу мүмкүн эмес; кайра аракет кылыңыз', uz: 'Serverga ulanib boʻlmadi; qayta urining'),
       ApiCodes.notSignedIn =>
-        tr3('请先登录，再用语音', 'Алдымен жүйеге кіріңіз', 'Сначала войдите в аккаунт', 'Sign in first', ky: 'Адегенде кириңиз', uz: 'Avval kiring'),
+        tr3('请先登录', 'Алдымен жүйеге кіріңіз', 'Сначала войдите в аккаунт', 'Sign in first', ky: 'Адегенде кириңиз', uz: 'Avval kiring'),
       ApiCodes.rateLimited => tr3('用得太频繁了，请稍后再试', 'Тым жиі, сәл кейінірек көріңіз',
           'Слишком часто, попробуйте чуть позже',
           'Too many tries; try again a bit later', ky: 'Аракеттер өтө көп; бир аздан кийин кайталаңыз', uz: 'Urinishlar juda koʻp; birozdan keyin qayta urining'),

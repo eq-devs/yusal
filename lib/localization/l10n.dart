@@ -251,9 +251,7 @@ String failureText(Object e) {
     ApiCodes.forbidden => tr3('没有权限进行这个操作', 'Рұқсат жоқ', 'Нет доступа', 'No access', ky: 'Кирүү укугу жок', uz: 'Ruxsat yoʻq'),
     ApiCodes.notFound =>
       tr3('内容不存在或已下架', 'Табылмады не алынып тасталды', 'Не найдено или снято', 'Not found or taken down', ky: 'Табылган жок же алынып салынган', uz: 'Topilmadi yoki olib tashlangan'),
-    ApiCodes.invalidState => tr3('当前状态不能进行这个操作，请刷新', 'Қазіргі күйде болмайды',
-        'Сейчас это действие недоступно',
-        "This action isn't available right now", ky: 'Бул аракет азыр жеткиликсиз', uz: 'Bu amal hozir mavjud emas'),
+    ApiCodes.invalidState => tr3('现在不能这样操作', 'Қазіргі күйде болмайды', 'Сейчас это действие недоступно', "This action isn't available right now", ky: 'Бул аракет азыр жеткиликсиз', uz: 'Bu amal hozir mavjud emas'),
     ApiCodes.invalidInput =>
       tr3('请检查填写内容', 'Толтыруды тексеріңіз', 'Проверьте заполнение', 'Check the form', ky: 'Форманы текшериңиз', uz: 'Formani tekshiring'),
     ApiCodes.notAccepting => tr3('这个需求暂不接收新的报名／报价',
@@ -271,11 +269,7 @@ String failureText(Object e) {
       tr3('网络不可用，请稍后重试', 'Желі жоқ, кейінірек қайталаңыз', 'Нет сети, повторите позже', 'No network; try again later', ky: 'Тармак жок; кийинчерээк кайталаңыз', uz: 'Tarmoq yoʻq; keyinroq qayta urining'),
     ApiCodes.restricted =>
       tr3('账号受限，暂时不能发布或联系', 'Аккаунт шектелген', 'Аккаунт ограничен', 'Account restricted', ky: 'Аккаунт чектелген', uz: 'Akkaunt cheklangan'),
-    ApiCodes.conflict => tr3(
-        '云端备份在别处被修改，请选择保留哪个版本',
-        'Бұлттағы көшірме басқа жерде өзгерді',
-        'Копия в облаке изменена в другом месте',
-        'The cloud copy was changed elsewhere', ky: 'Булуттагы көчүрмө башка жерде өзгөртүлгөн', uz: 'Bulutdagi nusxa boshqa joyda oʻzgartirilgan'),
+    ApiCodes.conflict => tr3('云端备份在别处改过', 'Бұлттағы көшірме басқа жерде өзгерді', 'Копия в облаке изменена в другом месте', 'The cloud copy was changed elsewhere', ky: 'Булуттагы көчүрмө башка жерде өзгөртүлгөн', uz: 'Bulutdagi nusxa boshqa joyda oʻzgartirilgan'),
     ApiCodes.emailTaken => tr3('这个邮箱已注册，请直接登录', 'Бұл пошта тіркелген, кіріңіз',
         'Эта почта уже зарегистрирована, войдите',
         'This email is already registered; sign in', ky: 'Бул email катталган; кириңиз', uz: 'Bu email roʻyxatdan oʻtgan; kiring'),

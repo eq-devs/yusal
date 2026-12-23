@@ -95,9 +95,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
     if (!mounted) return;
     toast(
         context,
-        tr3('已收到，谢谢！每一条我们都会看。', 'Алдық, рақмет! Әрқайсысын оқимыз.',
-            'Получили, спасибо! Читаем каждое.',
-            'Got it, thanks! We read every one.', ky: 'Түшүндүк, рахмат! Ар бирин окуйбуз.', uz: 'Tushundik, rahmat! Har birini oʻqiymiz.'));
+        tr3('已收到，谢谢！', 'Алдық, рақмет!', 'Получили, спасибо!', 'Got it, thanks!', ky: 'Түшүндүк, рахмат!', uz: 'Tushundik, rahmat!'));
     Navigator.pop(context);
   }
 

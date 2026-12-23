@@ -340,7 +340,7 @@ void main() {
     await t.tap(find.text('新增空层'));
     await t.pumpAndSettle();
     expect(find.text('二楼'), findsOneWidget);
-    expect(find.textContaining('现在编辑这一层'), findsOneWidget);
+    expect(find.textContaining('已加上'), findsOneWidget);
   });
 
   testWidgets('a failed save says so and keeps retrying until it works',
@@ -354,7 +354,7 @@ void main() {
     await g.up();
     await saved(t);
     expect(find.text('保存失败'), findsOneWidget);
-    expect(find.textContaining('没能保存到本机'), findsOneWidget);
+    expect(find.textContaining('没能保存'), findsOneWidget);
     session.files.failWrites = false;
     await t.pump(const Duration(seconds: 6));
     await t.pumpAndSettle();

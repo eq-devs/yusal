@@ -170,11 +170,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
                     Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: Hint(
-                            tr3(
-                                '无法从这个设计算出面积和造价，只发布平面图和说明。',
-                                'Есептеу мүмкін емес.',
-                                'Не удалось посчитать площадь и стоимость.',
-                                "Couldn't calculate the area and cost.", ky: 'Аянтты жана баасын эсептөө мүмкүн болбоду.', uz: 'Maydon va narxni hisoblab boʻlmadi.'),
+                            tr3('算不出面积和造价。', 'Есептеу мүмкін емес.', 'Не удалось посчитать площадь и стоимость.', "Couldn't calculate the area and cost.", ky: 'Аянтты жана баасын эсептөө мүмкүн болбоду.', uz: 'Maydon va narxni hisoblab boʻlmadi.'),
                             warn: true)),
                   const SizedBox(height: 18),
                   TextField(

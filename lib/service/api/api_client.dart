@@ -7,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/api/http_client.dart'
+    if (dart.library.io) 'package:yusal/service/api/http_client_io.dart';
 import 'package:yusal/service/api/account_json.dart';
 import 'package:yusal/service/api/session_store.dart';
 import 'package:yusal/service/firebase_setup.dart';
@@ -45,7 +47,7 @@ class ApiClient implements Session {
       {http.Client? client,
       this.timeout = const Duration(seconds: 45),
       this.session = const SessionStore()})
-      : _http = client ?? http.Client();
+      : _http = client ?? keptClient();
 
   /// Where the tokens and the signed-in account live between launches.
   final SessionStore session;

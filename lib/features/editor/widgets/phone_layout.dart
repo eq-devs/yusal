@@ -95,7 +95,12 @@ extension _PhoneLayout on _HouseEditorState {
                       : main
                           ? phoneBar - _PhoneLayout.dockGap
                           : 0,
-                  child: tab == 'plan' ? phonePlan() : tabBody(false)),
+                  child: tab == 'plan'
+                      ? phonePlan(
+                          sheetAtTop: card is DockParts
+                              ? panelFull && !panelCollapsed
+                              : dockDetent == DockDetent.large)
+                      : tabBody(false)),
               Positioned(
                   top: -up,
                   left: 0,
@@ -137,8 +142,8 @@ extension _PhoneLayout on _HouseEditorState {
     final raised = detent != DockDetent.small;
     // What rides on top of the sheet, as a map's buttons ride on its
     // sheet: over the plan undo and redo, and with nothing selected what
-    // the tool in hand wants next. Out of the way at the top stop; the 3D
-    // views have their own buttons there.
+    // the tool in hand wants next, at every stop of the sheet; the 3D views have
+    // their own buttons there.
     final Widget? above = tab == 'ext' && !costView
         ? Padding(
             padding: const EdgeInsets.fromLTRB(
@@ -146,7 +151,7 @@ extension _PhoneLayout on _HouseEditorState {
             child: Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: sceneFit()))
-        : detent == DockDetent.large || tab != 'plan'
+        : tab != 'plan'
         ? null
         : Padding(
             // Undo stands on the assistant's centre line.
@@ -191,6 +196,7 @@ extension _PhoneLayout on _HouseEditorState {
             ]));
     // One sheet: with something selected it holds that thing's card in
     // place of the tools, which are back when it is let go.
+    final sheetRoom = math.max(200.0, room);
     final sheet = DockSheet(
             contentKey: selected
                 ? 'sel:$selectionIdentity'
@@ -201,7 +207,13 @@ extension _PhoneLayout on _HouseEditorState {
                         : 'bar:$tab',
             gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
             detent: detent,
-            maxHeight: math.max(200, room),
+            maxHeight: sheetRoom,
+            // Undo rides on the sheet at its top stop too, clear of the bar
+            // at the top on the smallest phone.
+            largeFraction: tab == 'plan'
+                ? math.min(
+                    0.88, (room - down - _PhoneLayout.dockGap - 68) / sheetRoom)
+                : 0.88,
             color: t.panel,
             gripColor: t.line,
             // The bar opens nothing by itself, so it has no grip.
@@ -295,14 +307,15 @@ extension _PhoneLayout on _HouseEditorState {
   }
 
   /// The plan with nothing around it: no frame, no zoom buttons, no rows.
-  Widget phonePlan() {
+  Widget phonePlan({required bool sheetAtTop}) {
     return Stack(key: planSheetKey, clipBehavior: Clip.none, children: [
       Positioned.fill(child: planCanvas()),
       if (inkTrailMark() case final ink?) ink,
       if (roomImpactMark() case final impact?) impact,
       if (snapPulseMark() case final pulse?) pulse,
       // A live status takes the line while it has something to say.
-      if (liveStatus == null)
+      // Under a sheet at its top stop, undo has this place.
+      if (liveStatus == null && !sheetAtTop)
         Positioned(top: 8, left: 12, right: 12, child: planStateRow()),
       Positioned(top: 12, left: 12, right: 12, child: statusChip()),
       if (loupe() case final l?) l,

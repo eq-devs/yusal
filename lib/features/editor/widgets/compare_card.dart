@@ -127,11 +127,6 @@ extension _CompareCard on _HouseEditorState {
     if (other == null) {
       return InfoCard(
           title: tr3('方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish'),
-          subtitle: tr3(
-              '把这个设计复制成新方案修改，再和原来的并排比较面宽、面积、跨度和房间。',
-              'Жобаны жаңа нұсқа етіп көшіріп өзгертіңіз, сосын ені, ауданы, аралықтары мен бөлмелерін қатар салыстырыңыз.',
-              'Скопируйте проект как новый вариант и измените его, затем сравните рядом ширину, площадь, пролёты и комнаты.',
-              'Copy the design as a new option and change it, then compare width, area, spans and rooms side by side.', ky: 'Долбоорду жаңы вариант катары көчүрүп, өзгөртүңүз, анан туурасын, аянтын, аралыктарын жана бөлмөлөрүн катар салыштырыңыз.', uz: 'Loyihani yangi variant sifatida nusxalab oʻzgartiring, keyin eni, maydoni, oraliqlari va xonalarini yonma-yon solishtiring.'),
           children: [const SizedBox(height: 10), actions]);
     }
     final a = summarizeDesign(history.present, derived,
@@ -219,7 +214,6 @@ extension _CompareCard on _HouseEditorState {
             history.present.meta.name,
             other.meta.name,
           ], highlightColumn: 1, rows: rows),
-          Note(tr3('造价主要取决于建筑面积和外墙长度。', 'Құны негізінен құрылыс ауданы мен сыртқы қабырға ұзындығына байланысты.', 'Стоимость в основном зависит от общей площади и длины наружных стен.', 'Cost depends mostly on total area and outer wall length.', ky: 'Баасы көбүнчө жалпы аянтка жана сырткы дубалдын узундугуна көз каранды.', uz: 'Narx asosan umumiy maydon va tashqi devor uzunligiga bogʻliq.')),
           const SizedBox(height: 10),
           actions,
         ]);

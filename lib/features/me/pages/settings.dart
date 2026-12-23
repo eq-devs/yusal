@@ -358,11 +358,7 @@ class PrivacyPage extends StatelessWidget {
 Future<void> _deleteAccount(BuildContext context) async {
   if (await confirmFrom(
           context, tr3('注销账号？', 'Аккаунтты жою?', 'Удалить аккаунт?', 'Delete the account?', ky: 'Аккаунтту өчүрөсүзбү?', uz: 'Akkaunt oʻchirilsinmi?'),
-          body: tr3(
-              '你发布的房子会下架，云端设计备份会删除，评论显示为“已注销用户”。本机设计不受影响。',
-              'Жарияланған үйлеріңіз алынады, бұлттағы көшірмелер жойылады. Жергілікті жобалар қалады.',
-              'Опубликованные дома будут сняты, облачные копии удалены. Локальные проекты останутся.',
-              'Published houses will be taken down and cloud copies deleted. Local designs stay.', ky: 'Жарыяланган үйлөр алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Түзмөктөгү долбоорлор калат.', uz: 'Eʼlon qilingan uylar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Qurilmadagi loyihalar qoladi.'),
+          body: tr3('你发布的房子会下架，云端备份会删除。本机设计不受影响。', 'Жарияланған үйлеріңіз алынады, бұлттағы көшірмелер жойылады. Жергілікті жобалар қалады.', 'Опубликованные дома будут сняты, облачные копии удалены. Локальные проекты останутся.', 'Published houses will be taken down and cloud copies deleted. Local designs stay.', ky: 'Жарыяланган үйлөр алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Түзмөктөгү долбоорлор калат.', uz: 'Eʼlon qilingan uylar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Qurilmadagi loyihalar qoladi.'),
           ok: tr3('注销', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
           icon: YIcons.delete,
           danger: true) &&

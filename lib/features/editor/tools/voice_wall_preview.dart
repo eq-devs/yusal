@@ -267,10 +267,7 @@ extension _VoiceWallPreview on _HouseEditorState {
         grows ? room : other, grows ? other : room, null, null,
         target: target, targetShrinking: !grows);
     if (!result.ok) {
-      notify(tr3('这面墙无法达到该面积，请调整目标', 'Бұл ауданға жету мүмкін емес',
-          'Такая площадь недостижима', 'This wall cannot reach that area',
-          ky: 'Бул аянтка жетүү мүмкүн эмес',
-          uz: 'Bu maydonga yetib boʻlmaydi'));
+      notify(tr3('这面墙到不了这个面积', 'Бұл ауданға жету мүмкін емес', 'Такая площадь недостижима', 'This wall cannot reach that area', ky: 'Бул аянтка жетүү мүмкүн эмес', uz: 'Bu maydonga yetib boʻlmaydi'));
     }
   }
 

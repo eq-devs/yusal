@@ -1621,11 +1621,7 @@ extension _CostPanel on _HouseEditorState {
     }
     if (visible.isEmpty) {
       rows.add(Text(
-          tr3('这部分没有要买的材料：费用按单价计。', 'Бұл бөлікте сатып алатын материал жоқ.',
-              'Здесь нет материалов к покупке: считается по расценке.',
-              'Nothing to buy here: it is priced as a whole.',
-              ky: 'Бул бөлүктө сатып ала турган материал жок.',
-              uz: 'Bu qismda xarid qilinadigan material yoʻq.'),
+          tr3('这部分没有要买的材料。', 'Бұл бөлікте сатып алатын материал жоқ.', 'Здесь нет материалов к покупке: считается по расценке.', 'Nothing to buy here: it is priced as a whole.', ky: 'Бул бөлүктө сатып ала турган материал жок.', uz: 'Bu qismda xarid qilinadigan material yoʻq.'),
           style: muted));
     }
     for (var i = 0; i < visible.length && i < 4; i++) {

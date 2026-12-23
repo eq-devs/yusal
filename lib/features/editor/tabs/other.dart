@@ -1462,11 +1462,7 @@ extension _OtherTabs on _HouseEditorState {
                 uz: 'Yana $folded: quruvchilar tekshiradigan va yaxshi yechimlar'),
             icon: YIcons.chevronDown,
             onPressed: () => update(() => issuesUnfolded = true)),
-      Note(tr3(
-          '这些阈值属于设计建议，不代表当地建筑法规或结构安全的合规结论。',
-          'Бұл шектер — жобалау ұсыныстары, жергілікті құрылыс нормасына не конструкция қауіпсіздігіне сәйкестік қорытындысы емес.',
-          'Эти пороги — проектные рекомендации, а не заключение о соответствии местным строительным нормам или требованиям безопасности конструкций.',
-          'These thresholds are design recommendations, not a finding of compliance with local building codes or structural safety requirements.', ky: 'Бул чектер долбоорлоо сунуштары, жергиликтүү курулуш ченемдерине же конструкциялык коопсуздук талаптарына шайкештик жөнүндө корутунду эмес.', uz: 'Bu chegaralar loyihalash tavsiyalari, mahalliy qurilish meʼyorlari yoki konstruktiv xavfsizlik talablariga muvofiqlik haqidagi xulosa emas.')),
+      Note(tr3('这些是设计建议，不能代替当地规范和结构计算。', 'Бұл — жобалау ұсыныстары. Жергілікті норма мен конструкция есебін алмастырмайды.', 'Это рекомендации по проекту. Они не заменяют местные нормы и расчёт конструкций.', "These are design suggestions. They don't replace local codes or structural calculation.", ky: 'Булар долбоорлоо сунуштары. Жергиликтүү ченемдерди жана конструкция эсебин алмаштырбайт.', uz: 'Bular loyihalash tavsiyalari. Mahalliy meʼyorlar va konstruksiya hisobini almashtirmaydi.')),
     ]);
   }
 

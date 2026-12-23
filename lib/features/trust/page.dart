@@ -24,7 +24,7 @@ Future<void> reportContent(
   final code = await pickOne<String>(
       context, tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report', ky: 'Арыздын себеби', uz: 'Shikoyat sababi'), [
     for (final c in _reportReasons) (c, reasonCodeText(c)),
-    ('other', tr3('其他，自己填写', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa')),
+    ('other', tr3('其他', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa')),
   ]);
   if (code == null || !context.mounted) return;
   var reason = 'code:$code';
@@ -132,7 +132,7 @@ Future<bool> appealDecision(
           .fileAppeal(target, targetId, text)
           .then((_) => true),
       success:
-          tr3('申诉已提交，处理后会通知你', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
+          tr3('申诉已提交', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
   if (sent == true) _drafts.remove(key);
   return sent ?? false;
 }
@@ -243,11 +243,7 @@ class NotificationSettingsPage extends StatelessWidget {
                     Padding(
                         padding: const EdgeInsets.only(top: YSpace.sm),
                         child: Text(
-                            tr3(
-                                '关掉后不再推送，通知里仍能看到。',
-                                'Өшірілгендер хабарламалар тізімінде қалады.',
-                                'Отключённые уведомления остаются во входящих.',
-                                'Turned-off notifications stay in your inbox.', ky: 'Өчүрүлгөн билдирмелер кирүүчү кутуңузда калат.', uz: 'Oʻchirilgan bildirishnomalar kiruvchi qutingizda qoladi.'),
+                            tr3('关掉后，通知页里仍能看到。', 'Өшірілгендер хабарламалар тізімінде қалады.', 'Отключённые уведомления остаются во входящих.', 'Turned-off notifications stay in your inbox.', ky: 'Өчүрүлгөн билдирмелер кирүүчү кутуңузда калат.', uz: 'Oʻchirilgan bildirishnomalar kiruvchi qutingizda qoladi.'),
                             style: YText.caption.copyWith(color: t.muted))),
                   ]);
             }));

@@ -164,13 +164,7 @@ extension _OutlineTool on _HouseEditorState {
                             return;
                           }
                           notify(
-                              tr3(
-                                  '已切出缺角，切口处是外墙；坡屋顶仍盖住整个矩形，缺角处成为有顶的门廊',
-                                  'Бұрыш кесілді, кесікте сыртқы қабырға; еңісті шатыр бүкіл тіктөртбұрышты жабады, кесік жабық айванға айналады',
-                                  'Угол вырезан, вдоль выреза идёт наружная стена; скатная крыша по-прежнему накрывает весь прямоугольник, и вырез становится крытой верандой',
-                                  'Corner cut; an outer wall runs along the cut. A pitched roof still covers the whole rectangle, so the cut becomes a covered veranda',
-                                  ky: 'Бурч кесилди; кесик боюнча сырткы дубал өтөт. Жантык чатыр дагы эле бүт тик бурчтукту жабат, ошондуктан кесик жабык верандага айланат',
-                                  uz: 'Burchak kesildi; kesim boʻylab tashqi devor oʻtadi. Nishabli tom baribir butun toʻrtburchakni yopadi, shuning uchun kesim yopiq ayvonga aylanadi'),
+                              tr3('已切出缺角', 'Бұрыш кесілді', 'Угол вырезан', 'Corner cut', ky: 'Бурч кесилди', uz: 'Burchak kesildi'),
                               undo: undo);
                         },
                         child: Text(tr3('切掉', 'Кесу', 'Отрезать', 'Cut',
@@ -182,13 +176,7 @@ extension _OutlineTool on _HouseEditorState {
   void restoreOutlineAction() {
     if (action('RestoreOutline', {}) is! Applied) return;
     notify(
-        tr3(
-            '已恢复矩形外形，恢复出的部分还没有分房',
-            'Тіктөртбұрыш қалпына келді, қайтқан бөлік әлі бөлмеге бөлінбеген',
-            'Прямоугольная форма восстановлена, возвращённая часть ещё не разделена на комнаты',
-            "Rectangle restored; the returned part isn't divided into rooms yet",
-            ky: 'Тик бурчтук калыбына келди; кайтарылган бөлүк али бөлмөлөргө бөлүнгөн жок',
-            uz: 'Toʻrtburchak tiklandi; qaytarilgan qism hali xonalarga boʻlinmagan'),
+        tr3('已恢复矩形外形', 'Тіктөртбұрыш қалпына келді', 'Прямоугольная форма восстановлена', 'Rectangle restored', ky: 'Тик бурчтук калыбына келди', uz: 'Toʻrtburchak tiklandi'),
         undo: undo);
   }
 }

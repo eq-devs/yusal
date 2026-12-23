@@ -294,7 +294,7 @@ extension _BuildTab on _HouseEditorState {
     return page([
       summary,
       for (var i = 0; i < plan.length; i++) stageCard(plan[i], i),
-      Note(tr3('点阶段展开检查清单；隐蔽工程 (钢筋、水管、电线) 封闭前一定拍照留底。', 'Кезеңді басып тексеру тізімін ашыңыз; жасырын жұмыстарды (арматура, құбыр, сым) жаппас бұрын міндетті түрде суретке түсіріңіз.', 'Нажмите на этап, чтобы открыть список проверки; скрытые работы (арматура, трубы, проводка) обязательно сфотографируйте до закрытия.', "Tap a stage to open its checklist; always photograph hidden work (rebar, pipes, wiring) before it's covered.", ky: 'Текшерүү тизмесин ачуу үчүн этапты басыңыз; жашыруун иштерди (арматура, түтүктөр, зымдар) жабылганга чейин сөзсүз сүрөткө тартыңыз.', uz: 'Tekshiruv roʻyxatini ochish uchun bosqichga bosing; yashirin ishlarni (armatura, quvurlar, simlar) yopilishidan oldin albatta suratga oling.')),
+      Note(tr3('隐蔽工程 (钢筋、水管、电线) 封闭前一定拍照留底。', 'Жасырын жұмыстарды (арматура, құбыр, сым) жаппас бұрын міндетті түрде суретке түсіріңіз.', 'Скрытые работы (арматура, трубы, проводка) обязательно сфотографируйте до закрытия.', "Always photograph hidden work (rebar, pipes, wiring) before it's covered.", ky: 'Жашыруун иштерди (арматура, түтүктөр, зымдар) жабылганга чейин сөзсүз сүрөткө тартыңыз.', uz: 'Yashirin ishlarni (armatura, quvurlar, simlar) yopilishidan oldin albatta suratga oling.')),
     ]);
   }
 }

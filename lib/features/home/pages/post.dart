@@ -179,9 +179,7 @@ class _PostPageState extends ConsumerState<PostPage> {
                 if (context.mounted) {
                   toast(
                       context,
-                      tr3('此设备不支持系统分享，已复制链接', 'Сілтеме көшірілді',
-                          'Ссылка скопирована',
-                          'Link copied', ky: 'Шилтеме көчүрүлдү', uz: 'Havola nusxalandi'));
+                      tr3('已复制链接', 'Сілтеме көшірілді', 'Ссылка скопирована', 'Link copied', ky: 'Шилтеме көчүрүлдү', uz: 'Havola nusxalandi'));
                 }
               }
             }

@@ -573,11 +573,7 @@ extension _CostTools on _HouseEditorState {
     return [
       if (ideas.isNotEmpty) ...[
         Text(
-            tr3('能省钱的地方，省得多的在前', 'Үнемдеуге болатын жерлер',
-                'Где можно сэкономить, сначала самое крупное',
-                'Where money can be saved, the most first',
-                ky: 'Үнөмдөөгө боло турган жерлер',
-                uz: 'Tejash mumkin boʻlgan joylar'),
+            tr3('能省钱的地方', 'Үнемдеуге болатын жерлер', 'Где можно сэкономить', 'Where money can be saved', ky: 'Үнөмдөөгө боло турган жерлер', uz: 'Tejash mumkin boʻlgan joylar'),
             style: muted),
         for (final c in ideas) ...[
           InkWell(
@@ -620,12 +616,7 @@ extension _CostTools on _HouseEditorState {
             style: muted),
       ] else
         Text(
-            tr3('材料已经是最省的选择：要再省，得改房子的大小或做法。',
-                'Материалдар ең арзаны: одан әрі үнемдеу үшін үйдің өлшемін өзгертіңіз.',
-                'Материалы уже самые недорогие: дальше экономит только размер дома.',
-                'The materials are already the cheapest: to save more, change the size of the house.',
-                ky: 'Материалдар эң арзаны: дагы үнөмдөө үчүн үйдүн өлчөмүн өзгөртүңүз.',
-                uz: 'Materiallar eng arzoni: yana tejash uchun uy oʻlchamini oʻzgartiring.'),
+            tr3('材料已经是最省的：要再省，得改房子的大小。', 'Материалдар ең арзаны: одан әрі үнемдеу үшін үйдің өлшемін өзгертіңіз.', 'Материалы уже самые недорогие: дальше экономит только размер дома.', 'The materials are already the cheapest: to save more, change the size of the house.', ky: 'Материалдар эң арзаны: дагы үнөмдөө үчүн үйдүн өлчөмүн өзгөртүңүз.', uz: 'Materiallar eng arzoni: yana tejash uchun uy oʻlchamini oʻzgartiring.'),
             style: muted),
     ];
   }
@@ -843,18 +834,8 @@ extension _CostTools on _HouseEditorState {
             padding: const EdgeInsets.only(left: 12, bottom: 2),
             child: Text(
                 (p.design != null
-                        ? tr3('存方案时房子是 {a}，之后改过大小：差价里也有这部分。回到这个方案会把房型也换回去。',
-                            'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Нұсқаға оралсаңыз, жоспар да қайтады.',
-                            'При сохранении дом был {a}, потом размер менялся. Возврат к варианту вернёт и планировку.',
-                            'The house was {a} when this was kept and has changed size since. Going back to the plan brings its layout back too.',
-                            ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Вариантка кайтсаңыз, план да кайтат.',
-                            uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Variantga qaytsangiz, reja ham qaytadi.')
-                        : tr3('存方案时房子是 {a}，之后改过大小：差价里也有这部分。这个旧方案只记了材料，没记房型。',
-                            'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Бұл ескі нұсқа тек материалдарды сақтаған.',
-                            'При сохранении дом был {a}, потом размер менялся. Этот старый вариант хранит только материалы, не планировку.',
-                            'The house was {a} when this was kept and has changed size since. This older plan kept the materials only, not the layout.',
-                            ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Бул эски вариант материалдарды гана сактаган.',
-                            uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Bu eski variant faqat materiallarni saqlagan.'))
+                        ? tr3('存方案时房子是 {a}，之后改过大小。回到这个方案会把房型也换回去。', 'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Нұсқаға оралсаңыз, жоспар да қайтады.', 'При сохранении дом был {a}, потом размер менялся. Возврат к варианту вернёт и планировку.', 'The house was {a} when this was kept and has changed size since. Going back to the plan brings its layout back too.', ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Вариантка кайтсаңыз, план да кайтат.', uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Variantga qaytsangiz, reja ham qaytadi.')
+                        : tr3('存方案时房子是 {a}，之后改过大小。这个旧方案只记了材料，没记房型。', 'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Бұл ескі нұсқа тек материалдарды сақтаған.', 'При сохранении дом был {a}, потом размер менялся. Этот старый вариант хранит только материалы, не планировку.', 'The house was {a} when this was kept and has changed size since. This older plan kept the materials only, not the layout.', ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Бул эски вариант материалдарды гана сактаган.', uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Bu eski variant faqat materiallarni saqlagan.'))
                     .replaceAll('{a}',
                         '${dec(p.area!.toStringAsFixed(1))} ${unitName('m2')}'),
                 style: TextStyle(color: t.warn, fontSize: 13))));

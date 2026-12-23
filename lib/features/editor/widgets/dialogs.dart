@@ -350,11 +350,7 @@ extension _EditorDialogs on _HouseEditorState {
                               Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 12),
-                                  child: Text(tr3(
-                                      '外形尺寸用于全部楼层。内部房间位置保持不变。',
-                                      'Сыртқы өлшем барлық қабатқа қолданылады. Ішкі бөлмелердің орны сақталады.',
-                                      'Наружный размер применяется ко всем этажам. Положение внутренних комнат сохраняется.',
-                                      'The outer size applies to all floors. Interior room positions are kept.', ky: 'Сырткы өлчөм бардык кабаттарга тиешелүү. Ички бөлмөлөрдүн орду сакталат.', uz: 'Tashqi oʻlcham barcha qavatlarga tegishli. Ichki xonalar joylashuvi saqlanadi.'))),
+                                  child: Text(tr3('外形尺寸用于全部楼层。', 'Сыртқы өлшем барлық қабатқа қолданылады.', 'Наружный размер применяется ко всем этажам.', 'The outer size applies to all floors.', ky: 'Сырткы өлчөм бардык кабаттарга тиешелүү.', uz: 'Tashqi oʻlcham barcha qavatlarga tegishli.'))),
                               TextField(
                                   textInputAction: TextInputAction.next,
                                   controller: width,
@@ -744,16 +740,8 @@ extension _EditorDialogs on _HouseEditorState {
         derive();
       });
       notify(choice == 'DeleteFloor'
-          ? tr3(
-              '已删除楼层，现在是「${displayFloorName(floor.name)}」',
-              'Қабат жойылды, қазір «${displayFloorName(floor.name)}»',
-              'Этаж удалён, сейчас открыт «${displayFloorName(floor.name)}»',
-              'Floor deleted; now showing “${displayFloorName(floor.name)}”', ky: 'Кабат өчүрүлдү; азыр «${displayFloorName(floor.name)}» көрсөтүлүүдө', uz: 'Qavat oʻchirildi; hozir “${displayFloorName(floor.name)}” koʻrsatilmoqda')
-          : tr3(
-              '已新增「${displayFloorName(floor.name)}」，现在编辑这一层',
-              '«${displayFloorName(floor.name)}» қосылды, енді осы қабатты өзгертесіз',
-              'Добавлен «${displayFloorName(floor.name)}», теперь вы редактируете этот этаж',
-              "Added “${displayFloorName(floor.name)}”; you're now editing this floor", ky: '«${displayFloorName(floor.name)}» кошулду; азыр ушул кабатты түзөтүп жатасыз', uz: '“${displayFloorName(floor.name)}” qoʻshildi; endi shu qavatni tahrirlayapsiz'));
+          ? tr3('已删除楼层', 'Қабат жойылды', 'Этаж удалён', 'Floor deleted', ky: 'Кабат өчүрүлдү', uz: 'Qavat oʻchirildi')
+          : tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'));
     }
   }
 
@@ -1141,13 +1129,7 @@ extension _EditorDialogs on _HouseEditorState {
                         tr3('净深', 'Таза тереңдігі', 'Глубина в свету', 'Clear depth', ky: 'Таза тереңдиги', uz: 'Sof chuqurligi')),
                     const SizedBox(height: 12),
                     Text(
-                        tr3(
-                            '净尺寸是墙里面量的。隔壁的房间会跟着变大或变小，挡路的门窗会自动挪开。',
-                            'Таза өлшем қабырғаның ішінен өлшенеді. Көрші бөлме үлкейеді не кішірейеді, кедергі есік-терезе өзі жылжиды.',
-                            'Размеры в свету — между внутренними поверхностями стен. Соседняя комната станет больше или меньше, мешающие окна и двери сдвинутся сами.',
-                            'Clear sizes are measured inside the walls. The room next door grows or shrinks, and doors or windows in the way slide aside.',
-                            ky: 'Таза өлчөм дубалдын ичинен өлчөнөт. Коңшу бөлмө чоңоёт же кичирейет, тоскоол болгон эшик-терезелер өзү жылат.',
-                            uz: 'Sof oʻlcham devor ichidan oʻlchanadi. Qoʻshni xona kattalashadi yoki kichrayadi, xalaqit bergan eshik-derazalar oʻzi suriladi.'),
+                        tr3('隔壁的房间会跟着变大或变小，挡路的门窗会自动挪开。', 'Көрші бөлме үлкейеді не кішірейеді, кедергі есік-терезе өзі жылжиды.', 'Соседняя комната станет больше или меньше, мешающие окна и двери сдвинутся сами.', 'The room next door grows or shrinks, and doors or windows in the way slide aside.', ky: 'Коңшу бөлмө чоңоёт же кичирейет, тоскоол болгон эшик-терезелер өзү жылат.', uz: 'Qoʻshni xona kattalashadi yoki kichrayadi, xalaqit bergan eshik-derazalar oʻzi suriladi.'),
                         style: TextStyle(fontSize: 13, color: t.muted)),
                   ]),
               actions: [

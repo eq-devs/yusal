@@ -141,13 +141,7 @@ extension _CostTab on _HouseEditorState {
           if (known.contains(e.key) && e.value > 0)
             (key: e.key, labour: true, price: e.value),
       ]);
-      notify(tr3(
-          '已分享，谢谢。同地区的人会看到更准的价格',
-          'Жіберілді, рақмет. Аймағыңыздағылар дәлірек баға көреді',
-          'Отправлено, спасибо. Цены в вашем регионе станут точнее',
-          'Sent, thank you. Prices in your region will get more accurate',
-          ky: 'Жөнөтүлдү, рахмат. Аймагыңыздагы баалар тагыраак болот',
-          uz: 'Yuborildi, rahmat. Hududingizdagi narxlar aniqroq boʻladi'));
+      notify(tr3('已分享，谢谢', 'Жіберілді, рақмет', 'Отправлено, спасибо', 'Sent, thank you', ky: 'Жөнөтүлдү, рахмат', uz: 'Yuborildi, rahmat'));
     } on ApiFailure {
       notify(tr3(
           '暂时无法分享，请登录后再试',
@@ -368,10 +362,7 @@ extension _CostTab on _HouseEditorState {
         // Prices are Kazakhstan's: said in words where ₸ is not known.
         subtitle: (e.currency == Currency.kzt &&
                     (appLang == AppLang.zh || appLang == AppLang.en)
-                ? tr3('金额是哈萨克斯坦坚戈（₸），按当地价格计算。',
-                    'Сомалар теңгемен (₸).', 'Суммы в тенге (₸).',
-                    'Amounts are in Kazakh tenge (₸), at local prices. ',
-                    ky: 'Суммалар теңге менен (₸).', uz: 'Summalar tengeda (₸).')
+                ? tr3('金额是坚戈（₸）。', 'Сомалар теңгемен (₸).', 'Суммы в тенге (₸).', 'Amounts are in tenge (₸). ', ky: 'Суммалар теңге менен (₸).', uz: 'Summalar tengeda (₸).')
                 : '') +
             (spec.marketSnapshot != null
             ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $_pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'

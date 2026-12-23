@@ -246,13 +246,7 @@ extension _TraceTools on _HouseEditorState {
                                     fontSize: 20, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             Text(
-                                tr3(
-                                    '先点一面已知长度的墙的两端定比例，再拖到和房子对齐，然后用画墙工具沿着照片描。照片只存在这台设备上，分享设计时不会带出去。',
-                                    'Алдымен ұзындығы белгілі қабырғаның екі ұшын басып масштаб қойыңыз, сосын фотоны үйге сүйреп келтіріп, қабырға құралымен сызыңыз. Фото тек осы құрылғыда сақталады, жобамен бірге жіберілмейді.',
-                                    'Сначала отметьте концы стены известной длины, чтобы задать масштаб, затем сдвиньте фото к дому и обводите инструментом стен. Фото хранится только на этом устройстве и не уходит вместе с проектом.',
-                                    'First tap both ends of a wall whose length you know to set the scale, then drag the photo onto the house and draw walls over it. The photo stays on this device and is never shared with the design.',
-                                    ky: 'Адегенде масштаб үчүн узундугу белгилүү дубалдын эки учун басыңыз, андан кийин сүрөттү үйгө сүйрөп, дубал куралы менен чийиңиз. Сүрөт ушул түзмөктө гана сакталат, долбоор менен бөлүшүлбөйт.',
-                                    uz: 'Avval masshtab uchun uzunligi maʼlum devorning ikki uchiga bosing, soʻng rasmni uyga surib, devor asbobi bilan chizing. Rasm faqat shu qurilmada saqlanadi, loyiha bilan ulashilmaydi.'),
+                                tr3('照片只存在这台设备上，分享设计时不会带出去。', 'Фото тек осы құрылғыда сақталады, жобамен бірге жіберілмейді.', 'Фото хранится только на этом устройстве и не уходит вместе с проектом.', 'The photo stays on this device and is never shared with the design.', ky: 'Сүрөт ушул түзмөктө гана сакталат, долбоор менен бөлүшүлбөйт.', uz: 'Rasm faqat shu qurilmada saqlanadi, loyiha bilan ulashilmaydi.'),
                                 style: TextStyle(fontSize: 13, color: t.muted)),
                             const SizedBox(height: 12),
                             Wrap(spacing: 8, runSpacing: 8, children: [

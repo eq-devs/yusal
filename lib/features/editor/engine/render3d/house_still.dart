@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui' as ui;
 
@@ -102,6 +103,10 @@ class _HouseStillState extends State<HouseStill> {
     // is taken once, at the size the card comes to rest at.
     await SchedulerBinding.instance.endOfFrame;
     await SchedulerBinding.instance.endOfFrame;
+    // Nor while the cards are moving: drawing it takes frames' worth of
+    // work, which mid-swipe is a visible stutter. The card coming in shows
+    // its picture once the swipe has come to rest.
+    if (mounted) await _still();
     if (kept.key != key) return;
     if (!mounted) {
       // Left for the next card of this house to take.
@@ -130,6 +135,25 @@ class _HouseStillState extends State<HouseStill> {
     // The one before goes with its last listener.
     kept.image = image;
     if (mounted) setState(() {});
+  }
+
+  /// Completes once the list this card is in has stopped moving, or after
+  /// two seconds whatever it does.
+  Future<void> _still() async {
+    final moving = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
+    if (moving == null || !moving.value) return;
+    final done = Completer<void>();
+    void check() {
+      if (!moving.value && !done.isCompleted) done.complete();
+    }
+
+    moving.addListener(check);
+    try {
+      await done.future
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+    } finally {
+      moving.removeListener(check);
+    }
   }
 
   @override

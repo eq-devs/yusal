@@ -66,9 +66,6 @@ abstract final class Motion {
   /// Things arriving: sheets, rows, pages.
   static const enter = Duration(milliseconds: 320);
 
-  /// Tabs changing places: as long as the bar's own highlight takes.
-  static const pages = Duration(milliseconds: 280);
-
   /// Sheets leaving: faster than they came.
   static const exit = Duration(milliseconds: 220);
 
@@ -120,6 +117,10 @@ abstract final class Motion {
 
   /// Where a switching control starts.
   static const double switchScale = 0.94;
+
+  /// A tab's page settles in from this and the one left settles to it:
+  /// felt more than seen.
+  static const double tabScale = 0.992;
 
   /// Bottom sheets: settle in, leave quicker.
   static const sheetStyle = AnimationStyle(

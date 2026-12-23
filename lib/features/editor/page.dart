@@ -40,6 +40,7 @@ import 'package:yusal/features/editor/widgets/wall_length_dialog.dart';
 import 'package:yusal/features/editor/widgets/perf_meter.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
+import 'package:yusal/features/editor/util/next_step.dart';
 import 'package:yusal/features/editor/util/wall_attachment_points.dart';
 import 'package:yusal/features/editor/util/wall_snap.dart';
 import 'package:yusal/features/editor/widgets/drawings_page.dart';
@@ -814,17 +815,21 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// The page last open in each group; its group button returns there.
   final lastInGroup = <String, String>{};
 
+  /// Asked for by name (a link on another page, the voice): the
+  /// professional pages are listed from then on.
+  void _listPro(String value) {
+    if (proTabs.contains(value) && !ref.read(settingsProvider).pro) {
+      ref.read(settingsProvider.notifier).setPro(true);
+    }
+  }
+
   @override
   void showTab(String value) {
     if (value == tab) return;
     budgetDetailsOpen = false;
     modelFromBudget = false;
     costOpen = null;
-    // Asked for by name (a link on another page, the voice): the
-    // professional pages are listed from then on.
-    if (proTabs.contains(value) && !ref.read(settingsProvider).pro) {
-      ref.read(settingsProvider.notifier).setPro(true);
-    }
+    _listPro(value);
     _wallTrial = null;
     Haptic.tick();
     setState(() {
@@ -910,15 +915,26 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         if (mounted) update(() => flash(const []));
       });
     }
-    if (areas.isEmpty || MediaQuery.disableAnimationsOf(context)) {
+    if (areas.isEmpty) {
       pulse
         ..stop()
         ..value = 0;
     } else {
-      // A few beats to draw the eye, then the area stays marked.
+      beat(brief ? 2 : 6);
+    }
+  }
+
+  /// A few beats to draw the eye, then the area stays marked; under reduce
+  /// motion it is only marked.
+  void beat([int count = 6]) {
+    if (Motion.reduced(context)) {
+      pulse
+        ..stop()
+        ..value = 0;
+    } else {
       pulse
         ..value = 0
-        ..repeat(reverse: true, count: brief ? 2 : 6);
+        ..repeat(reverse: true, count: count);
     }
   }
 
@@ -1348,7 +1364,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) chooseCompare();
       });
-    } else if (widget.initialTab != null) {
+    } else if (widget.initialTab != null && widget.initialTab != 'next') {
       tab = widget.initialTab!;
     }
     if (widget.compareWithId != null) {
@@ -1359,6 +1375,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     history = DesignHistory(widget.entry.document);
     LastOpenProject.write(widget.entry.id);
     derive();
+    if (widget.initialTab == 'next') openNextStep();
     loadTraces();
     if (widget.initialTool == 'drawWall') startWallDrawing();
     if (widget.initialTool == 'wallContext') {
@@ -1374,6 +1391,26 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       });
     }
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// Opened to do the next thing: its page, with the place marked.
+  void openNextStep() {
+    final doc = history.present;
+    final next = nextStep(doc, findingsOf(doc, derived));
+    if (next == null) return;
+    tab = next.tab;
+    // The region and the prices are set there on a phone.
+    if (tab == 'cost') costOpen = 'basis';
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _listPro(tab);
+      if (next.areas.isEmpty) return;
+      if (tab == 'site') {
+        locateOnSite(next.areas);
+      } else {
+        locate(next.floorId, next.areas, foundation: next.foundation);
+      }
+    });
   }
 
   double lastCanvasZoom = 1;

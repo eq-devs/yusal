@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-23 With reduce motion on, showing a finding on the plot still flashed it: the plot started the pulse itself instead of asking as the plan does. Both go through `beat` now. → `test/planning_ui_test.dart` "the next step opens the plot with the place marked".
 - 2026-12-23 With the furniture sheet up on a phone, the assistant's button took undo's place, so a piece just put down could not be taken back without closing the sheet; pulled all the way up it hid both. They ride side by side at every stop. → `test/voice/voice_change_test.dart`.
 - 2026-12-23 On the web the sign-in page said "Sign in in the mobile app" right above an email form that signs in there. → `test/login_page_test.dart` 'where only email signs in, the form is open and nothing says to use the phone'.
 - 2026-12-22 At night the plan / 3D switch on a house's cover read the wrong way round: the dark theme's colours on a drawing that is always light. → `test/fx_widgets_test.dart` 'Segments: a tap chooses, and on a drawing it is light at night'.

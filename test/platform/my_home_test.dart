@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/auth/page.dart';
 import 'package:yusal/features/backup/page.dart' show PlatformReload;
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
-import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render3d/house_still.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
@@ -15,6 +16,7 @@ import '../support/mock/mock_seed.dart' show SeedIds;
 import 'package:yusal/features/shell/widgets/compare.dart';
 import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/next_step_later.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import 'explore_test.dart' show launch, showing;
@@ -32,6 +34,14 @@ Future<void> _add(WidgetTester t, ProjectStore store, String name) async {
       newId: () => '${name.hashCode}_${id++}'));
   // A design put in the store behind the shell's back is announced, as a
   // restored backup is.
+  t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
+  await t.pumpAndSettle();
+}
+
+Future<void> _addTemplate(WidgetTester t, ProjectStore store) async {
+  var id = 0;
+  await store.createProject(
+      createKazakhTemplate('2026-11-04T00:00:00Z', () => 'k${id++}'));
   t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
   await t.pumpAndSettle();
 }
@@ -121,6 +131,60 @@ void main() {
     final figures =
         HouseFigures.of((await store.listProjects()).single.document)!;
     expect(figures.estimate.total, greaterThan(0));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the next step says one thing and why, and starts it',
+      (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _addTemplate(t, store);
+    final card = t.getRect(find.byKey(const Key('home-next')));
+    expect(card.top,
+        greaterThan(t.getRect(find.byKey(const Key('home-price'))).bottom));
+    expect(card.bottom,
+        lessThan(t.getRect(find.byKey(const Key('home-edit'))).top));
+    expect(find.text('下一步：填地基'), findsOneWidget);
+    await t.tap(find.byKey(const Key('home-next-start')));
+    await t.pumpAndSettle();
+    // Where the foundation is filled in.
+    expect(find.byTooltip('恢复默认参数'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('left for later the next step goes, and stays gone', (t) async {
+    final (_, store) = await launch(t, size: phone, home: true);
+    await _addTemplate(t, store);
+    await t.tap(find.byKey(const Key('home-next-later')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('home-next')), findsNothing);
+    expect(find.byKey(const Key('home-edit')), findsOneWidget);
+    final later = await NextStepLater.read();
+    expect(later.values.single.step, 'foundation');
+    expect(later.values.single.until.isAfter(DateTime.now()), isTrue);
+    // Another thing to do shows at once.
+    final entry = (await store.listProjects()).single;
+    final doc = entry.document;
+    final done = executeCommand(
+        extractDesignState(doc),
+        DesignCommand('SetFoundation', {'field': 'height', 'value': 1200}),
+        CommandContext(newId: () => 'n', now: () => 'unused')) as Applied;
+    await store.saveProject(
+        entry.id, composeDocument(doc.meta, done.newState));
+    t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
+    await t.pumpAndSettle();
+    expect(find.text('下一步：选建房地区'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the next step leaves the house its room on a small phone',
+      (t) async {
+    final (_, store) =
+        await launch(t, size: const Size(320, 568), home: true);
+    await _addTemplate(t, store);
+    expect(find.byKey(const Key('home-next')), findsOneWidget);
+    final id = (await store.listProjects()).single.id;
+    expect(t.getSize(find.byKey(Key('home-house-$id'))).height,
+        greaterThan(100));
     expect(t.takeException(), isNull);
   });
 

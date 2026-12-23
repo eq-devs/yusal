@@ -76,6 +76,43 @@ void main() {
     });
   }
 
+  for (final reduced in [false, true]) {
+    testWidgets(
+        'the next step opens the plot with the place marked'
+        '${reduced ? ', without a flash under reduce motion' : ''}', (t) async {
+      final small = SitePlan(width: 8000, depth: 8000, houseX: 0, houseY: 0);
+      final doc = village();
+      final wrong = composeDocument(
+          doc.meta,
+          extractDesignState(doc)
+              .copyWith(extras: doc.extras.copyWith(site: small)));
+      final store = ProjectStore(fileSystem: MemoryFiles());
+      final id = await store.createProject(wrong);
+      await t.pumpWidget(ProviderScope(
+          child: MaterialApp(
+              builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(disableAnimations: reduced),
+                  child: child!),
+              home: HouseEditor(
+                  entry: ProjectEntry(id, wrong),
+                  store: store,
+                  initialTab: 'next'))));
+      await t.pump();
+      await t.pump();
+      final plot = t
+          .widgetList<CustomPaint>(find.byType(CustomPaint))
+          .map((p) => p.painter)
+          .whereType<SitePlanPainter>()
+          .first;
+      expect(plot.highlights, isNotEmpty);
+      await t.pump(const Duration(milliseconds: 200));
+      expect(plot.pulse!.value, reduced ? 0 : greaterThan(0));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  }
+
   testWidgets('the budget edits a price and the schedule ticks a check',
       (t) async {
     final s = await mount(t, village());

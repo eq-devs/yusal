@@ -381,12 +381,7 @@ extension _SiteTab on _HouseEditorState {
                     style: TextStyle(color: t.muted))),
           for (final c in checks)
             InkWell(
-                onTap: () {
-                  update(() => siteHighlights = c.areas);
-                  pulse
-                    ..value = 0
-                    ..repeat(reverse: true, count: 6);
-                },
+                onTap: () => locateOnSite(c.areas),
                 child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(

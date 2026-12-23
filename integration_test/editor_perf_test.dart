@@ -17,6 +17,7 @@ import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import '../test/storage_test.dart' show MemoryFiles;
@@ -70,8 +71,11 @@ void main() {
         'frames': frames.length,
         'ui_ms_p50': at(ui, 0.5),
         'ui_ms_p90': at(ui, 0.9),
+        'ui_ms_max': ui.isEmpty ? 0 : ui.last,
         'raster_ms_p50': at(raster, 0.5),
         'raster_ms_p90': at(raster, 0.9),
+        'slow_frames':
+            frames.where((f) => ms(f.totalSpan) > 16.7).length,
       };
       frames.clear();
     }
@@ -156,6 +160,74 @@ void main() {
         'bare': paint(labels: false, dims: false, furniture: false),
         'canvas size': '${size.width.round()}x${size.height.round()}',
       };
+    }
+
+    // The estimate page, opened on its own, scrolled by a steady finger.
+    {
+      await t.pumpWidget(ProviderScope(
+          child: MaterialApp(
+              home: HouseEditor(
+                  key: UniqueKey(),
+                  initialTab: 'cost',
+                  entry: ProjectEntry(id, doc),
+                  store: store))));
+      for (var i = 0; i < 40; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      final scrollables = find.byWidgetPredicate(
+          (w) => w is Scrollable && w.axisDirection == AxisDirection.down);
+      Finder? page;
+      var best = 0.0;
+      for (var i = 0; i < scrollables.evaluate().length; i++) {
+        final s = t.getSize(scrollables.at(i));
+        if (s.width * s.height > best) {
+          best = s.width * s.height;
+          page = scrollables.at(i);
+        }
+      }
+      if (page == null) {
+        report['cost scroll'] = 'no scrollable';
+      } else {
+        final g = await t.startGesture(t.getCenter(page));
+        await t.pump();
+        await scenario('cost scroll', (i) async {
+          await g.moveBy(Offset(0, (i ~/ 30).isEven ? -6 : 6));
+          await t.pump(const Duration(milliseconds: 16));
+        });
+        await g.up();
+        for (var i = 0; i < 30; i++) {
+          await t.pump(const Duration(milliseconds: 16));
+        }
+      }
+    }
+
+    // The 3D view, orbited by one finger dragging sideways.
+    {
+      await t.pumpWidget(ProviderScope(
+          child: MaterialApp(
+              home: HouseEditor(
+                  key: UniqueKey(),
+                  initialView3d: true,
+                  entry: ProjectEntry(id, doc),
+                  store: store))));
+      for (var i = 0; i < 60; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      final scene = find.byType(SceneView);
+      if (scene.evaluate().isEmpty) {
+        report['3d orbit'] = 'no scene';
+      } else {
+        final g = await t.startGesture(t.getCenter(scene.first));
+        await t.pump();
+        await scenario('3d orbit', (i) async {
+          await g.moveBy(Offset((i ~/ 40).isEven ? 6 : -6, i.isEven ? 1 : -1));
+          await t.pump(const Duration(milliseconds: 16));
+        });
+        await g.up();
+        for (var i = 0; i < 30; i++) {
+          await t.pump(const Duration(milliseconds: 16));
+        }
+      }
     }
 
     SchedulerBinding.instance.removeTimingsCallback(collect);

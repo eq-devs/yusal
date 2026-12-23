@@ -59,7 +59,8 @@ class _PlatformShellState extends State<PlatformShell>
 
   /// The bar tucks into a smaller, icon-only pill while the reader scrolls
   /// down a page, and opens again on the way back up or near the top.
-  bool compact = false;
+  /// Only the bar listens: folding it rebuilds nothing of the pages.
+  final _compact = ValueNotifier(false);
 
   /// Each tab's main list, so tapping the open tab again goes back to the
   /// top.
@@ -78,10 +79,8 @@ class _PlatformShellState extends State<PlatformShell>
       // Rebuilt too: the bar keeps a place for the assistant's orb only
       // for someone signed in, and the account is often restored after
       // the first frame.
-      setState(() {
-        _account = id;
-        compact = false;
-      });
+      setState(() => _account = id);
+      _compact.value = false;
       reload.bump();
     }
   }
@@ -120,6 +119,7 @@ class _PlatformShellState extends State<PlatformShell>
     _changes?.removeListener(_onAccount);
     reload.dispose();
     newDesign.dispose();
+    _compact.dispose();
     for (final c in scrollers) {
       c.dispose();
     }
@@ -138,8 +138,8 @@ class _PlatformShellState extends State<PlatformShell>
             ? true
             : delta < -4
                 ? false
-                : compact;
-    if (next != compact) setState(() => compact = next);
+                : _compact.value;
+    _compact.value = next;
     return false;
   }
 
@@ -153,14 +153,12 @@ class _PlatformShellState extends State<PlatformShell>
         if (position.pixels <= 0) continue;
         position.animateTo(0, duration: Motion.slow, curve: Motion.settle);
       }
-      if (compact) setState(() => compact = false);
+      _compact.value = false;
       return;
     }
     Haptic.tick();
-    setState(() {
-      tab = i;
-      compact = false;
-    });
+    setState(() => tab = i);
+    _compact.value = false;
   }
 
   static MediaQueryData _withBar(MediaQueryData data, bool wide) {
@@ -330,12 +328,13 @@ class _PlatformShellState extends State<PlatformShell>
                   ]),
                   bottomNavigationBar: wide
                       ? null
-                      : ValueListenableBuilder(
-                          valueListenable: VoiceSlot.revision,
-                          builder: (context, _, __) => ShellBar(
+                      : ListenableBuilder(
+                          listenable: Listenable.merge(
+                              [VoiceSlot.revision, _compact]),
+                          builder: (context, _) => ShellBar(
                               key: const Key('shell-bar'),
                               selected: tab,
-                              compact: compact,
+                              compact: _compact.value,
                               onSelect: select,
                               destinations: destinations)));
             })))))));

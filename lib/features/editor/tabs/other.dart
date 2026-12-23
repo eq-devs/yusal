@@ -1432,13 +1432,7 @@ extension _OtherTabs on _HouseEditorState {
                                         'Show on the plan', ky: 'Планда көрсөтүү', uz: 'Rejada koʻrsatish'),
                                 icon: YIcons.location,
                                 onPressed: () => i.site
-                                    ? update(() {
-                                        tab = 'site';
-                                        siteHighlights = i.areas;
-                                        pulse
-                                          ..value = 0
-                                          ..repeat(reverse: true, count: 6);
-                                      })
+                                    ? locateOnSite(i.areas)
                                     : locate(i.floorId, i.areas,
                                         foundation: i.foundation)),
                           if (i.own != null) ...[
@@ -1475,6 +1469,13 @@ extension _OtherTabs on _HouseEditorState {
           'These thresholds are design recommendations, not a finding of compliance with local building codes or structural safety requirements.', ky: 'Бул чектер долбоорлоо сунуштары, жергиликтүү курулуш ченемдерине же конструкциялык коопсуздук талаптарына шайкештик жөнүндө корутунду эмес.', uz: 'Bu chegaralar loyihalash tavsiyalari, mahalliy qurilish meʼyorlari yoki konstruktiv xavfsizlik talablariga muvofiqlik haqidagi xulosa emas.')),
     ]);
   }
+
+  /// Show [areas] on the drawing of the plot and make them pulse.
+  void locateOnSite(List<PlanRect> areas) => update(() {
+        tab = 'site';
+        siteHighlights = areas;
+        beat();
+      });
 
   /// Show [areas] on the plan of [floorId]: zoom there and make them pulse.
   void locate(String? floorId, List<PlanRect> areas,

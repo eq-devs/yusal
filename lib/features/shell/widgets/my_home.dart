@@ -7,6 +7,7 @@ import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/render3d/house_still.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/util/next_step.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/features/me/state/me.dart';
 import 'package:yusal/features/notices/page.dart';
@@ -23,6 +24,7 @@ import 'package:yusal/features/shell/widgets/compare.dart';
 import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/next_step_later.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 /// The first tab: my house, large, and the three things people open it
@@ -61,7 +63,18 @@ class _MyHomeState extends ConsumerState<MyHome> {
   HouseDocument? _of;
   HouseFigures? _figures;
 
+  /// The steps left for later, once read; no step shows before that.
+  Map<String, ({String step, DateTime until})>? _later;
+
   Session? _session;
+
+  @override
+  void initState() {
+    super.initState();
+    NextStepLater.read().then((later) {
+      if (mounted) setState(() => _later = later);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -103,6 +116,32 @@ class _MyHomeState extends ConsumerState<MyHome> {
     if (identical(doc, _of)) return;
     _of = doc;
     _figures = HouseFigures.of(doc);
+  }
+
+  /// What to do next in [entry]'s design, unless it was left for later.
+  NextStep? _next(ProjectEntry entry) {
+    final later = _later;
+    final next = _figures?.next;
+    if (later == null || next == null) return null;
+    final left = later[entry.id];
+    return left != null &&
+            left.step == next.id &&
+            left.until.isAfter(DateTime.now())
+        ? null
+        : next;
+  }
+
+  void _leave(ProjectEntry entry, NextStep next) {
+    Haptic.tap();
+    final later = {
+      ...?_later,
+      entry.id: (
+        step: next.id,
+        until: DateTime.now().add(NextStepLater.rest)
+      ),
+    };
+    setState(() => _later = later);
+    NextStepLater.write(later);
   }
 
   @override
@@ -470,6 +509,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
     final e = f?.estimate;
     final total = e == null || e.total <= 0 ? null : e.total;
     final issues = f == null ? null : f.crit + f.warn;
+    final next = _next(entry);
     // Signed out, or offline: no reviews to count, the way to ask stays.
     final posts = switch (ref.watch(myPostsProvider)) {
       AsyncData(:final value) => value,
@@ -541,6 +581,17 @@ class _MyHomeState extends ConsumerState<MyHome> {
                     onTap: () => pushPage<void>(
                         context, (_) => pageFor(ToPublishPost(entry)))),
           ])),
+      // Coming and going it makes its room, and the house gives way.
+      AnimatedSize(
+          duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+          curve: Motion.settle,
+          alignment: Alignment.topCenter,
+          child: next == null
+              ? const SizedBox(width: double.infinity)
+              : _NextStepCard(
+                  next: next,
+                  onLater: () => _leave(entry, next),
+                  onStart: () => list.open(entry, tab: 'next'))),
       Padding(
           padding: const EdgeInsets.fromLTRB(
               YSpace.gutter, YSpace.md, YSpace.gutter, YSpace.sm),
@@ -566,6 +617,76 @@ class _MyHomeState extends ConsumerState<MyHome> {
                 icon: const Icon(YIcons.share)),
           ])),
     ];
+  }
+}
+
+/// The one thing to do next in a design, and why.
+class _NextStepCard extends StatelessWidget {
+  const _NextStepCard(
+      {required this.next, required this.onLater, required this.onStart});
+  final NextStep next;
+  final VoidCallback onLater;
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(
+            YSpace.gutter, YSpace.sm, YSpace.gutter, 0),
+        child: Material(
+            key: const Key('home-next'),
+            color: t.surface,
+            borderRadius: BorderRadius.circular(YRadius.bubble),
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          tr3(
+                              '下一步：${next.title}',
+                              'Келесі қадам: ${next.title}',
+                              'Дальше: ${next.title}',
+                              'Next: ${next.title}',
+                              ky: 'Кийинки кадам: ${next.title}',
+                              uz: 'Keyingi qadam: ${next.title}'),
+                          key: const Key('home-next-title'),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: YText.bodyStrong.copyWith(color: t.ink)),
+                      if (next.reason.isNotEmpty)
+                        Text(next.reason,
+                            key: const Key('home-next-reason'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: YText.label.copyWith(color: t.muted)),
+                      // Words too long for one line go one above the other.
+                      Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: OverflowBar(
+                              spacing: YSpace.xs,
+                              overflowAlignment: OverflowBarAlignment.end,
+                              children: [
+                                TextButton(
+                                    key: const Key('home-next-later'),
+                                    style: TextButton.styleFrom(
+                                        foregroundColor: t.muted),
+                                    onPressed: onLater,
+                                    child: Text(tr3('稍后', 'Кейін', 'Позже', 'Later',
+                                        ky: 'Кийин', uz: 'Keyinroq'))),
+                                // The page's one orange button stays the
+                                // design's own.
+                                OutlinedButton(
+                                    key: const Key('home-next-start'),
+                                    style: OutlinedButton.styleFrom(
+                                        backgroundColor: t.card),
+                                    onPressed: onStart,
+                                    child: Text(tr3('开始', 'Бастау', 'Начать',
+                                        'Start',
+                                        ky: 'Баштоо', uz: 'Boshlash'))),
+                              ])),
+                    ]))));
   }
 }
 

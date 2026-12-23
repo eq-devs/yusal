@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-23 With reduce motion on, showing a finding on the plot still flashed it: the plot started the pulse itself instead of asking as the plan does. Both go through `beat` now. → `test/planning_ui_test.dart` "the next step opens the plot with the place marked".
 - 2026-12-22 At night the plan / 3D switch on a house's cover read the wrong way round: the dark theme's colours on a drawing that is always light. → `test/fx_widgets_test.dart` 'Segments: a tap chooses, and on a drawing it is light at night'.
 - 2026-12-22 In a dark app the 3D opened in the evening while its light panel said 11:00, five hours to sunset: the panel read the settings without the theme the scene adds. → `test/scene_dock_test.dart` 'the night comes with the hour'.
 - 2026-12-22 a tapped socket on a phone selected with no card at all: the dock shows only `DockParts`, and the point's card was built for wide screens → every phone card goes through `panel()`; `test/plan_bar_test.dart`.

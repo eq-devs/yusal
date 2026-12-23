@@ -276,7 +276,12 @@ class ScenePainter extends CustomPainter {
   /// side, for a view shown [shown] large: every face drawn in full, with
   /// sun shadows, and on the GPU at twice the size and brought down, which
   /// smooths edges and the grain of the darkened corners.
-  Future<ui.Image> still(Size shown, {int longSide = 2400}) async {
+  ///
+  /// [sharpen] is how many times finer than [longSide] the GPU draws before
+  /// bringing it down: 2 for a picture to keep, 1 for one only shown on
+  /// screen at its own pixels, where the multisampling is enough.
+  Future<ui.Image> still(Size shown,
+      {int longSide = 2400, double sharpen = 2}) async {
     final scale = longSide / math.max(shown.width, shown.height);
     final width = math.max(1, (shown.width * scale).round());
     final height = math.max(1, (shown.height * scale).round());
@@ -288,7 +293,7 @@ class ScenePainter extends CustomPainter {
         walk: walk,
         labels: labels,
         gpu: SceneGpu.instance == null ? null : gpu,
-        pixelRatio: scale * 2);
+        pixelRatio: scale * sharpen);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder)..scale(scale);
     painter.paint(canvas, shown);

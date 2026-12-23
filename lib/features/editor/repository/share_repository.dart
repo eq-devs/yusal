@@ -67,30 +67,30 @@ class BuilderLink {
 }
 
 BuilderLink builderLinkFrom(Map<String, dynamic> j) => BuilderLink(
-    id: '${j['id']}',
-    token: '${j['token']}',
-    name: '${j['name'] ?? ''}',
-    lines: jsonInt(j['lines']) ?? 0,
-    createdAt: jsonTime(j['created_at']),
-    designUpdatedAt: '${j['design_updated_at'] ?? ''}',
-    revoked: j['revoked'] == true,
-    opens: jsonInt(j['opens']) ?? 0,
-    quotes: [
-      for (final q in (j['quotes'] as List? ?? const []))
-        if (q is Map<String, dynamic>)
-          BuilderQuote(
-              id: '${q['id']}',
-              name: '${q['name'] ?? ''}',
-              total: jsonInt(q['total']) ?? 0,
-              priced: jsonInt(q['priced']) ?? 0,
-              prices: {
-                if (q['prices'] is Map)
-                  for (final e in (q['prices'] as Map).entries)
-                    if (e.value is num) '${e.key}': (e.value as num).round()
-              },
-              note: '${q['note'] ?? ''}',
-              updatedAt: jsonTime(q['updated_at']))
-    ]);
+        id: '${j['id']}',
+        token: '${j['token']}',
+        name: '${j['name'] ?? ''}',
+        lines: jsonInt(j['lines']) ?? 0,
+        createdAt: jsonTime(j['created_at']),
+        designUpdatedAt: '${j['design_updated_at'] ?? ''}',
+        revoked: j['revoked'] == true,
+        opens: jsonInt(j['opens']) ?? 0,
+        quotes: [
+          for (final q in (j['quotes'] as List? ?? const []))
+            if (q is Map<String, dynamic>)
+              BuilderQuote(
+                  id: '${q['id']}',
+                  name: '${q['name'] ?? ''}',
+                  total: jsonInt(q['total']) ?? 0,
+                  priced: jsonInt(q['priced']) ?? 0,
+                  prices: {
+                    if (q['prices'] is Map)
+                      for (final e in (q['prices'] as Map).entries)
+                        if (e.value is num) '${e.key}': (e.value as num).round()
+                  },
+                  note: '${q['note'] ?? ''}',
+                  updatedAt: jsonTime(q['updated_at']))
+        ]);
 
 /// Houses sent to builders as private links, and their answers.
 abstract interface class ShareRepository {
@@ -145,12 +145,7 @@ final class HttpShareRepository implements ShareRepository {
       'design_updated_at': designUpdatedAt,
       'lines': [
         for (final l in lines)
-          {
-            'key': l.key,
-            'name': l.name,
-            'quantity': l.quantity,
-            'unit': l.unit
-          }
+          {'key': l.key, 'name': l.name, 'quantity': l.quantity, 'unit': l.unit}
       ],
       if (picture != null) 'picture': base64Encode(picture),
       if (plan != null) 'plan': base64Encode(plan),

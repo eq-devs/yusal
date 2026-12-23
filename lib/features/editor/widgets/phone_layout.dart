@@ -962,6 +962,11 @@ extension _PhoneLayout on _HouseEditorState {
               group(tr3('给盖房的人', 'Құрылысшыларға', 'Строителям',
                   'For the builders',
                   ky: 'Куруучуларга', uz: 'Quruvchilarga')),
+              row('link', YIcons.link,
+                  tr3('请施工方报价', 'Құрылысшыдан баға сұрау',
+                      'Узнать цены у строителя', 'Ask a builder for prices',
+                      ky: 'Куруучудан баа суроо',
+                      uz: 'Quruvchidan narx soʻrash')),
               row('pdf', YIcons.doc,
                   tr3('图纸 PDF', 'Сызбалар PDF', 'Чертежи в PDF', 'Drawings as PDF', ky: 'Чиймелер PDF', uz: 'Chizmalar PDF')),
               row('materials', YIcons.list,
@@ -992,6 +997,7 @@ extension _PhoneLayout on _HouseEditorState {
       return shareMaterials(
           materialList(history.present, derived, estimate: estimate));
     }
+    if (choice == 'link') return openBuilderLinks();
     if (choice == 'pdf') return openDrawings();
     if (choice == 'image3d') return shareSceneImage();
     if (choice == 'post') {

@@ -172,25 +172,22 @@ extension _PhoneLayout on _HouseEditorState {
                                       'Смотреть в 3D', 'See it in 3D',
                                       ky: '3D көрүү', uz: '3D koʻrish'),
                                   onTap: () => showTab('ext'))))),
-              // With the sheet up one is choosing, not changing: the
-              // assistant rides here and undo waits below.
-              if (raised && planOpen != null)
-                const VoiceSlot(size: 52, beside: true)
-              else
-                ConstrainedBox(
-                    constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width -
-                            2 * _PhoneLayout.sideGap -
-                            (hint == null && !selected && planOpen == null
-                                ? 128
-                                : 20)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Flexible(child: undoRedo()),
-                      if (raised) ...[
-                        const SizedBox(width: 8),
-                        const VoiceSlot(size: 52, beside: true),
-                      ],
-                    ])),
+              // With the sheet up the assistant rides here too, beside
+              // undo and never in its place.
+              ConstrainedBox(
+                  constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width -
+                          2 * _PhoneLayout.sideGap -
+                          (hint == null && !selected && planOpen == null
+                              ? 128
+                              : 20)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(child: undoRedo()),
+                    if (raised) ...[
+                      const SizedBox(width: 8),
+                      const VoiceSlot(size: 52, beside: true),
+                    ],
+                  ])),
             ]));
     // One sheet: with something selected it holds that thing's card in
     // place of the tools, which are back when it is let go.

@@ -1,10 +1,13 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 
 /// Every indexed page switch in the app (bottom tabs, segments, tab bars)
-/// goes through this: the pages stand side by side and slide with the
-/// choice, the next one in from the side its tab is on. A page is built
+/// goes through this: the next page fades in where it stands while both
+/// settle by a hair ([Motion.tabScale]); nothing slides. A page is built
 /// the first time it is shown and kept alive afterwards. Under reduce
 /// motion it is a direct switch.
 class MotionIndexedStack extends StatefulWidget {
@@ -24,7 +27,7 @@ class _MotionIndexedStackState extends State<MotionIndexedStack>
   /// The page left and the page shown; the same one at rest.
   late int _from = widget.index;
   late final _way = AnimationController(
-      vsync: this, duration: Motion.pages, value: 1)
+      vsync: this, duration: Motion.enter, value: 1)
     ..addStatusListener((s) {
       if (s.isCompleted) setState(() => _from = widget.index);
     });
@@ -56,11 +59,12 @@ class _MotionIndexedStackState extends State<MotionIndexedStack>
 
   @override
   Widget build(BuildContext context) {
-    // Opaque pages, so neither ghosts through the other.
+    // Opaque pages, and only the one above fades, so the one under it stays
+    // whole and the light never dips between them.
     // A Material (not a ColoredBox) so list tiles keep their ink.
     final bg = Theme.of(context).scaffoldBackgroundColor;
     final to = widget.index;
-    final side = (to - _from).sign.toDouble();
+    final above = math.max(to, _from);
     return ClipRect(
         child: Stack(fit: StackFit.expand, children: [
       for (var i = 0; i < widget.children.length; i++)
@@ -81,16 +85,18 @@ class _MotionIndexedStackState extends State<MotionIndexedStack>
                               child: RepaintBoundary(
                                   child: Material(
                                       color: bg, child: widget.children[i])),
-                              builder: (context, child) =>
-                                  FractionalTranslation(
-                                      translation: Offset(
-                                          i == to
-                                              ? side * (1 - _way.value)
-                                              : i == _from
-                                                  ? -side * _way.value
-                                                  : 0,
-                                          0),
-                                      child: child))))))
+                              builder: (context, child) {
+                                final here =
+                                    i == to ? _way.value : 1 - _way.value;
+                                return Opacity(
+                                    opacity: to != _from && i == above
+                                        ? here
+                                        : 1,
+                                    child: Transform.scale(
+                                        scale: lerpDouble(
+                                            Motion.tabScale, 1, here),
+                                        child: child));
+                              })))))
     ]));
   }
 }

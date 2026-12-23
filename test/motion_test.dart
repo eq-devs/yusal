@@ -376,26 +376,58 @@ void main() {
     expect(find.text('a'), findsOneWidget);
   });
 
-  testWidgets('tabs stand side by side: the next comes in from its side',
+  testWidgets('tabs change in place: the next settles in, nothing slides',
       (tester) async {
     Widget page(String name) => Center(child: Text(name));
-    Widget build(int i) =>
-        _app(MotionIndexedStack(index: i, children: [page('a'), page('b')]));
-    await tester.pumpWidget(ProviderScope(child: build(0)));
-    final middle = tester.getCenter(find.text('a')).dx;
-    await tester.pumpWidget(ProviderScope(child: build(1)));
-    await tester.pump(const Duration(milliseconds: 40));
-    final a = tester.getCenter(find.text('a')).dx;
-    final b = tester.getCenter(find.text('b')).dx;
-    expect(a, lessThan(middle));
-    expect(b, greaterThan(middle));
-    // One sheet: they move together, a page's width apart.
-    expect(b - a, moreOrLessEquals(middle * 2, epsilon: 1));
-    await tester.pumpAndSettle();
-    expect(tester.getCenter(find.text('b')).dx, middle);
-    await tester.pumpWidget(ProviderScope(child: build(0)));
-    await tester.pump(const Duration(milliseconds: 40));
-    expect(tester.getCenter(find.text('a')).dx, lessThan(middle));
-    await tester.pumpAndSettle();
+    Widget build(int i, {bool reduced = false}) => ProviderScope(
+        child: _app(MediaQuery(
+            data: MediaQueryData(disableAnimations: reduced),
+            child: MotionIndexedStack(
+                index: i, children: [page('a'), page('b')]))));
+    // How much of the page above shows, and how large a page stands.
+    double shown(String name) => tester
+        .widget<Opacity>(find
+            .ancestor(of: find.text(name), matching: find.byType(Opacity))
+            .first)
+        .opacity;
+    double size(String name) => tester
+        .widget<Transform>(find
+            .ancestor(of: find.text(name), matching: find.byType(Transform))
+            .first)
+        .transform
+        .getMaxScaleOnAxis();
+    await tester.pumpWidget(build(0));
+    final middle = tester.getCenter(find.text('a'));
+    for (final to in [1, 0]) {
+      await tester.pumpWidget(build(to));
+      final next = to == 1 ? 'b' : 'a';
+      final last = to == 1 ? 'a' : 'b';
+      var before = -1.0;
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+        for (final name in [next, last]) {
+          expect(tester.getCenter(find.text(name)),
+              offsetMoreOrLessEquals(middle, epsilon: 0.5));
+          expect(size(name), inInclusiveRange(Motion.tabScale - 1e-9, 1));
+        }
+        // 'b' stands above: it comes in over 'a' and goes off it, so the
+        // page under it is always whole and nothing shows through both.
+        final now = to == 1 ? shown('b') : 1 - shown('b');
+        expect(shown('a'), 1);
+        expect(now, greaterThan(before));
+        before = now;
+      }
+      await tester.pumpAndSettle();
+      expect(find.text(next), findsOneWidget);
+      expect(find.text(last), findsNothing);
+      expect(size(next), 1);
+      expect(shown(next), 1);
+    }
+    // Under reduce motion it is there at once.
+    await tester.pumpWidget(build(0, reduced: true));
+    await tester.pumpWidget(build(1, reduced: true));
+    expect(find.text('a'), findsNothing);
+    expect(shown('b'), 1);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 }

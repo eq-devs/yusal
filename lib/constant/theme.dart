@@ -290,7 +290,15 @@ TextStyle displayVariable(
         height: height,
         letterSpacing: -0.02 * size);
 
-ThemeData buildPlatformTheme(YTokens t) {
+/// One theme per palette, made once: a Theme given an equal but new
+/// ThemeData compares the two field by field, and every rebuild of the
+/// widget that made it made it again.
+final _platformThemes = Map<YTokens, ThemeData>.identity();
+
+ThemeData buildPlatformTheme(YTokens t) =>
+    _platformThemes[t] ??= _buildPlatformTheme(t);
+
+ThemeData _buildPlatformTheme(YTokens t) {
   final scheme = ColorScheme(
       brightness: t.dark ? Brightness.dark : Brightness.light,
       primary: t.accent,

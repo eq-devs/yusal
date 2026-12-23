@@ -222,8 +222,11 @@ class _PlatformShellState extends State<PlatformShell>
             newDesign: openNew,
             openMe: openMe));
     // Me on a sheet over the shell. Its links to a tab close it first.
+    // Shown from the navigator itself, so the sheet takes the app's theme
+    // as it is now and not a copy of the page's: switched to night on the
+    // sheet, the sheet goes dark with the page.
     void pushMe(BuildContext context) => showMotionSheet<void>(
-        context: context,
+        context: Navigator.of(context).context,
         isScrollControlled: true,
         builder: (route) => ShellNav(
             go: (i) {

@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart'
-    show ChangeNotifier, Listenable, visibleForTesting;
+    show ChangeNotifier, Listenable, compute, visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -120,8 +121,31 @@ class ApiClient implements Session {
       }
     }
     headers?.call(res.headers);
-    return auth ? _decodeSeeingRole(res) : ApiClient.decode(res);
+    final json = await _parseLarge(res);
+    return auth
+        ? _decodeSeeingRole(res, json)
+        : ApiClient.decode(res, json: json);
   }
+
+  /// Bodies at least this long are read on another isolate.
+  static const _largeBody = 32 * 1024;
+
+  /// [res]'s JSON, read away from the screen's thread when the body is
+  /// large (a list of backups carries whole houses): decoded in place it
+  /// held up frames, often while a sheet was sliding in. Null for a small
+  /// body or one that is not JSON, which [decode] reads (or refuses) itself.
+  static Future<Object?> _parseLarge(http.Response res) async {
+    final bytes = res.bodyBytes;
+    if (bytes.length < _largeBody) return null;
+    try {
+      return await compute(_parseJson, bytes);
+    } on FormatException {
+      // Not JSON: decode answers it as the failure it is.
+      return null;
+    }
+  }
+
+  static Object? _parseJson(Uint8List bytes) => jsonDecode(utf8.decode(bytes));
 
   /// A refresh token is spent once exchanged (the server ends the session
   /// if it sees one again), so every caller shares the refresh in flight.
@@ -131,16 +155,16 @@ class ApiClient implements Session {
   /// A 403 FORBIDDEN means the role the app knows is out of date (granted
   /// or revoked since it was read): read the account again so the screens
   /// match what the server allows.
-  dynamic _decodeSeeingRole(http.Response res) {
+  dynamic _decodeSeeingRole(http.Response res, [Object? json]) {
     if (res.statusCode == 403) {
       try {
-        return ApiClient.decode(res);
+        return ApiClient.decode(res, json: json);
       } on ApiFailure catch (e) {
         if (e.code == ApiCodes.forbidden) refreshAccount();
         rethrow;
       }
     }
-    return ApiClient.decode(res);
+    return ApiClient.decode(res, json: json);
   }
 
   Future<void>? _readingAccount;
@@ -294,10 +318,12 @@ class ApiClient implements Session {
     }
   }
 
-  static dynamic decode(http.Response res) {
+  /// [json] is the body already read, when it was ([_parseLarge]).
+  static dynamic decode(http.Response res, {Object? json}) {
     Map<String, dynamic> env;
     try {
-      env = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
+      env = (json ?? jsonDecode(utf8.decode(res.bodyBytes)))
+          as Map<String, dynamic>;
     } catch (_) {
       // Not our envelope (a proxy's page, a cut-off body): a network failure.
       throw _failure(res, ApiCodes.network, 'HTTP ${res.statusCode}');

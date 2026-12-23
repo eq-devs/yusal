@@ -20,6 +20,10 @@ enum BackupState { none, inSync, localNewer, cloudNewer, diverged }
 
 abstract interface class BackupRepository {
   Future<List<BackupRecord>> backups();
+
+  /// When any of my designs was last backed up; null when none was.
+  /// Reads the list without the houses in it.
+  Future<DateTime?> lastBackedUp();
   Future<BackupRecord?> backup(String projectId);
   Future<BackupRecord> upload(
       {required String projectId,
@@ -112,6 +116,20 @@ final class HttpBackupRepository implements BackupRepository {
         for (final b in await api.request('GET', '/client/backups') as List)
           _backup(b as Map<String, dynamic>)
       ];
+
+  @override
+  Future<DateTime?> lastBackedUp() async {
+    // An older server ignores summary and sends the houses too; only the
+    // dates are read either way.
+    final list = await api.request('GET', '/client/backups',
+        query: {'summary': 'true'}) as List;
+    DateTime? last;
+    for (final b in list) {
+      final at = DateTime.parse((b as Map)['backed_up_at'] as String);
+      if (last == null || at.isAfter(last)) last = at;
+    }
+    return last;
+  }
 
   @override
   Future<BackupRecord?> backup(String projectId) async {

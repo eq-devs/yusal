@@ -3,6 +3,8 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-23 Swiping from a house to "A new house" on My home, the cards grew taller half way and the house on them jumped: what is under the cards was shorter for a new house. Both are laid out now, the hidden one invisible. → `test/platform/my_home_test.dart` 'my houses pass sideways on a page that stays put'.
+- 2026-12-23 The Me sheet hitched every time it opened: it downloaded every backup with its whole house to show one date, one request after another, and forgot it all when it closed. It asks for the list without houses (`?summary=true`), all at once, and opens on the last figures. → `test/platform/me_home_test.dart` 'opened again, the sheet has its figures at once'.
 - 2026-12-23 With reduce motion on, showing a finding on the plot still flashed it: the plot started the pulse itself instead of asking as the plan does. Both go through `beat` now. → `test/planning_ui_test.dart` "the next step opens the plot with the place marked".
 - 2026-12-23 With the furniture sheet up on a phone, the assistant's button took undo's place, so a piece just put down could not be taken back without closing the sheet; pulled all the way up it hid both. They ride side by side at every stop. → `test/voice/voice_change_test.dart`.
 - 2026-12-23 On the web the sign-in page said "Sign in in the mobile app" right above an email form that signs in there. → `test/login_page_test.dart` 'where only email signs in, the form is open and nothing says to use the phone'.

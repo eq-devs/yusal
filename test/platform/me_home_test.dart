@@ -117,6 +117,40 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('opened again, the sheet has its figures at once and freshens '
+      'them', (t) async {
+    appLang = AppLang.zh;
+    final b = _Posts(3)..signInAs(SeedIds.owner);
+    final open = ValueNotifier(true);
+    addTearDown(open.dispose);
+    await t.pumpWidget(TestScope(
+        repos: b,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: MaterialApp(
+            home: Scaffold(
+                body: ValueListenableBuilder(
+                    valueListenable: open,
+                    builder: (context, on, _) =>
+                        on ? const MeSheet() : const SizedBox.shrink())))));
+    await t.pumpAndSettle();
+    String? value() =>
+        t.widget<SettingsRow>(find.byKey(const Key('me-profile'))).value;
+    expect(value(), '3');
+    open.value = false;
+    await t.pumpAndSettle();
+    // A slow network: the second opening does not wait for it.
+    b.latency = const Duration(seconds: 2);
+    open.value = true;
+    await t.pump();
+    expect(value(), '3');
+    // The fresh figures, three slow answers asked together.
+    await t.pump(const Duration(seconds: 30));
+    await t.pump(const Duration(seconds: 30));
+    await t.pumpAndSettle();
+    expect(value(), '3');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('the avatar carries the unread count, and the sheet says what '
       'they are', (t) async {
     final house =

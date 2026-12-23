@@ -107,6 +107,8 @@ void main() {
       }
       await flush();
       summarise(name);
+      // Kept as it goes, so a later failure loses nothing.
+      binding.reportData = {...?binding.reportData, ...report};
     }
 
     // The shell, past the first-start story.
@@ -251,7 +253,11 @@ void main() {
 
     // 5. A house in 3D, orbited by one finger.
     final doc = createKazakhTemplate('2026-10-14T00:00:00Z', () => 'q${n++}');
+    // A scope of its own: the app's scope has other overrides.
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump();
     await t.pumpWidget(ProviderScope(
+        key: UniqueKey(),
         child: MaterialApp(
             home: HouseEditor(
                 initialView3d: true,
@@ -274,6 +280,10 @@ void main() {
     }
 
     SchedulerBinding.instance.removeTimingsCallback(frames.addAll);
+    // flutter_test checks these are back off before the test ends.
+    widgets.debugProfileBuildsEnabled = false;
+    debugProfileLayoutsEnabled = false;
+    debugProfilePaintsEnabled = false;
     binding.reportData = {...?binding.reportData, ...report};
     await t.pumpWidget(const SizedBox.shrink());
     await t.pump(const Duration(milliseconds: 400));

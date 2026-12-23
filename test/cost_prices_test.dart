@@ -255,6 +255,69 @@ void main() {
     await end(t);
   });
 
+  testWidgets('a price changed says what it came to, with the way back',
+      (t) async {
+    await mount(t);
+    await t.tap(key('cost-lens-stage'));
+    await t.pumpAndSettle();
+    await tap(t, key('cost-stage-found'));
+    expect(key('change-note'), findsNothing);
+    final before = t.widget<Text>(key('cost-inside-amount')).data;
+    await tap(t, key('cost-line-concrete'));
+    await t.enterText(find.byType(TextField).last, '99000');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    // Dearer concrete: the house costs that much more.
+    expect(t.widget<Text>(key('change-note')).data, startsWith('+'));
+    await t.tap(key('phone-undo'));
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(key('cost-inside-amount')).data, before);
+    expect(key('change-note'), findsNothing);
+    // Left alone, the note goes by itself.
+    await tap(t, key('cost-line-concrete'));
+    await t.enterText(find.byType(TextField).last, '1000');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(key('change-note')).data, startsWith('−'));
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
+    expect(key('change-note'), findsNothing);
+    await end(t);
+  });
+
+  testWidgets('every amount says whose price it is', (t) async {
+    await mount(t);
+    Finder mark(String row, String source) =>
+        find.descendant(of: key(row), matching: key('price-$source'));
+    await t.tap(key('cost-lens-stage'));
+    await t.pumpAndSettle();
+    await tap(t, key('cost-stage-found'));
+    await tap(t, key('cost-line-concrete'));
+    // No region is chosen: the price is the built-in example.
+    expect(mark('cost-line-concrete', 'example'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, '99000');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    expect(mark('cost-line-concrete', 'own'), findsOneWidget);
+    expect(mark('cost-line-concrete', 'example'), findsNothing);
+    // The mark is said, not only drawn.
+    expect(find.bySemanticsLabel(RegExp('你的报价')), findsWidgets);
+    // What to buy carries the same marks.
+    await t.tap(key('cost-lens-list'));
+    await t.pumpAndSettle();
+    expect(key('price-own'), findsWidgets);
+    expect(key('price-example'), findsWidgets);
+    // Where the prices are kept, the marks are named.
+    await t.tap(key('cost-lens-parts'));
+    await t.pumpAndSettle();
+    await t.tap(key('cost-basis'));
+    await t.pumpAndSettle();
+    await tap(t, key('price-legend'));
+    expect(find.descendant(of: key('price-legend'), matching: find.text('地区价')),
+        findsOneWidget);
+    await end(t);
+  });
+
   testWidgets('the shopping list is rows, narrowed by stage', (t) async {
     await mount(t);
     await t.tap(key('cost-lens-list'));

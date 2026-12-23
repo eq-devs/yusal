@@ -32,10 +32,24 @@ extension _PhoneCost on _HouseEditorState {
   String? get costPageTitle =>
       tab == 'cost' && costOpen == 'basis' ? costBasisTitle : null;
 
-  Widget phoneCost() => costSlide(
-      page: costPageTitle == null ? 'main' : 'basis',
-      deep: costPageTitle != null,
-      child: costPageTitle == null ? costMain() : costBasisPage());
+  Widget phoneCost() => Stack(children: [
+        costSlide(
+            page: costPageTitle == null ? 'main' : 'basis',
+            deep: costPageTitle != null,
+            child: costPageTitle == null ? costMain() : costBasisPage()),
+        // Where there is no house to stand on, the change is said over the
+        // page's foot.
+        if (changeNote != null && (costPageTitle != null || costLens == 'list'))
+          PositionedDirectional(
+              start: _PhoneLayout.sideGap,
+              end: _PhoneLayout.sideGap,
+              bottom: costPageTitle != null
+                  ? 16 + safeInsets.bottom
+                  : _PhoneLayout.dockGap + 56 + 12,
+              child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: undoRedo())),
+      ]);
 
   /// What is opened comes in from the right and leaves that way; what it
   /// was opened from gives way to the left and comes back from there.
@@ -151,6 +165,15 @@ extension _PhoneCost on _HouseEditorState {
                       child: Stack(children: [
                         Positioned.fill(
                             bottom: 28, child: costModel(split, part, step)),
+                        // What the last change came to, and the way back.
+                        if (changeNote != null)
+                          PositionedDirectional(
+                              bottom: 28 + 12,
+                              start: 12,
+                              end: whole ? 124 : 12,
+                              child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: undoRedo())),
                         // By the sheet, where the thumb is.
                         if (whole)
                           PositionedDirectional(
@@ -960,6 +983,7 @@ extension _PhoneCost on _HouseEditorState {
       required String amount,
       String sum = '',
       VoidCallback? onTap,
+      PriceSource? source,
       Widget? trailing}) {
     final t = Tokens.of(context);
     final small =
@@ -984,6 +1008,11 @@ extension _PhoneCost on _HouseEditorState {
                                       fontWeight: FontWeight.w500,
                                       color: t.ink))),
                           const SizedBox(width: 12),
+                          if (source != null)
+                            Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                    top: 4, end: 6),
+                                child: priceMark(source)),
                           Text(amount,
                               style: TextStyle(
                                   fontSize: 16,
@@ -1011,6 +1040,57 @@ extension _PhoneCost on _HouseEditorState {
                   ])),
               if (trailing != null) trailing,
             ])));
+  }
+
+  /// Whose price an amount is made with, as a small mark before it: a
+  /// pencil for the user's own, a full diamond for the region's, an empty
+  /// ring for the built-in example. Shape, not colour, tells them apart.
+  Widget priceMark(PriceSource source) {
+    final t = Tokens.of(context);
+    return Semantics(
+        label: costSourceName(source),
+        child: SizedBox(
+            key: ValueKey('price-${source.name}'),
+            width: 12,
+            height: 12,
+            child: switch (source) {
+              PriceSource.own => Icon(YIcons.edit, size: 12, color: t.ink),
+              PriceSource.region => Center(
+                  child: Transform.rotate(
+                      angle: math.pi / 4,
+                      child: SizedBox(
+                          width: 7,
+                          height: 7,
+                          child: ColoredBox(color: t.muted)))),
+              PriceSource.example => Center(
+                  child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: t.muted, width: 1.5)))),
+            }));
+  }
+
+  /// The three marks, named.
+  Widget priceLegend() {
+    final t = Tokens.of(context);
+    return Padding(
+        key: const Key('price-legend'),
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: Wrap(spacing: 16, runSpacing: 6, children: [
+          for (final s in const [
+            PriceSource.own,
+            PriceSource.region,
+            PriceSource.example
+          ])
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              ExcludeSemantics(child: priceMark(s)),
+              const SizedBox(width: 6),
+              Text(costSourceName(s),
+                  style: TextStyle(fontSize: 13, color: t.muted)),
+            ]),
+        ]));
   }
 
   Widget _heading(String text) => Padding(
@@ -1052,6 +1132,7 @@ extension _PhoneCost on _HouseEditorState {
               amount: groupDigits(l.total),
               sum:
                   '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)} $sym',
+              source: l.source,
               onTap: () => editPrice(l, e.currency)),
       ]),
       if (lines.any((l) => !l.service)) ...[
@@ -1209,6 +1290,7 @@ extension _PhoneCost on _HouseEditorState {
                     sum: c.price == null
                         ? materialQuantity(c.line)
                         : '${_quantity(c.quantity)} ${unitName(c.unit)} × ${groupDigits(c.price!)} $sym',
+                    source: c.price == null ? null : c.source,
                     onTap: () => editMaterialPrice(c, e.currency)),
             ]),
             const SizedBox(height: 12),
@@ -1452,6 +1534,7 @@ extension _PhoneCost on _HouseEditorState {
                     ky: '${e.examplePrices} үлгү баа',
                     uz: '${e.examplePrices} ta namuna narx'),
             ].join(' · ')),
+            priceLegend(),
             costPrices(),
             Wrap(spacing: 8, runSpacing: 8, children: [
               if (spec.prices.isNotEmpty)

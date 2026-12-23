@@ -149,8 +149,7 @@ class _HouseStillState extends State<HouseStill> {
 
     moving.addListener(check);
     try {
-      await done.future
-          .timeout(const Duration(seconds: 2), onTimeout: () {});
+      await done.future.timeout(const Duration(seconds: 2), onTimeout: () {});
     } finally {
       moving.removeListener(check);
     }

@@ -146,6 +146,8 @@ void main() {
           TestHttp('https://api.test', client: MockClient(FakeApi().handle));
       await t.pumpWidget(const SizedBox.shrink());
       await pump(t, http, const LoginPage());
+      await t.tap(find.byKey(const Key('email-open')));
+      await t.pumpAndSettle();
       if (register) {
         await t.ensureVisible(find.byKey(const Key('email-toggle')));
         await t.tap(find.byKey(const Key('email-toggle')));

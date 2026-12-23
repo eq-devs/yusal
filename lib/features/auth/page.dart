@@ -14,6 +14,7 @@ import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/links.dart';
 import 'package:yusal/service/funnel.dart';
+import 'package:yusal/features/shared/motion/motion_tokens.dart';
 
 /// Sign-in: Google / Apple or email and password, plus the one-tap test
 /// accounts while the app is in development. Pops `true` once signed in so the caller continues the
@@ -39,6 +40,17 @@ class _LoginPageState extends State<LoginPage> {
   bool registering = false;
   bool showPassword = false;
 
+  /// The email form, opened on demand where Google or Apple sign in with
+  /// one tap; where neither can (the web), it is the only way and is open.
+  late bool emailOpen =
+      !SocialSignIn.appleAvailable && !SocialSignIn.googleAvailable;
+  final emailFocus = FocusNode();
+
+  /// What is wrong with the email or the password, said under the field
+  /// that has it until that field is typed in again.
+  String? emailError;
+  String? passwordError;
+
   static final _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
   /// Email and password, checked here first so the common slips get a
@@ -46,14 +58,12 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> emailSignIn(HttpAuthRepository api) async {
     final e = email.text.trim();
     if (!_emailShape.hasMatch(e)) {
-      toast(context,
+      setState(() => emailError =
           tr3('请输入正确的邮箱', 'Поштаны дұрыс енгізіңіз', 'Введите верную почту', 'Enter a valid email', ky: 'Туура email киргизиңиз', uz: 'Toʻgʻri email kiriting'));
       return;
     }
     if (password.text.isEmpty || (registering && password.text.length < 8)) {
-      toast(
-          context,
-          tr3('密码至少 8 位', 'Құпиясөз кемінде 8 таңба',
+      setState(() => passwordError = tr3('密码至少 8 位', 'Құпиясөз кемінде 8 таңба',
               'Пароль не короче 8 символов',
               'Password must be at least 8 characters', ky: 'Сырсөз кеминде 8 белгиден турушу керек', uz: 'Parol kamida 8 ta belgidan iborat boʻlishi kerak'));
       return;
@@ -170,14 +180,29 @@ class _LoginPageState extends State<LoginPage> {
         BusyButton(
             label:
                 tr3('通过 Google 登录', 'Google арқылы кіру', 'Войти через Google', 'Sign in with Google', ky: 'Google менен кирүү', uz: 'Google orqali kirish'),
-            icon: YIcons.profile,
             outlined: SocialSignIn.appleAvailable,
             onPressed: () => social(api, 'google')),
-      if (!SocialSignIn.appleAvailable && !SocialSignIn.googleAvailable)
-        Hint(tr3('请在手机 App 中登录。', 'Телефондағы қолданбада кіріңіз.',
-            'Войдите в мобильном приложении.',
-            'Sign in in the mobile app.', ky: 'Мобилдик тиркемеде кириңиз.', uz: 'Mobil ilovada kiring.')),
-      ..._emailForm(context, api),
+      // Opening the form grows it in place under the button that asked.
+      AnimatedSize(
+          duration: Motion.reduced(context) ? Duration.zero : Motion.base,
+          curve: Motion.settle,
+          alignment: Alignment.topCenter,
+          child: emailOpen
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _emailForm(context, api))
+              : Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextButton(
+                      key: const Key('email-open'),
+                      onPressed: () {
+                        setState(() => emailOpen = true);
+                        emailFocus.requestFocus();
+                      },
+                      child: Text(tr3('用邮箱登录', 'Поштамен кіру',
+                          'Войти по почте', 'Continue with email',
+                          ky: 'Email менен кирүү',
+                          uz: 'Email orqali kirish'))))),
       const SizedBox(height: 8),
       const _Consent(),
       // Test sign-in: by name, and one tap per role. Debug builds only (or
@@ -216,8 +241,10 @@ class _LoginPageState extends State<LoginPage> {
 
   List<Widget> _emailForm(BuildContext context, HttpAuthRepository api) {
     final t = YTokens.of(context);
+    final social = SocialSignIn.appleAvailable || SocialSignIn.googleAvailable;
     return [
       const SizedBox(height: 24),
+      if (social) ...[
       Row(children: [
         const Expanded(child: Divider()),
         Padding(
@@ -227,6 +254,7 @@ class _LoginPageState extends State<LoginPage> {
         const Expanded(child: Divider()),
       ]),
       const SizedBox(height: 16),
+      ],
       AutofillGroup(
           child: Column(children: [
         if (registering) ...[
@@ -246,13 +274,19 @@ class _LoginPageState extends State<LoginPage> {
         TextField(
             key: const Key('email-address'),
             controller: email,
+            focusNode: emailFocus,
+            onChanged: (_) {
+              if (emailError != null) setState(() => emailError = null);
+            },
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             autocorrect: false,
             enableSuggestions: false,
             autofillHints: const [AutofillHints.email],
-            decoration:
-                InputDecoration(labelText: tr3('邮箱', 'Пошта', 'Почта', 'Email', ky: 'Email', uz: 'Email'))),
+            decoration: InputDecoration(
+                labelText: tr3('邮箱', 'Пошта', 'Почта', 'Email',
+                    ky: 'Email', uz: 'Email'),
+                errorText: emailError)),
         const SizedBox(height: 12),
         TextField(
             key: const Key('email-password'),
@@ -266,7 +300,11 @@ class _LoginPageState extends State<LoginPage> {
             ],
             inputFormatters: [LengthLimitingTextInputFormatter(72)],
             onSubmitted: (_) => emailSignIn(api),
+            onChanged: (_) {
+              if (passwordError != null) setState(() => passwordError = null);
+            },
             decoration: InputDecoration(
+                errorText: passwordError,
                 labelText: registering
                     ? tr3('密码（至少 8 位）', 'Құпиясөз (кемінде 8 таңба)',
                         'Пароль (от 8 символов)',
@@ -288,11 +326,15 @@ class _LoginPageState extends State<LoginPage> {
           label: registering
               ? tr3('注册', 'Тіркелу', 'Зарегистрироваться', 'Sign up', ky: 'Катталуу', uz: 'Roʻyxatdan oʻtish')
               : tr3('登录', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'),
-          outlined: true,
+          // The page's main button where email is the only way in.
+          outlined: social,
           onPressed: () => emailSignIn(api)),
       TextButton(
           key: const Key('email-toggle'),
-          onPressed: () => setState(() => registering = !registering),
+          onPressed: () => setState(() {
+                registering = !registering;
+                passwordError = null;
+              }),
           child: Text(registering
               ? tr3(
                   '已有账号？去登录', 'Аккаунт бар ма? Кіру', 'Уже есть аккаунт? Войти', 'Already have an account? Sign in', ky: 'Аккаунтуңуз барбы? Кириңиз', uz: 'Akkauntingiz bormi? Kiring')
@@ -318,6 +360,7 @@ class _LoginPageState extends State<LoginPage> {
     email.dispose();
     password.dispose();
     emailName.dispose();
+    emailFocus.dispose();
     super.dispose();
   }
 

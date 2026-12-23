@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/changed_places.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_snap.dart';
 import 'package:yusal/features/editor/engine/core/history/design_history.dart';
@@ -328,6 +329,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   @override
   void beginUndoGroup() {
     _inVoiceTurn = true;
+    _beforeVoice = history.present;
     _confirmableToken = _wallTrial?.token;
     history.beginGroup();
   }
@@ -335,6 +337,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   @override
   void endUndoGroup() {
     _inVoiceTurn = false;
+    _beforeVoice = null;
     history.endGroup();
   }
 
@@ -405,6 +408,34 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   _WallTrial? _wallTrial;
   bool _inVoiceTurn = false;
   String? _confirmableToken;
+
+  /// The design as it was when the assistant's turn began.
+  HouseDocument? _beforeVoice;
+
+  /// Marks on the plan what the assistant's turn has changed so far. A hand
+  /// is where its change is; a voice is not, so the plan says where. On
+  /// another floor, that floor comes up.
+  void showVoiceChange() {
+    final before = _beforeVoice;
+    if (before == null || tab != 'plan') return;
+    var places = changedPlaces(before, history.present, floor.id);
+    if (places.isEmpty) {
+      for (final (i, f) in history.present.floors.indexed) {
+        places = changedPlaces(before, history.present, f.id);
+        if (places.isEmpty) continue;
+        floorIndex = i;
+        derive();
+        break;
+      }
+    }
+    if (places.isEmpty) return;
+    flash(places, brief: true);
+    reveal(places.reduce((a, b) => PlanRect(
+        math.min(a.left, b.left),
+        math.min(a.bottom, b.bottom),
+        math.max(a.right, b.right),
+        math.max(a.top, b.top))));
+  }
 
   @override
   ActionResult previewWallMove(String grow, String shrink, int? distance,
@@ -872,21 +903,30 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// Rooms keep the name the user gave; automatic names follow the language.
   String displayRoomName(Room r) => roomLabel(r);
 
-  /// Flash plan areas (issue locations) until the next edit or tap.
-  void flash(List<PlanRect> areas) {
+  Timer? flashTimer;
+
+  /// Flash plan areas (issue locations) until the next edit or tap; [brief]
+  /// ones are gone again after two beats.
+  void flash(List<PlanRect> areas, {bool brief = false}) {
     highlights = areas;
+    flashTimer?.cancel();
+    if (brief && areas.isNotEmpty) {
+      flashTimer = Timer(pulse.duration! * 2, () {
+        if (mounted) update(() => flash(const []));
+      });
+    }
     if (areas.isEmpty) {
       pulse
         ..stop()
         ..value = 0;
     } else {
-      beat();
+      beat(brief ? 2 : 6);
     }
   }
 
   /// A few beats to draw the eye, then the area stays marked; under reduce
   /// motion it is only marked.
-  void beat() {
+  void beat([int count = 6]) {
     if (Motion.reduced(context)) {
       pulse
         ..stop()
@@ -894,7 +934,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     } else {
       pulse
         ..value = 0
-        ..repeat(reverse: true, count: 6);
+        ..repeat(reverse: true, count: count);
     }
   }
 
@@ -1412,6 +1452,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     LastOpenProject.write(null);
     wallHoldTimer?.cancel();
     changeNoteTimer?.cancel();
+    flashTimer?.cancel();
     previewTimer?.cancel();
     costPlay?.cancel();
     canvasTransform.removeListener(onCanvasTransformChanged);
@@ -1488,6 +1529,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     focus = null;
     if (highlights.isNotEmpty) flash(const []);
     derive();
+    showVoiceChange();
     dirty = true;
     status = _SaveStatus.unsaved;
     timer?.cancel();

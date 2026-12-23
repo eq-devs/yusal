@@ -1805,7 +1805,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             now: () => DateTime.now().toUtc().toIso8601String()));
     if (result is Applied) {
       final before = derived;
-      final notes = phone && tab == 'plan';
+      final notes = phone && (tab == 'plan' || tab == 'cost');
       final cost = notes ? estimate.total : 0;
       setState(() {
         if (history

@@ -1525,6 +1525,7 @@ extension _CostPanel on _HouseEditorState {
               if (markOf(m).isNotEmpty) markOf(m),
             ].join(' · '),
             amount: amountOf(m),
+            source: m.price == null || all(m) ? null : m.source,
             onTap: all(m) ? null : () => editRowPrice(m, cur),
             trailing: costRowMenu(t, key, menuOf(m, main: main)))
         : costLine(t,

@@ -166,6 +166,32 @@ void main() {
     backend = TestHttp('https://api.test', client: MockClient(api.handle));
   });
 
+  test('a large answer is read whole, and a broken one is a network failure',
+      () async {
+    final house = 'x' * 1000;
+    final list = [
+      for (var i = 0; i < 100; i++)
+        {
+          'project_id': 'p$i',
+          'name': 'n',
+          'house_text': house,
+          'backed_up_at': '2026-12-${(i % 20 + 1).toString().padLeft(2, '0')}T00:00:00Z',
+          'design_updated_at': 't',
+        }
+    ];
+    var body = jsonEncode({'success': true, 'data': list});
+    expect(body.length, greaterThan(64 * 1024));
+    final api = ApiClient('https://api.test',
+        client: MockClient((_) async => http.Response(body, 200)));
+    final got = await api.request('GET', '/client/backups', auth: false) as List;
+    expect(got, hasLength(100));
+    expect((got[99] as Map)['house_text'], house);
+    body = '${'<html>' * 10000} cut';
+    await expectLater(api.request('GET', '/client/backups', auth: false),
+        throwsA(isA<ApiFailure>()
+            .having((e) => e.code, 'code', ApiCodes.network)));
+  });
+
   test('Google sign-in stores the session and restores it later', () async {
     final a = await backend.auth.signInWithProvider('google', 'id-token');
     expect(a.id, 'u1');

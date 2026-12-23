@@ -60,6 +60,14 @@ android {
                 signingConfigs.getByName("debug")
             }
         }
+        // A profile build signed like a release one installs over it
+        // (adb install -r) and keeps its data, so a phone in daily use can
+        // be measured as it is.
+        maybeCreate("profile").apply {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
     }
 }
 

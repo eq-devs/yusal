@@ -317,6 +317,15 @@ class MockBackend implements Backend, ClockSource {
       _read(() => [...?backupsByAccount[_me]?.values]);
 
   @override
+  Future<DateTime?> lastBackedUp() => _read(() {
+        DateTime? last;
+        for (final b in [...?backupsByAccount[_me]?.values]) {
+          if (last == null || b.backedUpAt.isAfter(last)) last = b.backedUpAt;
+        }
+        return last;
+      });
+
+  @override
   Future<BackupRecord?> backup(String projectId) =>
       _read(() => backupsByAccount[_me]?[projectId]);
 

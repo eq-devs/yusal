@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/features/shared/motion/morph_confirm.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
@@ -79,11 +80,29 @@ class MePage extends ConsumerWidget {
 /// Me, on a sheet over whichever tab the avatar was tapped on: who is
 /// signed in, then the few places that are one's own (the houses one
 /// published, favourites, backups, settings) and the ways to talk to us.
-class MeSheet extends ConsumerWidget {
+class MeSheet extends ConsumerStatefulWidget {
   const MeSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MeSheet> createState() => _MeSheetState();
+}
+
+class _MeSheetState extends ConsumerState<MeSheet> {
+  bool _asked = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_asked) return;
+    _asked = true;
+    // The figures of the last time show at once; fresh ones replace them
+    // when they come.
+    final id = ref.read(sessionProvider).currentAccount?.id;
+    if (id != null) ref.invalidate(meCountsProvider(id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // The sheet is in the settings' language.
     ref.watch(settingsProvider);
     return OnChange(builder: (context) {
@@ -92,7 +111,9 @@ class MeSheet extends ConsumerWidget {
       final t = YTokens.of(context);
       // The rows' figures arrive after the rows: a row never waits.
       final counts =
-          account == null ? null : ref.watch(meCountsProvider).valueOrNull;
+          account == null
+              ? null
+              : ref.watch(meCountsProvider(account.id)).valueOrNull;
       final votes = ref.watch(visionVotesProvider).valueOrNull?.mine.length ?? 0;
       String? count(int? n) => n == null || n == 0 ? null : '$n';
       return SafeArea(

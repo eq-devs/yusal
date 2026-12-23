@@ -21,16 +21,16 @@ final favouritesProvider =
 /// and hearted, and when the designs were last backed up (null: never).
 typedef MeCounts = ({int posts, int favourites, DateTime? backedUp});
 
-final meCountsProvider = FutureProvider.autoDispose<MeCounts>((ref) async {
+/// One per account, by its id, so another account never sees mine.
+final meCountsProvider =
+    FutureProvider.autoDispose.family<MeCounts, String>((ref, account) async {
+  // Kept after the sheet closes, so it opens on the last figures at once;
+  // the sheet asks for fresh ones as it opens.
+  ref.keepAlive();
   final posts = ref.watch(postRepositoryProvider);
-  final backups = await ref.watch(backupRepositoryProvider).backups();
-  DateTime? last;
-  for (final b in backups) {
-    if (last == null || b.backedUpAt.isAfter(last)) last = b.backedUpAt;
-  }
-  return (
-    posts: (await posts.myPosts()).length,
-    favourites: (await posts.likedPosts()).length,
-    backedUp: last,
-  );
+  final backups = ref.watch(backupRepositoryProvider);
+  // Asked together: one after another they took three round trips.
+  final (mine, liked, last) =
+      await (posts.myPosts(), posts.likedPosts(), backups.lastBackedUp()).wait;
+  return (posts: mine.length, favourites: liked.length, backedUp: last);
 });

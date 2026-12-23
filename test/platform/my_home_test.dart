@@ -391,11 +391,14 @@ void main() {
     await t.fling(find.byKey(const Key('home-pages')), const Offset(-300, 0), 900);
     await t.pumpAndSettle();
     expect(shown(), names[1]);
-    // Past the last house, the next one to build.
+    final cards = t.getSize(find.byKey(const Key('home-pages')));
+    // Past the last house, the next one to build: the cards keep their
+    // height, so nothing on them jumps on the way.
     await t.fling(find.byKey(const Key('home-pages')), const Offset(-300, 0), 900);
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('home-name')), findsNothing);
-    expect(find.byKey(const Key('home-new')), findsOneWidget);
+    expect(find.byKey(const Key('home-name')).hitTestable(), findsNothing);
+    expect(find.byKey(const Key('home-new')).hitTestable(), findsOneWidget);
+    expect(t.getSize(find.byKey(const Key('home-pages'))), cards);
     await t.fling(find.byKey(const Key('home-pages')), const Offset(300, 0), 900);
     await t.pumpAndSettle();
     expect(shown(), names[1]);

@@ -230,20 +230,40 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                                           .abs(),
                                           child: child);
                                     },
-                                    child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          if (_onNew)
-                                            ..._newHouse(context)
-                                          else ...[
-                                            _read0(entry),
-                                            ..._house(context, entry),
-                                          ],
-                                        ])),
+                                    // Both are laid out, the one not
+                                    // shown kept invisible: what is under
+                                    // the cards is as tall for a house as
+                                    // for a new one, so the cards keep
+                                    // their height through the swipe.
+                                    child: Stack(children: [
+                                      _shownIf(
+                                          !_onNew,
+                                          Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                _read0(entry),
+                                                ..._house(context, entry),
+                                              ])),
+                                      _shownIf(
+                                          _onNew,
+                                          Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children:
+                                                  _newHouse(context))),
+                                    ])),
                               ],
                             ]))))));
   }
+
+  /// [child] where [shown], else only the room it takes.
+  static Widget _shownIf(bool shown, Widget child) => Visibility(
+      visible: shown,
+      maintainState: true,
+      maintainAnimation: true,
+      maintainSize: true,
+      child: child);
 
   /// Works the shown house out before its figures are read.
   Widget _read0(ProjectEntry entry) {

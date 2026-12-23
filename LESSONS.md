@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-23 Switched to night on the Me sheet, the page went dark and the sheet stayed light: a bottom sheet keeps a copy of the theme of the page it was opened from. Me opens from the navigator itself now. → `test/platform/my_home_test.dart` 'switched to night on the Me sheet, the sheet goes dark with the page'.
 - 2026-12-23 Swiping from a house to "A new house" on My home, the cards grew taller half way and the house on them jumped: what is under the cards was shorter for a new house. Both are laid out now, the hidden one invisible. → `test/platform/my_home_test.dart` 'my houses pass sideways on a page that stays put'.
 - 2026-12-23 The Me sheet hitched every time it opened: it downloaded every backup with its whole house to show one date, one request after another, and forgot it all when it closed. It asks for the list without houses (`?summary=true`), all at once, and opens on the last figures. → `test/platform/me_home_test.dart` 'opened again, the sheet has its figures at once'.
 - 2026-12-23 With reduce motion on, showing a finding on the plot still flashed it: the plot started the pulse itself instead of asking as the plan does. Both go through `beat` now. → `test/planning_ui_test.dart` "the next step opens the plot with the place marked".

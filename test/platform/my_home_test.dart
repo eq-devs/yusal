@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/auth/page.dart';
 import 'package:yusal/features/backup/page.dart' show PlatformReload;
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
@@ -14,6 +15,7 @@ import 'package:yusal/features/home/pages/critiques.dart';
 import 'package:yusal/features/home/pages/publish_post.dart';
 import '../support/mock/mock_seed.dart' show SeedIds;
 import 'package:yusal/features/shell/widgets/compare.dart';
+import 'package:yusal/features/shell/widgets/my_home.dart';
 import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/next_step_later.dart';
@@ -371,6 +373,21 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
     expect(t.stateList(pictures).toSet().containsAll(before), isTrue);
+  });
+
+  testWidgets('switched to night on the Me sheet, the sheet goes dark with '
+      'the page', (t) async {
+    await launch(t, size: phone, home: true, as: SeedIds.owner);
+    await t.tap(find.byKey(const Key('me-button')).hitTestable().first);
+    await t.pumpAndSettle();
+    YTokens sheet() => YTokens.of(t.element(find.byKey(const Key('me-sheet'))));
+    expect(sheet().dark, isFalse);
+    await t.tap(find.descendant(
+        of: find.byKey(const Key('me-theme')), matching: find.text('夜间')));
+    await t.pumpAndSettle();
+    expect(sheet().dark, isTrue);
+    expect(YTokens.of(t.element(find.byType(MyHome))).dark, isTrue);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('my houses pass sideways on a page that stays put', (t) async {

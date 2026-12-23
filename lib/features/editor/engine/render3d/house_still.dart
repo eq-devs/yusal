@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -62,6 +63,16 @@ class _HouseStillState extends State<HouseStill> {
     final key = (size, widget.settings);
     if (kept.key == key) return;
     kept.key = key;
+    // While its card changes size the painter draws it; the picture is
+    // taken once, at the size the card comes to rest at.
+    await SchedulerBinding.instance.endOfFrame;
+    await SchedulerBinding.instance.endOfFrame;
+    if (kept.key != key) return;
+    if (!mounted) {
+      // Left for the next card of this house to take.
+      kept.key = null;
+      return;
+    }
     final image = await painter.still(
       size,
       longSide: (size.longestSide * ratio).round(),

@@ -58,6 +58,10 @@ abstract final class Motion {
   /// A wait this short goes unmarked: no skeleton, no spinner.
   static const patience = Duration(milliseconds: 150);
 
+  /// How long a button that must be held takes to fill: longer than any
+  /// tap or slip of the finger.
+  static const hold = Duration(milliseconds: 1200);
+
   /// Half a skeleton's breath: full to faint.
   static const breath = Duration(milliseconds: 900);
 

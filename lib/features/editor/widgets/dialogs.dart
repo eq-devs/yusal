@@ -55,7 +55,7 @@ extension _EditorDialogs on _HouseEditorState {
           tr3('屋顶坡度（5–60°）', 'Шатыр еңісі (5–60°)', 'Уклон крыши (5–60°)', 'Roof slope (5–60°)', ky: 'Чатырдын жантаюусу (5–60°)', uz: 'Tom nishabi (5–60°)'),
           '${history.present.roof.pitchDeg ?? 25}',
           number: true);
-      final pitch = int.tryParse(pitchText ?? '');
+      final pitch = parseNumber(pitchText ?? '')?.round();
       if (pitch == null) return;
       final overhang = await length(
           tr3('屋檐伸出', 'Карниз шығыңқылығы', 'Карнизный свес', 'Eaves overhang', ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'),
@@ -71,7 +71,7 @@ extension _EditorDialogs on _HouseEditorState {
           '${history.present.roof.pitchDeg ?? 30}',
           number: true);
       if (pitchText == null) return;
-      final pitch = int.tryParse(pitchText);
+      final pitch = parseNumber(pitchText)?.round();
       if (pitch == null) return;
       final overhang = await length(
           tr3('屋檐伸出', 'Карниз шығыңқылығы', 'Карнизный свес', 'Eaves overhang', ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'),

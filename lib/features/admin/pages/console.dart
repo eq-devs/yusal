@@ -323,7 +323,7 @@ class _PricesPageState extends State<PricesPage> {
         required: false,
         lines: 1);
     if (text == null || !context.mounted) return;
-    final price = int.tryParse(text.replaceAll(RegExp(r'[\s,]'), ''));
+    final price = parseAmount(text)?.round();
     if (text.trim().isNotEmpty && (price == null || price <= 0)) return;
     if (price == null && entry == null) return;
     await attempt(context,

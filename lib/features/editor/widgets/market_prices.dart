@@ -203,7 +203,7 @@ class _PaidDialogState extends State<_PaidDialog> {
                     suffixText: '₸/${unitName(p.unit)}'),
                 keyboardType: TextInputType.number,
                 onChanged: (v) => setState(() {
-                      final n = int.tryParse(v.trim());
+                      final n = parseAmount(v)?.round();
                       if (n == null || n <= 0) {
                         prices.remove(p.id);
                       } else {
@@ -219,8 +219,8 @@ class _PaidDialogState extends State<_PaidDialog> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (v) => setState(() {
-                      final n = double.tryParse(v.trim().replaceAll(',', '.'));
-                      if (n == null || !n.isFinite || n <= 0) {
+                      final n = parseNumber(v);
+                      if (n == null || n <= 0) {
                         quantities.remove(p.id);
                       } else {
                         quantities[p.id] = n;
@@ -702,7 +702,7 @@ class _ProjectQuoteDialogState extends State<_ProjectQuoteDialog> {
   DateTime? expiry;
   @override
   Widget build(BuildContext context) {
-    final price = int.tryParse(value);
+    final price = parseAmount(value)?.round();
     return AlertDialog(
         scrollable: true,
         title: Text(tr3('项目正式报价', 'Жобаға баға ұсынысы',

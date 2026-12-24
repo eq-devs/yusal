@@ -255,6 +255,44 @@ void main() {
     await end(t);
   });
 
+  testWidgets(
+      'a price is read as it is written: thousands marked, or not a number',
+      (t) async {
+    await mount(t);
+    await t.tap(key('cost-lens-stage'));
+    await t.pumpAndSettle();
+    await tap(t, key('cost-stage-found'));
+    String? inside() => t.widget<Text>(key('cost-inside-amount')).data;
+    await tap(t, key('cost-line-concrete'));
+    await t.enterText(find.byType(TextField).last, '99000');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    final plain = inside();
+    // 99,000 used to be read as 99: the stage came to a fraction of it.
+    for (final written in ['99,000', '99 000', '99 000 ₸']) {
+      await tap(t, key('cost-line-concrete'));
+      await t.enterText(find.byType(TextField).last, '1');
+      await t.tap(find.text('确定'));
+      await t.pumpAndSettle();
+      expect(inside(), isNot(plain));
+      await tap(t, key('cost-line-concrete'));
+      await t.enterText(find.byType(TextField).last, written);
+      await t.tap(find.text('确定'));
+      await t.pumpAndSettle();
+      expect(inside(), plain, reason: written);
+    }
+    // What is not a price stays in the field, and the price as it was.
+    await tap(t, key('cost-line-concrete'));
+    await t.enterText(find.byType(TextField).last, '99..5');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    expect(find.text('请输入数字'), findsOneWidget);
+    expect(inside(), plain);
+    await t.tap(find.text('取消'));
+    await t.pumpAndSettle();
+    await end(t);
+  });
+
   testWidgets('a price changed says what it came to, with the way back',
       (t) async {
     await mount(t);

@@ -63,15 +63,15 @@ extension _CostTab on _HouseEditorState {
             ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
         number: true,
+        reads: parseAmount,
         suffix: suffix);
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
-    if (trimmed.isEmpty) {
+    if (text.trim().isEmpty) {
       action('SetCost', {'labourKey': line.key, 'labourPrice': null});
       return;
     }
-    final v = double.tryParse(trimmed);
-    if (v != null && v.isFinite) {
+    final v = parseAmount(text);
+    if (v != null) {
       action('SetCost', {'labourKey': line.key, 'labourPrice': v.round()});
     }
   }
@@ -224,9 +224,7 @@ extension _CostTab on _HouseEditorState {
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
         number: true,
         suffix: suffix);
-    final parsed =
-        double.tryParse((text ?? '').replaceAll(',', '.').replaceAll(' ', ''));
-    return parsed != null && parsed.isFinite ? parsed : null;
+    return parseNumber(text ?? '');
   }
 
   Future<void> editPrice(CostLine line, Currency currency) async {
@@ -238,15 +236,15 @@ extension _CostTab on _HouseEditorState {
             ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
         number: true,
+        reads: parseAmount,
         suffix: '${currencySymbol(currency)}/${unitName(line.unit)}');
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
-    if (trimmed.isEmpty) {
+    if (text.trim().isEmpty) {
       action('SetCost', {'priceKey': line.key, 'price': null});
       return;
     }
-    final v = double.tryParse(trimmed);
-    if (v != null && v.isFinite) {
+    final v = parseAmount(text);
+    if (v != null) {
       action('SetCost', {'priceKey': line.key, 'price': v.round()});
     }
   }
@@ -264,13 +262,13 @@ extension _CostTab on _HouseEditorState {
             ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
         number: true,
+        reads: parseAmount,
         suffix: suffix);
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
-    final v = double.tryParse(trimmed);
-    if (trimmed.isEmpty) {
+    final v = parseAmount(text);
+    if (text.trim().isEmpty) {
       action('SetCost', {'priceKey': c.key, 'price': null});
-    } else if (v != null && v.isFinite) {
+    } else if (v != null) {
       action('SetCost', {'priceKey': c.key, 'price': v.round()});
     }
   }

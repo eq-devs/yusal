@@ -116,9 +116,7 @@ class _SignInMethodsPageState extends State<SignInMethodsPage> {
                         child: TextButton(
                             onPressed: () => setState(() => _load = _fetch()),
                             child: Text(tr3('重试', 'Қайталау', 'Повторить', 'Retry', ky: 'Кайталоо', uz: 'Qayta urinish'))))
-                    : const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: Center(child: CircularProgressIndicator()));
+                    : const SkeletonList(count: 2);
               }
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

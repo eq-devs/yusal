@@ -62,6 +62,15 @@ void main() {
         isEmpty);
   });
 
+  test('a page that loads shows its outline, never a spinner', () {
+    // widgets.dart holds the one spinner there is: a main button's, once
+    // its action has taken long enough to mark.
+    expect(
+        offenders(RegExp(r'\bCircularProgressIndicator\b'),
+            allow: {'widgets.dart'}),
+        isEmpty);
+  });
+
   test('Material icons only for the Apple logo', () {
     // YIcons (tool/brand/icons.json) is the icon set. The one Material icon
     // left is Apple's logo on "Sign in with Apple", a brand mark that is

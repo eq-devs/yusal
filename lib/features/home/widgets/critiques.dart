@@ -675,9 +675,10 @@ Future<void> openCritiqueSheet(BuildContext context, HousePost post) =>
                     MediaQuery.viewInsetsOf(context).bottom + 24),
                 child: Live<PostPageData>(
                     provider: postPageProvider(post.id),
-                    loading: const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: Center(child: CircularProgressIndicator())),
+                    loading: const SkeletonList(
+                        avatar: true,
+                        avatarSize: 36,
+                        padding: EdgeInsets.only(top: YSpace.xl)),
                     builder: (context, data) {
                       final me = context.session.currentAccount;
                       final p = data.$1 ?? post;

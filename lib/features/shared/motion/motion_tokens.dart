@@ -44,12 +44,19 @@ import 'package:motor/motor.dart' as motor;
 ///    finger and is lit where the finger is.
 /// 11. Rows that scroll into view arrive the way the first rows did, one
 ///    at a time, from the side the scroll brings them from.
+/// 12. A wait shorter than [patience] is not marked: a skeleton keeps its
+///    place and stays clear, a button keeps its label. What marks a
+///    longer wait comes up gradually, so an answer just after is no
+///    flash either.
 abstract final class Motion {
   /// A finger going down on a card; a quick tap's visible press.
   static const press = Duration(milliseconds: 100);
 
   /// Colour and small state changes.
   static const fast = Duration(milliseconds: 160);
+
+  /// A wait this short goes unmarked: no skeleton, no spinner.
+  static const patience = Duration(milliseconds: 150);
 
   /// Half a skeleton's breath: full to faint.
   static const breath = Duration(milliseconds: 900);

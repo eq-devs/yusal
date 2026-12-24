@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -386,46 +388,80 @@ class Skeleton extends StatefulWidget {
   State<Skeleton> createState() => _SkeletonState();
 }
 
-class _SkeletonState extends State<Skeleton>
-    with SingleTickerProviderStateMixin {
+class _SkeletonState extends State<Skeleton> with TickerProviderStateMixin {
+  /// The block keeps its place from the first frame and stays clear until
+  /// the wait is worth marking (motion rule 12): an answer that comes at
+  /// once is not preceded by a flash of grey.
+  Timer? _patience;
+  bool _shown = false;
+
+  AnimationController? _arrive;
   AnimationController? _breath;
   Animation<double>? _opacity;
 
   @override
+  void initState() {
+    super.initState();
+    _patience = Timer(Motion.patience, () {
+      if (!mounted) return;
+      setState(() => _shown = true);
+      _move();
+    });
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (Motion.reduced(context)) {
+    _move();
+  }
+
+  /// Starts and stops the block's motion: none before it shows, and none
+  /// when the system asks for less.
+  void _move() {
+    if (!_shown || Motion.reduced(context)) {
+      _arrive?.dispose();
       _breath?.dispose();
+      _arrive = null;
       _breath = null;
       _opacity = null;
-    } else if (_breath == null) {
-      final breath =
-          _breath = AnimationController(vsync: this, duration: Motion.breath)
-            ..repeat(reverse: true);
-      _opacity = Tween<double>(begin: 1, end: 0.45)
-          .animate(CurvedAnimation(parent: breath, curve: Curves.easeInOut));
+      return;
     }
+    if (_breath != null) return;
+    final arrive = _arrive =
+        AnimationController(vsync: this, duration: Motion.fadeIn)..forward();
+    final breath =
+        _breath = AnimationController(vsync: this, duration: Motion.breath)
+          ..repeat(reverse: true);
+    // It comes up from clear, slowly at first, into its breathing.
+    _opacity = AnimationMin<double>(
+        CurvedAnimation(parent: arrive, curve: Curves.easeIn),
+        Tween<double>(begin: 1, end: 0.45)
+            .animate(CurvedAnimation(parent: breath, curve: Curves.easeInOut)));
   }
 
   @override
   void dispose() {
+    _patience?.cancel();
+    _arrive?.dispose();
     _breath?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = YTokens.of(context);
     final block = Container(
         width: widget.width,
         height: widget.height,
-        decoration: BoxDecoration(
-            color: YTokens.of(context).surface,
-            borderRadius: BorderRadius.circular(widget.radius)));
+        decoration: _shown
+            ? BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(widget.radius))
+            : null);
     final opacity = _opacity;
     if (opacity == null) return block;
     // The block breathes, and a band of light crosses it with each
     // breath: something is on its way, the page is not stuck.
-    final t = YTokens.of(context);
     return FadeTransition(
         opacity: opacity,
         child: AnimatedBuilder(
@@ -479,12 +515,14 @@ class SkeletonList extends StatelessWidget {
       this.count = 3,
       this.cover = 0,
       this.avatar = false,
+      this.avatarSize = 48,
       this.padding = EdgeInsets.zero});
   final int count;
 
   /// Height of a picture above each row's text; 0 for none.
   final double cover;
   final bool avatar;
+  final double avatarSize;
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -506,7 +544,7 @@ class SkeletonList extends StatelessWidget {
                                   radius: YRadius.card),
                               const SizedBox(height: YSpace.md),
                             ],
-                            SkeletonRow(avatar: avatar),
+                            SkeletonRow(avatar: avatar, avatarSize: avatarSize),
                           ])),
               ]))));
 }

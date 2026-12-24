@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -472,16 +473,37 @@ class BusyButton extends StatefulWidget {
 
 class _BusyButtonState extends State<BusyButton> {
   bool busy = false;
+
+  /// The wait is long enough to mark (motion rule 12): an action that
+  /// ends at once keeps its label, with no flash of a spinner.
+  bool _spinning = false;
+  Timer? _patience;
+
   Future<void> run() async {
     if (busy) return;
     // The main action of a screen: a light tap confirms the press.
     Haptic.tap();
     setState(() => busy = true);
+    _patience = Timer(Motion.patience, () {
+      if (mounted && busy) setState(() => _spinning = true);
+    });
     try {
       await widget.onPressed!();
     } finally {
-      if (mounted) setState(() => busy = false);
+      _patience?.cancel();
+      if (mounted) {
+        setState(() {
+          busy = false;
+          _spinning = false;
+        });
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _patience?.cancel();
+    super.dispose();
   }
 
   @override
@@ -498,13 +520,15 @@ class _BusyButtonState extends State<BusyButton> {
       Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis)),
     ]);
     final child = Stack(alignment: Alignment.center, children: [
-      Visibility(
-          visible: !busy,
-          maintainSize: true,
-          maintainAnimation: true,
-          maintainState: true,
-          child: label),
-      if (busy) const ButtonSpinner(),
+      AnimatedOpacity(
+          opacity: _spinning ? 0 : 1, duration: Motion.fast, child: label),
+      if (_spinning)
+        TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Motion.fast,
+            builder: (context, shown, spinner) =>
+                Opacity(opacity: shown, child: spinner),
+            child: const ButtonSpinner()),
     ]);
     final onPressed = enabled ? run : null;
     final button = widget.outlined

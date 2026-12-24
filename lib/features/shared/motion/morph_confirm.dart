@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/motion/touch.dart';
+import 'package:yusal/features/shared/ui/balanced.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// Asks "are you sure?" out of the button that was pressed: the button
@@ -97,14 +98,17 @@ class _MorphRoute extends PopupRoute<bool> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, color: tone, size: 28),
           const SizedBox(height: YSpace.sm),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: text.titleMedium?.copyWith(color: t.ink)),
+          // A few centred lines: none ends in a word on its own.
+          Balanced(
+              child: Text(title,
+                  textAlign: TextAlign.center,
+                  style: text.titleMedium?.copyWith(color: t.ink))),
           if (body != null) ...[
             const SizedBox(height: YSpace.xs),
-            Text(body!,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(color: t.muted)),
+            Balanced(
+                child: Text(body!,
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(color: t.muted))),
           ],
           const SizedBox(height: YSpace.md),
           if (hold) ...[

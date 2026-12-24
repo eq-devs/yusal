@@ -12,6 +12,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
+import 'package:yusal/features/shared/ui/balanced.dart';
 
 export 'package:yusal/features/shared/state/session.dart' show ProviderContext;
 
@@ -253,7 +254,9 @@ class _LiveState<T> extends ConsumerState<Live<T>> {
               child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(failureText(error), textAlign: TextAlign.center),
+                    Balanced(
+                        child: Text(failureText(error),
+                            textAlign: TextAlign.center)),
                     const SizedBox(height: 12),
                     OutlinedButton(
                         onPressed: _reload,

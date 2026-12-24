@@ -6,6 +6,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/balanced.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
 
 export 'package:yusal/utils/image_bytes.dart';
@@ -412,14 +413,18 @@ class EmptyState extends StatelessWidget {
                         : Icon(icon, size: 40, color: t.ink))),
             const SizedBox(height: 6),
           ],
-          Text(title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: YFont.heading, fontWeight: FontWeight.w700)),
+          // A few centred lines: none ends in a word on its own.
+          Balanced(
+              child: Text(title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: YFont.heading, fontWeight: FontWeight.w700))),
           if (body != null) ...[
             const SizedBox(height: 6),
-            Text(body!,
-                textAlign: TextAlign.center, style: TextStyle(color: t.muted)),
+            Balanced(
+                child: Text(body!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: t.muted))),
           ],
           if (action != null) ...[const SizedBox(height: 18), action!],
         ])));

@@ -399,7 +399,12 @@ class EmptyState extends StatelessWidget {
         distance: Motion.rise,
         child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // In the middle of the width it is given, whatever the length of
+        // its title: a page that is only this is not always centred.
+        child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
           // The picture sits on a lump of clay over a field of printed
           // dots: an empty page still has something made on it.
           if (art != null) ...[
@@ -427,7 +432,7 @@ class EmptyState extends StatelessWidget {
                     style: TextStyle(color: t.muted))),
           ],
           if (action != null) ...[const SizedBox(height: 18), action!],
-        ])));
+        ]))));
   }
 }
 

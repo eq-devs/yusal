@@ -32,6 +32,7 @@ import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/haptics/haptic.dart';
 import 'package:yusal/service/push/push_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/ui_prefs.dart';
 import 'package:yusal/service/update/code_push.dart';
 import 'package:yusal/service/update/store_update.dart';
 import 'package:yusal/service/voice/voice_settings.dart';
@@ -48,6 +49,8 @@ abstract final class Boot {
     _step('settings', loadSettings),
     _step('voice settings', VoiceSettings.instance.load),
     _step('session', ApiClient.app.loadSession),
+    // How the pages were left (the district chosen on Discover).
+    _step('page prefs', UiPrefs.load),
     // Analytics and crash reports on iOS / Android; no-op on the web.
     _step('firebase', FirebaseSetup.init),
   ]);

@@ -19,6 +19,8 @@ abstract interface class SnapshotRepository {
 enum BackupState { none, inSync, localNewer, cloudNewer, diverged }
 
 abstract interface class BackupRepository {
+  /// My backups without their houses ([BackupRecord.houseText] is empty):
+  /// a list shows names and dates, and [backup] brings one house to restore.
   Future<List<BackupRecord>> backups();
 
   /// When any of my designs was last backed up; null when none was.
@@ -107,14 +109,17 @@ final class HttpBackupRepository implements BackupRepository {
   static BackupRecord _backup(Map<String, dynamic> j) => BackupRecord(
       projectId: j['project_id'] as String,
       name: j['name'] as String? ?? '',
-      houseText: j['house_text'] as String,
+      houseText: j['house_text'] as String? ?? '',
       backedUpAt: DateTime.parse(j['backed_up_at'] as String),
       designUpdatedAt: j['design_updated_at'] as String);
 
   @override
   Future<List<BackupRecord>> backups() async => [
-        for (final b in await api.request('GET', '/client/backups') as List)
-          _backup(b as Map<String, dynamic>)
+        // Without summary every house came too, up to a hundred of them,
+        // each time the backup page opened.
+        for (final b in await api.request('GET', '/client/backups',
+            query: {'summary': 'true'}) as List)
+          _backup({...b as Map<String, dynamic>, 'house_text': ''})
       ];
 
   @override

@@ -148,6 +148,26 @@ class FakeApi {
         return ok([postJson]);
       case ('POST', '/client/posts/p1/comments'):
         return fail(429, 'RATE_LIMITED');
+      case ('GET', '/client/backups'):
+        // Like the server: ?summary=true leaves each house out.
+        final summary = r.url.queryParameters['summary'] == 'true';
+        return ok([
+          {
+            'project_id': 'proj1',
+            'name': 'Дом',
+            'house_text': summary ? '' : 'x' * 100000,
+            'backed_up_at': '2026-12-20T10:00:00Z',
+            'design_updated_at': 't1',
+          }
+        ]);
+      case ('GET', '/client/backups/proj1'):
+        return ok({
+          'project_id': 'proj1',
+          'name': 'Дом',
+          'house_text': 'the house',
+          'backed_up_at': '2026-12-20T10:00:00Z',
+          'design_updated_at': 't1',
+        });
       case ('PUT', '/client/backups/proj%201'):
       case ('PUT', '/client/backups/proj 1'):
         return fail(409, 'CONFLICT');
@@ -461,6 +481,16 @@ void main() {
     expect((drop.method, drop.url.path), ('DELETE', '/client/devices'));
     expect((logout.method, logout.url.path), ('POST', '/auth/logout'));
     expect(backend.api.currentAccount, isNull);
+  });
+
+  test('the backup list leaves the houses on the server; a restore fetches one',
+      () async {
+    await backend.auth.signInWithProvider('google', 'id-token');
+    final [row] = await backend.backups.backups();
+    expect(api.requests.last.url.queryParameters['summary'], 'true');
+    expect((row.projectId, row.designUpdatedAt), ('proj1', 't1'));
+    final one = await backend.backups.backup('proj1');
+    expect(one?.houseText, 'the house');
   });
 
   test('signed out, protected calls report notSignedIn', () async {

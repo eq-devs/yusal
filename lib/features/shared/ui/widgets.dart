@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/balanced.dart';
 import 'package:yusal/features/shared/ui/surfaces.dart';
 
 export 'package:yusal/utils/image_bytes.dart';
@@ -397,7 +399,12 @@ class EmptyState extends StatelessWidget {
         distance: Motion.rise,
         child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // In the middle of the width it is given, whatever the length of
+        // its title: a page that is only this is not always centred.
+        child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
           // The picture sits on a lump of clay over a field of printed
           // dots: an empty page still has something made on it.
           if (art != null) ...[
@@ -411,17 +418,21 @@ class EmptyState extends StatelessWidget {
                         : Icon(icon, size: 40, color: t.ink))),
             const SizedBox(height: 6),
           ],
-          Text(title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: YFont.heading, fontWeight: FontWeight.w700)),
+          // A few centred lines: none ends in a word on its own.
+          Balanced(
+              child: Text(title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: YFont.heading, fontWeight: FontWeight.w700))),
           if (body != null) ...[
             const SizedBox(height: 6),
-            Text(body!,
-                textAlign: TextAlign.center, style: TextStyle(color: t.muted)),
+            Balanced(
+                child: Text(body!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: t.muted))),
           ],
           if (action != null) ...[const SizedBox(height: 18), action!],
-        ])));
+        ]))));
   }
 }
 
@@ -472,16 +483,37 @@ class BusyButton extends StatefulWidget {
 
 class _BusyButtonState extends State<BusyButton> {
   bool busy = false;
+
+  /// The wait is long enough to mark (motion rule 12): an action that
+  /// ends at once keeps its label, with no flash of a spinner.
+  bool _spinning = false;
+  Timer? _patience;
+
   Future<void> run() async {
     if (busy) return;
     // The main action of a screen: a light tap confirms the press.
     Haptic.tap();
     setState(() => busy = true);
+    _patience = Timer(Motion.patience, () {
+      if (mounted && busy) setState(() => _spinning = true);
+    });
     try {
       await widget.onPressed!();
     } finally {
-      if (mounted) setState(() => busy = false);
+      _patience?.cancel();
+      if (mounted) {
+        setState(() {
+          busy = false;
+          _spinning = false;
+        });
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _patience?.cancel();
+    super.dispose();
   }
 
   @override
@@ -498,13 +530,15 @@ class _BusyButtonState extends State<BusyButton> {
       Flexible(child: Text(widget.label, overflow: TextOverflow.ellipsis)),
     ]);
     final child = Stack(alignment: Alignment.center, children: [
-      Visibility(
-          visible: !busy,
-          maintainSize: true,
-          maintainAnimation: true,
-          maintainState: true,
-          child: label),
-      if (busy) const ButtonSpinner(),
+      AnimatedOpacity(
+          opacity: _spinning ? 0 : 1, duration: Motion.fast, child: label),
+      if (_spinning)
+        TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: Motion.fast,
+            builder: (context, shown, spinner) =>
+                Opacity(opacity: shown, child: spinner),
+            child: const ButtonSpinner()),
     ]);
     final onPressed = enabled ? run : null;
     final button = widget.outlined

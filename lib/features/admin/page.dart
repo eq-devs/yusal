@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/features/admin/state/admin.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart'
     show costUnit, exampleLabour, examplePrices;
+import 'package:yusal/features/editor/engine/core/number_input.dart'
+    show parseAmount;
 import 'package:yusal/features/editor/engine/core/document/house_document.dart'
     show Currency, MasonryUnit;
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart'

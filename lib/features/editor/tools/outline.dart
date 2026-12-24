@@ -134,13 +134,7 @@ extension _OutlineTool on _HouseEditorState {
                               d == null ||
                               !w.isFinite ||
                               !d.isFinite) {
-                            setDialog(() => error = tr3(
-                                '请输入数字',
-                                'Сан енгізіңіз',
-                                'Введите число',
-                                'Enter a number',
-                                ky: 'Сан киргизиңиз',
-                                uz: 'Son kiriting'));
+                            setDialog(() => error = enterANumber);
                             return;
                           }
                           final args = <String, dynamic>{

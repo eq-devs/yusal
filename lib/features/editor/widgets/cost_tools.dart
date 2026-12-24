@@ -174,13 +174,13 @@ extension _CostTools on _HouseEditorState {
         cancel: _cancel,
         ok: _ok,
         number: true,
+        reads: parseAmount,
         suffix: currencySymbol(e.currency));
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '');
-    final v = double.tryParse(trimmed);
-    if (trimmed.isEmpty) {
+    final v = parseAmount(text);
+    if (text.trim().isEmpty) {
       action('SetCost', {'target': null});
-    } else if (v != null && v.isFinite && v > 0) {
+    } else if (v != null && v > 0) {
       action('SetCost', {'target': v.round()});
     }
   }
@@ -298,13 +298,13 @@ extension _CostTools on _HouseEditorState {
         cancel: _cancel,
         ok: _ok,
         number: true,
+        reads: parseAmount,
         suffix: currencySymbol(e.currency));
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '');
-    final v = double.tryParse(trimmed);
-    if (trimmed.isEmpty) {
+    final v = parseAmount(text);
+    if (text.trim().isEmpty) {
       action('SetCost', {'funds': null});
-    } else if (v != null && v.isFinite && v > 0) {
+    } else if (v != null && v > 0) {
       action('SetCost', {'funds': v.round()});
     }
   }
@@ -323,13 +323,13 @@ extension _CostTools on _HouseEditorState {
         cancel: _cancel,
         ok: _ok,
         number: true,
+        reads: parseAmount,
         suffix: currencySymbol(e.currency));
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '');
-    final v = double.tryParse(trimmed);
-    if (trimmed.isEmpty) {
+    final v = parseAmount(text);
+    if (text.trim().isEmpty) {
       if (!add) action('SetCost', {'paidStage': step.stage, 'paid': null});
-    } else if (v != null && v.isFinite && v > 0) {
+    } else if (v != null && v > 0) {
       action('SetCost',
           {'paidStage': step.stage, 'paid': (add ? now : 0) + v.round()});
     }
@@ -1006,11 +1006,10 @@ extension _CostTools on _HouseEditorState {
         number: true,
         suffix: unitName(m.unit));
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
-    final v = double.tryParse(trimmed);
-    if (trimmed.isEmpty) {
+    final v = parseNumber(text);
+    if (text.trim().isEmpty) {
       action('SetCost', {'ownedKey': m.key, 'owned': true});
-    } else if (v != null && v.isFinite && v > 0) {
+    } else if (v != null && v > 0) {
       action('SetCost',
           {'ownedKey': m.key, 'owned': true, 'ownedQty': (v * 100).round()});
     }
@@ -1029,13 +1028,13 @@ extension _CostTools on _HouseEditorState {
         cancel: _cancel,
         ok: _ok,
         number: true,
+        reads: parseAmount,
         suffix: suffix);
     if (text == null) return;
-    final trimmed = text.trim().replaceAll(' ', '').replaceAll(',', '.');
-    final v = double.tryParse(trimmed);
-    if (trimmed.isEmpty) {
+    final v = parseAmount(text);
+    if (text.trim().isEmpty) {
       action('SetCost', {'priceKey': key, 'price': null});
-    } else if (v != null && v.isFinite && v >= 0) {
+    } else if (v != null) {
       action('SetCost', {'priceKey': key, 'price': v.round()});
     }
   }

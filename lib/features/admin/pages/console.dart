@@ -323,7 +323,7 @@ class _PricesPageState extends State<PricesPage> {
         required: false,
         lines: 1);
     if (text == null || !context.mounted) return;
-    final price = int.tryParse(text.replaceAll(RegExp(r'[\s,]'), ''));
+    final price = parseAmount(text)?.round();
     if (text.trim().isNotEmpty && (price == null || price <= 0)) return;
     if (price == null && entry == null) return;
     await attempt(context,
@@ -521,7 +521,7 @@ class _ReloadingState<T> extends State<_Reloading<T>> {
                   child: TextButton(
                       onPressed: () => setState(() => _future = widget.load()),
                       child: Text(failureText(snap.error!))))
-              : const Center(child: CircularProgressIndicator()));
+              : const SkeletonList(padding: EdgeInsets.all(YSpace.xl)));
 }
 
 /// Saves a CSV export and opens the share sheet.

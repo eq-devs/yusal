@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'package:yusal/service/settings/settings.dart';
 
 /// Small building blocks shared by every editor screen: segmented switches,
 /// a tab strip, cards, value grids, pills. One look for all of them: soft
@@ -646,8 +648,19 @@ class PlainTable extends StatelessWidget {
   }
 }
 
+/// Said under a field whose figure cannot be read.
+String get enterANumber => tr3(
+    '请输入数字', 'Сан енгізіңіз', 'Введите число', 'Enter a number',
+    ky: 'Сан киргизиңиз', uz: 'Son kiriting');
+
 /// One value typed on a sheet that rises over the keyboard, returning the
 /// edited text, or null when cancelled.
+///
+/// With [number], [reads] (by default [parseNumber]) must make a figure
+/// of what was typed before the sheet lets it go: anything else stays in
+/// the field with [enterANumber] under it, so a slip is never taken for
+/// an answer and dropped. Nothing typed always leaves; callers read that
+/// as "no value".
 Future<String?> promptText(BuildContext context,
     {required String title,
     required String initial,
@@ -655,9 +668,8 @@ Future<String?> promptText(BuildContext context,
     required String ok,
     bool number = false,
     bool multiline = false,
-    String? suffix}) {
-  final controller = TextEditingController(text: initial)
-    ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
+    String? suffix,
+    double? Function(String text)? reads}) {
   return showMotionSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -665,43 +677,108 @@ Future<String?> promptText(BuildContext context,
           child: Padding(
               padding: EdgeInsets.fromLTRB(
                   20, 0, 20, MediaQuery.viewInsetsOf(context).bottom + 16),
-              child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 14),
-                    TextField(
-                        controller: controller,
-                        autofocus: true,
-                        minLines: multiline ? 3 : 1,
-                        maxLines: multiline ? 8 : 1,
-                        keyboardType: number
-                            ? const TextInputType.numberWithOptions(
-                                decimal: true)
-                            : multiline
-                                ? TextInputType.multiline
-                                : TextInputType.text,
-                        decoration: InputDecoration(suffixText: suffix),
-                        onSubmitted: multiline
-                            ? null
-                            : (v) => Navigator.pop(context, v)),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      Expanded(
-                          child: OutlinedButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: Text(cancel))),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: FilledButton(
-                              onPressed: () =>
-                                  Navigator.pop(context, controller.text),
-                              child: Text(ok)))
-                    ])
-                  ]))));
+              child: _PromptField(
+                  title: title,
+                  initial: initial,
+                  cancel: cancel,
+                  ok: ok,
+                  multiline: multiline,
+                  suffix: suffix,
+                  reads: number ? reads ?? parseNumber : null))));
+}
+
+class _PromptField extends StatefulWidget {
+  const _PromptField(
+      {required this.title,
+      required this.initial,
+      required this.cancel,
+      required this.ok,
+      required this.multiline,
+      required this.suffix,
+      required this.reads});
+  final String title;
+  final String initial;
+  final String cancel;
+  final String ok;
+  final bool multiline;
+  final String? suffix;
+
+  /// Null for words; for a figure, what reads it.
+  final double? Function(String text)? reads;
+
+  @override
+  State<_PromptField> createState() => _PromptFieldState();
+}
+
+class _PromptFieldState extends State<_PromptField> {
+  late final _text = TextEditingController(text: widget.initial)
+    ..selection =
+        TextSelection(baseOffset: 0, extentOffset: widget.initial.length);
+
+  /// Sent with a figure that could not be read, until it can be.
+  bool _refused = false;
+
+  bool get _readable {
+    final reads = widget.reads;
+    if (reads == null || _text.text.trim().isEmpty) return true;
+    final value = reads(_text.text);
+    return value != null && value.isFinite;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    if (_readable) {
+      Navigator.pop(context, _text.text);
+      return;
+    }
+    Haptic.error();
+    setState(() => _refused = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title,
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 14),
+            TextField(
+                controller: _text,
+                autofocus: true,
+                minLines: widget.multiline ? 3 : 1,
+                maxLines: widget.multiline ? 8 : 1,
+                keyboardType: widget.reads != null
+                    ? const TextInputType.numberWithOptions(decimal: true)
+                    : widget.multiline
+                        ? TextInputType.multiline
+                        : TextInputType.text,
+                decoration: InputDecoration(
+                    suffixText: widget.suffix,
+                    errorText: _refused ? enterANumber : null),
+                // Put right, the field stops saying so at once.
+                onChanged: (_) {
+                  if (_refused && _readable) setState(() => _refused = false);
+                },
+                onSubmitted: widget.multiline ? null : (_) => _send()),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                  child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(widget.cancel))),
+              const SizedBox(width: 12),
+              Expanded(
+                  child:
+                      FilledButton(onPressed: _send, child: Text(widget.ok)))
+            ])
+          ]);
 }
 
 /// Horizontal bars for one series: a label, a bar from a shared baseline

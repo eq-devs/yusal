@@ -94,6 +94,31 @@ class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
 
   CommentPages get _pages => ref.read(commentPagesProvider(widget.post.id));
 
+  /// A comment leaves the list at once, with a way back for as long as
+  /// the toast is up; only then is the server told. Nothing asks first.
+  void _delete(PostComment c) {
+    final posts = ref.read(postRepositoryProvider);
+    final pages = _pages..take(c.id);
+    toast(
+        context,
+        tr3('已删除评论', 'Пікір жойылды', 'Комментарий удалён',
+            'Comment deleted',
+            ky: 'Комментарий өчүрүлдү', uz: 'Izoh oʻchirildi'),
+        undo: () => pages.putBack(c.id),
+        onPassed: () async {
+          try {
+            await posts.deleteComment(c.id);
+          } on ApiFailure catch (f) {
+            pages.putBack(c.id);
+            // With the page gone there is nothing to say it on: the
+            // comment is there when the house opens again.
+            if (!mounted) return;
+            Haptic.error();
+            toast(context, failureText(f));
+          }
+        });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -176,7 +201,7 @@ class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.titled)
         SectionTitle(
-            '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${widget.post.commentCount}'),
+            '${tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar')} · ${pages.counted(widget.post).commentCount}'),
       if (!widget.mine) _ComposerEntry(post: widget.post),
       if (top.isEmpty)
         Padding(
@@ -199,7 +224,9 @@ class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
             _CritiqueTile(
                 comment: c,
                 post: widget.post,
-                canDelete: widget.mine || c.authorId == widget.meId,
+                onDelete: widget.mine || c.authorId == widget.meId
+                    ? () => _delete(c)
+                    : null,
                 canReply: widget.meId != null)),
         for (final r in replies[c.id] ?? const <PostComment>[])
           Padding(
@@ -211,7 +238,9 @@ class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
                       comment: r,
                       post: widget.post,
                       reply: true,
-                      canDelete: widget.mine || r.authorId == widget.meId))),
+                      onDelete: widget.mine || r.authorId == widget.meId
+                          ? () => _delete(r)
+                          : null))),
       ],
       // The next page on its way: a row in the shape of a comment.
       if (pages.loading && pages.hasMore)
@@ -323,9 +352,20 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
   /// The room the comment points at, if one was picked.
   String? room;
 
+  /// What was written and not sent, by writer and house, for as long as
+  /// the app runs: a composer closed by a slip opens with its words.
+  /// Nothing of it is written to the phone.
+  static final _unsent = <(String?, String), ({String text, String? room})>{};
+  late final (String?, String) _draft;
+
   @override
   void initState() {
     super.initState();
+    _draft = (context.session.currentAccount?.id, widget.post.id);
+    if (_unsent[_draft] case final kept?) {
+      text.text = kept.text;
+      room = kept.room;
+    }
     text.addListener(_typed);
   }
 
@@ -348,6 +388,11 @@ class _CritiqueBoxState extends State<_CritiqueBox> {
 
   @override
   void dispose() {
+    if (text.text.trim().isEmpty) {
+      _unsent.remove(_draft);
+    } else {
+      _unsent[_draft] = (text: text.text, room: room);
+    }
     text.dispose();
     super.dispose();
   }
@@ -465,12 +510,15 @@ class _CritiqueTile extends StatelessWidget {
   const _CritiqueTile(
       {required this.comment,
       required this.post,
-      required this.canDelete,
+      required this.onDelete,
       this.canReply = false,
       this.reply = false});
   final PostComment comment;
   final HousePost post;
-  final bool canDelete;
+
+  /// Takes the comment off the list; null for a comment that is not the
+  /// reader's to delete.
+  final VoidCallback? onDelete;
   final bool canReply;
   final bool reply;
 
@@ -513,6 +561,13 @@ class _CritiqueTile extends StatelessWidget {
               builder: _tile)));
 
   PostComment get c => comment;
+
+  /// How far Reply and the corner mark reach over the words beside them
+  /// for a finger's room: the comment is laid out as it was at 40.
+  static const _reach = yTouch - 40;
+  static final _cornerMark =
+      IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap);
+  static const _cornerInset = EdgeInsetsDirectional.only(top: 2, end: 2);
 
   /// [known] is false while the author is loading or could not be read.
   Widget _tile(BuildContext context, Account? a, {bool known = true}) {
@@ -573,75 +628,69 @@ class _CritiqueTile extends StatelessWidget {
                                 child: Text(c.text,
                                     style: const TextStyle(height: 1.4))),
                           if (canReply)
-                            TextButton(
-                                key: Key('critique-reply-${c.id}'),
-                                style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: EdgeInsets.zero,
-                                    // Under the words' own edge.
-                                    minimumSize: const Size(yTouch, 36),
-                                    alignment: AlignmentDirectional.centerStart,
-                                    foregroundColor: t.muted),
-                                onPressed: () => _reply(context),
-                                child: Text(tr3(
-                                    '回复', 'Жауап беру', 'Ответить', 'Reply',
-                                    ky: 'Жооп берүү', uz: 'Javob berish'))),
+                            // A finger's room: the top of it lies over
+                            // the foot of the words above, so the
+                            // comment is no taller for it.
+                            Reach(
+                                over: const EdgeInsets.only(top: _reach),
+                                child: TextButton(
+                                    key: Key('critique-reply-${c.id}'),
+                                    style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.only(
+                                            top: _reach),
+                                        // Under the words' own edge.
+                                        minimumSize:
+                                            const Size(yTouch, yTouch),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        foregroundColor: t.muted),
+                                    onPressed: () => _reply(context),
+                                    child: Text(tr3('回复', 'Жауап беру',
+                                        'Ответить', 'Reply',
+                                        ky: 'Жооп берүү',
+                                        uz: 'Javob berish')))),
                         ])),
-                    if (canDelete)
-                      IconButton(
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          alignment: AlignmentDirectional.topEnd,
-                          tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
-                              ky: 'Өчүрүү', uz: 'Oʻchirish'),
-                          icon: Icon(YIcons.delete, size: 16, color: t.muted),
-                          // One tap used to delete for good: a comment
-                          // cannot be brought back, so it asks first.
-                          onPressed: () async {
-                            final yes = await confirmDialog(
-                                context,
-                                tr3('删除这条评论？', 'Пікірді жою керек пе?',
-                                    'Удалить комментарий?', 'Delete this comment?',
-                                    ky: 'Комментарийди өчүрөсүзбү?',
-                                    uz: 'Izoh oʻchirilsinmi?'),
-                                body: tr3(
-                                    '删除后无法恢复。',
-                                    'Оны қайтару мүмкін емес.',
-                                    'Его нельзя будет вернуть.',
-                                    "It can't be brought back.",
-                                    ky: 'Аны кайтаруу мүмкүн эмес.',
-                                    uz: 'Uni qaytarib boʻlmaydi.'),
-                                ok: tr3('删除', 'Жою', 'Удалить', 'Delete',
+                    // The small mark in the corner, drawn where it was,
+                    // in a finger's room that lies a little over the
+                    // words beside it.
+                    Reach(
+                        over: const EdgeInsetsDirectional.only(
+                            start: _reach, bottom: _reach),
+                        child: onDelete != null
+                            ? IconButton(
+                                key: Key('critique-delete-${c.id}'),
+                                style: _cornerMark,
+                                padding: _cornerInset,
+                                alignment: AlignmentDirectional.topEnd,
+                                tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
                                     ky: 'Өчүрүү', uz: 'Oʻchirish'),
-                                danger: true);
-                            if (!yes || !context.mounted) return;
-                            await attempt(
-                                context,
-                                () => context
-                                    .read(postRepositoryProvider)
-                                    .deleteComment(c.id));
-                          })
-                    else
-                      IconButton(
-                          key: Key('critique-report-${c.id}'),
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          alignment: AlignmentDirectional.topEnd,
-                          tooltip: tr3(
-                              '举报或拉黑',
-                              'Шағым не бұғаттау',
-                              'Пожаловаться или заблокировать',
-                              'Report or block',
-                              ky: 'Арыз берүү же бөгөттөө',
-                              uz: 'Shikoyat yoki bloklash'),
-                          icon: Icon(YIcons.more, size: 18, color: t.muted),
-                          // Not before its author is known: it would
-                          // name them "deleted".
-                          onPressed: known
-                              ? () => reportOrBlock(
-                                  context, ReportTarget.comment, c.id,
-                                  accountId: c.authorId, name: deletedName(a))
-                              : null),
+                                icon: Icon(YIcons.delete,
+                                    size: 16, color: t.muted),
+                                onPressed: onDelete)
+                            : IconButton(
+                                key: Key('critique-report-${c.id}'),
+                                style: _cornerMark,
+                                padding: _cornerInset,
+                                alignment: AlignmentDirectional.topEnd,
+                                tooltip: tr3(
+                                    '举报或拉黑',
+                                    'Шағым не бұғаттау',
+                                    'Пожаловаться или заблокировать',
+                                    'Report or block',
+                                    ky: 'Арыз берүү же бөгөттөө',
+                                    uz: 'Shikoyat yoki bloklash'),
+                                icon: Icon(YIcons.more,
+                                    size: 18, color: t.muted),
+                                // Not before its author is known: it
+                                // would name them "deleted".
+                                onPressed: known
+                                    ? () => reportOrBlock(
+                                        context, ReportTarget.comment, c.id,
+                                        accountId: c.authorId,
+                                        name: deletedName(a))
+                                    : null)),
                   ]);
   }
 }
@@ -675,9 +724,10 @@ Future<void> openCritiqueSheet(BuildContext context, HousePost post) =>
                     MediaQuery.viewInsetsOf(context).bottom + 24),
                 child: Live<PostPageData>(
                     provider: postPageProvider(post.id),
-                    loading: const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: Center(child: CircularProgressIndicator())),
+                    loading: const SkeletonList(
+                        avatar: true,
+                        avatarSize: 36,
+                        padding: EdgeInsets.only(top: YSpace.xl)),
                     builder: (context, data) {
                       final me = context.session.currentAccount;
                       final p = data.$1 ?? post;

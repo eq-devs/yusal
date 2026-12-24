@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:motor/motor.dart' as motor;
 
 import 'package:yusal/features/shared/brand/brand.dart';
@@ -604,12 +605,17 @@ class ThumbRow extends StatefulWidget {
       required this.children,
       required this.color,
       required this.radius,
-      this.shadow = const Color(0x14000000)});
+      this.shadow = const Color(0x14000000),
+      this.inset = EdgeInsets.zero});
   final int selected;
   final List<Widget> children;
   final Color color;
   final double radius;
   final Color shadow;
+
+  /// How far inside its choice the thumb is drawn: a choice can be as
+  /// tall as a finger needs while the thumb keeps the size it is seen at.
+  final EdgeInsets inset;
   @override
   State<ThumbRow> createState() => _ThumbRowState();
 }
@@ -656,7 +662,8 @@ class _ThumbRowState extends State<ThumbRow>
             t: CurvedAnimation(parent: _c, curve: Motion.settle),
             color: widget.color,
             radius: widget.radius,
-            shadow: widget.shadow),
+            shadow: widget.shadow,
+            inset: widget.inset),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (final (i, child) in widget.children.indexed)
             KeyedSubtree(key: _keys[i], child: child),
@@ -673,7 +680,8 @@ class _ThumbPainter extends CustomPainter {
       required this.t,
       required this.color,
       required this.radius,
-      required this.shadow})
+      required this.shadow,
+      required this.inset})
       : super(repaint: t);
   final List<GlobalKey> keys;
   final GlobalKey host;
@@ -683,6 +691,7 @@ class _ThumbPainter extends CustomPainter {
   final Color color;
   final double radius;
   final Color shadow;
+  final EdgeInsets inset;
 
   // The choices are laid out by the time the row paints, so the thumb is
   // right on the first frame and after any change of label or text size.
@@ -691,7 +700,8 @@ class _ThumbPainter extends CustomPainter {
     final box = keys[i].currentContext?.findRenderObject();
     final own = host.currentContext?.findRenderObject();
     if (box is! RenderBox || own is! RenderBox || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero, ancestor: own) & box.size;
+    return inset
+        .deflateRect(box.localToGlobal(Offset.zero, ancestor: own) & box.size);
   }
 
   @override
@@ -717,7 +727,106 @@ class _ThumbPainter extends CustomPainter {
       old.color != color ||
       old.radius != radius ||
       old.shadow != shadow ||
+      old.inset != inset ||
       old.keys != keys;
+}
+
+/// Lets [child] reach [over] what is beside it: it is laid out and pressed
+/// at its own size but takes that much less room, so nothing around it
+/// moves. For a mark or a word that needs a finger's room (`yTouch`)
+/// where the page has none to give: what is seen stays as it is, what is
+/// pressed grows. The reach has to stay inside the parent's own box, as it
+/// does over a neighbour in a row or a column: a press outside the parent
+/// never arrives.
+class Reach extends SingleChildRenderObjectWidget {
+  const Reach({super.key, required this.over, required Widget super.child});
+  final EdgeInsetsGeometry over;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderReach(over.resolve(Directionality.of(context)));
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderReach).over =
+          over.resolve(Directionality.of(context));
+}
+
+class _RenderReach extends RenderShiftedBox {
+  _RenderReach(this._over) : super(null);
+
+  EdgeInsets _over;
+  EdgeInsets get over => _over;
+  set over(EdgeInsets value) {
+    if (_over == value) return;
+    _over = value;
+    markNeedsLayout();
+  }
+
+  /// What the child may be: bigger than this box by its reach.
+  BoxConstraints _roomFor(BoxConstraints c) => BoxConstraints(
+      minWidth: c.minWidth + _over.horizontal,
+      maxWidth: c.maxWidth + _over.horizontal,
+      minHeight: c.minHeight + _over.vertical,
+      maxHeight: c.maxHeight + _over.vertical);
+
+  Size _less(Size child) => Size(
+      math.max(0, child.width - _over.horizontal),
+      math.max(0, child.height - _over.vertical));
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+      0, (child?.getMinIntrinsicWidth(height) ?? 0) - _over.horizontal);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => math.max(
+      0, (child?.getMaxIntrinsicWidth(height) ?? 0) - _over.horizontal);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      math.max(0, (child?.getMinIntrinsicHeight(width) ?? 0) - _over.vertical);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      math.max(0, (child?.getMaxIntrinsicHeight(width) ?? 0) - _over.vertical);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    return constraints
+        .constrain(_less(child.getDryLayout(_roomFor(constraints))));
+  }
+
+  @override
+  double? computeDryBaseline(BoxConstraints constraints, TextBaseline baseline) {
+    final at = child?.getDryBaseline(_roomFor(constraints), baseline);
+    return at == null ? null : at - _over.top;
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_roomFor(constraints), parentUsesSize: true);
+    size = constraints.constrain(_less(child.size));
+    (child.parentData! as BoxParentData).offset =
+        Offset(-_over.left, -_over.top);
+  }
+
+  // The child is pressed over its whole size, past the edges of this box.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final child = this.child;
+    if (child == null) return false;
+    return result.addWithPaintOffset(
+        offset: (child.parentData! as BoxParentData).offset,
+        position: position,
+        hitTest: (result, at) => child.hitTest(result, position: at));
+  }
 }
 
 /// Swipe a row sideways to uncover its quick actions behind it, as Mail

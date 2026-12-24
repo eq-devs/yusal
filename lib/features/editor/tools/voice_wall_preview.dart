@@ -257,7 +257,7 @@ extension _VoiceWallPreview on _HouseEditorState {
         number: true,
         suffix: 'm²');
     if (!current() || value == null) return;
-    final target = double.tryParse(value.trim().replaceAll(',', '.'));
+    final target = parseNumber(value);
     if (target == area || target == double.parse(area.toStringAsFixed(2))) {
       return;
     }

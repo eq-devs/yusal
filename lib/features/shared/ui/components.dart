@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -91,6 +93,7 @@ class Segments<T> extends StatelessWidget {
   final bool onPaper;
 
   static const _inset = 3.0;
+  static const _rim = EdgeInsets.symmetric(vertical: _inset);
 
   @override
   Widget build(BuildContext context) => fill
@@ -107,12 +110,16 @@ class Segments<T> extends StatelessWidget {
             shape: const StadiumBorder(),
             shadows: onPaper ? t.softShadow : null),
         child: Padding(
-            padding: const EdgeInsets.all(_inset),
+            padding: const EdgeInsets.symmetric(horizontal: _inset),
+            // A choice is pressed over the whole height of the track, a
+            // finger's room; its pill, and the ink of a press, keep
+            // [_inset] off the rim.
             child: ThumbRow(
                 selected: items.indexWhere((e) => e.$1 == value),
                 color: t.ink,
                 radius: YRadius.pill,
                 shadow: Colors.transparent,
+                inset: _rim,
                 children: [
                   for (final (v, text) in items)
                     Semantics(
@@ -122,7 +129,8 @@ class Segments<T> extends StatelessWidget {
                         child: Material(
                             type: MaterialType.transparency,
                             child: InkWell(
-                                customBorder: const StadiumBorder(),
+                                customBorder:
+                                    const _Inside(StadiumBorder(), _rim),
                                 onTap: () {
                                   if (v == value) return;
                                   Haptic.tick();
@@ -131,12 +139,13 @@ class Segments<T> extends StatelessWidget {
                                 child: Container(
                                     width: width,
                                     constraints: const BoxConstraints(
-                                        minHeight: yTouch - 2 * _inset),
+                                        minHeight: yTouch),
                                     alignment:
                                         width == null ? null : Alignment.center,
                                     padding: EdgeInsets.symmetric(
                                         horizontal:
-                                            width == null ? YSpace.lg : 4),
+                                            width == null ? YSpace.lg : 4,
+                                        vertical: _inset),
                                     child: Center(
                                         widthFactor: 1,
                                         heightFactor: 1,
@@ -151,6 +160,32 @@ class Segments<T> extends StatelessWidget {
                                                         : t.ink))))))))
                 ])));
   }
+}
+
+/// [shape] drawn [by] inside the box it is given: what is pressed can be
+/// bigger than what is seen.
+class _Inside extends ShapeBorder {
+  const _Inside(this.shape, this.by);
+  final ShapeBorder shape;
+  final EdgeInsets by;
+
+  @override
+  EdgeInsetsGeometry get dimensions => shape.dimensions.add(by);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      shape.getInnerPath(by.deflateRect(rect), textDirection: textDirection);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      shape.getOuterPath(by.deflateRect(rect), textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) =>
+      shape.paint(canvas, by.deflateRect(rect), textDirection: textDirection);
+
+  @override
+  ShapeBorder scale(double t) => _Inside(shape.scale(t), by * t);
 }
 
 /// Figures side by side with a hairline between them: what a house costs,
@@ -386,46 +421,80 @@ class Skeleton extends StatefulWidget {
   State<Skeleton> createState() => _SkeletonState();
 }
 
-class _SkeletonState extends State<Skeleton>
-    with SingleTickerProviderStateMixin {
+class _SkeletonState extends State<Skeleton> with TickerProviderStateMixin {
+  /// The block keeps its place from the first frame and stays clear until
+  /// the wait is worth marking (motion rule 12): an answer that comes at
+  /// once is not preceded by a flash of grey.
+  Timer? _patience;
+  bool _shown = false;
+
+  AnimationController? _arrive;
   AnimationController? _breath;
   Animation<double>? _opacity;
 
   @override
+  void initState() {
+    super.initState();
+    _patience = Timer(Motion.patience, () {
+      if (!mounted) return;
+      setState(() => _shown = true);
+      _move();
+    });
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (Motion.reduced(context)) {
+    _move();
+  }
+
+  /// Starts and stops the block's motion: none before it shows, and none
+  /// when the system asks for less.
+  void _move() {
+    if (!_shown || Motion.reduced(context)) {
+      _arrive?.dispose();
       _breath?.dispose();
+      _arrive = null;
       _breath = null;
       _opacity = null;
-    } else if (_breath == null) {
-      final breath =
-          _breath = AnimationController(vsync: this, duration: Motion.breath)
-            ..repeat(reverse: true);
-      _opacity = Tween<double>(begin: 1, end: 0.45)
-          .animate(CurvedAnimation(parent: breath, curve: Curves.easeInOut));
+      return;
     }
+    if (_breath != null) return;
+    final arrive = _arrive =
+        AnimationController(vsync: this, duration: Motion.fadeIn)..forward();
+    final breath =
+        _breath = AnimationController(vsync: this, duration: Motion.breath)
+          ..repeat(reverse: true);
+    // It comes up from clear, slowly at first, into its breathing.
+    _opacity = AnimationMin<double>(
+        CurvedAnimation(parent: arrive, curve: Curves.easeIn),
+        Tween<double>(begin: 1, end: 0.45)
+            .animate(CurvedAnimation(parent: breath, curve: Curves.easeInOut)));
   }
 
   @override
   void dispose() {
+    _patience?.cancel();
+    _arrive?.dispose();
     _breath?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = YTokens.of(context);
     final block = Container(
         width: widget.width,
         height: widget.height,
-        decoration: BoxDecoration(
-            color: YTokens.of(context).surface,
-            borderRadius: BorderRadius.circular(widget.radius)));
+        decoration: _shown
+            ? BoxDecoration(
+                color: t.surface,
+                borderRadius: BorderRadius.circular(widget.radius))
+            : null);
     final opacity = _opacity;
     if (opacity == null) return block;
     // The block breathes, and a band of light crosses it with each
     // breath: something is on its way, the page is not stuck.
-    final t = YTokens.of(context);
     return FadeTransition(
         opacity: opacity,
         child: AnimatedBuilder(
@@ -479,12 +548,14 @@ class SkeletonList extends StatelessWidget {
       this.count = 3,
       this.cover = 0,
       this.avatar = false,
+      this.avatarSize = 48,
       this.padding = EdgeInsets.zero});
   final int count;
 
   /// Height of a picture above each row's text; 0 for none.
   final double cover;
   final bool avatar;
+  final double avatarSize;
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => Semantics(
@@ -506,7 +577,7 @@ class SkeletonList extends StatelessWidget {
                                   radius: YRadius.card),
                               const SizedBox(height: YSpace.md),
                             ],
-                            SkeletonRow(avatar: avatar),
+                            SkeletonRow(avatar: avatar, avatarSize: avatarSize),
                           ])),
               ]))));
 }

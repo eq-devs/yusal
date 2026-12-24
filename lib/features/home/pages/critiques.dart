@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/home/state/post.dart';
 import 'package:yusal/features/home/widgets/critiques.dart';
@@ -33,7 +34,13 @@ class CritiquesPage extends StatelessWidget {
           final (p, _, comments, _) = data;
           final shown = p ?? post;
           return Scaffold(
-              appBar: AppBar(title: Text(_title(shown.commentCount))),
+              appBar: AppBar(
+                  // Counted as the comments under it now stand.
+                  title: Consumer(
+                      builder: (context, ref, _) => Text(_title(ref
+                          .watch(commentPagesProvider(post.id))
+                          .counted(shown)
+                          .commentCount)))),
               body: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   child: CritiqueSection(

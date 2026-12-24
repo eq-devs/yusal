@@ -12,6 +12,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/components.dart';
+import 'package:yusal/features/shared/ui/balanced.dart';
 
 export 'package:yusal/features/shared/state/session.dart' show ProviderContext;
 
@@ -253,7 +254,9 @@ class _LiveState<T> extends ConsumerState<Live<T>> {
               child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(failureText(error), textAlign: TextAlign.center),
+                    Balanced(
+                        child: Text(failureText(error),
+                            textAlign: TextAlign.center)),
                     const SizedBox(height: 12),
                     OutlinedButton(
                         onPressed: _reload,
@@ -275,14 +278,16 @@ class OnChange extends StatelessWidget {
 }
 
 /// A short message over the page. With [undo] it carries one button that
-/// takes the last action back.
+/// takes the last action back; [onPassed] is called once it has gone
+/// without that button being pressed.
 void toast(BuildContext context, String text,
-    {String? undoLabel, VoidCallback? undo}) {
+    {String? undoLabel, VoidCallback? undo, VoidCallback? onPassed}) {
   showToast(context, text,
       actionLabel: undoLabel ??
           tr3('撤销', 'Қайтару', 'Отменить', 'Undo',
               ky: 'Кайтаруу', uz: 'Qaytarish'),
-      action: undo);
+      action: undo,
+      onPassed: onPassed);
 }
 
 /// Runs a backend call, showing a localized message on failure. A missing

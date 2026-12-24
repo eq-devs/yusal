@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion_tokens.dart';
 import 'package:yusal/features/shared/motion/touch.dart';
+import 'package:yusal/features/shared/ui/balanced.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// Asks "are you sure?" out of the button that was pressed: the button
@@ -14,11 +15,16 @@ import 'package:yusal/service/settings/settings.dart';
 /// button. For the few answers that end something (signing out, deleting
 /// the account), so the question visibly belongs to what was touched.
 /// [context] is the pressed button's. Under reduce motion the card fades.
+///
+/// With [hold] the yes is not a tap: for what can never be taken back,
+/// the button is held until it has filled ([ok] says so), and Cancel
+/// sits under it, where the finger that asked already is.
 Future<bool> confirmFrom(BuildContext context, String title,
     {String? body,
     required String ok,
     required IconData icon,
-    bool danger = false}) async {
+    bool danger = false,
+    bool hold = false}) async {
   final box = context.findRenderObject()! as RenderBox;
   final from = box.localToGlobal(Offset.zero) & box.size;
   Haptic.tap();
@@ -30,6 +36,7 @@ Future<bool> confirmFrom(BuildContext context, String title,
           ok: ok,
           icon: icon,
           danger: danger,
+          hold: hold,
           theme: Theme.of(context),
           reduced: Motion.reduced(context)));
   return result == true;
@@ -43,6 +50,7 @@ class _MorphRoute extends PopupRoute<bool> {
       required this.ok,
       required this.icon,
       required this.danger,
+      required this.hold,
       required this.theme,
       required this.reduced});
   final Rect from;
@@ -51,6 +59,7 @@ class _MorphRoute extends PopupRoute<bool> {
   final String ok;
   final IconData icon;
   final bool danger;
+  final bool hold;
   final ThemeData theme;
   final bool reduced;
 
@@ -89,16 +98,35 @@ class _MorphRoute extends PopupRoute<bool> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, color: tone, size: 28),
           const SizedBox(height: YSpace.sm),
-          Text(title,
-              textAlign: TextAlign.center,
-              style: text.titleMedium?.copyWith(color: t.ink)),
+          // A few centred lines: none ends in a word on its own.
+          Balanced(
+              child: Text(title,
+                  textAlign: TextAlign.center,
+                  style: text.titleMedium?.copyWith(color: t.ink))),
           if (body != null) ...[
             const SizedBox(height: YSpace.xs),
-            Text(body!,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(color: t.muted)),
+            Balanced(
+                child: Text(body!,
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(color: t.muted))),
           ],
           const SizedBox(height: YSpace.md),
+          if (hold) ...[
+            HoldButton(
+                key: const Key('confirm-ok'),
+                label: ok,
+                color: tone,
+                onHeld: () {
+                  Haptic.thud();
+                  Navigator.pop(context, true);
+                }),
+            const SizedBox(height: YSpace.xs),
+            SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(barrierLabel!))),
+          ] else
           Row(children: [
             Expanded(
                 child: TextButton(
@@ -185,6 +213,110 @@ class _MorphRoute extends PopupRoute<bool> {
               ]);
             }));
   }
+}
+
+/// A button whose yes is a press held until it has filled
+/// ([Motion.hold]); let go early, or slid off, it empties and nothing
+/// happens. [label] says to hold. What cannot hold a press (a screen
+/// reader, a switch, a keyboard) activates it as any button.
+class HoldButton extends StatefulWidget {
+  const HoldButton(
+      {super.key,
+      required this.label,
+      required this.color,
+      required this.onHeld});
+  final String label;
+  final Color color;
+  final VoidCallback onHeld;
+  @override
+  State<HoldButton> createState() => _HoldButtonState();
+}
+
+class _HoldButtonState extends State<HoldButton>
+    with SingleTickerProviderStateMixin {
+  late final _fill = AnimationController(
+      vsync: this, duration: Motion.hold, reverseDuration: Motion.fast)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) _held();
+    });
+  bool _done = false;
+
+  void _held() {
+    if (_done) return;
+    _done = true;
+    widget.onHeld();
+  }
+
+  void _down(PointerDownEvent _) {
+    if (_done) return;
+    Haptic.tap();
+    _fill.forward();
+  }
+
+  void _up([PointerEvent? _]) {
+    if (!_done && _fill.status != AnimationStatus.dismissed) _fill.reverse();
+  }
+
+  /// A finger that leaves the button has let go.
+  void _move(PointerMoveEvent e) {
+    final box = context.findRenderObject()! as RenderBox;
+    if (!(Offset.zero & box.size).inflate(12).contains(e.localPosition)) {
+      _up();
+    }
+  }
+
+  @override
+  void dispose() {
+    _fill.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+      button: true,
+      label: widget.label,
+      onTap: _held,
+      excludeSemantics: true,
+      child: FocusableActionDetector(
+          actions: {
+            ActivateIntent:
+                CallbackAction<ActivateIntent>(onInvoke: (_) => _held()),
+          },
+          child: Listener(
+              onPointerDown: _down,
+              onPointerMove: _move,
+              onPointerUp: _up,
+              onPointerCancel: _up,
+              child: Material(
+                  color: widget.color,
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                          minHeight: yButton, minWidth: double.infinity),
+                      child: Stack(alignment: Alignment.center, children: [
+                        // The press so far, from the leading edge.
+                        Positioned.fill(
+                            child: AnimatedBuilder(
+                                animation: _fill,
+                                builder: (context, _) => FractionallySizedBox(
+                                    alignment:
+                                        AlignmentDirectional.centerStart,
+                                    widthFactor: _fill.value,
+                                    child: const ColoredBox(
+                                        color: Color(0x38000000))))),
+                        Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: YSpace.lg, vertical: YSpace.sm),
+                            child: Text(widget.label,
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(color: Colors.white))),
+                      ]))))));
 }
 
 /// As large as [from] at 0 and as its child at 1 (a spring may pass 1),

@@ -48,6 +48,68 @@ void main() {
     expect(find.byType(ToastPill), findsNothing);
   });
 
+  testWidgets(
+      'the chance a toast offers passes once, however it goes, unless taken',
+      (t) async {
+    late BuildContext page;
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(body: Builder(builder: (context) {
+      page = context;
+      return const SizedBox.expand();
+    }))));
+    var undone = 0;
+    var passed = 0;
+    void show() => showToast(page, 'Deleted',
+        actionLabel: 'Undo', action: () => undone++, onPassed: () => passed++);
+
+    // Its time runs out.
+    show();
+    await t.pump();
+    await t.pump(toastActionTime - const Duration(milliseconds: 1));
+    expect(passed, 0);
+    await t.pump(const Duration(milliseconds: 1));
+    await t.pumpAndSettle();
+    expect((undone, passed), (0, 1));
+
+    // Another takes its place: the first has passed, at once.
+    show();
+    await t.pump();
+    showToast(page, 'Saved');
+    expect((undone, passed), (0, 2));
+    await t.pumpAndSettle(const Duration(seconds: 3));
+
+    // The button is pressed: taken, not passed, also once it has left.
+    show();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('toast-action')));
+    await t.pumpAndSettle();
+    expect((undone, passed), (1, 2));
+
+    // Sent away by a tap on its words.
+    show();
+    await t.pumpAndSettle();
+    await t.tap(find.text('Deleted'));
+    await t.pumpAndSettle();
+    expect((undone, passed), (1, 3));
+
+    // The app leaves the screen: it does not wait.
+    show();
+    await t.pump();
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await t.pump();
+    expect((undone, passed), (1, 4));
+    expect(find.byType(ToastPill), findsNothing);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    // What it stands on is taken down.
+    show();
+    await t.pump();
+    await t.pumpWidget(const SizedBox());
+    expect((undone, passed), (1, 5));
+    await t.pump(toastActionTime);
+    expect((undone, passed), (1, 5));
+  });
+
   testWidgets('a long message wraps inside the screen at large text',
       (t) async {
     t.view.physicalSize = const Size(320, 640);

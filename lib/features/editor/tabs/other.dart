@@ -1011,7 +1011,7 @@ extension _OtherTabs on _HouseEditorState {
                 number: true,
                 suffix: unitM2);
             if (text == null) return;
-            final v = double.tryParse(text.replaceAll(',', '.'));
+            final v = parseNumber(text);
             action('SetRoomInfo', {
               'roomId': room.id,
               'labelArea': v == null ? null : (v * 100).round()

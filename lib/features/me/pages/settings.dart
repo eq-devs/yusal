@@ -359,9 +359,15 @@ Future<void> _deleteAccount(BuildContext context) async {
   if (await confirmFrom(
           context, tr3('注销账号？', 'Аккаунтты жою?', 'Удалить аккаунт?', 'Delete the account?', ky: 'Аккаунтту өчүрөсүзбү?', uz: 'Akkaunt oʻchirilsinmi?'),
           body: tr3('你发布的房子会下架，云端备份会删除。本机设计不受影响。', 'Жарияланған үйлеріңіз алынады, бұлттағы көшірмелер жойылады. Жергілікті жобалар қалады.', 'Опубликованные дома будут сняты, облачные копии удалены. Локальные проекты останутся.', 'Published houses will be taken down and cloud copies deleted. Local designs stay.', ky: 'Жарыяланган үйлөр алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Түзмөктөгү долбоорлор калат.', uz: 'Eʼlon qilingan uylar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Qurilmadagi loyihalar qoladi.'),
-          ok: tr3('注销', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
+          ok: tr3('按住注销', 'Жою үшін басып тұрыңыз',
+              'Удерживайте, чтобы удалить', 'Hold to delete',
+              ky: 'Өчүрүү үчүн басып туруңуз',
+              uz: 'Oʻchirish uchun bosib turing'),
           icon: YIcons.delete,
-          danger: true) &&
+          danger: true,
+          // It cannot be taken back: a tap, or the second tap of a double
+          // tap on the button that asked, is not a yes.
+          hold: true) &&
       context.mounted) {
     await attempt(
         context, () => context.read(authRepositoryProvider).deleteAccount(),

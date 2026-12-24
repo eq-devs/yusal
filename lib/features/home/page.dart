@@ -37,12 +37,20 @@ class HomePage extends StatefulWidget {
 
   /// Where the choice is kept on this phone.
   static const gridKey = 'feed_grid';
+
+  /// Where the district chosen is kept on this phone.
+  static const regionKey = 'feed_region';
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
-  FeedFilter filter = const FeedFilter();
+  /// Opens on the district this phone left chosen.
+  FeedFilter filter = FeedFilter(
+      region: switch (UiPrefs.peek(HomePage.regionKey)) {
+    final String saved when regionCodes.contains(saved) => saved,
+    _ => null,
+  });
 
   /// Houses of the pages after the first, for the first page they follow
   /// ([_first], by identity: a reload or another filter starts over).
@@ -103,6 +111,31 @@ class _HomePageState extends State<HomePage> {
     }
     _searchFocus.unfocus();
     setState(() => _searching = !_searching);
+  }
+
+  /// The way out of a search that found nothing: every district first,
+  /// then every house.
+  void _widen() {
+    if (filter.region != null) {
+      _pickRegion(null);
+      return;
+    }
+    search.clear();
+    _searchFocus.unfocus();
+    setState(() => _searching = false);
+    set(filter);
+  }
+
+  /// Shows the houses of [region] (all of them for null), on this phone
+  /// from now on.
+  void _pickRegion(String? region) {
+    unawaited(UiPrefs.write(HomePage.regionKey, region));
+    set(FeedFilter(
+        region: region,
+        sort: filter.sort,
+        tag: filter.tag,
+        openForBuilders: filter.openForBuilders,
+        askingFeedback: filter.askingFeedback));
   }
 
   final _searchFocus = FocusNode();
@@ -286,6 +319,8 @@ class _HomePageState extends State<HomePage> {
                                                             }
                                                           })),
                                                   FilterPill(
+                                                      key: const Key(
+                                                          'feed-region'),
                                                       label: filter.region ==
                                                               null
                                                           ? tr3(
@@ -329,17 +364,7 @@ class _HomePageState extends State<HomePage> {
                                                                 filter.region);
                                                         if (r != null &&
                                                             context.mounted) {
-                                                          set(FeedFilter(
-                                                              region: r.$1,
-                                                              sort: filter.sort,
-                                                              tag: filter.tag,
-                                                              query:
-                                                                  filter.query,
-                                                              openForBuilders:
-                                                                  filter
-                                                                      .openForBuilders,
-                                                              askingFeedback: filter
-                                                                  .askingFeedback));
+                                                          _pickRegion(r.$1);
                                                         }
                                                       }),
                                                 ]))),
@@ -527,15 +552,23 @@ class _HomePageState extends State<HomePage> {
               key: const Key('explore-logo'),
               behavior: HitTestBehavior.opaque,
               onTap: _logoTapped,
-              child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                      tr3('发现', 'Шолу', 'Обзор', 'Discover',
-                          ky: 'Ачылыштар', uz: 'Kashf qilish'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: display(
-                          size: 26, color: YTokens.of(context).ink))))));
+              // A finger's room, with the name in the middle of it.
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: yTouch),
+                  child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                              tr3('发现', 'Шолу', 'Обзор', 'Discover',
+                                  ky: 'Ачылыштар', uz: 'Kashf qilish'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: display(
+                                  size: 26,
+                                  color: YTokens.of(context).ink))))))));
 
   /// Under the field while it is being typed in, over the feed.
   Widget _suggestions() => ListenableBuilder(
@@ -573,13 +606,29 @@ class _HomePageState extends State<HomePage> {
     final posts = [...data.$1, ..._later];
     final liked = {...data.$2, ..._laterLiked};
     if (posts.isEmpty) {
+      // Nothing found is not a dead end: what narrowed the feed comes
+      // off in one tap, the district before the words.
+      final narrowed = filter.region != null || filter.query.isNotEmpty;
       return SliverToBoxAdapter(
           child: EmptyState(
               icon: YIcons.home,
               art: const PlanFan(),
               title: tr3('还没有符合条件的房子', 'Үй табылмады', 'Домов не найдено',
                   'No houses found',
-                  ky: 'Үйлөр табылган жок', uz: 'Uylar topilmadi')));
+                  ky: 'Үйлөр табылган жок', uz: 'Uylar topilmadi'),
+              action: !narrowed
+                  ? null
+                  : OutlinedButton(
+                      key: const Key('feed-rescue'),
+                      onPressed: _widen,
+                      child: Text(filter.region != null
+                          ? tr3('全部地区', 'Барлық аймақтар', 'Все районы',
+                              'All districts',
+                              ky: 'Бардык райондор', uz: 'Barcha tumanlar')
+                          : tr3('清除搜索', 'Іздеуді тазарту', 'Сбросить поиск',
+                              'Clear search',
+                              ky: 'Издөөнү тазалоо',
+                              uz: 'Qidiruvni tozalash')))));
     }
     void open(HousePost p) =>
         pushPage<void>(context, (_) => PostPage(postId: p.id, preview: p));
@@ -606,8 +655,10 @@ class _HomePageState extends State<HomePage> {
             () => context.read(postRepositoryProvider).setLike(p.id, on)),
         onReuse: () => startFromPost(context, p),
         onTap: () => open(p)));
+    // A card ends in its button's own room, 6 below the pill: with it
+    // the cards stay 30 apart in a list and 26 in a grid.
     final padding = EdgeInsets.fromLTRB(
-        20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom);
+        20, 16, 20, 16 + MediaQuery.paddingOf(context).bottom);
     final picks = filter.query.isEmpty
         ? [for (final p in posts) if (p.featured) p]
         : const <HousePost>[];
@@ -622,7 +673,7 @@ class _HomePageState extends State<HomePage> {
             padding: padding,
             sliver: SliverMasonryGrid.count(
                 crossAxisCount: columns,
-                mainAxisSpacing: 24,
+                mainAxisSpacing: 20,
                 crossAxisSpacing: wide ? 20 : 14,
                 childCount: posts.length,
                 itemBuilder: (context, i) =>
@@ -632,7 +683,7 @@ class _HomePageState extends State<HomePage> {
             padding: padding,
             sliver: SliverList.separated(
                 itemCount: posts.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 28),
+                separatorBuilder: (_, __) => const SizedBox(height: 24),
                 itemBuilder: (context, i) =>
                     AccordionItem(trails: true, child: card(posts[i])))),
       // More to come: the next page arrives as the list nears its end;

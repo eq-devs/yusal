@@ -46,9 +46,9 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Touch slop (触摸容差) | In | A door or a window on the plan is caught within 14 px of the finger at any zoom (`openingAt` in `editor/page.dart`); a press that slides further than the system's slop is no longer a press (`Pressable`). |
 | Hysteresis (滞回机制) | In | A wall's snap holds until the finger is 1.5 times its radius away, and its direction until the other axis is 1.5 times larger: `snapWallEnd` in `editor/util/wall_snap.dart`. |
 | Input buffering (输入缓冲) | Out | Nothing is queued. Motion here can be interrupted, so a tap is not lost to an animation, and a busy button ignores a second tap on purpose so nothing is sent twice. |
-| Gesture disambiguation (手势消歧) | In | On the plan one finger uses the tool in hand and two always pan and zoom (`editor/tools/pointer.dart`); a drag on a sheet moves the sheet before it scrolls its content (`shared/motion/sheet_scroll.dart`). |
+| Gesture disambiguation (手势消歧) | In | A card tells a tap from a hold and from the start of a scroll (`Pressable` waits a moment before it answers, `Peekable` takes the hold); on the plan one finger uses the tool in hand and two always pan and zoom (`editor/tools/pointer.dart`). |
 | Pointer capture (指针捕获) | In | Flutter's own: a drag keeps its finger once it has won it, wherever the finger goes. |
-| Pointer cancel (指针取消) | In | A touch the system takes away ends the press, the drag or the stroke cleanly: `Pressable`, `Accordion`, `HoldButton`, `planPointerCancel`. |
+| Pointer cancel (指针取消) | In | A press is taken back by sliding off before letting go (`Pressable`, `HoldButton`, every button); a touch the system takes away ends the drag or the stroke cleanly (`Accordion`, `planPointerCancel`). |
 | Haptics (触觉反馈) | In | One name per meaning (tick, tap, thud, snap, success, warn, error): `lib/service/haptics/haptic.dart`. |
 | Inertial scrolling (惯性滚动) | In | Flutter's scrolling, with `AccordionPhysics` at the ends. |
 | Scroll snap (滚动吸附) | In | My home's houses and Discover's picks: `AccordionPage`. |
@@ -56,7 +56,7 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Hover intent (悬停意图), safe triangle (安全三角) | Out | Both are for menus that open under a mouse. No menu here opens on hover. |
 | Hit-area extension (热区扩展) | Added | `Reach`. |
 | Magnetic detents (磁吸档位) | In | A wall's end snaps to a join, then an alignment, then a 100 mm grid, with its own haptic; the design tool's sheet rests at set heights (`DockDetent`). |
-| Axis lock (轴向锁定) | In | A wall being drawn keeps its direction: see hysteresis. |
+| Axis lock (轴向锁定) | In | A wall being drawn keeps its direction (see hysteresis). A sideways pull on a row (`SwipeActions`) or a pager does not scroll the list, nor the other way round: Flutter gives a drag to one axis. |
 | Scroll chaining contained (滚动穿透遏制) | In | A sheet takes the drag first and its content scrolls only once the sheet is as tall as it goes (`SheetScrollController`). Flutter does not hand a scroll that has reached its end to the page behind. |
 
 ### 2. Speed and motion (响应速度与动效)
@@ -82,7 +82,7 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Principle | State | Where, or why not |
 | --- | --- | --- |
 | Scroll anchoring (滚动锚定) | Part | Lists grow at their end (the next page of houses or comments), so what is being read stays where it is. A list that reloads while it is being read has not been checked. |
-| Scroll position restored (滚动位置恢复) | Part | The groups of the notices and the cost pages keep their place (`PageStorageKey`), and a page left for another is still where it was on the way back. Not kept across a restart. |
+| Scroll position restored (滚动位置恢复) | In | Back from a house, the list is where it was left: the page underneath stays alive, and so do the tabs (`MotionIndexedStack` in `shell/page.dart`). The groups of the notices and the cost pages keep their place too (`PageStorageKey`). |
 | State kept (状态持久化) | In, added to | Designs, settings, the choice of list or grid and now Discover's district are on the phone (`ProjectStore`, `UiPrefs`). Discover's sort order is not kept. |
 | State restored (状态恢复) | Part | The design tool opens the design last open (`reopenLast` in `editor/pages/home.dart`). The pages that were open are not rebuilt after the system ends the app. |
 | Focus management (焦点管理) | In | A sheet that asks for text opens with the cursor in its field: renaming, a wall's length, the command palette, `promptText`. |
@@ -191,7 +191,7 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Reduce motion (减弱动态效果) | In | Motion rule 6: no offsets, no scale, no shared-element moves (`Motion.reduced`). |
 | Visible keyboard focus (键盘焦点可见) | Part | A focused field has an ink ring (`lib/constant/theme.dart`). Buttons keep Material's own focus highlight, not designed further. |
 | Not by colour alone (非纯色编码) | In | A status is a word in a pill (`StatusPill`); an error is a sentence under its field; a like is a filled heart and a count. |
-| Mirrored layout (镜像布局) | Out | The six languages are all written left to right. New pieces take directional insets (`Reach`), so the way stays open. |
+| Mirrored layout (镜像布局) | Part | Text that grows is looked after: every page of the design tool is opened in Russian at phone width (`test/ru_coverage_test.dart`), and a question's two buttons stack when their words do not fit side by side. The six languages are all written left to right, so nothing is mirrored; new pieces take directional insets (`Reach`). |
 
 ### 11. Working with the assistant (AI 交互设计)
 
@@ -203,7 +203,7 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Human in the loop (人在回路) | In | What goes out to other people is confirmed first, and some actions are for the hand only (`Risk.outbound`, `Risk.manual` in `voice/state/executor.dart`). |
 | Ghost text (幽灵文本) | Out | No suggested text in fields. The nearest thing is the wall trial below. |
 | Diff review (差异审阅) | Part | A wall moved to reach an area asked for is first shown on the plan as a trial, with what it does to the area and the estimate, to keep or cancel (`editor/tools/voice_wall_preview.dart`). Other changes are made and can be undone. |
-| Context made visible (上下文显性化) | In | The assistant's line: typed, heard, working, failed (`voice/widgets/voice_overlay.dart`). |
+| Context made visible (上下文显性化) | In | The assistant's line shows what it heard and what it is doing; while it asks about a house it says in one line what it has noted so far (`briefLine` in `voice/widgets/voice_overlay.dart`). |
 | Generative interface (生成式界面) | Out | The assistant uses the app's own actions and screens (`docs/voice_tools.json`), so its work looks like the user's own. |
 
 ### 12. Forgiveness and feedback (容错与反馈设计)

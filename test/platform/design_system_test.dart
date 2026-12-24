@@ -71,6 +71,14 @@ void main() {
         isEmpty);
   });
 
+  test("no compact density in a page: it takes the finger's room with it", () {
+    // Compact density makes a button smaller and, with it, the room it is
+    // pressed in: 40 where `yTouch` asks for 44. A small button states
+    // its own size and keeps Material's room around it, or reaches for
+    // the room over what is beside it (Reach).
+    expect(offenders(RegExp(r'\bvisualDensity\b|\bVisualDensity\b')), isEmpty);
+  });
+
   test('Material icons only for the Apple logo', () {
     // YIcons (tool/brand/icons.json) is the icon set. The one Material icon
     // left is Apple's logo on "Sign in with Apple", a brand mark that is

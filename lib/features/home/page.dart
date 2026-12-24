@@ -552,15 +552,23 @@ class _HomePageState extends State<HomePage> {
               key: const Key('explore-logo'),
               behavior: HitTestBehavior.opaque,
               onTap: _logoTapped,
-              child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                      tr3('发现', 'Шолу', 'Обзор', 'Discover',
-                          ky: 'Ачылыштар', uz: 'Kashf qilish'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: display(
-                          size: 26, color: YTokens.of(context).ink))))));
+              // A finger's room, with the name in the middle of it.
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: yTouch),
+                  child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                              tr3('发现', 'Шолу', 'Обзор', 'Discover',
+                                  ky: 'Ачылыштар', uz: 'Kashf qilish'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: display(
+                                  size: 26,
+                                  color: YTokens.of(context).ink))))))));
 
   /// Under the field while it is being typed in, over the feed.
   Widget _suggestions() => ListenableBuilder(
@@ -647,8 +655,10 @@ class _HomePageState extends State<HomePage> {
             () => context.read(postRepositoryProvider).setLike(p.id, on)),
         onReuse: () => startFromPost(context, p),
         onTap: () => open(p)));
+    // A card ends in its button's own room, 6 below the pill: with it
+    // the cards stay 30 apart in a list and 26 in a grid.
     final padding = EdgeInsets.fromLTRB(
-        20, 16, 20, 20 + MediaQuery.paddingOf(context).bottom);
+        20, 16, 20, 16 + MediaQuery.paddingOf(context).bottom);
     final picks = filter.query.isEmpty
         ? [for (final p in posts) if (p.featured) p]
         : const <HousePost>[];
@@ -663,7 +673,7 @@ class _HomePageState extends State<HomePage> {
             padding: padding,
             sliver: SliverMasonryGrid.count(
                 crossAxisCount: columns,
-                mainAxisSpacing: 24,
+                mainAxisSpacing: 20,
                 crossAxisSpacing: wide ? 20 : 14,
                 childCount: posts.length,
                 itemBuilder: (context, i) =>
@@ -673,7 +683,7 @@ class _HomePageState extends State<HomePage> {
             padding: padding,
             sliver: SliverList.separated(
                 itemCount: posts.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 28),
+                separatorBuilder: (_, __) => const SizedBox(height: 24),
                 itemBuilder: (context, i) =>
                     AccordionItem(trails: true, child: card(posts[i])))),
       // More to come: the next page arrives as the list nears its end;

@@ -247,6 +247,94 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  group('Reach', () {
+    // A finger's room, 44 square, where the layout gives 40.
+    Widget target(VoidCallback onTap) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: const SizedBox(key: Key('target'), width: 44, height: 44));
+
+    testWidgets('takes less room than it is pressed over', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(
+          _app(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SizedBox(key: Key('above'), width: 200, height: 50),
+        Reach(over: const EdgeInsets.only(top: 4), child: target(() => taps++)),
+        const SizedBox(key: Key('below'), width: 200, height: 50),
+      ])));
+      // Nothing around it moves: it is 40 tall to the column.
+      expect(tester.getSize(find.byType(Reach)), const Size(44, 40));
+      expect(tester.getTopLeft(find.byKey(const Key('below'))).dy, 90);
+      // It is pressed over all of its 44: the 4 it reaches over what is
+      // above belong to it.
+      expect(tester.getRect(find.byKey(const Key('target'))),
+          const Rect.fromLTWH(0, 46, 44, 44));
+      await tester.tapAt(const Offset(10, 47));
+      expect(taps, 1);
+      await tester.tapAt(const Offset(10, 89));
+      expect(taps, 2);
+      // And no further.
+      await tester.tapAt(const Offset(10, 45));
+      await tester.tapAt(const Offset(10, 91));
+      expect(taps, 2);
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('reaches toward the start of the line, read $direction',
+          (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(_app(Directionality(
+            textDirection: direction,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Expanded(child: SizedBox(height: 60)),
+              Reach(
+                  over: const EdgeInsetsDirectional.only(start: 4, bottom: 4),
+                  child: target(() => taps++)),
+            ]))));
+        expect(tester.getSize(find.byType(Reach)), const Size(40, 40));
+        final all = tester.getRect(find.byType(Row));
+        final box = tester.getRect(find.byKey(const Key('target')));
+        expect(box.size, const Size(44, 44));
+        expect(box.top, all.top);
+        // Its far edge is the row's; the other reaches 4 over the words.
+        if (direction == TextDirection.ltr) {
+          expect(box.right, all.right);
+          await tester.tapAt(box.centerLeft + const Offset(1, 0));
+        } else {
+          expect(box.left, all.left);
+          await tester.tapAt(box.centerRight - const Offset(1, 0));
+        }
+        expect(taps, 1);
+        await tester.tapAt(box.bottomCenter - const Offset(0, 1));
+        expect(taps, 2);
+      });
+    }
+
+    testWidgets('to a screen reader the button is its whole size',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      // Off the screen's edge, where the guideline does not look.
+      await tester.pumpWidget(_app(Padding(
+          padding: const EdgeInsets.all(20),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SizedBox(width: 200, height: 50),
+            Reach(
+                over: const EdgeInsets.only(top: 4),
+                child: TextButton(
+                    style: TextButton.styleFrom(
+                        minimumSize: const Size(44, 44),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                    onPressed: () {},
+                    child: const Text('Reply'))),
+          ]))));
+      final node = tester.getSemantics(find.text('Reply'));
+      expect(node.rect.height, 44);
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      semantics.dispose();
+    });
+  });
+
   testWidgets('a tilting Pressable returns flat', (tester) async {
     await tester.pumpWidget(_app(const Center(
         child: Pressable(

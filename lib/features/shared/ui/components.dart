@@ -93,6 +93,7 @@ class Segments<T> extends StatelessWidget {
   final bool onPaper;
 
   static const _inset = 3.0;
+  static const _rim = EdgeInsets.symmetric(vertical: _inset);
 
   @override
   Widget build(BuildContext context) => fill
@@ -109,12 +110,16 @@ class Segments<T> extends StatelessWidget {
             shape: const StadiumBorder(),
             shadows: onPaper ? t.softShadow : null),
         child: Padding(
-            padding: const EdgeInsets.all(_inset),
+            padding: const EdgeInsets.symmetric(horizontal: _inset),
+            // A choice is pressed over the whole height of the track, a
+            // finger's room; its pill, and the ink of a press, keep
+            // [_inset] off the rim.
             child: ThumbRow(
                 selected: items.indexWhere((e) => e.$1 == value),
                 color: t.ink,
                 radius: YRadius.pill,
                 shadow: Colors.transparent,
+                inset: _rim,
                 children: [
                   for (final (v, text) in items)
                     Semantics(
@@ -124,7 +129,8 @@ class Segments<T> extends StatelessWidget {
                         child: Material(
                             type: MaterialType.transparency,
                             child: InkWell(
-                                customBorder: const StadiumBorder(),
+                                customBorder:
+                                    const _Inside(StadiumBorder(), _rim),
                                 onTap: () {
                                   if (v == value) return;
                                   Haptic.tick();
@@ -133,12 +139,13 @@ class Segments<T> extends StatelessWidget {
                                 child: Container(
                                     width: width,
                                     constraints: const BoxConstraints(
-                                        minHeight: yTouch - 2 * _inset),
+                                        minHeight: yTouch),
                                     alignment:
                                         width == null ? null : Alignment.center,
                                     padding: EdgeInsets.symmetric(
                                         horizontal:
-                                            width == null ? YSpace.lg : 4),
+                                            width == null ? YSpace.lg : 4,
+                                        vertical: _inset),
                                     child: Center(
                                         widthFactor: 1,
                                         heightFactor: 1,
@@ -153,6 +160,32 @@ class Segments<T> extends StatelessWidget {
                                                         : t.ink))))))))
                 ])));
   }
+}
+
+/// [shape] drawn [by] inside the box it is given: what is pressed can be
+/// bigger than what is seen.
+class _Inside extends ShapeBorder {
+  const _Inside(this.shape, this.by);
+  final ShapeBorder shape;
+  final EdgeInsets by;
+
+  @override
+  EdgeInsetsGeometry get dimensions => shape.dimensions.add(by);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      shape.getInnerPath(by.deflateRect(rect), textDirection: textDirection);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      shape.getOuterPath(by.deflateRect(rect), textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) =>
+      shape.paint(canvas, by.deflateRect(rect), textDirection: textDirection);
+
+  @override
+  ShapeBorder scale(double t) => _Inside(shape.scale(t), by * t);
 }
 
 /// Figures side by side with a hairline between them: what a house costs,

@@ -976,14 +976,19 @@ class _StoryState extends State<_Story> {
                 maxLines: open || !long ? null : _lines,
                 overflow: open || !long ? null : TextOverflow.ellipsis)),
         if (long)
-          TextButton(
-              style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact),
-              onPressed: () => setState(() => open = !open),
-              child: Text(open
-                  ? tr3('收起', 'Жию', 'Свернуть', 'Collapse', ky: 'Жыйноо', uz: 'Yigʻish')
-                  : tr3('展开全文', 'Толығырақ', 'Читать полностью', 'Read more', ky: 'Толугураак', uz: 'Batafsil'))),
+          // A finger's room: 4 of it lie over the foot of the story, so
+          // the words stay where they were when it was 40.
+          Reach(
+              over: const EdgeInsets.only(top: 4),
+              child: TextButton(
+                  style: TextButton.styleFrom(
+                      padding:
+                          const EdgeInsetsDirectional.only(top: 4, end: 4),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  onPressed: () => setState(() => open = !open),
+                  child: Text(open
+                      ? tr3('收起', 'Жию', 'Свернуть', 'Collapse', ky: 'Жыйноо', uz: 'Yigʻish')
+                      : tr3('展开全文', 'Толығырақ', 'Читать полностью', 'Read more', ky: 'Толугураак', uz: 'Batafsil')))),
       ]);
     });
   }

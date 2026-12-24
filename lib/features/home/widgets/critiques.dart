@@ -562,6 +562,13 @@ class _CritiqueTile extends StatelessWidget {
 
   PostComment get c => comment;
 
+  /// How far Reply and the corner mark reach over the words beside them
+  /// for a finger's room: the comment is laid out as it was at 40.
+  static const _reach = yTouch - 40;
+  static final _cornerMark =
+      IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap);
+  static const _cornerInset = EdgeInsetsDirectional.only(top: 2, end: 2);
+
   /// [known] is false while the author is loading or could not be read.
   Widget _tile(BuildContext context, Account? a, {bool known = true}) {
               final t = YTokens.of(context);
@@ -621,51 +628,69 @@ class _CritiqueTile extends StatelessWidget {
                                 child: Text(c.text,
                                     style: const TextStyle(height: 1.4))),
                           if (canReply)
-                            TextButton(
-                                key: Key('critique-reply-${c.id}'),
-                                style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: EdgeInsets.zero,
-                                    // Under the words' own edge.
-                                    minimumSize: const Size(yTouch, 36),
-                                    alignment: AlignmentDirectional.centerStart,
-                                    foregroundColor: t.muted),
-                                onPressed: () => _reply(context),
-                                child: Text(tr3(
-                                    '回复', 'Жауап беру', 'Ответить', 'Reply',
-                                    ky: 'Жооп берүү', uz: 'Javob berish'))),
+                            // A finger's room: the top of it lies over
+                            // the foot of the words above, so the
+                            // comment is no taller for it.
+                            Reach(
+                                over: const EdgeInsets.only(top: _reach),
+                                child: TextButton(
+                                    key: Key('critique-reply-${c.id}'),
+                                    style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.only(
+                                            top: _reach),
+                                        // Under the words' own edge.
+                                        minimumSize:
+                                            const Size(yTouch, yTouch),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        foregroundColor: t.muted),
+                                    onPressed: () => _reply(context),
+                                    child: Text(tr3('回复', 'Жауап беру',
+                                        'Ответить', 'Reply',
+                                        ky: 'Жооп берүү',
+                                        uz: 'Javob berish')))),
                         ])),
-                    if (onDelete != null)
-                      IconButton(
-                          key: Key('critique-delete-${c.id}'),
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          alignment: AlignmentDirectional.topEnd,
-                          tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
-                              ky: 'Өчүрүү', uz: 'Oʻchirish'),
-                          icon: Icon(YIcons.delete, size: 16, color: t.muted),
-                          onPressed: onDelete)
-                    else
-                      IconButton(
-                          key: Key('critique-report-${c.id}'),
-                          visualDensity: VisualDensity.compact,
-                          padding: EdgeInsets.zero,
-                          alignment: AlignmentDirectional.topEnd,
-                          tooltip: tr3(
-                              '举报或拉黑',
-                              'Шағым не бұғаттау',
-                              'Пожаловаться или заблокировать',
-                              'Report or block',
-                              ky: 'Арыз берүү же бөгөттөө',
-                              uz: 'Shikoyat yoki bloklash'),
-                          icon: Icon(YIcons.more, size: 18, color: t.muted),
-                          // Not before its author is known: it would
-                          // name them "deleted".
-                          onPressed: known
-                              ? () => reportOrBlock(
-                                  context, ReportTarget.comment, c.id,
-                                  accountId: c.authorId, name: deletedName(a))
-                              : null),
+                    // The small mark in the corner, drawn where it was,
+                    // in a finger's room that lies a little over the
+                    // words beside it.
+                    Reach(
+                        over: const EdgeInsetsDirectional.only(
+                            start: _reach, bottom: _reach),
+                        child: onDelete != null
+                            ? IconButton(
+                                key: Key('critique-delete-${c.id}'),
+                                style: _cornerMark,
+                                padding: _cornerInset,
+                                alignment: AlignmentDirectional.topEnd,
+                                tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
+                                    ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                                icon: Icon(YIcons.delete,
+                                    size: 16, color: t.muted),
+                                onPressed: onDelete)
+                            : IconButton(
+                                key: Key('critique-report-${c.id}'),
+                                style: _cornerMark,
+                                padding: _cornerInset,
+                                alignment: AlignmentDirectional.topEnd,
+                                tooltip: tr3(
+                                    '举报或拉黑',
+                                    'Шағым не бұғаттау',
+                                    'Пожаловаться или заблокировать',
+                                    'Report or block',
+                                    ky: 'Арыз берүү же бөгөттөө',
+                                    uz: 'Shikoyat yoki bloklash'),
+                                icon: Icon(YIcons.more,
+                                    size: 18, color: t.muted),
+                                // Not before its author is known: it
+                                // would name them "deleted".
+                                onPressed: known
+                                    ? () => reportOrBlock(
+                                        context, ReportTarget.comment, c.id,
+                                        accountId: c.authorId,
+                                        name: deletedName(a))
+                                    : null)),
                   ]);
   }
 }

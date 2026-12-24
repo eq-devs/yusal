@@ -270,7 +270,8 @@ class HouseCard extends StatelessWidget {
                                     ]))),
                       if (onReuse != null)
                         Padding(
-                            padding: const EdgeInsets.only(top: 6),
+                            // The rest of the gap is the button's own room.
+                            padding: const EdgeInsets.only(top: 2),
                             child: Wrap(
                                 alignment: WrapAlignment.spaceBetween,
                                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -279,8 +280,13 @@ class HouseCard extends StatelessWidget {
                                 children: [
                                   OutlinedButton.icon(
                                       onPressed: onReuse,
+                                      // A small pill in a finger's room:
+                                      // compact density would shrink the
+                                      // room with it.
                                       style: OutlinedButton.styleFrom(
-                                          visualDensity: VisualDensity.compact),
+                                          minimumSize: const Size(40, 36),
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 18)),
                                       icon: const Icon(
                                           YIcons.copy,
                                           size: 16),

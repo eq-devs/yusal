@@ -93,14 +93,46 @@ class CommentPages extends ChangeNotifier {
   /// Bumped by a new first page: answers for the old one are dropped.
   int _generation = 0;
 
+  /// Comments deleted on this phone that the server still has: off the
+  /// list from the tap, while their "Undo" is up and until the server has
+  /// answered. Replies go with their comment.
+  final _going = <String>{};
+
+  /// Takes the comment [id] off the list.
+  void take(String id) {
+    if (_going.add(id)) _notify();
+  }
+
+  /// Puts back a comment taken off: undone, or the server refused.
+  void putBack(String id) {
+    if (_going.remove(id)) _notify();
+  }
+
+  bool _taken(PostComment c) =>
+      _going.contains(c.id) || _going.contains(c.parentId);
+
+  /// [post] counted as the list now stands: without the comments taken
+  /// off, which the house's own count still includes.
+  HousePost counted(HousePost post) {
+    final going = _loaded(_first?.items ?? const []).where(_taken).length;
+    return going == 0
+        ? post
+        : post.copyWith(commentCount: math.max(0, post.commentCount - going));
+  }
+
   /// Every comment loaded, newest first: the first page, then the older
   /// pages (a comment on both shows once).
   List<PostComment> get items =>
       withOlder(_first?.items ?? const <PostComment>[]);
 
   /// [first] followed by the older pages loaded (a comment on both shows
-  /// once).
+  /// once), without the comments taken off.
   List<PostComment> withOlder(List<PostComment> first) {
+    final all = _loaded(first);
+    return _going.isEmpty ? all : [for (final c in all) if (!_taken(c)) c];
+  }
+
+  List<PostComment> _loaded(List<PostComment> first) {
     if (_older.isEmpty) return first;
     final ids = {for (final c in first) c.id};
     return [...first, ..._older.where((c) => !ids.contains(c.id))];

@@ -275,14 +275,16 @@ class OnChange extends StatelessWidget {
 }
 
 /// A short message over the page. With [undo] it carries one button that
-/// takes the last action back.
+/// takes the last action back; [onPassed] is called once it has gone
+/// without that button being pressed.
 void toast(BuildContext context, String text,
-    {String? undoLabel, VoidCallback? undo}) {
+    {String? undoLabel, VoidCallback? undo, VoidCallback? onPassed}) {
   showToast(context, text,
       actionLabel: undoLabel ??
           tr3('撤销', 'Қайтару', 'Отменить', 'Undo',
               ky: 'Кайтаруу', uz: 'Qaytarish'),
-      action: undo);
+      action: undo,
+      onPassed: onPassed);
 }
 
 /// Runs a backend call, showing a localized message on failure. A missing

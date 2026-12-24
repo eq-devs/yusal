@@ -124,6 +124,7 @@ class _PostPageState extends ConsumerState<PostPage> {
         : _PostSkeleton(post: preview, coverKey: _cover);
     // Loads while the route slides in; shown once it has.
     ref.watch(postPageProvider(postId));
+    final pages = ref.watch(commentPagesProvider(postId));
     if (!_settledIn) return loading;
     return Live<PostPageData>(
         provider: postPageProvider(postId),
@@ -395,7 +396,8 @@ class _PostPageState extends ConsumerState<PostPage> {
                       scroll: _scroll, shown: _collapsed, color: t.accent)),
               ]),
               bottomNavigationBar: _bottomBar(context,
-                  post: p,
+                  // Counted as the comments under it now stand.
+                  post: pages.counted(p),
                   mine: mine,
                   liked: liked,
                   canReuse: snap?.planJson != null,

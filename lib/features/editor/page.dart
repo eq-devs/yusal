@@ -2088,6 +2088,53 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             color: Tokens.of(context).accent));
   }
 
+  /// One item for a screen reader over each room of the plan, where it is
+  /// drawn: its name and area, and a double tap selects it. Fingers pass
+  /// through to the drawing.
+  Widget? roomReaders() {
+    if (view3d) return null;
+    final basis = history.present.extras.areaBasis;
+    final shapes = base.roomsById;
+    // Moved with the drawing as it is panned and zoomed.
+    return Positioned.fill(
+        child: ListenableBuilder(
+            listenable: canvasTransform,
+            // Laid out after the drawing, so its size is known here.
+            builder: (context, _) => LayoutBuilder(builder: (context, _) => canvasSize.isEmpty ? const SizedBox() : Stack(children: [
+      for (final room in floor.rooms)
+        if (shapes[room.id] case final g? when g.clearRects.isNotEmpty)
+          () {
+            final corners = [
+              for (final r in g.clearRects) ...[
+                _onCanvas(Offset(r.left, r.bottom)),
+                _onCanvas(Offset(r.right, r.top)),
+              ]
+            ];
+            final box = corners.skip(1).fold(
+                Rect.fromPoints(corners.first, corners.first),
+                (Rect b, p) => b.expandToInclude(Rect.fromPoints(p, p)));
+            return Positioned.fromRect(
+                rect: box,
+                child: Semantics(
+                    key: ValueKey('room-reader-${room.id}'),
+                    container: true,
+                    button: true,
+                    selected: selectedRoomId == room.id,
+                    label: '${displayRoomName(room)}, '
+                        '${dec((g.area(basis) / 1e6).toStringAsFixed(1))} $unitM2',
+                    onTap: () {
+                      update(() {
+                        clearSelection();
+                        selectedRoomId = room.id;
+                        panelCollapsed = phoneTools;
+                      });
+                      revealRoom(room.id);
+                    },
+                    child: const SizedBox.expand()));
+          }(),
+    ]))));
+  }
+
   Offset _onCanvas(Offset world) => MatrixUtils.transformPoint(
       canvasTransform.value,
       interactionPainter().point(world.dx, world.dy, canvasSize));

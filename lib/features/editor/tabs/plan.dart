@@ -9,6 +9,7 @@ extension _PlanTab on _HouseEditorState {
     final surface = Sheet(
         child: Stack(key: planSheetKey, children: [
       Positioned.fill(child: planCanvas()),
+      if (roomReaders() case final readers?) readers,
       Positioned(top: 10, right: 10, child: zoomButtons()),
       if (wide || card == null || panelCollapsed)
         Positioned(left: 10, bottom: 10, right: 60, child: legend()),

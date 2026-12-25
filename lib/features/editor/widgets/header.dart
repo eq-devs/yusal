@@ -327,7 +327,11 @@ extension _EditorHeader on _HouseEditorState {
                       // The one switch for the professional pages, beside
                       // the estimate they belong with.
                       if (group == 'build')
-                        TextButton.icon(
+                        // A switch to a screen reader: on or off.
+                        MergeSemantics(
+                            child: Semantics(
+                            toggled: proPages,
+                            child: TextButton.icon(
                             key: const ValueKey('pro-pages'),
                             style: TextButton.styleFrom(
                                 foregroundColor: t.muted,
@@ -337,7 +341,7 @@ extension _EditorHeader on _HouseEditorState {
                                 proPages ? YIcons.check : YIcons.add,
                                 size: 16),
                             label: Text(proPagesLabel,
-                                style: const TextStyle(fontSize: 13))),
+                                style: const TextStyle(fontSize: 13))))),
                     ]))),
             // Drawing and looking are one tap apart, either way.
             if (group != 'build')

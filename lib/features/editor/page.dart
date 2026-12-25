@@ -3499,13 +3499,22 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           uz:
               'Toʻq sariq ＋ ni bosib turib ichkariga suring: qoʻyib yuborsangiz, devor quriladi')
       : showStartCoach
-          ? tr3(
-              '点下面的「加房间」，一间一间放进去',
-              'Төмендегі «Бөлме қосу» батырмасымен бөлмелерді бір-бірлеп қойыңыз',
-              'Нажмите внизу «Добавить комнату» и ставьте комнаты по одной',
-              'Tap “Add a room” below and put the rooms in one by one',
-              ky: 'Төмөндөгү «Бөлмө кошуу» баскычы менен бөлмөлөрдү бир-бирден коюңуз',
-              uz: 'Pastdagi “Xona qoʻshish” ni bosib, xonalarni birma-bir qoʻying')
+          ? (() {
+              // The button by the name it has on screen: on a phone with a
+              // room already, the bar calls it plain 房间.
+              final button = phone && !emptyFloor
+                  ? planPanelName(PlanPanel.room)
+                  : tr3('加房间', 'Бөлме қосу', 'Добавить комнату',
+                      'Add a room',
+                      ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish');
+              return tr3(
+                  '点下面的「$button」，一间一间放进去',
+                  'Төмендегі «$button» батырмасымен бөлмелерді бір-бірлеп қойыңыз',
+                  'Нажмите внизу «$button» и ставьте комнаты по одной',
+                  'Tap “$button” below and put the rooms in one by one',
+                  ky: 'Төмөндөгү «$button» баскычы менен бөлмөлөрдү бир-бирден коюңуз',
+                  uz: 'Pastdagi “$button” ni bosib, xonalarni birma-bir qoʻying');
+            })()
           : null;
 
   /// Dashed arrow from one outer plus into the house for the first wall.

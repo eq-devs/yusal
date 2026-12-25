@@ -414,6 +414,25 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T27: the first hint names the button that is there', (t) async {
+    // A new house: one room, no inner wall or door yet. The bar shows
+    // 房间, so the hint must not send the user looking for 加房间.
+    await mount(
+        t,
+        createHouse(
+            name: '提示',
+            width: 10000,
+            depth: 8000,
+            columns: 1,
+            rows: 1,
+            initialRoom: true,
+            timestamp: ctx.now(),
+            newId: next));
+    expect(find.byKey(const Key('plan-add-room')), findsOneWidget);
+    expect(find.textContaining('「房间」'), findsOneWidget);
+    expect(find.textContaining('加房间'), findsNothing);
+  });
+
   testWidgets('T27: a figure that does not fit says the range', (t) async {
     await mount(t, house());
     await t.tap(find.byKey(const Key('floor-pill')));

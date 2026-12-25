@@ -5,6 +5,7 @@ import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/page.dart';
@@ -303,6 +304,39 @@ void main() {
     await t.pumpAndSettle();
     floor = (await saved()).floors.first;
     expect(floor.openings.whereType<DoorOpening>(), hasLength(3));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('T31: three copies of a bed land in three free spots', (t) async {
+    final plain = house();
+    final doc = run(plain, 'AddFurniture', {
+      'id': 'bed',
+      'floorId': plain.floors.first.id,
+      'kind': FurnitureKind.bed,
+      'x': 3000,
+      'y': 1500,
+    });
+    final saved = await mount(t, doc);
+    final bed = doc.extras.furniture.single;
+    await t.tapAt(point(t, bed.x + bed.width / 2, bed.y + bed.depth / 2));
+    await t.pumpAndSettle();
+    final copy = find.text('复制');
+    if (copy.evaluate().isEmpty) {
+      await t.fling(
+          find.byKey(const Key('selection-grip')), const Offset(0, -60), 900);
+      await t.pumpAndSettle();
+    }
+    for (var i = 0; i < 3; i++) {
+      await t.tap(find.text('复制').last);
+      await t.pumpAndSettle();
+    }
+    final beds = (await saved()).extras.furniture;
+    expect(beds, hasLength(4));
+    for (final a in beds) {
+      for (final b in beds) {
+        if (a.id != b.id) expect(standInEachOther(a, b), isFalse);
+      }
+    }
     expect(t.takeException(), isNull);
   });
 

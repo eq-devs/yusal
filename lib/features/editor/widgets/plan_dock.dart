@@ -340,7 +340,7 @@ extension _PlanDock on _HouseEditorState {
                     key: const Key('furnish'),
                     style: FilledButton.styleFrom(
                         minimumSize: const Size(double.infinity, 46)),
-                    onPressed: () => furnishRooms(roomsToFurnish, 0),
+                    onPressed: () => askAndFurnish(roomsToFurnish),
                     icon: const Icon(YIcons.ai, size: 20),
                     label: Text(tr3('一键布置', 'Бірден жиһаздау',
                         'Расставить мебель', 'Furnish for me',
@@ -367,10 +367,48 @@ extension _PlanDock on _HouseEditorState {
       furnished != null &&
       identical(furnished!.all, history.present.extras.furniture);
 
+  /// Furnishes [rooms]; when one already has furniture, asks first whether
+  /// to replace it or only add what is missing.
+  Future<void> askAndFurnish(List<String> rooms) async {
+    final furnished = rooms.any(
+        (id) => furnitureInRoom(history.present, floor.id, id).isNotEmpty);
+    var replace = false;
+    if (furnished) {
+      final choice = await showMotionSheet<bool>(
+          context: context,
+          builder: (context) => SafeArea(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                ListTile(
+                    contentPadding: tilePad,
+                    key: const Key('furnish-replace'),
+                    leading: const Icon(YIcons.refresh),
+                    title: Text(tr3('换掉', 'Ауыстыру', 'Заменить', 'Replace',
+                        ky: 'Алмаштыруу', uz: 'Almashtirish')),
+                    onTap: () => Navigator.pop(context, true)),
+                ListTile(
+                    contentPadding: tilePad,
+                    key: const Key('furnish-fill'),
+                    leading: const Icon(YIcons.add),
+                    title: Text(tr3('只补缺的', 'Жетіспейтінін ғана қосу',
+                        'Только недостающее', 'Only add what is missing',
+                        ky: 'Жетишпегенин гана кошуу',
+                        uz: 'Faqat yetishmaganini qoʻshish')),
+                    onTap: () => Navigator.pop(context, false)),
+              ])));
+      if (choice == null || !mounted) return;
+      replace = choice;
+    }
+    furnishRooms(rooms, 0, replace: replace);
+  }
+
   /// Furnishes [rooms] in one step; the sheet goes down so they show.
-  bool furnishRooms(List<String> rooms, int variant) {
-    final done = action('FurnishRooms',
-        {'floorId': floor.id, 'roomIds': rooms, 'variant': variant});
+  bool furnishRooms(List<String> rooms, int variant, {bool replace = false}) {
+    final done = action('FurnishRooms', {
+      'floorId': floor.id,
+      'roomIds': rooms,
+      'variant': variant,
+      if (replace) 'replace': true
+    });
     if (done is! Applied) return false;
     Haptic.snap();
     update(() {
@@ -379,6 +417,7 @@ extension _PlanDock on _HouseEditorState {
       furnished = (
         rooms: rooms,
         variant: variant,
+        replace: replace,
         all: history.present.extras.furniture
       );
     });
@@ -389,6 +428,6 @@ extension _PlanDock on _HouseEditorState {
   void furnishAnotherWay() {
     final last = furnished!;
     history.undo();
-    furnishRooms(last.rooms, last.variant + 1);
+    furnishRooms(last.rooms, last.variant + 1, replace: last.replace);
   }
 }

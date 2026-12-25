@@ -1010,12 +1010,20 @@ extension _SelectionCards on _HouseEditorState {
               icon: YIcons.copy,
               onPressed: () {
                 final id = const Uuid().v4();
+                // The copy goes to the nearest free spot, not on the piece.
+                final spot = freeSpot(history.present, f.copyWith(id: id));
+                if (spot == null) {
+                  notify(tr3('旁边没有空地方了', 'Қасында бос орын жоқ',
+                      'Рядом нет свободного места', 'No free space nearby',
+                      ky: 'Жанында бош орун жок', uz: 'Yonida boʻsh joy yoʻq'));
+                  return;
+                }
                 action('AddFurniture', {
                   'id': id,
                   'floorId': f.floorId,
                   'kind': f.kind,
-                  'x': f.x + 300,
-                  'y': f.y - 300,
+                  'x': spot.x,
+                  'y': spot.y,
                   'width': f.width,
                   'depth': f.depth,
                   'height': f.height,

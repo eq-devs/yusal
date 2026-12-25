@@ -1090,7 +1090,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   String? furnishRoomId;
 
   /// What "furnish" last put in, while it is still the last thing done.
-  ({List<String> rooms, int variant, List<FurnitureItem> all})? furnished;
+  ({
+    List<String> rooms,
+    int variant,
+    bool replace,
+    List<FurnitureItem> all
+  })? furnished;
 
   /// The kind of opening last picked, this time in the editor.
   OpeningKind? lastOpening;

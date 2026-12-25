@@ -264,16 +264,28 @@ CommandResult _executeCommand(
       return Applied(state.withExtras(next));
     }
     // Furniture for whole rooms at once, from the plan's own button.
+    // With replace, what stands in those rooms goes first; without, only
+    // what is missing is added.
     if (command.kind == 'FurnishRooms') {
-      final extras = state.extras;
+      final floorId = args['floorId'] as String;
+      final rooms = args['roomIds'] as List<String>;
+      var extras = state.extras;
+      if (args['replace'] == true) {
+        final current = composeDocument(doc.meta, state);
+        final gone = {
+          for (final id in rooms)
+            for (final f in furnitureInRoom(current, floorId, id)) f.id
+        };
+        extras = extras.copyWith(furniture: [
+          for (final f in extras.furniture)
+            if (!gone.contains(f.id)) f
+        ]);
+      }
+      final emptied = state.withExtras(extras);
       final added = [
-        for (final id in args['roomIds'] as List<String>)
-          ...furnishRoom(
-              composeDocument(doc.meta, state),
-              args['floorId'] as String,
-              id,
-              args['variant'] as int,
-              context.newId)
+        for (final id in rooms)
+          ...furnishRoom(composeDocument(doc.meta, emptied), floorId, id,
+              args['variant'] as int, context.newId)
       ];
       if (added.isEmpty) {
         return const Rejected('NO_SPACE', '这里放不下更多家具了');

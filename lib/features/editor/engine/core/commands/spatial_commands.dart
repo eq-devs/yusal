@@ -67,7 +67,7 @@ EditResult carveRoom(HouseDocument doc, String floorId, int left, int bottom,
           ?.id);
     }
     if (owners.length != 1) {
-      return const EditResult(null, '请在同一个空间内划分房间');
+      return const EditResult(null, '新房间要整个落在一间房里，挪一挪或改小一点');
     }
     final reserved = {
       for (final stair in original.stairs)

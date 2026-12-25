@@ -449,6 +449,12 @@ const _enByKk = <String, String>{
       'There\'s no room to turn it here; move it somewhere clearer first',
   'Еденнен биіктігі 0-ден кем болмайды':
       'The height from the floor can\'t be below 0',
+  'Жаңа бөлме түгелдей бір бөлменің ішінде болуы керек: жылжытыңыз не кішірейтіңіз':
+      'The new room has to fit inside one room; move it or make it smaller',
+  'Үйдің ұзындығы мен ені 3–100 м болуы керек':
+      'The house must be 3–100 m long and wide',
+  'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз':
+      'The house can\'t be smaller than its inside walls; move those walls first',
 };
 
 /// The English for a Kazakh table text, or null when there is none.

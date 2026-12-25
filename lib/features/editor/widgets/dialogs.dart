@@ -413,8 +413,49 @@ extension _EditorDialogs on _HouseEditorState {
                                             newId: () => const Uuid().v4(),
                                             now: () => 'unused'));
                                     if (result is Rejected) {
-                                      update(() =>
-                                          error = coreMessage(result.message));
+                                      // What is in the way, and the size
+                                      // nearest the one typed that works,
+                                      // put in the fields to take.
+                                      final fp = history.present.footprint;
+                                      bool fits(int w, int d) =>
+                                          executeCommand(
+                                              presentState,
+                                              DesignCommand('SetFootprintSize',
+                                                  {'width': w, 'depth': d}),
+                                              CommandContext(
+                                                  newId: () =>
+                                                      const Uuid().v4(),
+                                                  now: () => 'unused'))
+                                          is Applied;
+                                      final bw =
+                                          _HouseEditorState.nearestThatWorks(
+                                              fp.width,
+                                              args['width'] as int,
+                                              (v) => fits(v, fp.depth));
+                                      final bd =
+                                          _HouseEditorState.nearestThatWorks(
+                                              fp.depth,
+                                              args['depth'] as int,
+                                              (v) => fits(bw, v));
+                                      final reason =
+                                          openingInTheWay(result.objectIds)
+                                                  ?.$1 ??
+                                              coreMessage(result.message);
+                                      final moved = bw != fp.width ||
+                                          bd != fp.depth;
+                                      final most =
+                                          '${dec((bw / 1000).toStringAsFixed(2))} × ${dec((bd / 1000).toStringAsFixed(2))} $unitM';
+                                      update(() {
+                                        error = moved
+                                            ? '$reason ${tr3('最多能改到 $most，已填好。', 'Ең көбі $most, толтырылды.', 'Можно до $most, уже подставлено.', 'It can go as far as $most; filled in.', ky: 'Эң көбү $most, толтурулду.', uz: 'Koʻpi bilan $most, toʻldirildi.')}'
+                                            : reason;
+                                        if (moved) {
+                                          width.text =
+                                              dec((bw / 1000).toStringAsFixed(2));
+                                          depth.text =
+                                              dec((bd / 1000).toStringAsFixed(2));
+                                        }
+                                      });
                                       return;
                                     }
                                     Navigator.pop(context);
@@ -1165,6 +1206,49 @@ extension _EditorDialogs on _HouseEditorState {
         presentState,
         DesignCommand('ResizeRoom', args),
         CommandContext(newId: () => const Uuid().v4(), now: () => 'unused'));
+    if (trial is Rejected) {
+      // Refused: say what is in the way, and how far it can go instead.
+      final w0 = stats.clearWidth.round();
+      final d0 = stats.clearDepth.round();
+      bool fits(int w, int d) =>
+          executeCommand(
+              presentState,
+              DesignCommand('ResizeRoom', {...args, 'width': w, 'depth': d}),
+              CommandContext(
+                  newId: () => const Uuid().v4(),
+                  now: () => 'unused')) is Applied;
+      final w = _HouseEditorState.nearestThatWorks(w0, size.$1, (v) => fits(v, d0));
+      final d = _HouseEditorState.nearestThatWorks(d0, size.$2, (v) => fits(w, v));
+      final blocked = openingInTheWay(trial.objectIds);
+      if (blocked != null) flash([blocked.$2], brief: true);
+      final reason = blocked?.$1 ?? coreMessage(trial.message);
+      if (w == w0 && d == d0) {
+        notify(reason);
+        return;
+      }
+      final most = '${dec((w / 1000).toStringAsFixed(2))} × '
+          '${dec((d / 1000).toStringAsFixed(2))} $unitM';
+      final take = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                  content: Text('$reason\n\n${tr3('最多能改到 $most。', 'Ең көбі: $most.', 'Можно изменить до $most.', 'It can go as far as $most.', ky: 'Эң көбү: $most.', uz: 'Koʻpi bilan: $most.')}'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: Text(tr3('不改了', 'Өзгертпеймін', 'Не менять',
+                            'Keep as is',
+                            ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'))),
+                    FilledButton(
+                        key: const Key('room-size-most'),
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text(tr3('改成 $most', '$most етіп өзгерту',
+                            'Сделать $most', 'Make it $most',
+                            ky: '$most кылуу', uz: '$most qilish'))),
+                  ]));
+      if (take != true || !mounted) return;
+      args['width'] = w;
+      args['depth'] = d;
+    }
     if (trial is Applied) {
       final doc = composeDocument(history.present.meta, trial.newState);
       final next = deriveHouse(doc);

@@ -1236,11 +1236,29 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       stampStair = false;
       movingStairId = null;
       roomStamp = (w: w, d: d);
-      for (final c in [corner, 'bl', 'br', 'tl', 'tr']) {
-        setStamp(c.endsWith('l') ? 0 : (fp.width - w).toDouble(),
-            c.startsWith('b') ? 0 : (fp.depth - d).toDouble());
-        if (spatialError == null) break;
+      // At the corner asked for, or the nearest place to it that works;
+      // never off to another corner. Where nothing near it works, it
+      // stays in that corner and says why.
+      final x0 = corner.endsWith('l') ? 0.0 : (fp.width - w).toDouble();
+      final y0 = corner.startsWith('b') ? 0.0 : (fp.depth - d).toDouble();
+      final sx = corner.endsWith('l') ? 1 : -1;
+      final sy = corner.startsWith('b') ? 1 : -1;
+      const steps = [0, 300, 600, 1200, 2000];
+      final tries = [
+        for (final i in steps)
+          for (final j in steps) (i, j)
+      ]..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+      var found = false;
+      for (final (i, j) in tries) {
+        if (x0 + sx * i < 0 || x0 + sx * i + w > fp.width) continue;
+        if (y0 + sy * j < 0 || y0 + sy * j + d > fp.depth) continue;
+        setStamp(x0 + sx * i, y0 + sy * j);
+        if (spatialError == null) {
+          found = true;
+          break;
+        }
       }
+      if (!found) setStamp(x0, y0);
     });
     if (spatialPreview != null) reveal(spatialPreview!);
   }
@@ -1841,12 +1859,86 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         }
       });
     } else if (!quiet) {
-      final message = result is Rejected
-          ? result.message
-          : (result as NeedsResolution).conflict.message;
+      final blocked = result is Rejected
+          ? openingInTheWay(result.objectIds)
+          : null;
+      final message = blocked?.$1 ??
+          (result is Rejected
+              ? result.message
+              : (result as NeedsResolution).conflict.message);
+      if (blocked != null) flash([blocked.$2], brief: true);
       notify(message);
     }
     return result;
+  }
+
+  /// The value nearest [want], going from [from] (which works), that
+  /// [works] still takes, to 10 mm; [from] itself when nothing past it does.
+  static int nearestThatWorks(int from, int want, bool Function(int) works) {
+    if (from == want || works(want)) return want;
+    var good = from;
+    var bad = want;
+    while ((bad - good).abs() > 10) {
+      final mid = (good + bad) ~/ 2;
+      if (works(mid)) {
+        good = mid;
+      } else {
+        bad = mid;
+      }
+    }
+    return good;
+  }
+
+  /// The first of [ids] that is a door or window on this house, said by
+  /// the rooms it is between, and where it is: what stands in the way of
+  /// an edit, so the one refused knows what to move.
+  (String, PlanRect)? openingInTheWay(List<String> ids) {
+    for (final id in ids) {
+      for (var i = 0; i < history.present.floors.length; i++) {
+        final g = derived.floors[i];
+        final p = g.openings.where((p) => p.opening.id == id).firstOrNull;
+        if (p == null) continue;
+        final rooms = {for (final r in history.present.floors[i].rooms) r.id: r};
+        final names = <String>{
+          for (final e in g.base.edgesOnAxis(p.axis.id))
+            if (e.start.pos < p.end && p.start < e.end.pos)
+              for (final c in [e.negative, e.positive])
+                if (rooms[g.base.owners[c]] case final room?)
+                  displayRoomName(room)
+        }.toList();
+        final kind = openingName(p.opening);
+        final where = switch (names.length) {
+          0 => kind,
+          1 => tr3('「${names[0]}」的$kind', '«${names[0]}» бөлмесінің $kind',
+              '$kind в «${names[0]}»', 'the $kind of the ${names[0]}',
+              ky: '«${names[0]}» бөлмөсүнүн $kind',
+              uz: '“${names[0]}” xonasining $kind'),
+          _ => tr3(
+              '「${names[0]}」和「${names[1]}」之间的$kind',
+              '«${names[0]}» мен «${names[1]}» арасындағы $kind',
+              '$kind между «${names[0]}» и «${names[1]}»',
+              'the $kind between the ${names[0]} and the ${names[1]}',
+              ky: '«${names[0]}» менен «${names[1]}» ортосундагы $kind',
+              uz: '“${names[0]}” va “${names[1]}” orasidagi $kind'),
+        };
+        final u = (p.start + p.end) / 2;
+        final c = p.axis.pos.toDouble();
+        final half = (p.end - p.start) / 2;
+        final at = p.axis.dir == AxisDir.H
+            ? PlanRect(u - half, c - 200, u + half, c + 200)
+            : PlanRect(c - 200, u - half, c + 200, u + half);
+        return (
+          tr3('会碰到$where，先挪开它或少改一点',
+              '$where кедергі болады: оны жылжытыңыз не азырақ өзгертіңіз',
+              'Мешает $where: передвиньте её или измените меньше',
+              'It would hit $where; move that first or change less',
+              ky: '$where тоскоол болот: аны жылдырыңыз же азыраак өзгөртүңүз',
+              uz: '$where xalaqit beradi: uni suring yoki kamroq oʻzgartiring'),
+          at
+        );
+      }
+    }
+    return null;
   }
 
   Future<String?> ask(String label, String value, {bool number = false}) =>

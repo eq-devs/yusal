@@ -129,6 +129,22 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
     String Function() newId) {
   switch (kind) {
     case 'SetFootprintSize':
+      // Said in the house's own words before the document rules speak.
+      for (final key in ['width', 'depth']) {
+        final v = args[key] as int?;
+        if (v != null && (v < 3000 || v > 100000)) {
+          throw const _Refusal('房子的长宽要在 3 到 100 米之间');
+        }
+      }
+      final w = (args['width'] as int?) ?? doc.footprint.width;
+      final d = (args['depth'] as int?) ?? doc.footprint.depth;
+      final inner = [
+        for (final a in doc.axes.global) (a.dir, a.pos),
+        for (final a in doc.axes.floor) (a.dir, a.pos),
+      ];
+      if (inner.any((a) => a.$2 >= (a.$1 == AxisDir.V ? w : d))) {
+        throw const _Refusal('房子不能比里面的墙更小，请先挪动里面的墙', 'FOOTPRINT_TOO_SMALL');
+      }
       return _document(doc,
           footprint: BuildingFootprint(
               width: (args['width'] as int?) ?? doc.footprint.width,

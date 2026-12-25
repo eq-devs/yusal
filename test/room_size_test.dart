@@ -154,4 +154,55 @@ void main() {
         .map((r) => r.regions), floor.rooms.map((r) => r.regions));
     expect(t.takeException(), isNull);
   });
+
+  testWidgets(
+      'T7: a size that cannot be had says why, and how far it can go instead',
+      (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final doc = house();
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(doc);
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
+    await t.pumpAndSettle();
+    addTearDown(() async {
+      await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
+      await t.pumpAndSettle();
+    });
+    await t.tapAt(point(t, 2500, 4000));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('room-size')));
+    await t.pumpAndSettle();
+    // Wider than the house allows: the room next door would be gone.
+    await t.enterText(find.byKey(const Key('room-size-width')), '9.8');
+    await t.tap(find.byKey(const Key('room-size-ok')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('最多能改到'), findsOneWidget);
+    expect(find.textContaining('轴线'), findsNothing);
+    await t.tap(find.byKey(const Key('room-size-most')));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(milliseconds: 1600));
+    await t.pumpAndSettle();
+    final saved = await store.openProject(id);
+    expect(saved.floors.first.rooms, hasLength(2));
+    final wall = deriveFloorBase(saved, saved.floors.first.id)
+        .wallSegments
+        .firstWhere((w) => w.axis.kind != 'boundary');
+    expect(wall.axis.pos, greaterThan(5000));
+    expect(t.takeException(), isNull);
+  });
+
+  test('T7: the house is refused in its own words', () {
+    final doc = house();
+    String refused(Map<String, dynamic> a) => (executeCommand(
+            extractDesignState(doc),
+            DesignCommand('SetFootprintSize', a),
+            ctx) as Rejected)
+        .message;
+    expect(refused({'width': 2000}), '房子的长宽要在 3 到 100 米之间');
+    expect(refused({'width': 4500}), '房子不能比里面的墙更小，请先挪动里面的墙');
+  });
 }

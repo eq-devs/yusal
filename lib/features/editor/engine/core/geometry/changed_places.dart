@@ -181,3 +181,37 @@ bool _same(Object? a, Object? b) => switch ((a, b)) {
               .every((i) => _same(a[i], b[i])),
       _ => a == b,
     };
+
+/// The first thing the design gained or changed from [before] to [after],
+/// for a view that marks one thing (the 3D, the cost): furniture, then a
+/// door or window, then a room, then a stair. Null when nothing that stands
+/// in the house is new or different.
+SourceRef? changedSource(HouseDocument before, HouseDocument after) {
+  bool same<T>(T? a, T b) => a != null && (identical(a, b) || a == b);
+  final oldFurniture = {for (final f in before.extras.furniture) f.id: f};
+  for (final f in after.extras.furniture) {
+    if (!same(oldFurniture[f.id], f)) return FurnitureSource(f.id);
+  }
+  final oldFloors = {for (final f in before.floors) f.id: f};
+  for (final floor in after.floors) {
+    final was = oldFloors[floor.id];
+    final openings = {
+      for (final o in was?.openings ?? const <Opening>[]) o.id: o
+    };
+    for (final o in floor.openings) {
+      if (!same(openings[o.id], o)) return OpeningSource(o.id);
+    }
+  }
+  for (final floor in after.floors) {
+    final was = oldFloors[floor.id];
+    final rooms = {for (final r in was?.rooms ?? const <Room>[]) r.id: r};
+    for (final r in floor.rooms) {
+      if (!same(rooms[r.id], r)) return RoomSource(r.id);
+    }
+    final stairs = {for (final s in was?.stairs ?? const <Stair>[]) s.id: s};
+    for (final s in floor.stairs) {
+      if (!same(stairs[s.id], s)) return StairSource(s.id);
+    }
+  }
+  return null;
+}

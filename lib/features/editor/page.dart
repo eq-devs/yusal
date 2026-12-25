@@ -417,7 +417,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// another floor, that floor comes up.
   void showVoiceChange() {
     final before = _beforeVoice;
-    if (before == null || tab != 'plan') return;
+    if (before == null) return;
+    // The 3D and the cost mark one thing by fading the rest.
+    if (tab == 'ext' || tab == 'cost') {
+      final source = changedSource(before, history.present);
+      if (source != null) scenePicked = source;
+      return;
+    }
+    if (tab != 'plan') return;
     var places = changedPlaces(before, history.present, floor.id);
     if (places.isEmpty) {
       for (final (i, f) in history.present.floors.indexed) {

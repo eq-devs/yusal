@@ -276,7 +276,60 @@ extension _PlanDock on _HouseEditorState {
           _choice(
               'add-trace', traceTitle, tool == EditorTool.trace, chooseTrace),
         ]),
+        // The whole house's shape, where people look for it: beside its
+        // size, not deep in the size dialog.
+        fadeRow([
+          _choice(
+              'add-cut',
+              tr3('切角', 'Бұрышты кесу', 'Срезать угол', 'Cut a corner',
+                  ky: 'Бурчту кесүү', uz: 'Burchakni kesish'),
+              false, () {
+            resetInteraction();
+            cutCornerDialog();
+          }, icon: YIcons.crop),
+          _choice(
+              'add-flip',
+              tr3('翻转', 'Аудару', 'Отразить', 'Mirror',
+                  ky: 'Чагылдыруу', uz: 'Aks ettirish'),
+              false,
+              flipHouse,
+              icon: YIcons.flip),
+        ]),
       ];
+
+  /// Mirrors the whole house, left to right or top to bottom.
+  Future<void> flipHouse() async {
+    resetInteraction();
+    final direction = await showMotionSheet<String>(
+        context: context,
+        builder: (context) => SafeArea(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                  contentPadding: tilePad,
+                  key: const Key('flip-horizontal'),
+                  leading: const Icon(YIcons.flip),
+                  title: Text(tr3('左右翻转', 'Оңнан солға', 'Слева направо',
+                      'Left to right',
+                      ky: 'Солдон оңго', uz: 'Chapdan oʻngga')),
+                  onTap: () => Navigator.pop(context, 'horizontal')),
+              ListTile(
+                  contentPadding: tilePad,
+                  key: const Key('flip-vertical'),
+                  leading: const RotatedBox(
+                      quarterTurns: 1, child: Icon(YIcons.flip)),
+                  title: Text(tr3('上下翻转', 'Жоғарыдан төменге',
+                      'Сверху вниз', 'Top to bottom',
+                      ky: 'Үстүдөн ылдый', uz: 'Tepadan pastga')),
+                  onTap: () => Navigator.pop(context, 'vertical')),
+            ])));
+    if (direction == null || !mounted) return;
+    if (action('MirrorPlan', {'direction': direction}) is Applied) {
+      notify(
+          tr3('房子翻转了', 'Үй аударылды', 'Дом отражён', 'The house is mirrored',
+              ky: 'Үй чагылдырылды', uz: 'Uy aks ettirildi'),
+          undo: undo);
+    }
+  }
 
   String _capital(String s) => s[0].toUpperCase() + s.substring(1);
 

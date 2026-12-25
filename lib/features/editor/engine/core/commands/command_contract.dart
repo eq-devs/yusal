@@ -317,6 +317,26 @@ CommandResult _executeCommand(
           : Rejected('SPATIAL_CONFLICT', result.error!,
               objectIds: result.objectIds);
     }
+    // Grown or shrunk on the left or bottom side: everything in the house
+    // keeps its place against that side's far wall. Flipped, sized on the
+    // right or top, and flipped back.
+    if (command.kind == 'SetFootprintSize' &&
+        (args['side'] == 'left' || args['side'] == 'bottom')) {
+      final horizontal = args['side'] == 'left';
+      final flipped = mirrorPlan(doc, horizontal: horizontal);
+      if (!flipped.accepted) {
+        return Rejected('SPATIAL_CONFLICT', flipped.error!);
+      }
+      final sized = executeDocumentCommand(flipped.document!,
+          'SetFootprintSize', {...args}..remove('side'), context.newId);
+      if (!sized.accepted) {
+        return Rejected(sized.code, sized.error!, objectIds: sized.objectIds);
+      }
+      final back = mirrorPlan(sized.document!, horizontal: horizontal);
+      if (!back.accepted) return Rejected('SPATIAL_CONFLICT', back.error!);
+      return Applied(
+          extractDesignState(back.document!).withExtras(back.document!.extras));
+    }
     if (command.kind == 'MirrorPlan') {
       final result =
           mirrorPlan(doc, horizontal: args['direction'] != 'vertical');

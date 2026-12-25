@@ -397,6 +397,23 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T33: mirroring and cutting a corner sit on the wall panel',
+      (t) async {
+    final doc = house();
+    final saved = await mount(t, doc);
+    await openPanel(t, 'quick-wall', 'add-flip');
+    expect(find.byKey(const ValueKey('add-cut')), findsOneWidget);
+    await t.tap(find.byKey(const Key('flip-vertical')));
+    await t.pumpAndSettle();
+    expect(find.text('房子翻转了'), findsOneWidget);
+    final flipped = await saved();
+    final wall = deriveFloorBase(flipped, flipped.floors.first.id)
+        .wallSegments
+        .firstWhere((w) => w.axis.kind != 'boundary');
+    expect(wall.axis.pos, doc.footprint.depth - 5000);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('one window in hand goes on wall after wall', (t) async {
     final saved = await mount(t, house());
     // The first thing a floor needs is a door, after it windows.

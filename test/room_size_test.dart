@@ -248,6 +248,26 @@ void main() {
     expect(wan(3560000), '356 万');
   });
 
+  test('T33: grown on the left, everything keeps its place to the right', () {
+    final doc = house();
+    final grown =
+        run(doc, 'SetFootprintSize', {'width': 12000, 'side': 'left'});
+    expect(grown.footprint.width, 12000);
+    final wall = deriveFloorBase(grown, grown.floors.first.id)
+        .wallSegments
+        .firstWhere((w) => w.axis.kind != 'boundary');
+    expect(wall.axis.pos, 7000);
+    final before = deriveHouse(doc).floors.first.openings.single;
+    final after = deriveHouse(grown).floors.first.openings.single;
+    expect(after.start, before.start + 2000);
+    expect(after.status, 'ok');
+    // The bottom side, and back.
+    final lower =
+        run(grown, 'SetFootprintSize', {'depth': 9000, 'side': 'bottom'});
+    expect(deriveHouse(lower).floors.first.openings.single.axis.pos, 0);
+    expect(lower.footprint.depth, 9000);
+  });
+
   test('T7: the house is refused in its own words', () {
     final doc = house();
     String refused(Map<String, dynamic> a) => (executeCommand(

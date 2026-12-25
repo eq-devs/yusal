@@ -1209,11 +1209,14 @@ class FloorPlanPainter extends CustomPainter {
             rect.center + const Offset(0, 6), cross);
     }
     if (resizeHandles) {
-      // Round grips with two-way arrows: drag right edge for width, top
-      // edge for length.
-      final right = point(width, depth / 2, size);
-      final top = point(width / 2, depth, size);
-      for (final (center, horizontal) in [(right, true), (top, false)]) {
+      // Round grips with two-way arrows on all four sides: each side
+      // moves on its own, the far side stays.
+      for (final (center, horizontal) in [
+        (point(width, depth / 2, size), true),
+        (point(width / 2, depth, size), false),
+        (point(0, depth / 2, size), true),
+        (point(width / 2, 0, size), false),
+      ]) {
         final r = px(16);
         canvas
           ..drawCircle(center, r + px(2), Paint()..color = t.panel)

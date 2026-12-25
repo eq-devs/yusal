@@ -35,6 +35,12 @@ extension _DragTool on _HouseEditorState {
       } else if ((point - painter.point(width / 2, depth, size)).distance <=
           reach) {
         draggingAxis = base.axes.h.last;
+      } else if ((point - painter.point(0, depth / 2, size)).distance <=
+          reach) {
+        draggingAxis = base.axes.v.first;
+      } else if ((point - painter.point(width / 2, 0, size)).distance <=
+          reach) {
+        draggingAxis = base.axes.h.first;
       }
     } else if (tool == EditorTool.grid) {
       final axes = base.axes.all
@@ -89,10 +95,17 @@ extension _DragTool on _HouseEditorState {
         };
       } else if (axis.kind == 'boundary') {
         dragKind = 'SetFootprintSize';
+        final fp = history.present.footprint;
+        final along = axis.dir == AxisDir.V ? x : y;
+        // The left and bottom sides measure back from the far side.
+        final low = axis.pos == 0;
+        final length = low
+            ? (axis.dir == AxisDir.V ? fp.width : fp.depth) - along
+            : along;
         dragArguments = {
           axis.dir == AxisDir.V ? 'width' : 'depth':
-              ((axis.dir == AxisDir.V ? x : y) / 100).round().clamp(30, 1000) *
-                  100
+              (length / 100).round().clamp(30, 1000) * 100,
+          if (low) 'side': axis.dir == AxisDir.V ? 'left' : 'bottom',
         };
       } else {
         var low = 0;

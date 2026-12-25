@@ -74,7 +74,16 @@ void main() {
   testWidgets(
       'T29: a dragged door slides along its own wall, never onto another',
       (tester) async {
+    // Wide enough that the door's card stands beside the plan.
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final session = await mount(tester, doorHouse());
+    // A door moves once it is picked (T26); a drag from a door that is
+    // not picked moves the view.
+    await tester.tapAt(point(tester, 6000, 0));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     // Screen points from the plan as it stands before the drag moves it.
     final aside = point(tester, 7000, 2000);
     final across = point(tester, 8000, 5000);
@@ -90,6 +99,44 @@ void main() {
     expect(opening.anchor.axisId, '@bottom');
     final placed = deriveHouse(doc).floors.first.openings.single;
     expect((placed.start + placed.end) / 2, closeTo(8000, 60));
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+      'T26: one finger dragged slowly from a door not picked moves the view',
+      (tester) async {
+    final session = await mount(tester, doorHouse());
+    final before = await session.store.openProject(session.id);
+    final gesture = await tester.startGesture(point(tester, 6000, 0));
+    for (var i = 1; i <= 12; i++) {
+      await gesture.moveBy(const Offset(6, 14));
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await saved(tester);
+    final after = await session.store.openProject(session.id);
+    expect(after.floors.first.openings, before.floors.first.openings);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('T26: one finger dragged slowly along a wall moves the view',
+      (tester) async {
+    final session = await mount(tester, house(columns: 2));
+    final before = await session.store.openProject(session.id);
+    final fp = before.footprint;
+    // From the inner wall, then from an outer one, nothing picked.
+    for (final (x, y) in [(fp.width / 2, fp.depth / 2), (0.0, fp.depth / 2)]) {
+      final gesture = await tester.startGesture(point(tester, x, y));
+      for (var i = 1; i <= 12; i++) {
+        await gesture.moveBy(const Offset(14, 4));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await saved(tester);
+    final after = await session.store.openProject(session.id);
+    expect(after.floors, before.floors);
     expect(tester.takeException(), isNull);
   });
   testWidgets('second pointer cancels rectangle creation', (tester) async {

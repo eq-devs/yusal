@@ -118,8 +118,9 @@ extension _RoomSideTool on _HouseEditorState {
     final g = (spatialBase ?? base).roomsById[room.id];
     if (g == null || g.clearRects.isEmpty) return '';
     final r = g.clearRects.reduce((a, b) => a.area >= b.area ? a : b);
-    // In metres, as the size dialog takes it.
-    return '${m2dp(r.right - r.left)} × ${m2dp(r.top - r.bottom)} $unitM'
+    // In metres, as the size dialog takes it; the ㎡ after it says so, and
+    // the line stays one line on a phone.
+    return '${m2dp(r.right - r.left)} × ${m2dp(r.top - r.bottom)}'
         ' · ${dec((g.clearArea / 1e6).toStringAsFixed(1))} $unitM2';
   }
 

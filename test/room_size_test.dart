@@ -107,18 +107,15 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('a room that would squeeze its neighbour asks first',
-      (t) async {
+  testWidgets('a room that would squeeze its neighbour asks first', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     var n = 0;
     final doc = housePlans(const HouseBrief(width: 10000, depth: 10000),
-            name: 'x',
-            timestamp: ctx.now(),
-            newId: () => 'hp${n++}')
-        .first
-        .document;
+        name: 'x',
+        timestamp: ctx.now(),
+        newId: () => 'hp${n++}').first.document;
     final floor = doc.floors.single;
     final base = deriveFloorBase(doc, floor.id);
     final bedroom = floor.rooms.firstWhere((r) => r.type == RoomType.bedroom);
@@ -136,8 +133,16 @@ void main() {
       await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
       await t.pumpAndSettle();
     });
-    await t.tapAt(point(t, (rect.left + rect.right) / 2,
-        (rect.bottom + rect.top) / 2));
+    // A tap on the bed picks the bed: aim at the floor beside it.
+    final free = [
+      for (var x = rect.left + 300; x < rect.right - 300; x += 200)
+        for (var y = rect.bottom + 300; y < rect.top - 300; y += 200) (x, y)
+    ].firstWhere((p) => !doc.extras.furniture.any((f) =>
+        p.$1 >= f.x - 100 &&
+        p.$1 <= f.right + 100 &&
+        p.$2 >= f.y - 100 &&
+        p.$2 <= f.top + 100));
+    await t.tapAt(point(t, free.$1, free.$2));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('room-size')));
     await t.pumpAndSettle();
@@ -150,8 +155,9 @@ void main() {
     await t.tap(find.text('不改了'));
     await t.pumpAndSettle();
     await t.pump(const Duration(milliseconds: 1600));
-    expect((await store.openProject(id)).floors.single.rooms
-        .map((r) => r.regions), floor.rooms.map((r) => r.regions));
+    expect(
+        (await store.openProject(id)).floors.single.rooms.map((r) => r.regions),
+        floor.rooms.map((r) => r.regions));
     expect(t.takeException(), isNull);
   });
 

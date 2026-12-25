@@ -3,6 +3,11 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_wish.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
+import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
+import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
@@ -447,8 +452,44 @@ Future<HousePlan?> showHousePlans(BuildContext context, List<HousePlan> plans) {
                                         'A corridor down the middle, rooms on both sides',
                                         ky: 'Ортодо коридор, бөлмөлөр эки жагында',
                                         uz: 'Oʻrtada koridor, xonalar ikki tomonda')),
+                                // What the plan would open with on the
+                                // issue chip.
+                                Builder(builder: (context) {
+                                  final n = issuesToFix(plan.document);
+                                  return Text(
+                                      key: Key('plan-$i-issues'),
+                                      n == 0
+                                          ? tr3('没有要改的问题', 'Түзететін мәселе жоқ',
+                                              'Нечего исправлять', 'Nothing to fix',
+                                              ky: 'Оңдой турган маселе жок',
+                                              uz: 'Tuzatadigan muammo yoʻq')
+                                          : tr3('$n 个问题要改', 'Түзетуге $n мәселе',
+                                              'Замечаний к исправлению: $n',
+                                              'Issues to fix: $n',
+                                              ky: 'Оңдоочу маселелер: $n',
+                                              uz: 'Tuzatiladigan muammolar: $n'),
+                                      style: TextStyle(
+                                          fontSize: 12,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant));
+                                }),
                               ])))
                   ]))));
+}
+
+/// How many issues [doc] asks to fix: the number the plan's issue chip
+/// shows for it.
+int issuesToFix(HouseDocument doc) {
+  final derived = deriveHouse(doc);
+  return runChecks(doc, derived).length +
+      [
+        ...constructionChecks(doc, derived, nameOf: roomLabel),
+        ...heatChecks(doc, heatLoss(doc, derived)),
+        ...siteChecks(doc, nameOf: (i) => i.label ?? siteName(i.kind)),
+      ]
+          .where((c) => c.level == IssueLevel.crit || c.level == IssueLevel.warn)
+          .length;
 }
 
 /// The ground floor of [plan], as the editor draws it.

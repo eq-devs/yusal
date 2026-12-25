@@ -370,6 +370,33 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T18: an issue is fixed for you, or put aside for now',
+      (t) async {
+    final saved = await mount(t, house());
+    await openIssues(t);
+    await t.pumpAndSettle();
+    final fix = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('issue-fix-R04'));
+    final before = find.byKey(const Key('issues-to-fix'));
+    final count = (t.widget<Text>(before)).data!;
+    await t.ensureVisible(fix.first);
+    await t.tap(fix.first);
+    await t.pumpAndSettle();
+    expect((await saved()).floors.first.openings.whereType<DoorOpening>(),
+        hasLength(1));
+    final ignore = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('issue-ignore-'));
+    final ignored = ignore.evaluate().length;
+    await t.ensureVisible(ignore.first);
+    await t.tap(ignore.first);
+    await t.pumpAndSettle();
+    expect(ignore.evaluate().length, ignored - 1);
+    expect(t.widget<Text>(before).data, isNot(count));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('one window in hand goes on wall after wall', (t) async {
     final saved = await mount(t, house());
     // The first thing a floor needs is a door, after it windows.

@@ -596,6 +596,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// the good points unfold on demand.
   bool issuesUnfolded = false;
 
+  /// Findings put aside with "not now" in this session, by [issueKey].
+  final ignoredIssues = <String>{};
+
   /// The design shown in the scheme comparison.
   String? compareId;
   HouseDocument? compareDoc;

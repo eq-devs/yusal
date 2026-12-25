@@ -542,7 +542,12 @@ extension _PlanTab on _HouseEditorState {
     for (final i in doc.extras.issues) {
       count(Level.values[i.level.index]);
     }
+    // What was put aside with "not now" is not counted.
     for (final r in runChecks(doc, derived)) {
+      if (ignoredIssues
+          .contains(issueKey(r.ruleId, r.floorId, r.objectIds.join(',')))) {
+        continue;
+      }
       count(r.level == 'important' ? Level.crit : Level.warn);
     }
     for (final c in [
@@ -550,6 +555,9 @@ extension _PlanTab on _HouseEditorState {
       ...heatChecks(doc, heatLoss(doc, derived)),
       ...siteChecks(doc, nameOf: siteItemName),
     ]) {
+      if (ignoredIssues.contains(issueKey(c.code, c.floorId, c.title.$1))) {
+        continue;
+      }
       count(Level.values[c.level.index]);
     }
     return (crit: crit, warn: warn);

@@ -444,17 +444,17 @@ const _enByKk = <String, String>{
   'Қазандық': 'Boiler room',
   'Жиһаз үйдің ішінде тұруы керек': 'Furniture goes inside the house',
   'Жиһаз қабырғаға кіріп тұрмауы керек, бөлменің ішіне жылжытыңыз':
-      'Furniture can\'t stand in a wall; move it into the room',
+      "Furniture can't stand in a wall; move it into the room",
   'Мұнда бұруға орын жоқ, алдымен бос жерге жылжытыңыз':
-      'There\'s no room to turn it here; move it somewhere clearer first',
+      "There's no room to turn it here; move it somewhere clearer first",
   'Еденнен биіктігі 0-ден кем болмайды':
-      'The height from the floor can\'t be below 0',
+      "The height from the floor can't be below 0",
   'Жаңа бөлме түгелдей бір бөлменің ішінде болуы керек: жылжытыңыз не кішірейтіңіз':
       'The new room has to fit inside one room; move it or make it smaller',
   'Үйдің ұзындығы мен ені 3–100 м болуы керек':
       'The house must be 3–100 m long and wide',
   'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз':
-      'The house can\'t be smaller than its inside walls; move those walls first',
+      "The house can't be smaller than its inside walls; move those walls first",
   'Бұл жиһазды қоятын орын жоқ':
       'There is no room for these pieces',
   'Есік пен қабырға бұрышының арасында кемінде 0,10 м қалдырыңыз':

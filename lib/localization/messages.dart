@@ -545,7 +545,7 @@ final _patterns = <(
     (m) =>
         'Высота от пола вместе с высотой мебели не может быть больше высоты этажа (${_d(m[1]!)} м)',
     (m) =>
-        'Its height from the floor plus its own height can\'t be more than the floor height (${m[1]} m)',
+        "Its height from the floor plus its own height can't be more than the floor height (${m[1]} m)",
     (m) =>
         'Полдон бийиктиги менен эмеректин бийиктиги кабаттын бийиктигинен (${_d(m[1]!)} м) ашпашы керек',
     (m) =>

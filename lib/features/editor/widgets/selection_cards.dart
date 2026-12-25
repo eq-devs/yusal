@@ -524,14 +524,14 @@ extension _SelectionCards on _HouseEditorState {
             // On a phone both stand in the card's own line.
             if (!phone) ...[
               Kv(
-                  '${stats.clearWidth.round()} × ${stats.clearDepth.round()}',
+                  '${m2dp(stats.clearWidth)} × ${m2dp(stats.clearDepth)} $unitM',
                   tr3(
-                      '净尺寸 mm · 点这里改',
-                      'Таза өлшем, мм · өзгерту',
-                      'В свету, мм · изменить',
-                      'Clear size, mm · tap to change',
-                      ky: 'Таза өлчөм, мм · өзгөртүү',
-                      uz: 'Sof oʻlcham, mm · oʻzgartirish'),
+                      '净尺寸 · 点这里改',
+                      'Таза өлшем · өзгерту',
+                      'В свету · изменить',
+                      'Clear size · tap to change',
+                      ky: 'Таза өлчөм · өзгөртүү',
+                      uz: 'Sof oʻlcham · oʻzgartirish'),
                   onTap: () => editRoomSize(room)),
               Kv(
                   '${dec(area.toStringAsFixed(1))} $unitM2',

@@ -199,11 +199,42 @@ String materialName(LayerMaterial m) => switch (m) {
 
 /// A room's name as shown: the name the user gave, or for an automatic
 /// name, its type in the app's language.
-String roomLabel(Room r) {
-  for (final e in roomNames.entries) {
-    if (r.name == e.value) return roomTypeName(e.key);
+String roomLabel(Room r) => _autoName(r.name) ?? r.name;
+
+/// Every name the app gives a room by itself, in every language, to the
+/// key it stands for ("Bedroom" → bedroom).
+Map<String, String>? _autoNames;
+
+Map<String, String> _automatic() {
+  final cached = _autoNames;
+  if (cached != null) return cached;
+  final names = <String, String>{
+    for (final e in roomNames.entries) e.value: e.key.name,
+  };
+  final lang = appLang;
+  for (final l in AppLang.values) {
+    appLang = l;
+    for (final t in RoomType.values) {
+      names[roomTypeName(t)] = t.name;
+    }
+    for (final e in wishRoomNames().entries) {
+      names[e.value] = e.key;
+    }
   }
-  return r.name;
+  appLang = lang;
+  return _autoNames = names;
+}
+
+/// A name the app gave a room, numbered or not ("Bedroom 2"), in the
+/// current language; null for a name the owner gave.
+String? _autoName(String name) {
+  final m = RegExp(r'^(.*?)(?: (\d+))?$').firstMatch(name)!;
+  final key = _automatic()[m[1]!];
+  if (key == null) return null;
+  final type = RoomType.values.where((t) => t.name == key).firstOrNull;
+  final shown = wishRoomNames()[key] ?? (type == null ? null : roomTypeName(type));
+  if (shown == null) return null;
+  return m[2] == null ? shown : '$shown ${m[2]}';
 }
 
 String roomTypeName(RoomType type) => switch (type) {
@@ -231,12 +262,7 @@ String roomTypeName(RoomType type) => switch (type) {
 
 /// A room's name as shown: the name its owner gave it, or, for a name the
 /// tool gave automatically, the room type in the current language.
-String shownRoomName(Room r) {
-  for (final e in roomNames.entries) {
-    if (r.name == e.value) return roomTypeName(e.key);
-  }
-  return r.name;
-}
+String shownRoomName(Room r) => roomLabel(r);
 
 /// Room names by type in the app's language, for a house drawn from a
 /// wish.

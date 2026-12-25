@@ -3,6 +3,7 @@ import 'package:yusal/features/editor/engine/core/commands/object_catalog.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/session/engine_session.dart';
 import 'package:yusal/features/voice/actions/design.dart';
+import 'package:yusal/features/voice/actions/losses.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/state/screen.dart';
@@ -54,6 +55,14 @@ final engineActions = <AppAction>[
     },
     when: _inEditor,
     risk: Risk.undoable,
+    // Whatever takes something out is said first.
+    caution: (ctx, args) {
+      final host = _host;
+      final spec = commandSpec(args.choice('kind'));
+      if (host == null || spec == null || !spec.removes) return null;
+      return lossOf(
+          host.document, spec.kind, _withIds(ctx, args.object('arguments')));
+    },
     run: (ctx, args) async {
       final host = _host!;
       final spec = commandSpec(args.choice('kind'))!;

@@ -45,6 +45,10 @@ class VoiceSettings extends ChangeNotifier {
   /// reaches other people.
   bool askBeforeChanges = false;
 
+  /// Whether the user has chosen [askBeforeChanges] themselves. Until then
+  /// the first change voice makes asks, and offers the choice.
+  bool askChosen = false;
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -55,7 +59,9 @@ class VoiceSettings extends ChangeNotifier {
       voice = p.getInt('voice-speaker') ?? voice;
       speed = p.getDouble('voice-speed') ?? speed;
       autoRead = p.getBool('voice-auto-read') ?? autoRead;
-      askBeforeChanges = p.getBool('voice-ask-first') ?? askBeforeChanges;
+      final ask = p.getBool('voice-ask-first');
+      askChosen = ask != null;
+      askBeforeChanges = ask ?? askBeforeChanges;
     } catch (_) {
       /* Storage unavailable: keep the defaults. */
     }
@@ -94,6 +100,7 @@ class VoiceSettings extends ChangeNotifier {
 
   void setAskBeforeChanges(bool v) {
     askBeforeChanges = v;
+    askChosen = true;
     _save((p) => p.setBool('voice-ask-first', v));
   }
 }

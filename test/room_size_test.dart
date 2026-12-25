@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -199,6 +200,52 @@ void main() {
         .firstWhere((w) => w.axis.kind != 'boundary');
     expect(wall.axis.pos, greaterThan(5000));
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('T10: a house far bigger than a home asks first', (t) async {
+    t.view.physicalSize = const Size(1280, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final doc = house();
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(doc);
+    await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+            home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
+    await t.pumpAndSettle();
+    addTearDown(() async {
+      await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
+      await t.pumpAndSettle();
+    });
+    Future<void> ask() async {
+      await t.tap(find.byTooltip('房屋长宽').first);
+      await t.pumpAndSettle();
+      final fields = find.descendant(
+          of: find.byType(BottomSheet), matching: find.byType(TextField));
+      await t.enterText(fields.at(0), '100');
+      await t.enterText(fields.at(1), '100');
+      await t.tap(find.text('应用尺寸'));
+      await t.pumpAndSettle();
+    }
+
+    await ask();
+    expect(find.text('房子要这么大吗？'), findsOneWidget);
+    await t.tap(find.text('取消'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(milliseconds: 1600));
+    expect((await store.openProject(id)).footprint.width, doc.footprint.width);
+    await ask();
+    await t.tap(find.text('就这么大'));
+    await t.pumpAndSettle();
+    await t.pump(const Duration(milliseconds: 1600));
+    await t.pumpAndSettle();
+    expect((await store.openProject(id)).footprint.width, 100000);
+    expect(t.takeException(), isNull);
+  });
+
+  test('T10: a large amount reads in 亿, not tens of thousands of 万', () {
+    expect(wan(1151950000), '11.5 亿');
+    expect(wan(3560000), '356 万');
   });
 
   test('T7: the house is refused in its own words', () {

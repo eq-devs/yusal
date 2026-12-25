@@ -1118,7 +1118,7 @@ extension _CostTools on _HouseEditorState {
                 ? '${dec((v / 1e6).toStringAsFixed(1))} mln'
                 : isEn
                     ? '${(v / 1e6).toStringAsFixed(1)}M'
-                    : '${(v / 1e4).round()} 万';
+                    : wan(v);
 
     // Each figure stays on one line: a narrow panel wraps between them,
     // never inside one ("₸ 16 104 144 – 27 / 492 848").

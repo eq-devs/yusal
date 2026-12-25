@@ -1890,6 +1890,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         }
       });
       if (!quiet &&
+          !warnBig(was) &&
           kind != 'MoveFurnitureIn' &&
           !warnPressed(was) &&
           kind.endsWith('DrawnWall')) {
@@ -1907,6 +1908,70 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       notify(message);
     }
     return result;
+  }
+
+  /// A house bigger than homes usually are: a side over 30 m, or over
+  /// 600 ㎡ a floor.
+  static bool bigHouse(int w, int d) =>
+      w > 30000 || d > 30000 || w * d > 600000000;
+
+  /// Set while a size already asked about is applied.
+  bool bigAsked = false;
+
+  String houseSize(int w, int d) =>
+      '${dec((w / 1000).toStringAsFixed(1))} × ${dec((d / 1000).toStringAsFixed(1))} $unitM';
+
+  /// Sets the house's size from a dialog; a size far beyond a home's asks
+  /// first.
+  Future<void> resizeHouse(Map<String, dynamic> args) async {
+    final fp = history.present.footprint;
+    final w = (args['width'] as int?) ?? fp.width;
+    final d = (args['depth'] as int?) ?? fp.depth;
+    if (bigHouse(w, d) && !bigHouse(fp.width, fp.depth)) {
+      final yes = await confirmDialog(
+          context,
+          tr3('房子要这么大吗？', 'Үй осынша үлкен бола ма?',
+              'Дом будет таким большим?', 'Make the house this big?',
+              ky: 'Үй ушунчалык чоң болобу?', uz: 'Uy shunchalik katta boʻladimi?'),
+          body: tr3(
+              '${houseSize(w, d)}，比一般的住宅大很多。',
+              '${houseSize(w, d)}, әдеттегі үйден әлдеқайда үлкен.',
+              '${houseSize(w, d)} — намного больше обычного дома.',
+              '${houseSize(w, d)} is far bigger than a usual home.',
+              ky: '${houseSize(w, d)}, кадимки үйдөн алда канча чоң.',
+              uz: '${houseSize(w, d)}, oddiy uydan ancha katta.'),
+          ok: tr3('就这么大', 'Осылай қалсын', 'Да, такой', 'Yes, this big',
+              ky: 'Ушундай болсун', uz: 'Shunday boʻlsin'));
+      if (!yes || !mounted) return;
+    }
+    bigAsked = true;
+    action('SetFootprintSize', args);
+    bigAsked = false;
+  }
+
+  /// After a drag made the house far bigger than a home, without asking:
+  /// says how big, and offers the size it was.
+  bool warnBig(HouseDocument before) {
+    final fp = history.present.footprint;
+    if (bigAsked ||
+        !bigHouse(fp.width, fp.depth) ||
+        bigHouse(before.footprint.width, before.footprint.depth)) {
+      return false;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      notify(
+          tr3(
+              '房子有 ${houseSize(fp.width, fp.depth)}，比一般的住宅大很多',
+              'Үй ${houseSize(fp.width, fp.depth)}, әдеттегі үйден әлдеқайда үлкен',
+              'Дом ${houseSize(fp.width, fp.depth)} — намного больше обычного',
+              'The house is ${houseSize(fp.width, fp.depth)}, far bigger than a usual home',
+              ky: 'Үй ${houseSize(fp.width, fp.depth)}, кадимки үйдөн алда канча чоң',
+              uz: 'Uy ${houseSize(fp.width, fp.depth)}, oddiy uydan ancha katta'),
+          undo: undo,
+          duration: const Duration(seconds: 6));
+    });
+    return true;
   }
 
   /// After an edit that left furniture in a wall, under a stair or outside

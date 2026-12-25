@@ -38,7 +38,7 @@ extension _EditorDialogs on _HouseEditorState {
           choice == 'width'
               ? history.present.footprint.width
               : history.present.footprint.depth);
-      if (value != null) action('SetFootprintSize', {choice!: value});
+      if (value != null) await resizeHouse({choice!: value});
     }
     if (choice == 'flat') {
       final height = await length(
@@ -459,7 +459,7 @@ extension _EditorDialogs on _HouseEditorState {
                                       return;
                                     }
                                     Navigator.pop(context);
-                                    action('SetFootprintSize', args);
+                                    resizeHouse(args);
                                   },
                                   child: Text(tr3('应用尺寸', 'Өлшемді қолдану',
                                       'Применить размер',
@@ -989,8 +989,7 @@ extension _EditorDialogs on _HouseEditorState {
           span.length.round());
       if (mounted) update(() => editingDimension = null);
       if (value != null && mounted) {
-        action(
-            'SetFootprintSize', {span.horizontal ? 'width' : 'depth': value});
+        await resizeHouse({span.horizontal ? 'width' : 'depth': value});
       }
       return;
     }
@@ -1104,7 +1103,7 @@ extension _EditorDialogs on _HouseEditorState {
     final delta = choice.length - span.length.round();
     if (delta == 0) return;
     if (low == null && high == null) {
-      action('SetFootprintSize', {
+      await resizeHouse({
         span.horizontal ? 'width' : 'depth':
             (span.horizontal ? fp.width : fp.depth) + delta
       });

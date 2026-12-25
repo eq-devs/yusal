@@ -241,6 +241,11 @@ String groupDigits(num value) {
   return out.toString();
 }
 
+/// A large amount in Chinese: 万 up to 亿, then 亿 with one decimal, so
+/// 11.5 亿 never reads "115195 万".
+String wan(num v) =>
+    v < 1e8 ? '${(v / 1e4).round()} 万' : '${(v / 1e8).toStringAsFixed(1)} 亿';
+
 /// Metres from millimetres, two decimals: 3600 → "3.60".
 String m2dp(num mm) => dec((mm / 1000).toStringAsFixed(2));
 

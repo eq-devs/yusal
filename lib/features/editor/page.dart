@@ -2170,21 +2170,30 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     return null;
   }
 
-  Future<String?> ask(String label, String value, {bool number = false}) =>
+  Future<String?> ask(String label, String value,
+          {bool number = false, String? Function(double value)? check}) =>
       promptText(context,
           title: label,
           initial: value,
           number: number,
+          check: check,
           cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
               ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
           ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'));
 
-  Future<int?> length(String label, int value) async {
+  /// A length typed in metres; with [range] in millimetres, a figure
+  /// outside it is refused in the field with the range.
+  Future<int?> length(String label, int value, {(int, int)? range}) async {
     final result = await ask(
         tr3('$label（米）', '$label (м)', '$label (м)', '$label (m)',
             ky: '$label (м)', uz: '$label (m)'),
         (value / 1000).toStringAsFixed(2),
-        number: true);
+        number: true,
+        check: range == null
+            ? null
+            : (v) => v * 1000 < range.$1 - 0.5 || v * 1000 > range.$2 + 0.5
+                ? between(m2dp(range.$1), m2dp(range.$2), unitM)
+                : null);
     final parsed = parseNumber(result ?? '');
     if (parsed == null) return null;
     return (parsed * 1000).round();

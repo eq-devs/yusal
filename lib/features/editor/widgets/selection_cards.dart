@@ -343,10 +343,17 @@ extension _SelectionCards on _HouseEditorState {
                 ])));
   }
 
-  Future<int?> askMm(String title, num value) async {
+  /// A figure in millimetres; with [range], one outside it is refused in
+  /// the field with the range.
+  Future<int?> askMm(String title, num value, {(int, int)? range}) async {
     final text = await promptText(context,
         title: title,
         initial: '${value.round()}',
+        check: range == null
+            ? null
+            : (v) => v.round() < range.$1 || v.round() > range.$2
+                ? between('${range.$1}', '${range.$2}', unitMm)
+                : null,
         cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
             ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
@@ -463,7 +470,8 @@ extension _SelectionCards on _HouseEditorState {
               tr3('房间名称', 'Бөлме атауы', 'Название комнаты', 'Room name',
                   ky: 'Бөлмөнүн аталышы', uz: 'Xona nomi'),
               name);
-          if (value != null && value.trim().isNotEmpty) {
+          // An empty name is sent too, and refused with the reason.
+          if (value != null) {
             action('RenameRoom', {'roomId': room.id, 'value': value.trim()});
           }
         },
@@ -1261,7 +1269,8 @@ extension _SelectionCards on _HouseEditorState {
               final v = await askMm(
                   tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height',
                       ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'),
-                  floor.height);
+                  floor.height,
+                  range: DocumentLimits.floorHeight);
               if (v != null) {
                 action('SetFloorHeight', {'floorId': floor.id, 'value': v});
               }

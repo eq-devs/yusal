@@ -414,6 +414,28 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T27: a figure that does not fit says the range', (t) async {
+    await mount(t, house());
+    await t.tap(find.byKey(const Key('floor-pill')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('层高'), 80,
+        scrollable: find.byType(Scrollable).last);
+    await t.tap(find.text('层高'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, '20');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    expect(find.text('要在 2.40 到 6.00 米之间'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, 'abc');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    expect(find.text('请输入数字'), findsOneWidget);
+    await t.enterText(find.byType(TextField).last, '3');
+    await t.tap(find.text('确定'));
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsNothing);
+  });
+
   testWidgets('T23: several pieces picked move and go together', (t) async {
     final plain = house();
     var doc = run(plain, 'AddFurniture', {

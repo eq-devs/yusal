@@ -732,7 +732,8 @@ extension _EditorDialogs on _HouseEditorState {
     if (choice == 'above') return addFloorAbove();
     if (choice == 'SetFloorHeight') {
       final value = await length(
-          tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'), floor.height);
+          tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'), floor.height,
+          range: DocumentLimits.floorHeight);
       if (value != null) action(choice, {'floorId': floor.id, 'value': value});
     } else if (choice == 'RenameFloor') {
       final value =
@@ -988,7 +989,8 @@ extension _EditorDialogs on _HouseEditorState {
           span.horizontal
               ? tr3('房屋总宽', 'Үйдің жалпы ені', 'Общая ширина дома', 'Overall house width', ky: 'Үйдүн жалпы туурасы', uz: 'Uyning umumiy eni')
               : tr3('房屋总深', 'Үйдің жалпы тереңдігі', 'Общая глубина дома', 'Overall house depth', ky: 'Үйдүн жалпы тереңдиги', uz: 'Uyning umumiy chuqurligi'),
-          span.length.round());
+          span.length.round(),
+          range: (3000, 100000));
       if (mounted) update(() => editingDimension = null);
       if (value != null && mounted) {
         await resizeHouse({span.horizontal ? 'width' : 'depth': value});
@@ -1032,14 +1034,26 @@ extension _EditorDialogs on _HouseEditorState {
     field.selection =
         TextSelection(baseOffset: 0, extentOffset: field.text.length);
     var moveHigh = high != null;
+    String? error;
+    // Walls stand at least 0.30 m apart; a bay is never wider than the house.
+    final most = span.horizontal ? fp.width : fp.depth;
     final choice = await showDialog<({int length, bool moveHigh})>(
         context: context,
         builder: (context) => StatefulBuilder(builder: (context, setDialog) {
               void done() {
                 final v = parseNumber(field.text);
-                if (v == null || v <= 0) return;
+                final wrong = v == null || !v.isFinite
+                    ? enterANumber
+                    : v * 1000 < 300 || v * 1000 > most
+                        ? between('0.30', m2dp(most), unitM)
+                        : null;
+                if (wrong != null) {
+                  Haptic.error();
+                  setDialog(() => error = wrong);
+                  return;
+                }
                 Navigator.pop(
-                    context, (length: (v * 1000).round(), moveHigh: moveHigh));
+                    context, (length: (v! * 1000).round(), moveHigh: moveHigh));
               }
 
               return AlertDialog(
@@ -1060,6 +1074,10 @@ extension _EditorDialogs on _HouseEditorState {
                             autofocus: true,
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
+                            decoration: InputDecoration(errorText: error),
+                            onChanged: (_) {
+                              if (error != null) setDialog(() => error = null);
+                            },
                             onSubmitted: (_) => done()),
                         const SizedBox(height: 12),
                         if (low != null && high != null)
@@ -1138,13 +1156,33 @@ extension _EditorDialogs on _HouseEditorState {
     final depth = TextEditingController(
         text: dec((stats.clearDepth / 1000).toStringAsFixed(2)));
     final t = Tokens.of(context);
+    final fp = history.present.footprint;
+    final errors = <TextEditingController, String?>{};
     final size = await showDialog<(int, int)>(
         context: context,
-        builder: (context) {
+        builder: (context) => StatefulBuilder(builder: (context, setDialog) {
+          // What is wrong with one side, said under it: a room is at least
+          // 0.60 m across and never more than the house.
+          String? wrong(TextEditingController c, int most) {
+            final v = parseNumber(c.text);
+            if (v == null || !v.isFinite) return enterANumber;
+            if (v < 0.6 || v * 1000 > most) {
+              return between('0.60', m2dp(most), unitM);
+            }
+            return null;
+          }
+
           void done() {
-            final w = parseNumber(width.text);
-            final d = parseNumber(depth.text);
-            if (w == null || d == null || w < 0.6 || d < 0.6) return;
+            setDialog(() {
+              errors[width] = wrong(width, fp.width);
+              errors[depth] = wrong(depth, fp.depth);
+            });
+            if (errors.values.any((e) => e != null)) {
+              Haptic.error();
+              return;
+            }
+            final w = parseNumber(width.text)!;
+            final d = parseNumber(depth.text)!;
             Navigator.pop(context, ((w * 1000).round(), (d * 1000).round()));
           }
 
@@ -1154,7 +1192,13 @@ extension _EditorDialogs on _HouseEditorState {
                   controller: c,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: label, suffixText: unitM),
+                  decoration: InputDecoration(
+                      labelText: label,
+                      suffixText: unitM,
+                      errorText: errors[c]),
+                  onChanged: (_) {
+                    if (errors[c] != null) setDialog(() => errors[c] = null);
+                  },
                   onSubmitted: (_) => done());
           return AlertDialog(
               title: Text(tr3('房间大小', 'Бөлме өлшемі', 'Размер комнаты',
@@ -1183,7 +1227,7 @@ extension _EditorDialogs on _HouseEditorState {
                     onPressed: done,
                     child: Text(tr3('好了', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor'))),
               ]);
-        });
+        }));
     if (size == null || !mounted) return;
     if (size.$1 == stats.clearWidth.round() &&
         size.$2 == stats.clearDepth.round()) {

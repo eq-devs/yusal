@@ -200,6 +200,32 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T8: an outer wall is taken away only when asked, and given back',
+      (t) async {
+    final saved = await mount(t, house());
+    await t.tapAt(point(t, 3000, 60));
+    await t.pumpAndSettle();
+    final open = find.byKey(const ValueKey('wall-open'));
+    if (open.evaluate().isEmpty) {
+      await t.fling(
+          find.byKey(const Key('selection-grip')), const Offset(0, -60), 900);
+      await t.pumpAndSettle();
+    }
+    await t.tap(open);
+    await t.pumpAndSettle();
+    expect(find.text('去掉这段外墙？'), findsOneWidget);
+    expect(find.text('房子这一面会敞开。'), findsOneWidget);
+    await t.tap(find.text('去掉'));
+    await t.pumpAndSettle();
+    expect((await saved()).floors.first.wallOverrides.whereType<OpenWall>(),
+        hasLength(1));
+    await t.tap(find.text('恢复原样').last);
+    await t.pumpAndSettle();
+    expect((await saved()).floors.first.wallOverrides.whereType<OpenWall>(),
+        isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('one window in hand goes on wall after wall', (t) async {
     final saved = await mount(t, house());
     // The first thing a floor needs is a door, after it windows.

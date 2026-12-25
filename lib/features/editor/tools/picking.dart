@@ -169,6 +169,8 @@ extension _Picking on _HouseEditorState {
         final added =
             floor.openings.where((o) => !before.contains(o.id)).firstOrNull;
         if (added != null) selectOpening(added);
+      } else if (choice == 'open') {
+        await openOuterWall(wall);
       } else {
         int? thickness;
         if (choice == 'thickness') {

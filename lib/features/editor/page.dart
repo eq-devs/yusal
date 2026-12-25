@@ -1777,13 +1777,16 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     return true;
   }
 
-  /// A short message under the bar; [undo] adds an undo button.
-  void notify(String message, {VoidCallback? undo, Duration? duration}) {
+  /// A short message under the bar; [undo] adds an undo button, called
+  /// [undoLabel] when that says better what it gives back.
+  void notify(String message,
+      {VoidCallback? undo, String? undoLabel, Duration? duration}) {
     if (!mounted) return;
     showToast(context, coreMessage(message),
         duration: duration,
-        actionLabel: tr3('撤销', 'Болдырмау', 'Отменить', 'Undo',
-            ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
+        actionLabel: undoLabel ??
+            tr3('撤销', 'Болдырмау', 'Отменить', 'Undo',
+                ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
         action: undo);
   }
 
@@ -2651,6 +2654,43 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     Haptic.tick();
   }
 
+  /// Takes away a stretch of outer wall: asked first, since that side of
+  /// the house is then open to the weather, and given back from the
+  /// message after.
+  Future<void> openOuterWall(WallSegment wall) async {
+    // An outer wall taken away leaves that side of the house open to
+    // the weather: asked first, and given back from the message after.
+    final yes = await confirmDialog(
+        context,
+        tr3('去掉这段外墙？', 'Сыртқы қабырғаның бұл бөлігі алынсын ба?',
+            'Убрать этот участок наружной стены?',
+            'Remove this part of the outer wall?',
+            ky: 'Сырткы дубалдын бул бөлүгү алынсынбы?',
+            uz: 'Tashqi devorning bu qismi olib tashlansinmi?'),
+        body: tr3('房子这一面会敞开。', 'Үйдің бұл жағы ашық қалады.',
+            'Эта сторона дома останется открытой.',
+            'This side of the house will be open.',
+            ky: 'Үйдүн бул тарабы ачык калат.',
+            uz: 'Uyning bu tomoni ochiq qoladi.'),
+        ok: tr3('去掉', 'Алу', 'Убрать', 'Remove',
+            ky: 'Алуу', uz: 'Olib tashlash'),
+        danger: true);
+    if (!yes || !mounted) return;
+    final anchor = wall.ref.anchor;
+    final done = action('SetWallOverride',
+        {'floorId': floor.id, 'anchor': anchor, 'type': 'open'});
+    if (done is Applied) {
+      notify(
+          tr3('已去掉这段外墙', 'Сыртқы қабырға алынды',
+              'Участок наружной стены убран', 'The outer wall is removed',
+              ky: 'Сырткы дубал алынды', uz: 'Tashqi devor olib tashlandi'),
+          undo: undo,
+          undoLabel: tr3('恢复原样', 'Бастапқы қалпы', 'Вернуть как было',
+              'Restore',
+              ky: 'Баштапкы абалы', uz: 'Asl holiga qaytarish'));
+    }
+  }
+
   Future<void> wallMenuAction(String choice) async {
     final wall = menuWall ?? barWall;
     if (wall == null) return;
@@ -2684,6 +2724,10 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
     if (choice == 'footprint') {
       await footprintOptions();
+      return again();
+    }
+    if (choice == 'open' && wall.axis.kind == 'boundary') {
+      await openOuterWall(wall);
       return again();
     }
     if (choice == 'open' || choice == 'default') {

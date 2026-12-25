@@ -136,12 +136,12 @@ extension _DragTool on _HouseEditorState {
       if (wall == null) {
         abandonOpeningPreview();
         placementHint = tr3(
-            '拖到另一面墙，门窗会自动贴合',
-            'Басқа қабырғаға апарыңыз, есік-терезе өзі орнығады',
-            'Перетащите на другую стену — окно или дверь встанет на место',
-            'Drag onto another wall and the window or door snaps into place',
-            ky: 'Башка дубалга сүйрөңүз, терезе же эшик өз ордуна түшөт',
-            uz: 'Boshqa devorga suring, deraza yoki eshik oʻz joyiga tushadi');
+            '沿着这面墙拖',
+            'Осы қабырға бойымен сүйреңіз',
+            'Тяните вдоль этой стены',
+            'Drag along this wall',
+            ky: 'Ушул дубал боюнча сүйрөңүз',
+            uz: 'Shu devor boʻylab suring');
         return;
       }
       final along = wall.axis.dir == AxisDir.H ? x : y;

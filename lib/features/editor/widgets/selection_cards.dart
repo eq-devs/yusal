@@ -786,12 +786,12 @@ extension _SelectionCards on _HouseEditorState {
                 ? null
                 : TagPill(openingKindName(o), isDoor ? t.accent : t.chk)),
         subtitle: tr3(
-            '在图上拖动，可以换位置或换墙',
-            'Сызбада сүйреп, орнын не қабырғасын ауыстыруға болады',
-            'Можно перетащить на чертеже, чтобы сменить место или стену',
-            'Drag on the drawing to change its place or wall',
-            ky: 'Ордун же дубалын өзгөртүү үчүн чиймеде сүйрөңүз',
-            uz: 'Joyini yoki devorini oʻzgartirish uchun chizmada suring'),
+            '在图上拖动，沿墙挪位置',
+            'Сызбада сүйреп, қабырға бойымен жылжытыңыз',
+            'Перетащите на чертеже, чтобы сдвинуть вдоль стены',
+            'Drag on the drawing to slide it along the wall',
+            ky: 'Чиймеде сүйрөп, дубал боюнча жылдырыңыз',
+            uz: 'Chizmada surib, devor boʻylab siljiting'),
         summary: '${o.width} × ${o.height} $unitMm',
         deleteLabel: tr3('删除${openingKindName(o)}', '${openingKindName(o)} жою',
             'Удалить: ${openingKindName(o)}', 'Delete: ${openingKindName(o)}',

@@ -51,6 +51,15 @@ class _Refusal implements Exception {
   final String code;
 }
 
+/// A name as it goes on the plan: never empty, which would leave no
+/// label, and short enough not to bury the plan in words.
+String _name(String value) {
+  final name = value.trim();
+  if (name.isEmpty) throw const _Refusal('请填写名称');
+  if (name.runes.length > 30) throw const _Refusal('名字最多 30 个字');
+  return name;
+}
+
 /// New floors follow the first floor's naming: 一楼, 二楼 … 十楼, then digits.
 String _floorName(int number) =>
     number <= 10 ? '${'一二三四五六七八九十'[number - 1]}楼' : '$number楼';
@@ -299,16 +308,19 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
               ? const _Entrance(null)
               : null);
     case 'SetFloorHeight':
-      return _editFloor(doc, args['floorId'],
-          (f) => f.copyWith(height: args['value'] as int));
+      // A figure with a fraction is still a height: the range check says
+      // what fits, not that the figure could not be used.
+      final height = (args['value'] as num).round();
+      return _editFloor(
+          doc, args['floorId'], (f) => f.copyWith(height: height));
     case 'RenameFloor':
-      return _editFloor(doc, args['floorId'],
-          (f) => f.copyWith(name: args['value'] as String));
+      final name = _name(args['value'] as String);
+      return _editFloor(doc, args['floorId'], (f) => f.copyWith(name: name));
     case 'MergeRooms':
       return _mergeRooms(
           doc, args['roomIdA'] as String, args['roomIdB'] as String);
     case 'RenameRoom':
-      final value = args['value'] as String;
+      final value = _name(args['value'] as String);
       return _editRoom(doc, args['roomId'],
           (r) => Room(id: r.id, type: r.type, name: value, regions: r.regions));
     case 'SetRoomType':

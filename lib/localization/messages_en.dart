@@ -463,6 +463,8 @@ const _enByKk = <String, String>{
       'The front door has to be in an outside wall of the ground floor',
   'Қасындағы қабырғаға тым жақын, кемінде 0,30 м алшақ болсын':
       'Too close to the wall beside it; keep at least 0.30 m apart',
+  'Атауы 30 таңбадан аспасын':
+      'A name can be up to 30 characters',
 };
 
 /// The English for a Kazakh table text, or null when there is none.

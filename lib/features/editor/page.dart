@@ -892,10 +892,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     } else if (selectedOpeningId != null) {
       final opening =
           floor.openings.where((o) => o.id == selectedOpeningId).firstOrNull;
-      if (opening != null) {
-        setState(clearSelection);
-        action('DeleteOpening', {'openingId': opening.id});
-      }
+      if (opening != null) deleteOpening(opening);
     }
   }
 
@@ -2729,6 +2726,37 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// Takes away a stretch of outer wall: asked first, since that side of
   /// the house is then open to the weather, and given back from the
   /// message after.
+  /// Deletes a door or window, and offers it back. The way in asks first:
+  /// without it the house has no door to the street.
+  Future<void> deleteOpening(Opening o) async {
+    if (o.id == history.present.mainEntranceOpeningId) {
+      final yes = await confirmDialog(
+          context,
+          tr3('删掉入户门？', 'Кіреберіс есігі жойылсын ба?',
+              'Удалить входную дверь?', 'Delete the front door?',
+              ky: 'Кире бериш эшиги өчүрүлсүнбү?',
+              uz: 'Kirish eshigi oʻchirilsinmi?'),
+          body: tr3('房子就没有入口了。', 'Үйге кіретін есік қалмайды.',
+              'В доме не останется входа.', 'The house will have no way in.',
+              ky: 'Үйгө кире турган эшик калбайт.',
+              uz: 'Uyga kiradigan eshik qolmaydi.'),
+          ok: tr3('删除', 'Жою', 'Удалить', 'Delete',
+              ky: 'Өчүрүү', uz: 'Oʻchirish'),
+          danger: true);
+      if (!yes || !mounted) return;
+    }
+    final before = history.present;
+    update(clearSelection);
+    action('DeleteOpening', {'openingId': o.id});
+    if (history.present == before) return;
+    notify(
+        tr3('已删除${openingKindName(o)}', '${openingKindName(o)} жойылды',
+            'Удалено: ${openingKindName(o)}', 'Deleted: ${openingKindName(o)}',
+            ky: 'Өчүрүлдү: ${openingKindName(o)}',
+            uz: 'Oʻchirildi: ${openingKindName(o)}'),
+        undo: undo);
+  }
+
   Future<void> openOuterWall(WallSegment wall) async {
     // An outer wall taken away leaves that side of the house open to
     // the weather: asked first, and given back from the message after.

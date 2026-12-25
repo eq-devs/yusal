@@ -23,7 +23,7 @@ const ruleCatalog = <RuleSpec>[
       'A room or stair has space taken up entirely by walls.'),
   RuleSpec(
       'R03', 'suggestion', 'room', 'A room is smaller than its use needs.'),
-  RuleSpec('R04', 'suggestion', 'room', 'A room has no door into it.'),
+  RuleSpec('R04', 'important', 'room', 'A room has no door into it.'),
   RuleSpec('R05', 'suggestion', 'room', 'A bedroom has no outside window.'),
   RuleSpec('R06', 'important', 'stair',
       'A stair does not fit the space and floor height it has.'),
@@ -35,7 +35,7 @@ const ruleCatalog = <RuleSpec>[
           'on an open stretch, or has no wall there.'),
   RuleSpec(
       'R08',
-      'suggestion',
+      'important',
       'house',
       'No main entrance is set, or it is not a door on the ground floor '
           'outside wall.'),

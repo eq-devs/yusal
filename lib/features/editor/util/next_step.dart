@@ -86,7 +86,10 @@ List<Finding> findingsOf(HouseDocument doc, DerivedHouse derived) => [
 NextStep? nextStep(HouseDocument doc, List<Finding> findings) {
   NextStep? first(bool Function(Finding f) test) =>
       findings.where(test).firstOrNull?.step;
-  final wrong = first((f) => f.level == IssueLevel.crit);
+  // No door and no way in are important, but a plan not yet divided into
+  // rooms comes before them: they keep their place in the list below.
+  final wrong = first((f) =>
+      f.level == IssueLevel.crit && f.code != 'R04' && f.code != 'R08');
   if (wrong != null) return wrong;
   for (final code in const ['own', 'R09', 'R14', 'R04', 'R08', 'R05', 'R12']) {
     final missing = first((f) => f.code == code);

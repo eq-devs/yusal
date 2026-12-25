@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
@@ -223,6 +225,47 @@ void main() {
     await t.pumpAndSettle();
     expect((await saved()).floors.first.wallOverrides.whereType<OpenWall>(),
         isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('T12: deleting the front door asks first, and can be undone',
+      (t) async {
+    var doc = house();
+    final front = deriveFloorBase(doc, doc.floors.first.id)
+        .wallSegments
+        .firstWhere((w) => w.axis.id == '@bottom');
+    doc = run(doc, 'AddOpening', {
+      'floorId': doc.floors.first.id,
+      'anchor': front.ref.anchor,
+      'kind': OpeningKind.door,
+      'tapT': 5000,
+      'centerAtTap': true,
+    });
+    final door = doc.floors.first.openings.single.id;
+    doc = run(doc, 'SetMainEntrance', {'openingId': door});
+    final saved = await mount(t, doc);
+    await t.tapAt(point(t, 5000, 120));
+    await t.pumpAndSettle();
+    await tap(t, 'selection-delete');
+    expect(find.text('删掉入户门？'), findsOneWidget);
+    await t.tap(find.text('取消'));
+    await t.pumpAndSettle();
+    expect((await saved()).floors.first.openings, hasLength(1));
+    await tap(t, 'selection-delete');
+    await t.tap(find.text('删除').last);
+    await t.pumpAndSettle();
+    final gone = await saved();
+    expect(gone.floors.first.openings, isEmpty);
+    // The house with no way in is an important problem, not a suggestion.
+    expect(
+        runChecks(gone, deriveHouse(gone))
+            .where((r) => r.ruleId == 'R08' || r.ruleId == 'R04')
+            .map((r) => r.level)
+            .toSet(),
+        {'important'});
+    await t.tap(find.text('撤销').last);
+    await t.pumpAndSettle();
+    expect((await saved()).mainEntranceOpeningId, door);
     expect(t.takeException(), isNull);
   });
 

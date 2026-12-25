@@ -797,22 +797,7 @@ extension _SelectionCards on _HouseEditorState {
             'Удалить: ${openingKindName(o)}', 'Delete: ${openingKindName(o)}',
             ky: 'Өчүрүү: ${openingKindName(o)}',
             uz: 'Oʻchirish: ${openingKindName(o)}'),
-        onDelete: () {
-          final before = history.present;
-          update(clearSelection);
-          action('DeleteOpening', {'openingId': o.id});
-          if (history.present != before) {
-            notify(
-                tr3(
-                    '已删除${openingKindName(o)}',
-                    '${openingKindName(o)} жойылды',
-                    'Удалено: ${openingKindName(o)}',
-                    'Deleted: ${openingKindName(o)}',
-                    ky: 'Өчүрүлдү: ${openingKindName(o)}',
-                    uz: 'Oʻchirildi: ${openingKindName(o)}'),
-                undo: undo);
-          }
-        },
+        onDelete: () => deleteOpening(o),
         actions: [
           for (final kind in OpeningKind.values)
             if (kind != o.kind)

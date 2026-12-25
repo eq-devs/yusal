@@ -22,7 +22,7 @@ void main() {
     final before = encodeHouse(s.document);
     final pieces = s.document.extras.furniture.length;
     final r = s.apply('AddFurniture',
-        {'floorId': floor.id, 'kind': 'bed', 'x': 500, 'y': 500});
+        {'floorId': floor.id, 'kind': 'bed', 'x': 2500, 'y': 500});
     expect(r.ok, isTrue);
     expect(r.code, 'OK');
     expect(r.created, hasLength(1));
@@ -96,7 +96,10 @@ void main() {
     final done = s.transaction([
       ('RenameRoom', {'roomId': rooms[0].id, 'value': 'One'}),
       ('RenameRoom', {'roomId': rooms[1].id, 'value': 'Two'}),
-      ('AddFurniture', {'floorId': floor.id, 'kind': 'table'}),
+      (
+        'AddFurniture',
+        {'floorId': floor.id, 'kind': 'table', 'x': 6500, 'y': 500}
+      ),
     ]);
     expect(done.ok, isTrue);
     expect(done.created, hasLength(1));

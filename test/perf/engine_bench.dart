@@ -242,7 +242,7 @@ Map<String, Object> measurePlan(UndoableDesignState s,
           (i) => {
                 'floorId': floor.id,
                 'kind': FurnitureKind.values.first,
-                'x': 500 + i,
+                'x': 2500 + i,
                 'y': 500
               }),
       'command.RenameRoom': command('RenameRoom',

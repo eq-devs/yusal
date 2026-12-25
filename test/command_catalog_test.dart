@@ -178,11 +178,11 @@ void main() {
       ),
       (
         'AddFurniture',
-        {'floorId': floor.id, 'kind': 'sofa', 'x': 1000, 'y': 1000, 'id': 'f1'},
+        {'floorId': floor.id, 'kind': 'sofa', 'x': 2500, 'y': 1000, 'id': 'f1'},
         {
           'floorId': floor.id,
           'kind': FurnitureKind.sofa,
-          'x': 1000,
+          'x': 2500,
           'y': 1000,
           'id': 'f1'
         }

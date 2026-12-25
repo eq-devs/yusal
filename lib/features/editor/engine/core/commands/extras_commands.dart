@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 
 /// Default plan size, height and elevation of each furniture kind (mm).
 const furnitureDefaults = <FurnitureKind, (int w, int d, int h, int z)>{
@@ -64,6 +65,26 @@ SitePlan defaultSitePlan(int width, int depth) {
       width: w, depth: d, houseX: ((w - width) / 2).round(), houseY: 5000);
 }
 
+HouseDocument _doc(UndoableDesignState state) => composeDocument(
+    const Meta(
+        name: '',
+        createdAt: '1970-01-01T00:00:00Z',
+        updatedAt: '1970-01-01T00:00:00Z'),
+    state);
+
+/// Why [f] cannot be where it is about to go, or null: its size when
+/// [sized], then its place.
+String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
+    {required bool sized}) {
+  final floor = state.floors.where((g) => g.id == f.floorId).firstOrNull;
+  if (floor == null) return '找不到这一层';
+  if (sized) {
+    final size = furnitureSizeProblem(f, floorHeight: floor.height);
+    if (size != null) return size;
+  }
+  return furniturePlaceProblem(_doc(state), f);
+}
+
 /// Edits to [HouseExtras]. Returns null when [kind] is not an extras command.
 ({UndoableDesignState? state, String? error})? executeExtrasCommand(
     UndoableDesignState state,
@@ -98,6 +119,8 @@ SitePlan defaultSitePlan(int width, int depth) {
           variant: i('variant') ?? 0,
           label: args['label'] as String?);
       if (x.furniture.any((f) => f.id == item.id)) return fail('家具 id 重复');
+      final problem = _furnitureProblem(state, item, sized: true);
+      if (problem != null) return fail(problem);
       return ok(x.copyWith(furniture: [...x.furniture, item]));
     case 'UpdateFurniture' || 'DeleteFurniture' || 'RotateFurniture':
       final id = args['furnitureId'] as String;
@@ -110,15 +133,36 @@ SitePlan defaultSitePlan(int width, int depth) {
         final f = list[index];
         final cx = f.x + f.width / 2;
         final cy = f.y + f.depth / 2;
-        list[index] = f.copyWith(
+        var turned = f.copyWith(
             width: f.depth,
             depth: f.width,
             x: (cx - f.depth / 2).round(),
             y: (cy - f.width / 2).round());
+        // Turned against a wall it slides the least way clear of it.
+        final doc = _doc(state);
+        if (furniturePlaceProblem(doc, f) == null &&
+            furniturePlaceProblem(doc, turned) != null) {
+          final floor = furnitureFloor(doc, f.floorId);
+          final moved = moveOntoFloor(turned, floor);
+          if (moved == null ||
+              (moved.x - turned.x).abs() + (moved.y - turned.y).abs() >
+                  math.max(f.width, f.depth)) {
+            return fail('这里转不开，先把它挪到空一点的地方');
+          }
+          turned = moved;
+        }
+        list[index] = turned;
       } else {
         final f = list[index];
         final label = args['label'];
-        list[index] = f.copyWith(
+        final newKind = args['kind'] as FurnitureKind?;
+        final sized =
+            ['width', 'depth', 'height', 'elevation'].any(args.containsKey) ||
+                (newKind != null && newKind != f.kind);
+        final placed =
+            ['x', 'y', 'width', 'depth', 'floorId'].any(args.containsKey) ||
+                sized;
+        var next = f.copyWith(
             x: i('x'),
             y: i('y'),
             width: i('width'),
@@ -131,6 +175,22 @@ SitePlan defaultSitePlan(int width, int depth) {
             label: label is String && label.isNotEmpty ? label : null,
             clearLabel:
                 args.containsKey('label') && (label == null || label == ''));
+        // A piece swapped for another kind takes that kind's sizes.
+        if (newKind != null &&
+            newKind != f.kind &&
+            !['width', 'depth', 'height'].any(args.containsKey)) {
+          next = clampFurnitureSize(next);
+          if (furniturePlaceProblem(_doc(state), next) != null) {
+            next = moveOntoFloor(
+                    next, furnitureFloor(_doc(state), next.floorId)) ??
+                next;
+          }
+        }
+        if (placed) {
+          final problem = _furnitureProblem(state, next, sized: sized);
+          if (problem != null) return fail(problem);
+        }
+        list[index] = next;
       }
       return ok(x.copyWith(furniture: list));
     case 'SetRoomInfo':

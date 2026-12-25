@@ -1703,7 +1703,11 @@ class FloorPlanPainter extends CustomPainter {
   DimensionSpan? dimensionAt(Offset local, Size size, {double reach = 16}) {
     for (final s in dimensionSpans(size)) {
       if (!s.labelled) continue;
-      final half = math.max(px(22), (s.to - s.from).distance / 2 - px(4));
+      // The figure and a finger's width round it (44 px at least), never
+      // the whole line: the band beside the drawing stays blank to a tap.
+      final digits = '${(s.b - s.a).round()}'.length;
+      final half = math.min(math.max(px(22), px(digits * 3.1 + 10)),
+          math.max(px(22), (s.to - s.from).distance / 2 - px(4)));
       final box = s.horizontal
           ? Rect.fromCenter(
               center: s.label, width: half * 2, height: px(reach) * 2)

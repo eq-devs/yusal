@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-25 A size figure answered a tap anywhere along its dimension line, so a tap on the blank band above the drawing opened a size dialog. Only the figure and a finger's width round it (44 px at least) answer now. → `test/dimension_tap_test.dart`.
 - 2026-12-25 The first hint sent a new user to 加房间, but on a phone with a room already the bar's button reads 房间. The hint now names the button as the bar shows it. → `test/plan_bar_test.dart` 'T27: the first hint'.
 - 2026-12-25 A typed figure out of range closed the sheet or did nothing, and the room size and dimension dialogs ignored a wrong figure in silence. The field now stays open and says under it what is wrong: "enter a number", or the range that fits. → `test/plan_bar_test.dart` 'T27: a figure that does not fit'.
 - 2026-12-25 A room or floor could be named nothing (no label left on the plan) or 300 characters (words over the plan), and a floor height with a fraction, as the assistant sends it, was refused as "invalid" without the range. Names are trimmed, never empty, at most 30 characters; a height is rounded first, so the range check speaks. → `test/name_and_height_test.dart`.

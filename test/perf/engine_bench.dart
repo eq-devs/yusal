@@ -254,7 +254,19 @@ Map<String, Object> measurePlan(UndoableDesignState s,
           'MoveOpening',
           (i) => {
                 'openingId': opening.id,
-                'position': {'type': 'fromStart', 'd': 100 + i % 100}
+                // Steps along its wall from where it stands, clear of the
+                // corner a door must keep away from.
+                'position': switch (opening.position) {
+                  FromEndPosition(:final d) => {
+                      'type': 'fromEnd',
+                      'd': d + i % 100
+                    },
+                  FromStartPosition(:final d) => {
+                      'type': 'fromStart',
+                      'd': d + i % 100
+                    },
+                  _ => {'type': 'fromStart', 'd': 400 + i % 100},
+                }
               }),
       if (axis != null) 'command.MoveAxis': command('MoveAxis', moveAxis),
       // One pointer move of a drag as the editor runs it: the command, then

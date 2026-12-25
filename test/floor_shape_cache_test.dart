@@ -110,12 +110,19 @@ void main() {
         'MoveOpening',
         {
           'openingId': opening.id,
-          'position': {'type': 'fromStart', 'd': 120}
+          'position': switch (opening.position) {
+            // A step along its wall, not into a corner.
+            FromStartPosition(:final d) => {'type': 'fromStart', 'd': d + 50},
+            FromEndPosition(:final d) => {'type': 'fromEnd', 'd': d + 50},
+            _ => {'type': 'center'},
+          }
         }
       ),
       ('DeleteOpening', {'openingId': opening.id}),
     ]) {
-      final next = executeDocumentCommand(doc, kind, args, id).document!;
+      final r = executeDocumentCommand(doc, kind, args, id);
+      expect(r.document, isNotNull, reason: '$kind ${r.error}');
+      final next = r.document!;
       for (var i = 0; i < next.floors.length; i++) {
         expect(identical(deriveFloorBase(next, next.floors[i].id), before[i]),
             isTrue,

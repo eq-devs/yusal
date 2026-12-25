@@ -60,6 +60,9 @@ void main() {
     // Furniture an edit left in the way (T28).
     '没有地方放下这些家具了',
     '有 3 件家具压在墙上、楼梯上或房子外面，可以把它们挪进房间。',
+    // Doors by the corner and the way in (T29).
+    '门离墙角至少留 0.10 米',
+    '入户门要在一楼的外墙上',
   ];
   tearDown(() => appLang = AppLang.zh);
 

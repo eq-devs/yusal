@@ -7,6 +7,9 @@ import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/opening_constraints.dart';
 import 'package:yusal/features/editor/engine/core/validation/document_validator.dart';
 
+/// The least wall left between a door and the wall beside it (mm).
+const doorJamb = 100;
+
 class EditResult {
   const EditResult(this.document, this.error,
       [this.code = 'INVALID_VALUE', this.objectIds = const []]);
@@ -105,6 +108,24 @@ EditResult? _openingsStayHealthy(HouseDocument before, HouseDocument after,
       if (!changed) continue;
       if (candidate.status != 'ok') {
         return const EditResult(null, '门窗超出有效墙面，请换一个位置或调整尺寸');
+      }
+      final floorId = after.floors
+          .firstWhere(
+              (f) => f.openings.any((o) => o.id == candidate.opening.id))
+          .id;
+      // A door needs a jamb between it and the wall it stands next to.
+      if (candidate.opening is! WindowOpening) {
+        final gap = cornerGap(deriveFloorBase(after, floorId), candidate);
+        if (gap != null && gap < doorJamb - 1) {
+          return EditResult(
+              null, '门离墙角至少留 0.10 米', 'CORNER', [candidate.opening.id]);
+        }
+      }
+      // The way in stays a way in: on an outside wall of the ground floor.
+      if (candidate.opening.id == after.mainEntranceOpeningId &&
+          (candidate.host?.kind != 'exterior' ||
+              floorId != after.floors.first.id)) {
+        return const EditResult(null, '入户门要在一楼的外墙上', 'ENTRANCE');
       }
       for (final other in placements) {
         if (candidate.opening.id == other.opening.id || other.status != 'ok') {
@@ -347,6 +368,12 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
       if (_findOpening(doc, id) is! DoorOpening) {
         throw const _Refusal('主入口需要是一扇门', 'NOT_A_DOOR');
       }
+      final at = documentOpenings(doc, floorId: doc.floors.first.id)
+          .where((p) => p.opening.id == id)
+          .firstOrNull;
+      if (at == null || at.host?.kind != 'exterior') {
+        throw const _Refusal('入户门要在一楼的外墙上', 'ENTRANCE');
+      }
       return _document(doc, mainEntrance: _Entrance(id));
     case 'AddStair':
       return _addStair(doc, args, newId);
@@ -567,8 +594,28 @@ HouseDocument _addOpening(
         height: height,
         sill: sill),
   };
-  return _editFloor(
+  final placed = _editFloor(
       doc, floorId, (f) => f.copyWith(openings: [...f.openings, opening]));
+  if (window) return placed;
+  // A door put down by a corner steps along its wall to leave a jamb.
+  final at = deriveOpenings(placed, deriveFloorBase(placed, floorId), floorId)
+      .firstWhere((p) => p.opening.id == id);
+  final (:before, :after) = cornerGaps(deriveFloorBase(placed, floorId), at);
+  final push = before != null && before < doorJamb
+      ? doorJamb - before
+      : after != null && after < doorJamb
+          ? after - doorJamb
+          : 0.0;
+  if (push == 0) return placed;
+  final moved = switch (position) {
+    FromEndPosition(:final d) => FromEndPosition((d - push).round()),
+    _ => FromStartPosition((at.start + push - chain.startPos).round()),
+  };
+  return _editFloor(
+      doc,
+      floorId,
+      (f) => f.copyWith(
+          openings: [...f.openings, _opening(opening, position: moved)]));
 }
 
 HouseDocument _setOpeningKind(HouseDocument doc, Object? id, OpeningKind kind) {

@@ -461,6 +461,10 @@ const _kyByKk = <String, String>{
       'Үй ички дубалдардан кичине боло албайт: адегенде ички дубалдарды жылдырыңыз',
   'Бұл жиһазды қоятын орын жоқ':
       'Бул эмеректи коё турган орун жок',
+  'Есік пен қабырға бұрышының арасында кемінде 0,10 м қалдырыңыз':
+      'Эшик менен дубалдын бурчунун ортосунда кеминде 0,10 м калтырыңыз',
+  'Кіреберіс есігі бірінші қабаттың сыртқы қабырғасында болуы керек':
+      'Кире бериш эшиги биринчи кабаттын сырткы дубалында болушу керек',
 };
 
 const _uzByKk = <String, String>{
@@ -924,6 +928,10 @@ const _uzByKk = <String, String>{
       'Uy ichki devorlardan kichik boʻlolmaydi: avval ichki devorlarni suring',
   'Бұл жиһазды қоятын орын жоқ':
       'Bu mebellarni qoʻyishga joy yoʻq',
+  'Есік пен қабырға бұрышының арасында кемінде 0,10 м қалдырыңыз':
+      'Eshik bilan devor burchagi orasida kamida 0,10 m qoldiring',
+  'Кіреберіс есігі бірінші қабаттың сыртқы қабырғасында болуы керек':
+      'Kirish eshigi birinchi qavatning tashqi devorida boʻlishi kerak',
 };
 
 /// The Kyrgyz for a Kazakh table text, or null when there is none.

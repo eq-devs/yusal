@@ -181,12 +181,12 @@ void main() {
         }),
         isA<Rejected>());
     expect(edit(s, 'DeleteDrawnWall', {'wallId': wall.id}), isA<Rejected>());
-    s = (edit(s, 'SetMainEntrance', {'openingId': oid}) as Applied).newState;
-    expect(s.mainEntranceOpeningId, oid);
+    // T29: a door in a wall inside the house is no way in.
+    expect((edit(s, 'SetMainEntrance', {'openingId': oid}) as Rejected).message,
+        '入户门要在一楼的外墙上');
     final deleted = (edit(s, 'DeleteDrawnWall',
             {'wallId': wall.id, 'deleteHostedObjects': true}) as Applied)
         .newState;
-    expect(deleted.mainEntranceOpeningId, isNull);
     expect(deleted.floors.first.openings, isEmpty);
     expect(deleted.floors.first.wallOverrides, isEmpty);
     expect(deleted.floors.first.explicitWalls, true);
@@ -204,7 +204,8 @@ void main() {
     final opening = deriveHouse(doc(s)).floors.first.openings.single;
     expect(opening.status, 'ok');
     final x = ((opening.start + opening.end) / 2).round();
-    final r = edit(s, 'AddDrawnWall', {'x0': x, 'y0': 3000, 'x1': x, 'y1': 6000});
+    final r =
+        edit(s, 'AddDrawnWall', {'x0': x, 'y0': 3000, 'x1': x, 'y1': 6000});
     expect(r, isA<Applied>());
     s = (r as Applied).newState;
     expect(s.floors.first.wallOverrides.whereType<SolidWall>().length, 2);

@@ -119,18 +119,20 @@ extension _DragTool on _HouseEditorState {
     } else if (draggingOpening != null) {
       final opening = draggingOpening!;
       final originalBase = deriveFloorBase(history.present, floor.id);
-      final tolerance = 28 * mmPerPixel(painter, size);
-      final candidates = originalBase.wallSegments.where((wall) {
-        final along = wall.axis.dir == AxisDir.H ? x : y;
-        final cross = wall.axis.dir == AxisDir.H ? y : x;
-        return along >= wall.start.pos &&
-            along <= wall.end.pos &&
-            (cross - wall.axis.pos).abs() <= tolerance;
-      }).toList()
-        ..sort((a, b) => ((a.axis.dir == AxisDir.H ? y : x) - a.axis.pos)
-            .abs()
-            .compareTo(((b.axis.dir == AxisDir.H ? y : x) - b.axis.pos).abs()));
-      final wall = candidates.firstOrNull;
+      // A door or window slides along the wall it is on and never jumps
+      // to another one: the stretch of its own wall line under the finger,
+      // else the stretch it stands on.
+      final line = originalBase.wallSegments
+          .where((w) => w.axis.id == opening.axis.id)
+          .toList();
+      final middle = (opening.start + opening.end) / 2;
+      final along0 = opening.axis.dir == AxisDir.H ? x : y;
+      final wall = line
+              .where((w) => along0 >= w.start.pos && along0 <= w.end.pos)
+              .firstOrNull ??
+          line
+              .where((w) => middle >= w.start.pos && middle <= w.end.pos)
+              .firstOrNull;
       if (wall == null) {
         abandonOpeningPreview();
         placementHint = tr3(

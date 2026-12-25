@@ -580,6 +580,25 @@ EditResult editDrawnWall(HouseDocument original, String kind,
           }
         }
       }
+      // A new wall keeps clear of the walls beside it, as stairs do: a
+      // sliver between two walls is no room.
+      if (kind == 'AddDrawnWall') {
+        final half = doc.defaults.innerWallThickness / 2;
+        for (final r in deriveFloorBase(original, floorId).wallRects) {
+          final (alo, ahi) =
+              direction == AxisDir.V ? (r.bottom, r.top) : (r.left, r.right);
+          final (clo, chi) =
+              direction == AxisDir.V ? (r.left, r.right) : (r.bottom, r.top);
+          // Only walls running the same way, alongside the new one.
+          if (ahi - alo <= chi - clo || ahi <= lo || alo >= hi) continue;
+          if (clo <= carrier && carrier <= chi) continue;
+          final gap =
+              carrier > chi ? carrier - half - chi : clo - (carrier + half);
+          if (gap < 300) {
+            return const EditResult(null, '离旁边的墙太近了，至少隔开 0.30 米');
+          }
+        }
+      }
       for (final stair in floor.stairs) {
         final r = resolveRect(oldAxes, stair.region).rect!;
         if (direction == AxisDir.V

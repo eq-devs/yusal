@@ -31,6 +31,18 @@ void main() {
 
   HouseDocument doc(UndoableDesignState s) => composeDocument(
       Meta(name: '绘墙', createdAt: ctx.now(), updatedAt: ctx.now()), s);
+  test('T9: a new wall keeps 0.30 m clear of the walls beside it', () {
+    final s = add(initial(), 0, 4000, 12000, 4000);
+    for (final (x0, y0, x1, y1) in [
+      (0, 4100, 12000, 4100), // 0.1 m from the wall just drawn
+      (300, 5000, 300, 9000), // 0.06 m from the outer wall
+    ]) {
+      final r =
+          edit(s, 'AddDrawnWall', {'x0': x0, 'y0': y0, 'x1': x1, 'y1': y1});
+      expect((r as Rejected).message, '离旁边的墙太近了，至少隔开 0.30 米');
+    }
+    add(s, 0, 4600, 6000, 4600);
+  });
   test(
       'legacy open-plan zones survive migration and can receive a partial wall',
       () {

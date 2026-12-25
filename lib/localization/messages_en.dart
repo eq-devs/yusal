@@ -461,6 +461,8 @@ const _enByKk = <String, String>{
       'Leave at least 0.10 m between a door and the corner',
   'Кіреберіс есігі бірінші қабаттың сыртқы қабырғасында болуы керек':
       'The front door has to be in an outside wall of the ground floor',
+  'Қасындағы қабырғаға тым жақын, кемінде 0,30 м алшақ болсын':
+      'Too close to the wall beside it; keep at least 0.30 m apart',
 };
 
 /// The English for a Kazakh table text, or null when there is none.

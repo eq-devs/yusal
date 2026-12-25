@@ -63,6 +63,8 @@ void main() {
     // Doors by the corner and the way in (T29).
     '门离墙角至少留 0.10 米',
     '入户门要在一楼的外墙上',
+    // A wall drawn against another (T9).
+    '离旁边的墙太近了，至少隔开 0.30 米',
   ];
   tearDown(() => appLang = AppLang.zh);
 

@@ -1862,7 +1862,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           if (notes) noteChange(before, cost);
         }
       });
-      if (!quiet && kind != 'MoveFurnitureIn') warnPressed(was);
+      if (!quiet &&
+          kind != 'MoveFurnitureIn' &&
+          !warnPressed(was) &&
+          kind.endsWith('DrawnWall')) {
+        warnNoDoor(was, before);
+      }
     } else if (!quiet) {
       final blocked = result is Rejected
           ? openingInTheWay(result.objectIds)
@@ -1880,18 +1885,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// After an edit that left furniture in a wall, under a stair or outside
   /// the house where it was not before: says how many, and offers to move
   /// them back into a room. Said after whatever the edit itself says.
-  void warnPressed(HouseDocument before) {
+  bool warnPressed(HouseDocument before) {
     final floorId = floor.id;
     if (!history.present.floors.any((f) => f.id == floorId) ||
         !before.floors.any((f) => f.id == floorId)) {
-      return;
+      return false;
     }
     final was = {for (final f in furniturePressed(before, floorId)) f.id};
     final now = [
       for (final f in furniturePressed(history.present, floorId))
         if (!was.contains(f.id)) f.id
     ];
-    if (now.isEmpty) return;
+    if (now.isEmpty) return false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final n = now.length;
@@ -1906,6 +1911,39 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
               'Move into the room',
               ky: 'Бөлмөгө жылдыруу', uz: 'Xonaga surish'),
           duration: const Duration(seconds: 6));
+    });
+    return true;
+  }
+
+  /// After a wall edit that shut a room off with no door into it: names the
+  /// room (or says how many), right away, while the wall is still in mind.
+  void warnNoDoor(HouseDocument before, DerivedHouse beforeDerived) {
+    Set<String> shut(HouseDocument doc, DerivedHouse derived) => {
+          for (final r in runChecks(doc, derived))
+            if (r.ruleId == 'R04' && r.floorId == floor.id) ...r.objectIds
+        };
+    final was = shut(before, beforeDerived);
+    final now = [
+      for (final id in shut(history.present, derived))
+        if (!was.contains(id)) id
+    ];
+    if (now.isEmpty) return;
+    final rooms = {for (final r in floor.rooms) r.id: r};
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final room = now.length == 1 ? rooms[now.single] : null;
+      final name = room == null ? null : displayRoomName(room);
+      final n = now.length;
+      notify(
+          name != null
+              ? tr3('「$name」没有门了', '«$name» есіксіз қалды',
+                  '«$name» осталась без двери', '“$name” has no door now',
+                  ky: '«$name» эшиксиз калды', uz: '“$name” eshiksiz qoldi')
+              : tr3('有 $n 间房没有门了', '$n бөлме есіксіз қалды',
+                  'Комнат без двери: $n', '$n rooms have no door now',
+                  ky: '$n бөлмө эшиксиз калды',
+                  uz: '$n ta xona eshiksiz qoldi'),
+          duration: const Duration(seconds: 5));
     });
   }
 

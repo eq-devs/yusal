@@ -56,7 +56,8 @@ void main() {
     final bad = await store.createProject(doc);
     files.unreadable = bad;
     expect((await store.listProjects()).single.id, good);
-    expect(store.corruptProjects, {bad: '无法读取设计文件'});
+    expect(store.corruptProjects, {bad: 'UNREADABLE'});
+    expect(corruptReason(store.corruptProjects[bad]!), '读不出这个文件');
     expect(reported, ['project_store.read_entry']);
   });
 

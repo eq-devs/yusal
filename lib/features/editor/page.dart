@@ -1717,6 +1717,32 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       if (at != null) showOpeningInTheWay(at);
       return;
     }
+    // A window between two rooms is seldom meant: said at once, with the
+    // door it more likely was.
+    final added = floor.openings.where((o) => !ids.contains(o.id)).firstOrNull;
+    final host = added is WindowOpening
+        ? derived.floors[floorIndex].openings
+            .where((p) => p.opening.id == added.id)
+            .firstOrNull
+            ?.host
+        : null;
+    if (added != null && host != null && host.kind != 'exterior') {
+      notify(
+          tr3('这扇窗在两间房之间', 'Бұл терезе екі бөлменің арасында',
+              'Это окно между двумя комнатами', 'This window is between two rooms',
+              ky: 'Бул терезе эки бөлмөнүн ортосунда',
+              uz: 'Bu deraza ikki xona orasida'),
+          undo: () => action('SetOpeningKind',
+              {'openingId': added.id, 'kind': OpeningKind.door}),
+          undoLabel: tr3('换成门', 'Есікке ауыстыру', 'Сделать дверью',
+              'Make it a door',
+              ky: 'Эшикке алмаштыруу', uz: 'Eshikka almashtirish'),
+          duration: const Duration(seconds: 6));
+      if (phone && planPanel == PlanPanel.opening) {
+        Haptic.tick();
+        return;
+      }
+    }
     // From the bar it stays in hand: a house has a dozen windows, and each
     // wall tapped gets one until 结束.
     if (phone && planPanel == PlanPanel.opening) {
@@ -1728,7 +1754,6 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
     if (phone) tool = EditorTool.browse;
     // Select it at once: its card says how to change or delete it.
-    final added = floor.openings.where((o) => !ids.contains(o.id)).firstOrNull;
     if (added != null) selectOpening(added);
     notify(
         tr3(

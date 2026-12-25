@@ -61,7 +61,8 @@ extension _PlanDock on _HouseEditorState {
           tr3('房间', 'Бөлме', 'Комната', 'Room', ky: 'Бөлмө', uz: 'Xona'),
         PlanPanel.wall =>
           tr3('墙', 'Қабырға', 'Стена', 'Wall', ky: 'Дубал', uz: 'Devor'),
-        PlanPanel.opening => tr3('门窗', 'Есік-терезе', 'Двери', 'Doors',
+        PlanPanel.opening => tr3('门窗', 'Есік-терезе', 'Двери и окна',
+            'Doors & windows',
             ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
         PlanPanel.furniture => tr3('家具', 'Жиһаз', 'Мебель', 'Furniture',
             ky: 'Эмерек', uz: 'Mebel'),

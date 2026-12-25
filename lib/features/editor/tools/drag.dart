@@ -412,7 +412,11 @@ extension _DragTool on _HouseEditorState {
     });
   }
 
-  void previewOpening(OpeningKind kind, Offset global) {
+  /// [auto]: nothing picked yet, so the wall decides: a door on a wall
+  /// inside the house, a window on an outside wall once the floor has a
+  /// door (the first door of a floor is its way in).
+  void previewOpening(OpeningKind picked, Offset global, {bool auto = false}) {
+    var kind = picked;
     final box = canvasKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     final painter = interactionPainter();
@@ -433,6 +437,13 @@ extension _DragTool on _HouseEditorState {
                   ((b.axis.dir == AxisDir.H ? world.y : world.x) - b.axis.pos)
                       .abs()));
     final wall = walls.firstOrNull;
+    if (auto && wall != null) {
+      kind = wall.kind == 'exterior' &&
+              floor.openings.any((o) => o is! WindowOpening)
+          ? OpeningKind.window
+          : OpeningKind.door;
+      placingOpening = kind;
+    }
     final wasOnWall = openingDrop != null;
     openingDrop = null;
     derive();

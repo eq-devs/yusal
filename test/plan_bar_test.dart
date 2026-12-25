@@ -269,6 +269,43 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T30: the wall decides door or window; a window inside asks',
+      (t) async {
+    var doc = house();
+    final front = deriveFloorBase(doc, doc.floors.first.id)
+        .wallSegments
+        .firstWhere((w) => w.axis.id == '@bottom');
+    doc = run(doc, 'AddOpening', {
+      'floorId': doc.floors.first.id,
+      'anchor': front.ref.anchor,
+      'kind': OpeningKind.door,
+      'tapT': 5000,
+      'centerAtTap': true,
+    });
+    final saved = await mount(t, doc);
+    expect(find.text('门窗'), findsWidgets);
+    // A door already: an outside wall gets a window, the wall between the
+    // rooms a door.
+    await openPanel(t, 'quick-opening');
+    await t.tapAt(point(t, 60, 2500));
+    await t.pumpAndSettle();
+    await t.tapAt(point(t, 3000, 5000));
+    await t.pumpAndSettle();
+    var floor = (await saved()).floors.first;
+    expect(floor.openings.whereType<WindowOpening>(), hasLength(1));
+    expect(floor.openings.whereType<DoorOpening>(), hasLength(2));
+    // A window picked by hand on that wall is put, and the plan asks.
+    await tap(t, 'quick-window');
+    await t.tapAt(point(t, 7500, 5000));
+    await t.pumpAndSettle();
+    expect(find.text('这扇窗在两间房之间'), findsOneWidget);
+    await t.tap(find.text('换成门'));
+    await t.pumpAndSettle();
+    floor = (await saved()).floors.first;
+    expect(floor.openings.whereType<DoorOpening>(), hasLength(3));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('one window in hand goes on wall after wall', (t) async {
     final saved = await mount(t, house());
     // The first thing a floor needs is a door, after it windows.

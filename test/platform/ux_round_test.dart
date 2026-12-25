@@ -219,20 +219,30 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('deleting a design asks first and removes it', (t) async {
+    testWidgets(
+        'deleting a design moves it to the bin, as on My home, '
+        'and it comes back from there', (t) async {
       final (_, store) = await launch(t, size: phone);
       await addDesign(t, store);
       await openMyHouses(t);
       await t.tap(find.byTooltip('项目操作'));
       await t.pumpAndSettle();
       await t.tap(find.text('删除设计'));
-      await t.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
-      expect((await store.listProjects()).length, 1);
-      await t.tap(find.widgetWithText(FilledButton, '删除'));
-      await t.pumpAndSettle();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      // No question: gone at once, with undo on the note.
+      expect(find.byType(AlertDialog), findsNothing);
       expect(await store.listProjects(), isEmpty);
+      expect(find.text('撤销'), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 8));
       expect(find.byKey(const Key('designs-empty')), findsOneWidget);
+      // The bin keeps it.
+      await t.tap(find.byKey(const Key('designs-trash')));
+      await t.pumpAndSettle();
+      final id = store.trash.single.entry.id;
+      await t.tap(find.byKey(Key('trash-restore-$id')));
+      await t.pumpAndSettle();
+      expect((await store.listProjects()).single.id, id);
     });
   });
 

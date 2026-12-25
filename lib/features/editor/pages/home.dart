@@ -23,8 +23,8 @@ abstract interface class DesignList {
 
   /// [anchor] is where the share sheet points on a tablet.
   Future<void> export(ProjectEntry entry, BuildContext anchor);
-  /// Asks first; with [undo] it deletes at once and offers to take it
-  /// back, for a place where the house was just chosen by hand.
+  /// Moves it to the trash at once and offers to take it back. [undo]
+  /// is kept for callers; every place deletes the same way.
   Future<void> delete(ProjectEntry entry, {bool undo = false});
 
   /// Gives the design a new name, here in the list.
@@ -37,6 +37,25 @@ abstract interface class DesignList {
   /// Puts the designs in the order of [ids] and keeps it.
   Future<void> reorder(List<String> ids);
   Future<void> deleteCorrupt(String id);
+
+  /// The damaged file as it is, to keep or send for help.
+  Future<void> exportCorrupt(String id, BuildContext anchor);
+
+  /// Designs in the trash, newest first; each can come back.
+  List<TrashedProject> get trash;
+  Future<void> restore(String id);
+
+  /// Removes a design in the trash for good.
+  Future<void> purge(String id);
+
+  /// Designs on this device that belong to an account not signed in now.
+  int get hiddenForAccount;
+
+  /// Earlier versions of a design kept on this device, newest first.
+  Future<List<ProjectVersion>> versions(String id);
+
+  /// Puts a design back as it was; false when that version won't open.
+  Future<bool> restoreVersion(String id, ProjectVersion version);
 
   /// The example house's plan, for an empty state or a template row,
   /// drawn with the palette found at [context].
@@ -696,8 +715,14 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     final doc = entry.document;
     final text = encodeHouse(doc);
     final filename = '${exportBaseName(doc.meta.name)}.house';
-    final file = XFile.fromData(Uint8List.fromList(utf8.encode(text)),
-        mimeType: 'application/json', name: filename);
+    await _share(
+        XFile.fromData(Uint8List.fromList(utf8.encode(text)),
+            mimeType: 'application/json', name: filename),
+        filename,
+        anchor);
+  }
+
+  Future<void> _share(XFile file, String filename, BuildContext anchor) async {
     try {
       if (kIsWeb) {
         await file.saveTo(filename);
@@ -763,42 +788,29 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     await store.saveOrder(ids);
   }
 
+  /// Everywhere the same: the house goes to the trash at once, and the
+  /// note that says so can take it back. Nothing of it is lost on the
+  /// way, its photos included; the trash keeps it for 30 days.
   @override
   Future<void> delete(ProjectEntry entry, {bool undo = false}) async {
-    if (undo) return _deleteWithUndo(entry);
-    if (!await confirmDelete(
-        tr3('删除这个设计？', 'Бұл жобаны жою керек пе?', 'Удалить проект?', 'Delete the design?', ky: 'Долбоорду өчүрөсүзбү?', uz: 'Loyiha oʻchirilsinmi?'),
-        entry.document.meta.name)) {
-      return;
-    }
-    try {
-      await store.deleteProject(entry.id);
-      await refresh();
-    } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'home.delete');
-      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
-    }
-  }
-
-  Future<void> _deleteWithUndo(ProjectEntry entry) async {
     final order = [for (final e in projects) e.id];
     try {
       await store.deleteProject(entry.id);
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.delete');
-      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болгон жок', uz: 'Oʻchirib boʻlmadi'));
+      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
       return;
     }
     if (!mounted) return;
     showToast(
         context,
-        tr3('已删除「${entry.document.meta.name}」', '«${entry.document.meta.name}» жойылды', '«${entry.document.meta.name}» удалён', 'Deleted “${entry.document.meta.name}”', ky: '«${entry.document.meta.name}» өчүрүлдү', uz: '“${entry.document.meta.name}” oʻchirildi'),
+        tr3('「${entry.document.meta.name}」已移到回收站', '«${entry.document.meta.name}» себетке жіберілді', '«${entry.document.meta.name}» в корзине', '“${entry.document.meta.name}” moved to the bin', ky: '«${entry.document.meta.name}» себетке жөнөтүлдү', uz: '“${entry.document.meta.name}” savatga oʻtkazildi'),
         actionLabel: tr3('撤销', 'Қайтару', 'Отменить', 'Undo', ky: 'Кайтаруу', uz: 'Qaytarish'),
         action: () async {
       try {
         // The same id and place: its backup and its post still know it.
-        await store.createProject(entry.document, id: entry.id);
+        await store.restoreProject(entry.id);
         await store.saveOrder(order);
         await refresh();
       } catch (e, s) {
@@ -806,6 +818,65 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
       }
     });
+  }
+
+  @override
+  List<TrashedProject> get trash => store.trash;
+
+  @override
+  int get hiddenForAccount => store.hiddenForAccount;
+
+  @override
+  Future<void> restore(String id) async {
+    try {
+      await store.restoreProject(id);
+      await refresh();
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.restore');
+      message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
+    }
+  }
+
+  @override
+  Future<void> purge(String id) async {
+    try {
+      await store.purgeProject(id);
+      await refresh();
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.purge');
+      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
+    }
+  }
+
+  @override
+  Future<List<ProjectVersion>> versions(String id) => store.versions(id);
+
+  @override
+  Future<bool> restoreVersion(String id, ProjectVersion version) async {
+    try {
+      final ok = await store.restoreVersion(id, version);
+      await refresh();
+      if (!ok) {
+        message(tr3('这一版打不开', 'Бұл нұсқа ашылмайды', 'Эта версия не открывается', "This version won't open", ky: 'Бул версия ачылбайт', uz: 'Bu versiya ochilmaydi'));
+      }
+      return ok;
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'home.restore_version');
+      message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
+      return false;
+    }
+  }
+
+  @override
+  Future<void> exportCorrupt(String id, BuildContext anchor) async {
+    final text = await store.files.read(id);
+    if (text == null) {
+      message(tr3('文件不在了，没法导出', 'Файл жоқ, экспорттау мүмкін емес', 'Файла нет, экспортировать нечего', 'The file is gone; nothing to export', ky: 'Файл жок, экспорттоого эч нерсе жок', uz: 'Fayl yoʻq, eksport qilib boʻlmaydi'));
+      return;
+    }
+    if (!anchor.mounted) return;
+    await _share(XFile.fromData(Uint8List.fromList(utf8.encode(text)),
+        mimeType: 'application/json', name: '$id.house'), '$id.house', anchor);
   }
 
   @override
@@ -991,7 +1062,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                         leading: Icon(YIcons.alert,
                                             color: t.crit),
                                         title: Text(entry.key),
-                                        subtitle: Text(entry.value),
+                                        subtitle: Text(
+                                            corruptReason(entry.value)),
                                         trailing: IconButton(
                                             tooltip: tr3(
                                                 '删除损坏的设计',

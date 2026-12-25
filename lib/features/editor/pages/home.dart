@@ -473,9 +473,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                     fontSize: 20, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 8),
                             // Said aloud first, where the assistant is
-                            // there to hear it.
-                            if (VoiceSession.current case final voice?
-                                when voice.loggedIn()) ...[
+                            // there to hear it. Signed out it is still
+                            // offered, and says it needs an account.
+                            if (VoiceSession.current case final voice?) ...[
                               way(
                                   'voice',
                                   YIcons.mic,
@@ -484,7 +484,12 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                       'Say the home you want',
                                       ky: 'Каалаган үйүңүздү айтыңыз',
                                       uz: 'Xohlagan uyingizni ayting'),
-                                  example: tr3('比如“两层，四间卧室，10 乘 12 米”',
+                                  example: !voice.loggedIn()
+                                      ? tr3('登录后就能用', 'Кіргеннен кейін қолдануға болады',
+                                          'Доступно после входа', 'Available after you sign in',
+                                          ky: 'Киргенден кийин колдонсо болот',
+                                          uz: 'Kirgandan keyin ishlaydi')
+                                      : tr3('比如“两层，四间卧室，10 乘 12 米”',
                                       'Мысалы: «екі қабат, төрт жатын бөлме, 10 × 12 м»',
                                       'Например: «два этажа, четыре спальни, 10 на 12 м»',
                                       'For example: “two floors, four bedrooms, 10 by 12 m”',
@@ -547,7 +552,17 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     if (picked == null || !mounted) return;
     if (picked is _NewDesign) return _createFrom(picked);
     final key = picked as String;
-    if (key == 'voice') return VoiceSession.current?.listen();
+    if (key == 'voice') {
+      final voice = VoiceSession.current;
+      if (voice == null) return;
+      // Signed out, the sign-in comes first and the listening right after.
+      if (!voice.loggedIn() &&
+          !(await widget.signIn?.call(context) ?? false)) {
+        return;
+      }
+      if (!mounted || !voice.loggedIn()) return;
+      return voice.listen();
+    }
     if (key == 'blank') return create();
     if (key == 'import') return import();
     if (key == 'sketch') return create(sketch: true);

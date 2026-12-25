@@ -240,6 +240,8 @@ extension _PhoneCost on _HouseEditorState {
                 foundation: true,
                 hologram: true),
             walk: false,
+            // What the assistant just changed, while no part is open.
+            selected: part == null && step == null ? scenePicked : null,
             cost: CostLook(
                 render: apart ? CostRender.exploded : CostRender.solid,
                 lift: apart && costEntered ? 1 : 0,

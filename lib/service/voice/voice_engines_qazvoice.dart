@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:qazvoice/qazvoice.dart';
 
+import 'package:yusal/service/voice/number_runs.dart';
 import 'package:yusal/service/voice/offline_speech.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
 import 'package:yusal/service/voice/wav.dart';
@@ -175,10 +176,15 @@ class QazvoiceReadAloud extends ReadAloud with _QazModel {
 /// [OfflineSpeech] through a qazvoice recognizer: `stt-kk` (FastConformer,
 /// 153 MB) or `stt-kk-giga` (GigaAM, more accurate, 253 MB).
 class QazvoiceSpeech extends OfflineSpeech with _QazModel {
-  QazvoiceSpeech({this.modelId = QazStt.modelId});
+  QazvoiceSpeech(
+      {this.modelId = QazStt.modelId, String Function(String)? digits})
+      : digits = digits ?? QazText.numbersToDigits;
 
   @override
   final String modelId;
+
+  /// Number words to digits; the native library's, which tests replace.
+  final String Function(String) digits;
 
   Future<QazStt>? _stt;
 
@@ -191,7 +197,7 @@ class QazvoiceSpeech extends OfflineSpeech with _QazModel {
 
   Future<QazStt> _open() async {
     await start();
-    final opening = _stt ??= QazStt.open(model: modelId, numbersToDigits: true);
+    final opening = _stt ??= QazStt.open(model: modelId);
     try {
       return await opening;
     } catch (_) {
@@ -215,9 +221,9 @@ class QazvoiceSpeech extends OfflineSpeech with _QazModel {
     await session.addPcm16(pcm.samples,
         sampleRate: pcm.sampleRate, channels: pcm.channels);
     final finals = await session.finish();
-    return finals
-        .map((r) => r.text.trim())
-        .where((t) => t.isNotEmpty)
-        .join(' ');
+    final text =
+        finals.map((r) => r.text.trim()).where((t) => t.isNotEmpty).join(' ');
+    // Digits after keeping apart the numbers said one after another.
+    return digits(splitNumberRuns(text));
   }
 }

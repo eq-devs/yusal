@@ -127,9 +127,9 @@ extension _SelectionCards on _HouseEditorState {
                                       const BoxConstraints(minHeight: 32),
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 12, vertical: 6),
+                                  // Sizes and area are whole at any
+                                  // text size: a second line before a cut.
                                   child: Text(summary,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                       style: mono(size: 15, color: t.ink))))),
                     const SizedBox(height: 4),
                     if (inBar != null)
@@ -226,8 +226,6 @@ extension _SelectionCards on _HouseEditorState {
             Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(summary,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: mono(size: 12, color: t.muted))),
           if (actions.isNotEmpty && !wide)
             Padding(

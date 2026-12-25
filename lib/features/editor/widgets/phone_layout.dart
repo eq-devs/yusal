@@ -568,10 +568,13 @@ extension _PhoneLayout on _HouseEditorState {
                                       size: 20,
                                       color: on ? t.ink : t.muted),
                                   const SizedBox(width: 6),
+                                  // A figure (the cost) is shown whole,
+                                  // a little smaller when it must be.
                                   Flexible(
+                                      child: FittedBox(
+                                      fit: BoxFit.scaleDown,
                                       child: Text(label,
                                           maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
                                           textScaler:
                                               MediaQuery.textScalerOf(context)
                                                   .clamp(maxScaleFactor: 1.2),
@@ -581,7 +584,7 @@ extension _PhoneLayout on _HouseEditorState {
                                               color: on ? t.ink : t.muted,
                                               fontWeight: on
                                                   ? FontWeight.w700
-                                                  : FontWeight.w500))),
+                                                  : FontWeight.w500)))),
                                 ]))))));
     return Material(
         color: softFill(t),

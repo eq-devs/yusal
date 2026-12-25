@@ -676,10 +676,12 @@ extension _PlanTab on _HouseEditorState {
               Icon(YIcons.tag, size: 16, color: t.accent),
               const SizedBox(width: 6),
               Flexible(
-                  child: Text(costChipText,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w600))),
+                  child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(costChipText,
+                          maxLines: 1,
+                          style: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600)))),
               const Icon(YIcons.chevronRight, size: 14),
             ])),
     ];
@@ -741,27 +743,37 @@ class _FadeRowState extends State<FadeRow> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) check();
     });
+    // The row scrolls in a strip a finger's room tall while it takes only
+    // the pills' own: a pill pressed above or below its edge still
+    // answers, and a scroll view would clip that away.
     final row = SingleChildScrollView(
         controller: controller,
         scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          for (final w in widget.children)
-            Padding(padding: const EdgeInsets.only(right: 6), child: w)
-        ]));
+        child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: _rowReach),
+            child: Row(children: [
+              for (final w in widget.children)
+                Padding(padding: const EdgeInsets.only(right: 6), child: w)
+            ])));
     // The mask stays in the tree at the row's end too, with nothing faded:
     // taking it away there rebuilt the scroll view, which jumped back to
     // its start, so the last tool could never be brought fully into view.
-    return ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (r) => LinearGradient(colors: [
-              Colors.black,
-              Colors.black,
-              more ? Colors.transparent : Colors.black
-            ], stops: const [
-              0,
-              0.86,
-              1
-            ]).createShader(r),
-        child: row);
+    return Reach(
+        over: const EdgeInsets.symmetric(vertical: _rowReach),
+        child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => LinearGradient(colors: [
+                  Colors.black,
+                  Colors.black,
+                  more ? Colors.transparent : Colors.black
+                ], stops: const [
+                  0,
+                  0.86,
+                  1
+                ]).createShader(r),
+            child: row));
   }
+
+  /// What a pill's own room lacks of a finger's, above and below.
+  static const _rowReach = 5.0;
 }

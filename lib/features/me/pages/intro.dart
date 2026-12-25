@@ -441,7 +441,8 @@ class _IntroPageState extends State<IntroPage>
   void _next() {
     if (_current >= chapterCount - 1) {
       Haptic.success();
-      Navigator.of(context).maybePop();
+      // "Start designing" starts one: the page that opened this is told.
+      Navigator.of(context).maybePop(true);
       return;
     }
     final to = _current + 1;

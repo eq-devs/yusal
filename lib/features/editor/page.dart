@@ -477,6 +477,13 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     return can;
   }
 
+  @override
+  bool redoDesign() {
+    final can = history.canRedo;
+    redo();
+    return can;
+  }
+
   late final DesignHistory history;
   late FloorBase base;
   late DerivedHouse derived;

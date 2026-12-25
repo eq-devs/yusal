@@ -1281,12 +1281,151 @@ final designActions = [
     id: 'editor.undo',
     title: const L3('撤销', 'Болдырмау', 'Отменить', 'Undo', ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
     examples: const L3('撤销', 'Соңғы әрекетті болдырма', 'Отмени', 'Undo that', ky: 'Муну артка кайтар', uz: 'Buni bekor qil'),
+    // How many steps back; one when left out.
+    params: const {'steps': Param.integer(optional: true)},
     when: _inEditor,
     risk: Risk.undoable,
     run: (ctx, args) async {
-      return (_host?.undoDesign() ?? false)
-          ? const ActionResult.ok()
-          : const ActionResult.fail(ActionCodes.notAvailable);
+      final steps = args.has('steps') ? args.integer('steps') : 1;
+      if (steps < 1 || steps > 20) {
+        return const ActionResult.fail(ActionCodes.badArgs,
+            say: {'param': 'steps', 'hint': '1 to 20'});
+      }
+      var done = 0;
+      while (done < steps && (_host?.undoDesign() ?? false)) {
+        done++;
+      }
+      return done == 0
+          ? const ActionResult.fail(ActionCodes.notAvailable)
+          : ActionResult.ok(say: {'undone': done});
+    },
+  ),
+  AppAction(
+    id: 'editor.redo',
+    title: const L3('重做', 'Қайталау', 'Повторить', 'Redo', ky: 'Кайра жасоо', uz: 'Qayta bajarish'),
+    examples: const L3('刚才撤销的再做回来', 'Болдырмағанды қайтар', 'Верни, что отменил', 'Redo what I undid', ky: 'Жокко чыгарганды кайтар', uz: 'Bekor qilganimni qaytar'),
+    params: const {'steps': Param.integer(optional: true)},
+    when: _inEditor,
+    risk: Risk.undoable,
+    run: (ctx, args) async {
+      final steps = args.has('steps') ? args.integer('steps') : 1;
+      if (steps < 1 || steps > 20) {
+        return const ActionResult.fail(ActionCodes.badArgs,
+            say: {'param': 'steps', 'hint': '1 to 20'});
+      }
+      var done = 0;
+      while (done < steps && (_host?.redoDesign() ?? false)) {
+        done++;
+      }
+      return done == 0
+          ? const ActionResult.fail(ActionCodes.notAvailable)
+          : ActionResult.ok(say: {'redone': done});
+    },
+  ),
+  AppAction(
+    id: 'design.delete_room',
+    describe: (args) => _title(args, 'room'),
+    title: const L3('删除房间', 'Бөлмені жою', 'Удалить комнату', 'Delete a room', ky: 'Бөлмөнү өчүрүү', uz: 'Xonani oʻchirish'),
+    examples: const L3('把储藏室删掉', 'Қойманы алып таста', 'Удали кладовую', 'Delete the storeroom', ky: 'Кампаны өчүр', uz: 'Omborxonani oʻchir'),
+    params: const {'room': Param.entity('room')},
+    when: _inEditor,
+    risk: Risk.undoable,
+    caution: (ctx, args) {
+      final cells = _roomCells(args.id('room'));
+      return cells.isEmpty
+          ? null
+          : _losing('EraseCells', {
+              'floorId': _host!.currentFloorId,
+              'cells': [
+                for (final c in cells) [c.i, c.j]
+              ],
+            });
+    },
+    run: (ctx, args) async {
+      final cells = _roomCells(args.id('room'));
+      if (cells.isEmpty) {
+        return const ActionResult.fail(ActionCodes.unknownEntity,
+            say: {'param': 'room'});
+      }
+      return _design('EraseCells',
+          {'floorId': _host!.currentFloorId, 'cells': cells});
+    },
+  ),
+  AppAction(
+    id: 'design.set_opening_height',
+    describe: (args) => _line([
+          _title(args, 'opening'),
+          if (args.has('height_mm'))
+            '${tr3('高', 'биіктігі', 'высота', 'height', ky: 'бийиктиги', uz: 'balandligi')} ${_m(args.integer('height_mm'))}',
+          if (args.has('sill_mm'))
+            '${tr3('离地', 'еденнен', 'от пола', 'sill', ky: 'полдон', uz: 'poldan')} ${_m(args.integer('sill_mm'))}',
+        ]),
+    title: const L3('改门窗高度', 'Есік-терезе биіктігін өзгерту', 'Изменить высоту двери или окна', 'Change a door or window height', ky: 'Эшиктин же терезенин бийиктигин өзгөртүү', uz: 'Eshik yoki deraza balandligini oʻzgartirish'),
+    examples: const L3('这扇窗高一米五，离地九十公分', 'Терезенің биіктігі бір жарым метр, еденнен тоқсан сантиметр болсын', 'Сделай окно высотой полтора метра, от пола девяносто сантиметров', 'Make this window one and a half metres tall, ninety centimetres off the floor', ky: 'Терезенин бийиктиги бир жарым метр, полдон токсон сантиметр болсун', uz: 'Deraza balandligi bir yarim metr, poldan toʻqson santimetr boʻlsin'),
+    // The height of the opening itself, and of a window its sill above
+    // the floor; at least one.
+    params: const {
+      'opening': Param.entity('opening'),
+      'height_mm': Param.integer(optional: true),
+      'sill_mm': Param.integer(optional: true),
+    },
+    when: _inEditor,
+    risk: Risk.undoable,
+    run: (ctx, args) {
+      if (!args.has('height_mm') && !args.has('sill_mm')) {
+        return Future.value(const ActionResult.fail(ActionCodes.badArgs,
+            say: {'hint': 'give height_mm, sill_mm or both'}));
+      }
+      return _design('ResizeOpening', {
+        'openingId': args.id('opening'),
+        if (args.has('height_mm')) 'height': args.integer('height_mm'),
+        if (args.has('sill_mm')) 'sill': args.integer('sill_mm'),
+      }, changed: [
+        args.id('opening')
+      ]);
+    },
+  ),
+  AppAction(
+    id: 'design.set_wall_thickness',
+    describe: (args) => _line([
+          _title(args, 'room'),
+          _wall(args.choice('side')),
+          _m(args.integer('thickness_mm')),
+        ]),
+    title: const L3('改墙厚', 'Қабырға қалыңдығын өзгерту', 'Изменить толщину стены', 'Change a wall thickness', ky: 'Дубалдын калыңдыгын өзгөртүү', uz: 'Devor qalinligini oʻzgartirish'),
+    examples: const L3('客厅北墙加厚到五十公分', 'Қонақ бөлменің солтүстік қабырғасын елу сантиметр қыл', 'Сделай северную стену гостиной толщиной пятьдесят сантиметров', "Make the living room's north wall fifty centimetres thick", ky: 'Мейманкананын түндүк дубалын элүү сантиметр кыл', uz: 'Mehmonxonaning shimoliy devorini ellik santimetr qil'),
+    params: {
+      'room': const Param.entity('room'),
+      'side': Param.choice([for (final f in Facing.values) f.name]),
+      'thickness_mm': const Param.integer(),
+    },
+    when: _inEditor,
+    risk: Risk.undoable,
+    run: (ctx, args) async {
+      final host = _host!;
+      final thickness = args.integer('thickness_mm');
+      if (thickness < 80 || thickness > 1000) {
+        return const ActionResult.fail(ActionCodes.badArgs,
+            say: {'param': 'thickness_mm', 'hint': '80 to 1000'});
+      }
+      final spot = roomWall(host.floorBase, args.id('room'),
+          Facing.values.byName(args.choice('side')),
+          host.document.footprint.northAngleDeg);
+      if (spot == null) return const ActionResult.fail(noWallThere);
+      return _design('SetWallOverride', {
+        'floorId': host.currentFloorId,
+        'anchor': spot.wall.ref.anchor,
+        'type': 'thickness',
+        'value': thickness,
+      }, changed: [
+        args.id('room')
+      ]);
     },
   ),
 ];
+
+/// The grid cells of a room on the floor being edited.
+List<Cell> _roomCells(String roomId) => [
+      for (final e in _host!.floorBase.owners.entries)
+        if (e.value == roomId) e.key
+    ];

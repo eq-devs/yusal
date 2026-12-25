@@ -1330,26 +1330,15 @@ final designActions = [
     params: const {'room': Param.entity('room')},
     when: _inEditor,
     risk: Risk.undoable,
-    caution: (ctx, args) {
-      final cells = _roomCells(args.id('room'));
-      return cells.isEmpty
-          ? null
-          : _losing('EraseCells', {
-              'floorId': _host!.currentFloorId,
-              'cells': [
-                for (final c in cells) [c.i, c.j]
-              ],
-            });
-    },
-    run: (ctx, args) async {
-      final cells = _roomCells(args.id('room'));
-      if (cells.isEmpty) {
-        return const ActionResult.fail(ActionCodes.unknownEntity,
-            say: {'param': 'room'});
-      }
-      return _design('EraseCells',
-          {'floorId': _host!.currentFloorId, 'cells': cells});
-    },
+    caution: (ctx, args) => _onFloor(args.id('room'))
+        ? _losing('DeleteRoom', _deleteRoom(args.id('room')))
+        : null,
+    // With what stands in it, and the doors and windows of its walls, as
+    // deleting it by hand does; the caution named them first.
+    run: (ctx, args) async => _onFloor(args.id('room'))
+        ? _design('DeleteRoom', _deleteRoom(args.id('room')))
+        : const ActionResult.fail(ActionCodes.unknownEntity,
+            say: {'param': 'room'}),
   ),
   AppAction(
     id: 'design.set_opening_height',
@@ -1424,8 +1413,12 @@ final designActions = [
   ),
 ];
 
-/// The grid cells of a room on the floor being edited.
-List<Cell> _roomCells(String roomId) => [
-      for (final e in _host!.floorBase.owners.entries)
-        if (e.value == roomId) e.key
-    ];
+/// Whether [roomId] is a room of the floor being edited.
+bool _onFloor(String roomId) => _host!.document.floors.any((f) =>
+    f.id == _host!.currentFloorId && f.rooms.any((r) => r.id == roomId));
+
+Map<String, Object?> _deleteRoom(String roomId) => {
+      'floorId': _host!.currentFloorId,
+      'roomId': roomId,
+      'deleteHostedObjects': true,
+    };

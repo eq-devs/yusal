@@ -1097,8 +1097,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   line('floorSlab', 'walls', (upperArea + bt.slab / 1e6) * slab);
   line('railing', 'finish', bt.railing / 1000);
   // Each flight of stairs, cast with the floors it joins.
-  line('stair', 'walls',
-      doc.floors.fold(0.0, (s, f) => s + f.stairs.length));
+  line('stair', 'walls', doc.floors.fold(0.0, (s, f) => s + f.stairs.length));
   line('canopy', 'roof', bt.canopy / 1e6);
   // Chimneys and the stoves at their feet.
   final ch = chimneyTakeoff(doc);
@@ -1200,11 +1199,9 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   line('cable', 'mep', cableDrawn ? drawnCable : points * 8,
       estimated: !cableDrawn);
   final guessPipe = wetRooms * 15.0 + windows * 8.0;
-  final drawnPipe =
-      measured ? u.waterPipe + u.drainPipe + u.heatingPipe : 0.0;
+  final drawnPipe = measured ? u.waterPipe + u.drainPipe + u.heatingPipe : 0.0;
   final pipeDrawn = drawnPipe >= guessPipe && drawnPipe > 0;
-  line('pipe', 'mep', pipeDrawn ? drawnPipe : guessPipe,
-      estimated: !pipeDrawn);
+  line('pipe', 'mep', pipeDrawn ? drawnPipe : guessPipe, estimated: !pipeDrawn);
   final radiators = u.count(UtilityKind.radiator);
   final radiatorsDrawn = radiators >= windows && radiators > 0;
   line('radiator', 'mep',

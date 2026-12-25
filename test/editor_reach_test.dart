@@ -64,7 +64,7 @@ void main() {
       });
     }
 
-    visit(t.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+    visit(t.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!);
     return out;
   }
 

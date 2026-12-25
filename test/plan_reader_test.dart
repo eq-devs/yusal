@@ -32,7 +32,7 @@ void main() {
     final node = t.getSemantics(reader);
     expect(node.label, contains(room.name));
     expect(node.label, contains('㎡'));
-    t.binding.pipelineOwner.semanticsOwner!
+    t.binding.renderViews.first.owner!.semanticsOwner!
         .performAction(node.id, SemanticsAction.tap);
     await t.pumpAndSettle();
     final dynamic editor = t.state(find.byType(HouseEditor));

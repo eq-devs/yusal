@@ -63,7 +63,7 @@ void main() {
   test('the parts and the contingency add up to the total', () {
     final doc = createTemplate('three', ctx.now(), next);
     final derived = deriveHouse(doc);
-    final split = costBreakdown(doc, derived, currency: Currency.kzt);
+    final split = costBreakdown(doc, derived);
     final e = split.estimate;
     final parts = split.parts.fold(0.0, (s, p) => s + p.budget);
     expect(parts + e.contingency, closeTo(e.total, 1));

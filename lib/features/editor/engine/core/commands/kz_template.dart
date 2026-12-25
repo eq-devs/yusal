@@ -75,7 +75,16 @@ HouseDocument createKazakhTemplate(String timestamp, String Function() newId,
     roomIds[entry.key] =
         doc.floors.first.rooms.firstWhere((r) => !before.contains(r.id)).id;
   }
-  for (final entry in names.entries) {
+  // Each room a name of its own, read in the app's language (roomLabel)
+  // unless [names] gives them already.
+  for (final entry in {
+    'b1': '卧室 1',
+    'b2': '卧室 2',
+    'cor': '走廊',
+    'ent': '门厅',
+    'boil': '锅炉房',
+    ...names,
+  }.entries) {
     if (roomIds[entry.key] != null) {
       run('RenameRoom', {'roomId': roomIds[entry.key], 'value': entry.value});
     }

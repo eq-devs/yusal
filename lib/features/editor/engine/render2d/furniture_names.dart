@@ -277,4 +277,11 @@ Map<String, String> wishRoomNames() => {
       'master': tr3(
           '主卧', 'Негізгі жатын бөлме', 'Главная спальня', 'Main bedroom',
           ky: 'Негизги уктоочу бөлмө', uz: 'Asosiy yotoqxona'),
+      // The Kazakh house's own rooms.
+      'corridor': tr3('走廊', 'Дәліз', 'Коридор', 'Corridor',
+          ky: 'Коридор', uz: 'Koridor'),
+      'entry': tr3('门厅', 'Кіреберіс', 'Прихожая', 'Hallway',
+          ky: 'Кире бериш', uz: 'Dahliz'),
+      'boiler': tr3('锅炉房', 'Қазандық', 'Котельная', 'Boiler room',
+          ky: 'Казандык', uz: 'Qozonxona'),
     };

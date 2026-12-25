@@ -48,7 +48,7 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('wizard-go')));
     await t.tap(find.byKey(const Key('wizard-go')));
     await t.pump();
-    expect(find.text('长宽需在 3–100 米之间'), findsOneWidget);
+    expect(find.text('长宽需在 4–30 米之间'), findsOneWidget);
     expect(backend.said, isEmpty);
 
     await t.enterText(find.byType(TextField).first, '9,5');

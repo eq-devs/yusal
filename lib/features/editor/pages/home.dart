@@ -380,7 +380,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
           name: tr3('哈萨克乡村住宅', 'Қазақ ауыл үйі', 'Казахский сельский дом', 'Kazakh village house', ky: 'Казак айылындагы үй', uz: 'Qozoq qishlogʻidagi uy'),
           names: kazakhTemplateNames());
     }
-    return createTemplate(key, now, () => const Uuid().v4());
+    final names = _templateNames[key];
+    return createTemplate(key, now, () => const Uuid().v4(),
+        name: names == null ? null : tr(names.$1, names.$2));
   }
 
   /// Template drawings for the start sheet, built once.

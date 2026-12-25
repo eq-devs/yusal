@@ -228,11 +228,13 @@ void main() {
     for (final id in [QazStt.modelId, QazStt.highAccuracyModelId]) {
       QazVoice.useMock(
           platform: MockQazPlatform(installed: {id: 1}),
-          stt: () => MockSttBackend(text: 'екі қабатты үй'));
-      final s = QazvoiceSpeech(modelId: id);
+          stt: () => MockSttBackend(text: 'тоғызға он бір екі қабатты үй'));
+      final s = QazvoiceSpeech(modelId: id, digits: (t) => t.toUpperCase());
       await s.start();
       expect(s.ready, isTrue, reason: id);
-      expect(await s.transcribe(wav(sentence())), 'Екі қабатты үй');
+      // Two numbers said in a row reach the digits apart: 11, 2, not 13.
+      expect(await s.transcribe(wav(sentence())),
+          'ТОҒЫЗҒА ОН БІР, ЕКІ ҚАБАТТЫ ҮЙ');
       expect(await s.transcribe(wav(Int16List(16000))), '');
     }
   });
@@ -273,8 +275,7 @@ void main() {
       final std = OfflineSpeech.standard = FakeSpeech('стандарт');
       Matcher fails(String code) =>
           throwsA(isA<ApiFailure>().having((e) => e.code, 'code', code));
-      await expectLater(
-          s.transcribe(audio), fails(ApiCodes.voiceUpstream));
+      await expectLater(s.transcribe(audio), fails(ApiCodes.voiceUpstream));
       std.phase = const VoiceModelStatus(VoiceModelPhase.installed);
       expect(await s.transcribe(audio), 'стандарт');
       server.down = ApiCodes.notSignedIn;
@@ -282,8 +283,7 @@ void main() {
       // A spare that fails too leaves the server's reason.
       server.down = ApiCodes.voiceUpstream;
       OfflineSpeech.standard = FakeSpeech('x', installed: true, fail: true);
-      await expectLater(
-          s.transcribe(audio), fails(ApiCodes.voiceUpstream));
+      await expectLater(s.transcribe(audio), fails(ApiCodes.voiceUpstream));
     });
   });
 

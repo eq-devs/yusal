@@ -7,6 +7,8 @@ import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -147,6 +149,31 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  testWidgets('T15: in 3D and on the cost page the change is the part shown',
+      (t) async {
+    final doc = house();
+    final host = await open(t, doc);
+    for (final view in ['ext', 'cost']) {
+      host.showTab(view);
+      await t.pumpAndSettle();
+      host
+        ..beginUndoGroup()
+        ..runDesign('AddFurniture', {
+          'floorId': doc.floors.first.id,
+          'kind': FurnitureKind.chair,
+          'x': view == 'ext' ? 1000 : 3000,
+          'y': 1000
+        })
+        ..endUndoGroup();
+      await t.pump();
+      final added = host.document.extras.furniture.last.id;
+      expect(t.widget<SceneView>(find.byType(SceneView)).selected,
+          FurnitureSource(added),
+          reason: view);
+    }
+    await t.pumpAndSettle(const Duration(seconds: 3));
+  });
 
   testWidgets('a change on another floor brings that floor up', (t) async {
     final one = house();

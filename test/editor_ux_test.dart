@@ -157,7 +157,8 @@ void main() {
     for (final key in ['quick-2d', 'quick-3d', 'quick-cost']) {
       final size = t.getSize(find.byKey(ValueKey(key)));
       expect(size.height, greaterThanOrEqualTo(44), reason: key);
-      expect(size.width, greaterThan(100), reason: key);
+      // As wide as its label needs, the price first (T36).
+      expect(size.width, greaterThan(64), reason: key);
     }
     // With a tool in hand the corner is the tool's.
     await t.tap(find.byKey(const Key('quick-opening')));

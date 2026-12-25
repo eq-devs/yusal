@@ -155,6 +155,10 @@ class MeSettingsPage extends ConsumerWidget {
                     const Divider(height: 1),
                   row,
                 ],
+                if (account != null) ...[
+                  const SizedBox(height: YSpace.xl),
+                  const _DeleteAccountButton(),
+                ],
               ]));
     });
   }
@@ -303,7 +307,7 @@ class _AccountRow extends StatelessWidget {
   }
 }
 
-/// Who I blocked, my appeals, and leaving for good.
+/// Who I blocked and my appeals.
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
   @override
@@ -341,18 +345,22 @@ class PrivacyPage extends StatelessWidget {
             const Divider(height: 1),
             appealsRow(context, account),
             const Divider(height: 1),
-            const SizedBox(height: YSpace.xl),
-            Center(
-                child: Builder(
-                    builder: (context) => TextButton(
-                        key: const Key('me-delete-account'),
-                        style: TextButton.styleFrom(
-                            foregroundColor: YTokens.of(context).crit),
-                        onPressed: () => _deleteAccount(context),
-                        child: Text(tr3('注销账号', 'Аккаунтты жою', 'Удалить аккаунт', 'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'))))),
           ],
         ])));
   }
+}
+
+/// Leaving for good, last in the settings where people look for it.
+class _DeleteAccountButton extends StatelessWidget {
+  const _DeleteAccountButton();
+  @override
+  Widget build(BuildContext context) => Center(
+      child: TextButton(
+          key: const Key('me-delete-account'),
+          style: TextButton.styleFrom(
+              foregroundColor: YTokens.of(context).crit),
+          onPressed: () => _deleteAccount(context),
+          child: Text(tr3('注销账号', 'Аккаунтты жою', 'Удалить аккаунт', 'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'))));
 }
 
 Future<void> _deleteAccount(BuildContext context) async {

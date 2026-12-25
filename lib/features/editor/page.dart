@@ -85,7 +85,9 @@ import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/model/house_wish.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
-import 'package:yusal/features/shared/ui/scope.dart' show pushPage;
+import 'package:yusal/features/shared/ui/scope.dart'
+    show pushPage, requireLogin;
+import 'package:yusal/localization/l10n.dart' show failureText;
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/api/api_failure.dart';
@@ -494,6 +496,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   // The estimate shown beside the plan, worked out once per change.
   HouseDocument? costChipFor;
+
+  /// The language [costChip] was written in: a switch writes it again.
+  AppLang? costChipLang;
   String costChip = '';
 
   /// How many findings of the issues tab ask for a change (严重 and 建议改),
@@ -1674,6 +1679,55 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     lastPoint = p;
   }
 
+  /// Back while the design cannot be saved: wait, keep a copy as a file,
+  /// or leave without the last changes.
+  Future<void> leaveUnsaved() async {
+    final choice = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+                key: const Key('leave-unsaved'),
+                title: Text(tr3('还没保存上', 'Әлі сақталмады', 'Ещё не сохранено',
+                    "Not saved yet",
+                    ky: 'Азырынча сакталган жок', uz: 'Hali saqlanmadi')),
+                content: Text(tr3(
+                    '手机存储写不进去。最近的改动还没存。',
+                    'Телефон жадына жазылмай тұр. Соңғы өзгерістер сақталмады.',
+                    'Память телефона не принимает запись. Последние изменения не сохранены.',
+                    "The phone's storage won't take the save. The latest changes aren't kept.",
+                    ky: 'Телефондун эстутумуна жазылбай жатат. Акыркы өзгөртүүлөр сакталган жок.',
+                    uz: 'Telefon xotirasiga yozilmayapti. Oxirgi oʻzgarishlar saqlanmadi.')),
+                actions: [
+                  TextButton(
+                      key: const Key('leave-unsaved-drop'),
+                      onPressed: () => Navigator.pop(context, 'drop'),
+                      child: Text(tr3('不保存离开', 'Сақтамай шығу',
+                          'Выйти без сохранения', 'Leave without saving',
+                          ky: 'Сактабай чыгуу', uz: 'Saqlamay chiqish'))),
+                  TextButton(
+                      key: const Key('leave-unsaved-export'),
+                      onPressed: () => Navigator.pop(context, 'export'),
+                      child: Text(tr3('导出文件', 'Файлды экспорттау',
+                          'Экспорт файла', 'Export file',
+                          ky: 'Файлды экспорттоо',
+                          uz: 'Faylni eksport qilish'))),
+                  FilledButton(
+                      key: const Key('leave-unsaved-wait'),
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(tr3('继续等', 'Күте тұру', 'Подождать',
+                          'Keep waiting',
+                          ky: 'Күтө туруу', uz: 'Kutib turish'))),
+                ]));
+    if (!mounted) return;
+    switch (choice) {
+      case 'export':
+        await export();
+      case 'drop':
+        timer?.cancel();
+        dirty = false;
+        Navigator.pop(context);
+    }
+  }
+
   Future<void> export() async {
     try {
       await save();
@@ -1828,6 +1882,30 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     });
     notify(tr3('已重做', 'Қайталанды', 'Действие повторено', 'Action redone',
         ky: 'Аракет кайра аткарылды', uz: 'Amal qayta bajarildi'));
+  }
+
+  /// Sets a floor's height and says at once when a stair no longer fits
+  /// it, rather than only on the checks page.
+  void setFloorHeight(String floorId, int value) {
+    Set<String> unfit() => {
+          for (final f in derived.floors)
+            for (final s in f.stairs)
+              if (!s.fits) s.stairId
+        };
+    final before = unfit();
+    if (action('SetFloorHeight', {'floorId': floorId, 'value': value})
+        is! Applied) {
+      return;
+    }
+    if (unfit().difference(before).isEmpty) return;
+    notify(tr3(
+        '这个层高楼梯放不下。把楼梯间加大，或者把层高改低。',
+        'Бұл биіктікке баспалдақ сыймайды. Баспалдақ орнын үлкейтіңіз не биіктікті азайтыңыз.',
+        'При такой высоте лестница не помещается. Увеличьте место под лестницу или уменьшите высоту.',
+        "The stairs don't fit this height. Give them more room or lower the floor.",
+        ky: 'Бул бийиктикке тепкич батпайт. Тепкичке орун көбөйтүңүз же бийиктикти азайтыңыз.',
+        uz: 'Bu balandlikka zinapoya sigʻmaydi. Zinapoyaga joy koʻpaytiring yoki balandlikni pasaytiring.'),
+        undo: undo);
   }
 
   /// Runs a design command and returns what came of it. A failure is
@@ -2022,6 +2100,53 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         child: InkTrail(
             point: end == null ? null : _onCanvas(end),
             color: Tokens.of(context).accent));
+  }
+
+  /// One item for a screen reader over each room of the plan, where it is
+  /// drawn: its name and area, and a double tap selects it. Fingers pass
+  /// through to the drawing.
+  Widget? roomReaders() {
+    if (view3d) return null;
+    final basis = history.present.extras.areaBasis;
+    final shapes = base.roomsById;
+    // Moved with the drawing as it is panned and zoomed.
+    return Positioned.fill(
+        child: ListenableBuilder(
+            listenable: canvasTransform,
+            // Laid out after the drawing, so its size is known here.
+            builder: (context, _) => LayoutBuilder(builder: (context, _) => canvasSize.isEmpty ? const SizedBox() : Stack(children: [
+      for (final room in floor.rooms)
+        if (shapes[room.id] case final g? when g.clearRects.isNotEmpty)
+          () {
+            final corners = [
+              for (final r in g.clearRects) ...[
+                _onCanvas(Offset(r.left, r.bottom)),
+                _onCanvas(Offset(r.right, r.top)),
+              ]
+            ];
+            final box = corners.skip(1).fold(
+                Rect.fromPoints(corners.first, corners.first),
+                (Rect b, p) => b.expandToInclude(Rect.fromPoints(p, p)));
+            return Positioned.fromRect(
+                rect: box,
+                child: Semantics(
+                    key: ValueKey('room-reader-${room.id}'),
+                    container: true,
+                    button: true,
+                    selected: selectedRoomId == room.id,
+                    label: '${displayRoomName(room)}, '
+                        '${dec((g.area(basis) / 1e6).toStringAsFixed(1))} $unitM2',
+                    onTap: () {
+                      update(() {
+                        clearSelection();
+                        selectedRoomId = room.id;
+                        panelCollapsed = phoneTools;
+                      });
+                      revealRoom(room.id);
+                    },
+                    child: const SizedBox.expand()));
+          }(),
+    ]))));
   }
 
   Offset _onCanvas(Offset world) => MatrixUtils.transformPoint(
@@ -3598,7 +3723,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           }
           if (!didPop) {
             await save();
-            if (context.mounted && !dirty) Navigator.pop(context);
+            if (!context.mounted) return;
+            if (!dirty) {
+              Navigator.pop(context);
+            } else if (status == _SaveStatus.failed) {
+              // Storage refuses the save: say so and let the person
+              // choose, rather than a back that does nothing.
+              await leaveUnsaved();
+            }
           }
         },
         child: CallbackShortcuts(

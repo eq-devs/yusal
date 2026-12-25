@@ -9,6 +9,20 @@ export 'project_file_system.dart';
 import 'package:yusal/service/storage/project_files_web.dart'
     if (dart.library.io) 'project_files_io.dart';
 import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/settings/settings.dart' show tr3;
+
+/// Why a design file could not be read, in the app's language.
+String corruptReason(String code) => switch (code) {
+      'MISSING' => tr3('文件缺失或太大', 'Файл жоқ немесе тым үлкен',
+          'Файл пропал или слишком большой', 'The file is missing or too big',
+          ky: 'Файл жок же өтө чоң', uz: 'Fayl yoʻq yoki juda katta'),
+      'INVALID' => tr3('文件坏了，打不开', 'Файл бүлінген, ашылмайды',
+          'Файл повреждён и не открывается', "The file is damaged and won't open",
+          ky: 'Файл бузулган, ачылбайт', uz: 'Fayl buzilgan, ochilmaydi'),
+      _ => tr3('读不出这个文件', 'Файлды оқу мүмкін емес',
+          'Файл не читается', "The file can't be read",
+          ky: 'Файлды окуу мүмкүн эмес', uz: 'Faylni oʻqib boʻlmaydi'),
+    };
 
 class ProjectEntry {
   const ProjectEntry(this.id, this.document, {this.preview});
@@ -84,8 +98,23 @@ class ProjectStore {
   /// made while signed out. A design made signed out joins the first
   /// account that signs in on this device; after that only it sees it.
   String? Function()? currentOwner;
+  /// Files that could not be read: id → why, as a code [corruptReason]
+  /// puts in words.
   final Map<String, String> corruptProjects = {};
   List<ProjectEntry> _entries = [];
+
+  /// Designs on this device kept for an account that is not the one
+  /// signed in now, counted at the last listing. They come back when it
+  /// signs in again; a list that is empty only because of them says so.
+  int hiddenForAccount = 0;
+
+  /// Designs deleted in the last [trashDays] days, newest first, as of
+  /// the last listing; each comes back with [restoreProject].
+  List<TrashedProject> trash = const [];
+  static const trashDays = 30;
+
+  /// The side file that marks a design as deleted, holding when.
+  static const _trashMark = 'trashed';
 
   /// The index is rebuildable; failure must not hide readable source files.
   String? indexWarning;
@@ -133,9 +162,9 @@ class ProjectStore {
   Future<(ProjectEntry?, String?)> _readEntry(String id) async {
     try {
       final text = await files.read(id);
-      if (text == null) return (null, '设计文件缺失或超过大小限制');
+      if (text == null) return (null, 'MISSING');
       final loaded = loadHouse(utf8.encode(text));
-      if (!loaded.isSuccess) return (null, '文件内容有误，无法打开');
+      if (!loaded.isSuccess) return (null, 'INVALID');
       List<int>? preview;
       try {
         preview = await files.readPreview(id);
@@ -143,7 +172,7 @@ class ProjectStore {
       return (ProjectEntry(id, loaded.document!, preview: preview), null);
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'project_store.read_entry');
-      return (null, '无法读取设计文件');
+      return (null, 'UNREADABLE');
     }
   }
 
@@ -152,13 +181,38 @@ class ProjectStore {
     // Every design is read at once: on a phone each read waits on storage,
     // so one after another the wait grows with the number of designs.
     final ids = await files.ids();
-    final read = await Future.wait(ids.map(_readEntry));
-    final list = <ProjectEntry>[];
+    final marks = await Future.wait(ids.map(_trashedAt));
+    final now = DateTime.now().toUtc();
+    final live = <String>[];
+    final trashed = <String, DateTime>{};
     for (var i = 0; i < ids.length; i++) {
+      final at = marks[i];
+      if (at == null) {
+        live.add(ids[i]);
+      } else if (now.difference(at).inDays >= trashDays) {
+        // Kept long enough: gone for good.
+        try {
+          await files.delete(ids[i]);
+        } catch (e, s) {
+          FirebaseSetup.report(e, s, where: 'project_store.empty_trash');
+        }
+      } else {
+        trashed[ids[i]] = at;
+      }
+    }
+    final read = await Future.wait(live.map(_readEntry));
+    final list = <ProjectEntry>[];
+    for (var i = 0; i < live.length; i++) {
       final (entry, problem) = read[i];
       if (entry != null) list.add(entry);
-      if (problem != null) corruptProjects[ids[i]] = problem;
+      if (problem != null) corruptProjects[live[i]] = problem;
     }
+    final binned = <TrashedProject>[];
+    for (final MapEntry(key: id, value: at) in trashed.entries) {
+      final (entry, _) = await _readEntry(id);
+      if (entry != null) binned.add(TrashedProject(entry, at));
+    }
+    hiddenForAccount = 0;
     final owners = this.owners;
     if (owners != null) {
       final me = currentOwner?.call();
@@ -170,14 +224,19 @@ class ProjectStore {
           owned[e.id] = me;
           claimed = true;
         }
-        return owned[e.id] != me;
+        final other = owned[e.id] != me;
+        if (other) hiddenForAccount++;
+        return other;
       });
       corruptProjects
           .removeWhere((id, _) => owned[id] != null && owned[id] != me);
+      binned.removeWhere((t) => owned[t.entry.id] != me);
       // Unreadable: nothing is written over it (the claims above last
       // this listing only), so a read failure hands no design to anyone.
       if (claimed && stored != null) await owners.save(owned);
     }
+    binned.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
+    trash = binned;
     list.sort((a, b) => DateTime.parse(b.document.meta.updatedAt)
         .compareTo(DateTime.parse(a.document.meta.updatedAt)));
     // An order arranged by hand wins over "last changed first"; designs
@@ -202,6 +261,11 @@ class ProjectStore {
     final projectId =
         id == null || _entries.any((e) => e.id == id) ? const Uuid().v4() : id;
     await files.write(projectId, encodeHouse(doc, compact: true));
+    // Back from its backup or an undo over a design in the trash: it is
+    // in the list again.
+    if (id != null && id == projectId) {
+      await files.writeSide(projectId, _trashMark, null);
+    }
     final me = currentOwner?.call();
     final owners = this.owners;
     if (me != null && owners != null) {
@@ -273,8 +337,9 @@ class ProjectStore {
             createdAt: doc.meta.createdAt,
             updatedAt: timestamp),
         extractDesignState(doc));
-    await files.write(id, encodeHouse(saved, compact: true));
     final before = _entries.where((e) => e.id == id).firstOrNull;
+    if (before != null) await _keepVersion(id, before.document);
+    await files.write(id, encodeHouse(saved, compact: true));
     _entries.removeWhere((e) => e.id == id);
     // The preview is the ground floor's plan: drawing and compressing it
     // again on every save is the slow part of saving, so keep it while
@@ -325,10 +390,164 @@ class ProjectStore {
     }
   }
 
+  /// How many earlier versions each design keeps, and how far apart: a
+  /// version is the design as it was before a stretch of work, not every
+  /// autosave.
+  static const versionsKept = 5;
+  static const versionGap = Duration(minutes: 30);
+  static const _versionsIndex = 'versions.json';
+  final Map<String, List<ProjectVersion>> _versions = {};
+
+  /// The earlier versions of design [id] kept on this device, newest
+  /// first.
+  Future<List<ProjectVersion>> versions(String id) async {
+    final known = _versions[id];
+    if (known != null) return known;
+    var list = const <ProjectVersion>[];
+    try {
+      final bytes = await files.readSide(id, _versionsIndex);
+      if (bytes != null) {
+        list = [
+          for (final v in jsonDecode(utf8.decode(bytes)) as List)
+            ProjectVersion(
+                (v as Map)['file'] as String,
+                DateTime.parse(v['savedAt'] as String),
+                DateTime.tryParse(v['keptAt'] as String? ?? '') ??
+                    DateTime.parse(v['savedAt'] as String))
+        ];
+      }
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.versions');
+    }
+    return _versions[id] = list;
+  }
+
+  /// Keeps [previous], the copy about to be saved over, unless a version
+  /// was kept less than [versionGap] ago. A failure here never stops the
+  /// save.
+  Future<void> _keepVersion(String id, HouseDocument previous) async {
+    try {
+      final list = await versions(id);
+      final now = DateTime.now().toUtc();
+      if (list.isNotEmpty && now.difference(list.first.keptAt) < versionGap) {
+        return;
+      }
+      final at = DateTime.tryParse(previous.meta.updatedAt)?.toUtc() ?? now;
+      final file = 'version-${now.microsecondsSinceEpoch}.house';
+      await files.writeSide(
+          id, file, utf8.encode(encodeHouse(previous, compact: true)));
+      final next = [ProjectVersion(file, at, now), ...list];
+      for (final old in next.skip(versionsKept)) {
+        await files.writeSide(id, old.file, null);
+      }
+      final kept = next.take(versionsKept).toList();
+      await files.writeSide(
+          id,
+          _versionsIndex,
+          utf8.encode(jsonEncode([
+            for (final v in kept)
+              {
+                'file': v.file,
+                'savedAt': v.savedAt.toIso8601String(),
+                'keptAt': v.keptAt.toIso8601String(),
+              }
+          ])));
+      _versions[id] = kept;
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.keep_version');
+    }
+  }
+
+  /// An earlier version of design [id], or null when it cannot be read.
+  Future<HouseDocument?> readVersion(String id, ProjectVersion version) async {
+    final bytes = await readSide(id, version.file);
+    if (bytes == null) return null;
+    final loaded = loadHouse(bytes);
+    return loaded.isSuccess ? loaded.document : null;
+  }
+
+  /// Puts design [id] back as it was in [version]; what it is now is kept
+  /// as a version in turn. Works on a file that no longer opens, too.
+  Future<bool> restoreVersion(String id, ProjectVersion version) async {
+    final doc = await readVersion(id, version);
+    if (doc == null) return false;
+    await saveProject(id, doc);
+    corruptProjects.remove(id);
+    return true;
+  }
+
+  /// When design [id] was deleted, or null when it was not.
+  Future<DateTime?> _trashedAt(String id) async {
+    try {
+      final bytes = await files.readSide(id, _trashMark);
+      return bytes == null
+          ? null
+          : DateTime.tryParse(utf8.decode(bytes)) ?? DateTime.now().toUtc();
+    } catch (e, s) {
+      FirebaseSetup.report(e, s, where: 'project_store.trash_mark');
+      return null;
+    }
+  }
+
+  /// Moves design [id] to the trash: it leaves the list, keeps its id,
+  /// its photos and its versions, and is removed for good after
+  /// [trashDays] days. A file that cannot be read is removed at once.
   Future<void> deleteProject(String id) async {
-    await files.delete(id);
+    if (corruptProjects.containsKey(id)) {
+      await files.delete(id);
+    } else {
+      await files.writeSide(id, _trashMark,
+          utf8.encode(DateTime.now().toUtc().toIso8601String()));
+    }
     _entries.removeWhere((e) => e.id == id);
     corruptProjects.remove(id);
     await _index();
   }
+
+  /// Takes design [id] out of the trash, as it was when it was deleted.
+  Future<void> restoreProject(String id) async {
+    await files.writeSide(id, _trashMark, null);
+    trash = [for (final t in trash) if (t.entry.id != id) t];
+  }
+
+  /// Removes a design in the trash for good.
+  Future<void> purgeProject(String id) async {
+    await files.delete(id);
+    trash = [for (final t in trash) if (t.entry.id != id) t];
+  }
+
+  /// Hands the designs of [account] back to being signed out, for an
+  /// account that no longer exists: they stay on this device and in view.
+  Future<void> releaseOwner(String account) async {
+    final owners = this.owners;
+    if (owners == null) return;
+    final owned = await owners.load();
+    if (owned == null) return;
+    owned.removeWhere((_, owner) => owner == account);
+    await owners.save(owned);
+  }
+}
+
+/// An earlier version of a design, kept beside it on this device.
+class ProjectVersion {
+  const ProjectVersion(this.file, this.savedAt, this.keptAt);
+  final String file;
+
+  /// When the design was last changed in this version.
+  final DateTime savedAt;
+
+  /// When this version was put aside.
+  final DateTime keptAt;
+}
+
+/// A design in the trash and when it went there.
+class TrashedProject {
+  const TrashedProject(this.entry, this.deletedAt);
+  final ProjectEntry entry;
+  final DateTime deletedAt;
+
+  /// Days left before it is removed for good.
+  int get daysLeft => (ProjectStore.trashDays -
+          DateTime.now().toUtc().difference(deletedAt).inDays)
+      .clamp(0, ProjectStore.trashDays);
 }

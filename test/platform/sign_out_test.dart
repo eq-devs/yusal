@@ -48,7 +48,7 @@ void main() {
         ..signInAs(SeedIds.owner);
       for (final (key, home) in <(String, Widget)>[
         ('me-sign-out', const Scaffold(body: MeSheet())),
-        ('me-delete-account', const PrivacyPage()),
+        ('me-delete-account', const MeSettingsPage()),
       ]) {
         await t.pumpWidget(TestScope(
             key: ValueKey('$lang $key'),

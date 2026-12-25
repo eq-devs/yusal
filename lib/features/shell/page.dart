@@ -94,13 +94,21 @@ class _PlatformShellState extends State<PlatformShell>
   }
 
   /// The very first launch opens on the welcome, once; its last button
-  /// leaves it on My home.
+  /// starts a design, a skip leaves it on My home.
   Future<void> _welcome() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_welcomeSeen) ?? false) return;
     await prefs.setBool(_welcomeSeen, true);
     if (!mounted) return;
-    await pushPage<void>(context, (_) => const IntroPage());
+    final start = await pushPage<bool>(context, (_) => const IntroPage());
+    if (start == true && mounted) _openNew();
+  }
+
+  /// My houses, with the ways to start a design open over it.
+  void _openNew() {
+    setState(() => tab = ShellTab.houses);
+    // Let the houses tab build before opening its picker.
+    WidgetsBinding.instance.addPostFrameCallback((_) => newDesign.bump());
   }
 
   @override
@@ -205,11 +213,7 @@ class _PlatformShellState extends State<PlatformShell>
     // Each tab is its own entrance: its first rows rise in once.
     Widget page(int i, Widget child) => StaggerScope(
         child: PrimaryScrollController(controller: scrollers[i], child: child));
-    void openNew() {
-      setState(() => tab = ShellTab.houses);
-      // Let the houses tab build before opening its picker.
-      WidgetsBinding.instance.addPostFrameCallback((_) => newDesign.bump());
-    }
+    void openNew() => _openNew();
 
     // ⌘K / Ctrl+K: the command palette, for a keyboard (web, desktop, a
     // tablet's keyboard). Everything in it is also a visible control.

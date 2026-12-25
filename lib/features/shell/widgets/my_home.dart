@@ -11,6 +11,7 @@ import 'package:yusal/features/editor/util/next_step.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/features/me/state/me.dart';
 import 'package:yusal/features/notices/page.dart';
+import 'package:yusal/features/projects/page.dart' show SignInForHouses;
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -789,6 +790,11 @@ class _Start extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(
             YSpace.gutter, YSpace.sm, YSpace.gutter, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (list.hiddenForAccount > 0 &&
+              context.session.currentAccount == null) ...[
+            SignInForHouses(count: list.hiddenForAccount),
+            const SizedBox(height: YSpace.md),
+          ],
           // Where the house will stand: a few plans, as on My houses.
           ClipRRect(
               borderRadius: BorderRadius.circular(YRadius.card),

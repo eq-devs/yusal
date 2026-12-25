@@ -155,6 +155,10 @@ class MeSettingsPage extends ConsumerWidget {
                     const Divider(height: 1),
                   row,
                 ],
+                if (account != null) ...[
+                  const SizedBox(height: YSpace.xl),
+                  const _DeleteAccountButton(),
+                ],
               ]));
     });
   }
@@ -303,7 +307,7 @@ class _AccountRow extends StatelessWidget {
   }
 }
 
-/// Who I blocked, my appeals, and leaving for good.
+/// Who I blocked and my appeals.
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
   @override
@@ -341,24 +345,28 @@ class PrivacyPage extends StatelessWidget {
             const Divider(height: 1),
             appealsRow(context, account),
             const Divider(height: 1),
-            const SizedBox(height: YSpace.xl),
-            Center(
-                child: Builder(
-                    builder: (context) => TextButton(
-                        key: const Key('me-delete-account'),
-                        style: TextButton.styleFrom(
-                            foregroundColor: YTokens.of(context).crit),
-                        onPressed: () => _deleteAccount(context),
-                        child: Text(tr3('注销账号', 'Аккаунтты жою', 'Удалить аккаунт', 'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'))))),
           ],
         ])));
   }
 }
 
+/// Leaving for good, last in the settings where people look for it.
+class _DeleteAccountButton extends StatelessWidget {
+  const _DeleteAccountButton();
+  @override
+  Widget build(BuildContext context) => Center(
+      child: TextButton(
+          key: const Key('me-delete-account'),
+          style: TextButton.styleFrom(
+              foregroundColor: YTokens.of(context).crit),
+          onPressed: () => _deleteAccount(context),
+          child: Text(tr3('注销账号', 'Аккаунтты жою', 'Удалить аккаунт', 'Delete the account', ky: 'Аккаунтту өчүрүү', uz: 'Akkauntni oʻchirish'))));
+}
+
 Future<void> _deleteAccount(BuildContext context) async {
   if (await confirmFrom(
           context, tr3('注销账号？', 'Аккаунтты жою?', 'Удалить аккаунт?', 'Delete the account?', ky: 'Аккаунтту өчүрөсүзбү?', uz: 'Akkaunt oʻchirilsinmi?'),
-          body: tr3('你发布的房子会下架，云端备份会删除。本机设计不受影响。', 'Жарияланған үйлеріңіз алынады, бұлттағы көшірмелер жойылады. Жергілікті жобалар қалады.', 'Опубликованные дома будут сняты, облачные копии удалены. Локальные проекты останутся.', 'Published houses will be taken down and cloud copies deleted. Local designs stay.', ky: 'Жарыяланган үйлөр алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Түзмөктөгү долбоорлор калат.', uz: 'Eʼlon qilingan uylar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Qurilmadagi loyihalar qoladi.'),
+          body: tr3('你发布的房子会下架，云端备份会删除。这台手机上的房子会留下，不登录也能打开。', 'Жарияланған үйлеріңіз алынады, бұлттағы көшірмелер жойылады. Осы телефондағы үйлер қалады, кірмей-ақ ашылады.', 'Опубликованные дома будут сняты, облачные копии удалены. Дома на этом телефоне останутся и откроются без входа.', 'Published houses will be taken down and cloud copies deleted. Houses on this phone stay and open without signing in.', ky: 'Жарыяланган үйлөр алынып салынат, булуттагы көчүрмөлөр өчүрүлөт. Бул телефондогу үйлөр калат, кирбей эле ачылат.', uz: 'Eʼlon qilingan uylar olib tashlanadi, bulutdagi nusxalar oʻchiriladi. Bu telefondagi uylar qoladi, kirmasdan ochiladi.'),
           ok: tr3('按住注销', 'Жою үшін басып тұрыңыз',
               'Удерживайте, чтобы удалить', 'Hold to delete',
               ky: 'Өчүрүү үчүн басып туруңуз',

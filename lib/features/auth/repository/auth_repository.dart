@@ -8,6 +8,7 @@ import 'package:yusal/service/push/push_setup.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/utils/json.dart';
+import 'package:yusal/service/storage/project_store.dart';
 
 /// Signing in and the signed-in account.
 
@@ -38,7 +39,10 @@ final authRepositoryProvider =
 
 /// [AuthRepository] over yusal-api.
 final class HttpAuthRepository implements AuthRepository {
-  HttpAuthRepository(this.api) {
+  /// The designs on this phone, given back when the account is deleted.
+  final ProjectStore projects;
+  HttpAuthRepository(this.api, {ProjectStore? projects})
+      : projects = projects ?? ProjectStore.app {
     // Who is signed in changes what an account looks like (one deleted by
     // the account that is signing out, a block), so start over.
     api.onForget.add(() {
@@ -176,7 +180,11 @@ final class HttpAuthRepository implements AuthRepository {
 
   @override
   Future<void> deleteAccount() async {
+    final id = api.currentAccount?.id;
     await api.request('DELETE', '/client/auth/account');
+    // The houses on this phone outlive the account: handed back to being
+    // signed out, not kept for an account that will never sign in again.
+    if (id != null) await projects.releaseOwner(id);
     await api.forget();
   }
 }

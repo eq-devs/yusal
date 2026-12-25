@@ -33,7 +33,7 @@ Future<void> _signOut(BuildContext context) async {
               'Шығасыз ба?',
               'Выйти из аккаунта?',
               'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
-          body: tr3('本机的设计会保留。', 'Құрылғыдағы жобалар сақталады.', 'Проекты на этом устройстве сохранятся.', 'Designs on this device are kept.', ky: 'Бул түзмөктөгү долбоорлор сакталат.', uz: 'Bu qurilmadagi loyihalar saqlanadi.'),
+          body: tr3('你的房子留在这台手机上，再登录这个账号就能看到。', 'Үйлеріңіз осы телефонда қалады, осы аккаунтпен қайта кірсеңіз көрінеді.', 'Ваши дома останутся на телефоне. Они появятся, когда вы снова войдёте в этот аккаунт.', 'Your houses stay on this phone. Sign in to this account again to see them.', ky: 'Үйлөрүңүз ушул телефондо калат, ушул аккаунтка кайра кирсеңиз көрүнөт.', uz: 'Uylaringiz shu telefonda qoladi, shu akkauntga qayta kirsangiz koʻrinadi.'),
           icon: YIcons.logout,
           ok: tr3('退出', 'Шығу',
               'Выйти',

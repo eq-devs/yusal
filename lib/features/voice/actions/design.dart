@@ -769,16 +769,54 @@ final designActions = [
               for (final o in f.openings) o.id
           };
       final before = openings();
-      final result = await _design('AddOpening', {
-        'floorId': host.currentFloorId,
-        'anchor': spot.wall.ref.anchor,
-        'kind': OpeningKind.values.byName(args.choice('kind')),
-        'centerAtTap': true,
-        'tapT': spot.tapT,
-      });
-      return result.ok
-          ? ActionResult.ok(changed: [...openings().difference(before)])
-          : result;
+      final kind = OpeningKind.values.byName(args.choice('kind'));
+      Map<String, dynamic> at(double tapT) => {
+            'floorId': host.currentFloorId,
+            'anchor': spot.wall.ref.anchor,
+            'kind': kind,
+            'centerAtTap': true,
+            'tapT': tapT,
+          };
+      // The middle of the wall, or else the nearest free place on it,
+      // tried on a copy first.
+      final middle = spot.tapT;
+      final first = spot.from - spot.wall.start.pos;
+      final last = spot.to - spot.wall.start.pos;
+      final state = extractDesignState(host.document);
+      final trial = CommandContext(newId: () => 'trial', now: () => '');
+      var tapT = middle;
+      for (var shift = 0.0;; shift += 100) {
+        final tries = [
+          if (middle + shift <= last) middle + shift,
+          if (shift > 0 && middle - shift >= first) middle - shift,
+        ];
+        if (tries.isEmpty) break;
+        final free = tries
+            .where((t) =>
+                executeCommand(
+                    state, DesignCommand('AddOpening', at(t)), trial) is Applied)
+            .firstOrNull;
+        if (free != null) {
+          tapT = free;
+          break;
+        }
+      }
+      final result = await _design('AddOpening', at(tapT));
+      if (!result.ok) return result;
+      final shifted = (tapT - middle).round();
+      // Along a wall, positions grow to the north or to the east.
+      final (forward, back) = spot.wall.axis.dir == AxisDir.V
+          ? (Facing.north, Facing.south)
+          : (Facing.east, Facing.west);
+      return ActionResult.ok(
+          changed: [...openings().difference(before)],
+          say: {
+            if (shifted != 0) ...{
+              'shifted_mm': shifted.abs(),
+              'toward': (shifted > 0 ? forward : back).name,
+              'why': 'the middle of the wall was taken',
+            },
+          });
     },
   ),
   AppAction(

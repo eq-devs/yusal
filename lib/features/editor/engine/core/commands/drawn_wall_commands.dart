@@ -701,9 +701,12 @@ EditResult editDrawnWall(HouseDocument original, String kind,
         .where((o) => o.status == 'ok')
         .map((o) => o.opening.id)
         .toSet();
-    if (documentOpenings(doc, floorId: floorId)
-        .any((o) => healthy.contains(o.opening.id) && o.status != 'ok')) {
-      return const EditResult(null, '此调整会影响已有门窗，请避开门窗位置');
+    final broken = [
+      for (final o in documentOpenings(doc, floorId: floorId))
+        if (healthy.contains(o.opening.id) && o.status != 'ok') o.opening.id
+    ];
+    if (broken.isNotEmpty) {
+      return EditResult(null, '此调整会影响已有门窗，请避开门窗位置', 'HOST_CONFLICT', broken);
     }
     return EditResult(doc, null);
   } on FormatException catch (e) {
@@ -1182,7 +1185,8 @@ EditResult _shiftSide(HouseDocument original, String floorId, String roomId,
           openings.add(on(wall.axis.id, b,
               along.firstWhere((x) => x.id == o.anchor.endAxisId)));
         } else {
-          return const EditResult(null, '此调整会影响已有门窗，请避开门窗位置');
+          return EditResult(
+              null, '此调整会影响已有门窗，请避开门窗位置', 'HOST_CONFLICT', [o.id]);
         }
         continue;
       }
@@ -1203,7 +1207,9 @@ EditResult _shiftSide(HouseDocument original, String floorId, String roomId,
             null,
             o is DoorOpening
                 ? '墙会碰到一扇门，门旁边没有地方挪开，请先移走这扇门'
-                : '墙会碰到一扇窗，窗旁边没有地方挪开，请先移走这扇窗');
+                : '墙会碰到一扇窗，窗旁边没有地方挪开，请先移走这扇窗',
+            'HOST_CONFLICT',
+            [o.id]);
       }
       openings.add(openingMovedTo(o, shift.$1, width: shift.$2));
     }
@@ -1230,9 +1236,12 @@ EditResult _shiftSide(HouseDocument original, String floorId, String roomId,
       for (final p in placed)
         if (p.status == 'ok') p.opening.id
     };
-    if (documentOpenings(next, floorId: floorId)
-        .any((p) => healthy.contains(p.opening.id) && p.status != 'ok')) {
-      return const EditResult(null, '此调整会影响已有门窗，请避开门窗位置');
+    final broken = [
+      for (final p in documentOpenings(next, floorId: floorId))
+        if (healthy.contains(p.opening.id) && p.status != 'ok') p.opening.id
+    ];
+    if (broken.isNotEmpty) {
+      return EditResult(null, '此调整会影响已有门窗，请避开门窗位置', 'HOST_CONFLICT', broken);
     }
     return EditResult(next, null);
   } on FormatException catch (e) {

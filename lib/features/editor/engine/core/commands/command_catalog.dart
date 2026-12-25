@@ -631,6 +631,14 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       [_need('floorId', _floor), _need('cells', cells)],
       removes: true),
   CommandSpec(
+      'DeleteRoom',
+      'rooms',
+      'Delete a room with the furniture in it. Doors and windows whose '
+          'wall goes with it are named first; send again with '
+          'deleteHostedObjects to delete them too.',
+      [_need('floorId', _floor), _need('roomId', _room), _confirmHosted],
+      removes: true),
+  CommandSpec(
       'SetRoomInfo', 'rooms', 'Set the note or the stated area of a room.', [
     _need('roomId', _room),
     const CommandArgument('note', text, nullable: true),

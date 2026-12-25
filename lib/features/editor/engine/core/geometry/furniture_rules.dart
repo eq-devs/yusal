@@ -262,3 +262,18 @@ List<FurnitureItem> furnitureOffTheFloor(HouseDocument doc, String floorId) {
         f
   ];
 }
+
+/// The pieces that stand in room [roomId] of [floorId]: those whose middle
+/// is on its floor.
+List<FurnitureItem> furnitureInRoom(
+    HouseDocument doc, String floorId, String roomId) {
+  final clear =
+      deriveFloorBase(doc, floorId).roomsById[roomId]?.clearRects ?? const [];
+  return [
+    for (final f in doc.extras.furniture)
+      if (f.floorId == floorId &&
+          !standsOutdoors(f.kind) &&
+          clear.any((r) => r.contains(f.x + f.width / 2, f.y + f.depth / 2)))
+        f
+  ];
+}

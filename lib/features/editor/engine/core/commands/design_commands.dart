@@ -8,9 +8,14 @@ import 'package:yusal/features/editor/engine/core/geometry/opening_constraints.d
 import 'package:yusal/features/editor/engine/core/validation/document_validator.dart';
 
 class EditResult {
-  const EditResult(this.document, this.error, [this.code = 'INVALID_VALUE']);
+  const EditResult(this.document, this.error,
+      [this.code = 'INVALID_VALUE', this.objectIds = const []]);
   final HouseDocument? document;
   final String? error;
+
+  /// What stands in the way of a refused edit: the doors and windows it
+  /// would break, so the one refused can be told which and shown where.
+  final List<String> objectIds;
 
   /// Why the edit was refused, as a word that does not change with the
   /// wording of [error]; only meaningful when [error] is set.
@@ -79,9 +84,13 @@ EditResult? _openingsStayHealthy(HouseDocument before, HouseDocument after,
         .where((p) => p.status == 'ok')
         .map((p) => p.opening.id)
         .toSet();
-    if (documentOpenings(after)
-        .any((p) => healthy.contains(p.opening.id) && p.status != 'ok')) {
-      return const EditResult(null, '此尺寸会影响已有门窗，请先调整门窗或保留更多空间');
+    final broken = [
+      for (final p in documentOpenings(after))
+        if (healthy.contains(p.opening.id) && p.status != 'ok') p.opening.id
+    ];
+    if (broken.isNotEmpty) {
+      return EditResult(
+          null, '此尺寸会影响已有门窗，请先调整门窗或保留更多空间', 'HOST_CONFLICT', broken);
     }
   }
   if (const {'AddOpening', 'MoveOpening', 'ResizeOpening', 'SetOpeningKind'}

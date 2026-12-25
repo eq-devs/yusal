@@ -153,6 +153,33 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T3: deleting a room says what goes with it, and can be undone',
+      (t) async {
+    var doc = house();
+    doc = run(doc, 'AddFurniture', {
+      'floorId': doc.floors.first.id,
+      'kind': FurnitureKind.sofa,
+      'x': 3000,
+      'y': 8000
+    });
+    final saved = await mount(t, doc);
+    await t.tapAt(point(t, 7000, 10000));
+    await t.pumpAndSettle();
+    await t.fling(
+        find.byKey(const Key('selection-grip')), const Offset(0, -60), 900);
+    await t.pumpAndSettle();
+    await t.tap(find.text('删除房间'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('会一起删掉1 件家具'), findsOneWidget);
+    await t.tap(find.text('删除').last);
+    await t.pumpAndSettle();
+    final after = await saved();
+    expect(after.floors.first.rooms, hasLength(1));
+    expect(after.extras.furniture, isEmpty);
+    expect(find.textContaining('已删除'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('an outer wall has the same card, and can be let go', (t) async {
     final saved = await mount(t, house());
     await t.tapAt(point(t, 3000, 60));

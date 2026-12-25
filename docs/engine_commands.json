@@ -797,6 +797,34 @@
     }
   },
   {
+    "name": "DeleteRoom",
+    "group": "rooms",
+    "summary": "Delete a room with the furniture in it. Doors and windows whose wall goes with it are named first; send again with deleteHostedObjects to delete them too.",
+    "risk": "remove",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "description": "id of a floor"
+        },
+        "roomId": {
+          "type": "string",
+          "description": "id of a room"
+        },
+        "deleteHostedObjects": {
+          "type": "boolean",
+          "description": "Confirms removing the doors and windows that lose their wall."
+        }
+      },
+      "required": [
+        "floorId",
+        "roomId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "SetRoomInfo",
     "group": "rooms",
     "summary": "Set the note or the stated area of a room.",

@@ -219,8 +219,7 @@ const _enByKk = <String, String>{
       'Moving it this far would join two rooms into one. Move it less, or adjust the wall next to it first',
   'Бұл жағы сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':
       "This side is an outer wall. Change the house's length and width instead",
-  'Мұнда басқа жиһаз сыймайды':
-      'No more furniture fits here',
+  'Мұнда басқа жиһаз сыймайды': 'No more furniture fits here',
   'Бұл бөлменің екі жағы да сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':
       "Both sides of this room are outer walls. Change the house's length and width instead",
   'Қабырға терезеге тиеді, терезені жылжытатын орын жоқ: алдымен терезені алып тастаңыз':
@@ -443,6 +442,13 @@ const _enByKk = <String, String>{
   'Дәліз': 'Corridor',
   'Қойма': 'Storeroom',
   'Қазандық': 'Boiler room',
+  'Жиһаз үйдің ішінде тұруы керек': 'Furniture goes inside the house',
+  'Жиһаз қабырғаға кіріп тұрмауы керек, бөлменің ішіне жылжытыңыз':
+      'Furniture can\'t stand in a wall; move it into the room',
+  'Мұнда бұруға орын жоқ, алдымен бос жерге жылжытыңыз':
+      'There\'s no room to turn it here; move it somewhere clearer first',
+  'Еденнен биіктігі 0-ден кем болмайды':
+      'The height from the floor can\'t be below 0',
 };
 
 /// The English for a Kazakh table text, or null when there is none.

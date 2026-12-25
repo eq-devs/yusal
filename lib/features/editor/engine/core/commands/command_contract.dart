@@ -16,6 +16,8 @@ import 'package:yusal/features/editor/engine/core/commands/outline_commands.dart
 import 'package:yusal/features/editor/engine/core/commands/mirror_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_follow.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
+import 'package:yusal/features/editor/engine/core/canonicalization/room_canonicalizer.dart';
 
 class DesignCommand {
   DesignCommand(this.kind, Map<String, dynamic> arguments)
@@ -40,9 +42,13 @@ class Applied extends CommandResult {
 }
 
 class Rejected extends CommandResult {
-  const Rejected(this.reason, this.message);
+  const Rejected(this.reason, this.message, {this.objectIds = const []});
   final String reason;
   final String message;
+
+  /// What stands in the way, when the refusal knows: the doors and windows
+  /// the edit would break.
+  final List<String> objectIds;
 }
 
 class NeedsResolution extends CommandResult {
@@ -58,10 +64,11 @@ class CommandConflict {
   final List<String> objectIds;
 }
 
-/// Whether a door or window on one of [floorIds] that sat well on its
-/// wall in [before] no longer does in [after].
-bool _breaksOpenings(
+/// The doors and windows on [floorIds] that sat well on their walls in
+/// [before] and no longer do in [after].
+List<String> brokenOpenings(
     HouseDocument before, HouseDocument after, List<String> floorIds) {
+  final out = <String>[];
   for (final id in floorIds) {
     if (!before.floors.any((f) => f.id == id)) continue;
     final healthy = documentOpenings(before, floorId: id)
@@ -69,12 +76,11 @@ bool _breaksOpenings(
         .map((p) => p.opening.id)
         .toSet();
     if (healthy.isEmpty) continue;
-    if (documentOpenings(after, floorId: id)
-        .any((p) => healthy.contains(p.opening.id) && p.status != 'ok')) {
-      return true;
-    }
+    out.addAll(documentOpenings(after, floorId: id)
+        .where((p) => healthy.contains(p.opening.id) && p.status != 'ok')
+        .map((p) => p.opening.id));
   }
-  return false;
+  return out;
 }
 
 HouseDocument _document(UndoableDesignState state) => composeDocument(
@@ -140,9 +146,12 @@ CommandResult _executeCommand(
           document = syncRoomWalls(doc, document, id, context.newId);
         }
       }
-      if (command.kind != 'MergeRooms' &&
-          _breaksOpenings(doc, document, changed)) {
-        return const Rejected('HOST_CONFLICT', '此调整会影响已有门窗，请避开门窗位置');
+      final broken = command.kind == 'MergeRooms'
+          ? const <String>[]
+          : brokenOpenings(doc, document, changed);
+      if (broken.isNotEmpty) {
+        return Rejected('HOST_CONFLICT', '此调整会影响已有门窗，请避开门窗位置',
+            objectIds: broken);
       }
     }
     // Geometry operations build documents without extras; carry them over.
@@ -202,13 +211,15 @@ CommandResult _executeCommand(
       final result = editDrawnWall(doc, command.kind, args, context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!);
+          : Rejected('WALL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'SetDrawnWallHeight') {
       final result = setDrawnWallHeight(doc, args, context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!);
+          : Rejected('WALL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     // A room's clear size, typed on its card; not one of the catalog's
     // commands, so the assistant does not see it.
@@ -222,7 +233,8 @@ CommandResult _executeCommand(
           context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!);
+          : Rejected('WALL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     // A side of a room pulled on the plan; the finger's own command, so
     // the assistant does not see it either.
@@ -236,7 +248,8 @@ CommandResult _executeCommand(
           context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!);
+          : Rejected('WALL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     // Furniture for whole rooms at once, from the plan's own button.
     if (command.kind == 'FurnishRooms') {
@@ -260,7 +273,8 @@ CommandResult _executeCommand(
       final result = moveDrawnWall(doc, args, context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!);
+          : Rejected('WALL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'CutOutline' || command.kind == 'RestoreOutline') {
       final ids = (args['floorIds'] as List?)?.cast<String>() ??
@@ -276,14 +290,16 @@ CommandResult _executeCommand(
           : restoreOutline(doc, ids);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!);
+          : Rejected('SPATIAL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'MirrorPlan') {
       final result =
           mirrorPlan(doc, horizontal: args['direction'] != 'vertical');
       return result.accepted
           ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!);
+          : Rejected('SPATIAL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'EnableWallDrawing') {
       return apply(
@@ -294,7 +310,8 @@ CommandResult _executeCommand(
           args['anchor'] as BoundaryAnchor, args['pos'] as int, context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!);
+          : Rejected('SPATIAL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'SplitSpace') {
       final result = splitSpace(
@@ -307,7 +324,8 @@ CommandResult _executeCommand(
           context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!);
+          : Rejected('SPATIAL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'CarveRoom') {
       final result = carveRoom(
@@ -321,7 +339,8 @@ CommandResult _executeCommand(
           context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!);
+          : Rejected('SPATIAL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'PlaceStair') {
       final result = placeStair(
@@ -336,13 +355,14 @@ CommandResult _executeCommand(
           stairId: args['stairId'] as String?);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!);
+          : Rejected('SPATIAL_CONFLICT', result.error!,
+              objectIds: result.objectIds);
     }
     if (command.kind == 'RemoveStair') {
       final result = removeStair(doc, args['stairId'] as String, context.newId);
       return result.accepted
           ? apply(result.document!)
-          : Rejected('NOT_FOUND', result.error!);
+          : Rejected('NOT_FOUND', result.error!, objectIds: result.objectIds);
     }
     if (command.kind == 'DeleteAxis') {
       final result = deleteAxis(doc, args['axisId'] as String, context.newId,
@@ -378,6 +398,46 @@ CommandResult _executeCommand(
             const ['deleteStairs'],
             List.unmodifiable(doc.floors[index - 1].stairs.map((s) => s.id))));
       }
+    }
+    // A whole room taken off the plan, with what stood in it; the doors
+    // and windows whose wall goes with it are named first.
+    if (command.kind == 'DeleteRoom') {
+      final floor = doc.floors.firstWhere((f) => f.id == args['floorId']);
+      final room = floor.rooms.firstWhere((r) => r.id == args['roomId']);
+      final axes = resolveFloorAxes(doc, floor.id)!;
+      var document = paintCells(
+          doc,
+          floor.id,
+          regionCells(axes, room.regions).cells.toList(),
+          room.type,
+          context.newId,
+          erase: true);
+      if (floor.explicitWalls) {
+        document = syncRoomWalls(doc, document, floor.id, context.newId);
+      }
+      final broken = brokenOpenings(doc, document, [floor.id]);
+      if (broken.isNotEmpty && args['deleteHostedObjects'] != true) {
+        return NeedsResolution(CommandConflict(
+            'DeleteRoom',
+            '删掉这间房会一起删掉 ${broken.length} 扇门窗',
+            const ['deleteHostedObjects'],
+            List.unmodifiable(broken)));
+      }
+      for (final id in broken) {
+        document = executeDocumentCommand(
+                document, 'DeleteOpening', {'openingId': id}, context.newId)
+            .document!;
+      }
+      final inside = {
+        for (final f in furnitureInRoom(doc, floor.id, room.id)) f.id
+      };
+      final result = apply(document);
+      if (result is! Applied) return result;
+      final extras = result.newState.extras;
+      return Applied(result.newState.withExtras(extras.copyWith(furniture: [
+        for (final f in extras.furniture)
+          if (!inside.contains(f.id)) f
+      ])));
     }
     if (command.kind == 'PaintCells' || command.kind == 'EraseCells') {
       final floor = doc.floors.firstWhere((f) => f.id == args['floorId']);
@@ -441,7 +501,7 @@ CommandResult _executeCommand(
       return apply(document);
     }
 
-    return Rejected(result.code, result.error!);
+    return Rejected(result.code, result.error!, objectIds: result.objectIds);
   } on StateError {
     return const Rejected('NOT_FOUND', '找不到要编辑的对象');
   } catch (_) {

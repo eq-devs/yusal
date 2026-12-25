@@ -1663,6 +1663,55 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     lastPoint = p;
   }
 
+  /// Back while the design cannot be saved: wait, keep a copy as a file,
+  /// or leave without the last changes.
+  Future<void> leaveUnsaved() async {
+    final choice = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+                key: const Key('leave-unsaved'),
+                title: Text(tr3('还没保存上', 'Әлі сақталмады', 'Ещё не сохранено',
+                    "Not saved yet",
+                    ky: 'Азырынча сакталган жок', uz: 'Hali saqlanmadi')),
+                content: Text(tr3(
+                    '手机存储写不进去。最近的改动还没存。',
+                    'Телефон жадына жазылмай тұр. Соңғы өзгерістер сақталмады.',
+                    'Память телефона не принимает запись. Последние изменения не сохранены.',
+                    "The phone's storage won't take the save. The latest changes aren't kept.",
+                    ky: 'Телефондун эстутумуна жазылбай жатат. Акыркы өзгөртүүлөр сакталган жок.',
+                    uz: 'Telefon xotirasiga yozilmayapti. Oxirgi oʻzgarishlar saqlanmadi.')),
+                actions: [
+                  TextButton(
+                      key: const Key('leave-unsaved-drop'),
+                      onPressed: () => Navigator.pop(context, 'drop'),
+                      child: Text(tr3('不保存离开', 'Сақтамай шығу',
+                          'Выйти без сохранения', 'Leave without saving',
+                          ky: 'Сактабай чыгуу', uz: 'Saqlamay chiqish'))),
+                  TextButton(
+                      key: const Key('leave-unsaved-export'),
+                      onPressed: () => Navigator.pop(context, 'export'),
+                      child: Text(tr3('导出文件', 'Файлды экспорттау',
+                          'Экспорт файла', 'Export file',
+                          ky: 'Файлды экспорттоо',
+                          uz: 'Faylni eksport qilish'))),
+                  FilledButton(
+                      key: const Key('leave-unsaved-wait'),
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(tr3('继续等', 'Күте тұру', 'Подождать',
+                          'Keep waiting',
+                          ky: 'Күтө туруу', uz: 'Kutib turish'))),
+                ]));
+    if (!mounted) return;
+    switch (choice) {
+      case 'export':
+        await export();
+      case 'drop':
+        timer?.cancel();
+        dirty = false;
+        Navigator.pop(context);
+    }
+  }
+
   Future<void> export() async {
     try {
       await save();
@@ -3587,7 +3636,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           }
           if (!didPop) {
             await save();
-            if (context.mounted && !dirty) Navigator.pop(context);
+            if (!context.mounted) return;
+            if (!dirty) {
+              Navigator.pop(context);
+            } else if (status == _SaveStatus.failed) {
+              // Storage refuses the save: say so and let the person
+              // choose, rather than a back that does nothing.
+              await leaveUnsaved();
+            }
           }
         },
         child: CallbackShortcuts(

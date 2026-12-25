@@ -229,6 +229,8 @@ String costLineName(String key) => switch (key) {
           ky: 'Кыш меш', uz: 'Gʻisht pech'),
       'fireplace' =>
         tr3('壁炉', 'Камин', 'Камин', 'Fireplace', ky: 'Камин', uz: 'Kamin'),
+      'stair' => tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
+          ky: 'Тепкич', uz: 'Zinapoya'),
       'railing' => tr3(
           '阳台栏杆', 'Балкон қоршауы', 'Ограждение балкона', 'Balcony railing',
           ky: 'Балкон тосмосу', uz: 'Balkon panjarasi'),

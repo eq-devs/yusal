@@ -252,7 +252,7 @@ extension _BuildTab on _HouseEditorState {
                 }),
                 Kv('$sym ${groupDigits(s.spent)}',
                     tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi'), onTap: () async {
-                  final v = await askNumber(
+                  final v = await askAmount(
                       '${tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi')} ($sym)', s.spent);
                   if (v != null) {
                     action('SetStage', {'stageKey': s.key, 'spent': v.round()});

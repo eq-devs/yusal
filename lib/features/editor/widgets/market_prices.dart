@@ -97,25 +97,54 @@ String get _signInForPaid => tr3(
     ky: 'Төлөнгөн бааларды жазуу үчүн кириңиз.',
     uz: "To'langan narxlar uchun tizimga kiring.");
 
+/// Why recording or comparing failed: signed out says so, anything else
+/// says what it was, and what was typed is kept for the next try.
+String _paidFailure(Object e) =>
+    e is ApiFailure && e.code == ApiCodes.notSignedIn
+        ? _signInForPaid
+        : failureText(e);
+
 /// One invoice or delivery note: supplier, its number and date, and the
 /// paid unit price of each product on it. Shared rows count towards a
 /// public median only once several accounts have shared the same product.
 class _PaidDialog extends StatefulWidget {
-  const _PaidDialog({required this.parts});
+  const _PaidDialog({required this.parts, required this.form});
   final List<MarketLine> parts;
+
+  /// What was typed, kept by the page so a send that fails loses nothing.
+  final _PaidForm form;
   @override
   State<_PaidDialog> createState() => _PaidDialogState();
 }
 
-class _PaidDialogState extends State<_PaidDialog> {
+class _PaidForm {
   String vendor = '';
   String doc = '';
   bool shared = false;
   final prices = <String, int>{};
   final quantities = <String, double>{};
+  final typed = <String, String>{};
   DateTime? paidOn;
   bool? vat;
   bool? delivered;
+}
+
+class _PaidDialogState extends State<_PaidDialog> {
+  _PaidForm get f => widget.form;
+  String get vendor => f.vendor;
+  set vendor(String v) => f.vendor = v;
+  String get doc => f.doc;
+  set doc(String v) => f.doc = v;
+  bool get shared => f.shared;
+  set shared(bool v) => f.shared = v;
+  Map<String, int> get prices => f.prices;
+  Map<String, double> get quantities => f.quantities;
+  DateTime? get paidOn => f.paidOn;
+  set paidOn(DateTime? v) => f.paidOn = v;
+  bool? get vat => f.vat;
+  set vat(bool? v) => f.vat = v;
+  bool? get delivered => f.delivered;
+  set delivered(bool? v) => f.delivered = v;
 
   @override
   Widget build(BuildContext context) {
@@ -129,13 +158,15 @@ class _PaidDialogState extends State<_PaidDialog> {
         title: Text(_recordPaid),
         scrollable: true,
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
+          TextFormField(
+              initialValue: vendor,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                   labelText: tr3('供应商', 'Жеткізуші', 'Поставщик', 'Supplier',
                       ky: 'Жеткирүүчү', uz: 'Yetkazib beruvchi')),
               onChanged: (v) => setState(() => vendor = v.trim())),
-          TextField(
+          TextFormField(
+              initialValue: doc,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
                   labelText: tr3('单据号', 'Құжат нөмірі', 'Номер документа',
@@ -160,6 +191,7 @@ class _PaidDialogState extends State<_PaidDialog> {
                   : _day(paidOn!))),
           for (final tax in [true, false])
             DropdownButtonFormField<bool>(
+                initialValue: tax ? vat : delivered,
                 decoration: InputDecoration(
                     labelText: tax
                         ? tr3('所填单价含税', 'Бағаға салық кіреді',
@@ -196,13 +228,15 @@ class _PaidDialogState extends State<_PaidDialog> {
           for (final p in widget.parts.where((p) =>
               (p.grade ?? '') != '' &&
               (p.material != 'rebar' || p.diameter != null))) ...[
-            TextField(
+            TextFormField(
+                initialValue: f.typed['price:${p.id}'],
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
                     labelText: _partTitle(p),
                     suffixText: '₸/${unitName(p.unit)}'),
                 keyboardType: TextInputType.number,
                 onChanged: (v) => setState(() {
+                      f.typed['price:${p.id}'] = v;
                       final n = parseAmount(v)?.round();
                       if (n == null || n <= 0) {
                         prices.remove(p.id);
@@ -210,7 +244,8 @@ class _PaidDialogState extends State<_PaidDialog> {
                         prices[p.id] = n;
                       }
                     })),
-            TextField(
+            TextFormField(
+                initialValue: f.typed['qty:${p.id}'],
                 decoration: InputDecoration(
                     labelText: tr3('实购数量', 'Сатып алынған мөлшер',
                         'Купленное количество', 'Quantity purchased',
@@ -219,6 +254,7 @@ class _PaidDialogState extends State<_PaidDialog> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (v) => setState(() {
+                      f.typed['qty:${p.id}'] = v;
                       final n = parseNumber(v);
                       if (n == null || n <= 0) {
                         quantities.remove(p.id);
@@ -360,9 +396,19 @@ class _MarketReviewState extends State<_MarketReview> {
   String? error;
   String? notice;
 
+  /// What was typed last; kept until it is saved.
+  _PaidForm paidForm = _PaidForm();
+
   Future<void> recordPaid(List<MarketLine> parts) async {
+    // Sign in before typing an invoice, not after.
+    if (widget.api.api.accessToken == null &&
+        !(await requireLogin(context) && mounted)) {
+      return;
+    }
+    if (!mounted) return;
     final paid = await showDialog<Map<String, dynamic>>(
-        context: context, builder: (ctx) => _PaidDialog(parts: parts));
+        context: context,
+        builder: (ctx) => _PaidDialog(parts: parts, form: paidForm));
     if (paid == null || !mounted) return;
     setState(() {
       busy = true;
@@ -377,10 +423,11 @@ class _MarketReviewState extends State<_MarketReview> {
           date: paid['date'] as String,
           shared: paid['shared'] as bool,
           rows: (paid['rows'] as List).cast<Map<String, dynamic>>());
+      paidForm = _PaidForm();
       if (mounted) setState(() => notice = '$_paidSaved: ${res['added']}');
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'market_prices.paid');
-      if (mounted) setState(() => error = _signInForPaid);
+      if (mounted) setState(() => error = _paidFailure(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -433,7 +480,7 @@ class _MarketReviewState extends State<_MarketReview> {
                   ]));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'market_prices.compare');
-      if (mounted) setState(() => error = _signInForPaid);
+      if (mounted) setState(() => error = _paidFailure(e));
     } finally {
       if (mounted) setState(() => busy = false);
     }

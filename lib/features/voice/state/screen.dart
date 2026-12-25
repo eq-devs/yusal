@@ -103,6 +103,9 @@ abstract interface class DesignHost {
   /// False when there is nothing to undo.
   bool undoDesign();
 
+  /// False when there is nothing to redo.
+  bool redoDesign();
+
   /// Between these, every change undoes as one step.
   void beginUndoGroup();
   void endUndoGroup();

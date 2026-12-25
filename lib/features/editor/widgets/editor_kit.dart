@@ -362,10 +362,22 @@ class PillToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final fg = selected ? t.panel : t.ink;
-    final pill = Semantics(
-        button: true,
-        toggled: selected,
-        label: tooltip ?? label,
+    void toggle() {
+      Haptic.tick();
+      onChanged(!selected);
+    }
+
+    // Read once, by its name (the words inside are not read again), and
+    // pressed over a finger's room: the pill keeps its look.
+    final pill = fingerRoom(
+        onTap: toggle,
+        semantics: (room) => Semantics(
+            button: true,
+            toggled: selected,
+            label: tooltip ?? label,
+            onTap: toggle,
+            excludeSemantics: true,
+            child: room),
         child: Material(
             color: selected ? t.ink : softFill(t),
             shape: const StadiumBorder(),
@@ -398,9 +410,32 @@ class PillToggle extends StatelessWidget {
                         if (c.hasBoundedWidth) Flexible(child: text) else text
                       ]);
                     })))));
-    return tooltip == null ? pill : Tooltip(message: tooltip, child: pill);
+    return tooltip == null
+        ? pill
+        : Tooltip(message: tooltip, excludeFromSemantics: true, child: pill);
   }
 }
+
+/// [child], pressed over a finger's room (`yTouch` tall) while it takes
+/// only its own: the few points above and below it that it lacks take the
+/// tap too, and nothing around it moves.
+/// [semantics] wraps the whole room, so a screen reader finds it at that
+/// size too.
+Widget fingerRoom(
+        {required VoidCallback? onTap,
+        required Widget child,
+        Widget Function(Widget room)? semantics}) =>
+    Reach(
+        over: const EdgeInsets.symmetric(vertical: _fingerPad),
+        child: (semantics ?? (w) => w)(GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: onTap,
+            child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: _fingerPad),
+                child: child))));
+
+/// What a 34 to 36 pt pill lacks of `yTouch`, on each side.
+const _fingerPad = 5.0;
 
 /// Compact button: a soft pill; the main one is the accent.
 class Btn extends StatelessWidget {
@@ -475,10 +510,21 @@ class Btn extends StatelessWidget {
                                     fontWeight: FontWeight.w500,
                                     color: color)))
                     ])))));
+    // Read once, by its name: the words inside are not read again.
+    Widget read(Widget child) => Semantics(
+        button: true,
+        enabled: onPressed != null,
+        selected: selected,
+        label: tooltip ?? label,
+        onTap: onPressed,
+        excludeSemantics: true,
+        child: child);
+    final reached = label.isEmpty && icon != null
+        ? read(button)
+        : fingerRoom(onTap: onPressed, semantics: read, child: button);
     return tooltip == null
-        ? Semantics(
-            button: true, selected: selected, label: label, child: button)
-        : Tooltip(message: tooltip, child: button);
+        ? reached
+        : Tooltip(message: tooltip, excludeFromSemantics: true, child: reached);
   }
 }
 
@@ -743,6 +789,17 @@ class _PromptFieldState extends State<_PromptField> {
   /// What is wrong with a figure that reads but does not fit.
   String? _problem;
 
+  /// An amount as it will be kept, under a field where it is written
+  /// otherwise (`1,200` → 1 200, `30万` → 300 000); null when it reads as
+  /// typed.
+  String? get _reading {
+    if (widget.reads != parseAmount) return null;
+    final text = _text.text.trim();
+    final value = parseAmount(text);
+    if (value == null || RegExp(r'^\d+$').hasMatch(text)) return null;
+    return '= ${groupDigits(value.round())}';
+  }
+
   bool get _readable {
     final reads = widget.reads;
     if (reads == null || _text.text.trim().isEmpty) return true;
@@ -799,14 +856,14 @@ class _PromptFieldState extends State<_PromptField> {
                         : TextInputType.text,
                 decoration: InputDecoration(
                     suffixText: widget.suffix,
-                    errorText: _refused ? enterANumber : _problem),
-                // Put right, the field stops saying so at once.
-                onChanged: (_) {
-                  if (_refused && _readable) setState(() => _refused = false);
-                  if (_problem != null && _wrong == null) {
-                    setState(() => _problem = null);
-                  }
-                },
+                    errorText: _refused ? enterANumber : _problem,
+                    helperText: _reading),
+                // Put right, the field stops saying so at once; an amount
+                // written with separators or words shows how it is read.
+                onChanged: (_) => setState(() {
+                  if (_refused && _readable) _refused = false;
+                  if (_problem != null && _wrong == null) _problem = null;
+                }),
                 onSubmitted: widget.multiline ? null : (_) => _send()),
             const SizedBox(height: 16),
             Row(children: [

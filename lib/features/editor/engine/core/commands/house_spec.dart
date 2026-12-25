@@ -8,6 +8,11 @@ import 'package:yusal/features/editor/engine/core/commands/command_contract.dart
 import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 
+/// The sides a house can be laid out at, millimetres: the questions ask
+/// within them too.
+const houseSpecMinSide = 4000;
+const houseSpecMaxSide = 30000;
+
 /// A whole house described as data, as a language model writes it:
 /// footprint, floors, rooms as rectangles, doors, windows and furniture by
 /// room and side. [buildHouseFromSpec] turns it into an ordinary editable
@@ -260,7 +265,10 @@ HouseSpecResult buildHouseFromSpec(
   if (width == null || depth == null) {
     return fail('width_mm and depth_mm are required');
   }
-  if (width < 4000 || width > 30000 || depth < 4000 || depth > 30000) {
+  if (width < houseSpecMinSide ||
+      width > houseSpecMaxSide ||
+      depth < houseSpecMinSide ||
+      depth > houseSpecMaxSide) {
     return fail('width_mm and depth_mm must be 4000-30000');
   }
   final floors = list(spec['floors']);

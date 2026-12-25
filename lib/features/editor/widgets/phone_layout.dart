@@ -310,6 +310,7 @@ extension _PhoneLayout on _HouseEditorState {
   Widget phonePlan({required bool sheetAtTop}) {
     return Stack(key: planSheetKey, clipBehavior: Clip.none, children: [
       Positioned.fill(child: planCanvas()),
+      if (roomReaders() case final readers?) readers,
       if (inkTrailMark() case final ink?) ink,
       if (roomImpactMark() case final impact?) impact,
       if (snapPulseMark() case final pulse?) pulse,

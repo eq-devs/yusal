@@ -380,7 +380,7 @@ void main() {
         w.key is ValueKey<String> &&
         (w.key! as ValueKey<String>).value.startsWith('issue-fix-R04'));
     final before = find.byKey(const Key('issues-to-fix'));
-    final count = (t.widget<Text>(before)).data!;
+    final count = t.widget<Text>(before).data!;
     await t.ensureVisible(fix.first);
     await t.tap(fix.first);
     await t.pumpAndSettle();

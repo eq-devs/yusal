@@ -121,12 +121,13 @@ void main() {
     await t.tap(find.byKey(const Key('me-privacy')));
     await t.pumpAndSettle();
     await snap('settings_privacy');
+    t.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('me-delete-account')));
     await t.tap(find.byKey(const Key('me-delete-account')));
     await t.pumpAndSettle();
     await snap('delete_confirm');
     await t.tapAt(const Offset(10, 60));
-    await t.pumpAndSettle();
-    t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();
     t.state<NavigatorState>(find.byType(Navigator).first).pop();
     await t.pumpAndSettle();

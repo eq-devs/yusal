@@ -13,6 +13,7 @@ import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/toast.dart';
 
 /// "我的房子", opened from My home: every design, with its two main
 /// actions in view.
@@ -106,40 +107,17 @@ class _HousesView extends StatelessWidget {
                           ? null
                           : Text('${projects.length}',
                               style: YText.label.copyWith(color: t.muted))),
-                  for (final entry in list.corruptProjects.entries)
-                    Padding(
-                        padding: const EdgeInsets.only(bottom: YSpace.md),
-                        child: YCard(
-                            padding: const EdgeInsets.fromLTRB(
-                                YSpace.lg, YSpace.sm, YSpace.xs, YSpace.sm),
-                            child: Row(children: [
-                              Icon(YIcons.alert, color: t.crit),
-                              const SizedBox(width: YSpace.md),
-                              Expanded(
-                                  child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                    Text(entry.key,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: YText.labelStrong),
-                                    Text(entry.value,
-                                        style: YText.caption
-                                            .copyWith(color: t.muted)),
-                                  ])),
-                              IconButton(
-                                  tooltip: tr3('删除损坏的设计', 'Бүлінген жобаны жою',
-                                      'Удалить повреждённый проект',
-                                      'Delete the damaged design', ky: 'Бузулган долбоорду өчүрүү', uz: 'Buzilgan loyihani oʻchirish'),
-                                  icon: const Icon(YIcons.delete),
-                                  onPressed: () =>
-                                      list.deleteCorrupt(entry.key)),
-                            ]))),
+                  for (final id in list.corruptProjects.keys)
+                    _DamagedRow(id: id, list: list),
                   if (!list.loaded)
                     const SkeletonList(count: 2, avatar: true)
-                  else if (projects.isEmpty)
-                    _FirstDesign(list: list)
+                  else if (projects.isEmpty) ...[
+                    if (list.hiddenForAccount > 0 &&
+                        context.session.currentAccount == null)
+                      SignInForHouses(count: list.hiddenForAccount),
+                    _FirstDesign(list: list),
+                    if (list.trash.isNotEmpty) _TrashRow(list: list),
+                  ]
                   else ...[
                     LayoutBuilder(builder: (context, c) {
                       final columns = c.maxWidth >= 720 ? 2 : 1;
@@ -205,6 +183,7 @@ class _HousesView extends StatelessWidget {
                     }),
                     const SizedBox(height: YSpace.lg),
                     _ExampleRow(list: list),
+                    if (list.trash.isNotEmpty) _TrashRow(list: list),
                   ],
                 ])));
   }
@@ -295,6 +274,8 @@ class _DesignCard extends StatelessWidget {
           await list.export(entry, anchor);
         case 'rename':
           _renaming.value = entry.id;
+        case 'versions':
+          await showVersions(context, list, entry.id, doc.meta.name);
         case 'delete':
           await list.delete(entry);
       }
@@ -326,6 +307,8 @@ class _DesignCard extends StatelessWidget {
                                   'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
                           _item('backup', YIcons.cloud,
                               tr3('备份', 'Сақтық көшірме', 'Резервная копия', 'Backup', ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa')),
+                          _item('versions', YIcons.clock,
+                              tr3('以前的版本', 'Бұрынғы нұсқалар', 'Прежние версии', 'Earlier versions', ky: 'Мурунку версиялар', uz: 'Oldingi versiyalar')),
                           const PopupMenuDivider(),
                           _item('delete', YIcons.delete,
                               tr3('删除设计', 'Жобаны жою', 'Удалить проект', 'Delete the design', ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
@@ -559,3 +542,228 @@ class _ExampleRow extends StatelessWidget {
         ]));
   }
 }
+
+/// Signed out, with houses on this phone kept for an account: they are
+/// not gone, and signing in brings them back.
+class SignInForHouses extends StatelessWidget {
+  const SignInForHouses({super.key, required this.count});
+  final int count;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return Padding(
+        key: const Key('designs-hidden'),
+        padding: const EdgeInsets.only(top: YSpace.sm),
+        child: YCard(
+            color: t.surface,
+            padding: const EdgeInsets.fromLTRB(
+                YSpace.lg, YSpace.sm, YSpace.sm, YSpace.sm),
+            child: Row(children: [
+              Expanded(
+                  child: Text(
+                      tr3('这台手机上还有 $count 栋房子，登录后就能看到', 'Бұл телефонда тағы $count үй бар, кірсеңіз көрінеді', 'На телефоне ещё домов: $count. Войдите, чтобы их увидеть', '$count more ${count == 1 ? 'house' : 'houses'} on this phone. Sign in to see them', ky: 'Бул телефондо дагы $count үй бар, кирсеңиз көрүнөт', uz: 'Bu telefonda yana $count ta uy bor, kirsangiz koʻrinadi'),
+                      style: YText.label)),
+              const SizedBox(width: YSpace.sm),
+              FilledButton(
+                  key: const Key('designs-hidden-sign-in'),
+                  style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, yTouch)),
+                  onPressed: () => requireLogin(context),
+                  child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))),
+            ])));
+  }
+}
+
+/// A file that no longer opens: why, and the ways to get it back before
+/// giving it up.
+class _DamagedRow extends StatelessWidget {
+  const _DamagedRow({required this.id, required this.list});
+  final String id;
+  final DesignList list;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    Future<void> run(String action, BuildContext anchor) async {
+      switch (action) {
+        case 'version':
+          await showVersions(context, list, id, null);
+        case 'backup':
+          await pushPage<void>(context, (_) => pageFor(ToBackup(highlight: id)));
+        case 'export':
+          await list.exportCorrupt(id, anchor);
+        case 'delete':
+          await list.deleteCorrupt(id);
+      }
+    }
+
+    return Padding(
+        key: Key('design-damaged-$id'),
+        padding: const EdgeInsets.only(bottom: YSpace.md),
+        child: YCard(
+            padding: const EdgeInsets.fromLTRB(
+                YSpace.lg, YSpace.sm, YSpace.xs, YSpace.sm),
+            child: Row(children: [
+              Icon(YIcons.alert, color: t.crit),
+              const SizedBox(width: YSpace.md),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(corruptReason(list.corruptProjects[id] ?? ''),
+                        style: YText.labelStrong),
+                    Text(id,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: YText.caption.copyWith(color: t.muted)),
+                  ])),
+              Builder(
+                  builder: (anchor) => PopupMenuButton<String>(
+                      key: Key('design-damaged-menu-$id'),
+                      tooltip: tr3('找回', 'Қалпына келтіру', 'Восстановить', 'Recover', ky: 'Калыбына келтирүү', uz: 'Tiklash'),
+                      icon: Icon(YIcons.more, color: t.muted),
+                      onSelected: (action) => run(action, anchor),
+                      itemBuilder: (_) => [
+                            _DesignCard._item('version', YIcons.clock,
+                                tr3('恢复以前的版本', 'Бұрынғы нұсқаны қайтару', 'Вернуть прежнюю версию', 'Restore an earlier version', ky: 'Мурунку версияны кайтаруу', uz: 'Oldingi versiyani tiklash')),
+                            _DesignCard._item('backup', YIcons.cloud,
+                                tr3('从备份恢复', 'Көшірмеден қайтару', 'Восстановить из копии', 'Restore from backup', ky: 'Көчүрмөдөн калыбына келтирүү', uz: 'Zaxiradan tiklash')),
+                            _DesignCard._item('export', YIcons.download,
+                                tr3('导出文件', 'Файлды экспорттау', 'Экспорт файла', 'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
+                            const PopupMenuDivider(),
+                            _DesignCard._item('delete', YIcons.delete,
+                                tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                                color: t.crit),
+                          ])),
+            ])));
+  }
+}
+
+/// The earlier versions of a design, newest first; a tap puts it back.
+/// [name] is null for a file that no longer opens.
+Future<void> showVersions(
+    BuildContext context, DesignList list, String id, String? name) async {
+  final versions = await list.versions(id);
+  if (!context.mounted) return;
+  if (versions.isEmpty) {
+    showToast(context, tr3('这台手机上还没有以前的版本', 'Бұл телефонда бұрынғы нұсқа әлі жоқ', 'На этом телефоне прежних версий пока нет', 'No earlier versions on this phone yet', ky: 'Бул телефондо мурунку версия азырынча жок', uz: 'Bu telefonda hali oldingi versiya yoʻq'));
+    return;
+  }
+  final chosen = await showModalBottomSheet<ProjectVersion>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+          child: ListView(shrinkWrap: true, children: [
+            Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    YSpace.gutter, 0, YSpace.gutter, YSpace.sm),
+                child: Text(
+                    name ?? tr3('以前的版本', 'Бұрынғы нұсқалар', 'Прежние версии', 'Earlier versions', ky: 'Мурунку версиялар', uz: 'Oldingi versiyalar'),
+                    style: YText.bodyStrong)),
+            for (final v in versions)
+              ListTile(
+                  key: Key('design-version-${v.file}'),
+                  minTileHeight: yTouch,
+                  leading: const Icon(YIcons.clock),
+                  title: Text(fmtWhen(v.savedAt.toLocal())),
+                  trailing: Text(tr3('恢复', 'Қайтару', 'Вернуть', 'Restore', ky: 'Кайтаруу', uz: 'Tiklash')),
+                  onTap: () => Navigator.pop(context, v)),
+          ])));
+  if (chosen == null || !context.mounted) return;
+  if (await list.restoreVersion(id, chosen) && context.mounted) {
+    showToast(context, tr3('已恢复到 ${fmtWhen(chosen.savedAt.toLocal())} 的样子', '${fmtWhen(chosen.savedAt.toLocal())} күйіне қайтарылды', 'Возвращено к версии ${fmtWhen(chosen.savedAt.toLocal())}', 'Back to ${fmtWhen(chosen.savedAt.toLocal())}', ky: '${fmtWhen(chosen.savedAt.toLocal())} абалына кайтарылды', uz: '${fmtWhen(chosen.savedAt.toLocal())} holatiga qaytarildi'));
+  }
+}
+
+/// The trash, quiet at the end of the list: deleted houses wait here for
+/// 30 days.
+class _TrashRow extends StatelessWidget {
+  const _TrashRow({required this.list});
+  final DesignList list;
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    return Padding(
+        padding: const EdgeInsets.only(top: YSpace.md),
+        child: YCard(
+            key: const Key('designs-trash'),
+            color: t.surface,
+            padding: const EdgeInsets.symmetric(
+                horizontal: YSpace.lg, vertical: YSpace.md),
+            onTap: () => showModalBottomSheet<void>(
+                context: context,
+                showDragHandle: true,
+                isScrollControlled: true,
+                builder: (_) => _TrashSheet(list: list)),
+            child: Row(children: [
+              Icon(YIcons.delete, color: t.ink),
+              const SizedBox(width: YSpace.md),
+              Expanded(
+                  child: Text(tr3('回收站', 'Себет', 'Корзина', 'Bin', ky: 'Себет', uz: 'Savat'),
+                      style: YText.labelStrong)),
+              Text('${list.trash.length}',
+                  style: YText.label.copyWith(color: t.muted)),
+              const SizedBox(width: YSpace.xs),
+              Icon(YIcons.chevronRight, color: t.faint),
+            ])));
+  }
+}
+
+class _TrashSheet extends StatefulWidget {
+  const _TrashSheet({required this.list});
+  final DesignList list;
+  @override
+  State<_TrashSheet> createState() => _TrashSheetState();
+}
+
+class _TrashSheetState extends State<_TrashSheet> {
+  @override
+  Widget build(BuildContext context) {
+    final t = YTokens.of(context);
+    final trash = widget.list.trash;
+    return SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+      Padding(
+          padding: const EdgeInsets.fromLTRB(
+              YSpace.gutter, 0, YSpace.gutter, YSpace.sm),
+          child: Text(tr3('回收站', 'Себет', 'Корзина', 'Bin', ky: 'Себет', uz: 'Savat'),
+              style: YText.bodyStrong)),
+      if (trash.isEmpty)
+        Padding(
+            padding: const EdgeInsets.all(YSpace.gutter),
+            child: Text(tr3('空了', 'Бос', 'Пусто', 'Empty', ky: 'Бош', uz: 'Boʻsh'),
+                style: YText.label.copyWith(color: t.muted))),
+      for (final item in trash)
+        ListTile(
+            key: Key('trash-${item.entry.id}'),
+            minTileHeight: yTouch,
+            leading: _PlanThumb(preview: item.entry.preview, size: 44),
+            title: Text(item.entry.document.meta.name,
+                maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text(
+                tr3('${item.daysLeft} 天后彻底删除', '${item.daysLeft} күннен кейін біржола жойылады', 'Удалится навсегда через ${item.daysLeft} дн.', 'Gone for good in ${item.daysLeft} days', ky: '${item.daysLeft} күндөн кийин биротоло өчөт', uz: '${item.daysLeft} kundan keyin butunlay oʻchadi'),
+                style: YText.caption.copyWith(color: t.muted)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              TextButton(
+                  key: Key('trash-restore-${item.entry.id}'),
+                  onPressed: () async {
+                    await widget.list.restore(item.entry.id);
+                    if (mounted) setState(() {});
+                  },
+                  child: Text(tr3('恢复', 'Қайтару', 'Вернуть', 'Restore', ky: 'Кайтаруу', uz: 'Tiklash'))),
+              IconButton(
+                  key: Key('trash-purge-${item.entry.id}'),
+                  tooltip: tr3('彻底删除', 'Біржола жою', 'Удалить навсегда', 'Delete for good', ky: 'Биротоло өчүрүү', uz: 'Butunlay oʻchirish'),
+                  color: t.crit,
+                  icon: const Icon(YIcons.delete),
+                  onPressed: () async {
+                    await widget.list.purge(item.entry.id);
+                    if (mounted) setState(() {});
+                  }),
+            ])),
+    ]));
+  }
+}
+
+/// A day and the time on it, for a version.
+String fmtWhen(DateTime d) =>
+    '${fmtDay(d)} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';

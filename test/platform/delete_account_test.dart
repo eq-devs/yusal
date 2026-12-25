@@ -25,7 +25,7 @@ void main() {
     await t.pumpWidget(TestScope(
         repos: repos,
         store: ProjectStore(fileSystem: MemoryFiles()),
-        child: const MaterialApp(home: PrivacyPage())));
+        child: const MaterialApp(home: MeSettingsPage())));
     await t.pumpAndSettle();
     final button = find.byKey(const Key('me-delete-account'));
     await t.scrollUntilVisible(button, 300,
@@ -35,6 +35,16 @@ void main() {
     expect(find.text('Delete the account?'), findsOneWidget);
     return repos;
   }
+
+  testWidgets('leaving is in the settings, not under privacy', (t) async {
+    final repos = MockBackend(latency: Duration.zero)..signInAs(SeedIds.owner);
+    await t.pumpWidget(TestScope(
+        repos: repos,
+        store: ProjectStore(fileSystem: MemoryFiles()),
+        child: const MaterialApp(home: PrivacyPage())));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('me-delete-account')), findsNothing);
+  });
 
   testWidgets('a tap on the answer is not a yes, nor is a double tap',
       (t) async {

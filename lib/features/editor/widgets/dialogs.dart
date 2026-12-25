@@ -737,7 +737,7 @@ extension _EditorDialogs on _HouseEditorState {
       final value = await length(
           tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'), floor.height,
           range: DocumentLimits.floorHeight);
-      if (value != null) action(choice, {'floorId': floor.id, 'value': value});
+      if (value != null) setFloorHeight(floor.id, value);
     } else if (choice == 'RenameFloor') {
       final value =
           await ask(tr3('楼层名称', 'Қабат атауы', 'Название этажа', 'Floor name', ky: 'Кабаттын аталышы', uz: 'Qavat nomi'), floor.name);

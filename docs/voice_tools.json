@@ -1504,8 +1504,133 @@
     "risk": "undoable",
     "parameters": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "steps": {
+          "type": "integer"
+        }
+      },
       "required": []
+    }
+  },
+  {
+    "name": "editor.redo",
+    "title": {
+      "zh": "重做",
+      "kk": "Қайталау",
+      "ru": "Повторить"
+    },
+    "examples": {
+      "zh": "刚才撤销的再做回来",
+      "kk": "Болдырмағанды қайтар",
+      "ru": "Верни, что отменил"
+    },
+    "risk": "undoable",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "integer"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "design.delete_room",
+    "title": {
+      "zh": "删除房间",
+      "kk": "Бөлмені жою",
+      "ru": "Удалить комнату"
+    },
+    "examples": {
+      "zh": "把储藏室删掉",
+      "kk": "Қойманы алып таста",
+      "ru": "Удали кладовую"
+    },
+    "risk": "undoable",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "room": {
+          "type": "string",
+          "entity": "room"
+        }
+      },
+      "required": [
+        "room"
+      ]
+    }
+  },
+  {
+    "name": "design.set_opening_height",
+    "title": {
+      "zh": "改门窗高度",
+      "kk": "Есік-терезе биіктігін өзгерту",
+      "ru": "Изменить высоту двери или окна"
+    },
+    "examples": {
+      "zh": "这扇窗高一米五，离地九十公分",
+      "kk": "Терезенің биіктігі бір жарым метр, еденнен тоқсан сантиметр болсын",
+      "ru": "Сделай окно высотой полтора метра, от пола девяносто сантиметров"
+    },
+    "risk": "undoable",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "opening": {
+          "type": "string",
+          "entity": "opening"
+        },
+        "height_mm": {
+          "type": "integer"
+        },
+        "sill_mm": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "opening"
+      ]
+    }
+  },
+  {
+    "name": "design.set_wall_thickness",
+    "title": {
+      "zh": "改墙厚",
+      "kk": "Қабырға қалыңдығын өзгерту",
+      "ru": "Изменить толщину стены"
+    },
+    "examples": {
+      "zh": "客厅北墙加厚到五十公分",
+      "kk": "Қонақ бөлменің солтүстік қабырғасын елу сантиметр қыл",
+      "ru": "Сделай северную стену гостиной толщиной пятьдесят сантиметров"
+    },
+    "risk": "undoable",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "room": {
+          "type": "string",
+          "entity": "room"
+        },
+        "side": {
+          "type": "string",
+          "enum": [
+            "north",
+            "east",
+            "south",
+            "west"
+          ]
+        },
+        "thickness_mm": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "room",
+        "side",
+        "thickness_mm"
+      ]
     }
   },
   {

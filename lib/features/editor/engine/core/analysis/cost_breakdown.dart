@@ -28,7 +28,7 @@ String partOfLine(CostLine l, {required bool attic}) {
   switch (l.key) {
     case 'masonryInt':
       return 'innerWalls';
-    case 'floorSlab':
+    case 'floorSlab' || 'stair':
       return 'floors';
     case 'railing' || 'canopy':
       return 'balcony';

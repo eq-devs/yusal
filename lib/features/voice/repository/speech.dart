@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:yusal/features/voice/model/heard.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/voice/offline_speech.dart';
 import 'package:yusal/service/voice/voice_settings.dart';
@@ -48,7 +49,7 @@ class Speech {
   Future<String> heard() async {
     final wav = await audio.stopRecording();
     if (wav == null || wav.isEmpty) return '';
-    return backend.transcribe(wav);
+    return fixHeard(await backend.transcribe(wav));
   }
 }
 

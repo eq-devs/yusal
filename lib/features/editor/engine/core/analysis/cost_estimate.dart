@@ -50,6 +50,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'atticIns': 70,
     'atticLining': 75,
     'railing': 450,
+    'stair': 5000,
     'canopy': 350,
     'chimney': 450,
     'chimney_steel': 600,
@@ -103,6 +104,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'atticIns': 5000,
     'atticLining': 5500,
     'railing': 30000,
+    'stair': 380000,
     'canopy': 25000,
     'chimney': 32000,
     'chimney_steel': 45000,
@@ -163,6 +165,7 @@ const costUnits = {
   'atticIns': 'm2',
   'atticLining': 'm2',
   'railing': 'm',
+  'stair': 'pcs',
   'canopy': 'm2',
   'chimney': 'm',
   'chimney_steel': 'm',
@@ -339,6 +342,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'atticIns': 12,
     'atticLining': 45,
     'railing': 80,
+    'stair': 3500,
     'canopy': 120,
     'chimney': 200,
     'chimney_steel': 120,
@@ -386,6 +390,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'atticIns': 1000,
     'atticLining': 3500,
     'railing': 6000,
+    'stair': 260000,
     'canopy': 9000,
     'chimney': 15000,
     'chimney_steel': 9000,
@@ -1091,6 +1096,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final bt = balconyTakeoff(doc);
   line('floorSlab', 'walls', (upperArea + bt.slab / 1e6) * slab);
   line('railing', 'finish', bt.railing / 1000);
+  // Each flight of stairs, cast with the floors it joins.
+  line('stair', 'walls', doc.floors.fold(0.0, (s, f) => s + f.stairs.length));
   line('canopy', 'roof', bt.canopy / 1e6);
   // Chimneys and the stoves at their feet.
   final ch = chimneyTakeoff(doc);
@@ -1179,25 +1186,27 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final measured = !u.isEmpty;
   final fixtures =
       x.furniture.where((f) => wetFurniture.contains(f.kind)).length;
-  final points =
-      measured ? u.electrical.toDouble() : (clear * 0.5).roundToDouble();
-  line('elecPoint', 'mep', points, estimated: !measured);
-  line('cable', 'mep', measured ? u.lightCable + u.powerCable : points * 8,
-      estimated: !measured);
-  line(
-      'pipe',
-      'mep',
-      measured
-          ? u.waterPipe + u.drainPipe + u.heatingPipe
-          : wetRooms * 15.0 + windows * 8.0,
-      estimated: !measured);
-  line(
-      'radiator',
-      'mep',
-      measured && u.count(UtilityKind.radiator) > 0
-          ? u.count(UtilityKind.radiator).toDouble()
-          : windows.toDouble(),
-      estimated: !(measured && u.count(UtilityKind.radiator) > 0));
+  // The points drawn are counted once they are at least what the area
+  // calls for: a plan with three sockets drawn is not a cheaper house,
+  // only one not drawn yet.
+  final guessPoints = (clear * 0.5).roundToDouble();
+  final drawnPoints = measured ? u.electrical.toDouble() : 0.0;
+  final pointsDrawn = drawnPoints >= guessPoints && drawnPoints > 0;
+  final points = pointsDrawn ? drawnPoints : guessPoints;
+  line('elecPoint', 'mep', points, estimated: !pointsDrawn);
+  final drawnCable = measured ? u.lightCable + u.powerCable : 0.0;
+  final cableDrawn = drawnCable >= points * 8 && drawnCable > 0;
+  line('cable', 'mep', cableDrawn ? drawnCable : points * 8,
+      estimated: !cableDrawn);
+  final guessPipe = wetRooms * 15.0 + windows * 8.0;
+  final drawnPipe = measured ? u.waterPipe + u.drainPipe + u.heatingPipe : 0.0;
+  final pipeDrawn = drawnPipe >= guessPipe && drawnPipe > 0;
+  line('pipe', 'mep', pipeDrawn ? drawnPipe : guessPipe, estimated: !pipeDrawn);
+  final radiators = u.count(UtilityKind.radiator);
+  final radiatorsDrawn = radiators >= windows && radiators > 0;
+  line('radiator', 'mep',
+      radiatorsDrawn ? radiators.toDouble() : windows.toDouble(),
+      estimated: !radiatorsDrawn);
   line('boiler', 'mep', rooms > 0 ? 1 : 0);
   line('sanitary', 'mep', fixtures > 0 ? fixtures.toDouble() : wetRooms * 2.0,
       estimated: fixtures == 0);

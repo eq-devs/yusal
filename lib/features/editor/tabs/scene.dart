@@ -43,7 +43,12 @@ extension _SceneTab on _HouseEditorState {
                   : null;
           return Stack(children: [
             Positioned.fill(
-                child: SceneView(
+                child: Semantics(
+                    image: true,
+                    label: tr3('房子的 3D 画面', 'Үйдің 3D көрінісі',
+                        '3D-вид дома', '3D view of the house',
+                        ky: 'Үйдүн 3D көрүнүшү', uz: 'Uyning 3D koʻrinishi'),
+                    child: SceneView(
                     key: ValueKey(walk),
                     doc: history.present,
                     derived: derived,
@@ -100,7 +105,7 @@ extension _SceneTab on _HouseEditorState {
                                 costPlanMode = false;
                                 if (!docked && costSheet == 0) costSheet = 1;
                               }
-                            }))),
+                            })))),
             if (cost)
               Positioned(
                   left: 8,

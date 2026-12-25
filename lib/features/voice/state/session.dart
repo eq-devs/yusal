@@ -23,6 +23,9 @@ abstract final class VoiceCodes {
   static const network = 'network';
   static const tooManySteps = 'too_many_steps';
 
+  /// The user stopped the sentence before it was done.
+  static const cancelled = 'cancelled';
+
   /// Reported for calls after a failed one in the same batch.
   static const skipped = 'skipped';
 }
@@ -97,7 +100,20 @@ class VoiceSession extends ChangeNotifier {
   List<VoiceStep> steps = const [];
   List<String> options = const [];
   Map<String, Object?> brief = const {};
+
+  /// Whether [heard] was said rather than typed.
+  bool spoken = false;
+
+  /// When the sentence in hand started, for saying how long it has taken.
+  DateTime? started;
   bool _stop = false;
+
+  /// Counts sentences and cancels: a step that returns after either is
+  /// not this sentence's any more.
+  int _turn = 0;
+
+  /// The design whose changes undo as one step until the sentence ends.
+  DesignHost? _group;
 
   /// A sentence said while another was running; it runs next.
   (String, bool)? _next;
@@ -106,6 +122,30 @@ class VoiceSession extends ChangeNotifier {
 
   /// Stops running further actions of the current sentence.
   void stop() => _stop = true;
+
+  /// Gives up on the sentence in hand, while it thinks or acts: nothing
+  /// more of it runs, its answer is dropped, and what it already changed
+  /// stays, undone as one step.
+  void cancel() {
+    if (!busy) return;
+    _turn++;
+    _stop = true;
+    _next = null;
+    _endGroup();
+    error = VoiceCodes.cancelled;
+    _set(VoicePhase.failed);
+  }
+
+  /// Sends the last sentence again as it was heard, without saying it again.
+  Future<void> retry() async {
+    if (busy || heard.isEmpty) return;
+    await say(heard, spoken: spoken);
+  }
+
+  void _endGroup() {
+    _group?.endUndoGroup();
+    _group = null;
+  }
 
   /// Runs [text] to its end. Said while another sentence is running, it
   /// interrupts that one: no further actions of it run, its reply is
@@ -126,7 +166,11 @@ class VoiceSession extends ChangeNotifier {
   }
 
   Future<void> _say(String text, {required bool spoken}) async {
+    final turnNo = ++_turn;
+    bool gone() => _next != null || turnNo != _turn;
     heard = text;
+    this.spoken = spoken;
+    started = DateTime.now();
     reply = '';
     error = null;
     steps = const [];
@@ -138,7 +182,9 @@ class VoiceSession extends ChangeNotifier {
     // Everything one sentence changes in a design undoes as one step.
     final Object? screen = VoiceScreens.current;
     final design = screen is DesignHost ? screen : null;
+    _endGroup();
     design?.beginUndoGroup();
+    _group = design;
     try {
       var turn = await backend.say(
           sessionId: sessionId,
@@ -146,7 +192,7 @@ class VoiceSession extends ChangeNotifier {
           spoken: spoken,
           context: _context());
       for (var step = 0; turn.turnId != null; step++) {
-        if (_next != null) return;
+        if (gone()) return;
         if (step == maxSteps) {
           error = VoiceCodes.tooManySteps;
           if (spoken) Funnel.voiceCommand(ok: false);
@@ -154,24 +200,24 @@ class VoiceSession extends ChangeNotifier {
         }
         _set(VoicePhase.acting);
         final results = await _run(turn.calls);
-        if (_next != null) return;
+        if (gone()) return;
         _set(VoicePhase.thinking);
         turn = await backend.results(
             turnId: turn.turnId!, results: results, context: _context());
       }
-      if (_next != null) return;
+      if (gone()) return;
       reply = turn.reply;
       options = turn.options;
       brief = turn.brief;
       if (spoken) Funnel.voiceCommand(ok: true);
       _set(VoicePhase.done);
     } catch (e) {
-      if (_next != null) return;
+      if (gone()) return;
       error = e is ApiFailure ? e.code : VoiceCodes.network;
       if (spoken) Funnel.voiceCommand(ok: false);
       _set(VoicePhase.failed);
     } finally {
-      design?.endUndoGroup();
+      if (turnNo == _turn) _endGroup();
     }
   }
 

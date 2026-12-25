@@ -23,11 +23,11 @@ void main() {
 
   test('a room or floor name is neither empty nor a paragraph', () {
     expect(refused('RenameRoom', {'roomId': room, 'value': '  '}), '请填写名称');
-    expect(refused('RenameFloor', {'floorId': floor, 'value': ''}), '请填写名称');
+    expect(refused('RenameFloor', {'floorId': floor, 'value': ''}), '请填写楼层名称');
     expect(refused('RenameRoom', {'roomId': room, 'value': '字' * 31}),
         '名字最多 30 个字');
     expect(refused('RenameFloor', {'floorId': floor, 'value': 'x' * 200}),
-        '名字最多 30 个字');
+        '楼层名称最多 30 个字');
     final ok = run('RenameRoom', {'roomId': room, 'value': ' 书房 '});
     expect(ok, isA<Applied>());
     final named = (ok as Applied)

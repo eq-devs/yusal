@@ -11,10 +11,13 @@ const houseTemplates = {
   'two': '两层住宅 · 12 × 10 米',
 };
 
+/// [name] is the house's name in the app's language; the Chinese one
+/// otherwise.
 HouseDocument createTemplate(
-    String kind, String timestamp, String Function() newId) {
+    String kind, String timestamp, String Function() newId,
+    {String? name}) {
   var doc = createHouse(
-      name: houseTemplates[kind]!.split(' · ').first,
+      name: name ?? houseTemplates[kind]!.split(' · ').first,
       width: kind == 'five' ? 15000 : 12000,
       depth: 10000,
       columns: 3,

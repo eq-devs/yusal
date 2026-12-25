@@ -180,8 +180,11 @@ class ActionContext {
 /// Arguments after the executor has checked them against the action's
 /// params: every getter is safe for a declared, present param.
 class Args {
-  const Args(this._values);
+  const Args(this._values, {this.instead = false});
   final Map<String, Object> _values;
+
+  /// The user chose the [Caution.instead] way over the one asked for.
+  final bool instead;
 
   bool has(String name) => _values.containsKey(name);
   String text(String name) => _values[name]! as String;
@@ -226,6 +229,18 @@ class ActionResult {
   bool get ok => code == null;
 }
 
+/// What a call would take away, said before voice runs it.
+class Caution {
+  const Caution(this.lost, {this.instead});
+
+  /// What goes, in the user's words: "二楼、3 个房间、5 件家具".
+  final String lost;
+
+  /// A way that keeps everything, offered first: "另存为新方案". The
+  /// action reads the choice from [Args.instead].
+  final String? instead;
+}
+
 /// One thing the app can do, registered once and called by buttons, voice
 /// and tests alike.
 class AppAction {
@@ -237,6 +252,8 @@ class AppAction {
     this.when,
     required this.risk,
     required this.run,
+    this.describe,
+    this.caution,
   });
 
   /// Dotted lower-case name, also the tool name: "demand.pause".
@@ -251,4 +268,12 @@ class AppAction {
   final bool Function(ActionContext ctx)? when;
   final Risk risk;
   final Future<ActionResult> Function(ActionContext ctx, Args args) run;
+
+  /// What a call would change, in the user's words: which thing, and to
+  /// what. Shown when voice asks first; null where the title says it all.
+  final String? Function(Args args)? describe;
+
+  /// What a call would take away. Voice asks before it whenever this
+  /// answers, whatever the user's setting; null takes nothing.
+  final Caution? Function(ActionContext ctx, Args args)? caution;
 }

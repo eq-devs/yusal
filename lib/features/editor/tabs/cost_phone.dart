@@ -240,6 +240,8 @@ extension _PhoneCost on _HouseEditorState {
                 foundation: true,
                 hologram: true),
             walk: false,
+            // What the assistant just changed, while no part is open.
+            selected: part == null && step == null ? scenePicked : null,
             cost: CostLook(
                 render: apart ? CostRender.exploded : CostRender.solid,
                 lift: apart && costEntered ? 1 : 0,
@@ -387,7 +389,15 @@ extension _PhoneCost on _HouseEditorState {
                   costPartName(p.part),
                   p.budget,
                   costPartColors[p.part] ?? costShell
-                )
+                ),
+              // The reserve on top, so the rows add up to the total.
+              if (split.estimate.contingency > 0)
+                (
+                  'basis:reserve',
+                  '${tr3('预备费', 'Күтпеген шығын резерві', 'Резерв на непредвиденное', 'Contingency', ky: 'Күтүлбөгөн чыгымдар', uz: 'Kutilmagan xarajatlar')} ${split.estimate.contingencyPct}%',
+                  split.estimate.contingency,
+                  Tokens.of(context).line
+                ),
             ])));
   }
 
@@ -814,12 +824,14 @@ extension _PhoneCost on _HouseEditorState {
         if (l.source == PriceSource.region && l.quote != null) l.quote!.date
     ].fold('', (a, b) => b.compareTo(a) > 0 ? b : a);
     final prices = region == null
-        ? tr3('示例单价', 'үлгі бағалар', 'примерные цены', 'example prices',
-            ky: 'үлгү баалар', uz: 'namuna narxlar')
+        ? null
         : [
             priceRegionName(region),
             if (month.length >= 7) month.substring(0, 7),
           ].join(' ');
+    final noFurniture = tr3('不含家具', 'жиһазсыз', 'без мебели',
+        'furniture not included',
+        ky: 'эмеректен башка', uz: 'mebelsiz');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 10, children: [
         Text(costChipText,
@@ -845,13 +857,24 @@ extension _PhoneCost on _HouseEditorState {
               child: Row(children: [
                 Flexible(
                     child: Text(
-                        '${shortCash(e.low)} – ${shortCash(e.high)} · $prices',
+                        [
+                          '${shortCash(e.low)} – ${shortCash(e.high)}',
+                          noFurniture,
+                          if (prices != null) prices,
+                        ].join(' · '),
                         style: TextStyle(
                             fontSize: 14,
                             color: t.muted,
                             fontFeatures: _figures))),
                 Icon(YIcons.chevronRight, size: 18, color: t.muted),
               ]))),
+      // Example prices are said in full: the figure is only as good as
+      // them.
+      if (region == null && e.examplePrices > 0)
+        Text(
+            tr3('单价是示例，请换成当地报价', 'Бағалар үлгі ретінде, жергілікті бағамен ауыстырыңыз', 'Цены примерные, замените их местными', 'These are example prices; put in local quotes', ky: 'Баалар үлгү катары, жергиликтүү баа менен алмаштырыңыз', uz: 'Narxlar namuna, mahalliy narxlarga almashtiring'),
+            key: const Key('cost-example-prices'),
+            style: TextStyle(fontSize: 13, color: t.warnText)),
     ]);
   }
 
@@ -936,7 +959,7 @@ extension _PhoneCost on _HouseEditorState {
         if (i > 0) Divider(height: 1, color: t.line),
         InkWell(
             key: ValueKey('cost-${p.$1.replaceFirst(':', '-')}'),
-            onTap: () => openCost(p.$1),
+            onTap: () => openCost(p.$1.startsWith('basis') ? 'basis' : p.$1),
             child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 50),
                 child: Row(children: [

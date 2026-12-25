@@ -119,6 +119,10 @@ List<HousePlan> housePlans(HouseBrief brief,
       continue;
     }
     final derived = deriveHouse(doc);
+    // A house of more than one floor that cannot be climbed is no plan.
+    final climbable = derived.floors.any((f) => f.stairs.isNotEmpty) &&
+        derived.floors.every((f) => f.stairs.every((s) => s.fits));
+    if (brief.floors > 1 && !climbable) continue;
     doc = _master(doc, derived, names);
     final checks = runChecks(doc, derived);
     if (checks.any((c) => c.level == 'error')) continue;

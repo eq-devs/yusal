@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_wish.dart';
+import 'package:yusal/features/editor/engine/core/commands/house_spec.dart'
+    show houseSpecMaxSide, houseSpecMinSide;
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
@@ -248,17 +250,15 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
                                 final d = parseNumber(depth.text);
                                 if (w == null ||
                                     d == null ||
-                                    w < 3 ||
-                                    d < 3 ||
-                                    w > 100 ||
-                                    d > 100) {
+                                    !_sizeFits(w) ||
+                                    !_sizeFits(d)) {
                                   update(() => error = tr3(
-                                      '长宽需在 3–100 米之间',
-                                      'Өлшем 3–100 м аралығында болуы керек',
-                                      'Размер должен быть в пределах 3–100 м',
-                                      'Size must be 3–100 m',
-                                      ky: 'Өлчөм 3–100 м болушу керек',
-                                      uz: 'Oʻlcham 3–100 m boʻlishi kerak'));
+                                      '长宽需在 $_minM–$_maxM 米之间',
+                                      'Өлшем $_minM–$_maxM м аралығында болуы керек',
+                                      'Размер должен быть в пределах $_minM–$_maxM м',
+                                      'Size must be $_minM–$_maxM m',
+                                      ky: 'Өлчөм $_minM–$_maxM м болушу керек',
+                                      uz: 'Oʻlcham $_minM–$_maxM m boʻlishi kerak'));
                                   return;
                                 }
                                 final wish = HouseWish(
@@ -280,6 +280,16 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
                                       ky: 'Мынча бөлмө бул өлчөмдөгү үйгө батпайт. Айрым бөлмөлөрдү алып салыңыз, кабат кошуңуз же үйдү чоңойтуңуз.',
                                       uz: 'Buncha xona bu oʻlchamdagi uyga sigʻmaydi. Baʼzi xonalarni olib tashlang, qavat qoʻshing yoki uyni kattalashtiring.'));
                                   return;
+                                }
+                                // Drawn now, before anyone is asked to sign
+                                // in: a wish that cannot be laid out is
+                                // said here, with the answers still open.
+                                if (draft) {
+                                  final why = _whyNot(wish);
+                                  if (why != null) {
+                                    update(() => error = why);
+                                    return;
+                                  }
                                 }
                                 if (gate != null && !await gate(context)) {
                                   return;
@@ -305,6 +315,66 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
           }));
 }
 
+/// The sides the questions take, metres: the ones a house can be laid
+/// out at.
+const _minM = houseSpecMinSide ~/ 1000;
+const _maxM = houseSpecMaxSide ~/ 1000;
+bool _sizeFits(double m) => m >= _minM && m <= _maxM;
+
+/// The first layout of [wish], or null when it cannot be laid out.
+HousePlan? _firstPlan(HouseWish wish) => housePlans(wish.brief,
+        name: '',
+        timestamp: '2026-01-01T00:00:00Z',
+        newId: _PreviewIds().next,
+        names: wishRoomNames(),
+        count: 1)
+    .firstOrNull;
+
+/// Why [wish] cannot be raised, in words; null when it can.
+String? _whyNot(HouseWish wish) {
+  if (_firstPlan(wish) != null) return null;
+  final oneFloor = HouseWish(
+      width: wish.width,
+      depth: wish.depth,
+      floors: 1,
+      bedrooms: wish.bedrooms,
+      bathrooms: wish.bathrooms,
+      hall: wish.hall,
+      boiler: wish.boiler,
+      storage: wish.storage,
+      dining: wish.dining);
+  if (wish.floors > 1 && _firstPlan(oneFloor) != null) {
+    return tr3(
+        '这么大做两层放不下楼梯。把房子加大，或者做一层。',
+        'Бұл өлшемде екі қабатқа баспалдақ сыймайды. Үйді үлкейтіңіз не бір қабат жасаңыз.',
+        'В доме такого размера лестница на второй этаж не поместится. Увеличьте дом или сделайте один этаж.',
+        "Stairs won't fit in a two-floor house this size. Make it bigger or keep one floor.",
+        ky: 'Бул өлчөмдө эки кабатка тепкич батпайт. Үйдү чоңойтуңуз же бир кабат кылыңыз.',
+        uz: 'Bu oʻlchamda ikki qavatga zinapoya sigʻmaydi. Uyni kattalashtiring yoki bir qavat qiling.');
+  }
+  return tr3(
+      '这套要求画不出来。换个大小，或者少几间试试。',
+      'Бұл талаппен сызу мүмкін емес. Өлшемін өзгертіңіз не бөлмені азайтыңыз.',
+      'По этим пожеланиям начертить не получается. Измените размер или уберите часть комнат.',
+      "These wishes can't be drawn. Change the size or ask for fewer rooms.",
+      ky: 'Бул каалоолор менен чийүү мүмкүн эмес. Өлчөмдү өзгөртүңүз же бөлмөлөрдү азайтыңыз.',
+      uz: 'Bu istaklar bilan chizib boʻlmaydi. Oʻlchamni oʻzgartiring yoki xonalarni kamaytiring.');
+}
+
+/// Whether the bedrooms of [plan] come out under the size the checks
+/// ask for: too many rooms for the house.
+bool _bedroomsSmall(HousePlan plan) {
+  final doc = plan.document;
+  final bedrooms = {
+    for (final f in doc.floors)
+      for (final r in f.rooms)
+        if (r.type == RoomType.bedroom) r.id
+  };
+  return runChecks(doc, deriveHouse(doc)).any((c) =>
+      (c.ruleId == 'R01' || c.ruleId == 'R03') &&
+      c.objectIds.any(bedrooms.contains));
+}
+
 /// The answers as a wish, when the two sizes read as a house's.
 HouseWish? _wishOf(String width, String depth,
     {required int floors,
@@ -316,7 +386,7 @@ HouseWish? _wishOf(String width, String depth,
     required bool dining}) {
   final w = parseNumber(width);
   final d = parseNumber(depth);
-  if (w == null || d == null || w < 3 || d < 3 || w > 100 || d > 100) {
+  if (w == null || d == null || !_sizeFits(w) || !_sizeFits(d)) {
     return null;
   }
   return HouseWish(
@@ -340,16 +410,10 @@ class _WishPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = wish;
-    final plans = w == null || wishTooSmall(w.spec(''))
-        ? const <HousePlan>[]
-        : housePlans(w.brief,
-            name: '',
-            timestamp: '2026-01-01T00:00:00Z',
-            newId: _PreviewIds().next,
-            names: wishRoomNames(),
-            count: 1);
-    if (plans.isEmpty) return const SizedBox(key: Key('wish-preview-none'));
-    final plan = plans.first;
+    final plan =
+        w == null || wishTooSmall(w.spec('')) ? null : _firstPlan(w);
+    if (plan == null) return const SizedBox(key: Key('wish-preview-none'));
+    final small = _bedroomsSmall(plan);
     final doc = plan.document;
     final derived = deriveHouse(doc);
     final estimate = estimateCost(doc, derived, currency: languageCurrency);
@@ -390,6 +454,13 @@ class _WishPreview extends StatelessWidget {
                 Text(
                     '${dec(estimate.buildingArea.toStringAsFixed(0))} $unitM2 · ${tr3('$rooms 间', '$rooms бөлме', 'комнат: $rooms', '$rooms rooms', ky: '$rooms бөлмө', uz: '$rooms xona')}',
                     style: TextStyle(fontSize: 13, color: muted)),
+                if (small)
+                  Text(
+                      tr3('卧室偏小，少一间会宽敞些', 'Жатын бөлмелер тар, біреуін азайтсаңыз кеңірек болады', 'Спальни выходят тесными; без одной будет просторнее', 'The bedrooms come out small; one fewer gives more room', ky: 'Уктоочу бөлмөлөр тар, бирин азайтсаңыз кеңирээк болот', uz: 'Yotoqxonalar tor chiqadi, bittasi kam boʻlsa kengroq boʻladi'),
+                      key: const Key('wish-small-rooms'),
+                      style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.error)),
               ])),
         ]));
   }

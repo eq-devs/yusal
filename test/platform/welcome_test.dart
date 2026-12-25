@@ -43,6 +43,19 @@ void main() {
     expect(prefs.getBool('welcome-seen'), isTrue);
   });
 
+  testWidgets('its last button starts a design', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await open(t);
+    for (var i = 0; i < 7; i++) {
+      await t.tap(find.byKey(const Key('intro-next')));
+      for (var j = 0; j < 6; j++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+    }
+    expect(find.byType(IntroPage), findsNothing);
+    expect(find.byKey(const Key('start-wizard')), findsOneWidget);
+  });
+
   testWidgets('after the first launch the app opens on My home', (t) async {
     SharedPreferences.setMockInitialValues({'welcome-seen': true});
     await open(t);

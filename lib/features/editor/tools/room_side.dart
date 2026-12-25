@@ -150,7 +150,12 @@ extension _RoomSideTool on _HouseEditorState {
     }
     final cost = estimate.total - costBefore;
     if (cost.abs() >= 1000) {
-      parts.add(signed(cost, costShort(cost.abs().round(), estimate.currency)));
+      final amount = signed(cost, costShort(cost.abs().round(), estimate.currency));
+      // Beside a room's area the money is the whole house's, and says so:
+      // a room grown can leave the house cheaper.
+      parts.add(parts.isEmpty
+          ? amount
+          : '${tr3('全屋', 'Бүкіл үй', 'Весь дом', 'House', ky: 'Бүт үй', uz: 'Butun uy')} $amount');
     }
     changeNoteTimer?.cancel();
     changeNote = parts.isEmpty ? null : parts.join(' · ');

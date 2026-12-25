@@ -237,5 +237,8 @@ String actionFor(String rule) => switch (rule) {
       'R14' => tr3('把墙接上', 'Қабырғаны жалғау', 'Соединить стену',
           'Join up the wall',
           ky: 'Дубалды туташтыруу', uz: 'Devorni ulash'),
+      'R15' => tr3('把家具挪进房间', 'Жиһазды бөлмеге жылжыту',
+          'Передвинуть мебель в комнату', 'Move the furniture into a room',
+          ky: 'Эмеректи бөлмөгө жылдыруу', uz: 'Mebelni xonaga surish'),
       _ => throw ArgumentError.value(rule, 'rule'),
     };

@@ -462,9 +462,20 @@ HouseDocument _copyFloor(
       axisId: id(a.axisId),
       startAxisId: id(a.startAxisId),
       endAxisId: id(a.endAxisId));
+  // Upstairs a door in an outside wall would open onto the air: it comes
+  // up as a window of the same width.
+  final outward = {
+    for (final p in documentOpenings(doc, floorId: source.id))
+      if (p.opening is! WindowOpening && p.host?.kind == 'exterior')
+        p.opening.id
+  };
+  // Named by its place in the house ("二楼"), unless that name is taken.
+  final number = _floorName(index + 2);
   final copy = Floor(
       id: ids[source.id]!,
-      name: '${source.name} 副本',
+      name: doc.floors.any((f) => f.name == number)
+          ? '${source.name} 副本'
+          : number,
       height: source.height,
       explicitWalls: source.explicitWalls,
       rooms: [
@@ -490,7 +501,15 @@ HouseDocument _copyFloor(
       ],
       openings: [
         for (final o in source.openings)
-          _opening(o, id: id(o.id), anchor: anchor(o.anchor))
+          outward.contains(o.id)
+              ? WindowOpening(
+                  id: id(o.id),
+                  anchor: anchor(o.anchor),
+                  position: o.position,
+                  width: o.width,
+                  height: doc.defaults.windowHeight,
+                  sill: doc.defaults.windowSill)
+              : _opening(o, id: id(o.id), anchor: anchor(o.anchor))
       ],
       stairs: const [],
       outside: [

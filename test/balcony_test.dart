@@ -71,8 +71,17 @@ void main() {
   test('a balcony with no door onto it is flagged', () {
     bool flagged(HouseDocument d) =>
         constructionChecks(d, deriveHouse(d)).any((i) => i.code == 'C13');
-    // The copied entrance door is 4.6–5.6 m along the front.
-    final withDoor = run(two, 'AddBalcony',
+    // The copied entrance came up as a window, 4.6–5.6 m along the front;
+    // made a door again, it opens onto the balcony.
+    final entrance = two.floors.first.openings
+        .firstWhere((o) => o.id == two.mainEntranceOpeningId);
+    final window = two.floors[1].openings.firstWhere((o) =>
+        o.anchor.axisId == entrance.anchor.axisId &&
+        o.position == entrance.position);
+    expect(window, isA<WindowOpening>());
+    final door = run(two, 'SetOpeningKind',
+        {'openingId': window.id, 'kind': OpeningKind.door});
+    final withDoor = run(door, 'AddBalcony',
         {'kind': BalconyKind.balcony, 'offset': 4000, 'length': 2400});
     expect(flagged(withDoor), false);
     final noDoor = run(two, 'AddBalcony',

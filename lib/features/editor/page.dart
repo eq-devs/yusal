@@ -2064,12 +2064,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                       ky: 'Астыңкы кабатты көчүрүү',
                       uz: 'Pastki qavatdan nusxa olish')),
                   subtitle: Text(tr3(
-                      '房间、墙和门窗都一样，再改不一样的地方',
-                      'Бөлмелер, қабырғалар, есік-терезелер бірдей; кейін өзгертесіз',
-                      'Те же комнаты, стены, окна и двери; потом измените, что нужно',
-                      'Same rooms, walls, windows and doors; change what you need afterwards',
-                      ky: 'Ошол эле бөлмөлөр, дубалдар, терезелер жана эшиктер; кийин керегин өзгөртөсүз',
-                      uz: 'Xuddi shu xonalar, devorlar, derazalar va eshiklar; keyin keraklisini oʻzgartirasiz')),
+                      '房间、墙和门窗照搬，外门变成窗，家具不带',
+                      'Бөлмелер, қабырғалар, есік-терезелер көшеді; сыртқы есіктер терезе болады, жиһаз көшпейді',
+                      'Комнаты, стены, окна и двери те же; наружные двери станут окнами, мебель не копируется',
+                      'Same rooms, walls, windows and doors; outside doors become windows, furniture stays below',
+                      ky: 'Бөлмөлөр, дубалдар, терезе-эшиктер көчөт; сырткы эшиктер терезе болот, эмерек көчпөйт',
+                      uz: 'Xonalar, devorlar, eshik-derazalar koʻchadi; tashqi eshiklar derazaga aylanadi, mebel koʻchmaydi')),
                   onTap: () => Navigator.pop(context, 'CopyFloor')),
             ])));
     if (choice == null || !mounted) return;
@@ -2084,8 +2084,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       floorIndex = history.present.floors.length - 1;
       derive();
     });
+    final added = tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi');
+    // A copy says how many outside doors came up as windows.
+    final below = before.floors.last.openings
+        .where((o) => o is! WindowOpening)
+        .length;
+    final doors = choice == 'CopyFloor'
+        ? below - floor.openings.where((o) => o is! WindowOpening).length
+        : 0;
     notify(
-        tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'),
+        doors > 0
+            ? '$added${tr3('，$doors 扇外门改成了窗', '; $doors сыртқы есік терезе болды', '; наружных дверей стало окнами: $doors', '; $doors outside ${doors == 1 ? 'door' : 'doors'} became ${doors == 1 ? 'a window' : 'windows'}', ky: '; $doors сырткы эшик терезе болду', uz: '; $doors ta tashqi eshik derazaga aylandi')}'
+            : added,
         undo: undo);
   }
 

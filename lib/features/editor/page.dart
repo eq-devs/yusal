@@ -1275,6 +1275,32 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           break;
         }
       }
+      // Nothing near the corner: the nearest corner of a room it fits in,
+      // so it lies where it can be put down instead of where it cannot.
+      if (!found) {
+        final rooms = [
+          for (final g in base.roomGeometry)
+            for (final r in g.clearRects)
+              if (r.right - r.left >= w - stampWalls &&
+                  r.top - r.bottom >= d - stampWalls)
+                for (final (x, y) in [
+                  (r.left, r.bottom),
+                  (r.right - w, r.bottom),
+                  (r.left, r.top - d),
+                  (r.right - w, r.top - d)
+                ])
+                  (x.clamp(0, math.max(0, fp.width - w)).toDouble(),
+                      y.clamp(0, math.max(0, fp.depth - d)).toDouble())
+        ]..sort((a, b) => ((a.$1 - x0).abs() + (a.$2 - y0).abs())
+            .compareTo((b.$1 - x0).abs() + (b.$2 - y0).abs()));
+        for (final (x, y) in rooms) {
+          setStamp(x, y);
+          if (spatialError == null) {
+            found = true;
+            break;
+          }
+        }
+      }
       if (!found) setStamp(x0, y0);
     });
     if (spatialPreview != null) reveal(spatialPreview!);

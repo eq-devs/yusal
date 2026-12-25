@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -453,6 +454,39 @@ void main() {
     await t.tap(find.text('确定'));
     await t.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
+  });
+
+  testWidgets('T37: a room in hand lies where it can go, or says why not',
+      (t) async {
+    final doc = createKazakhTemplate(ctx.now(), next);
+    final saved = await mount(t, doc);
+    // A bathroom: no room for it by the lower left corner, so it waits in
+    // the nearest room it fits, ready to put down.
+    await openPanel(t, 'plan-add-room', 'room-kind-bathroom');
+    await t.pumpAndSettle();
+    expect(find.textContaining('请对齐或留出'), findsNothing);
+    await t.tap(find.byKey(const Key('stamp-place')));
+    await t.pumpAndSettle();
+    final now = await saved();
+    expect(now.floors.first.rooms.length, doc.floors.first.rooms.length + 1);
+    // A living room fits nowhere: 放下 is grey, and a press says why.
+    await t.tap(find.byTooltip('关闭').last);
+    await t.pumpAndSettle();
+    await openPanel(t, 'plan-add-room', 'room-kind-living');
+    await t.pumpAndSettle();
+    final place = t.widget<FilledButton>(find.byKey(const Key('stamp-place')));
+    expect(place.style?.backgroundColor?.resolve({}), isNotNull);
+    // The reason under the plan, and said again by the press.
+    final why = find.byWidgetPredicate((w) =>
+        w is Text && (w.data ?? '').contains(RegExp('过近|落在一间房里|放不下')));
+    final shown = why.evaluate().length;
+    expect(shown, greaterThan(0));
+    await t.tap(find.byKey(const Key('stamp-place')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(why.evaluate().length, greaterThan(shown));
+    expect((await saved()).floors.first.rooms.length,
+        now.floors.first.rooms.length);
+    await t.pumpAndSettle(const Duration(seconds: 5));
   });
 
   testWidgets('T23: several pieces picked move and go together', (t) async {

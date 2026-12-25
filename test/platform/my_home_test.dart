@@ -20,6 +20,12 @@ import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/next_step_later.dart';
 import 'package:yusal/service/storage/project_store.dart';
+import 'package:yusal/features/voice/actions/actions.dart';
+import 'package:yusal/features/voice/state/executor.dart';
+import 'package:yusal/features/voice/state/session.dart';
+import '../support/mock/backend.dart';
+import '../support/mock/mock_backend.dart';
+import '../voice/session_test.dart' show ScriptedBackend;
 
 import 'explore_test.dart' show launch, showing;
 import 'ux_round_test.dart' show phone;
@@ -57,6 +63,28 @@ void main() {
     expect(find.byKey(const Key('home-new')), findsOneWidget);
     expect(find.byKey(const Key('home-more')), findsOneWidget);
     expect(find.byKey(const Key('home-price')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('signed out, saying the house asks to sign in first',
+      (t) async {
+    final before = VoiceSession.current;
+    addTearDown(() => VoiceSession.current = before);
+    await launch(t, size: phone, home: true);
+    VoiceSession.current = VoiceSession(
+        backend: ScriptedBackend([]),
+        executor: ActionExecutor(appActions, confirm: (_, __) async => true),
+        repos: voiceRepos(MockBackend(latency: Duration.zero, seed: false)),
+        loggedIn: () => false,
+        sessionId: 's1');
+    await t.tap(find.byKey(const Key('home-more')));
+    await t.pumpAndSettle();
+    final voice = find.byKey(const Key('start-voice'));
+    expect(voice, findsOneWidget);
+    expect(find.text('登录后就能用'), findsOneWidget);
+    await t.tap(voice);
+    await t.pumpAndSettle();
+    expect(find.byType(LoginPage), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

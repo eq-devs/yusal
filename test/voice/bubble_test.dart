@@ -106,6 +106,17 @@ void main() {
     return VoiceScreens.current! as DesignHost;
   }
 
+  testWidgets('W8: typing in the editor suggests things about this house',
+      (t) async {
+    await editor(t, VoiceMock(ScriptedBackend([])));
+    await t.tap(orb);
+    await t.pumpAndSettle();
+    // The one room of this house is named, and no master bedroom it lacks.
+    expect(find.textContaining('设计一个三室一厅'), findsNothing);
+    expect(find.text('再加一层'), findsOneWidget);
+    expect(find.textContaining('加宽半米'), findsOneWidget);
+  });
+
   testWidgets('T5: what was heard stays with the answer', (t) async {
     await pump(t, VoiceMock(ScriptedBackend([const VoiceTurn(reply: '好的。')])));
     await type(t, '客厅放张桌子');

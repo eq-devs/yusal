@@ -19,6 +19,7 @@ import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
+import 'package:yusal/features/voice/actions/tips.dart';
 import 'package:yusal/features/voice/state/executor.dart';
 import 'package:yusal/features/voice/widgets/read_aloud_button.dart';
 import 'package:yusal/features/voice/state/reply_reader.dart';
@@ -781,8 +782,15 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     s.say(t, spoken: false);
   }
 
-  /// What this page offers, as things to say.
+  /// What this page offers, as things to say: in the editor, about the
+  /// rooms of the house on screen.
   List<String> suggestions() {
+    final Object? screen = VoiceScreens.current;
+    if (screen is DesignHost) {
+      final tips = designTips(
+          screen.document, screen.currentFloorId, screen.floorBase);
+      if (tips.isNotEmpty) return tips;
+    }
     final ctx = VoiceScreens.context(s.repos, loggedIn: s.loggedIn());
     final offered = {for (final a in s.executor.registry.offered(ctx)) a.id: a};
     final lang = appLang;

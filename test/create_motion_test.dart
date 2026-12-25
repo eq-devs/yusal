@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
@@ -134,9 +135,20 @@ void main() {
         (w) => w is CustomPaint && w.painter is FloorPlanPainter);
     final painter =
         t.widget<CustomPaint>(canvas.first).painter! as FloorPlanPainter;
+    // Free floor inside a room: a first tap on furniture picks the
+    // furniture, and one on a wall the wall.
+    final (x, y) = [
+      for (final g in deriveFloorBase(doc, doc.floors.first.id).roomGeometry)
+        for (final r in g.clearRects)
+          for (final f in [0.25, 0.5, 0.75])
+            (r.left + (r.right - r.left) * f, r.bottom + (r.top - r.bottom) * f)
+    ].firstWhere((p) => !doc.extras.furniture.any((f) =>
+        p.$1 > f.x - 300 &&
+        p.$1 < f.x + f.width + 300 &&
+        p.$2 > f.y - 300 &&
+        p.$2 < f.y + f.depth + 300));
     await t.tapAt(t.getTopLeft(canvas.first) +
-        painter.point(doc.footprint.width * 0.3, doc.footprint.depth * 0.3,
-            t.getSize(canvas.first)));
+        painter.point(x, y, t.getSize(canvas.first)));
     await t.pump();
     await t.pump(const Duration(milliseconds: 40));
     // The same sheet, not a new one sliding up.

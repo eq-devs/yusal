@@ -88,7 +88,9 @@ void main() {
     final bubble = t.getRect(find.byKey(const Key('voice-bar')));
     expect(bubble.right, lessThan(slot.left));
     expect(bubble.bottom, closeTo(slot.bottom, 2));
-    expect(bubble.top, greaterThan(slot.top - 12));
+    // One line higher at most: what was heard sits over the answer.
+    expect(bubble.top, greaterThan(slot.top - 32));
+    expect(find.text('“你好”'), findsOneWidget);
     // As wide as a bar gets, not a small bubble.
     expect(bubble.width, closeTo(420, 1));
   });

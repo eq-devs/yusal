@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
@@ -183,7 +184,9 @@ Widget _answerText(
                     maxLines: maxLines, overflow: overflow, style: style);
 
 String _failure(String? code) => switch (code) {
-      VoiceCodes.network => tr3(
+      // The client's own code (an answer that never came, or a timeout)
+      // and the session's, for anything else that broke on the way.
+      VoiceCodes.network || ApiCodes.network => tr3(
           '现在连不上服务器，请再试一次',
           'Серверге қосылу мүмкін болмады, қайталап көріңіз',
           'Нет связи с сервером, попробуйте ещё раз',
@@ -198,6 +201,8 @@ String _failure(String? code) => switch (code) {
           'Дауыс қызметі бос емес, сәл кейінірек көріңіз',
           'Голосовой сервис занят, попробуйте чуть позже',
           'The voice service is busy; try again a bit later', ky: 'Үн кызматы бош эмес; бир аздан кийин кайталаңыз', uz: 'Ovoz xizmati band; birozdan keyin qayta urining'),
+      VoiceCodes.cancelled => tr3('停下了', 'Тоқтатылды', 'Остановлено', 'Stopped',
+          ky: 'Токтотулду', uz: 'Toʻxtatildi'),
       VoiceCodes.tooManySteps => tr3(
           '这句话要做的步骤太多，请分开说',
           'Қадам тым көп, бөліп айтыңыз',
@@ -260,7 +265,26 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   /// The card that says what the orb is, until the orb is first used.
   bool intro = false;
   static const _introSeen = 'voice-intro-seen';
+
+  /// Whether the user has been told which languages voice understands.
+  /// Until then the first tap in another language says so first.
+  bool langSeen = true;
+  static const _langSeen = 'voice-lang-seen';
+
+  /// The card that says which languages voice understands is up.
+  bool langCard = false;
   String? speechNote;
+
+  /// Puts a note that needs nothing from the user away by itself.
+  Timer? noted;
+  static const _noteFor = Duration(seconds: 4);
+
+  /// Listening with no voice at all gives up after this long.
+  Timer? hush;
+  static const _silence = Duration(seconds: 6);
+
+  /// The page voice was listening on; leaving it drops the sentence.
+  Object? listenedOn;
 
   /// The speech service is down and the phone has no model yet: tapping
   /// the note offers one.
@@ -322,11 +346,38 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     here = VoiceScreens.current?.showsAssistant ?? false;
     slot = VoiceSlot.rect;
     WidgetsBinding.instance.addPostFrameCallback(_followSlot);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_touched);
     SharedPreferences.getInstance().then((prefs) {
-      if (mounted && prefs.getBool(_introSeen) != true) {
-        setState(() => intro = true);
-      }
+      if (!mounted) return;
+      setState(() {
+        intro = prefs.getBool(_introSeen) != true;
+        langSeen = prefs.getBool(_langSeen) == true;
+      });
     }).catchError((_) {/* No storage: no introduction. */});
+  }
+
+  /// The bubble and the orb, so a touch on either is not "the next thing".
+  final _bubble = GlobalKey();
+  final _orbKey = GlobalKey();
+
+  /// A change stays with its undo until the user does the next thing: a
+  /// touch anywhere but the bubble and the orb puts it away.
+  void _touched(PointerEvent e) {
+    if (e is! PointerDownEvent ||
+        !mounted ||
+        !answering ||
+        !changedDesign ||
+        s.options.isNotEmpty) {
+      return;
+    }
+    bool on(GlobalKey key) {
+      final box = key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached) return false;
+      return (box.localToGlobal(Offset.zero) & box.size).contains(e.position);
+    }
+
+    if (on(_bubble) || on(_orbKey)) return;
+    setState(() => bannerShown = false);
   }
 
   /// Keeps the orb on the page's slot as the page lays out and changes.
@@ -336,6 +387,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     final onPage = VoiceScreens.current?.showsAssistant ?? false;
     // The bar lives in the navigator's overlay, so this is the app's.
     final tab = !(Navigator.maybeOf(context)?.canPop() ?? false);
+    // What was being said was meant for the page it was said on.
+    if (listening && !identical(VoiceScreens.current, listenedOn)) {
+      cancelListening();
+    }
     if (now != slot || onPage != here || tab != onTab) {
       setState(() {
         slot = now;
@@ -385,7 +440,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     s.summon.removeListener(orb);
     VoiceSlot.hidden.removeListener(_hiddenChanged);
     s.repos.session.changes.removeListener(_hiddenChanged);
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_touched);
     limit?.cancel();
+    hush?.cancel();
+    noted?.cancel();
     flashing?.cancel();
     quiet?.cancel();
     levels?.cancel();
@@ -418,8 +476,11 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     if (s.busy || finished) bannerShown = true;
     away?.cancel();
     away = null;
+    // A change stays on screen, with its undo, until the user does the
+    // next thing.
     if (finished &&
         s.options.isEmpty &&
+        !changedDesign &&
         (s.phase == VoicePhase.failed || s.reply.length <= _shortReply)) {
       away = Timer(s.phase == VoicePhase.failed ? _failedFor : _doneFor, () {
         // Opened to read the steps, or being read aloud: it stays.
@@ -462,20 +523,65 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   void _follow(bool on) {
     levels?.cancel();
     levels = null;
+    hush?.cancel();
+    hush = null;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (!on || still) {
+    if (!on) {
       level.animateTo(0, duration: const Duration(milliseconds: 260));
       return;
     }
     spoke = false;
     quiet?.cancel();
     quiet = null;
+    hush = Timer(_silence, _nothingHeard);
+    // The pause still sends with animations off; only the halo stays still.
     levels = widget.speech!.audio.levels.listen((v) {
-      level.animateTo(v,
-          duration: Duration(milliseconds: v > level.value ? 90 : 340),
-          curve: Curves.easeOut);
+      if (!still) {
+        level.animateTo(v,
+            duration: Duration(milliseconds: v > level.value ? 90 : 340),
+            curve: Curves.easeOut);
+      }
       _pauseSends(v);
-    }, onError: (_) {});
+    }, onError: (Object e) {
+      if (kDebugMode) debugPrint('microphone levels: $e');
+    });
+  }
+
+  /// Tapped and never spoke: stop listening and say so.
+  void _nothingHeard() {
+    if (!mounted || !listening || spoke) return;
+    cancelListening(
+        note: tr3('没听到声音', 'Дауыс естілмеді', 'Голоса не слышно',
+            "Didn't hear anything",
+            ky: 'Үн угулган жок', uz: 'Ovoz eshitilmadi'));
+  }
+
+  /// Drops the sentence being heard, and leaves [note] in its place.
+  Future<void> cancelListening({String? note}) async {
+    if (!listening) return;
+    limit?.cancel();
+    _follow(false);
+    setState(() => mic = _Mic.off);
+    _animate();
+    try {
+      await widget.speech!.audio.stopRecording();
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('stop recording: $e');
+    }
+    if (mounted) _note(note);
+  }
+
+  /// Shows [note] under the orb, and puts it away after a while unless the
+  /// user can do something with it.
+  void _note(String? note, {bool stays = false}) {
+    noted?.cancel();
+    noted = null;
+    setState(() => speechNote = note);
+    if (note != null && !stays) {
+      noted = Timer(_noteFor, () {
+        if (mounted && speechNote == note) setState(() => speechNote = null);
+      });
+    }
   }
 
   /// After some speech, a pause sends the sentence, as a person would
@@ -485,7 +591,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
       quiet ??= Timer(_pause, stopListening);
       return;
     }
-    if (v > 0.35) spoke = true;
+    if (v > 0.35) {
+      spoke = true;
+      hush?.cancel();
+    }
     quiet?.cancel();
     quiet = null;
   }
@@ -496,14 +605,53 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     closeIntro();
     if (widget.speech == null) return toggleTyping();
     if (transcribing) return;
+    if (langCard) return hearLanguages(speak: true);
+    if (!listening && !langSeen && appLang != AppLang.kk) {
+      setState(() => langCard = true);
+      return;
+    }
     if (!listening) return startListening();
     await stopListening();
   }
 
+  /// The languages the next sentence can be said in.
+  String get spokenLanguages {
+    final speech = widget.speech?.backend;
+    final both = speech is ChosenSpeech &&
+        speech.onDevice &&
+        identical(speech.chosen, OfflineSpeech.standard);
+    return both
+        ? tr3('语音现在听得懂哈萨克语和俄语', 'Дауыс қазір қазақ және орыс тілін түсінеді',
+            'Голос пока понимает казахский и русский',
+            'Voice understands Kazakh and Russian for now',
+            ky: 'Үн азырынча казак жана орус тилин түшүнөт',
+            uz: 'Ovoz hozircha qozoq va rus tilini tushunadi')
+        : tr3('语音现在只听得懂哈萨克语', 'Дауыс қазір тек қазақ тілін түсінеді',
+            'Голос пока понимает только казахский',
+            'Voice understands only Kazakh for now',
+            ky: 'Үн азырынча казак тилин гана түшүнөт',
+            uz: 'Ovoz hozircha faqat qozoq tilini tushunadi');
+  }
+
+  /// Puts the language card away for good: then speak, or type.
+  Future<void> hearLanguages({required bool speak}) async {
+    setState(() {
+      langCard = false;
+      langSeen = true;
+    });
+    SharedPreferences.getInstance()
+        .then((prefs) => prefs.setBool(_langSeen, true))
+        .catchError((_) => false);
+    if (speak) return startListening();
+    toggleTyping();
+  }
+
   void toggleTyping() {
     closeIntro();
+    noted?.cancel();
     setState(() {
       typing = !typing;
+      langCard = false;
       speechNote = null;
       offerOffline = false;
     });
@@ -517,19 +665,36 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     if (widget.reader?.speaking.value ?? false) await widget.reader!.stop();
     final speech = widget.speech!;
     Haptic.tap();
-    final ok = await speech.start();
+    bool ok;
+    String? note;
+    try {
+      ok = await speech.start();
+      if (!ok) {
+        note = tr3('请在系统设置里允许使用麦克风', 'Баптаулардан микрофонға рұқсат беріңіз',
+            'Разрешите доступ к микрофону в настройках',
+            'Allow microphone access in settings', ky: 'Жөндөөлөрдөн микрофонго уруксат бериңиз', uz: 'Sozlamalarda mikrofonga ruxsat bering');
+      }
+    } on Object catch (e) {
+      // Allowed, and still it would not start: another app has it, or a
+      // call is on.
+      if (kDebugMode) debugPrint('microphone: $e');
+      ok = false;
+      note = tr3('麦克风正被别的应用或通话占用', 'Микрофонды басқа қолданба не қоңырау алып тұр',
+          'Микрофон занят другим приложением или звонком',
+          'Another app or a call is using the microphone',
+          ky: 'Микрофонду башка колдонмо же чалуу ээлеп турат',
+          uz: 'Mikrofon boshqa ilova yoki qoʻngʻiroq bilan band');
+    }
     if (!mounted) return;
+    noted?.cancel();
     setState(() {
       typing = false;
       flash = false;
       mic = ok ? _Mic.listening : _Mic.off;
       bannerShown = false;
       offerOffline = false;
-      speechNote = ok
-          ? null
-          : tr3('请在系统设置里允许使用麦克风', 'Баптаулардан микрофонға рұқсат беріңіз',
-              'Разрешите доступ к микрофону в настройках',
-              'Allow microphone access in settings', ky: 'Жөндөөлөрдөн микрофонго уруксат бериңиз', uz: 'Sozlamalarda mikrofonga ruxsat bering');
+      speechNote = note;
+      listenedOn = ok ? VoiceScreens.current : null;
     });
     _animate();
     if (ok) {
@@ -541,6 +706,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   Future<void> stopListening() async {
     if (!listening) return;
     limit?.cancel();
+    hush?.cancel();
     Haptic.tick();
     _follow(false);
     setState(() {
@@ -575,9 +741,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     if (!mounted) return;
     setState(() {
       mic = _Mic.off;
-      speechNote = note;
       offerOffline = offer;
     });
+    // A note that offers something stays for the tap.
+    _note(note, stays: offer);
     _animate();
     if (text.isEmpty) return;
     await s.say(text, spoken: true);
@@ -629,10 +796,13 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   bool get canUndo {
     final Object? screen = VoiceScreens.current;
     return screen is DesignHost &&
-        s.phase == VoicePhase.done &&
-        s.steps.any((step) =>
-            step.result.ok && (step.action?.id.startsWith('design.') ?? false));
+        (s.phase == VoicePhase.done || s.phase == VoicePhase.failed) &&
+        changedDesign;
   }
+
+  /// The sentence changed something, even if it failed later on.
+  bool get changedDesign => s.steps.any((step) =>
+      step.result.ok && step.action?.risk == Risk.undoable);
 
   void undo() {
     final Object? screen = VoiceScreens.current;
@@ -692,9 +862,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
 
     // What came of the sentence, beside the orb. It stays until closed
     // or the next sentence starts.
+    final cancelled = failed && s.error == VoiceCodes.cancelled;
     final banner = bannerShown &&
             (s.busy || s.phase == VoicePhase.done || failed)
-        ? card(
+        ? KeyedSubtree(key: _bubble, child: card(
             key: const Key('voice-bar'),
             child: InkWell(
                 onTap: () => setState(() => expanded = !expanded),
@@ -704,6 +875,17 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                      // What was heard stays above what came of it, so a
+                      // wrong word can be told from a wrong deed.
+                      if (!s.busy && s.heard.isNotEmpty)
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('“${s.heard}”',
+                                key: const Key('voice-heard'),
+                                maxLines: expanded ? null : 2,
+                                overflow:
+                                    expanded ? null : TextOverflow.ellipsis,
+                                style: quiet)),
                       // Only as wide as its text: a short answer is a
                       // small bubble.
                       Row(
@@ -733,7 +915,9 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                                 overflow:
                                     expanded ? null : TextOverflow.ellipsis,
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: failed ? colors.error : null))),
+                                    color: failed && !cancelled
+                                        ? colors.error
+                                        : null))),
                         // Gone with the reply: closing the bubble or a new
                         // sentence stops the voice.
                         if (widget.reader case final reader?
@@ -747,11 +931,21 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                               key: const Key('voice-undo'),
                               onPressed: undo,
                               child: Text(tr3('撤销', 'Болдырмау', 'Отменить', 'Undo', ky: 'Артка кайтаруу', uz: 'Bekor qilish'))),
-                        if (s.phase == VoicePhase.acting)
+                        if (failed &&
+                            !cancelled &&
+                            s.heard.isNotEmpty &&
+                            s.error != ApiCodes.notSignedIn)
+                          TextButton(
+                              key: const Key('voice-retry'),
+                              onPressed: s.retry,
+                              child: Text(tr3('再试一次', 'Қайталау', 'Ещё раз', 'Try again', ky: 'Кайталоо', uz: 'Qayta'))),
+                        // Thinking or acting, the sentence can be given up.
+                        if (s.busy)
                           IconButton(
-                              tooltip: tr3('停止', 'Тоқтату', 'Стоп', 'Stop', ky: 'Токтотуу', uz: 'Toʻxtatish'),
+                              key: const Key('voice-cancel'),
+                              tooltip: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
                               icon: const Icon(YIcons.stop),
-                              onPressed: s.stop),
+                              onPressed: s.cancel),
                         if (!s.busy)
                           IconButton(
                               key: const Key('voice-close'),
@@ -761,7 +955,10 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                               onPressed: () =>
                                   setState(() => bannerShown = false)),
                       ]),
-                      if (s.steps.isNotEmpty && (expanded || s.busy))
+                      if (s.busy)
+                        _Progress(session: s, style: quiet),
+                      if (s.steps.isNotEmpty &&
+                          (expanded || s.busy || changedDesign))
                         Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: Column(
@@ -802,7 +999,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                                         style: theme.textTheme.bodyMedium),
                                     onPressed: () => send(o)),
                             ])),
-                    ]))))
+                    ])))))
         : null;
 
     // Bottom: what is being heard, or the text field.
@@ -861,6 +1058,15 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                               style: speechNote != null && !listening
                                   ? TextStyle(color: colors.error)
                                   : null)),
+                      // Said the wrong thing: drop it, nothing is sent.
+                      if (listening)
+                        IconButton(
+                            key: const Key('voice-listen-cancel'),
+                            visualDensity: VisualDensity.compact,
+                            tooltip: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
+                                ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+                            icon: const Icon(YIcons.close, size: 18),
+                            onPressed: cancelListening),
                       // Rather type: the sentence so far is dropped.
                       if (listening)
                         IconButton(
@@ -872,6 +1078,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                             onPressed: () async {
                               limit?.cancel();
                               _follow(false);
+                              noted?.cancel();
                               await widget.speech!.audio.stopRecording();
                               setState(() => mic = _Mic.off);
                               _animate();
@@ -958,6 +1165,31 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
       if (welcome != null)
         ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420), child: welcome),
+      if (langCard && !active)
+        ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: card(
+                key: const Key('voice-languages'),
+                padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(spokenLanguages,
+                          style: theme.textTheme.bodyMedium),
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        TextButton(
+                            key: const Key('voice-languages-type'),
+                            onPressed: () => hearLanguages(speak: false),
+                            child: Text(tr3('打字', 'Жазу', 'Написать', 'Type',
+                                ky: 'Жазуу', uz: 'Yozish'))),
+                        TextButton(
+                            key: const Key('voice-languages-speak'),
+                            onPressed: () => hearLanguages(speak: true),
+                            child: Text(tr3('说话', 'Сөйлеу', 'Говорить', 'Speak',
+                                ky: 'Сүйлөө', uz: 'Gapirish'))),
+                      ]),
+                    ]))),
       if (banner != null)
         Container(
             constraints: BoxConstraints(
@@ -1091,6 +1323,70 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                       if (down) edged,
                     ])),
         ]));
+  }
+}
+
+/// Where the sentence in hand is, and how long it has taken once that is
+/// long enough to wonder: a whole house takes the assistant a minute or two.
+class _Progress extends StatefulWidget {
+  const _Progress({required this.session, this.style});
+  final VoiceSession session;
+  final TextStyle? style;
+
+  @override
+  State<_Progress> createState() => _ProgressState();
+}
+
+class _ProgressState extends State<_Progress> {
+  late final Timer tick;
+
+  /// Seconds since the sentence in hand began, counted here so the count
+  /// follows the app's own clock.
+  int seconds = 0;
+  DateTime? counting;
+
+  @override
+  void initState() {
+    super.initState();
+    counting = widget.session.started;
+    tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      setState(() {
+        if (!identical(counting, widget.session.started)) {
+          counting = widget.session.started;
+          seconds = 0;
+        }
+        seconds++;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.session;
+    final where = s.phase == VoicePhase.acting
+        ? tr3('正在改图', 'Сызба өзгеріп жатыр', 'Меняю чертёж',
+            'Changing the drawing',
+            ky: 'Чийме өзгөрүп жатат', uz: 'Chizma oʻzgarmoqda')
+        : s.steps.isEmpty
+            ? tr3('在想怎么做', 'Ойланып жатыр', 'Думаю', 'Thinking',
+                ky: 'Ойлонуп жатат', uz: 'Oʻylayapman')
+            : tr3('在看结果', 'Нәтижені қарап жатыр', 'Проверяю результат',
+                'Checking the result',
+                ky: 'Жыйынтыкты карап жатат', uz: 'Natijani tekshiryapman');
+    return Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+            seconds < 10
+                ? where
+                : '$where · ${tr3('$seconds 秒', '$seconds с', '$seconds с', '$seconds s', ky: '$seconds сек', uz: '$seconds s')}',
+            key: const Key('voice-progress'),
+            style: widget.style));
   }
 }
 

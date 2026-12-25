@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-25 Browsing, one finger dragged slowly from any door or window carried it along its wall, so panning the plan moved windows (seen on the simulator). A door or window now moves only once it is picked; from one that is not, the finger moves the view. Walls already pan. → `test/direct_interaction_test.dart` 'T26'.
 - 2026-12-25 The Kazakh house made without names (the assistant, previews, tests) had three rooms called 房间 and two called 卧室, so the walk buttons and the assistant could not tell them apart; the other templates had two 卧室 too. Every template room has a name of its own (卧室 1, 走廊, 门厅, 锅炉房), read in the app's language through roomLabel. → `test/template_names_test.dart`.
 - 2026-12-25 On a phone the floor menu offered 加一层 (which asks empty or copy) and, under it, 新增空层 and 复制本层 again, pushing 删除本层 below the fold. The phone menu lists them once. → `test/plan_bar_test.dart` 'T37: the floor menu'.
 - 2026-12-25 A room in hand that could not go down by its corner stayed there, and the grey 放下 did nothing when pressed. It now waits at the nearest corner of a room it fits in; where it fits nowhere, 放下 stays grey and a press says why, with a buzz. → `test/plan_bar_test.dart` 'T37: a room in hand'.

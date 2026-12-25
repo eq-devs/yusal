@@ -52,8 +52,16 @@ extension _DragTool on _HouseEditorState {
             .abs()
             .compareTo(((b.dir == AxisDir.V ? x : y) - b.pos).abs()));
       draggingAxis = axes.firstOrNull;
-    } else if (tool == EditorTool.opening || browse) {
+    } else if (tool == EditorTool.opening) {
       draggingOpening = openingAt(point, size);
+    } else if (browse) {
+      // Browsing, a finger on a door or window moves the view unless that
+      // door or window is the one picked: panning slowly over a wall must
+      // never carry its window away (T26).
+      final hit = openingAt(point, size);
+      if (hit != null && hit.opening.id == selectedOpeningId) {
+        draggingOpening = hit;
+      }
     }
   }
 

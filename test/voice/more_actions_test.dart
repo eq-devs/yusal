@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
@@ -71,9 +72,21 @@ void main() {
       (t) async {
     final host = await open(t);
     final kitchen = first('room', 'kitchen');
+    final floorId = host.document.floors
+        .firstWhere((f) => f.rooms.any((r) => r.id == kitchen.id))
+        .id;
+    final inside = {
+      for (final f in furnitureInRoom(host.document, floorId, kitchen.id)) f.id
+    };
+    expect(inside, isNotEmpty);
     final result = await say('design.delete_room', {'room': kitchen.alias});
     expect(result.ok, isTrue, reason: '${result.code} ${result.say}');
     expect(warned.single.lost, contains('厨房'));
+    // What stood in the room goes with it, as deleting it by hand does.
+    expect(warned.single.lost, contains('家具'));
+    expect(
+        host.document.extras.furniture.where((f) => inside.contains(f.id)),
+        isEmpty);
     expect(
         host.document.floors
             .expand((f) => f.rooms)

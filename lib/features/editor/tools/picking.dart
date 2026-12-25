@@ -56,6 +56,20 @@ extension _Picking on _HouseEditorState {
       return;
     }
     final piece = furnitureAtWorld(Offset(x, y));
+    // Picking several: a tap adds a piece or takes it back out; a tap
+    // beside them all ends it.
+    if (pickedFurniture.isNotEmpty && tool != EditorTool.selectWall) {
+      if (piece == null) {
+        update(clearSelection);
+        return;
+      }
+      update(() {
+        if (!pickedFurniture.remove(piece.id)) pickedFurniture.add(piece.id);
+        selectedFurnitureId =
+            pickedFurniture.isEmpty ? null : pickedFurniture.last;
+      });
+      return;
+    }
     // A tap on a piece picks the piece: it is what the finger is on.
     if (piece != null && tool != EditorTool.selectWall) {
       update(() {

@@ -122,6 +122,33 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
       final problem = _furnitureProblem(state, item, sized: true);
       if (problem != null) return fail(problem);
       return ok(x.copyWith(furniture: [...x.furniture, item]));
+    // Several pieces at once, as one step: picked together, moved or
+    // deleted together.
+    case 'MoveFurnitureGroup' || 'DeleteFurnitureGroup':
+      final ids = {
+        ...(args['furnitureIds'] as List? ?? const []).cast<String>()
+      };
+      if (ids.isEmpty ||
+          !ids.every((id) => x.furniture.any((f) => f.id == id))) {
+        return fail('找不到要编辑的对象');
+      }
+      if (kind == 'DeleteFurnitureGroup') {
+        return ok(x.copyWith(furniture: [
+          for (final f in x.furniture)
+            if (!ids.contains(f.id)) f
+        ]));
+      }
+      final dx = i('dx') ?? 0;
+      final dy = i('dy') ?? 0;
+      final list = [
+        for (final f in x.furniture)
+          ids.contains(f.id) ? f.copyWith(x: f.x + dx, y: f.y + dy) : f
+      ];
+      for (final f in list.where((f) => ids.contains(f.id))) {
+        final problem = _furnitureProblem(state, f, sized: false);
+        if (problem != null) return fail(problem);
+      }
+      return ok(x.copyWith(furniture: list));
     case 'UpdateFurniture' || 'DeleteFurniture' || 'RotateFurniture':
       final id = args['furnitureId'] as String;
       final index = x.furniture.indexWhere((f) => f.id == id);

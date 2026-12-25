@@ -174,6 +174,13 @@ extension _FurnitureTool on _HouseEditorState {
 
   /// Start moving, sizing or turning the selected piece under [local].
   bool beginFurnitureGesture(Offset local, Size size) {
+    // Of several picked, the one under the finger leads the move.
+    if (pickedFurniture.length > 1) {
+      final under = furnitureAtWorld(worldAt(local, size));
+      if (under != null && pickedFurniture.contains(under.id)) {
+        selectedFurnitureId = under.id;
+      }
+    }
     final f =
         floorFurniture.where((f) => f.id == selectedFurnitureId).firstOrNull;
     if (f == null || !showFurniture) return false;
@@ -280,6 +287,17 @@ extension _FurnitureTool on _HouseEditorState {
             draft.width == f.width &&
             draft.depth == f.depth)) {
       update(() {});
+      return;
+    }
+    // One of several picked: they all go the same way, as one step.
+    if (grip == FurnitureGrip.move &&
+        pickedFurniture.length > 1 &&
+        pickedFurniture.contains(f.id)) {
+      action('MoveFurnitureGroup', {
+        'furnitureIds': [...pickedFurniture],
+        'dx': draft.x - f.x,
+        'dy': draft.y - f.y
+      });
       return;
     }
     if (action('UpdateFurniture', {

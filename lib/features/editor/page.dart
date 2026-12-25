@@ -861,7 +861,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         _ => issuesTab(wide),
       };
 
+  /// Pieces of furniture picked together ("pick several"): moved and
+  /// deleted as one. Empty when one thing at a time is picked.
+  final pickedFurniture = <String>{};
+
   void clearSelection() {
+    pickedFurniture.clear();
     panelFull = false;
     roomUses = false;
     selectedRoomId = null;

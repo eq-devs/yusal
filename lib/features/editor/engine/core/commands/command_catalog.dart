@@ -822,6 +822,22 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
   CommandSpec('DeleteFurniture', 'furniture', 'Remove a piece of furniture.',
       [_need('furnitureId', reference('piece of furniture'))],
       removes: true),
+  CommandSpec(
+      'MoveFurnitureGroup',
+      'furniture',
+      'Move several pieces of furniture together by the same distance, in '
+          'mm.',
+      [
+        _need('furnitureIds', listOf(reference('piece of furniture'))),
+        _need('dx', integer),
+        _need('dy', integer)
+      ]),
+  CommandSpec(
+      'DeleteFurnitureGroup',
+      'furniture',
+      'Remove several pieces of furniture at once.',
+      [_need('furnitureIds', listOf(reference('piece of furniture')))],
+      removes: true),
 
   // ------------------------------------------------- notes and issues
   CommandSpec(

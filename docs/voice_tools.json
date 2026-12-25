@@ -1625,6 +1625,8 @@
             "RotateFurniture",
             "MoveFurnitureIn",
             "DeleteFurniture",
+            "MoveFurnitureGroup",
+            "DeleteFurnitureGroup",
             "SetNote",
             "AddIssue",
             "UpdateIssue",

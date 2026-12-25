@@ -414,6 +414,63 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('T23: several pieces picked move and go together', (t) async {
+    final plain = house();
+    var doc = run(plain, 'AddFurniture', {
+      'id': 'bed',
+      'floorId': plain.floors.first.id,
+      'kind': FurnitureKind.bed,
+      'x': 1000,
+      'y': 1000,
+    });
+    doc = run(doc, 'AddFurniture', {
+      'id': 'chair',
+      'floorId': plain.floors.first.id,
+      'kind': FurnitureKind.chair,
+      'x': 5000,
+      'y': 1000,
+    });
+    final saved = await mount(t, doc);
+    FurnitureItem piece(HouseDocument d, String id) =>
+        d.extras.furniture.firstWhere((f) => f.id == id);
+    Offset middle(FurnitureItem f) =>
+        point(t, f.x + f.width / 2, f.y + f.depth / 2);
+    final bed = piece(doc, 'bed');
+    final chair = piece(doc, 'chair');
+    await t.tapAt(middle(bed));
+    await t.pumpAndSettle();
+    final several = find.byKey(const ValueKey('furniture-pick-several'));
+    if (several.evaluate().isEmpty) {
+      await t.fling(
+          find.byKey(const Key('selection-grip')), const Offset(0, -60), 900);
+      await t.pumpAndSettle();
+    }
+    await t.tap(several);
+    await t.pumpAndSettle();
+    await t.tapAt(middle(chair));
+    await t.pumpAndSettle();
+    expect(find.text('已选 2 件家具'), findsOneWidget);
+    // Drag the bed: the chair goes along.
+    final start = middle(bed);
+    final to = point(t, bed.x + bed.width / 2 + 600, bed.y + bed.depth / 2);
+    final g = await t.startGesture(start);
+    await t.pump();
+    await g.moveTo(Offset.lerp(start, to, 0.5)!);
+    await t.pump();
+    await g.moveTo(to);
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    var now = await saved();
+    final dx = piece(now, 'bed').x - bed.x;
+    expect(dx, greaterThan(300));
+    expect(piece(now, 'chair').x - chair.x, dx);
+    await tap(t, 'selection-delete');
+    now = await saved();
+    expect(now.extras.furniture, isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('one window in hand goes on wall after wall', (t) async {
     final saved = await mount(t, house());
     // The first thing a floor needs is a door, after it windows.

@@ -1938,6 +1938,58 @@
     }
   },
   {
+    "name": "MoveFurnitureGroup",
+    "group": "furniture",
+    "summary": "Move several pieces of furniture together by the same distance, in mm.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "furnitureIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "id of a piece of furniture"
+          }
+        },
+        "dx": {
+          "type": "integer"
+        },
+        "dy": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "furnitureIds",
+        "dx",
+        "dy"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "DeleteFurnitureGroup",
+    "group": "furniture",
+    "summary": "Remove several pieces of furniture at once.",
+    "risk": "remove",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "furnitureIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "id of a piece of furniture"
+          }
+        }
+      },
+      "required": [
+        "furnitureIds"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "SetNote",
     "group": "notes",
     "summary": "Set one of the notes kept with the design.",

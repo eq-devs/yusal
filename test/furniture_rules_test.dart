@@ -164,4 +164,41 @@ void main() {
         height: 15);
     expect(furnitureInTheWay(rug, s.extras.furniture), isEmpty);
   });
+
+  test('T23: several pieces move as one, or not at all', () {
+    final h = house();
+    var s = ok(h, 'AddFurniture', {
+      'id': 'a',
+      'floorId': h.floors.first.id,
+      'kind': FurnitureKind.chair,
+      'x': 1000,
+      'y': 1000
+    });
+    s = ok(s, 'AddFurniture', {
+      'id': 'b',
+      'floorId': s.floors.first.id,
+      'kind': FurnitureKind.chair,
+      'x': 3000,
+      'y': 1000
+    });
+    final moved = ok(s, 'MoveFurnitureGroup', {
+      'furnitureIds': ['a', 'b'],
+      'dx': 500,
+      'dy': 0
+    });
+    expect(moved.extras.furniture.map((f) => f.x), [1500, 3500]);
+    // Into the wall for one of them: neither moves.
+    expect(
+        refused(s, 'MoveFurnitureGroup', {
+          'furnitureIds': ['a', 'b'],
+          'dx': -1000,
+          'dy': 0
+        }),
+        isNotEmpty);
+    expect(
+        ok(s, 'DeleteFurnitureGroup', {
+          'furnitureIds': ['a', 'b']
+        }).extras.furniture,
+        isEmpty);
+  });
 }

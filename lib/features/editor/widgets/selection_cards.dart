@@ -12,6 +12,7 @@ extension _SelectionCards on _HouseEditorState {
           floorUtilities.where((u) => u.id == selectedUtilityId).firstOrNull;
       if (u != null) return utilityCard(u);
     }
+    if (pickedFurniture.isNotEmpty) return pickedCard();
     if (selectedFurnitureId != null) {
       final f = history.present.extras.furniture
           .where((f) => f.id == selectedFurnitureId)
@@ -30,6 +31,48 @@ extension _SelectionCards on _HouseEditorState {
     }
     if (barWall case final wall?) return wallCard(wall);
     return null;
+  }
+
+  /// The card for several pieces picked together: how many, and what can
+  /// be done to them all.
+  Widget pickedCard() {
+    final n = pickedFurniture.length;
+    return panel(
+        title: titleText(tr3('已选 $n 件家具', '$n жиһаз таңдалды',
+            'Выбрано предметов: $n', '$n pieces picked',
+            ky: '$n эмерек тандалды', uz: '$n ta mebel tanlandi')),
+        subtitle: n == 1
+            ? tr3('再点其他家具，一起选上', 'Басқа жиһазды басып, қоса таңдаңыз',
+                'Нажмите на другую мебель, чтобы добавить',
+                'Tap other pieces to add them',
+                ky: 'Башка эмеректи басып, кошо тандаңыз',
+                uz: 'Boshqa mebelni bosib, qoʻshib tanlang')
+            : tr3('拖其中一件，一起挪', 'Біреуін сүйресеңіз, бәрі жылжиды',
+                'Перетащите один — сдвинутся все', 'Drag one to move them all',
+                ky: 'Бирөөнү сүйрөсөңүз, баары жылат',
+                uz: 'Bittasini sursangiz, hammasi siljiydi'),
+        deleteLabel: tr3('全部删除', 'Барлығын жою', 'Удалить все',
+            'Delete them all',
+            ky: 'Баарын өчүрүү', uz: 'Hammasini oʻchirish'),
+        onDelete: () {
+          final ids = [...pickedFurniture];
+          update(clearSelection);
+          if (action('DeleteFurnitureGroup', {'furnitureIds': ids})
+              is Applied) {
+            saidDeleted(tr3('$n 件家具', '$n жиһаз', 'мебель: $n',
+                '$n pieces of furniture',
+                ky: '$n эмерек', uz: '$n ta mebel'));
+          }
+        },
+        actions: [
+          Btn(
+              key: const ValueKey('picked-done'),
+              label: tr3('完成', 'Дайын', 'Готово', 'Done',
+                  ky: 'Даяр', uz: 'Tayyor'),
+              icon: YIcons.check,
+              onPressed: () => update(clearSelection)),
+        ],
+        children: const []);
   }
 
   /// What the selection card is about; a new value is a new selection.
@@ -1033,6 +1076,17 @@ extension _SelectionCards on _HouseEditorState {
                 });
                 update(() => selectedFurnitureId = id);
               }),
+          Btn(
+              key: const ValueKey('furniture-pick-several'),
+              label: tr3('多选', 'Бірнешеуін таңдау', 'Выбрать несколько',
+                  'Pick several',
+                  ky: 'Бир нечесин тандоо', uz: 'Bir nechtasini tanlash'),
+              short: tr3('多选', 'Көп', 'Несколько', 'Several',
+                  ky: 'Көп', uz: 'Bir nechta'),
+              icon: YIcons.check,
+              onPressed: () => update(() => pickedFurniture
+                ..clear()
+                ..add(f.id))),
           Btn(
               label: tr3(
                   '换类型', 'Түрін ауыстыру', 'Сменить тип', 'Change the type',

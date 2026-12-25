@@ -37,6 +37,9 @@ class EditResult {
 }
 
 /// Thrown inside a command to refuse it with [message].
+/// The longest floor name, in characters: it has to fit the floor switch.
+const floorNameMax = 30;
+
 class _Refusal implements Exception {
   const _Refusal(this.message, [this.code = 'INVALID_VALUE']);
   final String message;
@@ -256,8 +259,12 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
       return _editFloor(doc, args['floorId'],
           (f) => f.copyWith(height: args['value'] as int));
     case 'RenameFloor':
-      return _editFloor(doc, args['floorId'],
-          (f) => f.copyWith(name: args['value'] as String));
+      final name = (args['value'] as String).trim();
+      if (name.isEmpty) throw const _Refusal('请填写楼层名称');
+      if (name.runes.length > floorNameMax) {
+        throw const _Refusal('楼层名称最多 $floorNameMax 个字');
+      }
+      return _editFloor(doc, args['floorId'], (f) => f.copyWith(name: name));
     case 'MergeRooms':
       return _mergeRooms(
           doc, args['roomIdA'] as String, args['roomIdB'] as String);

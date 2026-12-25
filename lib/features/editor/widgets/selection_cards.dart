@@ -965,9 +965,7 @@ extension _SelectionCards on _HouseEditorState {
                 onTap: () async {
               final v = await askMm(
                   tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'), floor.height);
-              if (v != null) {
-                action('SetFloorHeight', {'floorId': floor.id, 'value': v});
-              }
+              if (v != null) setFloorHeight(floor.id, v);
             }),
             // The top floor under a pitched roof can be a lived-in attic;
             // its low strip along the eaves is counted apart.

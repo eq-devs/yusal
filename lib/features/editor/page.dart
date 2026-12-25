@@ -1870,6 +1870,30 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         ky: 'Аракет кайра аткарылды', uz: 'Amal qayta bajarildi'));
   }
 
+  /// Sets a floor's height and says at once when a stair no longer fits
+  /// it, rather than only on the checks page.
+  void setFloorHeight(String floorId, int value) {
+    Set<String> unfit() => {
+          for (final f in derived.floors)
+            for (final s in f.stairs)
+              if (!s.fits) s.stairId
+        };
+    final before = unfit();
+    if (action('SetFloorHeight', {'floorId': floorId, 'value': value})
+        is! Applied) {
+      return;
+    }
+    if (unfit().difference(before).isEmpty) return;
+    notify(tr3(
+        '这个层高楼梯放不下。把楼梯间加大，或者把层高改低。',
+        'Бұл биіктікке баспалдақ сыймайды. Баспалдақ орнын үлкейтіңіз не биіктікті азайтыңыз.',
+        'При такой высоте лестница не помещается. Увеличьте место под лестницу или уменьшите высоту.',
+        "The stairs don't fit this height. Give them more room or lower the floor.",
+        ky: 'Бул бийиктикке тепкич батпайт. Тепкичке орун көбөйтүңүз же бийиктикти азайтыңыз.',
+        uz: 'Bu balandlikka zinapoya sigʻmaydi. Zinapoyaga joy koʻpaytiring yoki balandlikni pasaytiring.'),
+        undo: undo);
+  }
+
   /// Runs a design command and returns what came of it. A failure is
   /// shown to the user unless [quiet], for callers that report it
   /// themselves.

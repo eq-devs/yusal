@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-25 A floor raised to 6 m left its stairs not fitting without a word, and a floor could be named nothing or 200 characters. Raising a floor past its stairs says so at once with undo; a floor name is trimmed, needed and at most 30 characters. → `test/floor_edit_test.dart`.
 - 2026-12-25 The welcome's last button said "Start designing" and only closed the welcome. On the first launch it opens the ways to start a design. → `test/platform/welcome_test.dart` 'its last button starts a design'.
 - 2026-12-25 Deleting the account was hidden under Privacy, where nobody looks for it. It is the last line of the settings now. → `test/platform/delete_account_test.dart` 'leaving is in the settings, not under privacy'.
 - 2026-12-25 Back from a house whose save kept failing left without a word and lost the changes. Leaving now asks: wait, export the file, or leave without them. → `test/leave_unsaved_test.dart`.

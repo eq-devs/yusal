@@ -596,6 +596,18 @@ String coreMessage(String zh) {
         ky: 'Бул орун ээленген; башкасын тандаңыз.',
         uz: 'Bu joy band; boshqasini tanlang.');
   }
+  if (zh == '请填写楼层名称') {
+    return tr3(zh, 'Қабат атауын жазыңыз', 'Введите название этажа',
+        'Enter a floor name',
+        ky: 'Кабаттын аталышын киргизиңиз', uz: 'Qavat nomini kiriting');
+  }
+  if (RegExp(r'^楼层名称最多 (\d+) 个字$').firstMatch(zh) case final m?) {
+    final n = m[1]!;
+    return tr3(zh, 'Қабат атауы $n таңбадан аспасын',
+        'Название этажа — не длиннее $n знаков', 'A floor name fits in $n characters',
+        ky: 'Кабаттын аталышы $n белгиден ашпасын',
+        uz: 'Qavat nomi $n belgidan oshmasin');
+  }
   if (!isWestern) return zh;
   final exact = _exact[zh];
   if (exact != null) return tr(zh, exact);

@@ -232,7 +232,8 @@ String? _autoName(String name) {
   final key = _automatic()[m[1]!];
   if (key == null) return null;
   final type = RoomType.values.where((t) => t.name == key).firstOrNull;
-  final shown = wishRoomNames()[key] ?? (type == null ? null : roomTypeName(type));
+  final shown =
+      wishRoomNames()[key] ?? (type == null ? null : roomTypeName(type));
   if (shown == null) return null;
   return m[2] == null ? shown : '$shown ${m[2]}';
 }

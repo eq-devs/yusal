@@ -21,6 +21,7 @@ import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.d
 import 'package:yusal/features/editor/engine/core/geometry/changed_places.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_snap.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 import 'package:yusal/features/editor/engine/core/history/design_history.dart';
 import 'package:yusal/features/editor/engine/core/commands/delete_axis.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';

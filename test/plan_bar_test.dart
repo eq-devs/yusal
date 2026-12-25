@@ -111,6 +111,48 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets(
+      'T2: three taps on one spot put down one sofa, and Done stays in view',
+      (t) async {
+    final saved = await mount(t, house());
+    await openPanel(t, 'quick-furniture');
+    await t.tap(find.byKey(const ValueKey('furniture-sofa')));
+    await t.pumpAndSettle();
+    final spot = point(t, 4000, 8000);
+    await t.tapAt(spot);
+    await t.pumpAndSettle();
+    // No card comes up over the piece; the way out stays.
+    expect(find.byKey(const Key('tool-done')), findsOneWidget);
+    expect(find.textContaining('再放一件'), findsOneWidget);
+    expect(find.byKey(const Key('selection-grip')), findsNothing);
+    await t.tapAt(spot);
+    await t.pumpAndSettle();
+    await t.tapAt(spot);
+    await t.pumpAndSettle();
+    // The next tap on it picked it instead of stacking another.
+    expect((await saved()).extras.furniture, hasLength(1));
+    expect(find.byKey(const Key('selection-grip')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('T1: a tap outside the house puts no sofa down, and says why',
+      (t) async {
+    final saved = await mount(t, house());
+    await openPanel(t, 'quick-furniture');
+    await t.tap(find.byKey(const ValueKey('furniture-sofa')));
+    await t.pumpAndSettle();
+    await t.tapAt(point(t, 11500, 6000));
+    await t.pumpAndSettle();
+    expect(find.text('家具要放在房子里面'), findsOneWidget);
+    expect((await saved()).extras.furniture, isEmpty);
+    // Near a wall inside, it stands against the wall, not in it.
+    await t.tapAt(point(t, 300, 2000));
+    await t.pumpAndSettle();
+    final sofa = (await saved()).extras.furniture.single;
+    expect(sofa.x, greaterThanOrEqualTo(200));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('an outer wall has the same card, and can be let go', (t) async {
     final saved = await mount(t, house());
     await t.tapAt(point(t, 3000, 60));

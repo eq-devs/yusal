@@ -465,6 +465,8 @@ const _enByKk = <String, String>{
       'Too close to the wall beside it; keep at least 0.30 m apart',
   'Атауы 30 таңбадан аспасын':
       'A name can be up to 30 characters',
+  'Су-электр нүктесі үйдің ішінде болуы керек':
+      'An electrical or water point must be inside the house',
 };
 
 /// The English for a Kazakh table text, or null when there is none.

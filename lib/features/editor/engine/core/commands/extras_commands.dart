@@ -570,6 +570,7 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
           return fail('找不到要编辑的对象');
         }
         if (!ids.add(point.id)) return fail('点位 id 重复');
+        if (!_inHouse(state, point)) return fail('水电点要在房子里面');
         added.add(point);
       }
       if (added.isEmpty) return fail('没有可以添加的点位');
@@ -590,6 +591,7 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
             label: label is String && label.isNotEmpty ? label : null,
             clearLabel:
                 args.containsKey('label') && (label == null || label == ''));
+        if (!_inHouse(state, list[index])) return fail('水电点要在房子里面');
       }
       return ok(x.copyWith(utilities: list));
     case 'ClearUtilities':
@@ -832,3 +834,11 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
   }
   return null;
 }
+
+/// A point of the wiring or plumbing stands in the house, as a chimney
+/// does: on its walls' line at most, never out in the yard.
+bool _inHouse(UndoableDesignState state, UtilityPoint p) =>
+    p.x >= 0 &&
+    p.y >= 0 &&
+    p.x <= state.footprint.width &&
+    p.y <= state.footprint.depth;

@@ -469,6 +469,8 @@ const _kyByKk = <String, String>{
       'Жанындагы дубалга өтө жакын, кеминде 0,30 м ара калтырыңыз',
   'Атауы 30 таңбадан аспасын':
       'Аталышы 30 белгиден ашпасын',
+  'Су-электр нүктесі үйдің ішінде болуы керек':
+      'Суу-электр чекити үйдүн ичинде болушу керек',
 };
 
 const _uzByKk = <String, String>{
@@ -940,6 +942,8 @@ const _uzByKk = <String, String>{
       'Yonidagi devorga juda yaqin, kamida 0,30 m oraliq qoldiring',
   'Атауы 30 таңбадан аспасын':
       'Nom 30 belgidan oshmasin',
+  'Су-электр нүктесі үйдің ішінде болуы керек':
+      'Suv-elektr nuqtasi uy ichida boʻlishi kerak',
 };
 
 /// The Kyrgyz for a Kazakh table text, or null when there is none.

@@ -47,6 +47,7 @@ void main() {
     // Plot, utilities and schedule.
     '请填写名称',
     '名字最多 30 个字',
+    '水电点要在房子里面',
     '还没有宅基地',
     '自带的施工阶段不能删除，可以标记为完成',
     // Where furniture stands and how big it is (T1, T11).

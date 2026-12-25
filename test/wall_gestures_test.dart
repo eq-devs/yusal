@@ -328,7 +328,7 @@ void main() {
     await saved(t);
     final restored = await session.store.openProject(session.id);
     expect(walls(restored), walls(doc));
-    expect(find.text('已撤销上一步'), findsOneWidget);
+    expect(find.text('刚删的墙回来了'), findsOneWidget);
   });
 
   testWidgets('undo drops a start point that no longer sits on a wall',

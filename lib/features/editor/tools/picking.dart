@@ -262,7 +262,10 @@ extension _Picking on _HouseEditorState {
       } else if (choice == 'size') {
         await resizeStair(stair);
       } else if (choice == 'delete') {
-        action('RemoveStair', {'stairId': stair.id});
+        if (action('RemoveStair', {'stairId': stair.id}) is Applied) {
+          saidDeleted(tr3('楼梯', 'баспалдақ', 'лестница', 'the stairs',
+              ky: 'тепкич', uz: 'zina'));
+        }
       } else if (choice == 'turn') {
         action('UpdateStair', {
           'stairId': stair.id,

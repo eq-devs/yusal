@@ -780,9 +780,11 @@ extension _EditorDialogs on _HouseEditorState {
             : index + 1;
         derive();
       });
-      notify(choice == 'DeleteFloor'
-          ? tr3('已删除楼层', 'Қабат жойылды', 'Этаж удалён', 'Floor deleted', ky: 'Кабат өчүрүлдү', uz: 'Qavat oʻchirildi')
-          : tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'));
+      notify(
+          choice == 'DeleteFloor'
+              ? tr3('已删除楼层', 'Қабат жойылды', 'Этаж удалён', 'Floor deleted', ky: 'Кабат өчүрүлдү', uz: 'Qavat oʻchirildi')
+              : tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'),
+          undo: undo);
     }
   }
 

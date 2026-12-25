@@ -273,7 +273,9 @@ extension _UtilityTool on _HouseEditorState {
 
   void deleteUtility(UtilityPoint u) {
     update(() => selectedUtilityId = null);
-    action('DeleteUtility', {'utilityId': u.id});
+    if (action('DeleteUtility', {'utilityId': u.id}) is Applied) {
+      saidDeleted(u.label ?? utilityName(u.kind));
+    }
   }
 
   /// The point's card on a phone, in the bar like any other selection's.

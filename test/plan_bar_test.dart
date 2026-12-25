@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart'
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import 'storage_test.dart' show MemoryFiles;
@@ -337,6 +338,35 @@ void main() {
         if (a.id != b.id) expect(standInEachOther(a, b), isFalse);
       }
     }
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('T20: undo says what came back, under the 3D switch', (t) async {
+    final plain = house();
+    final doc = run(plain, 'AddFurniture', {
+      'id': 'bed',
+      'floorId': plain.floors.first.id,
+      'kind': FurnitureKind.bed,
+      'x': 3000,
+      'y': 1500,
+    });
+    final saved = await mount(t, doc);
+    final bed = doc.extras.furniture.single;
+    await t.tapAt(point(t, bed.x + bed.width / 2, bed.y + bed.depth / 2));
+    await t.pumpAndSettle();
+    await tap(t, 'selection-delete');
+    expect((await saved()).extras.furniture, isEmpty);
+    await t.tap(find.text('撤销').last);
+    await t.pump();
+    expect(find.text('刚删的家具回来了'), findsOneWidget);
+    final pill = find.ancestor(
+        of: find.text('刚删的家具回来了'), matching: find.byType(ToastPill));
+    expect(
+        t.getRect(pill).top,
+        greaterThanOrEqualTo(
+            t.getRect(find.byKey(const ValueKey('quick-3d'))).bottom));
+    await t.pumpAndSettle();
+    expect((await saved()).extras.furniture, hasLength(1));
     expect(t.takeException(), isNull);
   });
 

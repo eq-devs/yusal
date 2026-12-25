@@ -43,6 +43,7 @@ import 'package:yusal/features/editor/widgets/perf_meter.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 import 'package:yusal/features/editor/util/next_step.dart';
+import 'package:yusal/features/editor/util/undo_note.dart';
 import 'package:yusal/features/editor/util/wall_attachment_points.dart';
 import 'package:yusal/features/editor/util/wall_snap.dart';
 import 'package:yusal/features/editor/widgets/drawings_page.dart';
@@ -882,13 +883,19 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     if (editStart != null) {
       deleteSelectedWall();
     } else if (selectedUtilityId != null) {
-      final id = selectedUtilityId!;
-      setState(clearSelection);
-      action('DeleteUtility', {'utilityId': id});
+      final u = history.present.extras.utilities
+          .where((u) => u.id == selectedUtilityId)
+          .firstOrNull;
+      if (u != null) deleteUtility(u);
     } else if (selectedFurnitureId != null) {
-      final id = selectedFurnitureId!;
+      final f = history.present.extras.furniture
+          .where((f) => f.id == selectedFurnitureId)
+          .firstOrNull;
       setState(clearSelection);
-      action('DeleteFurniture', {'furnitureId': id});
+      if (f != null &&
+          action('DeleteFurniture', {'furnitureId': f.id}) is Applied) {
+        saidDeleted(f.label ?? furnitureName(f.kind));
+      }
     } else if (selectedOpeningId != null) {
       final opening =
           floor.openings.where((o) => o.id == selectedOpeningId).firstOrNull;
@@ -1811,6 +1818,8 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     if (!mounted) return;
     showToast(context, coreMessage(message),
         duration: duration,
+        // Under the plan / 3D / cost switch on a phone, not over it.
+        below: phone ? 44 : 0,
         actionLabel: undoLabel ??
             tr3('撤销', 'Болдырмау', 'Отменить', 'Undo',
                 ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
@@ -1831,9 +1840,44 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
   }
 
+  /// Every delete of one thing is done at once and offers it back.
+  void saidDeleted(String what) => notify(
+      tr3('已删除$what', '$what жойылды', 'Удалено: $what', 'Deleted: $what',
+          ky: 'Өчүрүлдү: $what', uz: 'Oʻchirildi: $what'),
+      undo: undo);
+
+  /// The command behind each recent step, with the design it made; and
+  /// behind each step undone, with the design it was undone to. A step
+  /// that is not the one on top (made some other way) is named from what
+  /// changed instead.
+  final steps = <({HouseDocument doc, String kind})>[];
+  final undone = <({HouseDocument doc, String kind})>[];
+
+  /// Says what an undo or redo changed, and shows where on the plan.
+  void sayStep(HouseDocument was, String fallback, {bool redo = false}) {
+    final from = redo ? undone : steps;
+    final to = redo ? steps : undone;
+    final top = from.lastOrNull;
+    final kind = top != null && identical(top.doc, was) ? top.kind : null;
+    if (kind != null) {
+      from.removeLast();
+      to.add((doc: history.present, kind: kind));
+    } else {
+      from.clear();
+    }
+    final note = stepNote(was, history.present, kind: kind, redo: redo);
+    notify(note?.text ?? fallback);
+    if (note == null || tab != 'plan') return;
+    final away = note.floorId != null && note.floorId != floor.id;
+    if (note.area != null || away) {
+      locate(note.floorId ?? floor.id, [if (note.area case final a?) a]);
+    }
+  }
+
   void undo() {
     if (!history.canUndo) return;
     Haptic.tap();
+    final was = history.present;
     setState(() {
       cancelDrag();
       history.undo();
@@ -1844,14 +1888,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         tool = EditorTool.browse;
       }
     });
-    notify(tr3('已撤销上一步', 'Соңғы әрекет болдырылмады',
-        'Последнее действие отменено', 'Last action undone',
-        ky: 'Акыркы аракет жокко чыгарылды', uz: 'Oxirgi amal bekor qilindi'));
+    sayStep(
+        was,
+        tr3('已撤销上一步', 'Соңғы әрекет болдырылмады',
+            'Последнее действие отменено', 'Last action undone',
+            ky: 'Акыркы аракет жокко чыгарылды',
+            uz: 'Oxirgi amal bekor qilindi'));
   }
 
   void redo() {
     if (!history.canRedo) return;
     Haptic.tap();
+    final was = history.present;
     setState(() {
       cancelDrag();
       history.redo();
@@ -1862,8 +1910,11 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         tool = EditorTool.browse;
       }
     });
-    notify(tr3('已重做', 'Қайталанды', 'Действие повторено', 'Action redone',
-        ky: 'Аракет кайра аткарылды', uz: 'Amal qayta bajarildi'));
+    sayStep(
+        was,
+        tr3('已重做', 'Қайталанды', 'Действие повторено', 'Action redone',
+            ky: 'Аракет кайра аткарылды', uz: 'Amal qayta bajarildi'),
+        redo: true);
   }
 
   /// Runs a design command and returns what came of it. A failure is
@@ -1887,6 +1938,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             .commit(composeDocument(history.present.meta, result.newState))) {
           changed();
           if (notes) noteChange(before, cost);
+          steps.add((doc: history.present, kind: kind));
+          if (steps.length > 200) steps.removeAt(0);
+          undone.clear();
         }
       });
       if (!quiet &&

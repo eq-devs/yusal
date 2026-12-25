@@ -542,6 +542,13 @@ extension _PhoneLayout on _HouseEditorState {
     // The house priced part by part belongs to the cost, though it is
     // drawn by the 3D view.
     final priced = tab == 'ext' && costView;
+    final scaler =
+        MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
+    TextStyle labelStyle(bool on) => TextStyle(
+        fontSize: 14,
+        height: 1.2,
+        color: on ? t.ink : t.muted,
+        fontWeight: on ? FontWeight.w700 : FontWeight.w500);
     Widget segment(String key, String label, String tip, bool on, String to,
             IconData icon, double width, {VoidCallback? go}) =>
         Semantics(
@@ -568,20 +575,15 @@ extension _PhoneLayout on _HouseEditorState {
                                       size: 20,
                                       color: on ? t.ink : t.muted),
                                   const SizedBox(width: 6),
+                                  // Shrunk a little rather than cut: a
+                                  // price with its end cut off misleads.
                                   Flexible(
-                                      child: Text(label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          textScaler:
-                                              MediaQuery.textScalerOf(context)
-                                                  .clamp(maxScaleFactor: 1.2),
-                                          style: TextStyle(
-                                              fontSize: 14,
-                                              height: 1.2,
-                                              color: on ? t.ink : t.muted,
-                                              fontWeight: on
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500))),
+                                      child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(label,
+                                              maxLines: 1,
+                                              textScaler: scaler,
+                                              style: labelStyle(on)))),
                                 ]))))));
     return Material(
         color: softFill(t),
@@ -589,11 +591,34 @@ extension _PhoneLayout on _HouseEditorState {
         child: Padding(
             padding: const EdgeInsets.all(2),
             child: LayoutBuilder(builder: (context, c) {
-              final w = c.maxWidth / 3;
               final plan = tr3('平面', 'Жоспар', 'План', 'Plan',
                   ky: 'План', uz: 'Reja');
               final cost = tr3('造价', 'Құны', 'Стоимость', 'Cost',
                   ky: 'Наркы', uz: 'Narxi');
+              final costLabel = costChipText.isEmpty ? cost : costChipText;
+              // Three equal parts while each label fits its third; on a
+              // narrow phone each part is as wide as its label needs, the
+              // price first among them.
+              double need(String label) =>
+                  (TextPainter(
+                          text: TextSpan(text: label, style: labelStyle(true)),
+                          maxLines: 1,
+                          textScaler: scaler,
+                          textDirection: Directionality.of(context))
+                        ..layout())
+                      .width +
+                  20 + 6 + 16;
+              final needs = [need(plan), need('3D'), need(costLabel)];
+              final third = c.maxWidth / 3;
+              final total = needs.fold(0.0, (a, b) => a + b);
+              final widths = needs.every((n) => n <= third)
+                  ? [third, third, third]
+                  : total <= c.maxWidth
+                      ? [
+                          for (final n in needs)
+                            n + (c.maxWidth - total) / 3
+                        ]
+                      : [for (final n in needs) n * c.maxWidth / total];
               return ThumbRow(
                   selected: flat
                       ? 0
@@ -610,18 +635,18 @@ extension _PhoneLayout on _HouseEditorState {
                       Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
                   children: [
                     segment('quick-2d', plan, plan, flat, 'plan',
-                        YIcons.plan, w),
+                        YIcons.plan, widths[0]),
                     segment('quick-3d', '3D', '3D', tab == 'ext' && !priced,
-                        'ext', YIcons.cube, w,
+                        'ext', YIcons.cube, widths[1],
                         go: priced ? leaveCostView : null),
                     segment(
                         'quick-cost',
-                        costChipText.isEmpty ? cost : costChipText,
+                        costLabel,
                         cost,
                         tab == 'cost',
                         'cost',
                         YIcons.tag,
-                        w,
+                        widths[2],
                         // From a part, back to the whole estimate.
                         go: priced ? backFromCost : null),
                   ]);

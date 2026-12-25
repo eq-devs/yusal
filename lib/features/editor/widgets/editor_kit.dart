@@ -378,19 +378,26 @@ class PillToggle extends StatelessWidget {
                 child: Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (icon != null) ...[
-                        Icon(icon, size: 16, color: fg),
-                        const SizedBox(width: 6)
-                      ],
-                      Text(label,
+                    // In a narrow column (a phone on its side) a long name
+                    // takes a second line instead of running out of the
+                    // pill; in a scrolling row it keeps one.
+                    child: LayoutBuilder(builder: (context, c) {
+                      final text = Text(label,
+                          maxLines: c.hasBoundedWidth ? 2 : 1,
                           style: TextStyle(
                               fontSize: 13,
                               color: fg,
                               fontWeight: selected
                                   ? FontWeight.w600
-                                  : FontWeight.w500))
-                    ])))));
+                                  : FontWeight.w500));
+                      return Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (icon != null) ...[
+                          Icon(icon, size: 16, color: fg),
+                          const SizedBox(width: 6)
+                        ],
+                        if (c.hasBoundedWidth) Flexible(child: text) else text
+                      ]);
+                    })))));
     return tooltip == null ? pill : Tooltip(message: tooltip, child: pill);
   }
 }

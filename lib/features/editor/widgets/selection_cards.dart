@@ -315,8 +315,12 @@ extension _SelectionCards on _HouseEditorState {
             ? body
             : ConstrainedBox(
                 constraints: BoxConstraints(
-                    maxHeight: math.max(
-                        140, canvasSize.height * (panelFull ? 0.88 : 0.5))),
+                    // A phone on its side has a short plan: the whole card,
+                    // padding too, stays in its lower half; it scrolls.
+                    maxHeight: compact && !panelFull
+                        ? math.max(64, canvasSize.height * 0.5 - 20)
+                        : math.max(140,
+                            canvasSize.height * (panelFull ? 0.88 : 0.5))),
                 child: SingleChildScrollView(child: body)));
     return sheet;
   }

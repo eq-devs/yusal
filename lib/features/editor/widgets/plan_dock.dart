@@ -108,6 +108,47 @@ extension _PlanDock on _HouseEditorState {
         ]));
   }
 
+  /// Electrical and water points, beside the furniture panel's title: its
+  /// name while the title keeps one line beside it, else the bolt alone
+  /// (the name as its tooltip), as on a narrow phone in Russian.
+  Widget utilityButton() {
+    final label = '水电'.trKey('Су-электр', 'Электрика и вода',
+        'Electrical and water', 'Электр жана суу', 'Elektr va suv');
+    Future<void> open() async {
+      await chooseUtility();
+      if (mounted && browse) closePlanPanel();
+    }
+
+    final scaler = MediaQuery.textScalerOf(context);
+    double wide(String text, double size, FontWeight weight) => (TextPainter(
+            text: TextSpan(
+                text: text,
+                style: TextStyle(fontSize: size, fontWeight: weight)),
+            maxLines: 1,
+            textScaler: scaler,
+            textDirection: Directionality.of(context))
+          ..layout())
+        .width;
+    // The sheet's inner width: the screen less the panel's own margins.
+    final room = MediaQuery.sizeOf(context).width - 2 * 16 - 20 - 8;
+    final needs = wide(planPanelName(PlanPanel.furniture), 20, FontWeight.w700) +
+        16 +
+        (13 + 16 + 6 + wide(label, 13, FontWeight.w500) + 13) +
+        48;
+    if (needs <= room) {
+      return Btn(
+          key: const Key('add-utility'),
+          label: label,
+          icon: YIcons.bolt,
+          onPressed: open);
+    }
+    return IconButton(
+        key: const Key('add-utility'),
+        tooltip: label,
+        onPressed: open,
+        icon: const Icon(YIcons.bolt, size: 20));
+  }
+
   /// The open panel: what it is for or what to do next, and its choices.
   Widget planPanelCard(PlanPanel panel) {
     final t = Tokens.of(context);
@@ -150,19 +191,7 @@ extension _PlanDock on _HouseEditorState {
                             onPressed: closePlanPanel),
                         const SizedBox(width: 12),
                       ] else if (panel == PlanPanel.furniture)
-                        Btn(
-                            key: const Key('add-utility'),
-                            label: '水电'.trKey(
-                                'Су-электр',
-                                'Электрика и вода',
-                                'Electrical and water',
-                                'Электр жана суу',
-                                'Elektr va suv'),
-                            icon: YIcons.bolt,
-                            onPressed: () async {
-                              await chooseUtility();
-                              if (mounted && browse) closePlanPanel();
-                            }),
+                        utilityButton(),
                       if (panel != PlanPanel.furniture || !justFurnished)
                         IconButton(
                           key: const Key('plan-panel-close'),

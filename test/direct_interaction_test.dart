@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/design_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -70,37 +71,25 @@ void main() {
         .document!;
   }
 
-  testWidgets('existing door moves onto another wall and opens into the room',
+  testWidgets(
+      'T29: a dragged door slides along its own wall, never onto another',
       (tester) async {
     final session = await mount(tester, doorHouse());
+    // Screen points from the plan as it stands before the drag moves it.
+    final aside = point(tester, 7000, 2000);
+    final across = point(tester, 8000, 5000);
     final gesture = await tester.startGesture(point(tester, 6000, 0));
-    await gesture.moveTo(point(tester, 6000, 10000));
+    await gesture.moveTo(aside);
+    await tester.pump();
+    await gesture.moveTo(across);
     await tester.pump();
     await gesture.up();
     await saved(tester);
-    final opening = (await session.store.openProject(session.id))
-        .floors
-        .first
-        .openings
-        .single as DoorOpening;
-    expect(opening.anchor.axisId, '@top');
-    expect(opening.opensTo.name, 'negativeSide');
-    expect(tester.takeException(), isNull);
-  });
-  testWidgets(
-      'dropping an existing door off the wall cancels the earlier valid preview',
-      (tester) async {
-    final original = doorHouse();
-    final session = await mount(tester, original);
-    final gesture = await tester.startGesture(point(tester, 6000, 0));
-    await gesture.moveTo(point(tester, 7000, 0));
-    await tester.pump();
-    await gesture.moveTo(point(tester, 6000, 5000));
-    await tester.pump();
-    await gesture.up();
-    await saved(tester);
-    expect((await session.store.openProject(session.id)).floors.first.openings,
-        original.floors.first.openings);
+    final doc = await session.store.openProject(session.id);
+    final opening = doc.floors.first.openings.single as DoorOpening;
+    expect(opening.anchor.axisId, '@bottom');
+    final placed = deriveHouse(doc).floors.first.openings.single;
+    expect((placed.start + placed.end) / 2, closeTo(8000, 60));
     expect(tester.takeException(), isNull);
   });
   testWidgets('second pointer cancels rectangle creation', (tester) async {
@@ -152,7 +141,13 @@ void main() {
     await mount(tester, house(), textScale: 1.8);
     expect(tester.takeException(), isNull);
     // On a phone the bar holds five things, each with its own panel.
-    for (final key in ['plan-add-room', 'quick-wall', 'quick-opening', 'quick-furniture', 'quick-layers']) {
+    for (final key in [
+      'plan-add-room',
+      'quick-wall',
+      'quick-opening',
+      'quick-furniture',
+      'quick-layers'
+    ]) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
     await tester.tap(find.byKey(const Key('quick-wall')));

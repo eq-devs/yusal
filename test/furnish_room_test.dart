@@ -109,6 +109,32 @@ void main() {
     expect(again, isA<Rejected>(), reason: 'nothing is missing any more');
   });
 
+  test('T31: a furnished room is refilled only when asked to replace', () {
+    final living = floor.rooms.firstWhere((r) => r.type == RoomType.living).id;
+    final once = composeDocument(
+        doc.meta, (furnish(doc, [living], 0) as Applied).newState);
+    final count = once.extras.furniture.length;
+    // Again without replace adds nothing: nothing is missing.
+    expect(furnish(once, [living], 1), isA<Rejected>());
+    final again = executeCommand(
+        extractDesignState(once),
+        DesignCommand('FurnishRooms', {
+          'floorId': floor.id,
+          'roomIds': [living],
+          'variant': 1,
+          'replace': true
+        }),
+        CommandContext(newId: next, now: () => ''));
+    final replaced = pieces(again);
+    expect(replaced.length, count);
+    expect(
+        replaced
+            .map((f) => f.id)
+            .toSet()
+            .intersection(once.extras.furniture.map((f) => f.id).toSet()),
+        isEmpty);
+  });
+
   test('no table stands between the sofa and the screen', () {
     final living = floor.rooms.firstWhere((r) => r.type == RoomType.living);
     for (var v = 0; v < 6; v++) {

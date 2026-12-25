@@ -36,26 +36,40 @@ List<String> designTips(HouseDocument doc, String floorId, FloorBase base) {
 
 String _wider(Room r) {
   final n = roomLabel(r);
-  return tr3(
-      '把$n加宽半米',
-      '${_kk(n, _Case.accusative)} жарты метрге кеңейт',
-      'Сделай «$n» шире на полметра',
-      'Make the ${_en(r, n)} half a metre wider',
+  return tr3('把$n加宽半米', '${_kk(n, _Case.accusative)} жарты метрге кеңейт',
+      'Сделай «$n» шире на полметра', 'Make ${_en(r, n)} half a metre wider',
       ky: '${_ky(n, _Case.accusative)} жарым метрге кеңейт',
-      uz: '${n}ni yarim metrga kengaytir');
+      uz: '$n${_numbered(n) ? '-' : ''}ni yarim metrga kengaytir');
 }
 
 String _window(Room r) {
   final n = roomLabel(r);
   return tr3('给$n加一扇窗', '${_kk(n, _Case.dative)} терезе қос',
-      'Добавь окно в «$n»', 'Add a window to the ${_en(r, n)}',
+      'Добавь окно в «$n»', 'Add a window to ${_en(r, n)}',
       ky: '${_ky(n, _Case.dative)} терезе кош',
-      uz: '$n${_uzDative(n)} deraza qoʻsh');
+      uz: '$n${_numbered(n) ? '-ga' : _uzDative(n)} deraza qoʻsh');
 }
 
-/// An automatic name reads as a common noun in English; a given one as is.
-String _en(Room r, String label) =>
-    label == roomTypeName(r.type) ? label.toLowerCase() : label;
+/// An automatic name reads as a common noun in English ("the bedroom"); a
+/// numbered one as a name ("Bedroom 1"); a given one as is, after "the".
+String _en(Room r, String label) => label == roomTypeName(r.type)
+    ? 'the ${label.toLowerCase()}'
+    : _numbered(label)
+        ? label
+        : 'the $label';
+
+/// A name with a number after it, as the template's "Bedroom 1".
+final _number = RegExp(r'\S \d+$');
+bool _numbered(String name) => _number.hasMatch(name);
+
+/// The ending of a numbered name follows how its last digit is said, after
+/// a hyphen: "Жатын бөлме 1-ге".
+String _afterNumber(
+    String name, List<String> digits, String Function(String) inflect) {
+  final digit = int.parse(name[name.length - 1]);
+  final word = digits[digit];
+  return '$name-${inflect(word).substring(word.length)}';
+}
 
 enum _Case { accusative, dative }
 
@@ -71,6 +85,23 @@ String? _lastVowel(String word, String vowels) {
 
 /// A Kazakh ending by vowel harmony and the last sound.
 String _kk(String word, _Case c) {
+  if (_numbered(word)) {
+    return _afterNumber(
+        word,
+        const [
+          'он',
+          'бір',
+          'екі',
+          'үш',
+          'төрт',
+          'бес',
+          'алты',
+          'жеті',
+          'сегіз',
+          'тоғыз'
+        ],
+        (w) => _kk(w, c));
+  }
   final last = word[word.length - 1].toLowerCase();
   final back = !'әөүіеэи'.contains(_lastVowel(word, 'аоұыяёәөүіеэиу') ?? 'а');
   final vowel = 'аоұыяёәөүіеэиуюАОҰЫЯЁӘӨҮІЕЭИУЮ'.contains(last);
@@ -91,6 +122,23 @@ String _kk(String word, _Case c) {
 
 /// A Kyrgyz ending by vowel harmony (rounded too) and the last sound.
 String _ky(String word, _Case c) {
+  if (_numbered(word)) {
+    return _afterNumber(
+        word,
+        const [
+          'он',
+          'бир',
+          'эки',
+          'үч',
+          'төрт',
+          'беш',
+          'алты',
+          'жети',
+          'сегиз',
+          'тогуз'
+        ],
+        (w) => _ky(w, c));
+  }
   final last = word[word.length - 1].toLowerCase();
   final v = _lastVowel(word, 'аоуыяёөүеэию') ?? 'а';
   final tail = switch (v) {

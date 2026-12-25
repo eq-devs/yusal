@@ -2,6 +2,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/wall_gaps.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 
 class CheckResult {
   const CheckResult(
@@ -108,7 +109,7 @@ List<CheckResult> runChecks(HouseDocument doc, DerivedHouse derived) {
               (g.base.owners[e.negative] == room.id ||
                   g.base.owners[e.positive] == room.id));
       if (!access) {
-        add('R04', 'suggestion', floor.id, [room.id],
+        add('R04', 'important', floor.id, [room.id],
             '${room.name}还没有门，进不去。可以在墙上加一扇门，或把一段墙设为开放。');
       }
       if (room.type == RoomType.bedroom &&
@@ -220,16 +221,26 @@ List<CheckResult> runChecks(HouseDocument doc, DerivedHouse derived) {
       }
     }
   }
+  // Furniture a wall, a stair or the outline runs through.
+  for (final floor in doc.floors) {
+    final pressed = furniturePressed(doc, floor.id);
+    if (pressed.isEmpty) continue;
+    final f = pressed.first;
+    add('R15', 'suggestion', floor.id, [for (final p in pressed) p.id],
+        '有 ${pressed.length} 件家具压在墙上、楼梯上或房子外面，可以把它们挪进房间。',
+        at: PlanRect(f.x.toDouble(), f.y.toDouble(), f.right.toDouble(),
+            f.top.toDouble()));
+  }
   final entrance = derived.floors
       .expand((f) => f.openings)
       .where((p) => p.opening.id == doc.mainEntranceOpeningId)
       .firstOrNull;
   if (entrance == null) {
-    add('R08', 'suggestion', null, [], '还没有指定主入口，可以在首层外墙的门上设置。');
+    add('R08', 'important', null, [], '还没有指定主入口，可以在首层外墙的门上设置。');
   } else if (!derived.floors.first.openings.contains(entrance) ||
       entrance.status != 'ok' ||
       entrance.host?.kind != 'exterior') {
-    add('R08', 'suggestion', null, [entrance.opening.id], '主入口需要是首层外墙上的有效门。');
+    add('R08', 'important', null, [entrance.opening.id], '主入口需要是首层外墙上的有效门。');
   }
   final order = {for (var i = 0; i < results.length; i++) results[i]: i};
   results.sort((a, b) {

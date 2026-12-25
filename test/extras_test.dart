@@ -85,7 +85,7 @@ void main() {
     expect(s.extras.furniture, hasLength(1));
     final upper = s.floors.last.id;
     s = run(s, 'AddFurniture',
-        {'floorId': upper, 'kind': FurnitureKind.table, 'x': 0, 'y': 0});
+        {'floorId': upper, 'kind': FurnitureKind.table, 'x': 1000, 'y': 1000});
     expect(s.extras.furniture, hasLength(2));
     s = run(s, 'DeleteFloor', {'floorId': upper, 'deleteStairs': true});
     final d = doc(s);
@@ -100,14 +100,14 @@ void main() {
     var s = extractDesignState(start);
     final floor = s.floors.first.id;
     Map<String, dynamic> wardrobe(int x) =>
-        {'floorId': floor, 'kind': FurnitureKind.wardrobe, 'x': x, 'y': 0};
-    s = run(s, 'AddFurniture', wardrobe(0));
+        {'floorId': floor, 'kind': FurnitureKind.wardrobe, 'x': x, 'y': 500};
+    s = run(s, 'AddFurniture', wardrobe(500));
     history
       ..commit(doc(s))
       ..beginGroup();
-    s = run(s, 'AddFurniture', wardrobe(2000));
+    s = run(s, 'AddFurniture', wardrobe(2500));
     history.commit(doc(s));
-    s = run(s, 'AddFurniture', wardrobe(4000));
+    s = run(s, 'AddFurniture', wardrobe(4500));
     history
       ..commit(doc(s))
       ..endGroup();
@@ -139,8 +139,8 @@ void main() {
     s = run(s, 'AddFurniture', {
       'floorId': s.floors.first.id,
       'kind': FurnitureKind.wardrobe,
-      'x': 0,
-      'y': 0
+      'x': 500,
+      'y': 500
     });
     history.commit(doc(s));
     final id = s.extras.furniture.single.id;
@@ -154,7 +154,7 @@ void main() {
       ..undo();
     expect(history.present.extras.furniture.single.x, 3000);
     history.undo();
-    expect(history.present.extras.furniture.single.x, 0);
+    expect(history.present.extras.furniture.single.x, 500);
     history.undo();
     expect(history.present.extras.isEmpty, true);
     final rejected = executeCommand(
@@ -169,8 +169,8 @@ void main() {
     s = run(s, 'AddFurniture', {
       'floorId': s.floors.first.id,
       'kind': FurnitureKind.bed,
-      'x': 0,
-      'y': 0
+      'x': 500,
+      'y': 500
     });
     final raw = jsonDecode(encodeHouse(doc(s))) as Map<String, dynamic>;
     ((raw['extras'] as Map)['furniture'] as List).first['width'] = -5;

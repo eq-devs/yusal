@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/commands/design_commands.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -99,6 +101,36 @@ void main() {
     expect(VoiceScreens.current?.summary, '');
   });
 
+  testWidgets('T9: a wall that shuts a room off with no door says so',
+      (t) async {
+    var doc = initial();
+    final front = deriveFloorBase(doc, doc.floors.first.id)
+        .wallSegments
+        .firstWhere((w) => w.axis.id == '@bottom');
+    doc = executeDocumentCommand(
+            doc,
+            'AddOpening',
+            {
+              'floorId': doc.floors.first.id,
+              'anchor': front.ref.anchor,
+              'kind': OpeningKind.door,
+              'tapT': 3000,
+              'centerAtTap': true,
+            },
+            next)
+        .document!;
+    await mount(t, doc);
+    await wallTool(t);
+    final g = await t.startGesture(point(t, 6000, 10000));
+    await g.moveTo(point(t, 6000, 5000));
+    await t.pump();
+    await g.moveTo(point(t, 6050, 300));
+    await t.pump();
+    await g.up();
+    await t.pumpAndSettle();
+    expect(find.textContaining('没有门了'), findsOneWidget);
+  });
+
   testWidgets('a wall dropped near another wall joins it and says so',
       (t) async {
     final session = await mount(t, initial());
@@ -124,9 +156,11 @@ void main() {
 
   testWidgets('a wall pulls out of any point of a wall, not only a plus (U7)',
       (t) async {
-    final session = await mount(t, initial(walls: [
-      [6000, 0, 6000, 10000]
-    ]));
+    final session = await mount(
+        t,
+        initial(walls: [
+          [6000, 0, 6000, 10000]
+        ]));
     await wallTool(t);
     // 3.3 m up the wall: no plus there, the pluses sit at ends and middles.
     final g = await t.startGesture(point(t, 6000, 3300));
@@ -144,9 +178,11 @@ void main() {
 
   testWidgets('a right-button mouse drag pans in the wall tool (U8)',
       (t) async {
-    final session = await mount(t, initial(walls: [
-      [6000, 0, 6000, 10000]
-    ]));
+    final session = await mount(
+        t,
+        initial(walls: [
+          [6000, 0, 6000, 10000]
+        ]));
     await wallTool(t);
     final before = t
         .widget<InteractiveViewer>(find.byType(InteractiveViewer))
@@ -173,9 +209,11 @@ void main() {
 
   testWidgets('a tap on a wall in the wall tool still builds nothing',
       (t) async {
-    final session = await mount(t, initial(walls: [
-      [6000, 0, 6000, 10000]
-    ]));
+    final session = await mount(
+        t,
+        initial(walls: [
+          [6000, 0, 6000, 10000]
+        ]));
     await wallTool(t);
     await t.tapAt(point(t, 6000, 3300));
     await t.pumpAndSettle();
@@ -290,7 +328,7 @@ void main() {
     await saved(t);
     final restored = await session.store.openProject(session.id);
     expect(walls(restored), walls(doc));
-    expect(find.text('已撤销上一步'), findsOneWidget);
+    expect(find.text('刚删的墙回来了'), findsOneWidget);
   });
 
   testWidgets('undo drops a start point that no longer sits on a wall',

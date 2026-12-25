@@ -20,7 +20,11 @@ void main() {
               .expand((f) => f.openings)
               .every((p) => p.status == 'ok'),
           isTrue);
-      expect(runChecks(doc, derived).where((r) => r.level == 'important'),
+      // A blank page has no doors yet, so no way in (R04, R08).
+      expect(
+          runChecks(doc, derived).where((r) =>
+              r.level == 'important' &&
+              (kind != 'blank' || !const {'R04', 'R08'}.contains(r.ruleId))),
           isEmpty);
     });
   }

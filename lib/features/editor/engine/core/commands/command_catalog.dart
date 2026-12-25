@@ -631,6 +631,14 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       [_need('floorId', _floor), _need('cells', cells)],
       removes: true),
   CommandSpec(
+      'DeleteRoom',
+      'rooms',
+      'Delete a room with the furniture in it. Doors and windows whose '
+          'wall goes with it are named first; send again with '
+          'deleteHostedObjects to delete them too.',
+      [_need('floorId', _floor), _need('roomId', _room), _confirmHosted],
+      removes: true),
+  CommandSpec(
       'SetRoomInfo', 'rooms', 'Set the note or the stated area of a room.', [
     _need('roomId', _room),
     const CommandArgument('note', text, nullable: true),
@@ -805,8 +813,30 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       'furniture',
       'Turn a piece of furniture a quarter turn.',
       [_need('furnitureId', reference('piece of furniture'))]),
+  CommandSpec(
+      'MoveFurnitureIn',
+      'furniture',
+      'Move the pieces a wall, a stair or the outline runs through back '
+          'into a room, the least way, clear of the other pieces.',
+      [_need('floorId', _floor)]),
   CommandSpec('DeleteFurniture', 'furniture', 'Remove a piece of furniture.',
       [_need('furnitureId', reference('piece of furniture'))],
+      removes: true),
+  CommandSpec(
+      'MoveFurnitureGroup',
+      'furniture',
+      'Move several pieces of furniture together by the same distance, in '
+          'mm.',
+      [
+        _need('furnitureIds', listOf(reference('piece of furniture'))),
+        _need('dx', integer),
+        _need('dy', integer)
+      ]),
+  CommandSpec(
+      'DeleteFurnitureGroup',
+      'furniture',
+      'Remove several pieces of furniture at once.',
+      [_need('furnitureIds', listOf(reference('piece of furniture')))],
       removes: true),
 
   // ------------------------------------------------- notes and issues

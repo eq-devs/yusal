@@ -43,6 +43,22 @@ HouseDocument createTemplate(
       doc = paintCells(doc, floor, [entry.key], entry.value, newId);
     }
   }
+  // Two bedrooms are 卧室 1 and 卧室 2, so a walk button or the assistant
+  // can tell them apart.
+  final rooms = doc.floors.first.rooms;
+  for (final room in rooms) {
+    final same = rooms.where((r) => r.name == room.name).toList();
+    if (same.length < 2) continue;
+    doc = executeDocumentCommand(
+            doc,
+            'RenameRoom',
+            {
+              'roomId': room.id,
+              'value': '${room.name} ${same.indexOf(room) + 1}'
+            },
+            newId)
+        .document!;
+  }
   if (kind == 'two') {
     doc = executeDocumentCommand(doc, 'CopyFloor', {'floorId': floor}, newId)
         .document!;

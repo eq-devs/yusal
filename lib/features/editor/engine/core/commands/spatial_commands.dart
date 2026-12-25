@@ -67,7 +67,7 @@ EditResult carveRoom(HouseDocument doc, String floorId, int left, int bottom,
           ?.id);
     }
     if (owners.length != 1) {
-      return const EditResult(null, '请在同一个空间内划分房间');
+      return const EditResult(null, '新房间要整个落在一间房里，挪一挪或改小一点');
     }
     final reserved = {
       for (final stair in original.stairs)
@@ -114,9 +114,13 @@ EditResult carveRoom(HouseDocument doc, String floorId, int left, int bottom,
         .where((p) => p.status == 'ok')
         .map((p) => p.opening.id)
         .toSet();
-    if (documentOpenings(result, floorId: floorId).any(
-        (p) => healthyOpenings.contains(p.opening.id) && p.status != 'ok')) {
-      return const EditResult(null, '分房会影响已有门窗，请避开门窗位置');
+    final broken = [
+      for (final p in documentOpenings(result, floorId: floorId))
+        if (healthyOpenings.contains(p.opening.id) && p.status != 'ok')
+          p.opening.id
+    ];
+    if (broken.isNotEmpty) {
+      return EditResult(null, '分房会影响已有门窗，请避开门窗位置', 'HOST_CONFLICT', broken);
     }
     return EditResult(result, null);
   } on FormatException catch (error) {

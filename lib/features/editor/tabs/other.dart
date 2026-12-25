@@ -1233,6 +1233,7 @@ extension _OtherTabs on _HouseEditorState {
       'R12': ('厨房或客厅没有窗', 'Асүйде не қонақ бөлмеде терезе жоқ'),
       'R13': ('门偏窄', 'Есік тар'),
       'R14': ('墙没有接上', 'Қабырға жалғанбаған'),
+      'R15': ('家具被压住了', 'Жиһаз қысылып қалды'),
     };
     // Which floor and which room a finding is about: several rooms are
     // often all called "房间", and their messages then read the same.
@@ -1263,10 +1264,14 @@ extension _OtherTabs on _HouseEditorState {
       List<PlanRect> areas,
       bool foundation,
       bool site,
-      UserIssue? own
+      UserIssue? own,
+      String key,
+      VoidCallback? fix
     })>[
       for (final i in doc.extras.issues)
         (
+          key: 'own:${i.id}',
+          fix: null,
           level: Level.values[i.level.index],
           title: i.title,
           text: i.text,
@@ -1283,6 +1288,8 @@ extension _OtherTabs on _HouseEditorState {
         ),
       for (final r in results)
         (
+          key: issueKey(r.ruleId, r.floorId, r.objectIds.join(',')),
+          fix: fixFor(r),
           level: r.level == 'important' ? Level.crit : Level.warn,
           title:
               tr(ruleTitles[r.ruleId]!.$1, ruleTitles[r.ruleId]!.$2),
@@ -1296,6 +1303,8 @@ extension _OtherTabs on _HouseEditorState {
         ),
       for (final c in building)
         (
+          key: issueKey(c.code, c.floorId, c.title.$1),
+          fix: null,
           level: Level.values[c.level.index],
           title: tr3(c.title.$1, c.title.$2, c.title.$3, c.title.$4, ky: c.title.$5, uz: c.title.$6),
           text: tr3(c.text.$1, c.text.$2, c.text.$3, c.text.$4, ky: c.text.$5, uz: c.text.$6),
@@ -1306,7 +1315,9 @@ extension _OtherTabs on _HouseEditorState {
           site: c.site,
           own: null
         ),
-    ]..sort((a, b) {
+    ]
+      ..removeWhere((i) => ignoredIssues.contains(i.key))
+      ..sort((a, b) {
         // The user's own notes first, then by severity.
         final own = (a.own == null ? 1 : 0).compareTo(b.own == null ? 1 : 0);
         return own != 0 ? own : a.level.index.compareTo(b.level.index);
@@ -1421,6 +1432,32 @@ extension _OtherTabs on _HouseEditorState {
                                       height: 1.5,
                                       color: t.muted))),
                         Wrap(spacing: 8, runSpacing: 8, children: [
+                          if (i.fix != null)
+                            Btn(
+                                key: Key('issue-fix-${i.key}'),
+                                label: tr3('帮我改', 'Түзетіп бер', 'Исправить',
+                                    'Fix it for me',
+                                    ky: 'Оңдоп бер', uz: 'Tuzatib ber'),
+                                icon: YIcons.ai,
+                                primary: true,
+                                onPressed: i.fix),
+                          if (i.own == null &&
+                              (i.level == Level.crit || i.level == Level.warn))
+                            Btn(
+                                key: Key('issue-ignore-${i.key}'),
+                                label: tr3('先不管', 'Әзірге қалсын',
+                                    'Пока оставить', 'Not now',
+                                    ky: 'Азырынча калсын', uz: 'Hozircha qolsin'),
+                                onPressed: () {
+                                  update(() => ignoredIssues.add(i.key));
+                                  notify(
+                                      tr3('先不管这一条', 'Бұл әзірге қалды',
+                                          'Пока оставлено', 'Left for now',
+                                          ky: 'Бул азырынча калды',
+                                          uz: 'Bu hozircha qoldi'),
+                                      undo: () => update(
+                                          () => ignoredIssues.remove(i.key)));
+                                }),
                           if (i.areas.isNotEmpty)
                             Btn(
                                 label: i.site
@@ -1464,6 +1501,129 @@ extension _OtherTabs on _HouseEditorState {
             onPressed: () => update(() => issuesUnfolded = true)),
       Note(tr3('这些是设计建议，不能代替当地规范和结构计算。', 'Бұл — жобалау ұсыныстары. Жергілікті норма мен конструкция есебін алмастырмайды.', 'Это рекомендации по проекту. Они не заменяют местные нормы и расчёт конструкций.', "These are design suggestions. They don't replace local codes or structural calculation.", ky: 'Булар долбоорлоо сунуштары. Жергиликтүү ченемдерди жана конструкция эсебин алмаштырбайт.', uz: 'Bular loyihalash tavsiyalari. Mahalliy meʼyorlar va konstruksiya hisobini almashtirmaydi.')),
     ]);
+  }
+
+  /// What a finding is called in [ignoredIssues].
+  String issueKey(String code, String? floorId, String what) =>
+      '$code:${floorId ?? ''}:$what';
+
+  /// The walls of [roomId] on floor [index]: outside ones, or the ones it
+  /// shares with another room, longest first.
+  List<WallSegment> roomWalls(int index, String roomId,
+      {required bool outside}) {
+    final base = derived.floors[index].base;
+    bool mine(UnitEdge e) =>
+        base.owners[e.negative] == roomId || base.owners[e.positive] == roomId;
+    bool between(UnitEdge e) =>
+        base.owners[e.negative] != null && base.owners[e.positive] != null;
+    return [
+      for (final w in base.wallSegments)
+        if (w.kind != 'open' &&
+            (w.kind == 'exterior') == outside &&
+            w.edges.any(mine) &&
+            (outside || w.edges.any((e) => mine(e) && between(e))))
+          w
+    ]..sort((a, b) => (b.end.pos - b.start.pos).compareTo(a.end.pos - a.start.pos));
+  }
+
+  /// Puts a door or window in the middle of the first of [walls] that takes
+  /// it; its id, or null when none does.
+  String? putOn(String floorId, List<WallSegment> walls, OpeningKind kind) {
+    for (final w in walls) {
+      final before = {
+        for (final f in history.present.floors) ...f.openings.map((o) => o.id)
+      };
+      final r = action(
+          'AddOpening',
+          {
+            'floorId': floorId,
+            'anchor': w.ref.anchor,
+            'kind': kind,
+            'tapT': (w.end.pos - w.start.pos) / 2,
+            'centerAtTap': true,
+          },
+          quiet: true);
+      if (r is Applied) {
+        return history.present.floors
+            .expand((f) => f.openings)
+            .firstWhere((o) => !before.contains(o.id))
+            .id;
+      }
+    }
+    return null;
+  }
+
+  /// "Fix it for me" for a layout finding with one plain fix: a door into a
+  /// room shut off, a window where one is missing, a way in, a wider door,
+  /// furniture moved back into a room. Null for the others.
+  VoidCallback? fixFor(CheckResult r) {
+    final floorId = r.floorId;
+    final index = history.present.floors.indexWhere((f) => f.id == floorId);
+    void done(bool ok) {
+      if (ok) {
+        notify(tr3('改好了', 'Түзетілді', 'Исправлено', 'Fixed',
+                ky: 'Оңдолду', uz: 'Tuzatildi'),
+            undo: undo);
+      } else {
+        notify(tr3('这一条没法自动改，请在图上改', 'Мұны өзі түзете алмадым, жоспардан түзетіңіз',
+            'Это не исправить само, поправьте на плане',
+            "This can't be fixed by itself; change it on the plan",
+            ky: 'Муну өзү оңдой албадым, планда оңдоңуз',
+            uz: 'Buni oʻzi tuzatib boʻlmadi, rejada tuzating'));
+      }
+    }
+
+    switch (r.ruleId) {
+      case 'R04' when index >= 0 && r.objectIds.isNotEmpty:
+        return () => done(putOn(floorId!, [
+              ...roomWalls(index, r.objectIds.first, outside: false),
+              ...roomWalls(index, r.objectIds.first, outside: true),
+            ], OpeningKind.door) != null);
+      case 'R05' || 'R12' when index >= 0 && r.objectIds.isNotEmpty:
+        return () => done(putOn(
+                floorId!,
+                roomWalls(index, r.objectIds.first, outside: true),
+                OpeningKind.window) !=
+            null);
+      case 'R08':
+        return () {
+          final ground = history.present.floors.first;
+          final way = derived.floors.first.openings
+              .where((p) =>
+                  p.opening is! WindowOpening &&
+                  p.status == 'ok' &&
+                  p.host?.kind == 'exterior')
+              .firstOrNull;
+          String? door = way?.opening.id;
+          if (door == null) {
+            final rooms = [...ground.rooms]..sort((a, b) =>
+                (a.type == RoomType.hall || a.type == RoomType.living ? 0 : 1)
+                    .compareTo(b.type == RoomType.hall ||
+                            b.type == RoomType.living
+                        ? 0
+                        : 1));
+            for (final room in rooms) {
+              door = putOn(ground.id, roomWalls(0, room.id, outside: true),
+                  OpeningKind.door);
+              if (door != null) break;
+            }
+          }
+          done(door != null &&
+              action('SetMainEntrance', {'openingId': door}, quiet: true)
+                  is Applied);
+        };
+      case 'R13' when r.objectIds.isNotEmpty:
+        final id = r.objectIds.first;
+        final entrance = id == history.present.mainEntranceOpeningId;
+        return () => done(action('ResizeOpening',
+                {'openingId': id, 'width': entrance ? 900 : 700},
+                quiet: true) is Applied);
+      case 'R15' when floorId != null:
+        return () => done(
+            action('MoveFurnitureIn', {'floorId': floorId}, quiet: true)
+                is Applied);
+    }
+    return null;
   }
 
   /// Show [areas] on the drawing of the plot and make them pulse.

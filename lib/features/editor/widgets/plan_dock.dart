@@ -61,7 +61,8 @@ extension _PlanDock on _HouseEditorState {
           tr3('房间', 'Бөлме', 'Комната', 'Room', ky: 'Бөлмө', uz: 'Xona'),
         PlanPanel.wall =>
           tr3('墙', 'Қабырға', 'Стена', 'Wall', ky: 'Дубал', uz: 'Devor'),
-        PlanPanel.opening => tr3('门窗', 'Есік-терезе', 'Двери', 'Doors',
+        PlanPanel.opening => tr3('门窗', 'Есік-терезе', 'Двери и окна',
+            'Doors & windows',
             ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
         PlanPanel.furniture => tr3('家具', 'Жиһаз', 'Мебель', 'Furniture',
             ky: 'Эмерек', uz: 'Mebel'),
@@ -107,6 +108,47 @@ extension _PlanDock on _HouseEditorState {
         ]));
   }
 
+  /// Electrical and water points, beside the furniture panel's title: its
+  /// name while the title keeps one line beside it, else the bolt alone
+  /// (the name as its tooltip), as on a narrow phone in Russian.
+  Widget utilityButton() {
+    final label = '水电'.trKey('Су-электр', 'Электрика и вода',
+        'Electrical and water', 'Электр жана суу', 'Elektr va suv');
+    Future<void> open() async {
+      await chooseUtility();
+      if (mounted && browse) closePlanPanel();
+    }
+
+    final scaler = MediaQuery.textScalerOf(context);
+    double wide(String text, double size, FontWeight weight) => (TextPainter(
+            text: TextSpan(
+                text: text,
+                style: TextStyle(fontSize: size, fontWeight: weight)),
+            maxLines: 1,
+            textScaler: scaler,
+            textDirection: Directionality.of(context))
+          ..layout())
+        .width;
+    // The sheet's inner width: the screen less the panel's own margins.
+    final room = MediaQuery.sizeOf(context).width - 2 * 16 - 20 - 8;
+    final needs = wide(planPanelName(PlanPanel.furniture), 20, FontWeight.w700) +
+        16 +
+        (13 + 16 + 6 + wide(label, 13, FontWeight.w500) + 13) +
+        48;
+    if (needs <= room) {
+      return Btn(
+          key: const Key('add-utility'),
+          label: label,
+          icon: YIcons.bolt,
+          onPressed: open);
+    }
+    return IconButton(
+        key: const Key('add-utility'),
+        tooltip: label,
+        onPressed: open,
+        icon: const Icon(YIcons.bolt, size: 20));
+  }
+
   /// The open panel: what it is for or what to do next, and its choices.
   Widget planPanelCard(PlanPanel panel) {
     final t = Tokens.of(context);
@@ -149,19 +191,7 @@ extension _PlanDock on _HouseEditorState {
                             onPressed: closePlanPanel),
                         const SizedBox(width: 12),
                       ] else if (panel == PlanPanel.furniture)
-                        Btn(
-                            key: const Key('add-utility'),
-                            label: '水电'.trKey(
-                                'Су-электр',
-                                'Электрика и вода',
-                                'Electrical and water',
-                                'Электр жана суу',
-                                'Elektr va suv'),
-                            icon: YIcons.bolt,
-                            onPressed: () async {
-                              await chooseUtility();
-                              if (mounted && browse) closePlanPanel();
-                            }),
+                        utilityButton(),
                       if (panel != PlanPanel.furniture || !justFurnished)
                         IconButton(
                           key: const Key('plan-panel-close'),
@@ -275,7 +305,60 @@ extension _PlanDock on _HouseEditorState {
           _choice(
               'add-trace', traceTitle, tool == EditorTool.trace, chooseTrace),
         ]),
+        // The whole house's shape, where people look for it: beside its
+        // size, not deep in the size dialog.
+        fadeRow([
+          _choice(
+              'add-cut',
+              tr3('切角', 'Бұрышты кесу', 'Срезать угол', 'Cut a corner',
+                  ky: 'Бурчту кесүү', uz: 'Burchakni kesish'),
+              false, () {
+            resetInteraction();
+            cutCornerDialog();
+          }, icon: YIcons.crop),
+          _choice(
+              'add-flip',
+              tr3('翻转', 'Аудару', 'Отразить', 'Mirror',
+                  ky: 'Чагылдыруу', uz: 'Aks ettirish'),
+              false,
+              flipHouse,
+              icon: YIcons.flip),
+        ]),
       ];
+
+  /// Mirrors the whole house, left to right or top to bottom.
+  Future<void> flipHouse() async {
+    resetInteraction();
+    final direction = await showMotionSheet<String>(
+        context: context,
+        builder: (context) => SafeArea(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                  contentPadding: tilePad,
+                  key: const Key('flip-horizontal'),
+                  leading: const Icon(YIcons.flip),
+                  title: Text(tr3('左右翻转', 'Оңнан солға', 'Слева направо',
+                      'Left to right',
+                      ky: 'Солдон оңго', uz: 'Chapdan oʻngga')),
+                  onTap: () => Navigator.pop(context, 'horizontal')),
+              ListTile(
+                  contentPadding: tilePad,
+                  key: const Key('flip-vertical'),
+                  leading: const RotatedBox(
+                      quarterTurns: 1, child: Icon(YIcons.flip)),
+                  title: Text(tr3('上下翻转', 'Жоғарыдан төменге',
+                      'Сверху вниз', 'Top to bottom',
+                      ky: 'Үстүдөн ылдый', uz: 'Tepadan pastga')),
+                  onTap: () => Navigator.pop(context, 'vertical')),
+            ])));
+    if (direction == null || !mounted) return;
+    if (action('MirrorPlan', {'direction': direction}) is Applied) {
+      notify(
+          tr3('房子翻转了', 'Үй аударылды', 'Дом отражён', 'The house is mirrored',
+              ky: 'Үй чагылдырылды', uz: 'Uy aks ettirildi'),
+          undo: undo);
+    }
+  }
 
   String _capital(String s) => s[0].toUpperCase() + s.substring(1);
 
@@ -339,7 +422,7 @@ extension _PlanDock on _HouseEditorState {
                     key: const Key('furnish'),
                     style: FilledButton.styleFrom(
                         minimumSize: const Size(double.infinity, 46)),
-                    onPressed: () => furnishRooms(roomsToFurnish, 0),
+                    onPressed: () => askAndFurnish(roomsToFurnish),
                     icon: const Icon(YIcons.ai, size: 20),
                     label: Text(tr3('一键布置', 'Бірден жиһаздау',
                         'Расставить мебель', 'Furnish for me',
@@ -366,10 +449,48 @@ extension _PlanDock on _HouseEditorState {
       furnished != null &&
       identical(furnished!.all, history.present.extras.furniture);
 
+  /// Furnishes [rooms]; when one already has furniture, asks first whether
+  /// to replace it or only add what is missing.
+  Future<void> askAndFurnish(List<String> rooms) async {
+    final furnished = rooms.any(
+        (id) => furnitureInRoom(history.present, floor.id, id).isNotEmpty);
+    var replace = false;
+    if (furnished) {
+      final choice = await showMotionSheet<bool>(
+          context: context,
+          builder: (context) => SafeArea(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                ListTile(
+                    contentPadding: tilePad,
+                    key: const Key('furnish-replace'),
+                    leading: const Icon(YIcons.refresh),
+                    title: Text(tr3('换掉', 'Ауыстыру', 'Заменить', 'Replace',
+                        ky: 'Алмаштыруу', uz: 'Almashtirish')),
+                    onTap: () => Navigator.pop(context, true)),
+                ListTile(
+                    contentPadding: tilePad,
+                    key: const Key('furnish-fill'),
+                    leading: const Icon(YIcons.add),
+                    title: Text(tr3('只补缺的', 'Жетіспейтінін ғана қосу',
+                        'Только недостающее', 'Only add what is missing',
+                        ky: 'Жетишпегенин гана кошуу',
+                        uz: 'Faqat yetishmaganini qoʻshish')),
+                    onTap: () => Navigator.pop(context, false)),
+              ])));
+      if (choice == null || !mounted) return;
+      replace = choice;
+    }
+    furnishRooms(rooms, 0, replace: replace);
+  }
+
   /// Furnishes [rooms] in one step; the sheet goes down so they show.
-  bool furnishRooms(List<String> rooms, int variant) {
-    final done = action('FurnishRooms',
-        {'floorId': floor.id, 'roomIds': rooms, 'variant': variant});
+  bool furnishRooms(List<String> rooms, int variant, {bool replace = false}) {
+    final done = action('FurnishRooms', {
+      'floorId': floor.id,
+      'roomIds': rooms,
+      'variant': variant,
+      if (replace) 'replace': true
+    });
     if (done is! Applied) return false;
     Haptic.snap();
     update(() {
@@ -378,6 +499,7 @@ extension _PlanDock on _HouseEditorState {
       furnished = (
         rooms: rooms,
         variant: variant,
+        replace: replace,
         all: history.present.extras.furniture
       );
     });
@@ -388,6 +510,6 @@ extension _PlanDock on _HouseEditorState {
   void furnishAnotherWay() {
     final last = furnished!;
     history.undo();
-    furnishRooms(last.rooms, last.variant + 1);
+    furnishRooms(last.rooms, last.variant + 1, replace: last.replace);
   }
 }

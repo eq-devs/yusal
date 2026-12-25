@@ -17,11 +17,15 @@ const toastActionTime = Duration(milliseconds: 5000);
 /// not pressed, however it went (its time ran out, it was sent away,
 /// another toast took its place, the app left the screen). What can only
 /// be taken back while the toast is up is done for good there.
+///
+/// [below]: how much further down it goes, for a page with controls of its
+/// own under the top bar that it must not cover.
 void showToast(BuildContext context, String text,
     {String? actionLabel,
     VoidCallback? action,
     VoidCallback? onPassed,
     Duration? duration,
+    double below = 0,
     Key? key}) {
   final overlay = Overlay.maybeOf(context, rootOverlay: true) ??
       // A navigator's own context is above its overlay.
@@ -46,6 +50,7 @@ void showToast(BuildContext context, String text,
       builder: (_) => ToastPill(
           key: key,
           text: text,
+          below: below,
           actionLabel: action == null ? null : actionLabel,
           action: action == null
               ? null
@@ -111,8 +116,12 @@ class ToastPill extends StatefulWidget {
       required this.onGone,
       this.onPassed,
       this.actionLabel,
+      this.below = 0,
       this.action});
   final String text;
+
+  /// Extra room above it, past the top bar.
+  final double below;
   final Duration duration;
   final VoidCallback onGone;
 
@@ -159,7 +168,10 @@ class _ToastPillState extends State<ToastPill>
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final reduced = Motion.reduced(context);
-    final top = MediaQuery.viewPaddingOf(context).top + kToolbarHeight + 8;
+    final top = MediaQuery.viewPaddingOf(context).top +
+        kToolbarHeight +
+        widget.below +
+        8;
     final shown = CurvedAnimation(parent: _c, curve: Motion.settle);
     final label = widget.actionLabel;
     Widget pill = Material(

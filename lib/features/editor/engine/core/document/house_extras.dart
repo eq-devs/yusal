@@ -147,7 +147,8 @@ class FurnitureItem {
   int get top => y + depth;
 
   FurnitureItem copyWith(
-          {int? x,
+          {String? id,
+          int? x,
           int? y,
           int? width,
           int? depth,
@@ -159,7 +160,7 @@ class FurnitureItem {
           String? label,
           bool clearLabel = false}) =>
       FurnitureItem(
-          id: id,
+          id: id ?? this.id,
           floorId: floorId ?? this.floorId,
           kind: kind ?? this.kind,
           x: x ?? this.x,

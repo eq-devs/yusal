@@ -390,19 +390,26 @@ class PillToggle extends StatelessWidget {
                 child: Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (icon != null) ...[
-                        Icon(icon, size: 16, color: fg),
-                        const SizedBox(width: 6)
-                      ],
-                      Text(label,
+                    // In a narrow column (a phone on its side) a long name
+                    // takes a second line instead of running out of the
+                    // pill; in a scrolling row it keeps one.
+                    child: LayoutBuilder(builder: (context, c) {
+                      final text = Text(label,
+                          maxLines: c.hasBoundedWidth ? 2 : 1,
                           style: TextStyle(
                               fontSize: 13,
                               color: fg,
                               fontWeight: selected
                                   ? FontWeight.w600
-                                  : FontWeight.w500))
-                    ])))));
+                                  : FontWeight.w500));
+                      return Row(mainAxisSize: MainAxisSize.min, children: [
+                        if (icon != null) ...[
+                          Icon(icon, size: 16, color: fg),
+                          const SizedBox(width: 6)
+                        ],
+                        if (c.hasBoundedWidth) Flexible(child: text) else text
+                      ]);
+                    })))));
     return tooltip == null
         ? pill
         : Tooltip(message: tooltip, excludeFromSemantics: true, child: pill);
@@ -699,6 +706,15 @@ String get enterANumber => tr3(
     '请输入数字', 'Сан енгізіңіз', 'Введите число', 'Enter a number',
     ky: 'Сан киргизиңиз', uz: 'Son kiriting');
 
+/// Said under a figure outside what fits, with the range in [unit].
+String between(String low, String high, String unit) => tr3(
+    '要在 $low 到 $high $unit之间',
+    '$low – $high $unit аралығында болуы керек',
+    'Нужно от $low до $high $unit',
+    'Must be $low–$high $unit',
+    ky: '$low – $high $unit аралыгында болушу керек',
+    uz: '$low – $high $unit oraligʻida boʻlishi kerak');
+
 /// One value typed on a sheet that rises over the keyboard, returning the
 /// edited text, or null when cancelled.
 ///
@@ -715,7 +731,8 @@ Future<String?> promptText(BuildContext context,
     bool number = false,
     bool multiline = false,
     String? suffix,
-    double? Function(String text)? reads}) {
+    double? Function(String text)? reads,
+    String? Function(double value)? check}) {
   return showMotionSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -730,7 +747,8 @@ Future<String?> promptText(BuildContext context,
                   ok: ok,
                   multiline: multiline,
                   suffix: suffix,
-                  reads: number ? reads ?? parseNumber : null))));
+                  reads: number ? reads ?? parseNumber : null,
+                  check: check))));
 }
 
 class _PromptField extends StatefulWidget {
@@ -741,7 +759,8 @@ class _PromptField extends StatefulWidget {
       required this.ok,
       required this.multiline,
       required this.suffix,
-      required this.reads});
+      required this.reads,
+      this.check});
   final String title;
   final String initial;
   final String cancel;
@@ -751,6 +770,9 @@ class _PromptField extends StatefulWidget {
 
   /// Null for words; for a figure, what reads it.
   final double? Function(String text)? reads;
+
+  /// For a figure that reads, what is wrong with it; null when it fits.
+  final String? Function(double value)? check;
 
   @override
   State<_PromptField> createState() => _PromptFieldState();
@@ -763,6 +785,9 @@ class _PromptFieldState extends State<_PromptField> {
 
   /// Sent with a figure that could not be read, until it can be.
   bool _refused = false;
+
+  /// What is wrong with a figure that reads but does not fit.
+  String? _problem;
 
   /// An amount as it will be kept, under a field where it is written
   /// otherwise (`1,200` → 1 200, `30万` → 300 000); null when it reads as
@@ -788,13 +813,26 @@ class _PromptFieldState extends State<_PromptField> {
     super.dispose();
   }
 
+  String? get _wrong {
+    final reads = widget.reads;
+    final check = widget.check;
+    if (reads == null || check == null || _text.text.trim().isEmpty) {
+      return null;
+    }
+    final value = reads(_text.text);
+    return value == null || !value.isFinite ? null : check(value);
+  }
+
   void _send() {
-    if (_readable) {
+    if (_readable && _wrong == null) {
       Navigator.pop(context, _text.text);
       return;
     }
     Haptic.error();
-    setState(() => _refused = true);
+    setState(() {
+      _refused = !_readable;
+      _problem = _wrong;
+    });
   }
 
   @override
@@ -818,12 +856,13 @@ class _PromptFieldState extends State<_PromptField> {
                         : TextInputType.text,
                 decoration: InputDecoration(
                     suffixText: widget.suffix,
-                    errorText: _refused ? enterANumber : null,
+                    errorText: _refused ? enterANumber : _problem,
                     helperText: _reading),
                 // Put right, the field stops saying so at once; an amount
                 // written with separators or words shows how it is read.
                 onChanged: (_) => setState(() {
                   if (_refused && _readable) _refused = false;
+                  if (_problem != null && _wrong == null) _problem = null;
                 }),
                 onSubmitted: widget.multiline ? null : (_) => _send()),
             const SizedBox(height: 16),

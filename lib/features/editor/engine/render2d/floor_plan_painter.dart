@@ -1209,11 +1209,14 @@ class FloorPlanPainter extends CustomPainter {
             rect.center + const Offset(0, 6), cross);
     }
     if (resizeHandles) {
-      // Round grips with two-way arrows: drag right edge for width, top
-      // edge for length.
-      final right = point(width, depth / 2, size);
-      final top = point(width / 2, depth, size);
-      for (final (center, horizontal) in [(right, true), (top, false)]) {
+      // Round grips with two-way arrows on all four sides: each side
+      // moves on its own, the far side stays.
+      for (final (center, horizontal) in [
+        (point(width, depth / 2, size), true),
+        (point(width / 2, depth, size), false),
+        (point(0, depth / 2, size), true),
+        (point(width / 2, 0, size), false),
+      ]) {
         final r = px(16);
         canvas
           ..drawCircle(center, r + px(2), Paint()..color = t.panel)
@@ -1700,7 +1703,11 @@ class FloorPlanPainter extends CustomPainter {
   DimensionSpan? dimensionAt(Offset local, Size size, {double reach = 16}) {
     for (final s in dimensionSpans(size)) {
       if (!s.labelled) continue;
-      final half = math.max(px(22), (s.to - s.from).distance / 2 - px(4));
+      // The figure and a finger's width round it (44 px at least), never
+      // the whole line: the band beside the drawing stays blank to a tap.
+      final digits = '${(s.b - s.a).round()}'.length;
+      final half = math.min(math.max(px(22), px(digits * 3.1 + 10)),
+          math.max(px(22), (s.to - s.from).distance / 2 - px(4)));
       final box = s.horizontal
           ? Rect.fromCenter(
               center: s.label, width: half * 2, height: px(reach) * 2)

@@ -544,7 +544,12 @@ extension _PlanTab on _HouseEditorState {
     for (final i in doc.extras.issues) {
       count(Level.values[i.level.index]);
     }
+    // What was put aside with "not now" is not counted.
     for (final r in runChecks(doc, derived)) {
+      if (ignoredIssues
+          .contains(issueKey(r.ruleId, r.floorId, r.objectIds.join(',')))) {
+        continue;
+      }
       count(r.level == 'important' ? Level.crit : Level.warn);
     }
     for (final c in [
@@ -552,6 +557,9 @@ extension _PlanTab on _HouseEditorState {
       ...heatChecks(doc, heatLoss(doc, derived)),
       ...siteChecks(doc, nameOf: siteItemName),
     ]) {
+      if (ignoredIssues.contains(issueKey(c.code, c.floorId, c.title.$1))) {
+        continue;
+      }
       count(Level.values[c.level.index]);
     }
     return (crit: crit, warn: warn);
@@ -595,12 +603,21 @@ extension _PlanTab on _HouseEditorState {
                 padding: const EdgeInsets.symmetric(horizontal: 8)),
             onPressed: cancelStamp,
             child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+        // Grey while it cannot go down; a press then still answers, with
+        // the reason, instead of doing nothing.
         FilledButton(
             key: const Key('stamp-place'),
             style: FilledButton.styleFrom(
                 visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 14)),
-            onPressed: spatialError == null ? placeStamp : null,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                backgroundColor:
+                    spatialError == null ? null : t.ink.withValues(alpha: 0.12),
+                foregroundColor:
+                    spatialError == null ? null : t.ink.withValues(alpha: 0.38)),
+            onPressed: () {
+              if (spatialError != null) Haptic.error();
+              placeStamp();
+            },
             child: Text(tr3('放下', 'Қою', 'Поставить', 'Place', ky: 'Коюу', uz: 'Joylash'))),
       ],
       if (tool == EditorTool.drawWall)

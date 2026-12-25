@@ -40,8 +40,6 @@ void main() {
           .allMatches(source))
         m.group(1)!
     }
-      // Listed among the room commands, carried out by none.
-      ..remove('DeleteRoom')
       // Run by the room card's size dialog only; voice sets sizes through
       // the wall commands.
       ..remove('ResizeRoom')
@@ -178,11 +176,11 @@ void main() {
       ),
       (
         'AddFurniture',
-        {'floorId': floor.id, 'kind': 'sofa', 'x': 1000, 'y': 1000, 'id': 'f1'},
+        {'floorId': floor.id, 'kind': 'sofa', 'x': 2500, 'y': 1000, 'id': 'f1'},
         {
           'floorId': floor.id,
           'kind': FurnitureKind.sofa,
-          'x': 1000,
+          'x': 2500,
           'y': 1000,
           'id': 'f1'
         }

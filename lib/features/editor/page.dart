@@ -1,5 +1,6 @@
 import 'package:yusal/features/shared/ui/components.dart' show SettingsRow;
 import 'package:yusal/features/shared/ui/toast.dart';
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmDialog;
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -21,6 +22,7 @@ import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.d
 import 'package:yusal/features/editor/engine/core/geometry/changed_places.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_snap.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 import 'package:yusal/features/editor/engine/core/history/design_history.dart';
 import 'package:yusal/features/editor/engine/core/commands/delete_axis.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
@@ -41,6 +43,7 @@ import 'package:yusal/features/editor/widgets/perf_meter.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 import 'package:yusal/features/editor/util/next_step.dart';
+import 'package:yusal/features/editor/util/undo_note.dart';
 import 'package:yusal/features/editor/util/wall_attachment_points.dart';
 import 'package:yusal/features/editor/util/wall_snap.dart';
 import 'package:yusal/features/editor/widgets/drawings_page.dart';
@@ -612,6 +615,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// the good points unfold on demand.
   bool issuesUnfolded = false;
 
+  /// Findings put aside with "not now" in this session, by [issueKey].
+  final ignoredIssues = <String>{};
+
   /// The design shown in the scheme comparison.
   String? compareId;
   HouseDocument? compareDoc;
@@ -874,7 +880,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         _ => issuesTab(wide),
       };
 
+  /// Pieces of furniture picked together ("pick several"): moved and
+  /// deleted as one. Empty when one thing at a time is picked.
+  final pickedFurniture = <String>{};
+
   void clearSelection() {
+    pickedFurniture.clear();
     panelFull = false;
     roomUses = false;
     selectedRoomId = null;
@@ -899,20 +910,23 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     if (editStart != null) {
       deleteSelectedWall();
     } else if (selectedUtilityId != null) {
-      final id = selectedUtilityId!;
-      setState(clearSelection);
-      action('DeleteUtility', {'utilityId': id});
+      final u = history.present.extras.utilities
+          .where((u) => u.id == selectedUtilityId)
+          .firstOrNull;
+      if (u != null) deleteUtility(u);
     } else if (selectedFurnitureId != null) {
-      final id = selectedFurnitureId!;
+      final f = history.present.extras.furniture
+          .where((f) => f.id == selectedFurnitureId)
+          .firstOrNull;
       setState(clearSelection);
-      action('DeleteFurniture', {'furnitureId': id});
+      if (f != null &&
+          action('DeleteFurniture', {'furnitureId': f.id}) is Applied) {
+        saidDeleted(f.label ?? furnitureName(f.kind));
+      }
     } else if (selectedOpeningId != null) {
       final opening =
           floor.openings.where((o) => o.id == selectedOpeningId).firstOrNull;
-      if (opening != null) {
-        setState(clearSelection);
-        action('DeleteOpening', {'openingId': opening.id});
-      }
+      if (opening != null) deleteOpening(opening);
     }
   }
 
@@ -1110,7 +1124,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   String? furnishRoomId;
 
   /// What "furnish" last put in, while it is still the last thing done.
-  ({List<String> rooms, int variant, List<FurnitureItem> all})? furnished;
+  ({
+    List<String> rooms,
+    int variant,
+    bool replace,
+    List<FurnitureItem> all
+  })? furnished;
 
   /// The kind of opening last picked, this time in the editor.
   OpeningKind? lastOpening;
@@ -1253,11 +1272,55 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       stampStair = false;
       movingStairId = null;
       roomStamp = (w: w, d: d);
-      for (final c in [corner, 'bl', 'br', 'tl', 'tr']) {
-        setStamp(c.endsWith('l') ? 0 : (fp.width - w).toDouble(),
-            c.startsWith('b') ? 0 : (fp.depth - d).toDouble());
-        if (spatialError == null) break;
+      // At the corner asked for, or the nearest place to it that works;
+      // never off to another corner. Where nothing near it works, it
+      // stays in that corner and says why.
+      final x0 = corner.endsWith('l') ? 0.0 : (fp.width - w).toDouble();
+      final y0 = corner.startsWith('b') ? 0.0 : (fp.depth - d).toDouble();
+      final sx = corner.endsWith('l') ? 1 : -1;
+      final sy = corner.startsWith('b') ? 1 : -1;
+      const steps = [0, 300, 600, 1200, 2000];
+      final tries = [
+        for (final i in steps)
+          for (final j in steps) (i, j)
+      ]..sort((a, b) => (a.$1 + a.$2).compareTo(b.$1 + b.$2));
+      var found = false;
+      for (final (i, j) in tries) {
+        if (x0 + sx * i < 0 || x0 + sx * i + w > fp.width) continue;
+        if (y0 + sy * j < 0 || y0 + sy * j + d > fp.depth) continue;
+        setStamp(x0 + sx * i, y0 + sy * j);
+        if (spatialError == null) {
+          found = true;
+          break;
+        }
       }
+      // Nothing near the corner: the nearest corner of a room it fits in,
+      // so it lies where it can be put down instead of where it cannot.
+      if (!found) {
+        final rooms = [
+          for (final g in base.roomGeometry)
+            for (final r in g.clearRects)
+              if (r.right - r.left >= w - stampWalls &&
+                  r.top - r.bottom >= d - stampWalls)
+                for (final (x, y) in [
+                  (r.left, r.bottom),
+                  (r.right - w, r.bottom),
+                  (r.left, r.top - d),
+                  (r.right - w, r.top - d)
+                ])
+                  (x.clamp(0, math.max(0, fp.width - w)).toDouble(),
+                      y.clamp(0, math.max(0, fp.depth - d)).toDouble())
+        ]..sort((a, b) => ((a.$1 - x0).abs() + (a.$2 - y0).abs())
+            .compareTo((b.$1 - x0).abs() + (b.$2 - y0).abs()));
+        for (final (x, y) in rooms) {
+          setStamp(x, y);
+          if (spatialError == null) {
+            found = true;
+            break;
+          }
+        }
+      }
+      if (!found) setStamp(x0, y0);
     });
     if (spatialPreview != null) reveal(spatialPreview!);
   }
@@ -1768,6 +1831,32 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       if (at != null) showOpeningInTheWay(at);
       return;
     }
+    // A window between two rooms is seldom meant: said at once, with the
+    // door it more likely was.
+    final added = floor.openings.where((o) => !ids.contains(o.id)).firstOrNull;
+    final host = added is WindowOpening
+        ? derived.floors[floorIndex].openings
+            .where((p) => p.opening.id == added.id)
+            .firstOrNull
+            ?.host
+        : null;
+    if (added != null && host != null && host.kind != 'exterior') {
+      notify(
+          tr3('这扇窗在两间房之间', 'Бұл терезе екі бөлменің арасында',
+              'Это окно между двумя комнатами', 'This window is between two rooms',
+              ky: 'Бул терезе эки бөлмөнүн ортосунда',
+              uz: 'Bu deraza ikki xona orasida'),
+          undo: () => action('SetOpeningKind',
+              {'openingId': added.id, 'kind': OpeningKind.door}),
+          undoLabel: tr3('换成门', 'Есікке ауыстыру', 'Сделать дверью',
+              'Make it a door',
+              ky: 'Эшикке алмаштыруу', uz: 'Eshikka almashtirish'),
+          duration: const Duration(seconds: 6));
+      if (phone && planPanel == PlanPanel.opening) {
+        Haptic.tick();
+        return;
+      }
+    }
     // From the bar it stays in hand: a house has a dozen windows, and each
     // wall tapped gets one until 结束.
     if (phone && planPanel == PlanPanel.opening) {
@@ -1779,7 +1868,6 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
     if (phone) tool = EditorTool.browse;
     // Select it at once: its card says how to change or delete it.
-    final added = floor.openings.where((o) => !ids.contains(o.id)).firstOrNull;
     if (added != null) selectOpening(added);
     notify(
         tr3(
@@ -1825,13 +1913,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     return true;
   }
 
-  /// A short message under the bar; [undo] adds an undo button.
-  void notify(String message, {VoidCallback? undo, Duration? duration}) {
+  /// A short message under the bar; [undo] adds an undo button, called
+  /// [undoLabel] when that says better what it gives back.
+  void notify(String message,
+      {VoidCallback? undo, String? undoLabel, Duration? duration}) {
     if (!mounted) return;
     showToast(context, coreMessage(message),
         duration: duration,
-        actionLabel: tr3('撤销', 'Болдырмау', 'Отменить', 'Undo',
-            ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
+        // Under the plan / 3D / cost switch on a phone, not over it.
+        below: phone ? 44 : 0,
+        actionLabel: undoLabel ??
+            tr3('撤销', 'Болдырмау', 'Отменить', 'Undo',
+                ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
         action: undo);
   }
 
@@ -1849,9 +1942,44 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
   }
 
+  /// Every delete of one thing is done at once and offers it back.
+  void saidDeleted(String what) => notify(
+      tr3('已删除$what', '$what жойылды', 'Удалено: $what', 'Deleted: $what',
+          ky: 'Өчүрүлдү: $what', uz: 'Oʻchirildi: $what'),
+      undo: undo);
+
+  /// The command behind each recent step, with the design it made; and
+  /// behind each step undone, with the design it was undone to. A step
+  /// that is not the one on top (made some other way) is named from what
+  /// changed instead.
+  final steps = <({HouseDocument doc, String kind})>[];
+  final undone = <({HouseDocument doc, String kind})>[];
+
+  /// Says what an undo or redo changed, and shows where on the plan.
+  void sayStep(HouseDocument was, String fallback, {bool redo = false}) {
+    final from = redo ? undone : steps;
+    final to = redo ? steps : undone;
+    final top = from.lastOrNull;
+    final kind = top != null && identical(top.doc, was) ? top.kind : null;
+    if (kind != null) {
+      from.removeLast();
+      to.add((doc: history.present, kind: kind));
+    } else {
+      from.clear();
+    }
+    final note = stepNote(was, history.present, kind: kind, redo: redo);
+    notify(note?.text ?? fallback);
+    if (note == null || tab != 'plan') return;
+    final away = note.floorId != null && note.floorId != floor.id;
+    if (note.area != null || away) {
+      locate(note.floorId ?? floor.id, [if (note.area case final a?) a]);
+    }
+  }
+
   void undo() {
     if (!history.canUndo) return;
     Haptic.tap();
+    final was = history.present;
     setState(() {
       cancelDrag();
       history.undo();
@@ -1862,14 +1990,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         tool = EditorTool.browse;
       }
     });
-    notify(tr3('已撤销上一步', 'Соңғы әрекет болдырылмады',
-        'Последнее действие отменено', 'Last action undone',
-        ky: 'Акыркы аракет жокко чыгарылды', uz: 'Oxirgi amal bekor qilindi'));
+    sayStep(
+        was,
+        tr3('已撤销上一步', 'Соңғы әрекет болдырылмады',
+            'Последнее действие отменено', 'Last action undone',
+            ky: 'Акыркы аракет жокко чыгарылды',
+            uz: 'Oxirgi amal bekor qilindi'));
   }
 
   void redo() {
     if (!history.canRedo) return;
     Haptic.tap();
+    final was = history.present;
     setState(() {
       cancelDrag();
       history.redo();
@@ -1880,8 +2012,11 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         tool = EditorTool.browse;
       }
     });
-    notify(tr3('已重做', 'Қайталанды', 'Действие повторено', 'Action redone',
-        ky: 'Аракет кайра аткарылды', uz: 'Amal qayta bajarildi'));
+    sayStep(
+        was,
+        tr3('已重做', 'Қайталанды', 'Действие повторено', 'Action redone',
+            ky: 'Аракет кайра аткарылды', uz: 'Amal qayta bajarildi'),
+        redo: true);
   }
 
   /// Sets a floor's height and says at once when a stair no longer fits
@@ -1921,6 +2056,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             now: () => DateTime.now().toUtc().toIso8601String()));
     if (result is Applied) {
       final before = derived;
+      final was = history.present;
       final notes = phone && (tab == 'plan' || tab == 'cost');
       final cost = notes ? estimate.total : 0;
       setState(() {
@@ -1928,32 +2064,254 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             .commit(composeDocument(history.present.meta, result.newState))) {
           changed();
           if (notes) noteChange(before, cost);
+          steps.add((doc: history.present, kind: kind));
+          if (steps.length > 200) steps.removeAt(0);
+          undone.clear();
         }
       });
+      if (!quiet &&
+          !warnBig(was) &&
+          kind != 'MoveFurnitureIn' &&
+          !warnPressed(was) &&
+          kind.endsWith('DrawnWall')) {
+        warnNoDoor(was, before);
+      }
     } else if (!quiet) {
-      final message = result is Rejected
-          ? result.message
-          : (result as NeedsResolution).conflict.message;
+      final blocked = result is Rejected
+          ? openingInTheWay(result.objectIds)
+          : null;
+      final message = blocked?.$1 ??
+          (result is Rejected
+              ? result.message
+              : (result as NeedsResolution).conflict.message);
+      if (blocked != null) flash([blocked.$2], brief: true);
       notify(message);
     }
     return result;
   }
 
-  Future<String?> ask(String label, String value, {bool number = false}) =>
+  /// A house bigger than homes usually are: a side over 30 m, or over
+  /// 600 ㎡ a floor.
+  static bool bigHouse(int w, int d) =>
+      w > 30000 || d > 30000 || w * d > 600000000;
+
+  /// Set while a size already asked about is applied.
+  bool bigAsked = false;
+
+  String houseSize(int w, int d) =>
+      '${dec((w / 1000).toStringAsFixed(1))} × ${dec((d / 1000).toStringAsFixed(1))} $unitM';
+
+  /// Sets the house's size from a dialog; a size far beyond a home's asks
+  /// first.
+  Future<void> resizeHouse(Map<String, dynamic> args) async {
+    final fp = history.present.footprint;
+    final w = (args['width'] as int?) ?? fp.width;
+    final d = (args['depth'] as int?) ?? fp.depth;
+    if (bigHouse(w, d) && !bigHouse(fp.width, fp.depth)) {
+      final yes = await confirmDialog(
+          context,
+          tr3('房子要这么大吗？', 'Үй осынша үлкен бола ма?',
+              'Дом будет таким большим?', 'Make the house this big?',
+              ky: 'Үй ушунчалык чоң болобу?', uz: 'Uy shunchalik katta boʻladimi?'),
+          body: tr3(
+              '${houseSize(w, d)}，比一般的住宅大很多。',
+              '${houseSize(w, d)}, әдеттегі үйден әлдеқайда үлкен.',
+              '${houseSize(w, d)} — намного больше обычного дома.',
+              '${houseSize(w, d)} is far bigger than a usual home.',
+              ky: '${houseSize(w, d)}, кадимки үйдөн алда канча чоң.',
+              uz: '${houseSize(w, d)}, oddiy uydan ancha katta.'),
+          ok: tr3('就这么大', 'Осылай қалсын', 'Да, такой', 'Yes, this big',
+              ky: 'Ушундай болсун', uz: 'Shunday boʻlsin'));
+      if (!yes || !mounted) return;
+    }
+    bigAsked = true;
+    action('SetFootprintSize', args);
+    bigAsked = false;
+  }
+
+  /// After a drag made the house far bigger than a home, without asking:
+  /// says how big, and offers the size it was.
+  bool warnBig(HouseDocument before) {
+    final fp = history.present.footprint;
+    if (bigAsked ||
+        !bigHouse(fp.width, fp.depth) ||
+        bigHouse(before.footprint.width, before.footprint.depth)) {
+      return false;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      notify(
+          tr3(
+              '房子有 ${houseSize(fp.width, fp.depth)}，比一般的住宅大很多',
+              'Үй ${houseSize(fp.width, fp.depth)}, әдеттегі үйден әлдеқайда үлкен',
+              'Дом ${houseSize(fp.width, fp.depth)} — намного больше обычного',
+              'The house is ${houseSize(fp.width, fp.depth)}, far bigger than a usual home',
+              ky: 'Үй ${houseSize(fp.width, fp.depth)}, кадимки үйдөн алда канча чоң',
+              uz: 'Uy ${houseSize(fp.width, fp.depth)}, oddiy uydan ancha katta'),
+          undo: undo,
+          duration: const Duration(seconds: 6));
+    });
+    return true;
+  }
+
+  /// After an edit that left furniture in a wall, under a stair or outside
+  /// the house where it was not before: says how many, and offers to move
+  /// them back into a room. Said after whatever the edit itself says.
+  bool warnPressed(HouseDocument before) {
+    final floorId = floor.id;
+    if (!history.present.floors.any((f) => f.id == floorId) ||
+        !before.floors.any((f) => f.id == floorId)) {
+      return false;
+    }
+    final was = {for (final f in furniturePressed(before, floorId)) f.id};
+    final now = [
+      for (final f in furniturePressed(history.present, floorId))
+        if (!was.contains(f.id)) f.id
+    ];
+    if (now.isEmpty) return false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final n = now.length;
+      notify(
+          tr3('有 $n 件家具被压住了', '$n жиһаз қысылып қалды',
+              'Мебель оказалась в стене или под лестницей: $n',
+              '$n ${n == 1 ? 'piece' : 'pieces'} of furniture caught in the way',
+              ky: '$n эмерек кысылып калды', uz: '$n ta mebel qisilib qoldi'),
+          undo: () => action('MoveFurnitureIn',
+              {'floorId': floorId, 'furnitureIds': now}),
+          undoLabel: tr3('挪进房间', 'Бөлмеге жылжыту', 'Передвинуть в комнату',
+              'Move into the room',
+              ky: 'Бөлмөгө жылдыруу', uz: 'Xonaga surish'),
+          duration: const Duration(seconds: 6));
+    });
+    return true;
+  }
+
+  /// After a wall edit that shut a room off with no door into it: names the
+  /// room (or says how many), right away, while the wall is still in mind.
+  void warnNoDoor(HouseDocument before, DerivedHouse beforeDerived) {
+    Set<String> shut(HouseDocument doc, DerivedHouse derived) => {
+          for (final r in runChecks(doc, derived))
+            if (r.ruleId == 'R04' && r.floorId == floor.id) ...r.objectIds
+        };
+    final was = shut(before, beforeDerived);
+    final now = [
+      for (final id in shut(history.present, derived))
+        if (!was.contains(id)) id
+    ];
+    if (now.isEmpty) return;
+    final rooms = {for (final r in floor.rooms) r.id: r};
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final room = now.length == 1 ? rooms[now.single] : null;
+      final name = room == null ? null : displayRoomName(room);
+      final n = now.length;
+      notify(
+          name != null
+              ? tr3('「$name」没有门了', '«$name» есіксіз қалды',
+                  '«$name» осталась без двери', '“$name” has no door now',
+                  ky: '«$name» эшиксиз калды', uz: '“$name” eshiksiz qoldi')
+              : tr3('有 $n 间房没有门了', '$n бөлме есіксіз қалды',
+                  'Комнат без двери: $n', '$n rooms have no door now',
+                  ky: '$n бөлмө эшиксиз калды',
+                  uz: '$n ta xona eshiksiz qoldi'),
+          duration: const Duration(seconds: 5));
+    });
+  }
+
+  /// The value nearest [want], going from [from] (which works), that
+  /// [works] still takes, to 10 mm; [from] itself when nothing past it does.
+  static int nearestThatWorks(int from, int want, bool Function(int) works) {
+    if (from == want || works(want)) return want;
+    var good = from;
+    var bad = want;
+    while ((bad - good).abs() > 10) {
+      final mid = (good + bad) ~/ 2;
+      if (works(mid)) {
+        good = mid;
+      } else {
+        bad = mid;
+      }
+    }
+    return good;
+  }
+
+  /// The first of [ids] that is a door or window on this house, said by
+  /// the rooms it is between, and where it is: what stands in the way of
+  /// an edit, so the one refused knows what to move.
+  (String, PlanRect)? openingInTheWay(List<String> ids) {
+    for (final id in ids) {
+      for (var i = 0; i < history.present.floors.length; i++) {
+        final g = derived.floors[i];
+        final p = g.openings.where((p) => p.opening.id == id).firstOrNull;
+        if (p == null) continue;
+        final rooms = {for (final r in history.present.floors[i].rooms) r.id: r};
+        final names = <String>{
+          for (final e in g.base.edgesOnAxis(p.axis.id))
+            if (e.start.pos < p.end && p.start < e.end.pos)
+              for (final c in [e.negative, e.positive])
+                if (rooms[g.base.owners[c]] case final room?)
+                  displayRoomName(room)
+        }.toList();
+        final kind = openingName(p.opening);
+        final where = switch (names.length) {
+          0 => kind,
+          1 => tr3('「${names[0]}」的$kind', '«${names[0]}» бөлмесінің $kind',
+              '$kind в «${names[0]}»', 'the $kind of the ${names[0]}',
+              ky: '«${names[0]}» бөлмөсүнүн $kind',
+              uz: '“${names[0]}” xonasining $kind'),
+          _ => tr3(
+              '「${names[0]}」和「${names[1]}」之间的$kind',
+              '«${names[0]}» мен «${names[1]}» арасындағы $kind',
+              '$kind между «${names[0]}» и «${names[1]}»',
+              'the $kind between the ${names[0]} and the ${names[1]}',
+              ky: '«${names[0]}» менен «${names[1]}» ортосундагы $kind',
+              uz: '“${names[0]}” va “${names[1]}” orasidagi $kind'),
+        };
+        final u = (p.start + p.end) / 2;
+        final c = p.axis.pos.toDouble();
+        final half = (p.end - p.start) / 2;
+        final at = p.axis.dir == AxisDir.H
+            ? PlanRect(u - half, c - 200, u + half, c + 200)
+            : PlanRect(c - 200, u - half, c + 200, u + half);
+        return (
+          tr3('会碰到$where，先挪开它或少改一点',
+              '$where кедергі болады: оны жылжытыңыз не азырақ өзгертіңіз',
+              'Мешает $where: передвиньте её или измените меньше',
+              'It would hit $where; move that first or change less',
+              ky: '$where тоскоол болот: аны жылдырыңыз же азыраак өзгөртүңүз',
+              uz: '$where xalaqit beradi: uni suring yoki kamroq oʻzgartiring'),
+          at
+        );
+      }
+    }
+    return null;
+  }
+
+  Future<String?> ask(String label, String value,
+          {bool number = false, String? Function(double value)? check}) =>
       promptText(context,
           title: label,
           initial: value,
           number: number,
+          check: check,
           cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
               ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
           ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'));
 
-  Future<int?> length(String label, int value) async {
+  /// A length typed in metres; with [range] in millimetres, a figure
+  /// outside it is refused in the field with the range.
+  Future<int?> length(String label, int value, {(int, int)? range}) async {
     final result = await ask(
         tr3('$label（米）', '$label (м)', '$label (м)', '$label (m)',
             ky: '$label (м)', uz: '$label (m)'),
         (value / 1000).toStringAsFixed(2),
-        number: true);
+        number: true,
+        check: range == null
+            ? null
+            : (v) => v * 1000 < range.$1 - 0.5 || v * 1000 > range.$2 + 0.5
+                ? between(m2dp(range.$1), m2dp(range.$2), unitM)
+                : null);
     final parsed = parseNumber(result ?? '');
     if (parsed == null) return null;
     return (parsed * 1000).round();
@@ -1990,12 +2348,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                       ky: 'Астыңкы кабатты көчүрүү',
                       uz: 'Pastki qavatdan nusxa olish')),
                   subtitle: Text(tr3(
-                      '房间、墙和门窗都一样，再改不一样的地方',
-                      'Бөлмелер, қабырғалар, есік-терезелер бірдей; кейін өзгертесіз',
-                      'Те же комнаты, стены, окна и двери; потом измените, что нужно',
-                      'Same rooms, walls, windows and doors; change what you need afterwards',
-                      ky: 'Ошол эле бөлмөлөр, дубалдар, терезелер жана эшиктер; кийин керегин өзгөртөсүз',
-                      uz: 'Xuddi shu xonalar, devorlar, derazalar va eshiklar; keyin keraklisini oʻzgartirasiz')),
+                      '房间、墙和门窗照搬，外门变成窗，家具不带',
+                      'Бөлмелер, қабырғалар, есік-терезелер көшеді; сыртқы есіктер терезе болады, жиһаз көшпейді',
+                      'Комнаты, стены, окна и двери те же; наружные двери станут окнами, мебель не копируется',
+                      'Same rooms, walls, windows and doors; outside doors become windows, furniture stays below',
+                      ky: 'Бөлмөлөр, дубалдар, терезе-эшиктер көчөт; сырткы эшиктер терезе болот, эмерек көчпөйт',
+                      uz: 'Xonalar, devorlar, eshik-derazalar koʻchadi; tashqi eshiklar derazaga aylanadi, mebel koʻchmaydi')),
                   onTap: () => Navigator.pop(context, 'CopyFloor')),
             ])));
     if (choice == null || !mounted) return;
@@ -2010,8 +2368,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       floorIndex = history.present.floors.length - 1;
       derive();
     });
+    final added = tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi');
+    // A copy says how many outside doors came up as windows.
+    final below = before.floors.last.openings
+        .where((o) => o is! WindowOpening)
+        .length;
+    final doors = choice == 'CopyFloor'
+        ? below - floor.openings.where((o) => o is! WindowOpening).length
+        : 0;
     notify(
-        tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'),
+        doors > 0
+            ? '$added${tr3('，$doors 扇外门改成了窗', '; $doors сыртқы есік терезе болды', '; наружных дверей стало окнами: $doors', '; $doors outside ${doors == 1 ? 'door' : 'doors'} became ${doors == 1 ? 'a window' : 'windows'}', ky: '; $doors сырткы эшик терезе болду', uz: '; $doors ta tashqi eshik derazaga aylandi')}'
+            : added,
         undo: undo);
   }
 
@@ -2696,6 +3064,74 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     Haptic.tick();
   }
 
+  /// Takes away a stretch of outer wall: asked first, since that side of
+  /// the house is then open to the weather, and given back from the
+  /// message after.
+  /// Deletes a door or window, and offers it back. The way in asks first:
+  /// without it the house has no door to the street.
+  Future<void> deleteOpening(Opening o) async {
+    if (o.id == history.present.mainEntranceOpeningId) {
+      final yes = await confirmDialog(
+          context,
+          tr3('删掉入户门？', 'Кіреберіс есігі жойылсын ба?',
+              'Удалить входную дверь?', 'Delete the front door?',
+              ky: 'Кире бериш эшиги өчүрүлсүнбү?',
+              uz: 'Kirish eshigi oʻchirilsinmi?'),
+          body: tr3('房子就没有入口了。', 'Үйге кіретін есік қалмайды.',
+              'В доме не останется входа.', 'The house will have no way in.',
+              ky: 'Үйгө кире турган эшик калбайт.',
+              uz: 'Uyga kiradigan eshik qolmaydi.'),
+          ok: tr3('删除', 'Жою', 'Удалить', 'Delete',
+              ky: 'Өчүрүү', uz: 'Oʻchirish'),
+          danger: true);
+      if (!yes || !mounted) return;
+    }
+    final before = history.present;
+    update(clearSelection);
+    action('DeleteOpening', {'openingId': o.id});
+    if (history.present == before) return;
+    notify(
+        tr3('已删除${openingKindName(o)}', '${openingKindName(o)} жойылды',
+            'Удалено: ${openingKindName(o)}', 'Deleted: ${openingKindName(o)}',
+            ky: 'Өчүрүлдү: ${openingKindName(o)}',
+            uz: 'Oʻchirildi: ${openingKindName(o)}'),
+        undo: undo);
+  }
+
+  Future<void> openOuterWall(WallSegment wall) async {
+    // An outer wall taken away leaves that side of the house open to
+    // the weather: asked first, and given back from the message after.
+    final yes = await confirmDialog(
+        context,
+        tr3('去掉这段外墙？', 'Сыртқы қабырғаның бұл бөлігі алынсын ба?',
+            'Убрать этот участок наружной стены?',
+            'Remove this part of the outer wall?',
+            ky: 'Сырткы дубалдын бул бөлүгү алынсынбы?',
+            uz: 'Tashqi devorning bu qismi olib tashlansinmi?'),
+        body: tr3('房子这一面会敞开。', 'Үйдің бұл жағы ашық қалады.',
+            'Эта сторона дома останется открытой.',
+            'This side of the house will be open.',
+            ky: 'Үйдүн бул тарабы ачык калат.',
+            uz: 'Uyning bu tomoni ochiq qoladi.'),
+        ok: tr3('去掉', 'Алу', 'Убрать', 'Remove',
+            ky: 'Алуу', uz: 'Olib tashlash'),
+        danger: true);
+    if (!yes || !mounted) return;
+    final anchor = wall.ref.anchor;
+    final done = action('SetWallOverride',
+        {'floorId': floor.id, 'anchor': anchor, 'type': 'open'});
+    if (done is Applied) {
+      notify(
+          tr3('已去掉这段外墙', 'Сыртқы қабырға алынды',
+              'Участок наружной стены убран', 'The outer wall is removed',
+              ky: 'Сырткы дубал алынды', uz: 'Tashqi devor olib tashlandi'),
+          undo: undo,
+          undoLabel: tr3('恢复原样', 'Бастапқы қалпы', 'Вернуть как было',
+              'Restore',
+              ky: 'Баштапкы абалы', uz: 'Asl holiga qaytarish'));
+    }
+  }
+
   Future<void> wallMenuAction(String choice) async {
     final wall = menuWall ?? barWall;
     if (wall == null) return;
@@ -2729,6 +3165,10 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     }
     if (choice == 'footprint') {
       await footprintOptions();
+      return again();
+    }
+    if (choice == 'open' && wall.axis.kind == 'boundary') {
+      await openOuterWall(wall);
       return again();
     }
     if (choice == 'open' || choice == 'default') {
@@ -3224,13 +3664,22 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           uz:
               'Toʻq sariq ＋ ni bosib turib ichkariga suring: qoʻyib yuborsangiz, devor quriladi')
       : showStartCoach
-          ? tr3(
-              '点下面的「加房间」，一间一间放进去',
-              'Төмендегі «Бөлме қосу» батырмасымен бөлмелерді бір-бірлеп қойыңыз',
-              'Нажмите внизу «Добавить комнату» и ставьте комнаты по одной',
-              'Tap “Add a room” below and put the rooms in one by one',
-              ky: 'Төмөндөгү «Бөлмө кошуу» баскычы менен бөлмөлөрдү бир-бирден коюңуз',
-              uz: 'Pastdagi “Xona qoʻshish” ni bosib, xonalarni birma-bir qoʻying')
+          ? (() {
+              // The button by the name it has on screen: on a phone with a
+              // room already, the bar calls it plain 房间.
+              final button = phone && !emptyFloor
+                  ? planPanelName(PlanPanel.room)
+                  : tr3('加房间', 'Бөлме қосу', 'Добавить комнату',
+                      'Add a room',
+                      ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish');
+              return tr3(
+                  '点下面的「$button」，一间一间放进去',
+                  'Төмендегі «$button» батырмасымен бөлмелерді бір-бірлеп қойыңыз',
+                  'Нажмите внизу «$button» и ставьте комнаты по одной',
+                  'Tap “$button” below and put the rooms in one by one',
+                  ky: 'Төмөндөгү «$button» баскычы менен бөлмөлөрдү бир-бирден коюңуз',
+                  uz: 'Pastdagi “$button” ni bosib, xonalarni birma-bir qoʻying');
+            })()
           : null;
 
   /// Dashed arrow from one outer plus into the house for the first wall.

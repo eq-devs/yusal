@@ -110,6 +110,9 @@ void main() {
     // picked.
     expect(find.text('选一个方案'), findsOneWidget);
     expect(find.byKey(const Key('plan-1')), findsOneWidget);
+    // T18: each says what it would open with on the issue chip.
+    final issues = t.widget<Text>(find.byKey(const Key('plan-0-issues')));
+    expect(issues.data, anyOf('没有要改的问题', endsWith('个问题要改')));
     await t.tap(find.byKey(const Key('plan-0')));
     await t.pumpAndSettle();
 

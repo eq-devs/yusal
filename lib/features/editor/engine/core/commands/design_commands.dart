@@ -7,10 +7,18 @@ import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/opening_constraints.dart';
 import 'package:yusal/features/editor/engine/core/validation/document_validator.dart';
 
+/// The least wall left between a door and the wall beside it (mm).
+const doorJamb = 100;
+
 class EditResult {
-  const EditResult(this.document, this.error, [this.code = 'INVALID_VALUE']);
+  const EditResult(this.document, this.error,
+      [this.code = 'INVALID_VALUE', this.objectIds = const []]);
   final HouseDocument? document;
   final String? error;
+
+  /// What stands in the way of a refused edit: the doors and windows it
+  /// would break, so the one refused can be told which and shown where.
+  final List<String> objectIds;
 
   /// Why the edit was refused, as a word that does not change with the
   /// wording of [error]; only meaningful when [error] is set.
@@ -44,6 +52,15 @@ class _Refusal implements Exception {
   const _Refusal(this.message, [this.code = 'INVALID_VALUE']);
   final String message;
   final String code;
+}
+
+/// A name as it goes on the plan: never empty, which would leave no
+/// label, and short enough not to bury the plan in words.
+String _name(String value) {
+  final name = value.trim();
+  if (name.isEmpty) throw const _Refusal('请填写名称');
+  if (name.runes.length > 30) throw const _Refusal('名字最多 30 个字');
+  return name;
 }
 
 /// New floors follow the first floor's naming: 一楼, 二楼 … 十楼, then digits.
@@ -82,9 +99,13 @@ EditResult? _openingsStayHealthy(HouseDocument before, HouseDocument after,
         .where((p) => p.status == 'ok')
         .map((p) => p.opening.id)
         .toSet();
-    if (documentOpenings(after)
-        .any((p) => healthy.contains(p.opening.id) && p.status != 'ok')) {
-      return const EditResult(null, '此尺寸会影响已有门窗，请先调整门窗或保留更多空间');
+    final broken = [
+      for (final p in documentOpenings(after))
+        if (healthy.contains(p.opening.id) && p.status != 'ok') p.opening.id
+    ];
+    if (broken.isNotEmpty) {
+      return EditResult(
+          null, '此尺寸会影响已有门窗，请先调整门窗或保留更多空间', 'HOST_CONFLICT', broken);
     }
   }
   if (const {'AddOpening', 'MoveOpening', 'ResizeOpening', 'SetOpeningKind'}
@@ -99,6 +120,24 @@ EditResult? _openingsStayHealthy(HouseDocument before, HouseDocument after,
       if (!changed) continue;
       if (candidate.status != 'ok') {
         return const EditResult(null, '门窗超出有效墙面，请换一个位置或调整尺寸');
+      }
+      final floorId = after.floors
+          .firstWhere(
+              (f) => f.openings.any((o) => o.id == candidate.opening.id))
+          .id;
+      // A door needs a jamb between it and the wall it stands next to.
+      if (candidate.opening is! WindowOpening) {
+        final gap = cornerGap(deriveFloorBase(after, floorId), candidate);
+        if (gap != null && gap < doorJamb - 1) {
+          return EditResult(
+              null, '门离墙角至少留 0.10 米', 'CORNER', [candidate.opening.id]);
+        }
+      }
+      // The way in stays a way in: on an outside wall of the ground floor.
+      if (candidate.opening.id == after.mainEntranceOpeningId &&
+          (candidate.host?.kind != 'exterior' ||
+              floorId != after.floors.first.id)) {
+        return const EditResult(null, '入户门要在一楼的外墙上', 'ENTRANCE');
       }
       for (final other in placements) {
         if (candidate.opening.id == other.opening.id || other.status != 'ok') {
@@ -123,6 +162,22 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
     String Function() newId) {
   switch (kind) {
     case 'SetFootprintSize':
+      // Said in the house's own words before the document rules speak.
+      for (final key in ['width', 'depth']) {
+        final v = args[key] as int?;
+        if (v != null && (v < 3000 || v > 100000)) {
+          throw const _Refusal('房子的长宽要在 3 到 100 米之间');
+        }
+      }
+      final w = (args['width'] as int?) ?? doc.footprint.width;
+      final d = (args['depth'] as int?) ?? doc.footprint.depth;
+      final inner = [
+        for (final a in doc.axes.global) (a.dir, a.pos),
+        for (final a in doc.axes.floor) (a.dir, a.pos),
+      ];
+      if (inner.any((a) => a.$2 >= (a.$1 == AxisDir.V ? w : d))) {
+        throw const _Refusal('房子不能比里面的墙更小，请先挪动里面的墙', 'FOOTPRINT_TOO_SMALL');
+      }
       return _document(doc,
           footprint: BuildingFootprint(
               width: (args['width'] as int?) ?? doc.footprint.width,
@@ -256,8 +311,11 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
               ? const _Entrance(null)
               : null);
     case 'SetFloorHeight':
-      return _editFloor(doc, args['floorId'],
-          (f) => f.copyWith(height: args['value'] as int));
+      // A figure with a fraction is still a height: the range check says
+      // what fits, not that the figure could not be used.
+      final height = (args['value'] as num).round();
+      return _editFloor(
+          doc, args['floorId'], (f) => f.copyWith(height: height));
     case 'RenameFloor':
       final name = (args['value'] as String).trim();
       if (name.isEmpty) throw const _Refusal('请填写楼层名称');
@@ -269,7 +327,7 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
       return _mergeRooms(
           doc, args['roomIdA'] as String, args['roomIdB'] as String);
     case 'RenameRoom':
-      final value = args['value'] as String;
+      final value = _name(args['value'] as String);
       return _editRoom(doc, args['roomId'],
           (r) => Room(id: r.id, type: r.type, name: value, regions: r.regions));
     case 'SetRoomType':
@@ -328,6 +386,12 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
       }
       if (_findOpening(doc, id) is! DoorOpening) {
         throw const _Refusal('主入口需要是一扇门', 'NOT_A_DOOR');
+      }
+      final at = documentOpenings(doc, floorId: doc.floors.first.id)
+          .where((p) => p.opening.id == id)
+          .firstOrNull;
+      if (at == null || at.host?.kind != 'exterior') {
+        throw const _Refusal('入户门要在一楼的外墙上', 'ENTRANCE');
       }
       return _document(doc, mainEntrance: _Entrance(id));
     case 'AddStair':
@@ -417,9 +481,20 @@ HouseDocument _copyFloor(
       axisId: id(a.axisId),
       startAxisId: id(a.startAxisId),
       endAxisId: id(a.endAxisId));
+  // Upstairs a door in an outside wall would open onto the air: it comes
+  // up as a window of the same width.
+  final outward = {
+    for (final p in documentOpenings(doc, floorId: source.id))
+      if (p.opening is! WindowOpening && p.host?.kind == 'exterior')
+        p.opening.id
+  };
+  // Named by its place in the house ("二楼"), unless that name is taken.
+  final number = _floorName(index + 2);
   final copy = Floor(
       id: ids[source.id]!,
-      name: '${source.name} 副本',
+      name: doc.floors.any((f) => f.name == number)
+          ? '${source.name} 副本'
+          : number,
       height: source.height,
       explicitWalls: source.explicitWalls,
       rooms: [
@@ -445,7 +520,15 @@ HouseDocument _copyFloor(
       ],
       openings: [
         for (final o in source.openings)
-          _opening(o, id: id(o.id), anchor: anchor(o.anchor))
+          outward.contains(o.id)
+              ? WindowOpening(
+                  id: id(o.id),
+                  anchor: anchor(o.anchor),
+                  position: o.position,
+                  width: o.width,
+                  height: doc.defaults.windowHeight,
+                  sill: doc.defaults.windowSill)
+              : _opening(o, id: id(o.id), anchor: anchor(o.anchor))
       ],
       stairs: const [],
       outside: [
@@ -549,8 +632,28 @@ HouseDocument _addOpening(
         height: height,
         sill: sill),
   };
-  return _editFloor(
+  final placed = _editFloor(
       doc, floorId, (f) => f.copyWith(openings: [...f.openings, opening]));
+  if (window) return placed;
+  // A door put down by a corner steps along its wall to leave a jamb.
+  final at = deriveOpenings(placed, deriveFloorBase(placed, floorId), floorId)
+      .firstWhere((p) => p.opening.id == id);
+  final (:before, :after) = cornerGaps(deriveFloorBase(placed, floorId), at);
+  final push = before != null && before < doorJamb
+      ? doorJamb - before
+      : after != null && after < doorJamb
+          ? after - doorJamb
+          : 0.0;
+  if (push == 0) return placed;
+  final moved = switch (position) {
+    FromEndPosition(:final d) => FromEndPosition((d - push).round()),
+    _ => FromStartPosition((at.start + push - chain.startPos).round()),
+  };
+  return _editFloor(
+      doc,
+      floorId,
+      (f) => f.copyWith(
+          openings: [...f.openings, _opening(opening, position: moved)]));
 }
 
 HouseDocument _setOpeningKind(HouseDocument doc, Object? id, OpeningKind kind) {

@@ -363,7 +363,8 @@ extension _PlanPointer on _HouseEditorState {
         downPoint != null &&
         (downPoint! - e.localPosition).distance * canvasZoom < 8) {
       final box = canvasKey.currentContext!.findRenderObject()! as RenderBox;
-      previewOpening(placingOpening!, box.localToGlobal(e.localPosition));
+      previewOpening(placingOpening!, box.localToGlobal(e.localPosition),
+          auto: lastOpening == null);
       final args = openingDrop;
       derive();
       final w = interactionPainter().worldPoint(e.localPosition, size);

@@ -17,8 +17,7 @@ extension _FurnitureTool on _HouseEditorState {
 
   /// The furniture in groups, each a button; on a sheet of its own, or on
   /// the phone's bottom sheet past the tools.
-  Widget furniturePalette(ValueChanged<FurnitureKind> onPick,
-      {Widget? title}) {
+  Widget furniturePalette(ValueChanged<FurnitureKind> onPick, {Widget? title}) {
     final t = Tokens.of(context);
     return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -34,8 +33,8 @@ extension _FurnitureTool on _HouseEditorState {
           for (final (group, kinds) in furnitureGroups()) ...[
             Padding(
                 padding: const EdgeInsets.only(top: 14, bottom: 6),
-                child:
-                    Text(group, style: TextStyle(fontSize: 12, color: t.muted))),
+                child: Text(group,
+                    style: TextStyle(fontSize: 12, color: t.muted))),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final kind in kinds)
                 Btn(
@@ -84,22 +83,71 @@ extension _FurnitureTool on _HouseEditorState {
     final kind = placingFurniture;
     if (kind == null) return;
     final p = worldAt(local, size);
+    // A tap on a piece already there takes that piece, rather than
+    // putting a second one on top of it.
+    final there = furnitureAtWorld(p);
+    if (there != null) {
+      update(() {
+        resetInteraction();
+        selectedFurnitureId = there.id;
+        panelCollapsed = phoneTools;
+      });
+      return;
+    }
     final d = furnitureDefaults[kind]!;
     final id = const Uuid().v4();
+    var item = FurnitureItem(
+        id: id,
+        floorId: floor.id,
+        kind: kind,
+        x: snap50(p.dx - d.$1 / 2),
+        y: snap50(p.dy - d.$2 / 2),
+        width: d.$1,
+        depth: d.$2,
+        height: d.$3,
+        elevation: d.$4);
+    // Tapped in a room near its wall: it stands against the wall rather
+    // than in it. Outside the house the engine says why not.
+    final ground = furnitureFloor(history.present, floor.id);
+    if (ground.any((r) => r.contains(p.dx, p.dy))) {
+      item = moveOntoFloor(item, ground) ?? item;
+    }
     final before = history.present;
     action('AddFurniture', {
       'id': id,
       'floorId': floor.id,
       'kind': kind,
-      'x': snap50(p.dx - d.$1 / 2),
-      'y': snap50(p.dy - d.$2 / 2),
+      'x': item.x,
+      'y': item.y,
     });
     if (history.present != before) {
-      update(() {
-        selectedFurnitureId = id;
-        panelCollapsed = false;
-      });
+      // The tool stays in hand with its way out: no card comes up over the
+      // piece just put down. A tap on the piece picks it.
+      final name = furnitureName(kind);
+      update(() => placementHint = tr3(
+          '已放下「$name」，点平面再放一件',
+          '«$name» қойылды, тағы қою үшін жоспарды басыңыз',
+          '«$name» поставлено; нажмите на план, чтобы поставить ещё',
+          '“$name” placed; tap the plan to place another',
+          ky: '«$name» коюлду; дагы коюу үчүн планды басыңыз',
+          uz: '“$name” qoʻyildi; yana qoʻyish uchun rejaga bosing'));
+      warnIfInTheWay(id);
     }
+  }
+
+  /// Says so when the piece [id] stands in another one: a hint, not a
+  /// refusal, as a chair may be meant to stand half under a table.
+  void warnIfInTheWay(String id) {
+    final all = history.present.extras.furniture;
+    final f = all.where((f) => f.id == id).firstOrNull;
+    if (f == null) return;
+    final hit = furnitureInTheWay(f, all).firstOrNull;
+    if (hit == null) return;
+    final name = furnitureName(hit.kind);
+    notify(tr3('和「$name」叠在一起了', '«$name» жиһазымен қабаттасып тұр',
+        'Стоит внахлёст с «$name»', 'It overlaps the $name',
+        ky: '«$name» менен үстөкө-үстү турат',
+        uz: '“$name” bilan ustma-ust turibdi'));
   }
 
   List<FurnitureItem> get floorFurniture => [
@@ -126,6 +174,13 @@ extension _FurnitureTool on _HouseEditorState {
 
   /// Start moving, sizing or turning the selected piece under [local].
   bool beginFurnitureGesture(Offset local, Size size) {
+    // Of several picked, the one under the finger leads the move.
+    if (pickedFurniture.length > 1) {
+      final under = furnitureAtWorld(worldAt(local, size));
+      if (under != null && pickedFurniture.contains(under.id)) {
+        selectedFurnitureId = under.id;
+      }
+    }
     final f =
         floorFurniture.where((f) => f.id == selectedFurnitureId).firstOrNull;
     if (f == null || !showFurniture) return false;
@@ -165,18 +220,46 @@ extension _FurnitureTool on _HouseEditorState {
     final delta = p - furnitureDown!;
     switch (furnitureGrip) {
       case FurnitureGrip.move:
-        // Close to a wall it goes flush against it.
-        furnitureDraft = snapToWalls(
+        // Close to a wall it goes flush against it; at a wall it stops,
+        // and it never leaves the house.
+        final moved = snapToWalls(
             f.copyWith(x: snap50(f.x + delta.dx), y: snap50(f.y + delta.dy)),
             [for (final r in base.roomGeometry) r.clearRects]);
-        placementHint = tr3('松手放下', 'Жіберіп қойыңыз',
-            'Отпустите, чтобы поставить', 'Release to place',
-            ky: 'Коюу үчүн коё бериңиз', uz: 'Joylash uchun qoʻyib yuboring');
+        furnitureDraft =
+            moveOntoFloor(moved, furnitureFloor(history.present, floor.id)) ??
+                furnitureDraft ??
+                f;
+        final hit =
+            furnitureInTheWay(furnitureDraft!, history.present.extras.furniture)
+                .firstOrNull;
+        placementHint = hit != null
+            ? tr3(
+                '会和「${furnitureName(hit.kind)}」叠在一起',
+                '«${furnitureName(hit.kind)}» жиһазымен қабаттасады',
+                'Встанет внахлёст с «${furnitureName(hit.kind)}»',
+                'It will overlap the ${furnitureName(hit.kind)}',
+                ky: '«${furnitureName(hit.kind)}» менен үстөкө-үстү турат',
+                uz: '“${furnitureName(hit.kind)}” bilan ustma-ust turadi')
+            : tr3('松手放下', 'Жіберіп қойыңыз', 'Отпустите, чтобы поставить',
+                'Release to place',
+                ky: 'Коюу үчүн коё бериңиз',
+                uz: 'Joylash uchun qoʻyib yuboring');
       case FurnitureGrip.resize:
+        // The corner stops where the piece would be too big or too small
+        // for its kind, or would reach into a wall.
         final right = math.max(f.x + 100, snap50(p.dx));
         final bottom = math.min(f.top - 100, snap50(p.dy));
-        furnitureDraft =
+        var sized =
             f.copyWith(width: right - f.x, y: bottom, depth: f.top - bottom);
+        if (furnitureSizeProblem(sized) != null) {
+          final c = clampFurnitureSize(sized);
+          sized = sized.copyWith(
+              width: c.width, depth: c.depth, y: sized.top - c.depth);
+        }
+        if (furniturePlaceProblem(history.present, sized) == null) {
+          furnitureDraft = sized;
+        }
+        furnitureDraft ??= f;
         placementHint =
             '${m2dp(furnitureDraft!.width)} × ${m2dp(furnitureDraft!.depth)} $unitM';
       default:
@@ -206,13 +289,26 @@ extension _FurnitureTool on _HouseEditorState {
       update(() {});
       return;
     }
-    action('UpdateFurniture', {
+    // One of several picked: they all go the same way, as one step.
+    if (grip == FurnitureGrip.move &&
+        pickedFurniture.length > 1 &&
+        pickedFurniture.contains(f.id)) {
+      action('MoveFurnitureGroup', {
+        'furnitureIds': [...pickedFurniture],
+        'dx': draft.x - f.x,
+        'dy': draft.y - f.y
+      });
+      return;
+    }
+    if (action('UpdateFurniture', {
       'furnitureId': f.id,
       'x': draft.x,
       'y': draft.y,
       'width': draft.width,
       'depth': draft.depth
-    });
+    }) is Applied) {
+      warnIfInTheWay(f.id);
+    }
   }
 
   /// A measured distance in metres, to the millimetre, with its two

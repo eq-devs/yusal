@@ -219,8 +219,7 @@ const _enByKk = <String, String>{
       'Moving it this far would join two rooms into one. Move it less, or adjust the wall next to it first',
   'Бұл жағы сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':
       "This side is an outer wall. Change the house's length and width instead",
-  'Мұнда басқа жиһаз сыймайды':
-      'No more furniture fits here',
+  'Мұнда басқа жиһаз сыймайды': 'No more furniture fits here',
   'Бұл бөлменің екі жағы да сыртқы қабырға: үйдің ұзындығы мен енін өзгертіңіз':
       "Both sides of this room are outer walls. Change the house's length and width instead",
   'Қабырға терезеге тиеді, терезені жылжытатын орын жоқ: алдымен терезені алып тастаңыз':
@@ -443,6 +442,31 @@ const _enByKk = <String, String>{
   'Дәліз': 'Corridor',
   'Қойма': 'Storeroom',
   'Қазандық': 'Boiler room',
+  'Жиһаз үйдің ішінде тұруы керек': 'Furniture goes inside the house',
+  'Жиһаз қабырғаға кіріп тұрмауы керек, бөлменің ішіне жылжытыңыз':
+      "Furniture can't stand in a wall; move it into the room",
+  'Мұнда бұруға орын жоқ, алдымен бос жерге жылжытыңыз':
+      "There's no room to turn it here; move it somewhere clearer first",
+  'Еденнен биіктігі 0-ден кем болмайды':
+      "The height from the floor can't be below 0",
+  'Жаңа бөлме түгелдей бір бөлменің ішінде болуы керек: жылжытыңыз не кішірейтіңіз':
+      'The new room has to fit inside one room; move it or make it smaller',
+  'Үйдің ұзындығы мен ені 3–100 м болуы керек':
+      'The house must be 3–100 m long and wide',
+  'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз':
+      "The house can't be smaller than its inside walls; move those walls first",
+  'Бұл жиһазды қоятын орын жоқ':
+      'There is no room for these pieces',
+  'Есік пен қабырға бұрышының арасында кемінде 0,10 м қалдырыңыз':
+      'Leave at least 0.10 m between a door and the corner',
+  'Кіреберіс есігі бірінші қабаттың сыртқы қабырғасында болуы керек':
+      'The front door has to be in an outside wall of the ground floor',
+  'Қасындағы қабырғаға тым жақын, кемінде 0,30 м алшақ болсын':
+      'Too close to the wall beside it; keep at least 0.30 m apart',
+  'Атауы 30 таңбадан аспасын':
+      'A name can be up to 30 characters',
+  'Су-электр нүктесі үйдің ішінде болуы керек':
+      'An electrical or water point must be inside the house',
 };
 
 /// The English for a Kazakh table text, or null when there is none.

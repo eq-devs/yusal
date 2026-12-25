@@ -38,7 +38,7 @@ extension _EditorDialogs on _HouseEditorState {
           choice == 'width'
               ? history.present.footprint.width
               : history.present.footprint.depth);
-      if (value != null) action('SetFootprintSize', {choice!: value});
+      if (value != null) await resizeHouse({choice!: value});
     }
     if (choice == 'flat') {
       final height = await length(
@@ -413,12 +413,53 @@ extension _EditorDialogs on _HouseEditorState {
                                             newId: () => const Uuid().v4(),
                                             now: () => 'unused'));
                                     if (result is Rejected) {
-                                      update(() =>
-                                          error = coreMessage(result.message));
+                                      // What is in the way, and the size
+                                      // nearest the one typed that works,
+                                      // put in the fields to take.
+                                      final fp = history.present.footprint;
+                                      bool fits(int w, int d) =>
+                                          executeCommand(
+                                              presentState,
+                                              DesignCommand('SetFootprintSize',
+                                                  {'width': w, 'depth': d}),
+                                              CommandContext(
+                                                  newId: () =>
+                                                      const Uuid().v4(),
+                                                  now: () => 'unused'))
+                                          is Applied;
+                                      final bw =
+                                          _HouseEditorState.nearestThatWorks(
+                                              fp.width,
+                                              args['width'] as int,
+                                              (v) => fits(v, fp.depth));
+                                      final bd =
+                                          _HouseEditorState.nearestThatWorks(
+                                              fp.depth,
+                                              args['depth'] as int,
+                                              (v) => fits(bw, v));
+                                      final reason =
+                                          openingInTheWay(result.objectIds)
+                                                  ?.$1 ??
+                                              coreMessage(result.message);
+                                      final moved = bw != fp.width ||
+                                          bd != fp.depth;
+                                      final most =
+                                          '${dec((bw / 1000).toStringAsFixed(2))} × ${dec((bd / 1000).toStringAsFixed(2))} $unitM';
+                                      update(() {
+                                        error = moved
+                                            ? '$reason ${tr3('最多能改到 $most，已填好。', 'Ең көбі $most, толтырылды.', 'Можно до $most, уже подставлено.', 'It can go as far as $most; filled in.', ky: 'Эң көбү $most, толтурулду.', uz: 'Koʻpi bilan $most, toʻldirildi.')}'
+                                            : reason;
+                                        if (moved) {
+                                          width.text =
+                                              dec((bw / 1000).toStringAsFixed(2));
+                                          depth.text =
+                                              dec((bd / 1000).toStringAsFixed(2));
+                                        }
+                                      });
                                       return;
                                     }
                                     Navigator.pop(context);
-                                    action('SetFootprintSize', args);
+                                    resizeHouse(args);
                                   },
                                   child: Text(tr3('应用尺寸', 'Өлшемді қолдану',
                                       'Применить размер',
@@ -667,8 +708,11 @@ extension _EditorDialogs on _HouseEditorState {
                 const Divider(height: 17, indent: 20, endIndent: 20),
               ],
               for (final entry in {
+                // On a phone 加一层 above asks empty or copy.
+                if (!phone)
                 'AddFloor':
                     tr3('新增空层', 'Бос қабат қосу', 'Добавить пустой этаж', 'Add an empty floor', ky: 'Бош кабат кошуу', uz: 'Boʻsh qavat qoʻshish'),
+                if (!phone)
                 'CopyFloor': tr3('复制本层', 'Қабатты көшіру', 'Копировать этаж', 'Copy the floor', ky: 'Кабатты көчүрүү', uz: 'Qavatdan nusxa olish'),
                 'RenameFloor': tr3('楼层名称', 'Қабат атауы', 'Название этажа', 'Floor name', ky: 'Кабаттын аталышы', uz: 'Qavat nomi'),
                 'SetFloorHeight': tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'),
@@ -691,7 +735,8 @@ extension _EditorDialogs on _HouseEditorState {
     if (choice == 'above') return addFloorAbove();
     if (choice == 'SetFloorHeight') {
       final value = await length(
-          tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'), floor.height);
+          tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'), floor.height,
+          range: DocumentLimits.floorHeight);
       if (value != null) setFloorHeight(floor.id, value);
     } else if (choice == 'RenameFloor') {
       final value =
@@ -739,9 +784,11 @@ extension _EditorDialogs on _HouseEditorState {
             : index + 1;
         derive();
       });
-      notify(choice == 'DeleteFloor'
-          ? tr3('已删除楼层', 'Қабат жойылды', 'Этаж удалён', 'Floor deleted', ky: 'Кабат өчүрүлдү', uz: 'Qavat oʻchirildi')
-          : tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'));
+      notify(
+          choice == 'DeleteFloor'
+              ? tr3('已删除楼层', 'Қабат жойылды', 'Этаж удалён', 'Floor deleted', ky: 'Кабат өчүрүлдү', uz: 'Qavat oʻchirildi')
+              : tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'),
+          undo: undo);
     }
   }
 
@@ -945,11 +992,11 @@ extension _EditorDialogs on _HouseEditorState {
           span.horizontal
               ? tr3('房屋总宽', 'Үйдің жалпы ені', 'Общая ширина дома', 'Overall house width', ky: 'Үйдүн жалпы туурасы', uz: 'Uyning umumiy eni')
               : tr3('房屋总深', 'Үйдің жалпы тереңдігі', 'Общая глубина дома', 'Overall house depth', ky: 'Үйдүн жалпы тереңдиги', uz: 'Uyning umumiy chuqurligi'),
-          span.length.round());
+          span.length.round(),
+          range: (3000, 100000));
       if (mounted) update(() => editingDimension = null);
       if (value != null && mounted) {
-        action(
-            'SetFootprintSize', {span.horizontal ? 'width' : 'depth': value});
+        await resizeHouse({span.horizontal ? 'width' : 'depth': value});
       }
       return;
     }
@@ -990,14 +1037,26 @@ extension _EditorDialogs on _HouseEditorState {
     field.selection =
         TextSelection(baseOffset: 0, extentOffset: field.text.length);
     var moveHigh = high != null;
+    String? error;
+    // Walls stand at least 0.30 m apart; a bay is never wider than the house.
+    final most = span.horizontal ? fp.width : fp.depth;
     final choice = await showDialog<({int length, bool moveHigh})>(
         context: context,
         builder: (context) => StatefulBuilder(builder: (context, setDialog) {
               void done() {
                 final v = parseNumber(field.text);
-                if (v == null || v <= 0) return;
+                final wrong = v == null || !v.isFinite
+                    ? enterANumber
+                    : v * 1000 < 300 || v * 1000 > most
+                        ? between('0.30', m2dp(most), unitM)
+                        : null;
+                if (wrong != null) {
+                  Haptic.error();
+                  setDialog(() => error = wrong);
+                  return;
+                }
                 Navigator.pop(
-                    context, (length: (v * 1000).round(), moveHigh: moveHigh));
+                    context, (length: (v! * 1000).round(), moveHigh: moveHigh));
               }
 
               return AlertDialog(
@@ -1018,6 +1077,10 @@ extension _EditorDialogs on _HouseEditorState {
                             autofocus: true,
                             keyboardType: const TextInputType.numberWithOptions(
                                 decimal: true),
+                            decoration: InputDecoration(errorText: error),
+                            onChanged: (_) {
+                              if (error != null) setDialog(() => error = null);
+                            },
                             onSubmitted: (_) => done()),
                         const SizedBox(height: 12),
                         if (low != null && high != null)
@@ -1063,7 +1126,7 @@ extension _EditorDialogs on _HouseEditorState {
     final delta = choice.length - span.length.round();
     if (delta == 0) return;
     if (low == null && high == null) {
-      action('SetFootprintSize', {
+      await resizeHouse({
         span.horizontal ? 'width' : 'depth':
             (span.horizontal ? fp.width : fp.depth) + delta
       });
@@ -1096,13 +1159,33 @@ extension _EditorDialogs on _HouseEditorState {
     final depth = TextEditingController(
         text: dec((stats.clearDepth / 1000).toStringAsFixed(2)));
     final t = Tokens.of(context);
+    final fp = history.present.footprint;
+    final errors = <TextEditingController, String?>{};
     final size = await showDialog<(int, int)>(
         context: context,
-        builder: (context) {
+        builder: (context) => StatefulBuilder(builder: (context, setDialog) {
+          // What is wrong with one side, said under it: a room is at least
+          // 0.60 m across and never more than the house.
+          String? wrong(TextEditingController c, int most) {
+            final v = parseNumber(c.text);
+            if (v == null || !v.isFinite) return enterANumber;
+            if (v < 0.6 || v * 1000 > most) {
+              return between('0.60', m2dp(most), unitM);
+            }
+            return null;
+          }
+
           void done() {
-            final w = parseNumber(width.text);
-            final d = parseNumber(depth.text);
-            if (w == null || d == null || w < 0.6 || d < 0.6) return;
+            setDialog(() {
+              errors[width] = wrong(width, fp.width);
+              errors[depth] = wrong(depth, fp.depth);
+            });
+            if (errors.values.any((e) => e != null)) {
+              Haptic.error();
+              return;
+            }
+            final w = parseNumber(width.text)!;
+            final d = parseNumber(depth.text)!;
             Navigator.pop(context, ((w * 1000).round(), (d * 1000).round()));
           }
 
@@ -1112,7 +1195,13 @@ extension _EditorDialogs on _HouseEditorState {
                   controller: c,
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: label, suffixText: unitM),
+                  decoration: InputDecoration(
+                      labelText: label,
+                      suffixText: unitM,
+                      errorText: errors[c]),
+                  onChanged: (_) {
+                    if (errors[c] != null) setDialog(() => errors[c] = null);
+                  },
                   onSubmitted: (_) => done());
           return AlertDialog(
               title: Text(tr3('房间大小', 'Бөлме өлшемі', 'Размер комнаты',
@@ -1141,7 +1230,7 @@ extension _EditorDialogs on _HouseEditorState {
                     onPressed: done,
                     child: Text(tr3('好了', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor'))),
               ]);
-        });
+        }));
     if (size == null || !mounted) return;
     if (size.$1 == stats.clearWidth.round() &&
         size.$2 == stats.clearDepth.round()) {
@@ -1165,6 +1254,49 @@ extension _EditorDialogs on _HouseEditorState {
         presentState,
         DesignCommand('ResizeRoom', args),
         CommandContext(newId: () => const Uuid().v4(), now: () => 'unused'));
+    if (trial is Rejected) {
+      // Refused: say what is in the way, and how far it can go instead.
+      final w0 = stats.clearWidth.round();
+      final d0 = stats.clearDepth.round();
+      bool fits(int w, int d) =>
+          executeCommand(
+              presentState,
+              DesignCommand('ResizeRoom', {...args, 'width': w, 'depth': d}),
+              CommandContext(
+                  newId: () => const Uuid().v4(),
+                  now: () => 'unused')) is Applied;
+      final w = _HouseEditorState.nearestThatWorks(w0, size.$1, (v) => fits(v, d0));
+      final d = _HouseEditorState.nearestThatWorks(d0, size.$2, (v) => fits(w, v));
+      final blocked = openingInTheWay(trial.objectIds);
+      if (blocked != null) flash([blocked.$2], brief: true);
+      final reason = blocked?.$1 ?? coreMessage(trial.message);
+      if (w == w0 && d == d0) {
+        notify(reason);
+        return;
+      }
+      final most = '${dec((w / 1000).toStringAsFixed(2))} × '
+          '${dec((d / 1000).toStringAsFixed(2))} $unitM';
+      final take = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                  content: Text('$reason\n\n${tr3('最多能改到 $most。', 'Ең көбі: $most.', 'Можно изменить до $most.', 'It can go as far as $most.', ky: 'Эң көбү: $most.', uz: 'Koʻpi bilan: $most.')}'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: Text(tr3('不改了', 'Өзгертпеймін', 'Не менять',
+                            'Keep as is',
+                            ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'))),
+                    FilledButton(
+                        key: const Key('room-size-most'),
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text(tr3('改成 $most', '$most етіп өзгерту',
+                            'Сделать $most', 'Make it $most',
+                            ky: '$most кылуу', uz: '$most qilish'))),
+                  ]));
+      if (take != true || !mounted) return;
+      args['width'] = w;
+      args['depth'] = d;
+    }
     if (trial is Applied) {
       final doc = composeDocument(history.present.meta, trial.newState);
       final next = deriveHouse(doc);

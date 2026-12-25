@@ -35,6 +35,12 @@ extension _DragTool on _HouseEditorState {
       } else if ((point - painter.point(width / 2, depth, size)).distance <=
           reach) {
         draggingAxis = base.axes.h.last;
+      } else if ((point - painter.point(0, depth / 2, size)).distance <=
+          reach) {
+        draggingAxis = base.axes.v.first;
+      } else if ((point - painter.point(width / 2, 0, size)).distance <=
+          reach) {
+        draggingAxis = base.axes.h.first;
       }
     } else if (tool == EditorTool.grid) {
       final axes = base.axes.all
@@ -89,10 +95,17 @@ extension _DragTool on _HouseEditorState {
         };
       } else if (axis.kind == 'boundary') {
         dragKind = 'SetFootprintSize';
+        final fp = history.present.footprint;
+        final along = axis.dir == AxisDir.V ? x : y;
+        // The left and bottom sides measure back from the far side.
+        final low = axis.pos == 0;
+        final length = low
+            ? (axis.dir == AxisDir.V ? fp.width : fp.depth) - along
+            : along;
         dragArguments = {
           axis.dir == AxisDir.V ? 'width' : 'depth':
-              ((axis.dir == AxisDir.V ? x : y) / 100).round().clamp(30, 1000) *
-                  100
+              (length / 100).round().clamp(30, 1000) * 100,
+          if (low) 'side': axis.dir == AxisDir.V ? 'left' : 'bottom',
         };
       } else {
         var low = 0;
@@ -119,27 +132,29 @@ extension _DragTool on _HouseEditorState {
     } else if (draggingOpening != null) {
       final opening = draggingOpening!;
       final originalBase = deriveFloorBase(history.present, floor.id);
-      final tolerance = 28 * mmPerPixel(painter, size);
-      final candidates = originalBase.wallSegments.where((wall) {
-        final along = wall.axis.dir == AxisDir.H ? x : y;
-        final cross = wall.axis.dir == AxisDir.H ? y : x;
-        return along >= wall.start.pos &&
-            along <= wall.end.pos &&
-            (cross - wall.axis.pos).abs() <= tolerance;
-      }).toList()
-        ..sort((a, b) => ((a.axis.dir == AxisDir.H ? y : x) - a.axis.pos)
-            .abs()
-            .compareTo(((b.axis.dir == AxisDir.H ? y : x) - b.axis.pos).abs()));
-      final wall = candidates.firstOrNull;
+      // A door or window slides along the wall it is on and never jumps
+      // to another one: the stretch of its own wall line under the finger,
+      // else the stretch it stands on.
+      final line = originalBase.wallSegments
+          .where((w) => w.axis.id == opening.axis.id)
+          .toList();
+      final middle = (opening.start + opening.end) / 2;
+      final along0 = opening.axis.dir == AxisDir.H ? x : y;
+      final wall = line
+              .where((w) => along0 >= w.start.pos && along0 <= w.end.pos)
+              .firstOrNull ??
+          line
+              .where((w) => middle >= w.start.pos && middle <= w.end.pos)
+              .firstOrNull;
       if (wall == null) {
         abandonOpeningPreview();
         placementHint = tr3(
-            '拖到另一面墙，门窗会自动贴合',
-            'Басқа қабырғаға апарыңыз, есік-терезе өзі орнығады',
-            'Перетащите на другую стену — окно или дверь встанет на место',
-            'Drag onto another wall and the window or door snaps into place',
-            ky: 'Башка дубалга сүйрөңүз, терезе же эшик өз ордуна түшөт',
-            uz: 'Boshqa devorga suring, deraza yoki eshik oʻz joyiga tushadi');
+            '沿着这面墙拖',
+            'Осы қабырға бойымен сүйреңіз',
+            'Тяните вдоль этой стены',
+            'Drag along this wall',
+            ky: 'Ушул дубал боюнча сүйрөңүз',
+            uz: 'Shu devor boʻylab suring');
         return;
       }
       final along = wall.axis.dir == AxisDir.H ? x : y;
@@ -410,7 +425,11 @@ extension _DragTool on _HouseEditorState {
     });
   }
 
-  void previewOpening(OpeningKind kind, Offset global) {
+  /// [auto]: nothing picked yet, so the wall decides: a door on a wall
+  /// inside the house, a window on an outside wall once the floor has a
+  /// door (the first door of a floor is its way in).
+  void previewOpening(OpeningKind picked, Offset global, {bool auto = false}) {
+    var kind = picked;
     final box = canvasKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
     final painter = interactionPainter();
@@ -431,6 +450,13 @@ extension _DragTool on _HouseEditorState {
                   ((b.axis.dir == AxisDir.H ? world.y : world.x) - b.axis.pos)
                       .abs()));
     final wall = walls.firstOrNull;
+    if (auto && wall != null) {
+      kind = wall.kind == 'exterior' &&
+              floor.openings.any((o) => o is! WindowOpening)
+          ? OpeningKind.window
+          : OpeningKind.door;
+      placingOpening = kind;
+    }
     final wasOnWall = openingDrop != null;
     openingDrop = null;
     derive();

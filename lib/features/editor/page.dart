@@ -85,7 +85,9 @@ import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/model/house_wish.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
-import 'package:yusal/features/shared/ui/scope.dart' show pushPage;
+import 'package:yusal/features/shared/ui/scope.dart'
+    show pushPage, requireLogin;
+import 'package:yusal/localization/l10n.dart' show failureText;
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/api/api_failure.dart';

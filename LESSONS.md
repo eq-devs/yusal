@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-25 On a phone the floor menu offered 加一层 (which asks empty or copy) and, under it, 新增空层 and 复制本层 again, pushing 删除本层 below the fold. The phone menu lists them once. → `test/plan_bar_test.dart` 'T37: the floor menu'.
 - 2026-12-25 A room in hand that could not go down by its corner stayed there, and the grey 放下 did nothing when pressed. It now waits at the nearest corner of a room it fits in; where it fits nowhere, 放下 stays grey and a press says why, with a buzz. → `test/plan_bar_test.dart` 'T37: a room in hand'.
 - 2026-12-25 A socket could be put 3 m or 50 m outside the house while a chimney there was refused. Electrical and water points now follow the chimney's rule, added or moved: "must be inside the house". → `test/utility_rules_test.dart`.
 - 2026-12-25 In Russian on a 320-wide phone the price on the view switch was cut to "≈ ₸ 26,6…" and the furniture panel's title broke inside the word; on a phone on its side the selection card covered the plan and a layer pill ran 11 px out of the side column. The switch's parts take the width their labels need when a third is too little, the price shrinks rather than cuts, the utility button falls back to its icon, the card stays in the plan's lower half, and a pill in a narrow column takes a second line. → `test/small_screens_test.dart`.

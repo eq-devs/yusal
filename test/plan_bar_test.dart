@@ -489,6 +489,18 @@ void main() {
     await t.pumpAndSettle(const Duration(seconds: 5));
   });
 
+  testWidgets('T37: the floor menu says each thing once, delete in reach',
+      (t) async {
+    await mount(t, house());
+    await t.tap(find.byKey(const Key('floor-pill')));
+    await t.pumpAndSettle();
+    // 加一层 asks empty or copy; the two do not stand beside it again.
+    expect(find.byKey(const Key('add-floor')), findsOneWidget);
+    expect(find.text('新增空层'), findsNothing);
+    expect(find.text('复制本层'), findsNothing);
+    expect(find.text('删除本层').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('T23: several pieces picked move and go together', (t) async {
     final plain = house();
     var doc = run(plain, 'AddFurniture', {

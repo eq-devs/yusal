@@ -708,8 +708,11 @@ extension _EditorDialogs on _HouseEditorState {
                 const Divider(height: 17, indent: 20, endIndent: 20),
               ],
               for (final entry in {
+                // On a phone 加一层 above asks empty or copy.
+                if (!phone)
                 'AddFloor':
                     tr3('新增空层', 'Бос қабат қосу', 'Добавить пустой этаж', 'Add an empty floor', ky: 'Бош кабат кошуу', uz: 'Boʻsh qavat qoʻshish'),
+                if (!phone)
                 'CopyFloor': tr3('复制本层', 'Қабатты көшіру', 'Копировать этаж', 'Copy the floor', ky: 'Кабатты көчүрүү', uz: 'Qavatdan nusxa olish'),
                 'RenameFloor': tr3('楼层名称', 'Қабат атауы', 'Название этажа', 'Floor name', ky: 'Кабаттын аталышы', uz: 'Qavat nomi'),
                 'SetFloorHeight': tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'),

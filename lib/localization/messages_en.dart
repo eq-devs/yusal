@@ -455,6 +455,8 @@ const _enByKk = <String, String>{
       'The house must be 3–100 m long and wide',
   'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз':
       'The house can\'t be smaller than its inside walls; move those walls first',
+  'Бұл жиһазды қоятын орын жоқ':
+      'There is no room for these pieces',
 };
 
 /// The English for a Kazakh table text, or null when there is none.

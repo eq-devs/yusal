@@ -251,6 +251,18 @@ CommandResult _executeCommand(
           : Rejected('WALL_CONFLICT', result.error!,
               objectIds: result.objectIds);
     }
+    // The pieces a wall, a stair or the outline now runs through, moved
+    // the least way back into a room.
+    if (command.kind == 'MoveFurnitureIn') {
+      final ids = (args['furnitureIds'] as List?)?.cast<String>().toSet();
+      final next = furnitureMovedIn(
+          composeDocument(doc.meta, state), args['floorId'] as String,
+          ids: ids);
+      if (next == state.extras) {
+        return const Rejected('NO_SPACE', '没有地方放下这些家具了');
+      }
+      return Applied(state.withExtras(next));
+    }
     // Furniture for whole rooms at once, from the plan's own button.
     if (command.kind == 'FurnishRooms') {
       final extras = state.extras;

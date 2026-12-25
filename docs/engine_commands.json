@@ -1900,6 +1900,25 @@
     }
   },
   {
+    "name": "MoveFurnitureIn",
+    "group": "furniture",
+    "summary": "Move the pieces a wall, a stair or the outline runs through back into a room, the least way, clear of the other pieces.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "floorId": {
+          "type": "string",
+          "description": "id of a floor"
+        }
+      },
+      "required": [
+        "floorId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "DeleteFurniture",
     "group": "furniture",
     "summary": "Remove a piece of furniture.",

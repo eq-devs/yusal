@@ -40,8 +40,6 @@ void main() {
           .allMatches(source))
         m.group(1)!
     }
-      // Listed among the room commands, carried out by none.
-      ..remove('DeleteRoom')
       // Run by the room card's size dialog only; voice sets sizes through
       // the wall commands.
       ..remove('ResizeRoom')

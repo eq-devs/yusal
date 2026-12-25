@@ -208,18 +208,23 @@ List<FurnitureItem> furnitureInTheWay(
     ];
 
 /// The nearest place to where [f] is, on its floor in [doc], where it is
-/// clear of the walls and of every other piece: tried outward in steps of
+/// clear of the walls, the stairs and every other piece: tried outward in steps of
 /// [step] mm, turned a quarter as well when [turn] is set. Null when
 /// nowhere within [reach] mm will do.
 FurnitureItem? freeSpot(HouseDocument doc, FurnitureItem f,
     {int step = 100, int reach = 8000, bool turn = false}) {
   final floor = furnitureFloor(doc, f.floorId);
+  final stairs = [
+    for (final s in deriveFloorBase(doc, f.floorId).stairGeometryBase)
+      ...s.clearRects
+  ];
   final others = [
     for (final o in doc.extras.furniture)
       if (o.floorId == f.floorId && o.id != f.id) o
   ];
   bool good(FurnitureItem c) =>
       (standsOutdoors(c.kind) || standsInside(c, floor)) &&
+      !stairs.any((s) => _overlap(_rect(c), s) > _slack * _slack * 4) &&
       !others.any((o) => standInEachOther(c, o));
   final shapes = [
     f,
@@ -276,4 +281,44 @@ List<FurnitureItem> furnitureInRoom(
           clear.any((r) => r.contains(f.x + f.width / 2, f.y + f.depth / 2)))
         f
   ];
+}
+
+/// The pieces on [floorId] that a wall, a stair or the outline now runs
+/// through: standing in a wall, outside the house, or under a stair.
+List<FurnitureItem> furniturePressed(HouseDocument doc, String floorId) {
+  final base = deriveFloorBase(doc, floorId);
+  final floor = furnitureFloor(doc, floorId);
+  final stairs = [for (final s in base.stairGeometryBase) ...s.clearRects];
+  return [
+    for (final f in doc.extras.furniture)
+      if (f.floorId == floorId &&
+          !standsOutdoors(f.kind) &&
+          (!standsInside(f, floor) ||
+              stairs.any((s) => _overlap(_rect(f), s) > _slack * _slack * 4)))
+        f
+  ];
+}
+
+/// [doc]'s furniture with each piece of [ids] (every pressed one on
+/// [floorId] when null) moved the least way into a room, clear of the
+/// stairs and of the other pieces; those that fit nowhere near stay.
+HouseExtras furnitureMovedIn(HouseDocument doc, String floorId,
+    {Set<String>? ids}) {
+  final pressed = {
+    for (final f in furniturePressed(doc, floorId))
+      if (ids == null || ids.contains(f.id)) f.id
+  };
+  var current = doc;
+  for (final id in pressed) {
+    final f = current.extras.furniture.firstWhere((x) => x.id == id);
+    final start = moveOntoFloor(f, furnitureFloor(current, floorId)) ?? f;
+    final spot = freeSpot(current, start, turn: true);
+    if (spot == null) continue;
+    current = withExtras(
+        current,
+        current.extras.copyWith(furniture: [
+          for (final x in current.extras.furniture) x.id == id ? spot : x
+        ]));
+  }
+  return current.extras;
 }

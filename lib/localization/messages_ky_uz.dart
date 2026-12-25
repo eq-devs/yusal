@@ -459,6 +459,8 @@ const _kyByKk = <String, String>{
       'Үйдүн узундугу жана туурасы 3–100 м болушу керек',
   'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз':
       'Үй ички дубалдардан кичине боло албайт: адегенде ички дубалдарды жылдырыңыз',
+  'Бұл жиһазды қоятын орын жоқ':
+      'Бул эмеректи коё турган орун жок',
 };
 
 const _uzByKk = <String, String>{
@@ -920,6 +922,8 @@ const _uzByKk = <String, String>{
       'Uyning uzunligi va eni 3–100 m boʻlishi kerak',
   'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз':
       'Uy ichki devorlardan kichik boʻlolmaydi: avval ichki devorlarni suring',
+  'Бұл жиһазды қоятын орын жоқ':
+      'Bu mebellarni qoʻyishga joy yoʻq',
 };
 
 /// The Kyrgyz for a Kazakh table text, or null when there is none.

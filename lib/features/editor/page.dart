@@ -1852,6 +1852,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             now: () => DateTime.now().toUtc().toIso8601String()));
     if (result is Applied) {
       final before = derived;
+      final was = history.present;
       final notes = phone && (tab == 'plan' || tab == 'cost');
       final cost = notes ? estimate.total : 0;
       setState(() {
@@ -1861,6 +1862,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
           if (notes) noteChange(before, cost);
         }
       });
+      if (!quiet && kind != 'MoveFurnitureIn') warnPressed(was);
     } else if (!quiet) {
       final blocked = result is Rejected
           ? openingInTheWay(result.objectIds)
@@ -1873,6 +1875,38 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       notify(message);
     }
     return result;
+  }
+
+  /// After an edit that left furniture in a wall, under a stair or outside
+  /// the house where it was not before: says how many, and offers to move
+  /// them back into a room. Said after whatever the edit itself says.
+  void warnPressed(HouseDocument before) {
+    final floorId = floor.id;
+    if (!history.present.floors.any((f) => f.id == floorId) ||
+        !before.floors.any((f) => f.id == floorId)) {
+      return;
+    }
+    final was = {for (final f in furniturePressed(before, floorId)) f.id};
+    final now = [
+      for (final f in furniturePressed(history.present, floorId))
+        if (!was.contains(f.id)) f.id
+    ];
+    if (now.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final n = now.length;
+      notify(
+          tr3('有 $n 件家具被压住了', '$n жиһаз қысылып қалды',
+              'Мебель оказалась в стене или под лестницей: $n',
+              '$n ${n == 1 ? 'piece' : 'pieces'} of furniture caught in the way',
+              ky: '$n эмерек кысылып калды', uz: '$n ta mebel qisilib qoldi'),
+          undo: () => action('MoveFurnitureIn',
+              {'floorId': floorId, 'furnitureIds': now}),
+          undoLabel: tr3('挪进房间', 'Бөлмеге жылжыту', 'Передвинуть в комнату',
+              'Move into the room',
+              ky: 'Бөлмөгө жылдыруу', uz: 'Xonaga surish'),
+          duration: const Duration(seconds: 6));
+    });
   }
 
   /// The value nearest [want], going from [from] (which works), that

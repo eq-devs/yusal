@@ -813,6 +813,12 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       'furniture',
       'Turn a piece of furniture a quarter turn.',
       [_need('furnitureId', reference('piece of furniture'))]),
+  CommandSpec(
+      'MoveFurnitureIn',
+      'furniture',
+      'Move the pieces a wall, a stair or the outline runs through back '
+          'into a room, the least way, clear of the other pieces.',
+      [_need('floorId', _floor)]),
   CommandSpec('DeleteFurniture', 'furniture', 'Remove a piece of furniture.',
       [_need('furnitureId', reference('piece of furniture'))],
       removes: true),

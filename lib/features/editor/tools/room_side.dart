@@ -135,6 +135,17 @@ extension _RoomSideTool on _HouseEditorState {
     if (was != null && now != null && (now - was).abs() >= 0.05e6) {
       final room = floor.rooms.firstWhere((r) => r.id == id);
       parts.add('${displayRoomName(room)} ${signed(now - was, '${dec(((now - was).abs() / 1e6).toStringAsFixed(1))} $unitM2')}');
+      // And the room on the other side of the wall: what it comes to.
+      String m2(double v) => dec((v / 1e6).toStringAsFixed(1));
+      if (floorIndex < before.floors.length) {
+        for (final r in floor.rooms) {
+          if (r.id == id) continue;
+          final a = before.floors[floorIndex].base.roomsById[r.id]?.clearArea;
+          final b = derived.floors[floorIndex].base.roomsById[r.id]?.clearArea;
+          if (a == null || b == null || (b - a).abs() < 0.05e6) continue;
+          parts.add('${displayRoomName(r)} ${m2(a)} → ${m2(b)} $unitM2');
+        }
+      }
     }
     final cost = estimate.total - costBefore;
     if (cost.abs() >= 1000) {

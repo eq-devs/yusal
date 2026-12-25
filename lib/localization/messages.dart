@@ -198,6 +198,8 @@ const _exact = {
       'Үйдің ұзындығы мен ені 3–100 м болуы керек',
   '房子不能比里面的墙更小，请先挪动里面的墙':
       'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз',
+  '没有地方放下这些家具了':
+      'Бұл жиһазды қоятын орын жоқ',
 };
 
 /// (Chinese pattern, Kazakh, Russian, English, Kyrgyz and Uzbek text).
@@ -550,6 +552,19 @@ final _patterns = <(
     (m) => 'Deleting this room also deletes ${m[1]} doors and windows',
     (m) => 'Бөлмө менен кошо ${m[1]} эшик-терезе өчүрүлөт',
     (m) => 'Xona bilan birga ${m[1]} ta eshik-deraza oʻchiriladi'
+  ),
+  (
+    RegExp(r'^有 (\d+) 件家具压在墙上、楼梯上或房子外面，可以把它们挪进房间。$'),
+    (m) =>
+        '${m[1]} жиһаз қабырғада, баспалдақта не үйден тыс тұр: оларды бөлмеге жылжытуға болады.',
+    (m) =>
+        'Мебель стоит в стене, на лестнице или вне дома: ${m[1]}. Её можно передвинуть в комнату.',
+    (m) =>
+        '${m[1]} pieces of furniture stand in a wall, on a stair or outside the house; they can be moved into a room.',
+    (m) =>
+        '${m[1]} эмерек дубалда, тепкичте же үйдөн тышта турат: аларды бөлмөгө жылдырсаңыз болот.',
+    (m) =>
+        '${m[1]} ta mebel devorda, zinapoyada yoki uydan tashqarida turibdi: ularni xonaga surish mumkin.'
   ),
   (
     RegExp(r'^操作无法完成：(.+)$'),

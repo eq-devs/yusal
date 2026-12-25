@@ -2,6 +2,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/wall_gaps.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 
 class CheckResult {
   const CheckResult(
@@ -219,6 +220,16 @@ List<CheckResult> runChecks(HouseDocument doc, DerivedHouse derived) {
         }
       }
     }
+  }
+  // Furniture a wall, a stair or the outline runs through.
+  for (final floor in doc.floors) {
+    final pressed = furniturePressed(doc, floor.id);
+    if (pressed.isEmpty) continue;
+    final f = pressed.first;
+    add('R15', 'suggestion', floor.id, [for (final p in pressed) p.id],
+        '有 ${pressed.length} 件家具压在墙上、楼梯上或房子外面，可以把它们挪进房间。',
+        at: PlanRect(f.x.toDouble(), f.y.toDouble(), f.right.toDouble(),
+            f.top.toDouble()));
   }
   final entrance = derived.floors
       .expand((f) => f.openings)

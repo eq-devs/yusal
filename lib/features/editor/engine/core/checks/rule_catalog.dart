@@ -48,4 +48,6 @@ const ruleCatalog = <RuleSpec>[
   RuleSpec('R13', 'suggestion', 'opening', 'A door is narrower than advised.'),
   RuleSpec('R14', 'suggestion', 'floor',
       'A drawn wall stops short of the next wall, so the room is not enclosed.'),
+  RuleSpec('R15', 'suggestion', 'floor',
+      'Furniture stands in a wall, on a stair or outside the house.'),
 ];

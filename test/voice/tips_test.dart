@@ -21,17 +21,18 @@ void main() {
     final zh = tipsOf(doc);
     expect(zh, hasLength(3));
     expect(zh[0], startsWith('把'));
-    expect(zh[1], '给卧室加一扇窗');
+    // The template's bedrooms are 卧室 1 and 卧室 2 (T37).
+    expect(zh[1], '给卧室 1加一扇窗');
     expect(zh[2], '再加一层');
     expect(zh, isNot(contains('把主卧往东加宽到四米')));
     appLang = AppLang.kk;
-    expect(tipsOf(doc)[1], 'Жатын бөлмеге терезе қос');
+    expect(tipsOf(doc)[1], 'Жатын бөлме 1-ге терезе қос');
     appLang = AppLang.ky;
-    expect(tipsOf(doc)[1], 'Уктоочу бөлмөгө терезе кош');
+    expect(tipsOf(doc)[1], 'Уктоочу бөлмө 1-ге терезе кош');
     appLang = AppLang.ru;
-    expect(tipsOf(doc)[1], 'Добавь окно в «Спальня»');
+    expect(tipsOf(doc)[1], 'Добавь окно в «Спальня 1»');
     appLang = AppLang.en;
-    expect(tipsOf(doc)[1], 'Add a window to the bedroom');
+    expect(tipsOf(doc)[1], 'Add a window to Bedroom 1');
   });
 
   test('a house with no bedroom suggests none', () {

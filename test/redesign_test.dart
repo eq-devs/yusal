@@ -142,7 +142,7 @@ void main() {
     }
     // Under the finger already, on the card too, and nothing saved yet.
     expect(painter(t).roomGrips.single.at, 6500);
-    expect(find.textContaining('9520 × 6200'), findsOneWidget);
+    expect(find.textContaining('9.52 × 6.20'), findsOneWidget);
     expect(find.byKey(const Key('phone-undo')), findsNothing);
     await g.up();
     await t.pump();

@@ -109,10 +109,14 @@ void main() {
     var doc = await saved(t, s.store, s.id);
     final sofa = doc.extras.furniture.single;
     expect(sofa.kind, FurnitureKind.sofa);
-    expect(painter(t).selectedFurniture, sofa.id);
-    // The selected piece follows a drag in browse mode.
+    // Placing keeps the palette ready for the next piece.
+    expect(painter(t).selectedFurniture, isNull);
     await t.tap(find.text('结束'));
     await t.pumpAndSettle();
+    await t.tapAt(at(t, sofa.x + sofa.width / 2, sofa.y + sofa.depth / 2));
+    await t.pumpAndSettle();
+    expect(painter(t).selectedFurniture, sofa.id);
+    // The selected piece follows a drag in browse mode.
     final g = await t
         .startGesture(at(t, sofa.x + sofa.width / 2, sofa.y + sofa.depth / 2));
     await t.pump();

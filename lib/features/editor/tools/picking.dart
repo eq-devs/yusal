@@ -55,17 +55,9 @@ extension _Picking on _HouseEditorState {
       selectOpening(opening.opening);
       return;
     }
-    final cellI = base.axes.v.indexWhere((a) => a.pos > x) - 1;
-    final cellJ = base.axes.h.indexWhere((a) => a.pos > y) - 1;
-    final roomHere = base.owners[Cell(cellI, cellJ)];
     final piece = furnitureAtWorld(Offset(x, y));
-    // Furniture fills rooms: the first tap picks the room, the next the
-    // piece in it (a piece already in hand passes to the next at once).
-    if (piece != null &&
-        tool != EditorTool.selectWall &&
-        (roomHere == null ||
-            roomHere == selectedRoomId ||
-            selectedFurnitureId != null)) {
+    // A tap on a piece picks the piece: it is what the finger is on.
+    if (piece != null && tool != EditorTool.selectWall) {
       update(() {
         clearSelection();
         clearWallSelection();

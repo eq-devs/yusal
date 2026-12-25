@@ -510,10 +510,11 @@ extension _PlanTab on _HouseEditorState {
 
   /// The whole budget in a few characters, e.g. "≈ ₸ 18,4 млн".
   String get costChipText {
-    if (!identical(costChipFor, history.present)) {
+    if (!identical(costChipFor, history.present) || costChipLang != appLang) {
       final e = estimate;
       final v = e.total;
       costChipFor = history.present;
+      costChipLang = appLang;
       costChip = v <= 0
           ? ''
           : '≈ ${costShort(v, e.currency)}';

@@ -718,6 +718,17 @@ class _PromptFieldState extends State<_PromptField> {
   /// Sent with a figure that could not be read, until it can be.
   bool _refused = false;
 
+  /// An amount as it will be kept, under a field where it is written
+  /// otherwise (`1,200` → 1 200, `30万` → 300 000); null when it reads as
+  /// typed.
+  String? get _reading {
+    if (widget.reads != parseAmount) return null;
+    final text = _text.text.trim();
+    final value = parseAmount(text);
+    if (value == null || RegExp(r'^\d+$').hasMatch(text)) return null;
+    return '= ${groupDigits(value.round())}';
+  }
+
   bool get _readable {
     final reads = widget.reads;
     if (reads == null || _text.text.trim().isEmpty) return true;
@@ -761,11 +772,13 @@ class _PromptFieldState extends State<_PromptField> {
                         : TextInputType.text,
                 decoration: InputDecoration(
                     suffixText: widget.suffix,
-                    errorText: _refused ? enterANumber : null),
-                // Put right, the field stops saying so at once.
-                onChanged: (_) {
-                  if (_refused && _readable) setState(() => _refused = false);
-                },
+                    errorText: _refused ? enterANumber : null,
+                    helperText: _reading),
+                // Put right, the field stops saying so at once; an amount
+                // written with separators or words shows how it is read.
+                onChanged: (_) => setState(() {
+                  if (_refused && _readable) _refused = false;
+                }),
                 onSubmitted: widget.multiline ? null : (_) => _send()),
             const SizedBox(height: 16),
             Row(children: [

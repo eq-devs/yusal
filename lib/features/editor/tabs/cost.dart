@@ -213,6 +213,19 @@ extension _CostTab on _HouseEditorState {
   }
 
   /// A number typed by the user; null when cancelled or not a number.
+  /// Money, read as every price field reads it: `1,200` is 1200.
+  Future<double?> askAmount(String title, num value) async {
+    final text = await promptText(context,
+        title: title,
+        initial: '${value.round()}',
+        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
+            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        number: true,
+        reads: parseAmount);
+    return text == null ? null : parseAmount(text);
+  }
+
   Future<double?> askNumber(String title, num value, {String? suffix}) async {
     final text = await promptText(context,
         title: title,
@@ -289,7 +302,7 @@ extension _CostTab on _HouseEditorState {
         (item?.quantity ?? 100) / 100);
     if (quantity == null || !mounted) return;
     final c = history.present.extras.cost.currency ?? languageCurrency;
-    final price = await askNumber(
+    final price = await askAmount(
         '${tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price', ky: 'Бирдиктин баасы', uz: 'Birlik narxi')} (${currencySymbol(c)})',
         item?.price ?? 0);
     if (price == null) return;

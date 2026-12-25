@@ -480,6 +480,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   // The estimate shown beside the plan, worked out once per change.
   HouseDocument? costChipFor;
+
+  /// The language [costChip] was written in: a switch writes it again.
+  AppLang? costChipLang;
   String costChip = '';
 
   /// How many findings of the issues tab ask for a change (严重 and 建议改),

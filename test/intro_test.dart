@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/me/pages/intro.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
+import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 final _shot = GlobalKey();
@@ -25,15 +27,89 @@ Widget _host({bool reduced = false, TiltSource? tilt}) => MaterialApp(
                 child: const Text('open')))));
 
 Future<FakeTiltSource> _open(WidgetTester t,
-    {bool reduced = false, Size size = const Size(390, 844)}) async {
+    {bool reduced = false,
+    Size size = const Size(390, 844),
+    bool settle = true}) async {
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final fake = FakeTiltSource();
   await t.pumpWidget(_host(reduced: reduced, tilt: fake));
   await t.tap(find.text('open'));
-  await t.pumpAndSettle();
+  if (settle) {
+    await t.pumpAndSettle();
+  } else {
+    // The route's own transition, then the opening's first frame.
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+  }
   return fake;
+}
+
+/// Which of the opening's three views is filled: 0 the plan, 1 3D,
+/// 2 cost, -1 none.
+int _view(WidgetTester t) {
+  for (var k = 0; k < 3; k++) {
+    final node = t.getSemantics(find.byKey(Key('intro-view-$k')));
+    if (node.getSemanticsData().flagsCollection.isSelected ==
+        ui.Tristate.isTrue) {
+      return k;
+    }
+  }
+  return -1;
+}
+
+/// The page as pixels, at a quarter of its size.
+Future<List<int>> _pixels(WidgetTester t) async {
+  late List<int> out;
+  await t.runAsync(() async {
+    final boundary =
+        _shot.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: .25);
+    final data = await image.toByteData();
+    out = data!.buffer.asUint8List();
+  });
+  return out;
+}
+
+/// Over [seconds] at 60 frames a second, the largest share of the page
+/// that changed sharply from one frame to the next. An animation or a
+/// fade moves each pixel a little per frame; a cut from one view to
+/// another changes about 8% of the page at once.
+Future<double> _largestStep(WidgetTester t, double seconds) async {
+  var last = await _pixels(t);
+  var most = 0.0;
+  for (var i = 0; i < seconds * 60; i++) {
+    await t.pump(const Duration(microseconds: 16667));
+    final now = await _pixels(t);
+    var changed = 0;
+    for (var k = 0; k < now.length; k += 4) {
+      if ((now[k] - last[k]).abs() > 64 ||
+          (now[k + 1] - last[k + 1]).abs() > 64 ||
+          (now[k + 2] - last[k + 2]).abs() > 64) {
+        changed++;
+      }
+    }
+    most = math.max(most, changed / (now.length / 4));
+    last = now;
+  }
+  return most;
+}
+
+/// Every Analytics event the intro logs while [body] runs.
+/// Each as its name and parameters, `intro_page page=1`.
+Future<List<String>> _events(Future<void> Function() body) async {
+  final seen = <String>[];
+  FirebaseSetup.onEvent = (n, p) {
+    if (!n.startsWith('intro_')) return;
+    seen.add([n, for (final e in p.entries) '${e.key}=${e.value}'].join(' '));
+  };
+  try {
+    await body();
+  } finally {
+    FirebaseSetup.onEvent = null;
+  }
+  return seen;
 }
 
 Future<void> _next(WidgetTester t) async {
@@ -114,7 +190,7 @@ void main() {
   testWidgets('Skip is there from the first frame and closes', (t) async {
     await _open(t);
     expect(find.byType(IntroPage), findsOneWidget);
-    expect(find.text('BEFORE'), findsOneWidget);
+    expect(find.text('ÜISAL'), findsOneWidget);
     await t.tap(find.byKey(const Key('intro-skip')));
     await t.pumpAndSettle();
     expect(find.byType(IntroPage), findsNothing);
@@ -124,20 +200,7 @@ void main() {
       (t) async {
     final fake = await _open(t);
     expect(fake.listeners, 1);
-    await _save(t, '1-mess');
-    await t.tapAt(const Offset(200, 500));
-    await t.tapAt(const Offset(200, 500));
-    await t.pumpAndSettle();
-    expect(find.text('13'), findsNothing);
-    // The badge sits on an app icon and counts each tap.
-    expect(
-        find.descendant(
-            of: find.byKey(const Key('intro-badge')),
-            matching: find.text('14')),
-        findsOneWidget);
-    expect(find.byKey(const Key('intro-app')), findsOneWidget);
-    expect(find.text('Verified'), findsNothing);
-    await _save(t, '1b-mess-more');
+    await _save(t, '1-house');
     for (final (eyebrow, shot) in [
       ('DESIGN', '2-draw'),
       ('3D', '3-stand-up'),
@@ -245,14 +308,14 @@ void main() {
   testWidgets('tilt moves the near layers, never the chrome, then re-centres',
       (t) async {
     final fake = await _open(t);
-    final chip = find.text('Hi, how much for the roof?');
+    final chip = find.byKey(const Key('intro-price'));
     final rest = t.getCenter(chip);
     final skip = t.getRect(find.byKey(const Key('intro-skip')));
     final next = t.getRect(find.byKey(const Key('intro-next')));
     final head = t.getCenter(find.byKey(const Key('intro-headline')));
     await _turn(t, fake, .6);
     final tilted = t.getCenter(chip);
-    expect(tilted.dx, greaterThan(rest.dx + 8));
+    expect(tilted.dx, greaterThan(rest.dx + 4));
     expect(t.getRect(find.byKey(const Key('intro-skip'))), skip);
     expect(t.getRect(find.byKey(const Key('intro-next'))), next);
     final moved = t.getCenter(find.byKey(const Key('intro-headline'))) - head;
@@ -290,6 +353,221 @@ void main() {
     }
     expect(find.text('ÜISAL'), findsOneWidget);
     expect(find.bySemanticsLabel('Start designing'), findsOneWidget);
+  });
+
+  testWidgets('reduce motion: the opening does not play; the house is there',
+      (t) async {
+    final s = t.ensureSemantics();
+    final events = await _events(() async {
+      await _open(t, reduced: true, settle: false);
+      expect(_view(t), 1);
+      expect(_price(t), '5 644 000 ₸');
+      await _wait(t, 4);
+      expect(_view(t), 1);
+      // A view fades over to the next.
+      await t.tap(find.byKey(const Key('intro-view-2')));
+      await _wait(t, .3);
+      expect(_view(t), 2);
+      expect(find.byKey(const Key('intro-part-0')), findsOneWidget);
+      await t.pumpAndSettle();
+    });
+    expect(events.where((e) => e.startsWith('intro_opening')), isEmpty);
+    s.dispose();
+  });
+
+  group('the opening', () {
+    testWidgets('plays the plan, the house and its price, then rests built',
+        (t) async {
+      final s = t.ensureSemantics();
+      final events = await _events(() async {
+        await _open(t, settle: false);
+        // Nothing to tap: the walls draw themselves and the price rolls.
+        await _wait(t, .6);
+        expect(_view(t), 0);
+        expect(_price(t), isNot('0 ₸'));
+        await _save(t, '1a-plan');
+        await _wait(t, .9);
+        expect(_view(t), 1);
+        await _save(t, '1b-house');
+        await _wait(t, 1.0);
+        expect(_view(t), 2);
+        // Chapter 5's tags, adding up to the price on the one pill.
+        expect(find.byKey(const Key('intro-part-0')), findsOneWidget);
+        expect(find.byKey(const Key('intro-total')), findsNothing);
+        await _save(t, '1c-cost');
+        // By 3.5 s all three have been seen; it closes up and rests.
+        await _wait(t, 1.5);
+        expect(_view(t), 1);
+        expect(find.byKey(const Key('intro-part-0')), findsNothing);
+        expect(_price(t), '5 644 000 ₸');
+        await t.pumpAndSettle();
+      });
+      expect(events, [
+        'intro_page page=1',
+        'intro_opening by=played',
+      ]);
+      s.dispose();
+    });
+
+    testWidgets('the cost view adds up to the price', (t) async {
+      final s = t.ensureSemantics();
+      await _open(t);
+      await t.tap(find.byKey(const Key('intro-view-2')));
+      await t.pumpAndSettle();
+      expect(_view(t), 2);
+      for (final price in [
+        '1 536 000 ₸',
+        '720 000 ₸',
+        '624 000 ₸',
+        '1 564 000 ₸',
+        '1 200 000 ₸'
+      ]) {
+        expect(
+            find.byWidgetPredicate(
+                (w) => w is Semantics && w.properties.label == price),
+            findsOneWidget);
+      }
+      expect(_price(t), '5 644 000 ₸');
+      s.dispose();
+    });
+
+    for (final at in [.5, 1.0, 1.6, 2.4, 3.0]) {
+      testWidgets('a view taken at ${at}s goes there without a jump',
+          (t) async {
+        final s = t.ensureSemantics();
+        final events = await _events(() async {
+          await _open(t, settle: false);
+          await _wait(t, at);
+          final to = at < 2 ? 2 : 0;
+          await t.tap(find.byKey(Key('intro-view-$to')));
+          expect(await _largestStep(t, .8), lessThan(.04));
+          expect(_view(t), to);
+          // It stays there: the opening does not come back.
+          await _wait(t, 4);
+          expect(_view(t), to);
+          await t.pumpAndSettle();
+        });
+        expect(events.sublist(1), [
+          'intro_opening by=tap',
+          'intro_view view=${at < 2 ? 'cost' : 'plan'}',
+        ]);
+        s.dispose();
+      });
+    }
+
+    testWidgets('the opening by itself never jumps either', (t) async {
+      await _open(t, settle: false);
+      expect(await _largestStep(t, 4.4), lessThan(.04));
+      await t.pumpAndSettle();
+    });
+
+    testWidgets('a tap on the stage goes to the next view', (t) async {
+      final s = t.ensureSemantics();
+      await _open(t);
+      expect(_view(t), 1);
+      await t.tapAt(const Offset(200, 500));
+      await t.pumpAndSettle();
+      expect(_view(t), 2);
+      await t.tapAt(const Offset(200, 500));
+      await t.pumpAndSettle();
+      expect(_view(t), 0);
+      s.dispose();
+    });
+
+    testWidgets('a tilt takes over: the house stands and turns', (t) async {
+      final s = t.ensureSemantics();
+      final events = await _events(() async {
+        final fake = await _open(t, settle: false);
+        await _wait(t, .5);
+        await _turn(t, fake, .8);
+        await _wait(t, 1);
+        expect(_view(t), 1);
+        await _wait(t, 4);
+        expect(_view(t), 1);
+        await t.pumpAndSettle();
+      });
+      expect(events.sublist(1), [
+        'intro_opening by=tilt',
+      ]);
+      s.dispose();
+    });
+
+    testWidgets('pulled toward chapter 2 the house comes apart with the finger',
+        (t) async {
+      final s = t.ensureSemantics();
+      await _open(t);
+      final g = await t.startGesture(const Offset(300, 600));
+      await g.moveBy(const Offset(-20, 0));
+      await t.pump();
+      for (final k in [25, 50, 75]) {
+        await g.moveBy(const Offset(-97.5, 0));
+        await t.pump();
+        await _save(t, '1-pull-$k');
+      }
+      // Let go short of the page: it springs back to the built house.
+      await g.moveBy(const Offset(292.5, 0));
+      await g.up();
+      await t.pumpAndSettle();
+      expect(find.text('ÜISAL'), findsOneWidget);
+      expect(_view(t), 1);
+      expect(_price(t), '5 644 000 ₸');
+      // The price stays where it is all the way into chapter 2.
+      final pill = t.getCenter(find.byKey(const Key('intro-price')));
+      await t.tap(find.byKey(const Key('intro-next')));
+      await t.pump();
+      for (var i = 0; i < 11; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+        final now = t.getCenter(find.byKey(const Key('intro-price')));
+        expect((now.dy - pill.dy).abs(), lessThan(.5));
+      }
+      await t.pump(const Duration(milliseconds: 1));
+      // Chapter 2 starts as it always has: a blank sheet, nothing to pay.
+      expect(find.text('DESIGN'), findsOneWidget);
+      expect(_price(t), '0 ₸');
+      await t.pumpAndSettle();
+      s.dispose();
+    });
+
+    testWidgets('back from chapter 2 the house builds again and stays built',
+        (t) async {
+      final s = t.ensureSemantics();
+      final events = await _events(() async {
+        await _open(t);
+        await t.tap(find.byKey(const Key('intro-view-0')));
+        await t.pumpAndSettle();
+        await _next(t);
+        await t.fling(find.byKey(const Key('intro-chapters')),
+            const Offset(300, 0), 1000);
+        await t.pumpAndSettle();
+        expect(find.text('ÜISAL'), findsOneWidget);
+        expect(_view(t), 1);
+        expect(find.byKey(const Key('intro-part-0')), findsNothing);
+      });
+      expect(events, [
+        'intro_page page=1',
+        'intro_opening by=played',
+        'intro_view view=plan',
+        'intro_page page=2',
+      ]);
+      s.dispose();
+    });
+
+    testWidgets('logs each page once and where Skip was pressed', (t) async {
+      final events = await _events(() async {
+        await _open(t);
+        await _next(t);
+        await _next(t);
+        await t.tap(find.byKey(const Key('intro-skip')));
+        await t.pumpAndSettle();
+      });
+      expect(events, [
+        'intro_page page=1',
+        'intro_opening by=played',
+        'intro_page page=2',
+        'intro_page page=3',
+        'intro_skip page=3',
+      ]);
+    });
   });
 
   testWidgets('flat like the rest of the app: no blur on any chapter',

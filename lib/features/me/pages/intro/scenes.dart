@@ -36,6 +36,7 @@ String _money(int v) => '${groupDigits(v)} ₸';
 
 HouseScene _sceneOf(_IntroPageState st, double s) {
   final p = st._page.value;
+  if (p < 1) return _openingScene(st, s);
   final now = st._now;
   final x = st._tilt.x;
   final y = st._tilt.y;
@@ -119,6 +120,77 @@ HouseScene _sceneOf(_IntroPageState st, double s) {
   );
 }
 
+/// Chapter 1's house: the opening's value walks it through the states
+/// the later chapters reach, with chapter 2's walls, chapter 3's rise and
+/// chapter 5's opened roof, so any value in between is a smooth step and
+/// a page position of 1 is exactly where chapter 2 starts.
+HouseScene _openingScene(_IntroPageState st, double s) {
+  final p = st._page.value;
+  final now = st._now;
+  final x = st._tilt.x;
+  final y = st._tilt.y;
+  final q = st._openShown;
+  final d = span(q, 0, 1);
+  final r = span(q, 1, 2);
+  final c = span(q, 2, 3);
+  final drawn = [
+    for (var i = 0; i < 5; i++)
+      math.max(st._wallDrawn(i), _IntroPageState.openDrawn(q, i))
+  ];
+  final heights = [
+    for (var i = 0; i < 5; i++)
+      IntroDims.wallHeight * span(r, .25 + .06 * i, .75 + .06 * i)
+  ];
+  double after(double t) =>
+      st._reduced ? (now >= t ? 1 : 0) : IntroMotion.ease(now - t, .24);
+  final fillWhole = st._wallsDone
+      ? 1.0
+      : math.max(after(st._wallStart(3) + _IntroPageState._stroke),
+          IntroMotion.easeOut.transform(span(d, .68, .8)));
+  final fillSplit = st._wallsDone
+      ? 1.0
+      : math.max(after(st._wallStart(4) + _IntroPageState._stroke),
+          IntroMotion.easeOut.transform(span(d, .85, 1)));
+  // The roof comes down as chapter 3's does, on the same spring.
+  final fall = span(r, .5, 1);
+  final drop = 3.0 *
+      (1 - IntroMotion.rise.at(1.2 * fall)).clamp(-.2, 1.0) *
+      (1 - span(r, .9, 1));
+  int? active;
+  if (p < .05 && !st._reduced) {
+    for (var i = 0; i < 5; i++) {
+      if (drawn[i] > 0 && drawn[i] < 1) active = i;
+    }
+  }
+  final orbit = st._reduced ? 0.0 : 1.0;
+  final lift = 1.2 * c;
+  return HouseScene(
+    side: s,
+    center: Offset(.5, lerpD(.46 + .10 * r, .47, c)),
+    scale: lerpD(1 - .14 * r, .80, c),
+    opacity: st._openFade,
+    // The plan holds still; the house turns with the phone, as in
+    // chapter 3. Toward chapter 2 the plan takes on its slight tilt.
+    yaw: lerpD(0, IntroDims.cameraYaw, r) +
+        orbit * (5 * x * (1 - r) * p + (IntroDims.orbitYaw + 14 * c) * x * r),
+    pitch: lerpD(90, IntroDims.cameraPitch, r) -
+        orbit * (5 * y * (1 - r) * p + IntroDims.orbitPitch * y * r) +
+        18 * (lift / 2.2) * r,
+    drawn: drawn,
+    heights: heights,
+    activeWall: active,
+    fillWhole: fillWhole,
+    fillSplit: fillSplit,
+    roof: span(r, .5, .85),
+    roofDrop: drop,
+    roofLift: lift,
+    ground: r,
+    labels: (1 - r) * (1 - c),
+    tiltX: x,
+    tiltY: y,
+  );
+}
+
 // ── The stage ───────────────────────────────────────────────────────────
 
 class _Stage extends StatelessWidget {
@@ -135,14 +207,14 @@ class _Stage extends StatelessWidget {
     final scene = _sceneOf(st, s);
     final painter = HousePainter(scene);
     return Stack(clipBehavior: Clip.none, children: [
-      if (p < 1) ..._chapterOne(st, s, width),
-      if (p > 0 && p < 1.6) _sheet(st, s, p),
+      if (p < 1.6) _sheet(st, s, p),
       if (scene.opacity > 0)
         Positioned.fill(
             child: RepaintBoundary(child: CustomPaint(painter: painter))),
-      if ((p - 1).abs() < .4) ..._pen(st, s, p, painter, scene),
+      if (p < .4 || (p - 1).abs() < .4) ..._pen(st, s, p, painter, scene),
       if ((p - 1).abs() < .3 && !st._reduced) _vial(st, s, p),
-      if (p > .5 && p < 3.5) _pricePill(st, s, p),
+      if (p < 1 && st._openShown > 2) ..._openingCost(st, s, painter),
+      if (p < 3.5) _pricePill(st, s, p),
       if (p > 2.4 && p < 3.6) ..._voice(st, s, p),
       if (p > 3.3 && p < 4.7) ..._cost(st, s, p, painter),
       if (p > 4 && p < 5.6) ..._cards(st, s, p),
@@ -152,188 +224,17 @@ class _Stage extends StatelessWidget {
   }
 }
 
-// Chapter 1: the mess.
-
-const _chipLayout = [
-  // x, y, rotation, depth
-  (.66, .10, -3.0, 1.0),
-  (.24, .26, 6.0, .9),
-  (.70, .36, 2.0, .4),
-  (.14, .50, 0.0, .5),
-  (.30, .60, 0.0, .3),
-  (.74, .71, 0.0, .6),
-  (.48, .82, 2.0, .8),
-];
-const _poolLayout = [
-  (.50, .44),
-  (.20, .74),
-  (.82, .50),
-  (.34, .12),
-  (.60, .54),
-  (.12, .34),
-];
-
-List<Widget> _chapterOne(_IntroPageState st, double s, double w) {
-  final p = st._page.value;
-  final now = st._now;
-  final x = st._tilt.x;
-  final y = st._tilt.y;
-  final texts = chapterOneChips();
-  final pool = chapterOnePool();
-  final out = <Widget>[];
-  Widget place(
-      int i, double cx, double cy, double rot, double depth, Widget chip,
-      {double appear = 1}) {
-    var c = Offset(cx * s, cy * s);
-    var r = rot;
-    if (!st._reduced) {
-      c += Offset(x, .75 * y) * 34 * depth;
-      r += x * 4 * depth;
-      if (st._loops) {
-        c += Offset(math.sin(2 * math.pi * now / 7.5 + i),
-                math.sin(2 * math.pi * now / 6 + 1.3 * i)) *
-            3 *
-            depth;
-      }
-    }
-    c += Offset(-p * (.6 + .9 * depth) * w, 0);
-    // Depth reads from size and strength, not from blur: far messages
-    // are smaller and fainter.
-    final fade =
-        (1 - span(p, .6, 1)) * appear.clamp(0.0, 1.0) * (.35 + .65 * depth);
-    return _at(
-        c,
-        Opacity(
-            opacity: fade,
-            child: Transform.rotate(
-                angle: r * _deg,
-                child: Transform.scale(
-                    scale: (.6 + .4 * appear) * (.86 + .14 * depth),
-                    child: chip))));
-  }
-
-  for (final (i, (cx, cy, rot, depth)) in _chipLayout.indexed) {
-    out.add(place(
-        i,
-        cx,
-        cy,
-        rot,
-        depth,
-        _Chip(
-          text: texts[i],
-          icon: switch (i) {
-            2 => YIcons.search,
-            4 => YIcons.radioOff,
-            5 => YIcons.link,
-            _ => null
-          },
-          sent: i == 1,
-        )));
-  }
-  for (final (k, at) in st._adds.indexed) {
-    final (cx, cy) = _poolLayout[k];
-    final appear = st._reduced
-        ? span(now - at, 0, IntroMotion.fade)
-        : IntroMotion.snap.at(now - at);
-    out.add(place(10 + k, cx, cy, k.isEven ? -4 : 5, .9,
-        _Chip(text: pool[k], sent: k.isOdd),
-        appear: appear));
-  }
-  // One app, and its badge: every tap is one more unread.
-  final count = 12 + st._adds.length;
-  final bump = st._adds.isEmpty ? 0.0 : IntroMotion.bump(now - st._adds.last);
-  const icon = 48.0;
-  out.add(place(
-    99,
-    .86,
-    .25,
-    5,
-    1,
-    Stack(clipBehavior: Clip.none, children: [
-      Container(
-        key: const Key('intro-app'),
-        width: icon,
-        height: icon,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-            color: IntroPalette.ok,
-            borderRadius: BorderRadius.circular(icon * .225)),
-        child: Icon(YIcons.chat, size: 26, color: onFill(IntroPalette.ok)),
-      ),
-      Positioned(
-        right: -9,
-        top: -9,
-        child: Transform.scale(
-          scale: 1 + bump,
-          child: Container(
-            key: const Key('intro-badge'),
-            height: 24,
-            constraints: const BoxConstraints(minWidth: 24),
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-                color: IntroPalette.badge,
-                border: Border.all(color: IntroPalette.paper, width: 2),
-                borderRadius:
-                    const BorderRadius.all(Radius.circular(IntroDims.rHint))),
-            child: Text('$count',
-                textScaler: TextScaler.noScaling,
-                style: _ui(IntroDims.badgeFigure,
-                    weight: FontWeight.w700, color: IntroPalette.onBadge)),
-          ),
-        ),
-      ),
-    ]),
-  ));
-  return out;
-}
-
-/// A message as the app's chat draws one: someone else's on the soft
-/// surface, yours in the accent; a search, a to-do or a link is a small
-/// hairline card.
-class _Chip extends StatelessWidget {
-  const _Chip({required this.text, this.icon, this.sent = false});
-  final String text;
-  final IconData? icon;
-  final bool sent;
-
-  @override
-  Widget build(BuildContext context) {
-    final card = icon != null;
-    final fg = sent ? IntroPalette.onOrange : IntroPalette.ink;
-    return SizedBox(
-      height: IntroDims.chipHeight,
-      child: IntroCard(
-        radius: card ? IntroDims.rLabel : IntroDims.rChip,
-        color: sent
-            ? IntroPalette.orange
-            : (card ? IntroPalette.card : IntroPalette.surface),
-        hairline: card,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[
-              Icon(icon, size: 14, color: IntroPalette.inkSoft),
-              const SizedBox(width: 6),
-            ],
-            Text(text, maxLines: 1, style: _ui(IntroDims.chip, color: fg)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
 // Chapter 2: draw.
 
 Widget _sheet(_IntroPageState st, double s, double p) {
-  final op = span(p, .2, 1) * (1 - span(p, 1, 1.6));
+  // In chapter 1 the sheet is under the plan until the house stands up,
+  // and holds still until the page is pulled toward chapter 2.
+  final op = p < 1
+      ? (1 - span(st._openShown, 1, 1.6)) * st._openFade
+      : 1 - span(p, 1, 1.6);
   if (op <= 0) return const SizedBox.shrink();
-  final enter = 1 - span(p, 0, 1);
-  final k = st._reduced ? 0.0 : 1.0;
-  final m = _tiltMatrix(st._tilt.x * 5 * k, -st._tilt.y * 5 * k)
-    ..translateByDouble(0, enter * .25 * s, 0, 1)
-    ..scaleByDouble(.92 + .08 * (1 - enter), .92 + .08 * (1 - enter), 1, 1);
+  final k = st._reduced ? 0.0 : math.min(1.0, p);
+  final m = _tiltMatrix(st._tilt.x * 5 * k, -st._tilt.y * 5 * k);
   return _at(
     Offset(.5 * s, .46 * s),
     Opacity(
@@ -400,7 +301,7 @@ List<Widget> _pen(_IntroPageState st, double s, double p, HousePainter painter,
   if (d <= 0 || d >= 1) return const [];
   final (a, b) = DemoHouse.walls[i];
   final head = painter.planPoint(Offset.lerp(a, b, d)!);
-  final op = 1 - span((p - 1).abs(), 0, .3);
+  final op = p < .5 ? 1 - span(p, 0, .3) : 1 - span((p - 1).abs(), 0, .3);
   return [
     _at(
       head + st._tilt.layer(IntroDims.layerNear),
@@ -469,7 +370,7 @@ Widget _vial(_IntroPageState st, double s, double p) {
 }
 
 Widget _pricePill(_IntroPageState st, double s, double p) {
-  final op = span(p, .5, 1) * (1 - span(p, 3, 3.5));
+  final op = 1 - span(p, 3, 3.5);
   final y = lerpD(.84, .08, IntroMotion.easeInOut.transform(span(p, 2, 3)));
   final bump = IntroMotion.bump(st._now - st._figureAt - .1, height: .045);
   return _at(
@@ -627,44 +528,51 @@ List<Widget> _voice(_IntroPageState st, double s, double p) {
 
 /// The parts of the house and what each costs: its name, the point of
 /// the model its price hangs from (plan metres and a height), where the
-/// tag sits on the stage, and the price.
-List<(String, Offset, double, Offset, int)> _parts(bool block, double lift) => [
-      (
-        introStages()[2],
-        Offset(6.5, 4.6 - 1.6 * lift),
-        IntroDims.wallHeight + lift + .7,
-        const Offset(.80, .07),
-        1920000
-      ),
-      (
-        introFloors,
-        const Offset(1.6, 1.6),
-        .15,
-        const Offset(.17, .13),
-        900000
-      ),
-      (
-        introOpenings,
-        const Offset(10, 6.1),
-        1.5,
-        const Offset(.87, .50),
-        780000
-      ),
-      (
-        introStages()[1],
-        const Offset(2.4, 6.1),
-        1.5,
-        const Offset(.15, .60),
-        45 * (block ? 38000 : DemoHouse.wallPrice)
-      ),
-      (
-        introStages()[0],
-        const Offset(6, 6.45),
-        .05,
-        const Offset(.52, .70),
-        1500000
-      ),
-    ];
+/// tag sits on the stage, and the price. Before the voice adds its room
+/// ([extended] false, chapter 1) the house has 34 m of wall instead of
+/// 45 and 48 m² instead of 60, and the parts add up to the same
+/// [DemoHouse.price] the walls reached.
+List<(String, Offset, double, Offset, int)> _parts(bool block, double lift,
+    {bool extended = true}) {
+  int area(int v) => extended ? v : v * 48 ~/ 60;
+  return [
+    (
+      introStages()[2],
+      Offset(6.5, 4.6 - 1.6 * lift),
+      IntroDims.wallHeight + lift + .7,
+      const Offset(.80, .07),
+      area(1920000)
+    ),
+    (
+      introFloors,
+      const Offset(1.6, 1.6),
+      .15,
+      const Offset(.17, .13),
+      area(900000)
+    ),
+    (
+      introOpenings,
+      extended ? const Offset(10, 6.1) : const Offset(6.24, 6.1),
+      1.5,
+      const Offset(.87, .50),
+      area(780000)
+    ),
+    (
+      introStages()[1],
+      const Offset(2.4, 6.1),
+      1.5,
+      const Offset(.15, .60),
+      (extended ? 45 : 34) * (block ? 38000 : DemoHouse.wallPrice)
+    ),
+    (
+      introStages()[0],
+      const Offset(6, 6.45),
+      .05,
+      const Offset(.52, .70),
+      area(1500000)
+    ),
+  ];
+}
 
 /// The house opened up, a price hanging from every part. Tilting the
 /// phone turns the model and moves the eye: the part you lean toward
@@ -685,6 +593,59 @@ List<Widget> _cost(
   final before = _parts(was, lift);
   int sum(List<(String, Offset, double, Offset, int)> l) =>
       l.fold(0, (a, e) => a + e.$5);
+  double rise(int r) => t < 0
+      ? 0.0
+      : (st._reduced ? 1.0 : IntroMotion.settle.at(t - .25 - .09 * r))
+          .clamp(0.0, 1.0);
+  final out = _priceTags(st, s, painter,
+      parts: parts,
+      before: before,
+      since: since,
+      op: op,
+      rise: rise,
+      block: block);
+  final bump = st._reduced ? 0.0 : IntroMotion.bump(since - .1, height: .045);
+  out.add(_at(
+    Offset(.5 * s, .855 * s) + st._tilt.layer(IntroDims.layerPanes),
+    Opacity(
+      opacity: op * rise(5),
+      child: Transform.scale(
+        scale: 1 + bump,
+        child: SizedBox(
+          height: 40,
+          child: IntroCard(
+            radius: IntroDims.rPill,
+            elevation: .6,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(introEstimate, style: _ui(IntroDims.pillLabel)),
+                const SizedBox(width: 10),
+                _RollingFigure(
+                    key: const Key('intro-total'),
+                    from: _money(sum(before)),
+                    to: _money(sum(parts)),
+                    t: since),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ));
+  return out;
+}
+
+/// A price hanging from each part of the model on a thin line, the part
+/// the tilt leans toward stepping forward: chapter 5's tags, which
+/// chapter 1's opening shows too.
+List<Widget> _priceTags(_IntroPageState st, double s, HousePainter painter,
+    {required List<(String, Offset, double, Offset, int)> parts,
+    required List<(String, Offset, double, Offset, int)> before,
+    required double since,
+    required double op,
+    required double Function(int) rise,
+    bool block = false}) {
   final live = !st._reduced;
   final near = st._tilt.layer(IntroDims.layerNear);
   // Where the eye is: the middle of the stage, moved by the tilt.
@@ -700,10 +661,6 @@ List<Widget> _cost(
     if (focus[i] > .55 && (best < 0 || focus[i] > focus[best])) best = i;
   }
   st._costFocus(best);
-  double rise(int r) => t < 0
-      ? 0.0
-      : (st._reduced ? 1.0 : IntroMotion.settle.at(t - .25 - .09 * r))
-          .clamp(0.0, 1.0);
   final anchors = [
     for (final e in parts) painter.planPoint(e.$2, painter.baseHeight + e.$3)
   ];
@@ -764,36 +721,24 @@ List<Widget> _cost(
       ),
     ));
   }
-  final bump = st._reduced ? 0.0 : IntroMotion.bump(since - .1, height: .045);
-  out.add(_at(
-    Offset(.5 * s, .855 * s) + st._tilt.layer(IntroDims.layerPanes),
-    Opacity(
-      opacity: op * rise(5),
-      child: Transform.scale(
-        scale: 1 + bump,
-        child: SizedBox(
-          height: 40,
-          child: IntroCard(
-            radius: IntroDims.rPill,
-            elevation: .6,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(introEstimate, style: _ui(IntroDims.pillLabel)),
-                const SizedBox(width: 10),
-                _RollingFigure(
-                    key: const Key('intro-total'),
-                    from: _money(sum(before)),
-                    to: _money(sum(parts)),
-                    t: since),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    ),
-  ));
   return out;
+}
+
+/// The opening's last view: the house opened up as chapter 5 opens it,
+/// its prices coming out one after another. The figure stays on the one
+/// price pill under the house.
+List<Widget> _openingCost(_IntroPageState st, double s, HousePainter painter) {
+  final c = span(st._openShown, 2, 3);
+  final parts = _parts(false, painter.s.roofLift, extended: false);
+  double rise(int r) => st._reduced
+      ? 1.0
+      : IntroMotion.easeOut.transform(span(c, .35 + .1 * r, .75 + .1 * r));
+  return _priceTags(st, s, painter,
+      parts: parts,
+      before: parts,
+      since: 10,
+      op: st._reduced ? c * st._openFade : 1,
+      rise: rise);
 }
 
 /// The thin lines from each part of the model to its price.
@@ -1139,8 +1084,14 @@ Widget _hint(_IntroPageState st, double s, double p) {
   if ((p - j).abs() > .05 || j >= chapterCount - 1 || j == 3) {
     return const SizedBox.shrink();
   }
-  final t = st._real(j);
-  final tiltHint = j == 0 && st._tilt.live && !st._tiltedOnce && t > 1.5;
+  // Chapter 1 only asks for a tilt, once the opening has played and the
+  // house stands there to be turned.
+  final rest = st._openRest;
+  final t = j == 0
+      ? (rest == null || st._open < 1.5 ? -1.0 : st._now - rest - .5)
+      : st._real(j);
+  final tiltHint = j == 0 && st._tilt.live && !st._tiltedOnce && t > 0;
+  if (j == 0 && !tiltHint) return const SizedBox.shrink();
   if (!tiltHint && (t < 2.5 || st._tapped.contains(j))) {
     return const SizedBox.shrink();
   }
@@ -1150,7 +1101,7 @@ Widget _hint(_IntroPageState st, double s, double p) {
   return _at(
     Offset(.5 * s, .96 * s),
     Opacity(
-      opacity: IntroMotion.ease(t - (tiltHint ? 1.5 : 2.5), .2),
+      opacity: IntroMotion.ease(t - (tiltHint ? 0 : 2.5), .2),
       child: Transform.scale(
         scale: 1 + breath,
         child: SizedBox(
@@ -1186,22 +1137,18 @@ class _TypeBlock extends StatelessWidget {
     final st = state;
     final t = st._since(index);
     final now = st._now;
-    final x = st._reduced ? 0.0 : st._tilt.x;
-    final y = st._reduced ? 0.0 : st._tilt.y;
     switch (index) {
       case 0:
-        const rot = [-6.0, 4.0, -3.0, 7.0, -5.0];
-        const dy = [2.0, -4.0, 3.0, -2.0, 5.0];
-        final k = IntroMotion.snap.at(t - .035 * i);
-        var extra = 0.0;
-        for (final a in st._adds) {
-          extra += 2 * (st._reduced ? 1 : IntroMotion.snap.at(now - a));
-        }
-        final sign = i.isEven ? 1 : -1;
+        // The key word stands up with the house, as chapter 3's does:
+        // leaning back a little while it is a plan, upright once built.
+        final k = st._reduced
+            ? 1.0
+            : IntroMotion.easeOut
+                .transform(span(st._openShown, 1.2 + .04 * i, 1.8 + .04 * i));
         return GlyphPose(
-          rotate: rot[i % 5] + x * 5 * sign + extra * sign,
-          dy: dy[i % 5] + y * 4 - 28 * (1 - k),
-          opacity: st._reduced ? 1 : span(t - .035 * i, 0, .12),
+          rotateX: 28 * (1 - k),
+          weight: 450 + 250 * k,
+          opacity: .8 + .2 * k,
         );
       case 1:
         var w = 200.0;
@@ -1289,14 +1236,16 @@ class _TypeBlock extends StatelessWidget {
     if (d.abs() >= 1) return const SizedBox.shrink();
     final copy = introCopy(index);
     final cjk = appLang == AppLang.zh;
-    Widget support = index == 3
-        ? _transcript(copy.support, cjk)
-        : Text(copy.support,
-            textAlign: TextAlign.center,
-            style: _ui(IntroDims.support,
-                weight: FontWeight.w400,
-                color: IntroPalette.inkSoft,
-                height: 1.35));
+    Widget support = index == 0
+        ? _views(copy.support)
+        : index == 3
+            ? _transcript(copy.support, cjk)
+            : Text(copy.support,
+                textAlign: TextAlign.center,
+                style: _ui(IntroDims.support,
+                    weight: FontWeight.w400,
+                    color: IntroPalette.inkSoft,
+                    height: 1.35));
     Widget block = Padding(
       padding: const EdgeInsets.symmetric(horizontal: IntroDims.sideMargin),
       child: LayoutBuilder(
@@ -1332,6 +1281,103 @@ class _TypeBlock extends StatelessWidget {
       offset: Offset(d * .65 * width, 0) +
           (st._reduced ? Offset.zero : st._tilt.layer(IntroDims.layerType)),
       child: Opacity(opacity: (1 - 1.6 * ad).clamp(0.0, 1.0), child: block),
+    );
+  }
+
+  /// Chapter 1's line: the three views, which are its buttons. The one
+  /// in view is filled; a thin bar under each fills as the opening plays
+  /// through it. Screen readers hear the sentence they stand for.
+  Widget _views(String sentence) {
+    final st = state;
+    final q = st._openShown;
+    final words = introViews();
+    return Semantics(
+      container: true,
+      label: sentence,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 310),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              height: IntroDims.hit,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                  color: IntroPalette.surface,
+                  borderRadius: const BorderRadius.all(
+                      Radius.circular(IntroDims.rButton))),
+              child: Row(children: [
+                for (var k = 0; k < 3; k++)
+                  Expanded(
+                    child: () {
+                      final lit = 1 - span((q - (k + 1)).abs(), .3, .7);
+                      return Semantics(
+                        button: true,
+                        selected: lit > .5,
+                        label: words[k],
+                        onTap: () => st._openView(k),
+                        child: ExcludeSemantics(
+                          child: GestureDetector(
+                            key: Key('intro-view-$k'),
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => st._openView(k),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                  color:
+                                      IntroPalette.ink.withValues(alpha: lit),
+                                  borderRadius: const BorderRadius.all(
+                                      Radius.circular(IntroDims.rButton))),
+                              child: Center(
+                                child: Text(words[k],
+                                    maxLines: 1,
+                                    style: _ui(YFont.label,
+                                        weight: FontWeight.w600,
+                                        color: Color.lerp(IntroPalette.ink,
+                                            IntroPalette.paper, lit))),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }(),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(children: [
+                for (var k = 0; k < 3; k++) ...[
+                  if (k > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: () {
+                      final f = span(q, k.toDouble(), k + 1.0);
+                      return Container(
+                        height: 3,
+                        alignment: Alignment.centerLeft,
+                        decoration: BoxDecoration(
+                            color: IntroPalette.line,
+                            borderRadius: const BorderRadius.all(
+                                Radius.circular(IntroDims.rBar))),
+                        child: FractionallySizedBox(
+                          widthFactor: f,
+                          child: Container(
+                            decoration: BoxDecoration(
+                                color: f < 1
+                                    ? IntroPalette.orange
+                                    : IntroPalette.ink,
+                                borderRadius: const BorderRadius.all(
+                                    Radius.circular(IntroDims.rBar))),
+                          ),
+                        ),
+                      );
+                    }(),
+                  ),
+                ],
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -1404,7 +1450,10 @@ class _Skip extends StatelessWidget {
         child: GestureDetector(
           key: const Key('intro-skip'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).maybePop(),
+          onTap: () {
+            Funnel.introSkipped(page.round() + 1);
+            Navigator.of(context).maybePop();
+          },
           child: ConstrainedBox(
             constraints: const BoxConstraints(
                 minWidth: IntroDims.hit, minHeight: IntroDims.hit),

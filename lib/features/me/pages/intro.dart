@@ -16,6 +16,7 @@ import 'package:yusal/features/shared/brand/brand.dart';
 import 'package:yusal/features/shared/brand/intro_palette.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 export 'package:yusal/features/me/pages/intro/tilt.dart'
@@ -26,12 +27,14 @@ part 'intro/scenes.dart';
 /// "Why Üisal" (Me, About): a house you can hold.
 ///
 /// Seven chapters over one demo house that lives on the stage the whole
-/// way: the mess of a build, drawing the walls, the house standing up in
-/// 3D, growing by voice, what it costs, the people who build it, and the three logo
-/// pieces locking together. Swipe or Next changes chapter, a tap does the
-/// chapter's one action (each also plays by itself once), and tilting the
-/// phone only looks around: parallax, light on the glass, shadows and an
-/// orbit of the model. Skippable from the first frame. Under reduce
+/// way: a three-second opening that plays the whole product (the plan
+/// drawn, the house standing up, its price), then drawing the walls, the
+/// house standing up in 3D, growing by voice, what it costs, the people
+/// who build it, and the three logo pieces locking together. Swipe or
+/// Next changes chapter, a tap does the chapter's one action (each also
+/// plays by itself once; chapter 1's three words are its buttons), and
+/// tilting the phone only looks around: parallax, light on the glass,
+/// shadows and an orbit of the model. Skippable from the first frame. Under reduce
 /// motion the sensors stay off and everything fades.
 class IntroPage extends StatefulWidget {
   const IntroPage({super.key, this.tilt});
@@ -71,8 +74,19 @@ class _IntroPageState extends State<IntroPage>
   final _settled = List<double?>.filled(chapterCount, null);
   final _tapped = <int>{};
 
-  // Chapter 1: messages a tap added.
-  final _adds = <double>[];
+  // Chapter 1: the opening. One value walks the house through its three
+  // views, the same states chapters 2, 3 and 5 reach: 0 a blank sheet,
+  // 1 the plan drawn, 2 the house in 3D, 3 the house opened up with its
+  // prices. It plays by itself once; a tap, a swipe or a tilt takes over.
+  bool _openAuto = true;
+  double _openFrom = 2;
+  double _openTo = 2;
+  double _openSince = -1e9;
+  double _openLast = 0;
+
+  /// When the opening came to rest: it played out or was taken over.
+  double? _openRest;
+  final _seen = <int>{};
   bool _tiltedOnce = false;
 
   // Chapter 2: taps that started a wall, and whether all are drawn.
@@ -128,6 +142,13 @@ class _IntroPageState extends State<IntroPage>
       _started = true;
       _settled[0] = 0;
       _busyUntil = 8;
+      _seen.add(0);
+      Funnel.introPage(1);
+      // Under reduce motion or a screen reader the house is simply there.
+      if (_reduced || MediaQuery.accessibleNavigationOf(context)) {
+        _openAuto = false;
+        _openRest = 0;
+      }
     }
     if (_reduced) {
       _stopSensors();
@@ -194,7 +215,13 @@ class _IntroPageState extends State<IntroPage>
     _now += dt;
     final goal = _reduced ? Offset.zero : _tilt.target(_now, sway: _loops);
     final moving = _tilt.step(dt, goal);
-    if (_tilt.x.abs() > .25 || _tilt.y.abs() > .25) _tiltedOnce = true;
+    if (_tilt.x.abs() > .25 || _tilt.y.abs() > .25) {
+      _tiltedOnce = true;
+      if (_tilt.live && _openAuto && _current == 0) {
+        _openGo(_open < 2.5 ? 2 : 3, by: IntroOpeningEnd.tilt);
+      }
+    }
+    _openBeats();
     _level();
     _sync();
     for (final (at, cue) in _cues()) {
@@ -223,11 +250,22 @@ class _IntroPageState extends State<IntroPage>
     final p = _pages.page ?? 0;
     _page.value = p;
     _wake(.1);
+    if (_openAuto && p > .001 && p < 1) {
+      final q = _open;
+      _openGo(q < 1 ? 1 : q.roundToDouble(), by: IntroOpeningEnd.swipe);
+    }
     final i = p.round();
     if ((p - i).abs() > .001) return;
     if (i != _current) {
       _current = i;
       Haptic.tick();
+      if (_seen.add(i)) Funnel.introPage(i + 1);
+    }
+    // The opening plays once: past it, the house waits built.
+    if (i >= 1 && (_openAuto || _openTo != 2)) {
+      if (_openAuto) _openEnd(IntroOpeningEnd.swipe);
+      _openFrom = _openTo = 2;
+      _openSince = -1e9;
     }
     for (var k = 0; k < i; k++) {
       _settled[k] ??= -1e6;
@@ -240,6 +278,94 @@ class _IntroPageState extends State<IntroPage>
   }
 
   // ── Chapter state ──────────────────────────────────────────────────────
+
+  /// The opening by itself, [t] seconds in: the walls drawn, the house
+  /// standing up, opened up with its prices, closed again.
+  static double _autoOpen(double t) {
+    if (t < .3) return 0;
+    if (t < 1.2) return span(t, .3, 1.2);
+    if (t < 2.2) return 1 + IntroMotion.easeInOut.transform(span(t, 1.2, 2.2));
+    if (t < 3.2) return 2 + IntroMotion.easeInOut.transform(span(t, 2.2, 3.2));
+    return 3 - IntroMotion.easeInOut.transform(span(t, 3.6, 4.4));
+  }
+
+  static const _autoEnd = 4.4;
+
+  /// Where the opening stands now, 0..3.
+  double get _open {
+    if (_openAuto) return _autoOpen(_now - (_settled[0] ?? 0));
+    final t = _now - _openSince;
+    // Reduce motion: the house fades out and back in as the other view.
+    if (_reduced) return t < IntroMotion.fade / 2 ? _openFrom : _openTo;
+    // Chapter 2's settle, slower the further it goes: from a blank sheet
+    // to the opened house is a second, one view to the next half that.
+    final d = (_openTo - _openFrom).abs();
+    return lerpD(
+        _openFrom, _openTo, IntroSpring(.3 + .25 * d, 0).at(t).clamp(0, 1));
+  }
+
+  /// The opening as the stage shows it: pulling the page toward chapter 2
+  /// takes the house back apart, one to one with the finger, to the blank
+  /// sheet chapter 2 starts from.
+  double get _openShown => _open * (1 - _page.value.clamp(0.0, 1.0));
+
+  /// Under reduce motion, the dip of a change of view: 1 at rest.
+  double get _openFade {
+    if (!_reduced) return 1;
+    final t = _now - _openSince;
+    const f = IntroMotion.fade;
+    return t >= f ? 1 : (t < f / 2 ? 1 - t / (f / 2) : (t - f / 2) / (f / 2));
+  }
+
+  /// How far wall [i] is drawn when the opening stands at [q]: one after
+  /// the other over the first part of the plan, as chapter 2 draws them.
+  static double openDrawn(double q, int i) => IntroMotion.easeInOut
+      .transform(span(span(q, 0, 1), .17 * i, .17 * (i + 1)));
+
+  /// Takes the opening to [to] (1, 2 or 3) from wherever it is.
+  void _openGo(double to, {required IntroOpeningEnd by}) {
+    final q = _open;
+    if (_openAuto) _openEnd(by);
+    _openFrom = q;
+    _openTo = to;
+    _openSince = _now;
+    _wake(2);
+  }
+
+  void _openEnd(IntroOpeningEnd by) {
+    _openAuto = false;
+    _openRest ??= _now;
+    Funnel.introOpening(by);
+  }
+
+  /// A view's word was tapped.
+  void _openView(int k) {
+    _tapped.add(0);
+    Haptic.tick();
+    _openGo(k + 1.0, by: IntroOpeningEnd.tap);
+    Funnel.introView(IntroView.values[k]);
+    setState(() {});
+  }
+
+  /// The opening's haptic beats as it passes them going forward: a light
+  /// one as each wall is drawn, a heavy one as the roof lands, and a
+  /// light one as the prices open out.
+  void _openBeats() {
+    if (_openAuto && _now - (_settled[0] ?? 0) >= _autoEnd) {
+      _openEnd(IntroOpeningEnd.played);
+      _openFrom = _openTo = 2;
+    }
+    final q = _open;
+    final last = _openLast;
+    _openLast = q;
+    if (_reduced || _page.value > .01 || q <= last) return;
+    for (var i = 0; i < 5; i++) {
+      final at = .17 * (i + 1);
+      if (last < at && q >= at) Haptic.tick();
+    }
+    if (last < 1.9 && q >= 1.9) Haptic.thud();
+    if (last < 2.5 && q >= 2.5) Haptic.tick();
+  }
 
   static const _stroke = .38;
 
@@ -332,13 +458,26 @@ class _IntroPageState extends State<IntroPage>
   double get _assemble =>
       _assembleTap ?? (_settled[6] == null ? 1e9 : _settled[6]!);
 
-  int get _priceNow =>
-      DemoHouse.price(_wallsDone ? 5 : _wallsUp, extended: _extended);
+  int get _priceNow {
+    var n = _wallsDone ? 5 : _wallsUp;
+    if (_page.value < 1) {
+      final q = _openShown;
+      var m = 0;
+      for (var i = 0; i < 5; i++) {
+        if (openDrawn(q, i) >= 1) m++;
+      }
+      n = math.max(n, m);
+    }
+    return DemoHouse.price(n, extended: _extended);
+  }
 
   void _sync() {
     final v = _priceNow;
     if (v != _figure) {
-      _figureFrom = _figure;
+      // Pulled toward chapter 2, the figure follows the finger as the
+      // house comes apart, and is 0 when chapter 2 starts.
+      final p = _page.value;
+      _figureFrom = p > 0 && p < 1 ? v : _figure;
       _figure = v;
       _figureAt = _now;
     }
@@ -407,8 +546,10 @@ class _IntroPageState extends State<IntroPage>
     _wake(3);
     switch (i) {
       case 0:
-        if (_adds.length < 6) _adds.add(_now);
-        Haptic.tap();
+        // The next view: the plan, the house, its cost, round again.
+        final n = _open.round().clamp(1, 3);
+        _openGo(n % 3 + 1.0, by: IntroOpeningEnd.tap);
+        Haptic.tick();
       case 1:
         for (var k = 2; k < 5; k++) {
           if (_wallStart(k) > _now) {

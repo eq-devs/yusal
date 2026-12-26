@@ -31,6 +31,21 @@ abstract final class Funnel {
   static void voiceCommand({required bool ok}) =>
       _log('voice_command', {'result': ok ? 'ok' : 'failed'});
 
+  /// The first time each page of the intro is in view, from 1.
+  static void introPage(int page) => _log('intro_page', {'page': page});
+
+  /// Skip on page [page] of the intro, from 1.
+  static void introSkipped(int page) => _log('intro_skip', {'page': page});
+
+  /// One of the intro opening's three views tapped.
+  static void introView(IntroView view) =>
+      _log('intro_view', {'view': view.name});
+
+  /// How the intro's opening ended: it played out, or a tap, a swipe or a
+  /// tilt took over first.
+  static void introOpening(IntroOpeningEnd by) =>
+      _log('intro_opening', {'by': by.name});
+
   static void _log(String name, [Map<String, Object> parameters = const {}]) =>
       FirebaseSetup.logEvent(name, parameters);
 }
@@ -52,3 +67,9 @@ enum DesignSource {
 }
 
 enum SignInVia { google, apple, email }
+
+/// The intro opening's three views: the plan, the house in 3D, its cost.
+enum IntroView { plan, house, cost }
+
+/// How the intro opening ended.
+enum IntroOpeningEnd { played, tap, swipe, tilt }

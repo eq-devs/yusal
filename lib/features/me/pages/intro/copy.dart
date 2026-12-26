@@ -16,25 +16,23 @@ const chapterCount = 7;
 
 IntroCopy introCopy(int i) => switch (i) {
       0 => (
-          eyebrow: tr3('之前', 'БҰРЫН', 'ДО', 'BEFORE', ky: 'МУРУН', uz: 'AVVAL'),
-          before: tr3('盖房子总是', 'Үй салғанда бәрі ', 'Стройка — это ',
-              'Building a house gets ',
-              ky: 'Үй куруу — бул ', uz: 'Uy qurish — bu '),
-          word: tr3('一团乱', 'шатасады', 'хаос', 'messy',
-              ky: 'баш аламан', uz: 'tartibsizlik'),
-          after: tr3('。', '.', '.', '.', ky: '.', uz: '.'),
+          eyebrow: 'ÜISAL',
+          before: tr3('开工前，先看见你的', '', 'Увидьте ', 'See your ', ky: '', uz: ''),
+          word: tr3('家', 'Үйіңізді', 'дом', 'home',
+              ky: 'Үйүңүздү', uz: 'Uyingizni'),
+          after: tr3('。', ' салмай тұрып көріңіз.', ' до стройки.',
+              ' before it’s built.',
+              ky: ' салбай туруп көрүңүз.', uz: ' qurmasdan oldin koʻring.'),
           support: tr3(
-              '聊天、报价、图纸和价格，散落在不同地方。',
-              'Чаттар, сметалар, сызбалар мен бағалар әр жерде шашылып жатыр.',
-              'Чаты, сметы, чертежи и цены — всё в разных местах.',
-              'Chats, quotes, drawings and prices, all in different places.',
-              ky: 'Чаттар, сметалар, чиймелер жана баалар ар кайсы жерде.',
-              uz: 'Chatlar, smetalar, chizmalar va narxlar turli joylarda.'),
-          hint: tr3('点一下，更乱', 'Тағы басыңыз', 'Нажмите ещё', 'Tap for more',
-              ky: 'Дагы басыңыз', uz: 'Yana bosing'),
-          action: tr3(
-              '添加一条消息', 'Хабар қосу', 'Добавить сообщение', 'Add a message',
-              ky: 'Билдирүү кошуу', uz: 'Xabar qoʻshish'),
+              '画出来，走进去，算清要花多少钱。',
+              'Сызыңыз, 3D-де аралаңыз, бағасын біліңіз.',
+              'Нарисуйте, пройдитесь в 3D и узнайте цену.',
+              'Draw it, walk through it in 3D, know the cost.',
+              ky: 'Чийиңиз, 3D-де кыдырыңыз, баасын билиңиз.',
+              uz: 'Chizing, 3D-da aylaning, narxini biling.'),
+          hint: '',
+          action: tr3('换一种看法', 'Келесі көрініс', 'Следующий вид', 'Next view',
+              ky: 'Кийинки көрүнүш', uz: 'Keyingi koʻrinish'),
         ),
       1 => (
           eyebrow: tr3('设计', 'ЖОБАЛАУ', 'ПРОЕКТ', 'DESIGN',
@@ -169,46 +167,12 @@ IntroCopy introCopy(int i) => switch (i) {
         ),
     };
 
-/// The messages of chapter 1, then the pool a tap adds from.
-List<String> chapterOneChips() => [
-      tr3('你好，屋顶多少钱？', 'Сәлем, шатыр қанша тұрады?',
-          'Привет, сколько стоит крыша?', 'Hi, how much for the roof?',
-          ky: 'Салам, чатыр канча турат?', uz: 'Salom, tom qancha turadi?'),
-      tr3('图纸晚点发！', 'Сызбаны кейін жіберем!', 'Чертёж пришлю позже!',
-          'send the plan later!',
-          ky: 'Чиймени кийин жиберем!', uz: 'Chizmani keyin yuboraman!'),
-      tr3('砖每平米价格', 'Кірпіш бағасы м²', 'цена кирпича за м²',
-          'brick price per m²',
-          ky: 'Кирпич баасы м²', uz: 'gʻisht narxi m²'),
-      '•  •  •',
-      tr3('给电工打电话', 'Электрикке қоңырау шалу', 'Позвонить электрику',
-          'Call the electrician',
-          ky: 'Электрикке чалуу', uz: 'Elektrikka qoʻngʻiroq qilish'),
-      'plans/house-v3.pdf',
-      tr3(
-          '看房能改到周六吗？',
-          'Нысанды сенбіге ауыстырсақ бола ма?',
-          'Перенесём осмотр на субботу?',
-          'Can we push the site visit to Saturday?',
-          ky: 'Объектини ишембиге жылдырсак болобу?',
-          uz: 'Obyektni shanbaga koʻchirsak boʻladimi?'),
-    ];
-
-List<String> chapterOnePool() => [
-      tr3('图纸在哪？', 'Сызбалар қайда?', 'Где чертежи?', 'Where are the drawings?',
-          ky: 'Чиймелер кайда?', uz: 'Chizmalar qayerda?'),
-      tr3('水泥又涨价了', 'Цемент тағы қымбаттады', 'Цемент опять подорожал',
-          'Cement went up again',
-          ky: 'Цемент дагы кымбаттады', uz: 'Sement yana qimmatladi'),
-      tr3('钥匙在谁那？', 'Кілт кімде?', 'У кого ключ?', 'Who has the key?',
-          ky: 'Ачкыч кимде?', uz: 'Kalit kimda?'),
-      tr3('晚到 20 分钟', '20 минут кешігем', 'Опоздаю на 20 минут',
-          'Running 20 min late',
-          ky: '20 мүнөт кечигем', uz: '20 daqiqa kechikaman'),
-      'budget_final_v2.xlsx',
-      tr3('银行打电话了吗？', 'Банкке хабарластың ба?', 'Ты звонил в банк?',
-          'Did you call the bank?',
-          ky: 'Банкка чалдыңбы?', uz: 'Bankka qoʻngʻiroq qildingmi?'),
+/// Chapter 1's three views of the house, which are its buttons: the
+/// plan, the house in 3D, and what it costs.
+List<String> introViews() => [
+      tr3('画', 'Сызу', 'Чертёж', 'Plan', ky: 'Чийме', uz: 'Chizma'),
+      '3D',
+      tr3('造价', 'Баға', 'Цена', 'Cost', ky: 'Баа', uz: 'Narx'),
     ];
 
 String get introSkip =>

@@ -248,6 +248,12 @@ void main() {
     expect(wan(3560000), '356 万');
   });
 
+  test('just under 1 亿, an amount that rounds to 10000 万 reads in 亿', () {
+    expect(wan(99994999), '9999 万');
+    expect(wan(99995000), '1.0 亿');
+    expect(wan(99999999), '1.0 亿');
+  });
+
   test('T33: grown on the left, everything keeps its place to the right', () {
     final doc = house();
     final grown =

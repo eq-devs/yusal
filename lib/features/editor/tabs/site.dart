@@ -1,9 +1,24 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/engine/render2d/site_plan_painter.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The plot: where the house stands, the fence and gate, outbuildings,
 /// the garden and the well, with the usual distances checked. Tap to
 /// select, drag to move; the card edits sizes and names.
-extension _SiteTab on _HouseEditorState {
+extension SiteTabPart on HouseEditorState {
   /// The plot as drawn, with the piece being dragged moved.
   SitePlan displaySite(SitePlan site) {
     final draft = siteDraft;

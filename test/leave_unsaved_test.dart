@@ -28,9 +28,7 @@ void main() {
             HouseEditor(entry: ProjectEntry(id, doc), store: store)));
     await t.pumpAndSettle();
     files.failWrites = true;
-    final dynamic editor = t.state(find.byType(HouseEditor));
-    // ignore: avoid_dynamic_calls
-    editor.action('SetCost', {'contingencyPct': 12});
+    t.state<HouseEditorState>(find.byType(HouseEditor)).action('SetCost', {'contingencyPct': 12});
     await t.pump(const Duration(seconds: 2));
     await t.pumpAndSettle();
     await t.binding.handlePopRoute();

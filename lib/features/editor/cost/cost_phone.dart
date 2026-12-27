@@ -1,11 +1,33 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/voice/widgets/voice_overlay.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The phone's cost page. The house and what it comes to stay at the top;
 /// under them the same money split one of two ways, by part or by stage. A
 /// line opens its own workings in place: the house above shows that part
 /// and the figure becomes its own. What to buy, and where the prices come
 /// from, are pages of their own.
-extension _PhoneCost on _HouseEditorState {
+extension PhoneCostPart on HouseEditorState {
   static const _figures = [FontFeature.tabularFigures()];
 
   void openCost(String? what) {
@@ -41,11 +63,11 @@ extension _PhoneCost on _HouseEditorState {
         // page's foot.
         if (changeNote != null && (costPageTitle != null || costLens == 'list'))
           PositionedDirectional(
-              start: _PhoneLayout.sideGap,
-              end: _PhoneLayout.sideGap,
+              start: PhoneLayoutPart.sideGap,
+              end: PhoneLayoutPart.sideGap,
               bottom: costPageTitle != null
                   ? 16 + safeInsets.bottom
-                  : _PhoneLayout.dockGap + 56 + 12,
+                  : PhoneLayoutPart.dockGap + 56 + 12,
               child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: undoRedo())),
@@ -119,7 +141,7 @@ extension _PhoneCost on _HouseEditorState {
       final down = safeInsets.bottom;
       final scale = MediaQuery.textScalerOf(context).scale(1);
       // The bar stands where the plan's and the 3D view's do.
-      const rest = _PhoneLayout.dockGap;
+      const rest = PhoneLayoutPart.dockGap;
       const dock = 12 + 56 + rest;
       final sheet = list
           ? h
@@ -209,8 +231,8 @@ extension _PhoneCost on _HouseEditorState {
                         deep: part != null,
                         child: body)))),
         Positioned(
-            left: _PhoneLayout.sideGap,
-            right: _PhoneLayout.sideGap,
+            left: PhoneLayoutPart.sideGap,
+            right: PhoneLayoutPart.sideGap,
             bottom: rest,
             height: 56,
             child: costDock()),
@@ -1335,7 +1357,7 @@ extension _PhoneCost on _HouseEditorState {
   Widget sumBar(String name, String amount) {
     final t = Tokens.of(context);
     return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 10, _PhoneLayout.dockGap),
+        padding: const EdgeInsets.fromLTRB(16, 8, 10, PhoneLayoutPart.dockGap),
         child: Row(children: [
           Expanded(
               child:
@@ -1416,7 +1438,7 @@ extension _PhoneCost on _HouseEditorState {
                         ky: 'Үй кайда курулат', uz: 'Uy qayerda quriladi'),
                     spec.region == null ? '' : priceRegionName(spec.region!),
                     pickRegion),
-              if (tenge) row('market', _marketTitle, '', reviewMarketPrices),
+              if (tenge) row('market', marketTitle, '', reviewMarketPrices),
               if (!tenge)
                 choice<Currency>(
                     tr3('货币', 'Валюта', 'Валюта', 'Currency',

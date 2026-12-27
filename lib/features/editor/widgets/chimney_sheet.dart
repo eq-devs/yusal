@@ -1,8 +1,19 @@
-part of '../page.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Chimneys with the stove or fireplace at their feet: a row on the house
 /// card that opens a sheet to add, move and change them.
-extension _ChimneySheet on _HouseEditorState {
+extension ChimneySheetPart on HouseEditorState {
   String get chimneyTitle =>
       tr3('烟囱和炉子', 'Мұржа мен пеш', 'Дымоход и печь', 'Chimney and stove',
           ky: 'Мор жана меш', uz: 'Moʻri va pech');

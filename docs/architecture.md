@@ -1,6 +1,6 @@
 # Üisal 客户端架构
 
-_2026-11-22，feature-first 结构。_
+_2026-11-22，feature-first 结构；2026-12-27 设计工具拆分。_
 
 ```
 lib/
@@ -15,8 +15,10 @@ lib/
     shared/        ui/（页面骨架、组件、Live）、motion/、brand/、
                    model/（平台模型）、state/（session）
     <feature>/     page.dart · pages/ · widgets/ · state/ · repository/ · model/ · util/
-    editor/        设计工具：page.dart + tabs/ tools/ widgets/，
+    editor/        设计工具：page.dart（界面骨架）+ state/editor_controller.dart，
+                   tabs/ tools/ widgets/ cost/（界面各块），
                    engine/{core,render2d,render3d}（房屋引擎和绘图）
+    projects/      设计列表（HouseHome）和“怎么开始”
 ```
 
 ## 一个 feature 怎么写
@@ -53,6 +55,13 @@ Live<List<X>>(provider: xListProvider, builder: (context, list) => …);
 - **写：** `attempt(context, () => context.read(xRepositoryProvider).save(…))`，失败时弹出本地化的提示，未登录时先打开登录页。
 - **会话：** 所有 repository 共用 `ApiClient.app`，它负责令牌、当前账号和变更通知。
 - **测试：** 用 `MockBackend` override 掉各个 repository provider（见 `test/support/`）。
+
+## 设计工具怎么写
+
+- **改房子只有一条路。** `EditorController`（`editor/state/editor_controller.dart`）持有撤销历史、派生几何、当前楼层、选中对象和保存状态。命令先用 `run` 算出结果（不改任何东西），再用 `commitState` / `commit` 落成一步撤销；撤销、重做、改名、语音的一句一组也都走它。`test/architecture_test.dart` 不允许别处直接改 `history`。
+- **界面各块是普通文件。** `page.dart` 里只有状态字段、生命周期、语音接口和 `build`；其余是 `extension … on HouseEditorState`，按内容放在 `tabs/`、`tools/`、`widgets/`、`cost/`。每个文件 import `page.dart` 和 `editor_parts.dart`（导出所有这些文件，只给设计工具自己用）。新功能放进对应文件，不往 `page.dart` 里加方法。
+- **刷新。** 这些 extension 里用 `update(() => …)`，不用 `setState`（它是 protected）。
+- 不再用 `part`：`part` 文件和它的库共享所有私有名字，分层检查看不进去。`test/architecture_test.dart` 让 `part` 的数量和超过 1500 行的文件数量都只减不增。
 
 ## 依赖方向（由测试强制）
 

@@ -1,9 +1,25 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_snap.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
+import 'package:yusal/features/editor/util/wall_snap.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Furniture: pick from a grouped palette, tap the plan to place, then drag
 /// the selected piece, its corner grip (size) or its turn grip (90°).
 /// The tape measure lives here too: two taps, distance in millimetres.
-extension _FurnitureTool on _HouseEditorState {
+extension FurnitureToolPart on HouseEditorState {
   Future<FurnitureKind?> pickFurnitureKind() => showMotionSheet<FurnitureKind>(
       context: context,
       isScrollControlled: true,
@@ -427,7 +443,7 @@ extension _FurnitureTool on _HouseEditorState {
       showTab('walk');
       return;
     }
-    _wallTrial = null;
+    wallTrial = null;
     Haptic.tick();
     resetInteraction();
     lastInGroup['view'] = 'walk';

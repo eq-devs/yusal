@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 

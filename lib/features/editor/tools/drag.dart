@@ -1,7 +1,16 @@
-part of '../page.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Dragging rooms, objects and openings on the plan.
-extension _DragTool on _HouseEditorState {
+extension DragToolPart on HouseEditorState {
   void beginDrag(Offset point, Size size) {
     if (tool == EditorTool.selectWall) return;
     draggingAxis = null;

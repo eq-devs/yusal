@@ -605,8 +605,7 @@ void main() {
           'x': 3000,
           'y': 2000
         }));
-    final dynamic editor = t.state(find.byType(HouseEditor));
-    // ignore: avoid_dynamic_calls
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
     editor.update(() => editor.showUtilities = true);
     await t.pumpAndSettle();
     await t.tapAt(point(t, 3000, 2000));

@@ -1,9 +1,20 @@
-part of '../page.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/localization/messages.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Non-rectangular houses: cut a corner off the footprint (an L shape,
 /// several cuts for T or U shapes), on every floor or just this one, and
 /// put the rectangle back.
-extension _OutlineTool on _HouseEditorState {
+extension OutlineToolPart on HouseEditorState {
   bool get hasOutline =>
       history.present.floors.any((f) => f.outside.isNotEmpty);
 

@@ -1,9 +1,22 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Electrical, water and heating points on the plan: a palette to place
 /// them one by one, an automatic first layout per floor, and dragging or
 /// deleting the selected point. Points show while the "水电" layer is on.
-extension _UtilityTool on _HouseEditorState {
+extension UtilityToolPart on HouseEditorState {
   List<UtilityPoint> get floorUtilities => [
         for (final u in history.present.extras.utilities)
           if (u.floorId == floor.id) u
@@ -150,8 +163,8 @@ extension _UtilityTool on _HouseEditorState {
       'id': id,
       'floorId': floor.id,
       'kind': kind,
-      'x': _FurnitureTool.snap50(p.dx),
-      'y': _FurnitureTool.snap50(p.dy),
+      'x': FurnitureToolPart.snap50(p.dx),
+      'y': FurnitureToolPart.snap50(p.dy),
     });
     if (history.present != before) {
       update(() {
@@ -199,8 +212,8 @@ extension _UtilityTool on _HouseEditorState {
     }
     final delta = worldAt(local, size) - utilityDown!;
     utilityDraft = u.copyWith(
-        x: _FurnitureTool.snap50(u.x + delta.dx),
-        y: _FurnitureTool.snap50(u.y + delta.dy));
+        x: FurnitureToolPart.snap50(u.x + delta.dx),
+        y: FurnitureToolPart.snap50(u.y + delta.dy));
     placementHint = tr3('松手放下', 'Жіберіп қойыңыз', 'Отпустите, чтобы поставить',
         'Release to place',
         ky: 'Коюу үчүн коё бериңиз', uz: 'Joylash uchun qoʻyib yuboring');

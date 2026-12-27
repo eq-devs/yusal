@@ -1,4 +1,44 @@
-part of '../page.dart';
+import 'package:yusal/features/shared/ui/components.dart' show SettingsRow;
+import 'package:yusal/features/shared/ui/toast.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
+import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/engine/render2d/project_preview.dart';
+import 'package:yusal/service/storage/project_store.dart';
+import 'package:yusal/service/storage/house_import.dart';
+import 'package:yusal/service/storage/last_open.dart';
+import 'package:yusal/features/editor/widgets/footprint_sketch.dart';
+import 'package:yusal/features/editor/util/drawing_export.dart';
+import 'package:yusal/utils/image_bytes.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/voice/state/session.dart';
+import 'package:yusal/features/voice/actions/houses.dart';
+import 'package:yusal/features/voice/state/screen.dart';
+import 'package:yusal/features/editor/model/house_wish.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/funnel.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/roof_picker.dart';
+import 'package:yusal/features/projects/widgets/start_sheet.dart';
 
 /// What a page that draws its own list of designs needs from [HouseHome]:
 /// the designs and everything that can be done with them. [HouseHome]
@@ -108,7 +148,6 @@ const _templateNames = {
 
 /// Common plot-friendly sizes (width × depth, metres) offered when a
 /// design starts from its size.
-const _sizePresets = [(8, 10), (10, 12), (12, 10), (10, 13), (15, 10)];
 
 /// Room names of the village-house template in the current language.
 Map<String, String> kazakhTemplateNames() => isKy
@@ -423,7 +462,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         await showMotionSheet<Object>(
             context: context,
             isScrollControlled: true,
-            builder: (context) => _StartSheet(ways: (context, toSize) {
+            builder: (context) => StartSheet(ways: (context, toSize) {
               final t = Tokens.of(context);
               Widget way(String key, IconData icon, String title,
                       {String? example}) =>
@@ -550,7 +589,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                           ]);
             }));
     if (picked == null || !mounted) return;
-    if (picked is _NewDesign) return _createFrom(picked);
+    if (picked is NewDesign) return _createFrom(picked);
     final key = picked as String;
     if (key == 'voice') {
       final voice = VoiceSession.current;
@@ -623,23 +662,23 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   Future<void> create({bool sketch = false}) async {
     final design = sketch
         ? (
-            name: _defaultHouseName(),
+            name: defaultHouseName(),
             width: 0,
             depth: 0,
             roof: 'gable',
             sketch: true
           )
-        : await showMotionSheet<_NewDesign>(
+        : await showMotionSheet<NewDesign>(
             context: context,
             isScrollControlled: true,
-            builder: (context) => const _StartSheet());
+            builder: (context) => const StartSheet());
     if (design == null || !mounted) return;
     return _createFrom(design);
   }
 
   /// Makes the house the size form asked for, or lets it be sketched first,
   /// and opens it.
-  Future<void> _createFrom(_NewDesign design) async {
+  Future<void> _createFrom(NewDesign design) async {
     var width = design.width;
     var depth = design.depth;
     if (design.sketch) {
@@ -1269,61 +1308,3 @@ class _HouseHomeState extends ConsumerState<HouseHome>
 }
 
 var _featuredIds = 0;
-
-/// The house outline at scale with its two sizes and the floor area.
-class _SizePreviewPainter extends CustomPainter {
-  const _SizePreviewPainter(this.w, this.d, this.accent, this.ink, this.muted);
-  final double? w;
-  final double? d;
-  final Color accent;
-  final Color ink;
-  final Color muted;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = this.w;
-    final d = this.d;
-    if (w == null || d == null || w <= 0 || d <= 0) return;
-    const pad = 22.0;
-    final k = math.min((size.width - pad * 2) / w, (size.height - pad * 2) / d);
-    final rect = Rect.fromCenter(
-        center: size.center(Offset.zero) + const Offset(6, -4),
-        width: w * k,
-        height: d * k);
-    canvas
-      ..drawRect(rect, Paint()..color = accent.withValues(alpha: 0.12))
-      ..drawRect(
-          rect,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 3
-            ..color = ink);
-    void label(String text, Offset at,
-        {bool vertical = false, double size = 11}) {
-      final tp = TextPainter(
-          text: TextSpan(
-              text: text,
-              style: TextStyle(
-                  fontSize: size, color: vertical || size < 12 ? muted : ink)),
-          textDirection: TextDirection.ltr)
-        ..layout();
-      canvas
-        ..save()
-        ..translate(at.dx, at.dy);
-      if (vertical) canvas.rotate(-math.pi / 2);
-      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-      canvas.restore();
-      tp.dispose();
-    }
-
-    String m(double v) =>
-        v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
-    label('${m(w)} m', Offset(rect.center.dx, rect.top - 9));
-    label('${m(d)} m', Offset(rect.left - 10, rect.center.dy), vertical: true);
-    label('${(w * d).toStringAsFixed(0)} m²', rect.center, size: 13);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SizePreviewPainter old) =>
-      old.w != w || old.d != d || old.accent != accent;
-}

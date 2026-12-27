@@ -1,8 +1,12 @@
-part of '../page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The plan's pointer events: one finger draws, edits, drags or taps with
 /// the tool in hand; two fingers always pan and zoom.
-extension _PlanPointer on _HouseEditorState {
+extension PlanPointerPart on HouseEditorState {
   /// A mouse's middle or right button drags the plan in every tool, as in
   /// desktop CAD; only the left button draws and picks.
   bool _mousePans(PointerEvent e) =>

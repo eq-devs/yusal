@@ -1,7 +1,23 @@
-part of '../page.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/voice/model/action.dart';
+import 'package:yusal/features/voice/actions/design.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
-class _WallTrial {
-  const _WallTrial(
+class WallTrial {
+  const WallTrial(
       this.token,
       this.floorId,
       this.original,
@@ -22,12 +38,12 @@ class _WallTrial {
   final PlanRect line;
 }
 
-extension _VoiceWallPreview on _HouseEditorState {
+extension VoiceWallPreviewPart on HouseEditorState {
   ActionResult prepareWallTrial(
       String grow, String shrink, int? requestedDistance, double? minArea,
       {double? target, bool targetShrinking = false}) {
     // Supersede the old proposal even if this new request cannot be built.
-    if (_wallTrial != null) update(() => _wallTrial = null);
+    if (wallTrial != null) update(() => wallTrial = null);
     var distance = requestedDistance;
     if ((distance == null) == (target == null) ||
         (distance != null && distance <= 0) ||
@@ -160,7 +176,7 @@ extension _VoiceWallPreview on _HouseEditorState {
         'unit_price': price,
       };
     }
-    final trial = _WallTrial(
+    final trial = WallTrial(
         const Uuid().v4(),
         floor.id,
         document,
@@ -173,7 +189,7 @@ extension _VoiceWallPreview on _HouseEditorState {
         budgetLabel,
         details.join('\n'));
     showSharedWall(wall);
-    update(() => _wallTrial = trial);
+    update(() => wallTrial = trial);
     return ActionResult.ok(say: {
       'preview_id': trial.token,
       'applied': false,
@@ -272,7 +288,7 @@ extension _VoiceWallPreview on _HouseEditorState {
   }
 
   ActionResult resolveWallTrial(String token, bool apply) {
-    final trial = _wallTrial;
+    final trial = wallTrial;
     if (trial == null ||
         trial.token != token ||
         trial.floorId != floor.id ||
@@ -280,7 +296,7 @@ extension _VoiceWallPreview on _HouseEditorState {
       return const ActionResult.fail('stale_preview');
     }
     update(() {
-      _wallTrial = null;
+      wallTrial = null;
       clearWallSelection();
       tool = EditorTool.browse;
       if (apply && editor.commit(trial.candidate)) changed();
@@ -288,7 +304,7 @@ extension _VoiceWallPreview on _HouseEditorState {
     return ActionResult.ok(say: {'applied': apply});
   }
 
-  Widget wallTrialBar(_WallTrial trial) => SafeArea(
+  Widget wallTrialBar(WallTrial trial) => SafeArea(
       top: false,
       child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),

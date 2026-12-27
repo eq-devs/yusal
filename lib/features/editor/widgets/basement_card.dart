@@ -1,7 +1,16 @@
-part of '../page.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The basement under the ground floor: add it, size it, take it away.
-extension _BasementCard on _HouseEditorState {
+extension BasementCardPart on HouseEditorState {
   Widget basementCard() {
     final doc = history.present;
     final b = doc.extras.basement;

@@ -1,4 +1,22 @@
-part of '../page.dart';
+import 'dart:async';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/util/drawing_export.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/repository/share_repository.dart';
+import 'package:yusal/features/editor/widgets/builder_links_page.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/ui/scope.dart'
+    show attempt, pushPage, requireLogin, toast;
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The lines a builder is asked to price: the estimate's own lines (not
 /// the user's extra ones, which have no price key), one per key with the
@@ -37,7 +55,7 @@ Future<List<int>?> _linkPicture(Uint8List? png, {required int side}) async {
 
 /// The house as a link a builder opens and prices, and their prices back
 /// in the estimate.
-extension _BuilderLink on _HouseEditorState {
+extension BuilderLinkPart on HouseEditorState {
   Future<void> openBuilderLinks() async {
     if (!await requireLogin(context) || !mounted) return;
     await pushPage<void>(

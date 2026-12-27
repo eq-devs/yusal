@@ -1,10 +1,25 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:ui' as ui;
+import 'package:flutter_image_compress/flutter_image_compress.dart';
+import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Tracing over a photo: a picture of a hand sketch or an old drawing is
 /// laid under a floor plan, scaled by two points a known distance apart,
 /// moved into place and turned, so walls can be drawn over it. The photo
 /// stays on this device beside the design and never goes into it.
-extension _TraceTools on _HouseEditorState {
+extension TraceToolsPart on HouseEditorState {
   String get traceTitle =>
       tr3('照片描图', 'Фотодан сызу', 'Обвести по фото', 'Trace a photo',
           ky: 'Сүрөттөн чийүү', uz: 'Rasmdan chizish');

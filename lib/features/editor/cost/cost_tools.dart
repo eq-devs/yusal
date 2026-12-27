@@ -1,4 +1,28 @@
-part of '../page.dart';
+import 'package:yusal/features/shared/ui/toast.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// What the house would cost built other ways, kept while the design and
 /// the price list stay the same: each choice prices the house once.
@@ -13,7 +37,7 @@ class CostChoicesCache {
 /// the places money can be saved, plans kept to compare with, the house
 /// built stage by stage with what it is estimated to cost by then, and sending the
 /// figures or a request for a quote to someone else.
-extension _CostTools on _HouseEditorState {
+extension CostToolsPart on HouseEditorState {
   String get _cancel => tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
       ky: 'Жокко чыгаруу', uz: 'Bekor qilish');
   String get _ok => tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK');

@@ -1,4 +1,17 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
+import 'package:yusal/features/editor/widgets/dock_sheet.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// What the plan's bar opens in its own place, one at a time.
 enum PlanPanel { room, wall, opening, furniture, show }
@@ -6,7 +19,7 @@ enum PlanPanel { room, wall, opening, furniture, show }
 /// The phone's plan bar: five things a house is made of and looked at by.
 /// Each opens in the bar's place, as the 3D view's do; with a tool in hand
 /// the panel says what to do next and holds the way out.
-extension _PlanDock on _HouseEditorState {
+extension PlanDockPart on HouseEditorState {
   /// The panel that belongs to the tool in hand, however it was taken up.
   PlanPanel? get heldPanel => switch (tool) {
         EditorTool.browse => null,
@@ -77,7 +90,7 @@ extension _PlanDock on _HouseEditorState {
             accent: accent);
     return Padding(
         // The same bar as the 3D view's.
-        padding: const EdgeInsets.all(_PhoneLayout.barPad),
+        padding: const EdgeInsets.all(PhoneLayoutPart.barPad),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           // Nothing drawn yet: the first room is the one thing to do, so
           // it alone is large.
@@ -174,7 +187,7 @@ extension _PlanDock on _HouseEditorState {
                       for (final c in hintChildren(t, false))
                         c
                     else ...[
-                      Expanded(child: _panelTitle(planPanelName(panel), '')),
+                      Expanded(child: panelTitle(planPanelName(panel), '')),
                       if (panel == PlanPanel.furniture && justFurnished) ...[
                         Btn(
                             key: const Key('furnish-other'),
@@ -263,7 +276,7 @@ extension _PlanDock on _HouseEditorState {
   /// Takes up a [type] room of the usual clear size, or gives the one in
   /// hand another use where it lies.
   void stampRoom(RoomType type) {
-    final (w, d) = _HouseEditorState.roomSizes[type]!;
+    final (w, d) = HouseEditorState.roomSizes[type]!;
     final fp = history.present.footprint;
     final size = (
       w: math.min((w * 1000).round() + stampWalls, fp.width),
@@ -360,7 +373,7 @@ extension _PlanDock on _HouseEditorState {
     }
   }
 
-  String _capital(String s) => s[0].toUpperCase() + s.substring(1);
+  String capital(String s) => s[0].toUpperCase() + s.substring(1);
 
   List<Widget> openingChoices() => [
         fadeRow([
@@ -371,7 +384,7 @@ extension _PlanDock on _HouseEditorState {
           ])
             _choice(
                 'quick-${kind.name}',
-                _capital(openingNames[kind]!),
+                capital(openingNames[kind]!),
                 tool == EditorTool.placeOpening && placingOpening == kind,
                 () => update(() {
                       resetInteraction();

@@ -1,7 +1,35 @@
-part of '../page.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/commands/delete_axis.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/widgets/wall_length_dialog.dart';
+import 'package:yusal/features/editor/widgets/drawings_page.dart';
+import 'package:yusal/features/editor/util/drawing_export.dart';
+import 'package:yusal/localization/messages.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/scope.dart'
+    show pushPage;
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Option sheets and dialogs of the design tool: settings, grid, footprint, floors, room by size, wall settings, dimensions, export.
-extension _EditorDialogs on _HouseEditorState {
+extension EditorDialogsPart on HouseEditorState {
   Future<void> settings() async {
     final choice = await showMotionSheet<String>(
         context: context,
@@ -428,12 +456,12 @@ extension _EditorDialogs on _HouseEditorState {
                                                   now: () => 'unused'))
                                           is Applied;
                                       final bw =
-                                          _HouseEditorState.nearestThatWorks(
+                                          HouseEditorState.nearestThatWorks(
                                               fp.width,
                                               args['width'] as int,
                                               (v) => fits(v, fp.depth));
                                       final bd =
-                                          _HouseEditorState.nearestThatWorks(
+                                          HouseEditorState.nearestThatWorks(
                                               fp.depth,
                                               args['depth'] as int,
                                               (v) => fits(bw, v));
@@ -800,8 +828,8 @@ extension _EditorDialogs on _HouseEditorState {
     final width = TextEditingController();
     final depth = TextEditingController();
     void fill() {
-      width.text = dec('${_HouseEditorState.roomSizes[type]!.$1}');
-      depth.text = dec('${_HouseEditorState.roomSizes[type]!.$2}');
+      width.text = dec('${HouseEditorState.roomSizes[type]!.$1}');
+      depth.text = dec('${HouseEditorState.roomSizes[type]!.$2}');
     }
 
     fill();
@@ -1265,8 +1293,8 @@ extension _EditorDialogs on _HouseEditorState {
               CommandContext(
                   newId: () => const Uuid().v4(),
                   now: () => 'unused')) is Applied;
-      final w = _HouseEditorState.nearestThatWorks(w0, size.$1, (v) => fits(v, d0));
-      final d = _HouseEditorState.nearestThatWorks(d0, size.$2, (v) => fits(w, v));
+      final w = HouseEditorState.nearestThatWorks(w0, size.$1, (v) => fits(v, d0));
+      final d = HouseEditorState.nearestThatWorks(d0, size.$2, (v) => fits(w, v));
       final blocked = openingInTheWay(trial.objectIds);
       if (blocked != null) flash([blocked.$2], brief: true);
       final reason = blocked?.$1 ?? coreMessage(trial.message);

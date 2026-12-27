@@ -6,6 +6,7 @@ import 'package:yusal/features/editor/engine/core/commands/house_templates.dart'
 import 'package:yusal/features/editor/engine/core/document/extras_planning.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/tabs/builder_link.dart';
 import 'package:yusal/features/editor/repository/share_repository.dart';
 import 'package:yusal/features/editor/widgets/builder_links_page.dart';
 import 'package:yusal/service/api/api_failure.dart';

@@ -1,10 +1,21 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Insulation and heating: the heat the house loses on the coldest day,
 /// where it goes, how big a boiler it needs and the fuel for a winter.
 /// Climate, U-values of windows and doors and every layer's conductivity
 /// can be edited here.
-extension _HeatTab on _HouseEditorState {
+extension HeatTabPart on HouseEditorState {
   Widget heatTab(bool wide) {
     final t = Tokens.of(context);
     final doc = history.present;

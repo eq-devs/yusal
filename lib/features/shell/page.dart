@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/projects/page.dart';
 import 'package:yusal/features/shell/command_palette.dart';
 import 'package:yusal/features/shell/widgets/my_home.dart';
-import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/ui/widgets.dart' show Frost, frostedGlass, glassAlpha;
 import 'package:yusal/features/shared/ui/scope.dart';

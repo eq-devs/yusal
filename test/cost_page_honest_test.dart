@@ -63,9 +63,7 @@ void main() {
     final zh = t.widget<Text>(key('cost-total')).data;
     expect(zh, contains('万'));
     appLang = AppLang.en;
-    final dynamic editor = t.state(find.byType(HouseEditor));
-    // ignore: avoid_dynamic_calls
-    editor.update(() {});
+    t.state<HouseEditorState>(find.byType(HouseEditor)).update(() {});
     await t.pumpAndSettle();
     final en = t.widget<Text>(key('cost-total')).data;
     expect(en, isNot(zh));
@@ -100,10 +98,8 @@ void main() {
     expect(find.text('= 1 200'), findsOneWidget);
     await t.tap(find.text('确定'));
     await t.pumpAndSettle();
-    final dynamic editor = t.state(find.byType(HouseEditor));
-    // ignore: avoid_dynamic_calls
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
     final items = editor.history.present.extras.cost.items as List;
-    // ignore: avoid_dynamic_calls
     expect(items.single.price, 1200);
     await end(t);
   });

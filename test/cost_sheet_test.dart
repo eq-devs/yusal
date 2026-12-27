@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/cost/cost_panel.dart';
 
 void main() {
   const snaps = [126.0, 320.0, 600.0];

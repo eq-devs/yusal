@@ -24,8 +24,8 @@ void main() {
   test('every feature folder uses the known sub-folders', () {
     const allowed = {
       'pages', 'widgets', 'state', 'repository', 'model', 'util',
-      // The design tool: its library parts and the house engine.
-      'tabs', 'tools', 'engine',
+      // The design tool: its tabs, tools, cost screens and the house engine.
+      'tabs', 'tools', 'engine', 'cost',
       // features/shared
       'ui', 'motion', 'brand',
       // features/voice: what the assistant can do.

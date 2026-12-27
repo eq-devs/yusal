@@ -148,6 +148,18 @@ class FakeApi {
         return ok([postJson]);
       case ('POST', '/client/posts/p1/comments'):
         return fail(429, 'RATE_LIMITED');
+      case ('GET', '/client/backups'):
+        // A summary leaves each house out, as yusal-api does.
+        final summary = r.url.queryParameters['summary'] == 'true';
+        return ok([
+          {
+            'project_id': 'proj-1',
+            'name': '两层砖房',
+            'house_text': summary ? '' : '{"v":1}',
+            'backed_up_at': '2026-12-20T10:00:00Z',
+            'design_updated_at': 't2',
+          }
+        ]);
       case ('PUT', '/client/backups/proj%201'):
       case ('PUT', '/client/backups/proj 1'):
         return fail(409, 'CONFLICT');
@@ -461,6 +473,17 @@ void main() {
     expect((drop.method, drop.url.path), ('DELETE', '/client/devices'));
     expect((logout.method, logout.url.path), ('POST', '/auth/logout'));
     expect(backend.api.currentAccount, isNull);
+  });
+
+  test('the backup list asks for a summary: a house is fetched to restore it',
+      () async {
+    await backend.auth.signInWithProvider('google', 'id-token');
+    final list = await backend.backups.backups();
+    expect(list.single.projectId, 'proj-1');
+    expect(list.single.designUpdatedAt, 't2');
+    final asked = api.requests.where((r) =>
+        r.method == 'GET' && r.url.path == '/client/backups');
+    expect(asked.single.url.queryParameters['summary'], 'true');
   });
 
   test('signed out, protected calls report notSignedIn', () async {

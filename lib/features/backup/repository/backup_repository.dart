@@ -19,6 +19,8 @@ abstract interface class SnapshotRepository {
 enum BackupState { none, inSync, localNewer, cloudNewer, diverged }
 
 abstract interface class BackupRepository {
+  /// My backups, their houses left out (an older server sends them): a
+  /// house is fetched by [backup] when it is restored.
   Future<List<BackupRecord>> backups();
 
   /// When any of my designs was last backed up; null when none was.
@@ -113,7 +115,8 @@ final class HttpBackupRepository implements BackupRepository {
 
   @override
   Future<List<BackupRecord>> backups() async => [
-        for (final b in await api.request('GET', '/client/backups') as List)
+        for (final b in await api.request('GET', '/client/backups',
+            query: {'summary': 'true'}) as List)
           _backup(b as Map<String, dynamic>)
       ];
 

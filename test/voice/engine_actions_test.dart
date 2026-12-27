@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
 import 'package:yusal/features/voice/actions/engine.dart';
 import 'package:yusal/features/voice/model/action.dart';
@@ -181,7 +182,7 @@ void main() {
 
     // Open the same wall menu used by taps and drive the target picker.
     final wall = host.floorBase.wallsBetween(ids.first,ids.last).single;
-    final dynamic editor = t.state(find.byType(HouseEditor));
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
     editor.update(() => editor.showWallContext(wall, Offset(wall.axis.pos.toDouble(), 4000)));
     await t.pumpAndSettle();
     final menuButton = find.byKey(const ValueKey('wall-target-area'));
@@ -207,10 +208,10 @@ void main() {
     final wall = host.floorBase.wallsBetween(rooms.first.id, rooms.last.id).single;
     host.showSharedWall(wall);
     await t.pumpAndSettle();
-    final dynamic editor = t.state(find.byType(HouseEditor));
-    final canvas = editor.canvasKey.currentContext.findRenderObject() as RenderBox;
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+    final canvas = editor.canvasKey.currentContext!.findRenderObject()! as RenderBox;
     final painter = editor.interactionPainter();
-    final center = painter.point(wall.axis.pos.toDouble(), (wall.start.pos + wall.end.pos)/2, canvas.size) as Offset;
+    final center = painter.point(wall.axis.pos.toDouble(), (wall.start.pos + wall.end.pos)/2, canvas.size);
     final drag = await t.startGesture(canvas.localToGlobal(center));
     await drag.moveBy(const Offset(28,0));
     await t.pump();

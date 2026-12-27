@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
-import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import '../test/support/mock/mock_backend.dart';
 import '../test/support/mock/mock_seed.dart';
 import 'package:yusal/features/shell/page.dart';

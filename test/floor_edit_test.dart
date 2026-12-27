@@ -51,14 +51,12 @@ void main() {
         child: MaterialApp(
             home: HouseEditor(entry: ProjectEntry(id, doc), store: store))));
     await t.pumpAndSettle();
-    final dynamic editor = t.state(find.byType(HouseEditor));
-    // ignore: avoid_dynamic_calls
-    editor.setFloorHeight(withStairs, 6000);
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor))
+      ..setFloorHeight(withStairs, 6000);
     await t.pump();
     expect(find.textContaining('楼梯放不下'), findsOneWidget);
     // Lower again, nothing new to say.
     await t.pumpAndSettle(const Duration(seconds: 6));
-    // ignore: avoid_dynamic_calls
     editor.setFloorHeight(withStairs, 3000);
     await t.pump();
     expect(find.textContaining('楼梯放不下'), findsNothing);

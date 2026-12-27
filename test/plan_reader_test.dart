@@ -35,8 +35,7 @@ void main() {
     t.binding.renderViews.first.owner!.semanticsOwner!
         .performAction(node.id, SemanticsAction.tap);
     await t.pumpAndSettle();
-    final dynamic editor = t.state(find.byType(HouseEditor));
-    // ignore: avoid_dynamic_calls
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
     expect(editor.selectedRoomId, room.id);
     handle.dispose();
   });

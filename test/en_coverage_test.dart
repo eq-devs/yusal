@@ -10,6 +10,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'storage_test.dart' show MemoryFiles;

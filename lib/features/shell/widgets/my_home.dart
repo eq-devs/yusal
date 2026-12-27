@@ -6,7 +6,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/render3d/house_still.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
-import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/features/editor/util/next_step.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/features/me/state/me.dart';

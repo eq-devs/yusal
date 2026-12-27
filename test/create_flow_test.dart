@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'storage_test.dart' show MemoryFiles;
 

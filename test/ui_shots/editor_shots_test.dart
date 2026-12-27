@@ -15,6 +15,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';

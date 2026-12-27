@@ -1,8 +1,18 @@
-part of '../page.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+
+/// House sizes offered first, in metres.
+const sizePresets = [(8, 10), (10, 12), (12, 10), (10, 13), (15, 10)];
 
 /// What the size form hands back: a named house of [width] × [depth] mm
 /// under [roof], or, with [sketch], one whose outline is drawn first.
-typedef _NewDesign = ({
+typedef NewDesign = ({
   String name,
   int width,
   int depth,
@@ -10,23 +20,23 @@ typedef _NewDesign = ({
   bool sketch
 });
 
-String _defaultHouseName() => tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house',
+String defaultHouseName() => tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house',
     ky: 'Менин үйүм', uz: 'Mening uyim');
 
 /// The "how to start" sheet. Its second page is the size form: choosing
 /// "from dimensions" pushes the form in from the right inside the same
 /// sheet, which grows to fit, instead of closing it for a dialog. Without
 /// [ways] the sheet is the size form alone.
-class _StartSheet extends StatefulWidget {
-  const _StartSheet({this.ways});
+class StartSheet extends StatefulWidget {
+  const StartSheet({super.key, this.ways});
 
   /// The first page; calls `toSize` to move on to the size form.
   final Widget Function(BuildContext context, VoidCallback toSize)? ways;
   @override
-  State<_StartSheet> createState() => _StartSheetState();
+  State<StartSheet> createState() => _StartSheetState();
 }
 
-class _StartSheetState extends State<_StartSheet> {
+class _StartSheetState extends State<StartSheet> {
   late bool size = widget.ways == null;
   // Which way the pages last moved, so going back slides the other way.
   bool forward = true;
@@ -43,7 +53,7 @@ class _StartSheetState extends State<_StartSheet> {
   Widget build(BuildContext context) {
     final reduced = Motion.reduced(context);
     final page = size
-        ? _NewDesignForm(
+        ? NewDesignForm(
             key: const ValueKey('start-size'),
             onBack: widget.ways == null ? null : () => go(false))
         : KeyedSubtree(
@@ -94,18 +104,18 @@ class _StartSheetState extends State<_StartSheet> {
 }
 
 /// Name, size (with a live outline and common sizes) and roof of a new
-/// house. Pops the sheet with a [_NewDesign].
-class _NewDesignForm extends StatefulWidget {
-  const _NewDesignForm({super.key, this.onBack});
+/// house. Pops the sheet with a [NewDesign].
+class NewDesignForm extends StatefulWidget {
+  const NewDesignForm({super.key, this.onBack});
 
   /// Back to the ways to start; null when the form is the whole sheet.
   final VoidCallback? onBack;
   @override
-  State<_NewDesignForm> createState() => _NewDesignFormState();
+  State<NewDesignForm> createState() => _NewDesignFormState();
 }
 
-class _NewDesignFormState extends State<_NewDesignForm> {
-  final name = TextEditingController(text: _defaultHouseName());
+class _NewDesignFormState extends State<NewDesignForm> {
+  final name = TextEditingController(text: defaultHouseName());
   final width = TextEditingController(text: '12');
   final depth = TextEditingController(text: '10');
   String? validation;
@@ -216,7 +226,7 @@ class _NewDesignFormState extends State<_NewDesignForm> {
                       _SizePreviewPainter(w, d, t.accent, t.ink, t.muted))),
           const SizedBox(height: 10),
           Wrap(spacing: 6, runSpacing: 6, children: [
-            for (final (pw, pd) in _sizePresets)
+            for (final (pw, pd) in sizePresets)
               ChoiceChip(
                   label: Text('$pw×$pd'),
                   visualDensity: VisualDensity.compact,
@@ -299,4 +309,63 @@ class _NewDesignFormState extends State<_NewDesignForm> {
                         ky: 'Контурду чийүү', uz: 'Konturni chizish')))),
         ]);
   }
+}
+
+
+/// The house outline at scale with its two sizes and the floor area.
+class _SizePreviewPainter extends CustomPainter {
+  const _SizePreviewPainter(this.w, this.d, this.accent, this.ink, this.muted);
+  final double? w;
+  final double? d;
+  final Color accent;
+  final Color ink;
+  final Color muted;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = this.w;
+    final d = this.d;
+    if (w == null || d == null || w <= 0 || d <= 0) return;
+    const pad = 22.0;
+    final k = math.min((size.width - pad * 2) / w, (size.height - pad * 2) / d);
+    final rect = Rect.fromCenter(
+        center: size.center(Offset.zero) + const Offset(6, -4),
+        width: w * k,
+        height: d * k);
+    canvas
+      ..drawRect(rect, Paint()..color = accent.withValues(alpha: 0.12))
+      ..drawRect(
+          rect,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..color = ink);
+    void label(String text, Offset at,
+        {bool vertical = false, double size = 11}) {
+      final tp = TextPainter(
+          text: TextSpan(
+              text: text,
+              style: TextStyle(
+                  fontSize: size, color: vertical || size < 12 ? muted : ink)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      canvas
+        ..save()
+        ..translate(at.dx, at.dy);
+      if (vertical) canvas.rotate(-math.pi / 2);
+      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
+      canvas.restore();
+      tp.dispose();
+    }
+
+    String m(double v) =>
+        v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+    label('${m(w)} m', Offset(rect.center.dx, rect.top - 9));
+    label('${m(d)} m', Offset(rect.left - 10, rect.center.dy), vertical: true);
+    label('${(w * d).toStringAsFixed(0)} m²', rect.center, size: 13);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SizePreviewPainter old) =>
+      old.w != w || old.d != d || old.accent != accent;
 }

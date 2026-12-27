@@ -80,6 +80,24 @@ void main() {
     });
   });
 
+  test('only the editor controller changes the design history', () {
+    // One path for every change to the house (docs/architecture.md): the
+    // screen and its parts read `history`, and change it through
+    // EditorController.
+    final change = RegExp(
+        r'\bhistory\s*\.\s*(commit|undo|redo|rename|reset|beginGroup|endGroup)\(');
+    final odd = [
+      for (final f in Directory('lib/features').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            !f.path.startsWith('lib/features/editor/engine/') &&
+            f.path != 'lib/features/editor/state/editor_controller.dart')
+          for (final m in change.allMatches(f.readAsStringSync()))
+            '${f.path}: ${m[0]}'
+    ];
+    expect(odd, isEmpty);
+  });
+
   group('dependency direction', () {
     final imports = _imports();
 

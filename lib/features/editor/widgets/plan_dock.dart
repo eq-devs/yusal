@@ -509,7 +509,7 @@ extension _PlanDock on _HouseEditorState {
   /// The next layout in place of the last, still one step to undo.
   void furnishAnotherWay() {
     final last = furnished!;
-    history.undo();
+    editor.undo();
     furnishRooms(last.rooms, last.variant + 1, replace: last.replace);
   }
 }

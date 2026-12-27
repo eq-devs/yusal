@@ -154,7 +154,7 @@ extension _BuilderLink on _HouseEditorState {
     }
     if (set == 0) return;
     update(() {
-      if (history.commit(composeDocument(history.present.meta, state))) {
+      if (editor.commitState(state)) {
         changed();
       }
     });

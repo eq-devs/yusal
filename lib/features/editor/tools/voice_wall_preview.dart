@@ -283,7 +283,7 @@ extension _VoiceWallPreview on _HouseEditorState {
       _wallTrial = null;
       clearWallSelection();
       tool = EditorTool.browse;
-      if (apply && history.commit(trial.candidate)) changed();
+      if (apply && editor.commit(trial.candidate)) changed();
     });
     return ActionResult.ok(say: {'applied': apply});
   }

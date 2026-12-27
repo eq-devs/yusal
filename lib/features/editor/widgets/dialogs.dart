@@ -306,7 +306,7 @@ extension _EditorDialogs on _HouseEditorState {
         if (!mounted) return;
         if (result.document != null) {
           update(() {
-            if (history
+            if (editor
                 .commit(withExtras(result.document!, history.present.extras))) {
               changed();
             }

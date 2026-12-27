@@ -88,6 +88,7 @@ import 'package:yusal/features/voice/model/scene.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/model/house_wish.dart';
+import 'package:yusal/features/editor/state/editor_controller.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/scope.dart'
@@ -216,22 +217,6 @@ enum EditorTool {
   room,
 }
 
-/// The open design's state on disk. An edit makes it unsaved; a save
-/// leaves it saved (or saved with the project index still to repair), or
-/// unsaved again when it changed meanwhile, or failed, which retries every
-/// five seconds until a save works.
-enum _SaveStatus {
-  saved('已保存'),
-  indexPending('已保存，索引待恢复'),
-  unsaved('未保存'),
-  failed('保存失败');
-
-  const _SaveStatus(this.label);
-
-  /// What screen readers are told, as before.
-  final String label;
-}
-
 /// Which handle of the selected wall a finger holds; [middle] is the body.
 enum WallGrip { start, middle, end }
 
@@ -339,14 +324,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     _inVoiceTurn = true;
     _beforeVoice = history.present;
     _confirmableToken = _wallTrial?.token;
-    history.beginGroup();
+    editor.beginGroup();
   }
 
   @override
   void endUndoGroup() {
     _inVoiceTurn = false;
     _beforeVoice = null;
-    history.endGroup();
+    editor.endGroup();
   }
 
   @override
@@ -354,8 +339,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     setState(() {
       cancelDrag();
       clearSelection();
-      if (history.commit(
-          composeDocument(history.present.meta, extractDesignState(doc)))) {
+      if (editor.commitState(extractDesignState(doc))) {
         changed();
       }
       floorIndex = 0;
@@ -492,9 +476,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     return can;
   }
 
-  late final DesignHistory history;
-  late FloorBase base;
-  late DerivedHouse derived;
+  /// The design being edited: the house, its history, the floor, what is
+  /// picked and whether it is saved.
+  late final EditorController editor;
+  DesignHistory get history => editor.history;
+  FloorBase get base => editor.base;
+  set base(FloorBase value) => editor.base = value;
+  DerivedHouse get derived => editor.derived;
+  set derived(DerivedHouse value) => editor.derived = value;
 
   /// The price list of the design's region and what it was read for.
   PriceBook? priceBook;
@@ -590,9 +579,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   List<Offset> tracePoints = [];
   bool traceMoving = false;
   Offset? traceDragLast;
-  String? selectedRoomId;
-  String? selectedOpeningId;
-  String? selectedFurnitureId;
+  String? get selectedRoomId => editor.selectedRoomId;
+  set selectedRoomId(String? id) => editor.selectedRoomId = id;
+  String? get selectedOpeningId => editor.selectedOpeningId;
+  set selectedOpeningId(String? id) => editor.selectedOpeningId = id;
+  String? get selectedFurnitureId => editor.selectedFurnitureId;
+  set selectedFurnitureId(String? id) => editor.selectedFurnitureId = id;
   FurnitureKind? placingFurniture;
 
   /// Furniture being moved, resized or turned: the live preview, the grip
@@ -1394,12 +1386,13 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// piece of furniture: a magnifier shows what the finger covers.
   Offset? loupeAt;
   final planSheetKey = GlobalKey();
-  int floorIndex = 0;
+  int get floorIndex => editor.floorIndex;
+  set floorIndex(int value) => editor.floorIndex = value;
   RoomType brush = RoomType.living;
   bool erase = false;
-  bool dirty = false;
-  bool saving = false;
-  _SaveStatus status = _SaveStatus.saved;
+  bool get dirty => editor.dirty;
+  bool get saving => editor.saving;
+  SaveStatus get status => editor.status;
   final stroke = <Cell>[];
   final pointers = <int>{};
   bool cancelledStroke = false;
@@ -1411,22 +1404,9 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   bool dragged = false;
   bool dragAttempted = false;
   bool dragValid = false;
-  Timer? timer;
-  Future<void>? pendingSave;
-  Floor get floor => history.present.floors[floorIndex];
+  Floor get floor => editor.floor;
 
-  /// The current design state, extracted once per document so repeated
-  /// previews during a drag reuse it (and its cached validation).
-  UndoableDesignState get presentState {
-    if (!identical(presentSource, history.present)) {
-      presentSource = history.present;
-      cachedPresentState = extractDesignState(history.present);
-    }
-    return cachedPresentState!;
-  }
-
-  HouseDocument? presentSource;
-  UndoableDesignState? cachedPresentState;
+  UndoableDesignState get presentState => editor.presentState;
   @override
   void initState() {
     super.initState();
@@ -1451,7 +1431,12 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
         if (mounted) loadCompare(widget.compareWithId!);
       });
     }
-    history = DesignHistory(widget.entry.document);
+    editor = EditorController(
+        document: widget.entry.document,
+        store: widget.store,
+        projectId: widget.entry.id,
+        onFirstSaveFailure: () => notify(tr3('没能保存，请检查存储空间', 'Сақталмады, жадты тексеріңіз', 'Не удалось сохранить. Проверьте место', "Couldn't save. Check storage space", ky: 'Сакталган жок. Эстутумду текшериңиз', uz: 'Saqlanmadi. Xotirani tekshiring')))
+      ..addListener(onEditorChanged);
     LastOpenProject.write(widget.entry.id);
     derive();
     if (widget.initialTab == 'next') openNextStep();
@@ -1515,9 +1500,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   }
 
   void derive() {
-    floorIndex = floorIndex.clamp(0, history.present.floors.length - 1);
-    derived = deriveHouse(history.present);
-    base = derived.floors[floorIndex].base;
+    editor.derive();
     if (_wallTrial?.floorId != floor.id) _wallTrial = null;
   }
 
@@ -1539,62 +1522,18 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     canvasZoomChanged.dispose();
     costDrag.dispose();
     pulse.dispose();
-    timer?.cancel();
+    editor
+      ..removeListener(onEditorChanged)
+      ..dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
-  Future<void> save() async {
-    timer?.cancel();
-    while (pendingSave != null) {
-      await pendingSave;
-    }
-    if (!dirty) return;
-    final operation = saveOnce();
-    pendingSave = operation;
-    try {
-      await operation;
-    } finally {
-      if (identical(pendingSave, operation)) pendingSave = null;
-    }
-  }
+  Future<void> save() => editor.save();
 
-  Future<void> saveOnce() async {
-    final doc = history.present;
-    var failed = false;
-    if (mounted) setState(() => saving = true);
-    try {
-      final first = widget.store.neverSaved(widget.entry.id);
-      await widget.store.saveProject(widget.entry.id, doc);
-      if (first) Funnel.designFirstSaved();
-      if (mounted) {
-        setState(() {
-          dirty = history.present != doc;
-          status = dirty
-              ? _SaveStatus.unsaved
-              : widget.store.indexWarning != null
-                  ? _SaveStatus.indexPending
-                  : _SaveStatus.saved;
-        });
-      }
-    } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'editor.save');
-      failed = true;
-      if (mounted) {
-        final firstFailure = status != _SaveStatus.failed;
-        setState(() => status = _SaveStatus.failed);
-        if (firstFailure) {
-          notify(tr3('没能保存，请检查存储空间', 'Сақталмады, жадты тексеріңіз', 'Не удалось сохранить. Проверьте место', "Couldn't save. Check storage space", ky: 'Сакталган жок. Эстутумду текшериңиз', uz: 'Saqlanmadi. Xotirani tekshiring'));
-        }
-      }
-    } finally {
-      saving = false;
-      if (failed && mounted) {
-        timer = Timer(const Duration(seconds: 5), save);
-      } else if (mounted && dirty && history.present != doc) {
-        timer = Timer(const Duration(milliseconds: 1500), save);
-      }
-    }
+  /// The save state changed on its own.
+  void onEditorChanged() {
+    if (mounted) setState(() {});
   }
 
   void changed() {
@@ -1603,10 +1542,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     if (highlights.isNotEmpty) flash(const []);
     derive();
     showVoiceChange();
-    dirty = true;
-    status = _SaveStatus.unsaved;
-    timer?.cancel();
-    timer = Timer(const Duration(milliseconds: 1500), save);
+    editor.markChanged();
   }
 
   /// The door or window under [local], nearest first, with a screen-sized
@@ -1788,8 +1724,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
       case 'export':
         await export();
       case 'drop':
-        timer?.cancel();
-        dirty = false;
+        editor.discardChanges();
         Navigator.pop(context);
     }
   }
@@ -1985,7 +1920,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     final was = history.present;
     setState(() {
       cancelDrag();
-      history.undo();
+      editor.undo();
       changeNote = null;
       changed();
       dropStaleWallState();
@@ -2007,7 +1942,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     final was = history.present;
     setState(() {
       cancelDrag();
-      history.redo();
+      editor.redo();
       changeNote = null;
       changed();
       dropStaleWallState();
@@ -2051,20 +1986,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   /// themselves.
   CommandResult action(String kind, Map<String, dynamic> args,
       {bool quiet = false}) {
-    final result = executeCommand(
-        presentState,
-        DesignCommand(kind, args),
-        CommandContext(
-            newId: () => const Uuid().v4(),
-            now: () => DateTime.now().toUtc().toIso8601String()));
+    final result = editor.run(kind, args);
     if (result is Applied) {
       final before = derived;
       final was = history.present;
       final notes = phone && (tab == 'plan' || tab == 'cost');
       final cost = notes ? estimate.total : 0;
       setState(() {
-        if (history
-            .commit(composeDocument(history.present.meta, result.newState))) {
+        if (editor.commitState(result.newState)) {
           changed();
           if (notes) noteChange(before, cost);
           steps.add((doc: history.present, kind: kind));
@@ -4068,7 +3997,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   /// Saved state at a glance: icon plus a word, red when saving failed.
   Widget saveIndicator() {
-    final failed = status == _SaveStatus.failed;
+    final failed = status == SaveStatus.failed;
     final color = failed ? Theme.of(context).colorScheme.error : null;
     return Semantics(
         liveRegion: true,
@@ -4092,14 +4021,14 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                       ? tr3('保存中', 'Сақталуда', 'Сохранение', 'Saving',
                           ky: 'Сакталууда', uz: 'Saqlanmoqda')
                       : switch (status) {
-                          _SaveStatus.saved => tr3(
+                          SaveStatus.saved => tr3(
                               '已保存', 'Сақталды', 'Сохранено', 'Saved',
                               ky: 'Сакталды', uz: 'Saqlandi'),
-                          _SaveStatus.indexPending => tr3('已保存', 'Сақталды', 'Сохранено', 'Saved', ky: 'Сакталды', uz: 'Saqlandi'),
-                          _SaveStatus.unsaved => tr3(
+                          SaveStatus.indexPending => tr3('已保存', 'Сақталды', 'Сохранено', 'Saved', ky: 'Сакталды', uz: 'Saqlandi'),
+                          SaveStatus.unsaved => tr3(
                               '未保存', 'Сақталмаған', 'Не сохранено', 'Not saved',
                               ky: 'Сакталган жок', uz: 'Saqlanmagan'),
-                          _SaveStatus.failed => tr3('保存失败', 'Сақталмады',
+                          SaveStatus.failed => tr3('保存失败', 'Сақталмады',
                               'Ошибка сохранения', 'Save failed',
                               ky: 'Сактоо ишке ашкан жок',
                               uz: 'Saqlab boʻlmadi'),
@@ -4178,7 +4107,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
             if (!context.mounted) return;
             if (!dirty) {
               Navigator.pop(context);
-            } else if (status == _SaveStatus.failed) {
+            } else if (status == SaveStatus.failed) {
               // Storage refuses the save: say so and let the person
               // choose, rather than a back that does nothing.
               await leaveUnsaved();

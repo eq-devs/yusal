@@ -515,17 +515,7 @@ extension _EditorHeader on _HouseEditorState {
         cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
         ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'));
     if (value == null || value.trim().isEmpty || !mounted) return;
-    final meta = history.present.meta;
-    update(() {
-      history.rename(Meta(
-          name: value.trim(),
-          createdAt: meta.createdAt,
-          updatedAt: DateTime.now().toUtc().toIso8601String()));
-      dirty = true;
-      status = _SaveStatus.unsaved;
-      timer?.cancel();
-      timer = Timer(const Duration(milliseconds: 1500), save);
-    });
+    update(() => editor.rename(value.trim()));
   }
 }
 

@@ -73,6 +73,8 @@ void main() {
         ...literals,
         for (final v in DesignSource.values) v.name,
         for (final v in SignInVia.values) v.name,
+        for (final v in IntroView.values) v.name,
+        for (final v in IntroOpeningEnd.values) v.name,
       ];
       expect([
         for (final v in values)
@@ -92,6 +94,10 @@ void main() {
       Funnel.signIn(SignInVia.email, register: true);
       Funnel.commentPosted(reply: true);
       Funnel.voiceCommand(ok: false);
+      Funnel.introPage(1);
+      Funnel.introView(IntroView.house);
+      Funnel.introOpening(IntroOpeningEnd.tilt);
+      Funnel.introSkipped(3);
       expect(seen, [
         'design_created source=template',
         'design_first_saved',
@@ -102,6 +108,10 @@ void main() {
         'sign_in method=email register=1',
         'comment_posted reply=1',
         'voice_command result=failed',
+        'intro_page page=1',
+        'intro_view view=house',
+        'intro_opening by=tilt',
+        'intro_skip page=3',
       ]);
     });
   });

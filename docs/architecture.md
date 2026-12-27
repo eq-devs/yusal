@@ -84,6 +84,10 @@ Live<List<X>>(provider: xListProvider, builder: (context, list) => …);
 | `sign_in` | 登录成功 | `method`：`google` / `apple` / `email`；邮箱另有 `register`：1 注册、0 登录 |
 | `comment_posted` | 点评或回复发出成功 | `reply`：0 点评、1 回复 |
 | `voice_command` | 说出的一句话有了结果（打字的不算，被下一句打断的不算） | `result`：`ok` / `failed` |
+| `intro_page` | 引导的某一页第一次出现（每次打开引导，每页只记一次） | `page`：1 到 7 |
+| `intro_skip` | 在引导里点“跳过” | `page`：在第几页跳过，1 到 7 |
+| `intro_view` | 点了第一页三个词里的一个 | `view`：`plan` 图纸 / `house` 3D / `cost` 造价 |
+| `intro_opening` | 第一页的自动演示结束（每次打开引导只记一次） | `by`：`played` 演完、`tap` 被点打断、`swipe` 被滑打断、`tilt` 被倾斜打断 |
 
 另有一个旧事件 `vision_vote`（愿景页投票），不在漏斗里。
 

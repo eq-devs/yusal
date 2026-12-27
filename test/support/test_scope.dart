@@ -26,17 +26,25 @@ List<Override> overridesFor(Object repos) => switch (repos) {
 /// the backend behind every repository provider and the design store.
 class TestScope extends StatelessWidget {
   const TestScope(
-      {super.key, required this.repos, this.store, required this.child});
+      {super.key,
+      required this.repos,
+      this.store,
+      this.extra = const [],
+      required this.child});
 
   /// A [Backend] fake or a [TestHttp].
   final Object repos;
   final ProjectStore? store;
+
+  /// Overrides for repositories [repos] does not serve.
+  final List<Override> extra;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     if (store != null) ProjectStore.app = store!;
-    return ProviderScope(overrides: overridesFor(repos), child: child);
+    return ProviderScope(
+        overrides: [...overridesFor(repos), ...extra], child: child);
   }
 }
 

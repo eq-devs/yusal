@@ -45,6 +45,8 @@ dependencies:
   sensors_plus: ^7.1.1
   upgrader: ^14.0.0
 dev_dependencies:
+  # Tests put a fake share sheet in place of the phone's.
+  share_plus_platform_interface: ^7.2.0
   integration_test:
     sdk: flutter
   flutter_test:

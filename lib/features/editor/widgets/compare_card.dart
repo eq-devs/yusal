@@ -11,6 +11,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/funnel.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Schemes side by side, after the drafting page's layout comparison: save
 /// a variant of this design, pick any other design, compare the figures.

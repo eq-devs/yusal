@@ -9,6 +9,7 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Non-rectangular houses: cut a corner off the footprint (an L shape,
 /// several cuts for T or U shapes), on every floor or just this one, and

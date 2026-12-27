@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Placing and moving stairs.
 extension StairToolPart on HouseEditorState {

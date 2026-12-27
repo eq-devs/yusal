@@ -98,6 +98,34 @@ void main() {
     expect(odd, isEmpty);
   });
 
+  test('part files only go down', () {
+    // A part shares every private name with its library, so the layer
+    // rules above cannot see inside it. The editor has none left; these
+    // are the admin console, the intro scenes and the brand data.
+    const allowed = 3;
+    final count = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File && f.path.endsWith('.dart'))
+          RegExp("^part '", multiLine: true)
+              .allMatches(f.readAsStringSync())
+              .length
+    ].fold(0, (a, b) => a + b);
+    expect(count, lessThanOrEqualTo(allowed));
+  });
+
+  test('files over 1500 lines only go down', () {
+    // Split a long file by what its parts are about before it grows more.
+    const allowed = 8;
+    final long = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            f.readAsLinesSync().length > 1500)
+          f.path
+    ];
+    expect(long.length, lessThanOrEqualTo(allowed), reason: '$long');
+  });
+
   group('dependency direction', () {
     final imports = _imports();
 

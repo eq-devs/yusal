@@ -12,7 +12,7 @@
 ## 可以直接做（下一轮候选）
 
 6. **auth controller 的 `fail()`** 仍为每个 auth 专属错误码写一行 `response.Fail`；可以改成一张表（同 `apperr.table`），保持错误码不变。
-7. **超大文件**：`features/editor/page.dart`（3145 行，part 文件的宿主）、`features/admin/page.dart`（2213 行）、`features/shared/model/models.dart`（1444 行）。按职责拆分前先确认没有更好的模块边界，避免无意义搬迁。
+7. **超大文件**：`features/editor/page.dart` 已在 2026-12-27 拆到 1552 行、不再用 part。剩下：`features/admin/page.dart`（part 宿主）、平面图指针分派 `editor/tools/pointer.dart`（按工具改成策略类前，先补齐各工具手势顺序的测试）、界面状态字段仍全在 `HouseEditorState` 上。
 8. **分页结果**：admin 用 `Paged`，post 仓库手读 `data['items']`；统一一种分页读取。
 9. **golden 测试**：`plan_kz_template.png` 在 dev（9844cbd）的 macOS CI 上就已失败（0.05% 像素差），需要在 macOS 上 `flutter test --update-goldens test/goldens/plan_goldens_test.dart` 重新生成；两张平面图 golden 在 Linux 上也不一致。
 

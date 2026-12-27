@@ -37,6 +37,7 @@ import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/funnel.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/roof_picker.dart';
 import 'package:yusal/features/projects/widgets/start_sheet.dart';
 
 /// What a page that draws its own list of designs needs from [HouseHome]:

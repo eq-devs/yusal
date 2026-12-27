@@ -1,8 +1,28 @@
-part of '../page.dart';
+import 'package:yusal/features/shared/ui/toast.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/features/editor/util/drawing_export.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// 3D exterior and walk-through pages: the stage on a sheet, with the
 /// drafting page's controls (layers, cut, views, sun, north) under it.
-extension _SceneTab on _HouseEditorState {
+extension SceneTabPart on HouseEditorState {
   Widget sceneTab(bool wide) {
     final t = Tokens.of(context);
     final walk = tab == 'walk';

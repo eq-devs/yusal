@@ -1,9 +1,20 @@
-part of '../page.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The look of the house from outside: the facade finish and the roof
 /// covering, each with a colour. Every material shows what it adds to or
 /// takes off the budget, so the choice is made with the price in view.
-extension _ExteriorPicker on _HouseEditorState {
+extension ExteriorPickerPart on HouseEditorState {
   /// Short name of the current look, for the chips that open the sheet.
   String get exteriorLabel {
     final e = history.present.extras.exterior;

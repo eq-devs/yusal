@@ -1,7 +1,12 @@
-part of '../page.dart';
+import 'package:yusal/features/shared/ui/toast.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/page.dart';
 
 /// Placing and moving stairs.
-extension _StairTool on _HouseEditorState {
+extension StairToolPart on HouseEditorState {
   /// A stair to slide into place, like a room of a set size. On the top
   /// floor it first offers the floor the stair would lead to.
   void startStairStamp({Stair? moving, ({int w, int d})? size}) {

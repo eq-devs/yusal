@@ -1,9 +1,27 @@
-part of '../page.dart';
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmDialog;
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/localization/messages.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Cards for the current selection, after the room card of the drafting
 /// page: name, the other language, a grid of figures, a note — every value
 /// can be tapped to edit.
-extension _SelectionCards on _HouseEditorState {
+extension SelectionCardsPart on HouseEditorState {
   Widget? selectionCard() {
     if (view3d) return null;
     final g = derived.floors[floorIndex];
@@ -154,8 +172,8 @@ extension _SelectionCards on _HouseEditorState {
       ];
       return DockParts(
           header: Padding(
-              padding: const EdgeInsets.fromLTRB(_PhoneLayout.barPad, 0,
-                  _PhoneLayout.barPad, _PhoneLayout.barPad),
+              padding: const EdgeInsets.fromLTRB(PhoneLayoutPart.barPad, 0,
+                  PhoneLayoutPart.barPad, PhoneLayoutPart.barPad),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
@@ -867,7 +885,7 @@ extension _SelectionCards on _HouseEditorState {
                   }}',
                   // A door turns into a window from "more"; a window and a
                   // sliding door have the room for it on the bar.
-                  short: isDoor ? null : _capital(openingNames[kind]!),
+                  short: isDoor ? null : capital(openingNames[kind]!),
                   icon: YIcons.swap,
                   onPressed: () => action(
                       'SetOpeningKind', {'openingId': o.id, 'kind': kind})),

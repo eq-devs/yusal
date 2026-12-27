@@ -1,8 +1,24 @@
-part of '../page.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/voice/widgets/voice_overlay.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The 2D plan page: the drawing on a sheet with zoom buttons and a legend,
 /// the tool row and layer chips under it, and the card for the selection.
-extension _PlanTab on _HouseEditorState {
+extension PlanTabPart on HouseEditorState {
   Widget planTab(bool wide) {
     final t = Tokens.of(context);
     final card = selectionCard();

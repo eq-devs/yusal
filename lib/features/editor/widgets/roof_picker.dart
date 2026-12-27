@@ -1,4 +1,14 @@
-part of '../page.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Roof styles a design can have: flat, gable (two slopes) or hip (four).
 const roofStyles = ['flat', 'gable', 'hip'];
@@ -101,7 +111,7 @@ class _RoofIconPainter extends CustomPainter {
       old.style != style || old.color != color;
 }
 
-extension _RoofPicker on _HouseEditorState {
+extension RoofPickerPart on HouseEditorState {
   /// Current style and a sheet to change it, from the plan, 3D and details.
   String get roofStyle => history.present.roof.type.name;
 
@@ -182,7 +192,7 @@ extension _RoofPicker on _HouseEditorState {
 
 /// A lived-in attic under the pitched roof: whether the top floor is one,
 /// and how high its knee walls stand.
-extension _AtticControls on _HouseEditorState {
+extension AtticControlsPart on HouseEditorState {
   String get atticTitle => tr3('阁楼层', 'Мансарда', 'Мансарда', 'Attic floor',
       ky: 'Мансарда', uz: 'Mansarda');
 

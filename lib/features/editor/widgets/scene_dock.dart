@@ -1,4 +1,17 @@
-part of '../page.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/sun_day.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// What the 3D view's bar opens in its own place, one at a time.
 enum ScenePanel { angle, show, cut, light }
@@ -47,7 +60,7 @@ String clockText(double hour) {
 /// The phone's 3D view: the house fills the page, and one bar holds what
 /// is done to it. A tap on the bar, or on a part of the house, opens what
 /// belongs to it in the bar's place; pulled down, the bar is back.
-extension _SceneDock on _HouseEditorState {
+extension SceneDockPart on HouseEditorState {
   /// Shown in place of the bar: a part of the house that was tapped, or
   /// what a button of the bar opened. Null for the bar itself.
   Widget? scenePanelOpen() {
@@ -93,7 +106,7 @@ extension _SceneDock on _HouseEditorState {
               ]));
 
   /// A name and, beside it, what there is to say about it.
-  Widget _panelTitle(String name, String about) {
+  Widget panelTitle(String name, String about) {
     final t = Tokens.of(context);
     return Text.rich(
         TextSpan(children: [
@@ -115,7 +128,7 @@ extension _SceneDock on _HouseEditorState {
   Widget sceneBar() {
     void open(ScenePanel panel) => update(() => scenePanel = panel);
     return Padding(
-        padding: const EdgeInsets.all(_PhoneLayout.barPad),
+        padding: const EdgeInsets.all(PhoneLayoutPart.barPad),
         child: Row(children: [
           dockButton('quick-angle', YIcons.rotate, sceneAngleName, false,
               () => open(ScenePanel.angle)),
@@ -165,7 +178,7 @@ extension _SceneDock on _HouseEditorState {
 
   /// From which side the house is looked at.
   Widget anglePanel() => _panel(const Key('scene-angle'),
-      title: _panelTitle(sceneAngleName, ''),
+      title: panelTitle(sceneAngleName, ''),
       children: [fadeRow(viewButtons())]);
 
   /// What of the house is there, and how it is drawn.
@@ -176,7 +189,7 @@ extension _SceneDock on _HouseEditorState {
         PillToggle(
             label: label, selected: on, onChanged: (v) => setScene(next(v)));
     return _panel(const Key('scene-show'),
-        title: _panelTitle(sceneShowName, ''),
+        title: panelTitle(sceneShowName, ''),
         children: [
           fadeRow([
             toggle(
@@ -229,7 +242,7 @@ extension _SceneDock on _HouseEditorState {
     final top = math.max(3.0, derived.height / 1000);
     final at = s.cutHeight.clamp(0.3, top);
     return _panel(const Key('scene-cut'),
-        title: _panelTitle('${dec(at.toStringAsFixed(2))} $unitM', ''),
+        title: panelTitle('${dec(at.toStringAsFixed(2))} $unitM', ''),
         children: [
           Slider(
               key: const ValueKey('cut-height'),
@@ -267,7 +280,7 @@ extension _SceneDock on _HouseEditorState {
     return _panel(const Key('scene-light'),
         title: Row(children: [
           Expanded(
-              child: _panelTitle(clockText(s.hour), sunPhrase(s.hour, day))),
+              child: panelTitle(clockText(s.hour), sunPhrase(s.hour, day))),
           const SizedBox(width: 8),
           Btn(
               key: const Key('scene-now'),
@@ -332,7 +345,7 @@ extension _SceneDock on _HouseEditorState {
   /// else it could be made of.
   Widget partPanel(SourceRef source) {
     final part = costFocus;
-    final split = part == null ? null : this.costParts();
+    final split = part == null ? null : costParts();
     final cost = part == null ? null : split!.of(part);
     final name = part == null ? pickedName(source) : costPartName(part);
     final total = split?.estimate.total ?? 0;
@@ -346,7 +359,7 @@ extension _SceneDock on _HouseEditorState {
     // A room, a window or a piece of furniture is changed on the plan.
     final onPlan = source is! PartSource;
     return _panel(const Key('scene-part'),
-        title: _panelTitle(name, about),
+        title: panelTitle(name, about),
         children: [
           if (choices.isNotEmpty || onPlan)
             fadeRow([

@@ -5,70 +5,42 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind, kPrimaryButton;
 import 'package:flutter/services.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/changed_places.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
-import 'package:yusal/features/editor/engine/core/geometry/furniture_snap.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 import 'package:yusal/features/editor/engine/core/history/design_history.dart';
-import 'package:yusal/features/editor/engine/core/commands/delete_axis.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
-import 'package:yusal/features/editor/widgets/scene_peek.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/service/storage/last_open.dart';
 import 'package:yusal/features/editor/widgets/wall_length_dialog.dart';
 import 'package:yusal/features/editor/widgets/perf_meter.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
-import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 import 'package:yusal/features/editor/util/next_step.dart';
 import 'package:yusal/features/editor/util/undo_note.dart';
 import 'package:yusal/features/editor/util/wall_attachment_points.dart';
 import 'package:yusal/features/editor/util/wall_snap.dart';
-import 'package:yusal/features/editor/widgets/drawings_page.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';
 import 'package:yusal/localization/messages.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
-import 'package:yusal/features/editor/engine/core/analysis/sun_day.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
-import 'package:yusal/features/editor/engine/core/analysis/design_summary.dart';
-import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
-import 'package:yusal/features/editor/engine/render2d/section_painters.dart';
-import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
-import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
-import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
-import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
-import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:yusal/features/editor/repository/price_repository.dart';
-import 'package:yusal/features/editor/repository/share_repository.dart';
-import 'package:yusal/features/editor/widgets/builder_links_page.dart';
-import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
-import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
-import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
-import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
-import 'package:yusal/features/editor/engine/render2d/site_plan_painter.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/design.dart';
@@ -77,52 +49,11 @@ import 'package:yusal/features/voice/model/scene.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/state/editor_controller.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/shared/ui/routes.dart';
-import 'package:yusal/features/shared/ui/scope.dart'
-    show attempt, pushPage, requireLogin, toast;
-import 'package:yusal/localization/l10n.dart' show failureText;
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/funnel.dart';
-import 'package:yusal/service/api/api_failure.dart';
 
-part 'widgets/roof_picker.dart';
-part 'widgets/exterior_picker.dart';
-part 'widgets/basement_card.dart';
-part 'widgets/balcony_sheet.dart';
-part 'widgets/chimney_sheet.dart';
-part 'widgets/trace_sheet.dart';
-part 'widgets/header.dart';
-part 'widgets/wall_card.dart';
-part 'widgets/phone_layout.dart';
-part 'widgets/plan_dock.dart';
-part 'tabs/plan.dart';
-part 'widgets/selection_cards.dart';
-part 'tools/furniture.dart';
-part 'tabs/other.dart';
-part 'tabs/scene.dart';
-part 'widgets/scene_dock.dart';
-part 'widgets/compare_card.dart';
-part 'tabs/builder_link.dart';
-part 'tabs/cost.dart';
-part 'tabs/cost_phone.dart';
-part 'tabs/heat.dart';
-part 'tabs/site.dart';
-part 'tabs/build.dart';
-part 'tools/utility.dart';
-part 'tools/outline.dart';
-part 'widgets/dialogs.dart';
-part 'tools/wall.dart';
-part 'tools/voice_wall_preview.dart';
-part 'tools/drag.dart';
-part 'tools/stair.dart';
-part 'tools/picking.dart';
-part 'tools/pointer.dart';
-part 'tools/room_side.dart';
-part 'widgets/cost_panel.dart';
-part 'widgets/cost_tools.dart';
-part 'widgets/market_prices.dart';
-part 'widgets/plan_canvas.dart';
 
 class HouseEditor extends ConsumerStatefulWidget {
   const HouseEditor(
@@ -147,7 +78,7 @@ class HouseEditor extends ConsumerStatefulWidget {
   final ProjectEntry entry;
   final ProjectStore store;
   @override
-  ConsumerState<HouseEditor> createState() => _HouseEditorState();
+  ConsumerState<HouseEditor> createState() => HouseEditorState();
 }
 
 /// What a press on the plan does. One at a time; [EditorTool.browse] is
@@ -233,7 +164,7 @@ enum WallGesture {
   fromWall,
 }
 
-class _HouseEditorState extends ConsumerState<HouseEditor>
+class HouseEditorState extends ConsumerState<HouseEditor>
     with WidgetsBindingObserver, TickerProviderStateMixin, VoiceScreen
     implements DesignHost {
   @override
@@ -283,7 +214,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   @override
   String get summary => [
         if (!browse) 'tool: ${tool.name}',
-        if (_wallTrial != null) 'pending wall preview: ${_wallTrial!.token}'
+        if (wallTrial != null) 'pending wall preview: ${wallTrial!.token}'
       ].join(' ');
 
   @override
@@ -309,7 +240,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   void beginUndoGroup() {
     _inVoiceTurn = true;
     _beforeVoice = history.present;
-    _confirmableToken = _wallTrial?.token;
+    _confirmableToken = wallTrial?.token;
     editor.beginGroup();
   }
 
@@ -383,7 +314,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     });
   }
 
-  _WallTrial? _wallTrial;
+  WallTrial? wallTrial;
   bool _inVoiceTurn = false;
   String? _confirmableToken;
 
@@ -659,7 +590,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   bool costHeatOn = false;
 
   /// Each kept plan costed at today's prices, for the house and the
-  /// price book it was worked out with (see [_CostTools.costPlanToday]).
+  /// price book it was worked out with (see [CostToolsPart.costPlanToday]).
   final costPlanNow =
       <String, (HouseDocument, PriceBook?, SavedPlan, SavedPlan)>{};
   bool costHow = false;
@@ -836,7 +767,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
     modelFromBudget = false;
     costOpen = null;
     _listPro(value);
-    _wallTrial = null;
+    wallTrial = null;
     Haptic.tick();
     setState(() {
       // What was selected or in hand on the plan stays there: a key press
@@ -1487,7 +1418,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
 
   void derive() {
     editor.derive();
-    if (_wallTrial?.floorId != floor.id) _wallTrial = null;
+    if (wallTrial?.floorId != floor.id) wallTrial = null;
   }
 
   @override
@@ -1523,7 +1454,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
   }
 
   void changed() {
-    _wallTrial = null;
+    wallTrial = null;
     focus = null;
     if (highlights.isNotEmpty) flash(const []);
     derive();
@@ -4120,7 +4051,7 @@ class _HouseEditorState extends ConsumerState<HouseEditor>
                 child: Scaffold(
                     backgroundColor: t.bg,
                     bottomNavigationBar:
-                        _wallTrial == null ? null : wallTrialBar(_wallTrial!),
+                        wallTrial == null ? null : wallTrialBar(wallTrial!),
                     body: SafeArea(
                         child: LayoutBuilder(builder: (context, constraints) {
                       // Short screens (landscape phones) merge the header

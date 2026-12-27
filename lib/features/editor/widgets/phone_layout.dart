@@ -1,11 +1,28 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/widgets/scene_peek.dart';
+import 'package:yusal/service/storage/project_store.dart';
+import 'package:yusal/features/editor/widgets/dock_sheet.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/voice/widgets/voice_overlay.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/routes.dart';
+import 'package:yusal/features/shared/ui/scope.dart'
+    show pushPage;
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The phone layout: the drawing fills the page; a frosted bar on top
 /// (back, name and floor, history, more) and one at the bottom (plan or
 /// 3D, the one "add" button, the assistant) float over it. Everything
 /// else is one tap away on a sheet, and the other pages open over the
 /// drawing with a way back.
-extension _PhoneLayout on _HouseEditorState {
+extension PhoneLayoutPart on HouseEditorState {
   /// Two rows: "add room" and the assistant, then the common tools.
   static const bottomBar = 128.0;
 
@@ -13,7 +30,7 @@ extension _PhoneLayout on _HouseEditorState {
   /// with the view switch under them on the pages it moves between.
   double get topBar =>
       math.max(56, MediaQuery.textScalerOf(context).scale(40) + 8) +
-      (switchTab ? _PhoneLayout.switchRow : 0);
+      (switchTab ? PhoneLayoutPart.switchRow : 0);
 
   /// The space under the floating tools.
   static const dockGap = 8.0;
@@ -62,8 +79,8 @@ extension _PhoneLayout on _HouseEditorState {
         PositionedDirectional(
             // As far in from the picture's edges as the bar is from the
             // screen's.
-            top: 8 + _PhoneLayout.sideGap,
-            end: 8 + _PhoneLayout.sideGap,
+            top: 8 + PhoneLayoutPart.sideGap,
+            end: 8 + PhoneLayoutPart.sideGap,
             child: Material(
                 color: t.panel.withValues(alpha: 0.96),
                 elevation: 2,
@@ -87,13 +104,13 @@ extension _PhoneLayout on _HouseEditorState {
                   // Running under the bar at the top as well puts the house
                   // over the middle, clear of what opens at the bottom.
                   top: topBar -
-                      (tab == 'ext' && !costView ? _PhoneLayout.sceneRise : 0),
+                      (tab == 'ext' && !costView ? PhoneLayoutPart.sceneRise : 0),
                   // The drawing runs to the floating tools, not to the
                   // gap under them; the house in 3D runs under everything.
                   bottom: tab == 'ext' && !costView
                       ? -down
                       : main
-                          ? phoneBar - _PhoneLayout.dockGap
+                          ? phoneBar - PhoneLayoutPart.dockGap
                           : 0,
                   child: tab == 'plan'
                       ? phonePlan(
@@ -147,7 +164,7 @@ extension _PhoneLayout on _HouseEditorState {
     final Widget? above = tab == 'ext' && !costView
         ? Padding(
             padding: const EdgeInsets.fromLTRB(
-                _PhoneLayout.sideGap, 0, _PhoneLayout.sideGap, 12),
+                PhoneLayoutPart.sideGap, 0, PhoneLayoutPart.sideGap, 12),
             child: Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: sceneFit()))
@@ -156,7 +173,7 @@ extension _PhoneLayout on _HouseEditorState {
         : Padding(
             // Undo stands on the assistant's centre line.
             padding: const EdgeInsets.fromLTRB(
-                _PhoneLayout.sideGap, 0, _PhoneLayout.sideGap + 4, 12),
+                PhoneLayoutPart.sideGap, 0, PhoneLayoutPart.sideGap + 4, 12),
             child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Expanded(
                   child: hint ??
@@ -182,7 +199,7 @@ extension _PhoneLayout on _HouseEditorState {
               ConstrainedBox(
                   constraints: BoxConstraints(
                       maxWidth: MediaQuery.sizeOf(context).width -
-                          2 * _PhoneLayout.sideGap -
+                          2 * PhoneLayoutPart.sideGap -
                           (hint == null && !selected && planOpen == null
                               ? 128
                               : 20)),
@@ -212,7 +229,7 @@ extension _PhoneLayout on _HouseEditorState {
             // at the top on the smallest phone.
             largeFraction: tab == 'plan'
                 ? math.min(
-                    0.88, (room - down - _PhoneLayout.dockGap - 68) / sheetRoom)
+                    0.88, (room - down - PhoneLayoutPart.dockGap - 68) / sheetRoom)
                 : 0.88,
             color: t.panel,
             gripColor: t.line,
@@ -266,10 +283,10 @@ extension _PhoneLayout on _HouseEditorState {
           // the page showing around it; a selection's card rises in it.
           Padding(
               padding: EdgeInsets.fromLTRB(
-                  _PhoneLayout.sideGap,
+                  PhoneLayoutPart.sideGap,
                   0,
-                  _PhoneLayout.sideGap,
-                  down + _PhoneLayout.dockGap),
+                  PhoneLayoutPart.sideGap,
+                  down + PhoneLayoutPart.dockGap),
               child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -277,7 +294,7 @@ extension _PhoneLayout on _HouseEditorState {
                         child: DecoratedBox(
                             decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(
-                                    _PhoneLayout.barRadius),
+                                    PhoneLayoutPart.barRadius),
                                 boxShadow: [
                                   BoxShadow(
                                       color: Colors.black.withValues(
@@ -287,7 +304,7 @@ extension _PhoneLayout on _HouseEditorState {
                                 ]),
                             child: ClipRRect(
                                 borderRadius: BorderRadius.circular(
-                                    _PhoneLayout.barRadius),
+                                    PhoneLayoutPart.barRadius),
                                 child: sheet))),
                     // On the tools' centre line, a gap away when it shows.
                     if (!raised)
@@ -661,7 +678,7 @@ extension _PhoneLayout on _HouseEditorState {
   /// Room the bar keeps at the bottom of the screen: the view switch, one
   /// row of tools, and on an empty floor the first-room button between.
   double get phoneBar =>
-      (emptyFloor ? _PhoneLayout.bottomBar : 74) + _PhoneLayout.dockGap;
+      (emptyFloor ? PhoneLayoutPart.bottomBar : 74) + PhoneLayoutPart.dockGap;
 
   /// One tool of the bar: what it is over what it is called, a finger
   /// wide and tall.
@@ -671,7 +688,7 @@ extension _PhoneLayout on _HouseEditorState {
     final t = Tokens.of(context);
     final shape = RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(
-            _PhoneLayout.barRadius - _PhoneLayout.barPad));
+            PhoneLayoutPart.barRadius - PhoneLayoutPart.barPad));
     final ink = on ? t.panel : t.ink;
     return Expanded(
         child: Semantics(

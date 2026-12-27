@@ -1,8 +1,20 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Pulling a side of the selected room: the room follows the finger and the
 /// one behind the wall gives way, with both sizes on the plan meanwhile.
-extension _RoomSideTool on _HouseEditorState {
+extension RoomSideToolPart on HouseEditorState {
   /// The sides of the selected room that can be pulled, from the design as
   /// it was when the finger came down.
   List<RoomSideLine> get roomSides {

@@ -1,8 +1,19 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The building schedule: stages in order with dates, a checklist for each,
 /// money spent against the stage's budget from the estimate, and progress.
-extension _BuildTab on _HouseEditorState {
+extension BuildTabPart on HouseEditorState {
   Future<void> editStageStart(BuildStage s, DateTime? planned) async {
     final text = await promptText(context,
         title:

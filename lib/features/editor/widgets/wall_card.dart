@@ -1,9 +1,16 @@
-part of '../page.dart';
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The selected wall on a phone: its card stands in the bar like any other
 /// selection's, where the thumb is and clear of the wall. Wider screens
 /// have the menu beside the wall.
-extension _WallCard on _HouseEditorState {
+extension WallCardPart on HouseEditorState {
   /// The wall the bar is about; while one is dragged or changed it stays.
   WallSegment? get barWall => !phone
       ? null

@@ -1,8 +1,18 @@
-part of '../page.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/voice/widgets/voice_overlay.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Page header after the drafting-table layout: the design's name and size,
 /// a monospace summary, and the switches (language, theme, floor, history).
-extension _EditorHeader on _HouseEditorState {
+extension EditorHeaderPart on HouseEditorState {
   Widget editorHeader(bool wide) {
     final t = Tokens.of(context);
     final app = ref.watch(settingsProvider);
@@ -243,7 +253,7 @@ extension _EditorHeader on _HouseEditorState {
                     key: ValueKey('group-$key'),
                     borderRadius: BorderRadius.circular(8),
                     onTap: () => showTab(lastInGroup[key] ??
-                        _HouseEditorState.tabGroups[key]!.first),
+                        HouseEditorState.tabGroups[key]!.first),
                     child: SizedBox(
                         height: 38,
                         child: Center(
@@ -519,7 +529,7 @@ extension _EditorHeader on _HouseEditorState {
   }
 }
 
-extension _KeyText on String {
+extension KeyTextPart on String {
   /// Chinese tooltip kept as the stable key; Kazakh shown when chosen.
   String trKey(String kk, [String? ru, String? en, String? ky, String? uz]) =>
       tr3(this, kk, ru ?? kk, en, ky: ky, uz: uz);

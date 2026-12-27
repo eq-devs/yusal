@@ -1,8 +1,20 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Balconies of an upper floor, or canopies over the ground floor doors:
 /// a row on the house card that opens a sheet to add, size and remove them.
-extension _BalconySheet on _HouseEditorState {
+extension BalconySheetPart on HouseEditorState {
   String balconyTitle(bool ground) => ground
       ? tr3('门口雨棚', 'Кіреберіс күнқағары', 'Козырьки над входом',
           'Entrance canopies',

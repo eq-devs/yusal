@@ -1,7 +1,18 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/util/wall_attachment_points.dart';
+import 'package:yusal/features/editor/util/wall_snap.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// Drawing, editing and deleting walls on the plan.
-extension _WallTool on _HouseEditorState {
+extension WallToolPart on HouseEditorState {
   void startWallDrawing() {
     cancelDrag();
     view3d = false;

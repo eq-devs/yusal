@@ -1,8 +1,20 @@
-part of '../page.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/service/storage/project_store.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/design_summary.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/funnel.dart';
+import 'package:yusal/features/editor/page.dart';
 
 /// Schemes side by side, after the drafting page's layout comparison: save
 /// a variant of this design, pick any other design, compare the figures.
-extension _CompareCard on _HouseEditorState {
+extension CompareCardPart on HouseEditorState {
   Future<void> loadCompare(String id) async {
     try {
       final doc = await widget.store.openProject(id);

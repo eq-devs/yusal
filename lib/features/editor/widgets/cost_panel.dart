@@ -1,6 +1,29 @@
-part of '../page.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/shared/motion/sheet_scroll.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/voice/widgets/voice_overlay.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
-enum _CostWorkspace { estimate, build, plans }
+enum CostWorkspace { estimate, build, plans }
 
 /// What the cost panel last worked out, kept while the design, the wall
 /// and the price list stay the same: the swaps price the house three
@@ -63,7 +86,7 @@ int costSnap(List<double> snaps, double at, double velocity) {
 /// The cost view of the 3D page: the estimate's total, and for a tapped
 /// outside wall how many blocks or bricks it needs, what its materials and
 /// its part of the budget come to, and what another unit would do.
-extension _CostPanel on _HouseEditorState {
+extension CostPanelPart on HouseEditorState {
   Widget costToggle() => PillToggle(
       key: const ValueKey('scene-cost'),
       label: modelCostsLabel,
@@ -163,7 +186,7 @@ extension _CostPanel on _HouseEditorState {
   /// no plan is open, it is in other money, or nothing differs.
   Map<String, double> costPlanDiff() {
     final name = costPlanOpen;
-    if (name == null || costMode != _CostWorkspace.plans) return const {};
+    if (name == null || costMode != CostWorkspace.plans) return const {};
     final plan =
         (costPlans ?? const <SavedPlan>[]).where((p) => p.name == name);
     if (plan.isEmpty) return const {};
@@ -301,14 +324,14 @@ extension _CostPanel on _HouseEditorState {
         unitSwaps(doc, derived, ref, currency: e.currency, book: priceBook));
   }
 
-  _CostWorkspace get costMode => costStage != null
-      ? _CostWorkspace.build
-      : costPlanMode ? _CostWorkspace.plans : _CostWorkspace.estimate;
+  CostWorkspace get costMode => costStage != null
+      ? CostWorkspace.build
+      : costPlanMode ? CostWorkspace.plans : CostWorkspace.estimate;
 
-  void setCostMode(_CostWorkspace mode) => update(() {
-        costStage = mode == _CostWorkspace.build ? costStage ?? 0 : null;
-        costPlanMode = mode == _CostWorkspace.plans;
-        if (mode != _CostWorkspace.estimate) {
+  void setCostMode(CostWorkspace mode) => update(() {
+        costStage = mode == CostWorkspace.build ? costStage ?? 0 : null;
+        costPlanMode = mode == CostWorkspace.plans;
+        if (mode != CostWorkspace.estimate) {
           scenePicked = null;
           costPreview = null;
           costMore = false;
@@ -605,7 +628,7 @@ extension _CostPanel on _HouseEditorState {
         decoration: BoxDecoration(
             color: t.bg, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          for (final workspace in _CostWorkspace.values)
+          for (final workspace in CostWorkspace.values)
             Expanded(
                 child: Semantics(
                     button: true,
@@ -711,14 +734,14 @@ extension _CostPanel on _HouseEditorState {
           .replaceAll('{p}', '${total <= 0 ? 0 : (v / total * 100).round()}');
     }
 
-    if (mode == _CostWorkspace.build) {
+    if (mode == CostWorkspace.build) {
       final steps = buildSteps(split.estimate);
       final i = (costStage ?? 0).clamp(0, steps.length - 1);
       return line('${i + 1}/${steps.length} · ${costStageName(steps[i].stage)}',
           costCash(steps[i].due.round(), cur),
           note: share(steps[i].due));
     }
-    if (mode == _CostWorkspace.plans) {
+    if (mode == CostWorkspace.plans) {
       final n = (costPlans ?? const <SavedPlan>[]).length;
       return line(
           tr3('存下的方案', 'Сақталған нұсқалар', 'Сохранённые варианты',
@@ -778,7 +801,7 @@ extension _CostPanel on _HouseEditorState {
     final t = Tokens.of(context);
     final picked = scenePicked;
     final mode = costMode;
-    final staged = mode == _CostWorkspace.build;
+    final staged = mode == CostWorkspace.build;
     final wall = picked is WallSource && !staged ? costFor(picked.wall) : null;
     final cost = wall?.cost;
     final split = costParts();
@@ -812,7 +835,7 @@ extension _CostPanel on _HouseEditorState {
               ky: 'Бөлүшүү', uz: 'Ulashish')),
           onPressed: () => shareCostSummary(split));
       // Where the cost is read, not over the build order or the plans.
-      if (mode == _CostWorkspace.estimate) putAll(costChangeRows(split.estimate.currency, t));
+      if (mode == CostWorkspace.estimate) putAll(costChangeRows(split.estimate.currency, t));
       if (staged) {
         putAll(costStageRows(split, t));
       } else if (cost != null) {
@@ -823,7 +846,7 @@ extension _CostPanel on _HouseEditorState {
         put(costBack(t));
         put(Align(alignment: Alignment.centerLeft, child: budgetDetailsButton()));
         putAll(partCostRows(split, part, t));
-      } else if (mode == _CostWorkspace.plans) {
+      } else if (mode == CostWorkspace.plans) {
         if ((costPlans ?? const <SavedPlan>[]).isEmpty) {
           put(Text(
               tr3(

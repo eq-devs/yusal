@@ -1,6 +1,17 @@
-part of '../page.dart';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
-extension _PlanCanvas on _HouseEditorState {
+extension PlanCanvasPart on HouseEditorState {
   /// The plan drawing with all editing gestures; sized by its sheet.
   Widget planCanvas() => ListenableBuilder(
       listenable: canvasZoomChanged,
@@ -49,7 +60,7 @@ extension _PlanCanvas on _HouseEditorState {
                             onMove: (details) => update(() => previewOpening(
                                 details.data,
                                 details.offset +
-                                    _HouseEditorState.openingDropPoint)),
+                                    HouseEditorState.openingDropPoint)),
                             onLeave: (_) => update(() {
                                   openingDrop = null;
                                   placementHint = null;
@@ -59,7 +70,7 @@ extension _PlanCanvas on _HouseEditorState {
                               previewOpening(
                                   details.data,
                                   details.offset +
-                                      _HouseEditorState.openingDropPoint);
+                                      HouseEditorState.openingDropPoint);
                               final arguments = openingDrop;
                               final message = placementHint;
                               openingDrop = null;
@@ -165,7 +176,7 @@ extension _PlanCanvas on _HouseEditorState {
                                           : const [],
                                   handleScale: canvasZoom,
                                   selectedDimension: editingDimension,
-                                  draftLabel: _wallTrial?.distanceLabel ?? wallDraftLabel,
+                                  draftLabel: wallTrial?.distanceLabel ?? wallDraftLabel,
                                   draftEnd: tool == EditorTool.drawWall && drawingStrokeActive && drawingEnd != null
                                       ? drawingEnd
                                       : wallGrip == WallGrip.start
@@ -184,10 +195,10 @@ extension _PlanCanvas on _HouseEditorState {
                                       g
                                   ],
                                   coach: coachArrow(size),
-                                  draft: _wallTrial?.line ?? (tool == EditorTool.drawWall && drawingEnd != null && drawingOrigin != null ? PlanRect(math.min(drawingOrigin!.dx, drawingEnd!.dx), math.min(drawingOrigin!.dy, drawingEnd!.dy), math.max(drawingOrigin!.dx, drawingEnd!.dx), math.max(drawingOrigin!.dy, drawingEnd!.dy)) : spatialPreview),
+                                  draft: wallTrial?.line ?? (tool == EditorTool.drawWall && drawingEnd != null && drawingOrigin != null ? PlanRect(math.min(drawingOrigin!.dx, drawingEnd!.dx), math.min(drawingOrigin!.dy, drawingEnd!.dy), math.max(drawingOrigin!.dx, drawingEnd!.dx), math.max(drawingOrigin!.dy, drawingEnd!.dy)) : spatialPreview),
                                   showGridDimensions: tool == EditorTool.grid,
                                   draftInvalid: spatialError != null,
-                                  draftIsLine: _wallTrial != null || tool == EditorTool.split || tool == EditorTool.drawWall,
+                                  draftIsLine: wallTrial != null || tool == EditorTool.split || tool == EditorTool.drawWall,
                                   viewport: draggingAxis?.kind == 'boundary' && dragAttempted && dragCoordinatePainter != null
                                       ? (
                                           scale: dragCoordinatePainter!

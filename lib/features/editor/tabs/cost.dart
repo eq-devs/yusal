@@ -1,9 +1,29 @@
-part of '../page.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/repository/price_repository.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The budget page: quantities from the model times unit prices, labour
 /// and contingency, stage by stage. Every price, share and own line can be
 /// edited; prices left alone use the examples of the chosen currency.
-extension _CostTab on _HouseEditorState {
+extension CostTabPart on HouseEditorState {
   CostEstimate get estimate {
     syncPrices();
     // One estimate for one design, price list and currency: every page
@@ -376,7 +396,7 @@ extension _CostTab on _HouseEditorState {
                 ? tr3('金额是坚戈（₸）。', 'Сомалар теңгемен (₸).', 'Суммы в тенге (₸).', 'Amounts are in tenge (₸). ', ky: 'Суммалар теңге менен (₸).', uz: 'Summalar tengeda (₸).')
                 : '') +
             (spec.marketSnapshot != null
-            ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $_pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
+            ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
             : tr3('单价是 2026 年乡村自建房的大致示例，请换成当地报价。', 'Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.', 'Цены — примерные для сельского дома в 2026 году, замените их местными.', 'Prices are approximate for a rural house in 2026; replace them with local ones.', ky: 'Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.', uz: 'Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.')),
         trailing: wide ? currency : null,
         children: [
@@ -483,7 +503,7 @@ extension _CostTab on _HouseEditorState {
                       onPressed: pickRegion),
                 if (e.currency == Currency.kzt)
                   Btn(key: const Key('budget-market-prices'),
-                      label: '${priceRegionName(spec.region ?? 'almaty')} · $_marketTitle',
+                      label: '${priceRegionName(spec.region ?? 'almaty')} · $marketTitle',
                       icon: YIcons.layers, onPressed: reviewMarketPrices),
                 setting(
                     tr3('人工怎么算', 'Жұмыс ақысы қалай есептеледі',

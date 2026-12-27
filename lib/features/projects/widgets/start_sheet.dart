@@ -5,7 +5,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/roof_picker.dart';
 
 /// House sizes offered first, in metres.
 const sizePresets = [(8, 10), (10, 12), (12, 10), (10, 13), (15, 10)];

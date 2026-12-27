@@ -1,9 +1,23 @@
-part of '../page.dart';
+import 'package:yusal/features/editor/engine/core/number_input.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/repository/price_repository.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/shared/ui/scope.dart'
+    show requireLogin;
+import 'package:yusal/localization/l10n.dart' show failureText;
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/features/editor/page.dart';
 
-String get _marketTitle => tr3('材料与施工报价', 'Материалдар мен жұмыс бағасы',
+String get marketTitle => tr3('材料与施工报价', 'Материалдар мен жұмыс бағасы',
     'Цены материалов и работ', 'Material and service quotes',
     ky: 'Материал жана жумуш баалары', uz: 'Material va ish narxlari');
-String get _pendingQuote =>
+String get pendingQuote =>
     tr3('待询价', 'Баға қажет', 'Нужна цена', 'Needs a quote',
         ky: 'Баа керек', uz: 'Narx kerak');
 String get _deliveredLabel => tr3(
@@ -32,7 +46,7 @@ String get _specPending => tr3('规格待确认', 'Сипаттамасы нақ
 
 String _partDetail(MarketLine p) {
   if (!p.priced) {
-    return [_pendingQuote, if (p.reason != null) p.reason!].join(' · ');
+    return [pendingQuote, if (p.reason != null) p.reason!].join(' · ');
   }
   final kind = switch (p.status) {
     'project' => tr3(
@@ -70,8 +84,8 @@ String? _partChange(MarketLine now, MarketLine? was) {
   }
   if (was.price != now.price) {
     parts.add(
-        '${was.price == null ? _pendingQuote : groupDigits(was.price!)} → '
-        '${now.price == null ? _pendingQuote : groupDigits(now.price!)} ₸/${unitName(now.unit)}');
+        '${was.price == null ? pendingQuote : groupDigits(was.price!)} → '
+        '${now.price == null ? pendingQuote : groupDigits(now.price!)} ₸/${unitName(now.unit)}');
   }
   if (was.amount != now.amount && parts.isNotEmpty) {
     parts.add(
@@ -315,7 +329,7 @@ class _PaidDialogState extends State<_PaidDialog> {
   }
 }
 
-extension _MarketPriceEditor on _HouseEditorState {
+extension MarketPriceEditorPart on HouseEditorState {
   Future<void> reviewMarketPrices() async {
     final doc = history.present;
     final spec = doc.extras.cost;
@@ -470,7 +484,7 @@ class _MarketReviewState extends State<_MarketReview> {
                               ? '${groupDigits(r['budget'] as num)} ₸ · ${r['reason']}'
                               : '${groupDigits(r['budget'] as num)} → ${groupDigits(r['paid'] as num)} ₸ '
                                   '(${(r['diff_percent'] as num).toStringAsFixed(1)}%) · ${r['reason']}')),
-                    if (rows.isEmpty) Text(_pendingQuote),
+                    if (rows.isEmpty) Text(pendingQuote),
                   ]),
                   actions: [
                     TextButton(
@@ -621,7 +635,7 @@ class _MarketReviewState extends State<_MarketReview> {
             ],
             onChanged: busy ? null : change);
     return AlertDialog(
-        title: Text('${priceRegionName(widget.region)} · $_marketTitle'),
+        title: Text('${priceRegionName(widget.region)} · $marketTitle'),
         scrollable: true,
         content: SizedBox(
             width: 440,
@@ -677,7 +691,7 @@ class _MarketReviewState extends State<_MarketReview> {
                             uz: "Loyiha takliflarini kiritish"))),
                   if (snapshot != null && preview != null) ...[
                     Text(
-                        '${snapshot['as_of']} · ${groupDigits(preview.marketSubtotal ?? 0)} ₸ · $_pendingQuote ${preview.marketMissingCount}'),
+                        '${snapshot['as_of']} · ${groupDigits(preview.marketSubtotal ?? 0)} ₸ · $pendingQuote ${preview.marketMissingCount}'),
                     if (widget.saved != null &&
                         !identical(snapshot, widget.saved))
                       Text(

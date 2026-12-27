@@ -313,8 +313,16 @@ class MockBackend implements Backend, ClockSource {
   // ──────────────────────────── backups ────────────────────────────
 
   @override
-  Future<List<BackupRecord>> backups() =>
-      _read(() => [...?backupsByAccount[_me]?.values]);
+  Future<List<BackupRecord>> backups() => _read(() => [
+        // Like the server's ?summary=true: the list has no houses.
+        for (final b in [...?backupsByAccount[_me]?.values])
+          BackupRecord(
+              projectId: b.projectId,
+              name: b.name,
+              houseText: '',
+              backedUpAt: b.backedUpAt,
+              designUpdatedAt: b.designUpdatedAt)
+      ]);
 
   @override
   Future<DateTime?> lastBackedUp() => _read(() {

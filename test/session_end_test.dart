@@ -1,11 +1,11 @@
 // An answer that comes after its session ended, or that was read before a
 // write, never reaches the screen.
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
-import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -130,11 +130,10 @@ void main() {
   test('killed while saving a refresh, the phone keeps the new session',
       () async {
     final disk = _Keystore({'access_token': 'a1', 'refresh_token': 'r1'});
-    FlutterSecureStoragePlatform.instance = disk;
-    disk.writesLeft = 1;
+    FlutterSecureStorage.setMockInitialValues(disk);
     await expectLater(const SessionStore().saveTokens('a2', 'r2'),
         throwsA(isA<PlatformException>()));
-    expect(disk.data['refresh_token'], 'r2');
+    expect(disk['refresh_token'], 'r2');
   });
 
   test('a keystore that will not save does not fail what the user did',
@@ -180,17 +179,25 @@ class _Locked extends _Session {
       throw PlatformException(code: 'locked');
 }
 
-/// A keystore whose app is killed after [writesLeft] writes.
-class _Keystore extends TestFlutterSecureStoragePlatform {
-  _Keystore(super.data);
-  int writesLeft = 0;
+/// A keystore whose app is killed after one write.
+class _Keystore extends MapBase<String, String> {
+  _Keystore(this._kept);
+  final Map<String, String> _kept;
+  var _written = false;
 
   @override
-  Future<void> write(
-      {required String key,
-      required String value,
-      required Map<String, String> options}) {
-    if (writesLeft-- <= 0) throw PlatformException(code: 'killed');
-    return super.write(key: key, value: value, options: options);
+  void operator []=(String key, String value) {
+    if (_written) throw PlatformException(code: 'killed');
+    _written = true;
+    _kept[key] = value;
   }
+
+  @override
+  String? operator [](Object? key) => _kept[key];
+  @override
+  Iterable<String> get keys => _kept.keys;
+  @override
+  String? remove(Object? key) => _kept.remove(key);
+  @override
+  void clear() => _kept.clear();
 }

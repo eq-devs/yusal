@@ -1,4 +1,6 @@
+import 'package:yusal/service/storage/design_file.dart';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -61,10 +63,13 @@ class PrefsProjectOwners implements ProjectOwners {
   @override
   Future<void> save(Map<String, String> owners) async {
     try {
-      await (await SharedPreferences.getInstance())
-          .setString(_key, jsonEncode(owners));
+      if (!await (await SharedPreferences.getInstance())
+          .setString(_key, jsonEncode(owners))) {
+        throw const StorageFailure('IO_ERROR', 'Cannot persist ownership');
+      }
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'project_owners.save');
+      rethrow;
     }
   }
 }
@@ -156,39 +161,72 @@ class ProjectStore {
     }
   }
 
-  /// Each design as last read, with the text it was read from: a listing
-  /// parses only the files that changed since, and an unchanged design
-  /// keeps its picture object, so its thumbnail is not decoded again.
-  final Map<String, (String, ProjectEntry)> _parsed = {};
-
-  Future<HouseDocument> openProject(String id) async {
-    final text = await files.read(id);
-    if (text == null) {
-      throw const StorageFailure('NOT_FOUND', 'Project document is missing');
+  Future<void> _checkOwner(String id) async {
+    final registry = owners;
+    if (registry == null) return;
+    final map = await registry.load();
+    if (map == null || map[id] != currentOwner?.call()) {
+      throw const StorageFailure('NOT_FOUND', 'Design unavailable');
     }
-    final known = _parsed[id];
-    if (known != null && known.$1 == text) return known.$2.document;
-    final result = loadHouse(utf8.encode(text));
-    if (!result.isSuccess) {
-      throw const StorageFailure('IO_ERROR', 'Project document is invalid');
-    }
-    return result.document!;
   }
 
-  /// One design for the list, or why it cannot be shown.
+  // Cache the actual source, including packed designs, so an unchanged
+  // listing avoids both decompression and parsing.
+  final Map<String, (Object, ProjectEntry)> _parsed = {};
+
+  Future<Object?> _readSource(String id) async {
+    if (files case PackedDesignStorage storage) {
+      return storage.readPacked(id);
+    }
+    return files.read(id);
+  }
+
+  HouseDocument? _decode(String id, Object source) {
+    final known = _parsed[id];
+    if (known != null) {
+      final old = known.$1;
+      if (old == source ||
+          (old is Uint8List && source is Uint8List && _sameBytes(old, source))) {
+        return known.$2.document;
+      }
+    }
+    final result = source is Uint8List
+        ? loadDesignFile(source)
+        : loadHouse(utf8.encode(source as String));
+    return result.isSuccess ? result.document : null;
+  }
+
+  Future<Uint8List?> recoveryBytes(String id) async {
+    await _checkOwner(id);
+    if (files case PackedDesignStorage storage) {
+      final bytes = await storage.readPacked(id);
+      await _checkOwner(id);
+      return bytes;
+    }
+    return null;
+  }
+
+  Future<HouseDocument> openProject(String id) async {
+    await _checkOwner(id);
+    final source = await _readSource(id);
+    await _checkOwner(id);
+    if (source == null) {
+      throw const StorageFailure('NOT_FOUND', 'Project document is missing');
+    }
+    final document = _decode(id, source);
+    if (document == null) {
+      throw const StorageFailure('IO_ERROR', 'Project document is invalid');
+    }
+    return document;
+  }
+
   Future<(ProjectEntry?, String?)> _readEntry(String id) async {
     try {
-      final text = await files.read(id);
-      if (text == null) return (null, 'MISSING');
+      final source = await _readSource(id);
+      if (source == null) return (null, 'MISSING');
+      final document = _decode(id, source);
+      if (document == null) return (null, 'INVALID');
       final known = _parsed[id];
-      final HouseDocument document;
-      if (known != null && known.$1 == text) {
-        document = known.$2.document;
-      } else {
-        final loaded = loadHouse(utf8.encode(text));
-        if (!loaded.isSuccess) return (null, 'INVALID');
-        document = loaded.document!;
-      }
       List<int>? preview;
       try {
         preview = await files.readPreview(id);
@@ -198,7 +236,7 @@ class ProjectStore {
         preview = before;
       }
       final entry = ProjectEntry(id, document, preview: preview);
-      _parsed[id] = (text, entry);
+      _parsed[id] = (source, entry);
       return (entry, null);
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'project_store.read_entry');
@@ -215,11 +253,39 @@ class ProjectStore {
     return true;
   }
 
-  Future<List<ProjectEntry>> listProjects() async {
+  // Serialise read-modify-write operations on the device-wide owner map.
+  Future<void> _registryQueue = Future.value();
+
+  Future<T> _serial<T>(Future<T> Function() task) {
+    final account = currentOwner?.call();
+    final next = _registryQueue.then<T>((_) {
+      if (currentOwner?.call() != account) {
+        throw const StorageFailure('IO_ERROR', 'Account changed');
+      }
+      return task();
+    });
+    _registryQueue = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  Future<List<ProjectEntry>> listProjects() => _serial(_listProjects);
+
+  Future<List<ProjectEntry>> _listProjects() async {
     corruptProjects.clear();
-    // Every design is read at once: on a phone each read waits on storage,
-    // so one after another the wait grows with the number of designs.
-    final ids = await files.ids();
+    // Resolve ownership before opening documents or their previews.
+    final registry = owners;
+    final me = currentOwner?.call();
+    final stored = await registry?.load();
+    trash = const [];
+    hiddenForAccount = 0;
+    if (registry != null && stored == null) {
+      _entries = [];
+      _parsed.clear();
+      throw const StorageFailure('IO_ERROR', 'Cannot verify design ownership');
+    }
+    final all = await files.ids();
+    final ids = all.where((id) => stored?[id] == null || stored?[id] == me).toList();
+    hiddenForAccount = all.length - ids.length;
     final present = ids.toSet();
     _parsed.removeWhere((id, _) => !present.contains(id));
     final marks = await Future.wait(ids.map(_trashedAt));
@@ -241,7 +307,11 @@ class ProjectStore {
         trashed[ids[i]] = at;
       }
     }
-    final read = await Future.wait(live.map(_readEntry));
+    // Bound concurrent file reads and transient decoded buffers.
+    final read = <(ProjectEntry?, String?)>[];
+    for (var i = 0; i < live.length; i += 8) {
+      read.addAll(await Future.wait(live.skip(i).take(8).map(_readEntry)));
+    }
     final list = <ProjectEntry>[];
     for (var i = 0; i < live.length; i++) {
       final (entry, problem) = read[i];
@@ -253,12 +323,11 @@ class ProjectStore {
       final (entry, _) = await _readEntry(id);
       if (entry != null) binned.add(TrashedProject(entry, at));
     }
-    hiddenForAccount = 0;
-    final owners = this.owners;
-    if (owners != null) {
-      final me = currentOwner?.call();
-      final stored = await owners.load();
-      final owned = stored ?? {};
+    if (registry != null && stored != null) {
+      if (me != currentOwner?.call()) {
+        throw const StorageFailure('IO_ERROR', 'Account changed');
+      }
+      final owned = stored;
       var claimed = false;
       list.removeWhere((e) {
         if (owned[e.id] == null && me != null) {
@@ -272,9 +341,7 @@ class ProjectStore {
       corruptProjects
           .removeWhere((id, _) => owned[id] != null && owned[id] != me);
       binned.removeWhere((t) => owned[t.entry.id] != me);
-      // Unreadable: nothing is written over it (the claims above last
-      // this listing only), so a read failure hands no design to anyone.
-      if (claimed && stored != null) await owners.save(owned);
+      if (claimed) await registry.save(owned);
     }
     binned.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
     trash = binned;
@@ -291,47 +358,51 @@ class ProjectStore {
         ..removeWhere((e) => place[e.id] != null)
         ..addAll(arranged);
     }
+    if (me != currentOwner?.call()) {
+      throw const StorageFailure('IO_ERROR', 'Account changed');
+    }
     _entries = list;
     await _index();
+    if (me != currentOwner?.call()) {
+      _entries = [];
+      trash = const [];
+      throw const StorageFailure('IO_ERROR', 'Account changed');
+    }
     onListed?.call(list);
     return list;
   }
 
   /// [id] keeps a design's identity when it comes back from its backup,
   /// so the copy in the account stays tied to it; taken only when free.
-  Future<String> createProject(HouseDocument doc, {String? id}) async {
-    final projectId =
-        id == null || _entries.any((e) => e.id == id) ? const Uuid().v4() : id;
-    if (projectId == id) await _keepReplaced(projectId, doc);
-    await files.write(projectId, encodeHouse(doc, compact: true));
-    // Back from its backup or an undo over a design in the trash: it is
-    // in the list again.
-    if (id != null && id == projectId) {
-      await files.writeSide(projectId, _trashMark, null);
-    }
+  Future<String> createProject(HouseDocument doc, {String? id}) =>
+      _serial(() => _createProject(doc, id));
+
+  Future<String> _createProject(HouseDocument doc, String? id) async {
     final me = currentOwner?.call();
-    final owners = this.owners;
-    if (me != null && owners != null) {
-      // Unreadable: left as it is rather than replaced by this one entry.
-      // The design stays unowned and joins [me] at the next listing that
-      // can read the map.
-      final owned = await owners.load();
-      if (owned != null) await owners.save({...owned, projectId: me});
+    final registry = owners;
+    final owned = await registry?.load();
+    if (registry != null && owned == null) {
+      throw const StorageFailure('IO_ERROR', 'Cannot verify design ownership');
     }
+    // Never overwrite a local design, even one still in the trash.
+    final projectId = id != null &&
+            RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
+            !(await files.ids()).contains(id) &&
+            (owned?[id] == null || owned?[id] == me)
+        ? id
+        : const Uuid().v4();
+    if (me != currentOwner?.call()) {
+      throw const StorageFailure('IO_ERROR', 'Account changed');
+    }
+    if (me != null && registry != null && owned != null) {
+      await registry.save({...owned, projectId: me});
+    }
+    await files.write(projectId, encodeHouse(doc, compact: true));
     final preview = await _preview(projectId, doc);
     _entries.add(ProjectEntry(projectId, doc, preview: preview));
     await _index();
     onSaved?.call(projectId, doc);
     return projectId;
-  }
-
-  /// Keeps what is stored under [id], a design in the trash with work the
-  /// backup may not have, as an earlier version of the one about to replace
-  /// it.
-  Future<void> _keepReplaced(String id, HouseDocument next) async {
-    final (entry, _) = await _readEntry(id);
-    if (entry == null || entry.document == next) return;
-    await _keepVersion(id, entry.document, always: true);
   }
 
   static const _orderKey = 'project-order';
@@ -383,6 +454,7 @@ class ProjectStore {
   }
 
   Future<HouseDocument> saveProject(String id, HouseDocument doc) async {
+    await _checkOwner(id);
     final timestamp = DateTime.now().toUtc().toIso8601String();
     final saved = composeDocument(
         Meta(
@@ -455,6 +527,7 @@ class ProjectStore {
   /// The earlier versions of design [id] kept on this device, newest
   /// first.
   Future<List<ProjectVersion>> versions(String id) async {
+    await _checkOwner(id);
     final known = _versions[id];
     if (known != null) return known;
     var list = const <ProjectVersion>[];
@@ -490,9 +563,9 @@ class ProjectStore {
         return;
       }
       final at = DateTime.tryParse(previous.meta.updatedAt)?.toUtc() ?? now;
-      final file = 'version-${now.microsecondsSinceEpoch}.house';
+      final file = 'version-${now.microsecondsSinceEpoch}.uisal';
       await files.writeSide(
-          id, file, utf8.encode(encodeHouse(previous, compact: true)));
+          id, file, packDesign(encodeHouse(previous, compact: true)));
       final next = [ProjectVersion(file, at, now), ...list];
       for (final old in next.skip(versionsKept)) {
         await files.writeSide(id, old.file, null);
@@ -517,9 +590,10 @@ class ProjectStore {
 
   /// An earlier version of design [id], or null when it cannot be read.
   Future<HouseDocument?> readVersion(String id, ProjectVersion version) async {
+    await _checkOwner(id);
     final bytes = await readSide(id, version.file);
     if (bytes == null) return null;
-    final loaded = loadHouse(bytes);
+    final loaded = loadDesignFile(bytes);
     return loaded.isSuccess ? loaded.document : null;
   }
 
@@ -550,6 +624,7 @@ class ProjectStore {
   /// its photos and its versions, and is removed for good after
   /// [trashDays] days. A file that cannot be read is removed at once.
   Future<void> deleteProject(String id) async {
+    await _checkOwner(id);
     if (corruptProjects.containsKey(id)) {
       await files.delete(id);
     } else {
@@ -563,19 +638,24 @@ class ProjectStore {
 
   /// Takes design [id] out of the trash, as it was when it was deleted.
   Future<void> restoreProject(String id) async {
+    await _checkOwner(id);
     await files.writeSide(id, _trashMark, null);
     trash = [for (final t in trash) if (t.entry.id != id) t];
   }
 
   /// Removes a design in the trash for good.
   Future<void> purgeProject(String id) async {
+    await _checkOwner(id);
     await files.delete(id);
     trash = [for (final t in trash) if (t.entry.id != id) t];
   }
 
   /// Hands the designs of [account] back to being signed out, for an
   /// account that no longer exists: they stay on this device and in view.
-  Future<void> releaseOwner(String account) async {
+  Future<void> releaseOwner(String account) =>
+      _serial(() => _releaseOwner(account));
+
+  Future<void> _releaseOwner(String account) async {
     final owners = this.owners;
     if (owners == null) return;
     final owned = await owners.load();

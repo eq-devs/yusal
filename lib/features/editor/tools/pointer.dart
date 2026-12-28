@@ -351,7 +351,7 @@ extension PlanPointerPart on HouseEditorState {
       final w = interactionPainter().worldPoint(e.localPosition, size);
       if (args != null) {
         placeOpening(args, at: Offset(w.x, w.y));
-      } else if (!showOpeningInTheWay(Offset(w.x, w.y))) {
+      } else if (!offerOpening() && !showOpeningInTheWay(Offset(w.x, w.y))) {
         update(() {});
       }
       pointers.remove(e.pointer);

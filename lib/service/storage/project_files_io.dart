@@ -1,11 +1,13 @@
+import 'package:yusal/service/storage/design_file.dart';
 import 'dart:io';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:yusal/service/storage/project_file_system.dart';
 import 'package:path_provider/path_provider.dart';
 
 const _maxDocument = 10485760;
 
-class ProjectFiles implements ProjectFileSystem {
+class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
   /// The projects folder, made and swept of left-over temporary files
   /// once. Shared by every caller: two first calls at once (the list
   /// loading while a design saves) must not sweep away the other's
@@ -23,7 +25,7 @@ class ProjectFiles implements ProjectFileSystem {
 
   Future<Directory> _open() async {
     final dir = Directory(
-        '${(await getApplicationDocumentsDirectory()).path}/projects');
+        '${(await getApplicationDocumentsDirectory()).path}/uisal-projects');
     await dir.create(recursive: true);
     await for (final entity in dir.list(recursive: true, followLinks: false)) {
       if (entity is File && entity.path.endsWith('.tmp')) {
@@ -47,7 +49,13 @@ class ProjectFiles implements ProjectFileSystem {
 
   @override
   Future<String?> read(String id) async {
-    final file = File('${(await root()).path}/$id/document.house');
+    final bytes = await readPacked(id);
+    return bytes == null ? null : utf8.decode(unpackDesign(bytes));
+  }
+
+  @override
+  Future<Uint8List?> readPacked(String id) async {
+    final file = File('${(await root()).path}/$id/document.uisal');
     if (!file.existsSync()) return null;
     if (file.lengthSync() > _maxDocument) return null;
     final bytes = await file.readAsBytes();
@@ -55,17 +63,17 @@ class ProjectFiles implements ProjectFileSystem {
     if (bytes.length > _maxDocument) {
       throw const StorageFailure('IO_ERROR', 'Project exceeds 10 MiB');
     }
-    return utf8.decode(bytes);
+    return bytes;
   }
 
   @override
   Future<void> write(String id, String text) async {
     final directory = Directory('${(await root()).path}/$id');
     await directory.create(recursive: true);
-    final temp = File('${directory.path}/document.house.tmp');
+    final temp = File('${directory.path}/document.uisal.tmp');
     try {
-      await temp.writeAsString(text, flush: true);
-      await temp.rename('${directory.path}/document.house');
+      await temp.writeAsBytes(packDesign(text), flush: true);
+      await temp.rename('${directory.path}/document.uisal');
     } catch (_) {
       // Cleaned up and rethrown: the caller handles it.
       if (temp.existsSync()) await temp.delete();
@@ -117,7 +125,8 @@ class ProjectFiles implements ProjectFileSystem {
   @override
   Future<List<int>?> readSide(String id, String name) async {
     final file = File('${(await root()).path}/$id/side/$name');
-    if (!file.existsSync() || file.lengthSync() > 8388608) return null;
+    final limit = name.startsWith('version-') ? _maxDocument : 8388608;
+    if (!file.existsSync() || file.lengthSync() > limit) return null;
     return file.readAsBytes();
   }
 

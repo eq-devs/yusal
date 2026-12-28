@@ -334,14 +334,22 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
     // ------------------------------------------------------------ cost
     case 'SetCost':
       var cost = x.cost;
-      if (args['currency'] != null && args['currency'] != cost.currency) {
-        // Prices, the target, the money in hand and what was paid are
-        // in the old currency; start from the new examples and without
-        // them.
+      final currency = args['currency'] as Currency?;
+      if (currency != null && currency == (cost.currency ?? Currency.kzt)) {
+        // Making the default explicit must preserve recorded payments.
+        cost = cost.copyWith(currency: currency);
+      } else if (currency != null) {
+        if (cost.paid.isNotEmpty ||
+            cost.items.isNotEmpty ||
+            cost.labourPrices.isNotEmpty) {
+          return fail('请先处理原币种的付款记录、自定义项目和人工报价');
+        }
         cost = cost.copyWith(
-            currency: args['currency'] as Currency,
+            currency: currency,
             marketSnapshot: () => null,
             prices: const {},
+            labourPrices: const {},
+            installedPrices: const [],
             target: () => null,
             funds: () => null,
             paid: const {});
@@ -355,11 +363,20 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
       if (args['priceKey'] != null) {
         final key = args['priceKey'] as String;
         final price = i('price');
+        final included = args['includesLabour'] as bool? ??
+            cost.installedPrices.contains(key);
         cost = cost.copyWith(
+            installedPrices: [
+              for (final k in cost.installedPrices)
+                if (k != key) k,
+              if (price != null && included) key,
+            ],
             prices: {...cost.prices, key: price ?? 0}
               ..removeWhere((k, _) => k == key && price == null));
       }
-      if (args['resetPrices'] == true) cost = cost.copyWith(prices: const {});
+      if (args['resetPrices'] == true) {
+        cost = cost.copyWith(prices: const {}, installedPrices: const []);
+      }
       if (args['outerUnit'] != null) {
         cost = cost.copyWith(outerUnit: args['outerUnit'] as MasonryUnit);
       }

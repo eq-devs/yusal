@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:yusal/features/shared/model/design_snapshot.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -192,6 +193,34 @@ void main() {
         ..['concrete_grade'] = 'B25';
     }
 
+    test('the public tenge field never carries a yuan estimate', () {
+      final old = run(kz(), 'SetCost', {'currency': Currency.cny});
+      expect(extractDesign(old, const []).estimatedCost, isNull);
+      final regional = run(kz(), 'SetCost', {'region': 'almaty'});
+      expect(extractDesign(regional, const []).estimatedCost, isNull);
+      const book = PriceBook(region: 'almaty', currency: Currency.kzt);
+      expect(extractDesign(regional, const [], book: book).estimatedCost,
+          estimateCost(regional, deriveHouse(regional),
+              currency: Currency.kzt, book: book).total.round());
+    });
+
+    test('accepting default tenge prices preserves user money', () {
+      var doc = run(kz(), 'SetCost', {
+        'target': 20000000, 'funds': 7500000, 'paidStage': 'found',
+        'paid': 1000000, 'priceKey': 'concrete', 'price': 35000,
+      });
+      expect(doc.extras.cost.currency, isNull);
+      doc = run(doc, 'SetCost', {
+        'currency': Currency.kzt, 'region': 'almaty',
+        'marketSnapshot': priceAll(doc),
+      });
+      final cost = doc.extras.cost;
+      expect(cost.paid['found'], 1000000);
+      expect(cost.funds, 7500000);
+      expect(cost.target, 20000000);
+      expect(cost.prices['concrete'], 35000);
+    });
+
     test('a quoted pumping service enters the foundation total once', () {
       var doc =
           run(kz(), 'SetCost', {'currency': Currency.kzt, 'region': 'almaty'});
@@ -259,6 +288,29 @@ void main() {
       doc = run(doc, 'SetCost', {'priceKey': 'concrete', 'price': 27000});
       final e = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt);
       expect(e.lines.firstWhere((l) => l.key == 'concrete').price, 27000);
+    });
+
+    test('only confirmed delivered masonry reduces estimated trips', () {
+      final doc = run(kz(), 'SetCost',
+          {'currency': Currency.kzt, 'region': 'almaty'});
+      final requests = buildMarketRequestLines(doc, deriveHouse(doc),
+          rebarGrade: 'A500C', concreteGrade: 'B25');
+      double trips(bool pending, bool delivered) {
+        final withPrices = run(doc, 'SetCost', {
+          'marketSnapshot': saved(requests, [
+            for (final r in requests)
+              if (r['id'] == 'masonryExt' || r['id'] == 'masonryInt')
+                priced(r['id'] as String, 30000, r['unit'] as String,
+                    delivered: delivered, pending: pending),
+          ]),
+        });
+        final e = estimateCost(withPrices, deriveHouse(withPrices));
+        return e.lines.singleWhere((l) => l.key == 'delivery').quantity;
+      }
+
+      expect(trips(false, true), 3);
+      expect(trips(false, false), greaterThan(3));
+      expect(trips(true, true), trips(false, false));
     });
 
     test('blocks and other phase 2 lines are priced from a vendor file', () {

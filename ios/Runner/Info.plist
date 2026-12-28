@@ -79,7 +79,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.yusal.house</string>
+				<string>com.yusal.uisal</string>
 			</array>
 		</dict>
 	</array>
@@ -87,7 +87,7 @@
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
-			<string>com.yusal.house</string>
+			<string>com.yusal.uisal</string>
 			<key>UTTypeConformsTo</key>
 			<array>
 				<string>public.data</string>
@@ -98,11 +98,11 @@
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
-					<string>house</string>
+					<string>uisal</string>
 				</array>
 				<key>public.mime-type</key>
 				<array>
-					<string>application/x-house</string>
+					<string>application/x-uisal</string>
 				</array>
 			</dict>
 		</dict>

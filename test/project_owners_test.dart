@@ -81,9 +81,11 @@ void main() {
       final store = ProjectStore(fileSystem: files, owners: owners)
         ..currentOwner = () => me;
 
-      await store.listProjects();
+      await expectLater(store.listProjects(), throwsA(isA<StorageFailure>()));
       me = 'bolat';
-      await store.listProjects();
+      await expectLater(store.listProjects(), throwsA(isA<StorageFailure>()));
+      await expectLater(store.openProject(files.documents.keys.first),
+          throwsA(isA<StorageFailure>()));
       expect(owners.saves, 0, reason: 'no design was handed to anyone');
       expect(owners.map, {'other': 'bolat'});
     });
@@ -92,13 +94,12 @@ void main() {
       final owners = UnreadableOwners()..map = {'a': 'bolat', 'b': 'bolat'};
       final store = ProjectStore(fileSystem: MemoryFiles(), owners: owners)
         ..currentOwner = () => 'aigerim';
-      final id = await store.createProject(doc);
+      await expectLater(store.createProject(doc), throwsA(isA<StorageFailure>()));
       expect(owners.saves, 0);
       expect(owners.map, {'a': 'bolat', 'b': 'bolat'});
 
-      // Readable again (a passing failure): the new design, made without
-      // an owner, joins the account that made it; the others stay put.
       owners.readable = true;
+      final id = await store.createProject(doc);
       expect([for (final e in await store.listProjects()) e.id], [id]);
       expect(owners.map, {'a': 'bolat', 'b': 'bolat', id: 'aigerim'});
     });

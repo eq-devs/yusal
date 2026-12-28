@@ -464,6 +464,8 @@ class CostLine {
       this.ownLabour = false,
       this.service = false,
       this.recipe = false,
+      this.labourQuantity,
+      this.labourBase,
       this.fixedTotal});
 
   /// Price key, or the item id for the user's own lines.
@@ -491,6 +493,11 @@ class CostLine {
 
   /// Bought as a service or a fee: no labour is added.
   final bool service;
+
+  /// For mixed supply-only and installed lots, only unbundled lots
+  /// attract labour. Unit rates use quantity, percentages use spend.
+  final double? labourQuantity;
+  final double? labourBase;
 
   /// The price is worked out from the prices of what the line is made of.
   final bool recipe;
@@ -559,8 +566,8 @@ class CostEstimate {
       l.custom || l.service || selfBuild.contains(l.stage)
           ? 0
           : labourByWork
-              ? l.quantity * l.labourRate
-              : l.total * labourPct / 100;
+              ? (l.labourQuantity ?? l.quantity) * l.labourRate
+              : (l.labourBase ?? l.total) * labourPct / 100;
   double stageLabour(String stage) => lines
       .where((l) => l.stage == stage)
       .fold(0.0, (s, l) => s + lineLabour(l));
@@ -934,8 +941,13 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final frozenBook = _readFrozenBook(_asMap(storedSnapshot?['book']),
       _text(storedSnapshot?['region']) ?? '', cur);
   final regional = storedSnapshot != null
-      ? (frozenBook != null && frozenBook.currency == cur ? frozenBook : null)
-      : book != null && book.currency == cur
+      ? (storedSnapshot['currency'] == cur.name &&
+              _text(storedSnapshot['region']) == spec.region &&
+              _text(storedSnapshot['as_of']) != null
+          ? frozenBook
+          : null)
+      : book != null && book.currency == cur &&
+              (spec.region == null || book.region == spec.region)
           ? book
           : null;
   final requests = storedSnapshot == null
@@ -951,7 +963,9 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       : _marketSnapshot(storedSnapshot, spec.region, cur, requests);
   // A line is priced from the market only when every part of it is: rebar
   // of all its diameters, or the whole volume of ready-mix.
-  CostLine? marketLine(String key, String stage, double quantity) {
+  final delivered = <String>{};
+  CostLine? marketLine(String key, String stage, double quantity,
+      {bool estimated = false}) {
     if (market == null || spec.prices.containsKey(key)) return null;
     if (key == 'concrete' && spec.concreteOnSite) return null;
     final parts = market.of(key).toList();
@@ -961,13 +975,23 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     final total = parts.fold(0, (a, p) => a + p.amount!);
     final dates = parts.map((p) => p.date ?? '').toList()..sort();
     final price = (total / quantity).round();
+    if (parts.every((p) => p.delivery == 'yes' && !p.deliveryPending)) {
+      delivered.add(key);
+    }
+    final work = parts.where((p) => !p.includesLabour);
+    final mixed = work.isNotEmpty && work.length != parts.length;
     return CostLine(
         key: key,
         stage: stage,
         quantity: quantity,
         unit: costUnit(key),
         price: price,
+        estimated: estimated,
         fixedTotal: total.toDouble(),
+        labourQuantity:
+            mixed ? work.fold<double>(0.0, (s, p) => s + p.quantity) : null,
+        labourBase:
+            mixed ? work.fold<double>(0.0, (s, p) => s + p.amount!) : null,
         source: PriceSource.region,
         quote: PriceQuote(price,
             source: parts.map((p) => p.status).toSet().join('+'),
@@ -985,7 +1009,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   void line(String key, String stage, double quantity,
       {bool estimated = false, MasonryUnit unit = MasonryUnit.aerated}) {
     if (quantity <= 0) return;
-    final fromMarket = marketLine(key, stage, quantity);
+    final fromMarket = marketLine(key, stage, quantity, estimated: estimated);
     if (fromMarket != null) {
       lines.add(fromMarket);
       return;
@@ -1027,7 +1051,10 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             0,
         ownLabour: spec.labourPrices.containsKey(key) ||
             spec.labourPrices.containsKey(inherited),
-        service: serviceLines.contains(key),
+        service: serviceLines.contains(key) ||
+            (own != null &&
+                spec.installedPrices
+                    .contains(spec.prices.containsKey(key) ? key : inherited)),
         estimated: estimated));
   }
 
@@ -1207,7 +1234,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   line('radiator', 'mep',
       radiatorsDrawn ? radiators.toDouble() : windows.toDouble(),
       estimated: !radiatorsDrawn);
-  line('boiler', 'mep', rooms > 0 ? 1 : 0);
+  line('boiler', 'mep', rooms > 0 ? 1 : 0, estimated: true);
   line('sanitary', 'mep', fixtures > 0 ? fixtures.toDouble() : wetRooms * 2.0,
       estimated: fixtures == 0);
 
@@ -1251,7 +1278,11 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final laid = masonry.exterior + masonry.interior;
   if (laid > 0) {
     line('scaffold', 'general', wt.exteriorGross / 1e6);
-    line('delivery', 'general', (laid / 15).ceil() + 3.0, estimated: true);
+    // Keep the three general loads. Only remove masonry volume when
+    // a delivered quote actually won over fallback and own prices.
+    final hauled = (delivered.contains('masonryExt') ? 0.0 : masonry.exterior) +
+        (delivered.contains('masonryInt') ? 0.0 : masonry.interior);
+    line('delivery', 'general', (hauled / 15).ceil() + 3.0, estimated: true);
     line('connection', 'general', 1, estimated: true);
   }
 

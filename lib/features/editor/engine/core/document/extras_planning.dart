@@ -463,6 +463,7 @@ class CostSpec {
       this.innerUnit = MasonryUnit.aerated,
       this.labourByWork = false,
       Map<String, int> labourPrices = const {},
+      List<String> installedPrices = const [],
       List<String> selfBuild = const [],
       this.region,
       this.concreteOnSite = false,
@@ -476,6 +477,7 @@ class CostSpec {
         ownedQty = Map.unmodifiable(ownedQty),
         items = List.unmodifiable(items),
         labourPrices = Map.unmodifiable(labourPrices),
+        installedPrices = List.unmodifiable(installedPrices),
         selfBuild = List.unmodifiable(selfBuild),
         owned = List.unmodifiable(owned);
   final Currency? currency;
@@ -495,6 +497,9 @@ class CostSpec {
   /// materials, with the user's own rates in [labourPrices].
   final bool labourByWork;
   final Map<String, int> labourPrices;
+
+  /// User-entered unit prices that already cover installation.
+  final List<String> installedPrices;
 
   /// Stages the family builds itself: no labour is charged on them.
   final List<String> selfBuild;
@@ -538,6 +543,7 @@ class CostSpec {
           MasonryUnit? innerUnit,
           bool? labourByWork,
           Map<String, int>? labourPrices,
+          List<String>? installedPrices,
           List<String>? selfBuild,
           String? Function()? region,
           bool? concreteOnSite,
@@ -558,6 +564,7 @@ class CostSpec {
           innerUnit: innerUnit ?? this.innerUnit,
           labourByWork: labourByWork ?? this.labourByWork,
           labourPrices: labourPrices ?? this.labourPrices,
+          installedPrices: installedPrices ?? this.installedPrices,
           selfBuild: selfBuild ?? this.selfBuild,
           region: region == null ? this.region : region(),
           concreteOnSite: concreteOnSite ?? this.concreteOnSite,
@@ -580,6 +587,8 @@ class CostSpec {
         if (outerUnit != MasonryUnit.aerated) 'outerUnit': outerUnit.name,
         if (innerUnit != MasonryUnit.aerated) 'innerUnit': innerUnit.name,
         if (labourByWork) 'labourByWork': true,
+        if (installedPrices.isNotEmpty)
+          'installedPrices': installedPrices.toList()..sort(),
         if (labourPrices.isNotEmpty)
           'labourPrices': {
             for (final k in (labourPrices.keys.toList()..sort()))
@@ -613,6 +622,9 @@ class CostSpec {
     }
 
     final raw = r.list(m['items'], '$p/items');
+    final prices = ints('prices');
+    final installed =
+        r.list(m['installedPrices'] ?? const [], '$p/installedPrices');
     final self = r.list(m['selfBuild'], '$p/selfBuild');
     final owned = r.list(m['owned'], '$p/owned');
     return CostSpec(
@@ -622,7 +634,7 @@ class CostSpec {
         currency: m['currency'] == null
             ? null
             : r.en(m['currency'], '$p/currency', Currency.values, Currency.cny),
-        prices: ints('prices'),
+        prices: prices,
         labourPct: r.integer(m['labourPct'], '$p/labourPct', 35),
         contingencyPct: r.integer(m['contingencyPct'], '$p/contingencyPct', 10),
         items: [
@@ -639,6 +651,10 @@ class CostSpec {
                 MasonryUnit.aerated),
         labourByWork: m['labourByWork'] == true,
         labourPrices: ints('labourPrices'),
+        installedPrices: {
+          for (var i = 0; i < installed.length; i++)
+            r.text(installed[i], '$p/installedPrices/$i')
+        }.where(prices.containsKey).toList(),
         selfBuild: [
           for (var i = 0; i < self.length; i++)
             r.text(self[i], '$p/selfBuild/$i')

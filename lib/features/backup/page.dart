@@ -128,13 +128,18 @@ class _BackupTile extends StatelessWidget {
     Future<void> restoreAsCopy({required bool copy}) async {
       // My houses lists it too, when this page sits over the shell.
       final reload = PlatformReload.of(context);
+      final account = context.session.currentAccount?.id;
+      if (account == null || cloud == null) return;
       final c = await attempt(
           context,
           () async =>
               await context
                   .read(backupRepositoryProvider)
-                  .backup(cloud!.projectId) ??
+                  .backup(cloud.projectId) ??
               (throw const ApiFailure(ApiCodes.notFound)));
+      if (!context.mounted || context.session.currentAccount?.id != account) {
+        return;
+      }
       if (c == null) return;
       final loaded = loadHouse(utf8.encode(c.houseText));
       if (!loaded.isSuccess) {
@@ -159,11 +164,10 @@ class _BackupTile extends StatelessWidget {
           // Restored in place of the lost design: the same design, so its
           // row reads "backed up" rather than a new one beside a copy
           // that is "only in the account".
-          id: copy ? null : cloud!.projectId);
+          id: copy ? null : cloud.projectId);
       Funnel.designCreated(DesignSource.restore);
-      if (!copy) {
-        await BackupMarks.write(id, doc.meta.updatedAt,
-            account: store.currentOwner?.call());
+      if (!copy && id == cloud.projectId) {
+        await BackupMarks.write(id, doc.meta.updatedAt, account: account);
       }
       reload?.bump();
       await onRestored();

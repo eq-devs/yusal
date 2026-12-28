@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/engine/core/geometry/opening_fit.dart';
+import 'package:yusal/features/editor/engine/core/commands/design_commands.dart' show doorJamb;
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -238,7 +240,7 @@ extension DragToolPart on HouseEditorState {
             placementHint = floor.rooms
                 .where((r) => r.id == pair.$1 || r.id == pair.$2)
                 .map((r) =>
-                    '${r.name} ${(previewBase.roomsById[r.id]!.clearArea / 1e6).toStringAsFixed(2)} m²')
+                    '${r.name} ${dec((previewBase.roomsById[r.id]!.area(history.present.extras.areaBasis) / 1e6).toStringAsFixed(2))} $unitM2')
                 .join(' · ');
           }
         }
@@ -446,6 +448,7 @@ extension DragToolPart on HouseEditorState {
   /// inside the house, a window on an outside wall once the floor has a
   /// door (the first door of a floor is its way in).
   void previewOpening(OpeningKind picked, Offset global, {bool auto = false}) {
+    rejectedOpening = null;
     var kind = picked;
     final box = canvasKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
@@ -510,11 +513,78 @@ extension DragToolPart on HouseEditorState {
           ky: 'Дубалга жабышты, коё бериңиз',
           uz: 'Devorga yopishdi, qoʻyib yuboring');
     } else {
+      rejectedOpening = (wall, arguments);
       placementHint = result is Rejected
           ? result.message
           : tr3('此处无法放置', 'Мұнда қоюға болмайды', 'Здесь поставить нельзя',
               "Can't place it here",
               ky: 'Бул жерге коюуга болбойт', uz: 'Bu yerga qoʻyib boʻlmaydi');
     }
+  }
+
+  /// Run on release only. The normal command remains the final authority.
+  bool offerOpening() {
+    final rejected = rejectedOpening;
+    rejectedOpening = null;
+    if (rejected == null) return false;
+    final (wall, args) = rejected;
+    final before = history.present;
+    final window = args['kind'] == OpeningKind.window;
+    final d = before.defaults;
+    final width = window ? d.windowWidth : d.doorWidth;
+    final sill = window ? d.windowSill : 0;
+    final top = sill + (window ? d.windowHeight : d.doorHeight);
+    final horizontal = wall.axis.dir == AxisDir.H;
+    final axis = wall.axis.pos.toDouble();
+    final start = wall.start.pos.toDouble();
+    final tap = (args['tapT'] as num).toDouble();
+    final blocked = <(double, double)>[
+      for (final p in derived.floors[floorIndex].openings)
+        if (p.host?.ref == wall.ref && p.opening.sill < top &&
+            sill < p.opening.sill + p.opening.height)
+          (p.start - start, p.end - start),
+    ];
+    if (!window) {
+      for (final r in base.wallRects) {
+        final (a, b) = horizontal ? (r.left, r.right) : (r.bottom, r.top);
+        final (lo, hi) = horizontal ? (r.bottom, r.top) : (r.left, r.right);
+        if (lo > axis + wall.thickness + 1 || hi < axis - wall.thickness - 1 ||
+            b - a >= hi - lo) continue;
+        blocked.add((a - start - doorJamb, b - start + doorJamb));
+      }
+    }
+    final fits = openingFits(wall.end.pos - start, width, tap, blocked);
+    for (final center in fits) {
+      final candidate = {...args, 'tapT': center};
+      final result = executeCommand(presentState,
+          DesignCommand('AddOpening', candidate),
+          CommandContext(newId: () => const Uuid().v4(), now: () => 'unused'));
+      if (result is! Applied) continue;
+      final preview = composeDocument(before.meta, result.newState);
+      final added = preview.floors[floorIndex].openings.last;
+      final at = deriveOpenings(preview, base, floor.id)
+          .firstWhere((p) => p.opening.id == added.id);
+      final absolute = (at.start + at.end) / 2;
+      final shift = absolute - start - tap;
+      final direction = horizontal
+          ? (shift > 0 ? '→' : '←')
+          : (shift > 0 ? '↑' : '↓');
+      final point = horizontal ? Offset(absolute, axis) : Offset(axis, absolute);
+      update(() => snapPulse = (point, snapPulse.$2 + 1));
+      final distance = dec((shift.abs() / 10).toStringAsFixed(1));
+      notify(
+          '${tr3('可放位置', 'Бос орын', 'Свободно', 'Available', ky: 'Бош орун', uz: 'Boʻsh joy')} $direction $distance cm',
+          duration: const Duration(seconds: 6),
+          undoLabel: tr3('放这里', 'Орнату', 'Поставить', 'Place here',
+              ky: 'Коюу', uz: 'Joylash'),
+          undo: () {
+            if (mounted && identical(history.present, before) &&
+                tab == 'plan' && floor.id == args['floorId']) {
+              placeOpening(candidate, at: point);
+            }
+          });
+      return true;
+    }
+    return false;
   }
 }

@@ -27,7 +27,8 @@ import 'package:yusal/features/editor/editor_parts.dart';
 /// What the house would cost built other ways, kept while the design and
 /// the price list stay the same: each choice prices the house once.
 class CostChoicesCache {
-  CostChoicesCache(this.doc, this.book, this.choices);
+  CostChoicesCache(this.doc, this.book, this.choices, this.estimate);
+  final CostEstimate estimate;
   final HouseDocument doc;
   final PriceBook? book;
   final List<CostChoice> choices;
@@ -44,14 +45,15 @@ extension CostToolsPart on HouseEditorState {
   /// The choices that move the budget, or the cached ones.
   List<CostChoice> costChoiceList() {
     final doc = history.present;
+    final e = estimate;
     final c = costChoicesCache;
-    if (c != null && identical(c.doc, doc) && identical(c.book, priceBook)) {
+    if (c != null && identical(c.doc, doc) && identical(c.book, priceBook) &&
+        identical(c.estimate, e)) {
       return c.choices;
     }
-    final e = estimate;
     final list = costChoices(doc, derived,
         currency: e.currency, book: priceBook, estimate: e);
-    costChoicesCache = CostChoicesCache(doc, priceBook, list);
+    costChoicesCache = CostChoicesCache(doc, priceBook, list, e);
     return list;
   }
 

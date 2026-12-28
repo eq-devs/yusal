@@ -131,6 +131,7 @@ class FloorPlanPainter extends CustomPainter {
       this.furnitureLabels = true,
       this.showGaps = false,
       this.areaBasis = AreaBasis.clear,
+      this.beforeDrag,
       this.selectedOpening,
       this.layered = false})
       : super(repaint: layered ? null : pulse);
@@ -204,6 +205,7 @@ class FloorPlanPainter extends CustomPainter {
 
   /// Where the area under a room's name is measured to.
   final AreaBasis areaBasis;
+  final FloorBase? beforeDrag;
 
   /// Plan areas to flash (issue locations), with [pulse] 0–1 for the beat.
   final List<PlanRect> highlights;
@@ -847,14 +849,23 @@ class FloorPlanPainter extends CustomPainter {
       if (screenWidth < 28 || screenHeight < 18) continue;
       final name = labels[room.id] ?? '';
       final showArea = screenHeight >= 36 && screenWidth >= 44;
-      final showSize = room.clearRects.length == 1 &&
-          screenWidth >= 110 &&
-          screenHeight >= 64;
+      final old = beforeDrag?.roomsById[room.id];
+      final delta = old == null
+          ? 0.0
+          : (room.area(areaBasis) - old.area(areaBasis)) / 1e6;
+      final changing = delta.abs() >= 0.005;
+      final showSize = changing
+          ? screenWidth >= 68 && screenHeight >= 56
+          : room.clearRects.length == 1 &&
+              screenWidth >= 110 &&
+              screenHeight >= 64;
       final area =
           '${dec((room.area(areaBasis) / 1e6).toStringAsFixed(1))} $unitM2';
-      final net = largest == null
-          ? ''
-          : '${tr3('净', 'таза', 'в свету', 'clear', ky: 'таза', uz: 'sof')} ${m2dp(largest.right - largest.left)} × ${m2dp(largest.top - largest.bottom)} $unitM';
+      final net = changing
+          ? '${delta > 0 ? '+' : '−'}${dec(delta.abs().toStringAsFixed(2))} $unitM2'
+          : largest == null
+              ? ''
+              : '${tr3('净', 'таза', 'в свету', 'clear', ky: 'таза', uz: 'sof')} ${m2dp(largest.right - largest.left)} × ${m2dp(largest.top - largest.bottom)} $unitM';
       // Long names shrink to one line before they would break mid-word.
       // Rounded down to the 4-pixel steps [label] lays text out in, so a
       // name sized to fit is not then cut by that rounding.
@@ -904,7 +915,9 @@ class FloorPlanPainter extends CustomPainter {
       if (showSize) {
         y += lineGap * 2;
         label(canvas, net, Offset(anchor.dx, y),
-            font: 11, color: t.muted, weight: FontWeight.w400);
+            font: 11,
+            color: changing ? t.accent : t.muted,
+            weight: FontWeight.w400);
       }
     }
 
@@ -1995,6 +2008,7 @@ class FloorPlanPainter extends CustomPainter {
       showLabels != o.showLabels ||
       showGaps != o.showGaps ||
       showGridDimensions != o.showGridDimensions ||
+      beforeDrag != o.beforeDrag ||
       areaBasis != o.areaBasis ||
       handleScale != o.handleScale ||
       viewport != o.viewport ||

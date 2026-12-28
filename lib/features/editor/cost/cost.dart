@@ -51,11 +51,15 @@ extension CostTabPart on HouseEditorState {
     final currency = spec.currency ?? languageCurrency;
     final snapshot = spec.marketSnapshot;
     if (snapshot != null) {
-      final key = 'snapshot/${identityHashCode(snapshot)}';
+      final key = 'snapshot/${identityHashCode(snapshot)}/$region/${currency.name}';
       if (priceBookKey != key) {
         priceBookKey = key;
         final book = snapshot['book'];
-        priceBook = book is Map<String, dynamic> ? priceBookFromJson(book) : null;
+        final matches = snapshot['currency'] == currency.name &&
+            snapshot['region'] == region && snapshot['as_of'] != null;
+        priceBook = matches && book is Map<String, dynamic>
+            ? priceBookFromJson(book)
+            : null;
       }
       return;
     }
@@ -274,7 +278,11 @@ extension CostTabPart on HouseEditorState {
     }
     final v = parseAmount(text);
     if (v != null) {
-      action('SetCost', {'priceKey': line.key, 'price': v.round()});
+      action('SetCost', {
+        'priceKey': line.key,
+        'price': v.round(),
+        'includesLabour': line.service && !serviceLines.contains(line.key),
+      });
     }
   }
 

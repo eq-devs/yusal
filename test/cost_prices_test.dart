@@ -217,6 +217,32 @@ void main() {
     await end(t);
   });
 
+  testWidgets('holding previews and only confirmation changes the plan',
+      (t) async {
+    await mount(t);
+    await tap(t, key('cost-grab'));
+    expect(key('cost-reconciliation'), findsOneWidget);
+    await tap(t, key('cost-part-outerWalls'));
+    final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+    final doc = state.history.present;
+    final choice = key('cost-choice-outerUnit-brick');
+    await t.ensureVisible(choice);
+    await t.pumpAndSettle();
+    final press = await t.startGesture(t.getCenter(choice));
+    await t.pump(const Duration(milliseconds: 650));
+    await t.pump();
+    expect(key('cost-preview-house'), findsOneWidget);
+    expect(state.history.present, same(doc));
+    await press.up();
+    await t.pumpAndSettle();
+    expect(key('cost-preview-house'), findsNothing);
+    await tap(t, choice);
+    expect(state.history.present, same(doc));
+    await tap(t, key('cost-confirm-outerUnit'));
+    expect(state.history.present.extras.cost.outerUnit.name, 'brick');
+    await end(t);
+  });
+
   testWidgets('a part opens in its place and back shows the whole house',
       (t) async {
     await mount(t);

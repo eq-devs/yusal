@@ -133,17 +133,18 @@ extension RoomSideToolPart on HouseEditorState {
     // In metres, as the size dialog takes it; the ㎡ after it says so, and
     // the line stays one line on a phone.
     return '${m2dp(r.right - r.left)} × ${m2dp(r.top - r.bottom)}'
-        ' · ${dec((g.clearArea / 1e6).toStringAsFixed(1))} $unitM2';
+        ' · ${dec((g.area(history.present.extras.areaBasis) / 1e6).toStringAsFixed(1))} $unitM2';
   }
 
   /// Says beside undo what the last change came to: the selected room's
   /// area and the house's cost. Gone again after a moment.
   void noteChange(DerivedHouse before, num costBefore) {
+    final basis = history.present.extras.areaBasis;
     final parts = <String>[];
     String signed(num v, String text) => '${v < 0 ? '−' : '+'}$text';
     final id = selectedRoomId;
     double? area(DerivedHouse d) => floorIndex < d.floors.length
-        ? d.floors[floorIndex].base.roomsById[id]?.clearArea
+        ? d.floors[floorIndex].base.roomsById[id]?.area(basis)
         : null;
     final (was, now) = (area(before), area(derived));
     if (was != null && now != null && (now - was).abs() >= 0.05e6) {
@@ -154,8 +155,8 @@ extension RoomSideToolPart on HouseEditorState {
       if (floorIndex < before.floors.length) {
         for (final r in floor.rooms) {
           if (r.id == id) continue;
-          final a = before.floors[floorIndex].base.roomsById[r.id]?.clearArea;
-          final b = derived.floors[floorIndex].base.roomsById[r.id]?.clearArea;
+          final a = before.floors[floorIndex].base.roomsById[r.id]?.area(basis);
+          final b = derived.floors[floorIndex].base.roomsById[r.id]?.area(basis);
           if (a == null || b == null || (b - a).abs() < 0.05e6) continue;
           parts.add('${displayRoomName(r)} ${m2(a)} → ${m2(b)} $unitM2');
         }

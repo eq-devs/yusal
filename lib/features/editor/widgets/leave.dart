@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:convert';
+import 'package:yusal/service/storage/design_file.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -64,10 +64,10 @@ extension LeavePart on HouseEditorState {
     try {
       await save();
       if (!mounted) return;
-      final raw = encodeHouse(history.present);
-      final filename = '${exportBaseName(history.present.meta.name)}.house';
-      final file = XFile.fromData(utf8.encode(raw),
-          mimeType: 'application/json', name: filename);
+      final raw = packDesign(encodeHouse(history.present, compact: true));
+      final filename = '${exportBaseName(history.present.meta.name)}.uisal';
+      final file = XFile.fromData(raw,
+          mimeType: 'application/x-uisal', name: filename);
       if (kIsWeb) {
         await file.saveTo(filename);
       } else {

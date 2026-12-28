@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:yusal/service/storage/design_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -97,12 +98,27 @@ void main() {
     expect({for (final e in await store.listProjects()) e.id}, {guest, mine});
     me = 'bolat';
     expect(await store.listProjects(), isEmpty);
+    await expectLater(store.openProject(mine), throwsA(isA<StorageFailure>()));
     final his = await store.createProject(doc);
     expect([for (final e in await store.listProjects()) e.id], [his]);
     me = null;
     expect(await store.listProjects(), isEmpty);
     me = 'aigerim';
     expect((await store.listProjects()).length, 2);
+  });
+
+  test('cloud restore keeps a newer trashed design intact', () async {
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(doc);
+    await store.renameProject(id, 'Latest');
+    await store.deleteProject(id);
+    await store.listProjects();
+    final copy = await store.createProject(doc, id: id);
+    expect(copy, isNot(id));
+    expect((await store.listProjects()).single.id, copy);
+    expect(store.trash.single.entry.document.meta.name, 'Latest');
+    await store.restoreProject(id);
+    expect((await store.openProject(id)).meta.name, 'Latest');
   });
 
   test('project round trip, index and deletion', () async {
@@ -201,13 +217,15 @@ void main() {
     expect(result.failure!.stage, 'file');
     expect(result.failure!.errors.single.code, 'FILE_TOO_LARGE');
   });
-  test('stream imports enforce the hard limit and accept valid UTF-8',
+  test('stream imports enforce the hard limit and reject plain JSON',
       () async {
     final oversized = await loadHouseStream(
         Stream.value(List<int>.filled(maxHouseBytes + 1, 0)));
     expect(oversized.failure!.errors.single.code, 'FILE_TOO_LARGE');
-    final loaded =
-        await loadHouseStream(Stream.value(utf8.encode(encodeHouse(doc))));
+    final json = encodeHouse(doc, compact: true);
+    final raw = await loadHouseStream(Stream.value(utf8.encode(json)));
+    expect(raw.isSuccess, isFalse);
+    final loaded = await loadHouseStream(Stream.value(packDesign(json)));
     expect(loaded.document, doc);
   });
 }

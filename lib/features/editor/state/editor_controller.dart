@@ -131,6 +131,10 @@ class EditorController extends ChangeNotifier {
 
   // Saving.
 
+  // The persisted revision, independent of undo snapshots and their metadata.
+  String? _savedRevision;
+  String get savedRevision => _savedRevision ?? document.meta.updatedAt;
+
   bool dirty = false;
   bool saving = false;
   SaveStatus status = SaveStatus.saved;
@@ -181,7 +185,8 @@ class EditorController extends ChangeNotifier {
     }
     try {
       final first = store.neverSaved(projectId);
-      await store.saveProject(projectId, doc);
+      final saved = await store.saveProject(projectId, doc);
+      _savedRevision = saved.meta.updatedAt;
       if (first) Funnel.designFirstSaved();
       if (!_disposed) {
         dirty = document != doc;

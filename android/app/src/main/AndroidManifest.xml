@@ -39,14 +39,14 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" android:mimeType="application/x-house" />
-                <data android:scheme="file" android:mimeType="application/x-house" />
+                <data android:scheme="content" android:mimeType="application/x-uisal" />
+                <data android:scheme="file" android:mimeType="application/x-uisal" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.house" />
-                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.house" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.uisal" />
+                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.uisal" />
             </intent-filter>
             <!-- yusal://app/h/<id>, yusal://app/notices …: see linkDestination. -->
             <intent-filter>

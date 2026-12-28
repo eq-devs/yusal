@@ -440,6 +440,16 @@ String statusName(StageStatus s) => switch (s) {
 /// A line of the shopping list; lines copied from the estimate keep the
 /// estimate's name.
 String buyName(String key) => switch (key) {
+      'waterPipe' => tr3('给水管 (冷热)', 'Су құбыры (суық, ыстық)',
+          'Труба для воды (холодная, горячая)', 'Water pipe (cold and hot)',
+          ky: 'Суу түтүгү (муздак, ысык)', uz: 'Suv quvuri (sovuq, issiq)'),
+      'drainPipe' => tr3(
+          '排水管', 'Кәріз құбыры', 'Канализационная труба', 'Drain pipe',
+          ky: 'Канализация түтүгү', uz: 'Kanalizatsiya quvuri'),
+      'heatPipe' => tr3('暖气管 (供回)', 'Жылу құбыры (беру, қайту)',
+          'Труба отопления (подача, обратка)', 'Heating pipe (flow and return)',
+          ky: 'Жылуулук түтүгү (берүү, кайтуу)',
+          uz: 'Isitish quvuri (uzatish, qaytish)'),
       'concrete' =>
         tr3('混凝土', 'Бетон', 'Бетон', 'Concrete', ky: 'Бетон', uz: 'Beton'),
       'rebar' => tr3('钢筋', 'Арматура', 'Арматура', 'Rebar',

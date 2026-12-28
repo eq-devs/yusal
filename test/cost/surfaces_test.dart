@@ -7,6 +7,7 @@ import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart'
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
 import 'package:yusal/features/editor/engine/core/analysis/surface_layout.dart';
+import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
@@ -14,6 +15,8 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 
 /// Everything else a house takes (6.1 of the plan): counted by hand here,
 /// bought in what it is sold in, and in the budget once.
+double serviceWire(HouseDocument d) => utilityTakeoff(d).powerCable;
+
 void main() {
   var n = 0;
   String next() => 'f${n++}';
@@ -193,6 +196,52 @@ void main() {
             .where((m) => m.key == 'cement')
             .every((m) => m.packs == (m.quantity / 50 - 1e-9).ceil()),
         true);
+  });
+
+  test('wires and pipes are bought by what they are for', () {
+    double bought(HouseDocument d, String key, [String size = '']) => list(d)
+        .where((m) => m.key == key && m.detail == size)
+        .fold(0.0, (s, m) => s + m.quantity);
+    double line(HouseDocument d, String key) =>
+        cost(d).lines.firstWhere((l) => l.key == key).quantity;
+    expect(bought(flat, 'cable', '3×1.5') + bought(flat, 'cable', '3×2.5'),
+        closeTo(line(flat, 'cable'), 1e-6));
+    // One socket drawn and called done: its own wire and no other.
+    final socket = run(flat, 'AddUtility', {
+      'floorId': flat.floors.first.id,
+      'kind': UtilityKind.socket,
+      'x': 1500,
+      'y': 1500
+    });
+    final done = details(socket, {
+      'services': {
+        'electric': {'state': 'done'}
+      }
+    });
+    expect(bought(done, 'cable', '3×1.5'), 0);
+    expect(bought(done, 'cable', '3×2.5'), greaterThan(0));
+    // No water: its pipe goes, the drains and the heating stay.
+    final dry = details(flat, {
+      'services': {
+        'water': {'state': 'none'}
+      }
+    });
+    expect(bought(flat, 'waterPipe'), greaterThan(0));
+    expect(bought(dry, 'waterPipe'), 0);
+    expect(bought(dry, 'drainPipe'), bought(flat, 'drainPipe'));
+    expect(bought(dry, 'heatPipe'), bought(flat, 'heatPipe'));
+    expect(bought(dry, 'drainPipe') + bought(dry, 'heatPipe'),
+        closeTo(line(dry, 'pipe'), 1e-6));
+  });
+
+  test('a socket upstairs has the rise in its wire', () {
+    final two = run(flat, 'CopyFloor', {'floorId': flat.floors.first.id});
+    double wire(HouseDocument d, String floor) => serviceWire(run(
+        d,
+        'AddUtility',
+        {'floorId': floor, 'kind': UtilityKind.socket, 'x': 1500, 'y': 1500}));
+    expect(wire(two, two.floors.last.id) - wire(two, two.floors.first.id),
+        closeTo(two.floors.first.height * 1.15 / 1000, .2));
   });
 
   test('boards used over again are bought once', () {

@@ -19,6 +19,20 @@ typedef ServiceLine = ({
   bool estimated
 });
 
+/// One product of a line, [size] when the line has several of the kind.
+typedef ServiceGood = ({
+  String key,
+  String size,
+  double quantity,
+  bool estimated
+});
+
+/// Wire for lights and switches, and for sockets, mm²; the share of an
+/// allowance that is for lights.
+const lightWire = '3×1.5';
+const powerWire = '3×2.5';
+const lightShare = 0.4;
+
 /// Points and cable a floor area usually takes.
 ({double points, double cable}) electricAllowance(double area) {
   final points = (area * 0.5).roundToDouble();
@@ -56,10 +70,17 @@ const floorLead = 10.0;
 
 class HouseServices {
   const HouseServices(
-      {required this.lines, required this.changed, required this.loops});
+      {required this.lines,
+      required this.goods,
+      required this.changed,
+      required this.loops});
 
   /// Lines of the estimate and the shopping list, chimneys apart.
   final List<ServiceLine> lines;
+
+  /// What is bought for each line, by its key: lights and sockets take a
+  /// wire of their own, and water, drains and radiators a pipe of theirs.
+  final Map<String, List<ServiceGood>> goods;
 
   /// Services called done whose drawing has changed since.
   final Set<ServiceKind> changed;
@@ -132,6 +153,9 @@ HouseServices houseServices(HouseDocument doc, DerivedHouse derived) {
   final cable =
       servicePart(electric, u.lightCable + u.powerCable, points.quantity * 8);
   add('cable', 'm', cable.quantity, cable.estimated);
+  // What is drawn is what it is; the rest of an allowance is shared out.
+  final short = math.max(0.0, cable.quantity - u.lightCable - u.powerCable);
+  final light = cable.quantity == 0 ? 0.0 : u.lightCable + short * lightShare;
 
   final heating = details.service(ServiceKind.heating);
   final water =
@@ -163,6 +187,30 @@ HouseServices houseServices(HouseDocument doc, DerivedHouse derived) {
   }
   return HouseServices(
       lines: List.unmodifiable(out),
+      goods: {
+        'cable': [
+          (
+            key: 'cable',
+            size: lightWire,
+            quantity: light,
+            estimated: cable.estimated
+          ),
+          (
+            key: 'cable',
+            size: powerWire,
+            quantity: cable.quantity - light,
+            estimated: cable.estimated
+          ),
+        ],
+        'pipe': [
+          for (final (key, p) in [
+            ('waterPipe', water),
+            ('drainPipe', drain),
+            ('heatPipe', warmPipe)
+          ])
+            (key: key, size: '', quantity: p.quantity, estimated: p.estimated),
+        ],
+      },
       loops: floor.loops,
       changed: {
         for (final e in details.services.entries)

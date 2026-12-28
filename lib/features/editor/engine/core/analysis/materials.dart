@@ -579,12 +579,19 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   }
 
   // Services: the runs already have their bends and drops in them.
-  for (final l in houseServices(doc, derived).lines) {
-    add(l.key, 'mep', l.quantity, l.unit,
-        packSize: l.key == 'cable' ? 100 : null,
-        pack: l.key == 'cable' ? 'coil' : '',
-        estimated: l.estimated,
-        line: l.key);
+  final services = houseServices(doc, derived);
+  for (final l in services.lines) {
+    for (final g in services.goods[l.key] ??
+        [
+          (key: l.key, size: '', quantity: l.quantity, estimated: l.estimated)
+        ]) {
+      add(g.key, 'mep', g.quantity, l.unit,
+          detail: g.size,
+          packSize: l.key == 'cable' ? 100 : null,
+          pack: l.key == 'cable' ? 'coil' : '',
+          estimated: g.estimated,
+          line: l.key);
+    }
   }
 
   // Inside: plaster and paint on the walls, screed and a floor covering.

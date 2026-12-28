@@ -224,6 +224,9 @@ const defaultMaterialPrices = <Currency, Map<String, int>>{
 /// the estimate uses the key for something else (its roof membrane is the
 /// flat roof's, the list's the underlay of a pitched one).
 const _priceKeyOf = {
+  'waterPipe': 'pipe',
+  'drainPipe': 'pipe',
+  'heatPipe': 'pipe',
   'roofMembrane': 'underlay',
   'window': 'windows',
   'doorInt': 'doorsInt',

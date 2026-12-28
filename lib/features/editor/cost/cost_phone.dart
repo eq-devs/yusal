@@ -32,6 +32,7 @@ extension PhoneCostPart on HouseEditorState {
 
   void openCost(String? what) {
     update(() {
+      clearCostTrial();
       costOpen = what;
       costMore = false;
       costHow = false;
@@ -122,6 +123,11 @@ extension PhoneCostPart on HouseEditorState {
     final step = costLens != 'stage' || steps.isEmpty
         ? null
         : steps.where((s) => s.stage == costStep).firstOrNull ?? steps.first;
+    final trial = part != null &&
+            heldCostChoice?.part == part.part &&
+            costChoiceList().contains(heldCostChoice)
+        ? heldCostChoice
+        : null;
     final whole = costLens == 'parts' && part == null;
     final up = whole && costUp;
     final apart = whole && costApart && !costUp;
@@ -153,7 +159,7 @@ extension PhoneCostPart on HouseEditorState {
                       ? h * 0.56
                       : up
                           ? h * 0.6
-                          : 24 + 84 * scale + 8 + dock);
+                          : 48 + 84 * scale + 8 + dock);
       final time = still ? Duration.zero : Motion.enter;
       final Widget body = list
           ? shoppingPage()
@@ -164,6 +170,7 @@ extension PhoneCostPart on HouseEditorState {
                       child: costInsideHead(split, part, null)),
                 ], [
                   costMadeOf(part, e.currency),
+                  partCalculation(split, part),
                   ...partCostRows(split, part, t, head: false),
                 ])
               : step != null
@@ -187,8 +194,19 @@ extension PhoneCostPart on HouseEditorState {
                       child: Stack(children: [
                         Positioned.fill(
                             bottom: 28, child: costModel(split, part, step)),
+                        if (trial != null)
+                          PositionedDirectional(
+                            start: 12, end: 12, bottom: 40,
+                            child: IgnorePointer(child: Material(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                child: trialTotal(trial, e.currency),
+                              ),
+                            )),
+                          ),
                         // What the last change came to, and the way back.
-                        if (changeNote != null)
+                        if (changeNote != null && trial == null)
                           PositionedDirectional(
                               bottom: 28 + 12,
                               start: 12,
@@ -244,6 +262,12 @@ extension PhoneCostPart on HouseEditorState {
   /// each with its label; with a part open, that part and the rest faint;
   /// by stage, what stands by the end of it.
   Widget costModel(CostBreakdown split, PartCost? part, BuildStep? step) {
+    final trial = heldCostChoice;
+    final modelDoc = trial != null &&
+            part?.part == trial.part &&
+            costChoiceList().contains(trial)
+        ? withChoice(history.present, trial.group, trial.value)
+        : history.present;
     final apart = costLens == 'parts' && part == null && costApart && !costUp;
     final parts = [
       for (final p in split.parts)
@@ -252,7 +276,7 @@ extension PhoneCostPart on HouseEditorState {
     return LayoutBuilder(
         builder: (context, box) => SceneView(
             key: const Key('cost-model'),
-            doc: history.present,
+            doc: modelDoc,
             derived: derived,
             roomName: displayRoomName,
             settings: const SceneSettings(
@@ -378,14 +402,22 @@ extension PhoneCostPart on HouseEditorState {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => pull(!up),
                   child: SizedBox(
-                      height: 24,
+                      height: 44,
                       child: Center(
-                          child: Container(
-                              width: 36,
-                              height: 5,
-                              decoration: BoxDecoration(
-                                  color: t.line,
-                                  borderRadius: BorderRadius.circular(3))))))),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(up ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up,
+                            color: t.muted),
+                        Flexible(
+                            child: Text(
+                                up
+                                    ? tr3('收起明细', 'Жинау', 'Свернуть', 'Hide breakdown',
+                                        ky: 'Жыйноо', uz: 'Yigʻish')
+                                    : tr3('查看构件明细', 'Бөліктерді көру',
+                                        'По конструкциям', 'See cost by part',
+                                        ky: 'Бөлүктөрдү көрүү', uz: 'Qismlar narxi'),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: t.ink, fontSize: 14))),
+                      ]))))),
           Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: costHead(split.estimate)),
@@ -404,7 +436,9 @@ extension PhoneCostPart on HouseEditorState {
             const PageStorageKey('cost-whole'),
             16,
             [head(_tight(context, c)), const SizedBox(height: 4)],
-            splitRows([
+            [
+              costSummary(split.estimate),
+              Column(children: splitRows([
               for (final p in parts)
                 (
                   'part:${p.part}',
@@ -420,7 +454,8 @@ extension PhoneCostPart on HouseEditorState {
                   split.estimate.contingency,
                   Tokens.of(context).line
                 ),
-            ])));
+              ])),
+            ]));
   }
 
   /// Whether a sheet this tall is too short for its head to stay put.
@@ -452,6 +487,156 @@ extension PhoneCostPart on HouseEditorState {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [...head, Expanded(child: list)]);
         });
+  }
+
+  Widget costSummary(CostEstimate e) {
+    final t = Tokens.of(context);
+    final review = e.lines.where((l) => !l.custom &&
+        l.source == PriceSource.example && l.total > 0).toList()
+      ..sort((a, b) => b.total.compareTo(a.total));
+    final allowance = e.lines.where((l) => l.estimated)
+        .fold(0.0, (sum, l) => sum + l.total + e.lineLabour(l));
+    Widget entry(String label, double amount) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          Expanded(child: Text(label, style: TextStyle(color: t.muted))),
+          Text(costCash(amount.round(), e.currency),
+              style: TextStyle(color: t.ink, fontFeatures: _figures)),
+        ]));
+    return Column(key: const Key('cost-reconciliation'), children: [
+      entry(tr3('材料与服务', 'Материалдар мен қызметтер', 'Материалы и услуги',
+          'Materials and services', ky: 'Материал жана кызмат', uz: 'Material va xizmat'), e.materials),
+      entry(tr3('另计人工', 'Қосымша еңбек ақысы', 'Отдельная оплата труда',
+          'Additional labour', ky: 'Кошумча эмгек акы', uz: 'Alohida mehnat'), e.labour),
+      entry('${tr3('预备费', 'Резерв', 'Резерв', 'Reserve', ky: 'Резерв', uz: 'Zaxira')} · ${e.contingencyPct}%', e.contingency),
+      entry(tr3('全屋合计', 'Үйдің жалпы құны', 'Итого за дом', 'House total',
+          ky: 'Үйдүн жалпы баасы', uz: 'Uy jami'), e.total),
+      if (allowance > 0)
+        entry(tr3('其中用量暂估', 'Соның ішінде болжамды көлем',
+            'Из них по оценке объёма', 'Of which estimated quantities',
+            ky: 'Анын ичинде болжолдуу көлөм', uz: 'Shundan taxminiy hajm'), allowance),
+      if (review.isNotEmpty)
+        ExpansionTile(
+          key: const PageStorageKey('cost-review-examples'),
+          tilePadding: EdgeInsets.zero,
+          title: Text(tr3('先核对大额示例价', 'Ірі шығындардың бағасын тексеру',
+              'Проверить крупные расходы', 'Review largest example costs',
+              ky: 'Ири чыгымдарды текшерүү', uz: 'Yirik xarajatlarni tekshirish'),
+              style: TextStyle(fontSize: 14, color: t.ink)),
+          children: [
+            for (final l in review.take(3))
+              moneyRow(
+                key: ValueKey('cost-review-${l.key}'),
+                name: costLineName(l.key),
+                amount: costCash(l.total.round(), e.currency),
+                about: costSourceName(l.source),
+                sum: '${dec(l.quantity.toStringAsFixed(3))} ${unitName(l.unit)} × ${costCash(l.price, e.currency)}',
+                onTap: () => editPrice(l, e.currency),
+              ),
+          ],
+        ),
+      const SizedBox(height: 12),
+    ]);
+  }
+
+  Widget trialTotal(CostChoice choice, Currency currency, {bool preview = true}) => Semantics(
+      liveRegion: true,
+      child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+              '${costChoiceName(choice)} · ${tr3('全屋', 'Үй', 'Весь дом', 'House', ky: 'Үй', uz: 'Uy')} '
+              '${costCash(choice.houseTotal.round(), currency)}'
+              '  (${costSigned(choice.delta, currency)})',
+              key: Key(preview ? 'cost-preview-house' : 'cost-pending-house'),
+              style: TextStyle(
+                  color: Tokens.of(context).ink,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: _figures))));
+
+  Widget partCalculation(CostBreakdown split, PartCost part) {
+    final e = split.estimate;
+    final cur = e.currency;
+    final spec = history.present.extras.cost;
+    final lines = [...part.lines]
+      ..sort((a, b) => (b.total + e.lineLabour(b))
+          .compareTo(a.total + e.lineLabour(a)));
+    final t = Tokens.of(context);
+    String cash(num value) => costCash(value.round(), cur);
+    final labourName = tr3('人工', 'Еңбек', 'Работа', 'Labour',
+        ky: 'Эмгек', uz: 'Mehnat');
+    final included = tr3('单价已含人工', 'Жұмыс бағаға кіреді',
+        'Работа включена', 'Labour included',
+        ky: 'Иш баага кирет', uz: 'Ish narxga kiradi');
+    final approx = tr3('暂估用量', 'Шамамен', 'Объём оценён',
+        'Estimated quantity', ky: 'Болжолдуу', uz: 'Taxminiy');
+    Widget calculation(CostLine l) {
+      final work = e.lineLabour(l);
+      final own = !l.custom && spec.prices.containsKey(l.key);
+      final date = l.quote?.date ?? '';
+      final source = l.quote?.source ?? '';
+      final chargeable = l.labourBase ?? l.total;
+      final count = l.labourQuantity ?? l.quantity;
+      final details = [
+        if (l.estimated) approx,
+        if (l.labourQuantity != null)
+          tr3('部分含人工', 'Жұмыс ішінара кіреді', 'Часть работ включена',
+              'Some labour included', ky: 'Иш жарым-жартылай кирет', uz: 'Ish qisman kiritilgan'),
+        costSourceName(l.source),
+        if (l.recipe) costSourceName(l.source, recipe: true),
+        if (source.isNotEmpty && source != 'snapshot' && !l.recipe) source,
+        if (date.isNotEmpty) date,
+        if (l.service && !serviceLines.contains(l.key)) included,
+      ];
+      final sum = [
+        if ((l.quantity * 1000).round() / 1000 * l.price != l.total)
+          '≈',
+        '${dec(l.quantity.toStringAsFixed(3))} ${unitName(l.unit)} × ${cash(l.price)}',
+        '→ ${cash(l.total)}',
+      ].join(' ');
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        moneyRow(
+            key: ValueKey('part-line-${l.key}'),
+            name: l.name ?? costLineName(l.key),
+            about: details.join(' · '),
+            amount: cash(l.total + work),
+            sum: sum,
+            source: l.source,
+            onTap: l.custom ? null : () => editPrice(l, cur)),
+        if (work > 0)
+          Text(e.labourByWork
+              ? '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}'
+              : '$labourName  ${cash(chargeable)} × ${e.labourPct}% → ${cash(work)}',
+              style: TextStyle(color: t.muted, fontSize: 13)),
+        if (own && !serviceLines.contains(l.key))
+          SwitchListTile.adaptive(
+              key: ValueKey('installed-${l.key}'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(included),
+              value: spec.installedPrices.contains(l.key),
+              onChanged: (v) => action('SetCost', {
+                    'priceKey': l.key,
+                    'price': l.price,
+                    'includesLabour': v,
+                  })),
+      ]);
+    }
+
+    return ExpansionTile(
+        key: PageStorageKey('part-calculation-${part.part}'),
+        tilePadding: EdgeInsets.zero,
+        title: Text(tr3('怎么算的？', 'Қалай есептелді?', 'Как рассчитано?',
+            'How is this calculated?', ky: 'Кантип эсептелди?', uz: 'Qanday hisoblandi?')),
+        subtitle: Text(cash(part.budget), style: TextStyle(color: t.ink)),
+        children: [
+          Text(tr3('点费用行修改单价。包工包料请打开「单价已含人工」。下方采购清单不重复加到总价。',
+              'Бағаны өзгерту үшін жолды басыңыз. Жұмыс кірсе, белгілеңіз. Сатып алу тізімі қайта қосылмайды.',
+              'Нажмите строку для правки цены. Отметьте включённую работу. Закупки не прибавляются повторно.',
+              'Tap a line to edit its price. Mark included labour. Purchases below are not added twice.',
+              ky: 'Бааны өзгөртүү үчүн сапты басыңыз. Иш баага кирсе, белгилеңиз. Сатып алуулар кайра кошулбайт.',
+              uz: 'Narxni tahrirlash uchun qatorni bosing. Ish kiritilganini belgilang. Xaridlar takror qo‘shilmaydi.'),
+              style: TextStyle(color: t.muted, fontSize: 13)),
+          ..._divided([for (final l in lines) calculation(l)]),
+        ]);
   }
 
   /// What a part's money is made of: its materials and the hands.
@@ -489,12 +674,12 @@ extension PhoneCostPart on HouseEditorState {
           // words or the text are too large for that.
           Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
             Text(
-                '${tr3('材料', 'Материал', 'Материалы', 'Materials', ky: 'Материал', uz: 'Material')} ${costShort(p.materials.round(), cur)}',
+                '${tr3('材料与服务', 'Материалдар мен қызметтер', 'Материалы и услуги', 'Materials and services', ky: 'Материал жана кызмат', uz: 'Material va xizmat')} ${costCash(p.materials.round(), cur)}',
                 key: const Key('cost-part-materials'),
                 style: small),
             if (p.labour > 0)
               Text(
-                  '${tr3('人工', 'Жұмыс', 'Работа', 'Labour', ky: 'Жумуш', uz: 'Ish')} ${costShort(p.labour.round(), cur)}',
+                  '${tr3('另计人工', 'Қосымша еңбек', 'Работа отдельно', 'Additional labour', ky: 'Кошумча эмгек', uz: 'Qoʻshimcha ish')} ${costCash(p.labour.round(), cur)}',
                   key: const Key('cost-part-labour'),
                   style: small),
           ]),
@@ -772,6 +957,7 @@ extension PhoneCostPart on HouseEditorState {
                                           Haptic.tick();
                                           costPlay?.cancel();
                                           update(() {
+                                            clearCostTrial();
                                             costLens = lens;
                                             costOpen = null;
                                             scenePicked = null;
@@ -892,9 +1078,9 @@ extension PhoneCostPart on HouseEditorState {
               ]))),
       // Example prices are said in full: the figure is only as good as
       // them.
-      if (region == null && e.examplePrices > 0)
+      if (e.examplePrices > 0)
         Text(
-            tr3('单价是示例，请换成当地报价', 'Бағалар үлгі ретінде, жергілікті бағамен ауыстырыңыз', 'Цены примерные, замените их местными', 'These are example prices; put in local quotes', ky: 'Баалар үлгү катары, жергиликтүү баа менен алмаштырыңыз', uz: 'Narxlar namuna, mahalliy narxlarga almashtiring'),
+            tr3('还有 ${e.examplePrices} 项使用示例单价', 'Үлгі бағалар саны — ${e.examplePrices}', 'Примерных цен — ${e.examplePrices}', 'Example prices still in use · ${e.examplePrices}', ky: 'Үлгү баалар — ${e.examplePrices}', uz: 'Namunaviy narxlar · ${e.examplePrices}'),
             key: const Key('cost-example-prices'),
             style: TextStyle(fontSize: 13, color: t.warnText)),
     ]);
@@ -1065,7 +1251,11 @@ extension PhoneCostPart on HouseEditorState {
                                   color: t.ink,
                                   fontFeatures: _figures)),
                         ]),
-                    if (about.isNotEmpty || sum.isNotEmpty) ...[
+                    if (about.isNotEmpty && sum.length > 19) ...[
+                      const SizedBox(height: 3),
+                      Text(about, style: small),
+                      Text(sum, style: small),
+                    ] else if (about.isNotEmpty || sum.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       LayoutBuilder(
                           builder: (context, c) => Row(
@@ -1167,6 +1357,7 @@ extension PhoneCostPart on HouseEditorState {
       for (final l in lines)
         if (!l.service && e.lineLabour(l) > 0) l
     ];
+    final labourBase = work.fold(0.0, (sum, l) => sum + (l.labourBase ?? l.total));
     final self = stages.any(e.selfBuild.contains);
     return [
       ..._divided([
@@ -1203,18 +1394,12 @@ extension PhoneCostPart on HouseEditorState {
                   name: costLineName(l.key),
                   amount: groupDigits(e.lineLabour(l)),
                   sum:
-                      '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)} $sym',
+                      '${_quantity(l.labourQuantity ?? l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)} $sym',
                   onTap: () => editLabour(l, e.currency)),
           ])
         else if (!self)
           moneyRow(
-              name: tr3(
-                  '按材料的 ${e.labourPct}% 算',
-                  'Материалдың ${e.labourPct}%-ы',
-                  '${e.labourPct}% от материалов',
-                  '${e.labourPct}% of materials',
-                  ky: 'Материалдын ${e.labourPct}%ы',
-                  uz: 'Materialning ${e.labourPct}%i'),
+              name: '${costCash(labourBase.round(), e.currency)} × ${e.labourPct}%',
               amount:
                   groupDigits(stages.fold(0.0, (s, k) => s + e.stageLabour(k))),
               onTap: askLabourShare),

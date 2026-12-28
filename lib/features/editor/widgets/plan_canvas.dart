@@ -62,6 +62,7 @@ extension PlanCanvasPart on HouseEditorState {
                                 details.offset +
                                     HouseEditorState.openingDropPoint)),
                             onLeave: (_) => update(() {
+                                  rejectedOpening = null;
                                   openingDrop = null;
                                   placementHint = null;
                                   derive();
@@ -78,7 +79,7 @@ extension PlanCanvasPart on HouseEditorState {
                               derive();
                               if (arguments != null) {
                                 placeOpening(arguments);
-                              } else {
+                              } else if (!offerOpening()) {
                                 update(() {});
                                 notify(message == null ||
                                         message == dragOntoWallHint
@@ -98,6 +99,10 @@ extension PlanCanvasPart on HouseEditorState {
                             builder: (context, candidates, rejected) {
                               final plan = FloorPlanPainter(
                                   layered: true,
+                                  beforeDrag: spatialBase != null &&
+                                          (roomSide != null || draggingAxis != null || dragKind == 'MoveLocalWall')
+                                      ? base
+                                      : null,
                                   areaBasis: history.present.extras.areaBasis,
                                   displayBase,
                                   {

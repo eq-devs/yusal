@@ -6,7 +6,7 @@ import 'package:yusal/features/shared/model/models.dart';
 
 /// Builds the frozen design extract attached to a contract demand. It only
 /// reads the design core (geometry and the takeoff behind the budget); the
-/// design and the .house format are left untouched. Pure Dart.
+/// design and the .uisal format are left untouched. Pure Dart.
 
 /// Stages a demand can be published for, in building order.
 const snapshotStages = [
@@ -49,9 +49,9 @@ class DesignExtract {
 /// line key in the interface language. Lines whose quantity is only a rule
 /// of thumb are marked as manual so nobody reads them as measured.
 DesignExtract extractDesign(HouseDocument doc, List<String> stages,
-    {String Function(String key)? nameOf}) {
+    {String Function(String key)? nameOf, PriceBook? book}) {
   final derived = deriveHouse(doc);
-  final estimate = estimateCost(doc, derived, currency: Currency.kzt);
+  final estimate = estimateCost(doc, derived, currency: Currency.kzt, book: book);
   final wanted = stages.isEmpty ? snapshotStages.toSet() : stages.toSet();
   final lines = [
     for (final l in estimate.lines)
@@ -71,7 +71,13 @@ DesignExtract extractDesign(HouseDocument doc, List<String> stages,
       depth: doc.footprint.depth,
       floors: doc.floors.length,
       rooms: doc.floors.fold(0, (n, f) => n + f.rooms.length),
-      estimatedCost: estimate.total.round());
+      estimatedCost: estimate.currency == Currency.kzt &&
+              (doc.extras.cost.region == null ||
+                  doc.extras.cost.marketSnapshot != null ||
+                  (book != null && book.region == doc.extras.cost.region &&
+                      book.currency == Currency.kzt))
+          ? estimate.total.round()
+          : null);
 }
 
 double _round(double v) => (v * 100).roundToDouble() / 100;

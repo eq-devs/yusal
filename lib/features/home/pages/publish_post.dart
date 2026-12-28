@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/document/house_document.dart' show Currency;
+import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -92,7 +94,22 @@ class _PublishPostPageState extends State<PublishPostPage> {
     }
     if (!await requireLogin(context) || !mounted) return;
     final doc = widget.entry.document;
-    final e = extract;
+    var e = extract;
+    final spec = doc.extras.cost;
+    final location = spec.region;
+    if (location != null && spec.marketSnapshot == null &&
+        (spec.currency ?? Currency.kzt) == Currency.kzt) {
+      try {
+        final book = await context.read(priceRepositoryProvider)
+            .book(location, Currency.kzt).timeout(const Duration(seconds: 5));
+        if (book != null) {
+          e = extractDesign(doc, const [], nameOf: costLineName, book: book);
+        }
+      } catch (error, stack) {
+        FirebaseSetup.report(error, stack, where: 'publish_post.prices');
+      }
+      if (!mounted) return;
+    }
     final snapshot = buildSnapshot(
         projectId: widget.entry.id,
         doc: doc,

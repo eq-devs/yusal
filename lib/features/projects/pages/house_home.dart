@@ -1,8 +1,8 @@
+import 'package:yusal/service/storage/design_file.dart';
 import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert;
 import 'package:yusal/features/shared/ui/components.dart' show SettingsRow;
 import 'package:yusal/features/shared/ui/toast.dart';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -269,7 +269,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
               "Couldn't read the design file", ky: 'Долбоор файлын окуу мүмкүн болбоду', uz: 'Loyiha faylini oʻqib boʻlmadi'));
       return;
     }
-    final loaded = loadHouse(payload['bytes'] as Uint8List);
+    final loaded = loadDesignFile(payload['bytes'] as Uint8List);
     if (!loaded.isSuccess) {
       message(tr3('这个文件的内容有误，无法打开', 'Файлдың мазмұны қате, ашу мүмкін емес',
           'Файл повреждён, открыть нельзя',
@@ -318,6 +318,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       if (mounted) {
         setState(() {
           loaded = true;
+          projects = [];
           error = tr3(
               '暂时无法读取设计，请稍后重试',
               'Жобаларды оқу мүмкін болмады, кейін қайталаңыз',
@@ -719,8 +720,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       final file = await openFile(acceptedTypeGroups: [
         XTypeGroup(
             label: tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi'),
-            extensions: const ['house'],
-            uniformTypeIdentifiers: const ['public.data'])
+            extensions: const ['uisal'],
+            uniformTypeIdentifiers: const ['com.yusal.uisal'])
       ]);
       if (file == null) return;
       if (await file.length() > maxHouseBytes) {
@@ -762,11 +763,11 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   @override
   Future<void> export(ProjectEntry entry, BuildContext anchor) async {
     final doc = entry.document;
-    final text = encodeHouse(doc);
-    final filename = '${exportBaseName(doc.meta.name)}.house';
+    final packed = packDesign(encodeHouse(doc, compact: true));
+    final filename = '${exportBaseName(doc.meta.name)}.uisal';
     await _share(
-        XFile.fromData(Uint8List.fromList(utf8.encode(text)),
-            mimeType: 'application/json', name: filename),
+        XFile.fromData(packed,
+            mimeType: 'application/x-uisal', name: filename),
         filename,
         anchor);
   }
@@ -918,14 +919,16 @@ class _HouseHomeState extends ConsumerState<HouseHome>
 
   @override
   Future<void> exportCorrupt(String id, BuildContext anchor) async {
-    final text = await store.files.read(id);
-    if (text == null) {
+    final bytes = await store.recoveryBytes(id);
+    if (bytes == null) {
       message(tr3('文件不在了，没法导出', 'Файл жоқ, экспорттау мүмкін емес', 'Файла нет, экспортировать нечего', 'The file is gone; nothing to export', ky: 'Файл жок, экспорттоого эч нерсе жок', uz: 'Fayl yoʻq, eksport qilib boʻlmaydi'));
       return;
     }
     if (!anchor.mounted) return;
-    await _share(XFile.fromData(Uint8List.fromList(utf8.encode(text)),
-        mimeType: 'application/json', name: '$id.house'), '$id.house', anchor);
+    await _share(
+        XFile.fromData(bytes, mimeType: 'application/x-uisal', name: '$id.uisal'),
+        '$id.uisal',
+        anchor);
   }
 
   @override
@@ -1025,7 +1028,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                 label: tr3('导入', 'Импорт', 'Импорт', 'Import', ky: 'Импорт', uz: 'Import'),
                 icon: YIcons.doc,
                 tooltip: tr3(
-                    '导入 .house', '.house файлын ашу', 'Открыть файл .house', 'Open a .house file', ky: '.house файлын ачуу', uz: '.house faylini ochish'),
+                    '导入 .uisal', '.uisal файлын ашу', 'Открыть .uisal', 'Open .uisal', ky: '.uisal файлын ачуу', uz: '.uisal faylini ochish'),
                 onPressed: import),
           ]),
         ]);

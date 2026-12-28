@@ -554,6 +554,8 @@ class StructureTakeoff {
       required this.lintels,
       required this.lintelLength,
       required this.lintelVolume,
+      this.outerDisplaced = 0,
+      this.innerDisplaced = 0,
       required this.gableArea});
 
   /// Length of the belt over outside and over inner load-bearing walls on
@@ -571,6 +573,10 @@ class StructureTakeoff {
   final double lintelLength;
   final double lintelVolume;
 
+  /// Only masonry actually displaced below the belt, in mm³.
+  final double outerDisplaced;
+  final double innerDisplaced;
+
   /// Wall above the eaves under a gable roof, mm²; zero for other roofs.
   final double gableArea;
 }
@@ -584,8 +590,12 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
   var n = 0;
   var ll = 0.0;
   var lv = 0.0;
-  for (final g in derived.floors) {
+  var outside = 0.0;
+  var inside = 0.0;
+  for (final (index, g) in derived.floors.indexed) {
+    final roles = <WallRef, WallRole>{};
     for (final wall in wallsOf(g.base, spec)) {
+      roles[wall.segment.ref] = wall.role;
       final along = wall.segment.end.pos - wall.segment.start.pos.toDouble();
       if (wall.role == WallRole.exterior) {
         be += along;
@@ -594,12 +604,48 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
         bbv += along * wall.thickness * ringBeamHeight;
       }
     }
+    final byWall = <WallRef, List<OpeningPlacement>>{};
+    for (final p in g.openings) {
+      final ref = p.host?.ref;
+      if (ref != null && p.status == 'ok') {
+        (byWall[ref] ??= []).add(p);
+      }
+    }
     for (final p in g.openings) {
       final host = p.host;
       if (p.status != 'ok' || host == null || host.kind == 'temporary') {
         continue;
       }
       final length = p.opening.width + 2.0 * lintelBearing;
+      // The lintel is also bought separately. Only deduct the clear
+      // span, not the uncertain masonry overlap at its two bearings.
+      final role = roles[host.ref];
+      final belt = role == WallRole.partition ? 0 : ringBeamHeight;
+      final floor = doc.floors[index];
+      final attic = doc.roof.attic &&
+          doc.floors.length > 1 &&
+          index == doc.floors.length - 1;
+      final height =
+          attic && role == WallRole.exterior ? doc.roof.knee! : floor.height;
+      final top = p.opening.sill + p.opening.height;
+      // A transom can be above another opening. Stop at its sill,
+      // conservatively over the full span, to avoid a second deduction.
+      var roomAbove = height - belt - top;
+      for (final other in byWall[host.ref]!) {
+        if (other.opening.sill >= top &&
+            other.start < p.end &&
+            other.end > p.start) {
+          roomAbove = math.min(roomAbove, other.opening.sill - top);
+        }
+      }
+      final depth = roomAbove.clamp(0, lintelHeight).toDouble();
+      final span = p.opening.width * depth;
+      if (role == WallRole.exterior) {
+        outside += span * outer;
+      } else if (!attic &&
+          (role == WallRole.bearing || role == WallRole.partition)) {
+        inside += span * host.thickness;
+      }
       n++;
       ll += length;
       lv += length *
@@ -623,6 +669,8 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
       lintels: n,
       lintelLength: ll,
       lintelVolume: lv,
+      outerDisplaced: outside,
+      innerDisplaced: inside,
       gableArea: gable);
 }
 
@@ -698,10 +746,16 @@ RoofTakeoff? roofTakeoff(HouseDocument doc) {
     exterior: math.max(
         0.0,
         ((net + st.gableArea) * structuralThickness(doc) -
-                st.beltExteriorVolume) /
+                st.beltExteriorVolume -
+                st.outerDisplaced) /
             1e9),
-    interior: math.max(0.0,
-        (wt.bearingVolume + wt.partitionVolume - st.beltBearingVolume) / 1e9)
+    interior: math.max(
+        0.0,
+        (wt.bearingVolume +
+                wt.partitionVolume -
+                st.beltBearingVolume -
+                st.innerDisplaced) /
+            1e9)
   );
 }
 

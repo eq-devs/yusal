@@ -156,6 +156,7 @@ extension PlanTabPart on HouseEditorState {
         (wallGesture == WallGesture.draw ||
             wallGesture == WallGesture.edit ||
             wallGesture == WallGesture.opening ||
+            roomSide != null ||
             draggingAxis != null ||
             draggingOpening != null ||
             furnitureGrip != null ||

@@ -2,14 +2,14 @@
 
 当前入口：**首页 · 项目 · 消息 · 我的**。以房屋项目为中心，保留离线设计；发布作品与找施工方是独立操作，询价不要求先公开作品。
 
-平台账号、聊天、作品、需求、报价与备份都存在真实后端 yusal-api 上；本地 `.house` 设计保存在设备上。
+平台账号、聊天、作品、需求、报价与备份都存在真实后端 yusal-api 上；本地 `.uisal` 设计保存在设备上。
 
 - 当前产品方向：[产品重定位](docs/PRODUCT_REPOSITION.md)
 - 代码结构：[architecture.md](docs/architecture.md)
 
 ## 自建房设计工具
 
-Flutter house planning app for web, iOS and Android. Dimensions are integer millimeters in `.house` files; the editor displays meters.
+Flutter house planning app for web, iOS and Android. Dimensions are integer millimeters in `.uisal` files; the editor displays meters.
 
 ## Implemented workflows
 
@@ -24,7 +24,7 @@ Flutter house planning app for web, iOS and Android. Dimensions are integer mill
 - Non-rectangular outlines: cut a corner off the footprint (L, T or U shapes) on every floor or one floor (a terrace); outside walls follow the cut and slabs, roofs, quantities and heat loss follow the outline.
 - Net dimensions/areas, 2D plans, orbitable 3D previews and linked picking.
 - R01–R10 design checks with highlighted locations.
-- Local projects, atomic saves, autosave, recovery index, WebP thumbnails, damaged-file entries, import/export and native `.house` opening.
+- Local projects, atomic saves, autosave, recovery index, WebP thumbnails, damaged-file entries, import/export and native `.uisal` opening.
 - Drafting-table interface in Kazakh and Chinese with auto/day/night themes: pages for the 2D plan, 3D exterior, walk-through, construction details, door/window schedule and quantities, and the issue list.
 - Furniture (including Kazakh textiles: кілем, тұскиіз, көрпеше, сандық, дастарқан), room notes and drawing areas, foundation parameters and take-off, wall/roof/floor build-ups, pipe sleeves and the user's own issues, all saved in the file and undoable.
 - Budget: model quantities × editable unit prices (example prices in ¥ or ₸), labour and contingency shares, the user's own lines, totals per stage and per m².
@@ -54,7 +54,7 @@ flutter build apk --release
 flutter build ios --simulator --no-codesign
 ```
 
-The unit/widget suite includes 10,000 seeded canonicalization cases, byte-for-byte fixtures, commands, all templates, storage failures, small-screen layouts and autosave/undo. The iOS integration workflows exercise templates, direct dimensions, local partitions, door drops, blank-canvas footprint sketching, continuous independent walls, hosted-door movement, 3D, native WebP generation and v2 reopening.
+The unit/widget suite includes 10,000 seeded canonicalization cases, byte-for-byte fixtures, commands, all templates, storage failures, small-screen layouts and autosave/undo. The iOS integration workflows exercise templates, direct dimensions, local partitions, door drops, blank-canvas footprint sketching, continuous independent walls, hosted-door movement, 3D, native WebP generation and reopening saved projects.
 
 ## Structure
 
@@ -92,7 +92,6 @@ This is a runnable implementation candidate. Full acceptance of every matrix in 
 7. **缺角（L 形房子）**：“房屋长宽”里点“切掉一个角”，选角和长宽；可只切当前楼层形成露台。切口自动成为外墙，楼板、屋顶、工程量和热负荷都按实际外形计算。坡屋顶仍盖住整个矩形，缺角处成为有顶的门廊。
 8. **导出图纸**：右上角“⋯”里可导出整套 A4 图纸 PDF (效果图、平面、水电、基础、构造、门窗表、预算、采暖、宅基地、进度)，或把当前楼层平面导出为 PNG 发给施工队。
 
-使用以上任一功能后文件为 schema v4；没有使用时仍按 v1–v3 保存。旧版应用打不开 v4 文件，请用新版打开。
 
 ## v0.6 制图台界面
 
@@ -108,7 +107,6 @@ This is a runnable implementation candidate. Full acceptance of every matrix in 
 8. 问题清单：R01–R10 检查、构造检查（隔墙基础、埋深、雪荷载、采光、厨房与客厅连通、卧室门开向客厅等）和自己添加的问题；“在平面图中定位”会切到平面并闪烁标出位置。
 9. 首页提供“哈萨克乡村住宅 10×13”示例，打开后就是可编辑的完整设计。
 
-使用家具、说明、构造参数或自建问题后文件为 schema v3；未使用时仍按 v1 / v2 保存，旧版文件可直接打开。
 
 ## v0.4 使用流程
 
@@ -130,9 +128,9 @@ This is a runnable implementation candidate. Full acceptance of every matrix in 
 - 键盘：Esc 逐级退出，Ctrl/⌘+Z 撤销，Ctrl/⌘+Shift+Z 或 Ctrl+Y 重做，Delete 删除选中墙。鼠标悬停时光标提示可拖、可点的位置。
 
 
-### 文件兼容
+### 图纸格式
 
-旧 v1 `.house` 文件仍可读取；未使用独立墙体的项目继续按 v1 保存。首次绘制或直接调整内墙时，该楼层转换为独立墙段，文件使用 schema v2。保留旧房间名称、类型、开放区域及门窗宿主，转换可随操作撤销。仅支持 v1 的旧版应用不能读取 v2 文件，请使用新版打开和导出。
+本地项目、历史版本和导入导出统一使用 [`.uisal`](docs/UISAL_FILES.md)。旧 `.house` 文件不会自动迁移、显示或删除。云备份和作品快照仍沿用后端的 JSON 协议。
 
 独立墙段至少 0.30 米，精确坐标以整数毫米保存。当前支持矩形外形和正交墙，斜墙、任意外轮廓不在本轮交付范围。手机上的吸附以屏幕距离计算，细微调整可使用数字输入。
 

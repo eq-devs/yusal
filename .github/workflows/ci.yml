@@ -31,9 +31,17 @@ jobs:
       # analyzer reports as missing on a fresh checkout.
       - name: Tests
         run: flutter test --no-pub --reporter github
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-diffs
+          path: test/**/failures/*.png
+          if-no-files-found: ignore
       - name: Analyze
+        if: "!cancelled()"
         run: flutter analyze --fatal-infos
       - name: Engine benchmark (compiled)
+        if: "!cancelled()"
         run: |
           dart compile exe test/perf/engine_bench.dart -o build/engine_bench
           build/engine_bench build/engine.json

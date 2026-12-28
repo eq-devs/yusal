@@ -72,10 +72,11 @@ extension BuilderLinkPart on HouseEditorState {
   Future<void> sendBuilderLink(
       BuildContext page, List<BuilderLink> links) async {
     await save();
-    if (!mounted || !page.mounted) return;
+    if (!mounted || !page.mounted || editor.dirty) return;
+    final revision = editor.savedRevision;
     final doc = history.present;
     var link = links
-        .where((l) => !l.revoked && l.designUpdatedAt == doc.meta.updatedAt)
+        .where((l) => !l.revoked && l.designUpdatedAt == revision)
         .firstOrNull;
     if (link == null) {
       final e = estimate;
@@ -118,7 +119,7 @@ extension BuilderLinkPart on HouseEditorState {
                 '${(footprint.width / 1000).toStringAsFixed(1)} × ${(footprint.depth / 1000).toStringAsFixed(1)} m · ${doc.floors.length} ${tr3('层', 'қабат', 'эт.', 'fl.', ky: 'каб.', uz: 'qav.')} · ${e.buildingArea.toStringAsFixed(0)} m²',
             currency: e.currency.name,
             lang: appLang.name,
-            designUpdatedAt: doc.meta.updatedAt,
+            designUpdatedAt: revision,
             lines: lines,
             picture: await _linkPicture(scene, side: 1280),
             plan: await _linkPicture(plan, side: 1600));

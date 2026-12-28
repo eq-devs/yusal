@@ -240,11 +240,12 @@ extension CostPanelPart on HouseEditorState {
   /// The house split by part, or the cached split.
   CostBreakdown costParts() {
     final doc = history.present;
+    final e = estimate;
     final c = costPartsCache;
-    if (c != null && identical(c.doc, doc) && identical(c.book, priceBook)) {
+    if (c != null && identical(c.doc, doc) && identical(c.book, priceBook) &&
+        identical(c.parts.estimate, e)) {
       return c.parts;
     }
-    final e = estimate;
     final parts = costBreakdown(doc, derived,
         currency: e.currency, book: priceBook, estimate: e);
     // What the change did to the total, kept with the split: the panel
@@ -307,14 +308,15 @@ extension CostPanelPart on HouseEditorState {
   /// Works out the tapped wall, or takes it from the cache.
   CostPanelCache costFor(WallRef ref) {
     final doc = history.present;
+    final e = estimate;
     final c = costCache;
     if (c != null &&
         identical(c.doc, doc) &&
         c.ref == ref &&
+        c.cost?.currency == e.currency &&
         identical(c.book, priceBook)) {
       return c;
     }
-    final e = estimate;
     return costCache = CostPanelCache(
         doc,
         ref,
@@ -1595,7 +1597,7 @@ extension CostPanelPart on HouseEditorState {
       ],
     ];
     // Other ways of building this part, each with what it does to the
-    // whole budget; a tap builds it that way (and can be undone).
+    // whole budget; a tap stages the change until confirmation.
     final choiceRows = <Widget>[];
     final choices = [
       for (final c in costChoiceList())
@@ -1611,19 +1613,53 @@ extension CostPanelPart on HouseEditorState {
         ..add(Wrap(spacing: 6, runSpacing: 6, children: [
           for (final c in choices)
             if (c.group == g)
-              ChoiceChip(
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              GestureDetector(
+                onLongPressStart: c.current ? null : (_) {
+                  update(() => heldCostChoice = c);
+                },
+                onLongPressEnd: (_) {
+                  if (identical(heldCostChoice, c)) update(() => heldCostChoice = null);
+                },
+                onLongPressCancel: () {
+                  if (identical(heldCostChoice, c)) update(() => heldCostChoice = null);
+                },
+                child: ChoiceChip(
                   key: ValueKey('cost-choice-$g-${c.value.name}'),
-                  selected: c.current,
+                  selected: choices.contains(heldCostChoice ?? pendingCostChoice) &&
+                          (heldCostChoice ?? pendingCostChoice)?.group == g
+                      ? identical(heldCostChoice ?? pendingCostChoice, c)
+                      : c.current,
                   label: Text(c.current
                       ? costChoiceName(c)
                       : '${costChoiceName(c)} ${costSigned(c.delta, cur)}'),
-                  onSelected: c.current ? null : (_) => applyChoice(c)),
+                  onSelected: (value) => update(() {
+                    pendingCostChoice = value && !c.current ? c : null;
+                  }),
+                ),
+              ),
         ]))
+        ..add(Text(tr3('长按预览全屋总价，轻点后确认更换', 'Үй бағасын көру үшін басып тұрыңыз. Ауыстыру үшін түртіп, растаңыз.',
+            'Удерживайте для просмотра суммы. Нажмите и подтвердите замену.',
+            'Hold for the house total. Tap and confirm to change.',
+            ky: 'Жалпы бааны көрүү үчүн басып туруңуз. Өзгөртүү үчүн тийип, ырастаңыз.',
+            uz: 'Jami narx uchun bosib turing. Almashtirish uchun bosing va tasdiqlang.'), style: muted))
         ..addAll([
           for (final c in choices)
             if (c.group == g && !c.current)
-              ...costCautionRows(g, c.value, t, name: costChoiceName(c))
+              ...costCautionRows(g, c.value, t, name: costChoiceName(c)),
+          for (final c in choices)
+            if (c.group == g && identical(pendingCostChoice, c)) ...[
+              trialTotal(c, cur, preview: false),
+              FilledButton(
+                key: ValueKey('cost-confirm-$g'),
+                onPressed: () {
+                  if (!costChoiceList().contains(c)) return;
+                  clearCostTrial();
+                  applyChoice(c);
+                },
+                child: Text('${tr3('确认更换', 'Ауыстыру', 'Заменить', 'Apply', ky: 'Алмаштыруу', uz: 'Almashtirish')} · ${costGroupName(g)}'),
+              ),
+            ],
         ]);
     }
 

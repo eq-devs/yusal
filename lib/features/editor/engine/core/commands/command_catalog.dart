@@ -912,6 +912,7 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     _may('priceKey', text, 'The price to set with price.'),
     CommandArgument('price', number,
         nullable: true, note: 'Null goes back to the example price.'),
+    _may('includesLabour', flag, 'The unit price includes installation.'),
     _may('resetPrices', flag),
     _may('outerUnit', choice(MasonryUnit.values),
         'What the outside walls are laid from.'),

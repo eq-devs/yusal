@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
@@ -422,10 +423,13 @@ class HouseEditorState extends ConsumerState<HouseEditor>
 
   /// Current page: plan, ext (3D), walk, site, det, heat, qty, cost, build
   /// or iss.
+  bool fromPlan = false;
   String get tab => _tab;
   set tab(String value) {
     if (value == _tab) return;
     final was3d = _is3d(_tab);
+    clearCostTrial();
+    fromPlan = _tab == 'plan' && value == 'ext';
     _tab = value;
     // Analytics: entering the 3D view or the estimate, once per entry.
     if (_is3d(value) && !was3d) Funnel.view3dOpened();
@@ -605,6 +609,16 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// What a phone's cost page has open: `part:` and its key, or 'basis'
   /// (the prices); null for the whole house.
   String? costOpen;
+
+  // A press only changes presentation. A choice belongs to the current
+  // document + quote list, and cannot be committed after either changes.
+  CostChoice? heldCostChoice;
+  CostChoice? pendingCostChoice;
+
+  void clearCostTrial() {
+    heldCostChoice = null;
+    pendingCostChoice = null;
+  }
 
   /// The question a phone's cost page answers: 'parts' (where the money
   /// goes), 'stage' (when it is paid) or 'list' (what to buy).
@@ -810,6 +824,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
 
   OpeningKind? placingOpening;
   Map<String, dynamic>? openingDrop;
+  (WallSegment, Map<String, dynamic>)? rejectedOpening;
   String? placementHint;
 
   /// Tool names: Chinese key → (Chinese short, Kazakh full, Kazakh short).
@@ -984,6 +999,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     } else if (widget.initialTab != null && widget.initialTab != 'next') {
       tab = widget.initialTab!;
     }
+    fromPlan = false;
     if (widget.compareWithId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) loadCompare(widget.compareWithId!);
@@ -1172,6 +1188,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     placingUtility = null;
     placingOpening = null;
     openingDrop = null;
+    rejectedOpening = null;
     measurePoints = [];
     roomStamp = null;
     stampStair = false;

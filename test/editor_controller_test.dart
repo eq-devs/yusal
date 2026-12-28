@@ -38,6 +38,24 @@ void main() {
     expect(c.document.footprint.width, before.footprint.width);
   });
 
+  test('sharing uses the saved revision even after geometry-only edits', () async {
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final doc = _house();
+    final id = await store.createProject(doc);
+    final c = EditorController(document: doc, store: store, projectId: id);
+    addTearDown(c.dispose);
+    final old = c.savedRevision;
+    final result = c.run('SetFootprintSize', {'width': 14000}) as Applied;
+    c.commitState(result.newState);
+    c.markChanged();
+    await c.save();
+    expect(c.savedRevision, isNot(old));
+    expect(c.savedRevision, (await store.openProject(id)).meta.updatedAt);
+    final revision = c.savedRevision;
+    await c.save();
+    expect(c.savedRevision, revision);
+  });
+
   test('derive keeps the edited floor inside the house', () {
     final c = EditorController(
         document: _house(),

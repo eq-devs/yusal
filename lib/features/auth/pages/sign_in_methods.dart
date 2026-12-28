@@ -115,7 +115,7 @@ class _SignInMethodsPageState extends State<SignInMethodsPage> {
                     ? Center(
                         child: TextButton(
                             onPressed: () => setState(() => _load = _fetch()),
-                            child: Text(tr3('重试', 'Қайталау', 'Повторить', 'Retry', ky: 'Кайталоо', uz: 'Qayta urinish'))))
+                            child: Text(retryText)))
                     : const SkeletonList(count: 2);
               }
               return Column(
@@ -216,7 +216,7 @@ class _PasswordDialogState extends State<_PasswordDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+              child: Text(cancelText)),
           FilledButton(
               key: const Key('method-password-save'),
               onPressed: ok ? () => Navigator.pop(context, _pw.text) : null,

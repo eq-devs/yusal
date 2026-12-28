@@ -493,10 +493,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                               row(
                                                   'delete',
                                                   YIcons.delete,
-                                                  tr3('删除', 'Жою', 'Удалить',
-                                                      'Delete',
-                                                      ky: 'Өчүрүү',
-                                                      uz: 'Oʻchirish'),
+                                                  deleteText,
                                                   danger: true,
                                                   last: true),
                                             ]))),

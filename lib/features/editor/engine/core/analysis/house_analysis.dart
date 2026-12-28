@@ -36,6 +36,50 @@ List<WallInfo> wallsOf(FloorBase base, FoundationSpec spec) => [
             })
     ];
 
+/// A wall as the masonry counts it: its floor, length, the height it is
+/// laid to and the area of its doors and windows.
+typedef LaidWall = ({
+  WallInfo wall,
+  int floor,
+  double length,
+  double height,
+  double openings
+});
+
+/// Every outside wall ([exterior]) or every bearing wall and partition of
+/// the house, floor by floor. Outside walls of an attic floor stop at the
+/// knee wall.
+Iterable<LaidWall> laidWallsOf(HouseDocument doc, DerivedHouse derived,
+    {required bool exterior}) sync* {
+  final spec = doc.extras.foundation;
+  for (var f = 0; f < doc.floors.length && f < derived.floors.length; f++) {
+    final attic = exterior &&
+        doc.roof.attic &&
+        doc.floors.length > 1 &&
+        f == doc.floors.length - 1;
+    final h =
+        attic ? doc.roof.knee!.toDouble() : doc.floors[f].height.toDouble();
+    final g = derived.floors[f];
+    for (final wall in wallsOf(g.base, spec)) {
+      final counted = exterior
+          ? wall.role == WallRole.exterior
+          : wall.role == WallRole.bearing || wall.role == WallRole.partition;
+      if (!counted) continue;
+      final openings = g.openings
+          .where((p) => p.status == 'ok' && p.host?.ref == wall.segment.ref)
+          .fold(
+              0.0, (s, p) => s + p.opening.width * p.opening.height.toDouble());
+      yield (
+        wall: wall,
+        floor: f,
+        length: wall.segment.end.pos - wall.segment.start.pos.toDouble(),
+        height: h,
+        openings: openings
+      );
+    }
+  }
+}
+
 /// Area covered by [rects], overlaps counted once.
 double unionArea(List<PlanRect> rects) {
   if (rects.isEmpty) return 0;

@@ -20,8 +20,8 @@ extension BuildTabPart on HouseEditorState {
             '${stageName(s)} · ${tr3('开工日期 (年-月-日，留空跟随上一阶段)', 'Басталу күні (жыл-ай-күн, бос қалса алдыңғы кезеңнен кейін)', 'Дата начала (год-месяц-день, если пусто — после предыдущего этапа)', 'Start date (year-month-day; if empty, after the previous stage)', ky: 'Башталган күнү (жыл-ай-күн; бош болсо, мурунку этаптан кийин)', uz: 'Boshlanish sanasi (yil-oy-kun; boʻsh boʻlsa, oldingi bosqichdan keyin)')}',
         initial: s.start ??
             (planned == null ? formatDay(DateTime.now()) : formatDay(planned)),
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'));
+        cancel: cancelText,
+        ok: okText);
     if (text == null) return;
     final trimmed = text.trim();
     if (trimmed.isNotEmpty && parseDay(trimmed) == null) {

@@ -618,7 +618,7 @@ extension PlanTabPart on HouseEditorState {
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8)),
             onPressed: cancelStamp,
-            child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+            child: Text(cancelText)),
         // Grey while it cannot go down; a press then still answers, with
         // the reason, instead of doing nothing.
         FilledButton(

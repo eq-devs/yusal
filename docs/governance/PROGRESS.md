@@ -4,7 +4,7 @@
 
 - **App**（Flutter 3.47.3，247 个 Dart 文件，约 8.3 万行）：feature-first。引擎 `features/editor/engine/core` 是纯 Dart（已由测试锁定）；底层 `constant/ localization/ service/ utils/ features/shared/`；18 个 feature。状态用 Riverpod，读用 `Live`，写用 `attempt()`；每个 feature 一个 `XRepository` 接口 + `HttpXRepository`，测试用 `MockBackend`。
 - **API**（Go + Gin + MongoDB，约 2.1 万行）：`internal/module/<x>` 分 controller → service → repository；共用代码在 `internal/pkg/`；AI 网关是独立进程 `internal/gateway`。
-- **前后端共享的定义**（单一来源 + 副本 + 双端测试）：`state_machines.json`（状态机）、`voice_tools.json`（语音工具表）、`api_codes.json`（错误码，本轮新增）、`yform.json`（语音小模型格式）、`price_keys.json`（价格地区、币种、价目键，本轮新增）。
+- **前后端共享的定义**（单一来源 + 副本 + 双端测试）：`voice_tools.json`（语音工具表）、`api_codes.json`（错误码，本轮新增）、`yform.json`（语音小模型格式）、`price_keys.json`（价格地区、币种、价目键，本轮新增）。
 - **基线**：API `go vet` + `go test` 全过（MongoDB 集成测试在本地跳过，CI 有 MongoDB）。App `flutter analyze --fatal-infos` 无问题；`flutter test` 940 过、2 个失败：`test/goldens/plan_goldens_test.dart` 的两张图，在 Linux 上渲染与 macOS 基线不同，未改动的 dev 上同样失败（CI 跑在 macOS）。
 
 ## 第 1 轮（2026-11-27）

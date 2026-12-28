@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert;
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/util/wall_attachment_points.dart';
@@ -421,8 +422,7 @@ extension WallToolPart on HouseEditorState {
                       child: Text(tr3('面积', 'Аудан', 'Площадь', 'Area',
                           ky: 'Аянт', uz: 'Maydon'))),
                 IconButton(
-                    tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close',
-                        ky: 'Жабуу', uz: 'Yopish'),
+                    tooltip: closeText,
                     visualDensity: VisualDensity.compact,
                     onPressed: () => update(closeWallMenu),
                     icon: const Icon(YIcons.close, size: 18))
@@ -490,8 +490,7 @@ extension WallToolPart on HouseEditorState {
                   button(
                       'delete',
                       YIcons.delete,
-                      tr3('删除', 'Жою', 'Удалить', 'Delete',
-                          ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                      deleteText,
                       '删除墙体'.trKey(
                           'Қабырғаны жою',
                           'Удалить стену',
@@ -551,35 +550,24 @@ extension WallToolPart on HouseEditorState {
             o.end > (vertical ? editStart!.dy : editStart!.dx))
         .length;
     if (hosted > 0) {
-      final yes = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-                  title: Text(tr3(
+      final yes = await confirmAlert(context,
+          title: tr3(
                       '删除墙及其门窗？',
                       'Қабырға мен ондағы есік-терезені жою керек пе?',
                       'Удалить стену вместе с окнами и дверями?',
                       'Delete the wall with its windows and doors?',
                       ky: 'Дубалды терезе-эшиктери менен өчүрөсүзбү?',
                       uz:
-                          'Devor derazalari va eshiklari bilan oʻchirilsinmi?')),
-                  content: Text(tr3(
+                          'Devor derazalari va eshiklari bilan oʻchirilsinmi?'),
+          body: tr3(
                       '这段墙上的 $hosted 个门窗也会删除，可通过撤销恢复。',
                       'Қабырғадағы $hosted есік-терезе де жойылады, болдырмау арқылы қайтаруға болады.',
                       'Окна и двери на этой стене ($hosted шт.) тоже будут удалены, вернуть их можно отменой.',
                       'The windows and doors on this wall ($hosted) will be deleted too; undo brings them back.',
                       ky: 'Бул дубалдагы терезелер менен эшиктер ($hosted) да өчүрүлөт; артка кайтаруу аларды кайтарат.',
-                      uz: 'Bu devordagi deraza va eshiklar ($hosted) ham oʻchiriladi; bekor qilish ularni qaytaradi.')),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-                            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(tr3('删除', 'Жою', 'Удалить', 'Delete',
-                            ky: 'Өчүрүү', uz: 'Oʻchirish')))
-                  ]));
-      if (yes != true) return;
+                      uz: 'Bu devordagi deraza va eshiklar ($hosted) ham oʻchiriladi; bekor qilish ularni qaytaradi.'),
+          ok: deleteText);
+      if (!yes) return;
     }
     final args = wallEditArguments(editStart!, editEnd!)
       ..['deleteHostedObjects'] = true;

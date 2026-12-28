@@ -273,29 +273,19 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
       await showVoiceDownload(context, m, title: title, about: about);
       return;
     }
-    final yes = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-                key: const Key('voice-model-delete'),
-                title: Text(title),
-                content: Text(tr3(
+    final yes = await confirmAlert(context,
+          key: const Key('voice-model-delete'),
+          title: title,
+          body: tr3(
                     '从手机里删除？占用 ${_mb(m.diskBytes)}，以后可以再下载。',
                     'Телефоннан өшірілсін бе? ${_mb(m.diskBytes)} босайды, кейін қайта жүктеуге болады.',
                     'Удалить с телефона? Освободится ${_mb(m.diskBytes)}, потом можно скачать снова.',
                     'Delete it from the phone? That frees ${_mb(m.diskBytes)}; you can download it again later.',
                     ky: 'Телефондон өчүрүлсүнбү? ${_mb(m.diskBytes)} бошойт, кийин кайра жүктөп алса болот.',
-                    uz: 'Telefondan oʻchirilsinmi? ${_mb(m.diskBytes)} boʻshaydi, keyin qayta yuklab olish mumkin.')),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-                          ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
-                  FilledButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text(tr3('删除', 'Өшіру', 'Удалить', 'Delete',
-                          ky: 'Өчүрүү', uz: 'Oʻchirish'))),
-                ]));
-    if (yes ?? false) await m.delete();
+                    uz: 'Telefondan oʻchirilsinmi? ${_mb(m.diskBytes)} boʻshaydi, keyin qayta yuklab olish mumkin.'),
+          ok: tr3('删除', 'Өшіру', 'Удалить', 'Delete',
+                          ky: 'Өчүрүү', uz: 'Oʻchirish'));
+    if (yes) await m.delete();
   }
 
   @override

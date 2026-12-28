@@ -53,24 +53,10 @@ class WallShare {
 /// Every outside wall of every floor with its share; the shares add up
 /// to one.
 List<WallShare> exteriorWallShares(HouseDocument doc, DerivedHouse derived) {
-  final spec = doc.extras.foundation;
-  final raw = <(WallRef, int, double, double, double)>[];
-  for (var f = 0; f < doc.floors.length && f < derived.floors.length; f++) {
-    final attic =
-        doc.roof.attic && doc.floors.length > 1 && f == doc.floors.length - 1;
-    final h =
-        attic ? doc.roof.knee!.toDouble() : doc.floors[f].height.toDouble();
-    final g = derived.floors[f];
-    for (final wall in wallsOf(g.base, spec)) {
-      if (wall.role != WallRole.exterior) continue;
-      final openings = g.openings
-          .where((p) => p.status == 'ok' && p.host?.ref == wall.segment.ref)
-          .fold(
-              0.0, (s, p) => s + p.opening.width * p.opening.height.toDouble());
-      final along = wall.segment.end.pos - wall.segment.start.pos.toDouble();
-      raw.add((wall.segment.ref, f, along, h, openings));
-    }
-  }
+  final raw = [
+    for (final w in laidWallsOf(doc, derived, exterior: true))
+      (w.wall.segment.ref, w.floor, w.length, w.height, w.openings)
+  ];
   double weight((WallRef, int, double, double, double) r) =>
       math.max(0.0, r.$3 * r.$4 - r.$5);
   final total = raw.fold(0.0, (s, r) => s + weight(r));
@@ -90,23 +76,17 @@ List<WallShare> exteriorWallShares(HouseDocument doc, DerivedHouse derived) {
 /// inner walls' masonry; the shares add up to one. Worked out the way the
 /// shopping list lays them: the floor's height, less doors.
 List<WallShare> innerWallShares(HouseDocument doc, DerivedHouse derived) {
-  final spec = doc.extras.foundation;
-  final raw = <(WallRef, int, double, double, double, double)>[];
-  for (var f = 0; f < doc.floors.length && f < derived.floors.length; f++) {
-    final g = derived.floors[f];
-    final h = doc.floors[f].height.toDouble();
-    for (final wall in wallsOf(g.base, spec)) {
-      if (wall.role != WallRole.bearing && wall.role != WallRole.partition) {
-        continue;
-      }
-      final openings = g.openings
-          .where((p) => p.status == 'ok' && p.host?.ref == wall.segment.ref)
-          .fold(
-              0.0, (s, p) => s + p.opening.width * p.opening.height.toDouble());
-      final along = wall.segment.end.pos - wall.segment.start.pos.toDouble();
-      raw.add((wall.segment.ref, f, along, h, openings, wall.thickness));
-    }
-  }
+  final raw = [
+    for (final w in laidWallsOf(doc, derived, exterior: false))
+      (
+        w.wall.segment.ref,
+        w.floor,
+        w.length,
+        w.height,
+        w.openings,
+        w.wall.thickness
+      )
+  ];
   double volume((WallRef, int, double, double, double, double) r) =>
       math.max(0.0, r.$3 * r.$4 - r.$5) * r.$6;
   final total = raw.fold(0.0, (s, r) => s + volume(r));

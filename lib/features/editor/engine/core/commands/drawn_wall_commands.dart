@@ -934,9 +934,6 @@ class RoomSideLine {
   /// The range [pos] may take.
   final int min;
   final int max;
-
-  /// The room's clear size with the wall at [at].
-  int clearAt(int at) => ((at - face).abs() - half).round();
 }
 
 /// The part of a room its size is read from: its largest clear rectangle.

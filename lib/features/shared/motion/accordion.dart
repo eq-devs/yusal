@@ -414,17 +414,6 @@ Offset accordionShift(RenderObject box, {RenderObject? ancestor}) {
   return s;
 }
 
-/// [rows] each wrapped in [AccordionItem], for a list made of children.
-/// A row's local key moves to its wrapper, so the list still matches rows
-/// by key. An empty gap is left as it is: it draws nothing to move.
-List<Widget> accordionRows(List<Widget> rows) => [
-      for (final r in rows)
-        if (r is SizedBox && r.child == null)
-          r
-        else
-          AccordionItem(key: r.key is GlobalKey ? null : r.key, child: r),
-    ];
-
 class _AccordionItem extends SingleChildRenderObjectWidget {
   const _AccordionItem(
       {required this.frame, required this.trails, super.child});

@@ -758,12 +758,41 @@ Future<bool> confirmDialog(BuildContext context, String title,
       builder: (context) => PlatformTheme(
               child: SheetBody(title: title, body: body, children: [
             SheetAnswers(
-                cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+                cancel: cancelText,
                 ok: ok ?? tr3('确定', 'Иә', 'Да', 'Yes', ky: 'Ооба', uz: 'Ha'),
                 danger: danger,
                 onOk: () => Navigator.pop(context, true)),
           ])));
   return result == true;
+}
+
+/// Asks yes or no in a dialog over the drawing, where a sheet would hide
+/// what is asked about. Tapping outside is a no.
+Future<bool> confirmAlert(BuildContext context,
+    {String? title,
+    String? body,
+    String? cancel,
+    required String ok,
+    Key? key,
+    Key? okKey,
+    ButtonStyle? okStyle}) async {
+  final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+              key: key,
+              title: title == null ? null : Text(title),
+              content: body == null ? null : Text(body),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(cancel ?? cancelText)),
+                FilledButton(
+                    key: okKey,
+                    style: okStyle,
+                    onPressed: () => Navigator.pop(context, true),
+                    child: Text(ok)),
+              ]));
+  return yes == true;
 }
 
 /// Asks for a line of text in a bottom sheet, above the keyboard. Null when
@@ -793,7 +822,7 @@ Future<String?> askText(BuildContext context, String title,
                 decoration: InputDecoration(hintText: hint)),
             const SizedBox(height: 14),
             SheetAnswers(
-                cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+                cancel: cancelText,
                 ok: ok ?? tr3('确定', 'Иә', 'Да', 'Yes', ky: 'Ооба', uz: 'Ha'),
                 onOk: () {
                   if (required && controller.text.trim().isEmpty) return;

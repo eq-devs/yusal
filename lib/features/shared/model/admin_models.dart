@@ -100,13 +100,9 @@ class TodoList<T> {
 
 /// The back office's first screen.
 class AdminTodo {
-  const AdminTodo(
-      {required this.reports, required this.appeals, this.health = const []});
+  const AdminTodo({required this.reports, required this.appeals});
   final TodoList<Report> reports;
   final TodoList<Appeal> appeals;
-
-  /// Warnings, e.g. sweep_stalled.
-  final List<String> health;
   int get total => reports.count + appeals.count;
 }
 

@@ -204,8 +204,7 @@ class _NewDesignFormState extends State<NewDesignForm> {
                         style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact),
                         onPressed: () => Navigator.pop(context),
-                        child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-                            ky: 'Жокко чыгаруу', uz: 'Bekor qilish')))),
+                        child: Text(cancelText))),
               ])),
           const SizedBox(height: 4),
           TextField(

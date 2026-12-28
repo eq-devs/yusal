@@ -266,7 +266,7 @@ final class HttpAdminRepository implements AdminRepository {
           trendFrom(d as Map<String, dynamic>)
       ];
 
-  /// A CSV of every account (`users`) or demand (`demands`).
+  /// A CSV of every account (`users`).
   Future<List<int>> export(String what) async {
     final res = await api.sendRaw('GET', '/admin/export/$what');
     if (res.statusCode != 200) ApiClient.decode(res);

@@ -357,24 +357,6 @@ class _Workbench extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(
                       YSpace.gutter, YSpace.sm, YSpace.gutter, YSpace.huge),
                   children: [
-                    for (final h in todo.health)
-                      Padding(
-                          padding: const EdgeInsets.only(bottom: YSpace.sm),
-                          child: Hint(
-                              switch (h) {
-                                'sweep_stalled' => tr3(
-                                    '定时任务超过 5 分钟没有运行：到期、提醒和单方结束会停住，请检查服务器。',
-                                    'Жоспарлы тапсырма 5 минуттан бері іске қосылмады: мерзімнің бітуі, еске салулар және біржақты аяқтау тоқтап тұр. Серверді тексеріңіз.',
-                                    'Фоновая задача не запускалась больше 5 минут: истечение сроков, напоминания и одностороннее завершение остановлены. Проверьте сервер.',
-                                    "The background job hasn't run for over 5 minutes: expiries, reminders and one-sided completion are stopped. Check the server.", ky: 'Фондук иш 5 мүнөттөн ашык иштеген жок: мөөнөттөрдүн бүтүшү, эскертүүлөр жана бир тараптуу бүтүрүү токтоп турат. Серверди текшериңиз.', uz: 'Fon vazifasi 5 daqiqadan ortiq ishlamadi: muddat tugashi, eslatmalar va bir tomonlama yakunlash toʻxtagan. Serverni tekshiring.'),
-                                'manual_review_on' => tr3(
-                                    '已开启人工审核：新需求要等审核员通过才会公开。',
-                                    'Қолмен тексеру қосулы: жаңа тапсырыстар модератор мақұлдағаннан кейін ғана жарияланады.',
-                                    'Включена ручная проверка: новые заявки публикуются только после одобрения модератором.',
-                                    'Manual review is on: new requests are published only after a moderator approves them.', ky: 'Кол менен текшерүү күйгүзүлгөн: жаңы суроо-талаптар модератор бекиткенден кийин гана жарыяланат.', uz: 'Qoʻlda tekshirish yoqilgan: yangi soʻrovlar faqat moderator tasdiqlagandan keyin eʼlon qilinadi.'),
-                                _ => h,
-                              },
-                              warn: h != 'manual_review_on')),
                     Text(
                         todo.total == 0
                             ? tr3(
@@ -919,10 +901,10 @@ class AccountDetailPage extends StatelessWidget {
         success: a.restricted
             ? tr3('已解除限制', 'Шектеу алынды', 'Ограничение снято', 'Restriction lifted', ky: 'Чектөө алынды', uz: 'Cheklov olib tashlandi')
             : tr3(
-                '已限制：只能浏览，不能发布、报名和发消息',
-                'Шектелді: тек қарай алады; жариялау, өтінім беру және хабар жазу жабық',
-                'Ограничен: только просмотр, без публикаций, откликов и сообщений',
-                'Restricted: view only, no posting, responses or messages', ky: 'Чектелди: көрүү гана, жарыялоо, жооп берүү жана билдирүү жазуу мүмкүн эмес', uz: 'Cheklandi: faqat koʻrish, eʼlon, javob va xabar yozish mumkin emas'));
+                '已限制：只能浏览，不能发布和评论',
+                'Шектелді: тек қарай алады, жариялау мен пікір жазу жабық',
+                'Ограничен: только просмотр, без публикаций и комментариев',
+                'Restricted: view only, no posting or comments', ky: 'Чектелди: көрүү гана, жарыялоо жана комментарий жазуу мүмкүн эмес', uz: 'Cheklandi: faqat koʻrish, eʼlon va izoh yozish mumkin emas'));
   }
 
   Future<void> _ban(BuildContext context, Account a, bool banned) async {

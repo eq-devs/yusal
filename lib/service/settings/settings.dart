@@ -222,6 +222,14 @@ String tr3(String zh, String kk, String ru, String? en,
       AppLang.uz => uz ?? ru,
     };
 
+/// The words on the buttons every screen has.
+String get cancelText => tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish');
+String get deleteText => tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish');
+String get okText => tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK');
+String get closeText => tr3('关闭', 'Жабу', 'Закрыть', 'Close', ky: 'Жабуу', uz: 'Yopish');
+String get retryText => tr3('重试', 'Қайталау', 'Повторить', 'Retry', ky: 'Кайталоо', uz: 'Qayta urinish');
+String get sendText => tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish');
+
 /// Between items of a list: 、 in Chinese, a comma elsewhere.
 String get listSep => tr3('、', ', ', ', ', ', ', ky: ', ', uz: ', ');
 

@@ -410,10 +410,7 @@ class _HomePageState extends State<HomePage> {
                                               action: OutlinedButton(
                                                   onPressed: () =>
                                                       setState(() => _retry++),
-                                                  child: Text(tr3(
-                                                      '重试', 'Қайталау', 'Повторить', 'Retry',
-                                                      ky: 'Кайталоо',
-                                                      uz: 'Qayta urinish')))))),
+                                                  child: Text(retryText))))),
                                   loading: Consumer(
                                       builder: (context, ref, _) => switch (ref
                                               .watch(keptFeedProvider(_query))
@@ -446,13 +443,7 @@ class _HomePageState extends State<HomePage> {
                                                           uz: 'Yangilab boʻlmadi. Oldingi natijalar koʻrsatilmoqda.')),
                                                       OutlinedButton(
                                                           onPressed: retry,
-                                                          child: Text(tr3(
-                                                              '重试',
-                                                              'Қайталау',
-                                                              'Повторить',
-                                                              'Retry',
-                                                              ky: 'Кайталоо',
-                                                              uz: 'Qayta urinish')))
+                                                          child: Text(retryText))
                                                     ]))),
                                         feed(context, data),
                                       ]),

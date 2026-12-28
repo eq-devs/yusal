@@ -343,8 +343,7 @@ class _ChatPreviewState extends State<_ChatPreview> {
         const SizedBox(width: YSpace.sm),
         IconButton.filled(
             key: const Key('preview-chat-send'),
-            tooltip: tr3('发送', 'Жіберу', 'Отправить', 'Send',
-                ky: 'Жөнөтүү', uz: 'Yuborish'),
+            tooltip: sendText,
             onPressed: _send,
             icon: const Icon(YIcons.send)),
       ]),

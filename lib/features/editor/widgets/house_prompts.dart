@@ -149,9 +149,8 @@ extension HousePromptsPart on HouseEditorState {
           initial: value,
           number: number,
           check: check,
-          cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-              ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-          ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'));
+          cancel: cancelText,
+          ok: okText);
 
   /// A length typed in metres; with [range] in millimetres, a figure
   /// outside it is refused in the field with the range.

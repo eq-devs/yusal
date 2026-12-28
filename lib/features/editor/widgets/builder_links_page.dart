@@ -106,8 +106,7 @@ class _BuilderLinksPageState extends State<BuilderLinksPage> {
                 action: FilledButton(
                     key: const Key('builder-links-retry'),
                     onPressed: refresh.call,
-                    child: Text(tr3('重试', 'Қайталау', 'Повторить', 'Retry',
-                        ky: 'Кайталоо', uz: 'Qayta urinish'))))),
+                    child: Text(retryText)))),
         builder: (context, links) {
           final live = [
             for (final l in links)

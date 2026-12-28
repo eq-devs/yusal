@@ -405,7 +405,7 @@ extension PhoneCostPart on HouseEditorState {
                       height: 44,
                       child: Center(
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(up ? Icons.keyboard_arrow_down : Icons.keyboard_arrow_up,
+                        Icon(up ? YIcons.chevronDown : YIcons.chevronUp,
                             color: t.muted),
                         Flexible(
                             child: Text(
@@ -437,7 +437,8 @@ extension PhoneCostPart on HouseEditorState {
             16,
             [head(_tight(context, c)), const SizedBox(height: 4)],
             [
-              costSummary(split.estimate),
+              // The parts first, so pulling the sheet up shows them; how
+              // the total is made up follows.
               Column(children: splitRows([
               for (final p in parts)
                 (
@@ -455,6 +456,7 @@ extension PhoneCostPart on HouseEditorState {
                   Tokens.of(context).line
                 ),
               ])),
+              costSummary(split.estimate),
             ]));
   }
 

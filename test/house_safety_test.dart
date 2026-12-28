@@ -58,17 +58,15 @@ void main() {
       () async {
     final store = ProjectStore(fileSystem: MemoryFiles());
     final id = await store.createProject(house('a'));
-    // An earlier version was put aside a moment ago: it takes no other's
-    // place.
-    final newer = await store.saveProject(id, house('newer'));
+    await store.saveProject(id, house('newer'));
     await store.listProjects();
     await store.deleteProject(id);
     await store.listProjects();
-    expect(await store.createProject(house('backup'), id: id), id);
+    // The backup comes back beside the newer work, never over it.
+    final copy = await store.createProject(house('backup'), id: id);
+    expect(copy, isNot(id));
     expect((await store.listProjects()).single.document.meta.name, 'backup');
-    final kept = await store.versions(id);
-    expect((await store.readVersion(id, kept.first))!.meta.name,
-        newer.meta.name);
+    expect(store.trash.single.entry.document.meta.name, 'newer');
   });
 
   test('a deleted house waits in the trash with its photo, and comes back',
@@ -115,8 +113,8 @@ void main() {
     await store.listProjects();
     await store.deleteProject(id);
     await store.listProjects();
-    await store.createProject(house(), id: id);
-    expect((await store.listProjects()).single.id, id);
+    final copy = await store.createProject(house(), id: id);
+    expect((await store.listProjects()).single.id, copy);
   });
 
   test('a house keeps earlier versions, a stretch of work apart', () async {

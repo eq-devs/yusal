@@ -2370,6 +2370,10 @@
           ],
           "description": "Null goes back to the example price."
         },
+        "includesLabour": {
+          "type": "boolean",
+          "description": "The unit price includes installation."
+        },
         "resetPrices": {
           "type": "boolean"
         },

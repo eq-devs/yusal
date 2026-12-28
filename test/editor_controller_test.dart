@@ -46,8 +46,9 @@ void main() {
     addTearDown(c.dispose);
     final old = c.savedRevision;
     final result = c.run('SetFootprintSize', {'width': 14000}) as Applied;
-    c.commitState(result.newState);
-    c.markChanged();
+    c
+      ..commitState(result.newState)
+      ..markChanged();
     await c.save();
     expect(c.savedRevision, isNot(old));
     expect(c.savedRevision, (await store.openProject(id)).meta.updatedAt);

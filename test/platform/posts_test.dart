@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 import '../support/mock/mock_seed.dart';
+import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/shared/model/models.dart';
 
@@ -66,6 +67,33 @@ void main() {
         (await b.feed(const FeedFilter())).any((x) => x.id == p.id), isFalse);
     b.signInAs(SeedIds.mason);
     expect(await b.post(p.id), isNull);
+  });
+
+  test('a house a moderator took down is not published again', () async {
+    final b = backend()..signInAs(SeedIds.owner);
+    final p = await b.publishPost(draft('snap_aigerim'));
+    b.signInAs(SeedIds.admin);
+    await b.setPostHidden(p.id, true, 'spam');
+    b.signInAs(SeedIds.owner);
+    await expectLater(
+        b.publishPost(draft('snap_aigerim')),
+        throwsA(isA<ApiFailure>()
+            .having((f) => f.code, 'code', ApiCodes.invalidState)
+            .having(failureText, 'text', isNot(failureText(const ApiFailure(ApiCodes.invalidState))))));
+    b.signInAs(SeedIds.admin);
+    await b.setPostHidden(p.id, false, 'ok');
+    b.signInAs(SeedIds.owner);
+    await b.publishPost(draft('snap_aigerim'));
+  });
+
+  test('someone the owner blocked cannot comment', () async {
+    final b = backend()..signInAs(SeedIds.owner);
+    await b.block(SeedIds.roofTeam);
+    b.signInAs(SeedIds.roofTeam);
+    await expectLater(
+        b.comment('post_aigerim', 'hi'),
+        throwsA(isA<ApiFailure>().having((f) => f.code, 'code',
+            anyOf(ApiCodes.blocked, ApiCodes.notFound))));
   });
 
   test('likes toggle and notify the owner', () async {

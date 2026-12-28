@@ -28,6 +28,7 @@ abstract final class ApiCodes {
   static const notFound = 'NOT_FOUND';
   static const invalidState = 'INVALID_STATE';
   static const invalidInput = 'INVALID_INPUT';
+  static const blocked = 'BLOCKED';
   static const rateLimited = 'RATE_LIMITED';
 
   /// Client-side: no answer, an unreadable one, or a server fault.
@@ -36,6 +37,9 @@ abstract final class ApiCodes {
   static const conflict = 'CONFLICT';
   static const emailTaken = 'EMAIL_TAKEN';
   static const badCredentials = 'INVALID_CREDENTIALS';
+
+  /// The code from the email is wrong, used or too old.
+  static const invalidCode = 'INVALID_CODE';
   static const providerTaken = 'PROVIDER_TAKEN';
   static const providerLinked = 'PROVIDER_LINKED';
   static const lastMethod = 'LAST_METHOD';

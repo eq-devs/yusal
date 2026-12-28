@@ -302,6 +302,7 @@ class ProjectStore {
   Future<String> createProject(HouseDocument doc, {String? id}) async {
     final projectId =
         id == null || _entries.any((e) => e.id == id) ? const Uuid().v4() : id;
+    if (projectId == id) await _keepReplaced(projectId, doc);
     await files.write(projectId, encodeHouse(doc, compact: true));
     // Back from its backup or an undo over a design in the trash: it is
     // in the list again.
@@ -322,6 +323,15 @@ class ProjectStore {
     await _index();
     onSaved?.call(projectId, doc);
     return projectId;
+  }
+
+  /// Keeps what is stored under [id], a design in the trash with work the
+  /// backup may not have, as an earlier version of the one about to replace
+  /// it.
+  Future<void> _keepReplaced(String id, HouseDocument next) async {
+    final (entry, _) = await _readEntry(id);
+    if (entry == null || entry.document == next) return;
+    await _keepVersion(id, entry.document, always: true);
   }
 
   static const _orderKey = 'project-order';
@@ -467,13 +477,16 @@ class ProjectStore {
   }
 
   /// Keeps [previous], the copy about to be saved over, unless a version
-  /// was kept less than [versionGap] ago. A failure here never stops the
+  /// was kept less than [versionGap] ago and not [always]. A failure here never stops the
   /// save.
-  Future<void> _keepVersion(String id, HouseDocument previous) async {
+  Future<void> _keepVersion(String id, HouseDocument previous,
+      {bool always = false}) async {
     try {
       final list = await versions(id);
       final now = DateTime.now().toUtc();
-      if (list.isNotEmpty && now.difference(list.first.keptAt) < versionGap) {
+      if (!always &&
+          list.isNotEmpty &&
+          now.difference(list.first.keptAt) < versionGap) {
         return;
       }
       final at = DateTime.tryParse(previous.meta.updatedAt)?.toUtc() ?? now;

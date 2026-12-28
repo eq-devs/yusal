@@ -203,9 +203,18 @@ String failureText(Object e) {
     ApiCodes.forbidden => tr3('没有权限进行这个操作', 'Рұқсат жоқ', 'Нет доступа', 'No access', ky: 'Кирүү укугу жок', uz: 'Ruxsat yoʻq'),
     ApiCodes.notFound =>
       tr3('内容不存在或已下架', 'Табылмады не алынып тасталды', 'Не найдено или снято', 'Not found or taken down', ky: 'Табылган жок же алынып салынган', uz: 'Topilmadi yoki olib tashlangan'),
+    ApiCodes.invalidState when e.details.contains('takenDown') => tr3(
+        '这栋房子被下架了，不能再发布',
+        'Бұл үй алынып тасталған, қайта жариялауға болмайды',
+        'Этот дом сняли с публикации, выложить его снова нельзя',
+        "This house was taken down and can't be published again",
+        ky: 'Бул үй алынып салынган, аны кайра жарыялоого болбойт',
+        uz: 'Bu uy olib tashlangan, uni qayta eʼlon qilib boʻlmaydi'),
     ApiCodes.invalidState => tr3('现在不能这样操作', 'Қазіргі күйде болмайды', 'Сейчас это действие недоступно', "This action isn't available right now", ky: 'Бул аракет азыр жеткиликсиз', uz: 'Bu amal hozir mavjud emas'),
     ApiCodes.invalidInput =>
       tr3('请检查填写内容', 'Толтыруды тексеріңіз', 'Проверьте заполнение', 'Check the form', ky: 'Форманы текшериңиз', uz: 'Formani tekshiring'),
+    ApiCodes.blocked =>
+      tr3('你们之间已拉黑，无法联系', 'Бұғатталған', 'Связь заблокирована', 'Contact blocked', ky: 'Байланыш бөгөттөлгөн', uz: 'Aloqa bloklangan'),
     ApiCodes.rateLimited =>
       tr3('发送太频繁，请稍后再试', 'Тым жиі, кейінірек', 'Слишком часто, подождите', 'Too often; please wait', ky: 'Өтө тез-тез; күтө туруңуз', uz: 'Juda tez-tez; kutib turing'),
     ApiCodes.network =>
@@ -218,6 +227,9 @@ String failureText(Object e) {
         'This email is already registered; sign in', ky: 'Бул email катталган; кириңиз', uz: 'Bu email roʻyxatdan oʻtgan; kiring'),
     ApiCodes.badCredentials =>
       tr3('邮箱或密码不正确', 'Пошта не құпиясөз қате', 'Неверная почта или пароль', 'Wrong email or password', ky: 'Email же сырсөз туура эмес', uz: 'Email yoki parol notoʻgʻri'),
+    ApiCodes.invalidCode => tr3('验证码不对或已过期', 'Код қате немесе ескірген',
+        'Код неверный или устарел', 'The code is wrong or expired',
+        ky: 'Код туура эмес же эскирген', uz: 'Kod notoʻgʻri yoki eskirgan'),
     ApiCodes.providerTaken => tr3(
         '这个账号已经绑定在另一个 Üisal 账号上',
         'Бұл кіру басқа Üisal аккаунтына тіркелген',

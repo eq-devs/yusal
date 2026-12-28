@@ -110,6 +110,11 @@ abstract interface class DesignHost {
   void beginUndoGroup();
   void endUndoGroup();
 
+  /// Between these, inside a group, a change is the user's own: it undoes
+  /// by itself.
+  void pauseUndoGroup();
+  void resumeUndoGroup();
+
   /// Puts [doc]'s design in place of the current one, as one undoable
   /// change. The design keeps its name and file.
   void replaceDesign(HouseDocument doc);

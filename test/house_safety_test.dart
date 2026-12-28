@@ -54,6 +54,23 @@ void main() {
     expect(store.hiddenForAccount, 0);
   });
 
+  test('a backup restored over newer work in the trash keeps that work',
+      () async {
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(house('a'));
+    // An earlier version was put aside a moment ago: it takes no other's
+    // place.
+    final newer = await store.saveProject(id, house('newer'));
+    await store.listProjects();
+    await store.deleteProject(id);
+    await store.listProjects();
+    expect(await store.createProject(house('backup'), id: id), id);
+    expect((await store.listProjects()).single.document.meta.name, 'backup');
+    final kept = await store.versions(id);
+    expect((await store.readVersion(id, kept.first))!.meta.name,
+        newer.meta.name);
+  });
+
   test('a deleted house waits in the trash with its photo, and comes back',
       () async {
     final files = MemoryFiles();

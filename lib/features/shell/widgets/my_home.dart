@@ -506,7 +506,9 @@ class _MyHomeState extends ConsumerState<MyHome> {
             context,
             tr3('改名', 'Атауын өзгерту', 'Переименовать', 'Rename',
                 ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish'),
-            initial: entry.document.meta.name, lines: 1);
+            initial: entry.document.meta.name,
+            lines: 1,
+            maxLength: maxHouseName);
         if (name != null) await list.rename(entry, name);
       case 'copy':
         await list.duplicate(entry);

@@ -3,6 +3,13 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 Restoring a backup overwrote newer work that sat in the trash. It stays as an earlier version now. → `test/house_safety_test.dart` 'a backup restored over newer work'.
+- 2026-12-28 An account deleted from another phone left its houses on this one hidden for good. → `test/session_end_test.dart`.
+- 2026-12-28 A late answer of the account that had signed out signed it back in or replaced the next one, and a page reloaded after a change could show what an older read had found. → `test/session_end_test.dart`.
+- 2026-12-28 Restoring a backup without a network did nothing and said nothing. → `test/platform/backup_restore_test.dart`.
+- 2026-12-28 A change made by hand while voice was thinking was undone together with what voice did. → `test/voice/session_test.dart` 'a change by hand while the sentence thinks'.
+- 2026-12-28 A house with a long name could not be sent to a builder, and the message said nothing about the name. → `test/builder_link_test.dart` 'a house whose name is long'.
+- 2026-12-28 Whoever forgot their password had lost the account. → `test/login_page_test.dart` 'a forgotten password'.
 - 2026-12-28 Favourites asked the server for each house one after another, and every list of mine, and a house's page, waited for all its pictures: 20 favourites took 5 s on a 150 ms connection. A list is one answer and never waits for a picture; pictures are kept on the device. → `test/network_speed_test.dart`.
 - 2026-12-28 A house was only in the account if its owner had opened Me → Backup and tapped it, one house at a time, so a lost phone took the rest. Signed in, every save goes up by itself, never over a copy changed elsewhere. Photos traced under a plan still stay on the device. → `test/auto_backup_test.dart`.
 - 2026-12-26 An amount from 99 995 000 to just under 1 亿 read "10000 万": `wan` chose 万 or 亿 by the amount before rounding it. It decides on the rounded figure now. → `test/room_size_test.dart` 'just under 1 亿'.

@@ -86,6 +86,10 @@ class ApiClient implements Session {
   String? accessToken;
   String? _refresh;
 
+  /// Counts the sessions that ended on this client, so an answer can tell
+  /// whether the account that asked is still here.
+  int _session = 0;
+
   // ───────────────────────────── transport ─────────────────────────────
 
   /// [headers], when given, is called with the headers of the answer that
@@ -97,6 +101,14 @@ class ApiClient implements Session {
       bool auth = true,
       Duration? limit,
       void Function(Map<String, String> headers)? headers}) async {
+    final session = _session;
+    dynamic mine(dynamic data) {
+      if (!auth || session == _session) return data;
+      // Signed out, or into another account, while this was on its way: the
+      // answer is about someone who is gone, so no screen or cache gets it.
+      throw const ApiFailure(ApiCodes.network, 'the session ended');
+    }
+
     // One key for this write, kept across the resend after a refresh and
     // every retry, so the server acts on it once.
     final key = _writeKey(method, auth);
@@ -107,7 +119,10 @@ class ApiClient implements Session {
         auth: auth,
         limit: limit,
         idempotencyKey: key);
-    if (res.statusCode == 401 && auth && _refresh != null) {
+    if (res.statusCode == 401 &&
+        auth &&
+        _refresh != null &&
+        session == _session) {
       if (await _refreshShared()) {
         res = await sendRaw(method, path,
             body: body,
@@ -116,14 +131,15 @@ class ApiClient implements Session {
             auth: auth,
             limit: limit,
             idempotencyKey: key);
+        final data = mine(_decodeSeeingRole(res));
         headers?.call(res.headers);
-        return _decodeSeeingRole(res);
+        return data;
       }
     }
     headers?.call(res.headers);
     final json = await _parseLarge(res);
     return auth
-        ? _decodeSeeingRole(res, json)
+        ? mine(_decodeSeeingRole(res, json))
         : ApiClient.decode(res, json: json);
   }
 
@@ -233,12 +249,19 @@ class ApiClient implements Session {
               bytes: bytes, idempotencyKey: key);
       // A keyed write is safe to send again: the server replays its first
       // answer instead of acting twice. Recordings are not resent.
-      return key == null || bytes != null ? once() : _retrying(once);
+      // Reads begun before this write ended may not know of it: one asked
+      // for from here on is sent anew instead of sharing theirs.
+      return (key == null || bytes != null ? once() : _retrying(once))
+          .whenComplete(_inflight.clear);
     }
     final key = '$uri|$token';
-    return _inflight[key] ??= _sendRead(uri, token).whenComplete(() {
-      _inflight.remove(key);
+    final running = _inflight[key];
+    if (running != null) return running;
+    late final Future<http.Response> read;
+    read = _sendRead(uri, token).whenComplete(() {
+      if (_inflight[key] == read) _inflight.remove(key);
     });
+    return _inflight[key] = read;
   }
 
   /// A read, tried again when the connection drops (a pooled socket the
@@ -361,7 +384,10 @@ class ApiClient implements Session {
   /// Server codes are the app's [ApiCodes] where they exist.
   @visibleForTesting
   static String mapCode(String code) => switch (code) {
-        'UNAUTHORIZED' || 'INVALID_TOKEN' => ApiCodes.notSignedIn,
+        'UNAUTHORIZED' ||
+        'INVALID_TOKEN' ||
+        'ACCOUNT_DELETED' =>
+          ApiCodes.notSignedIn,
         'ACCOUNT_DISABLED' => ApiCodes.restricted,
         'VALIDATION_ERROR' || 'UNSUPPORTED_PROVIDER' => ApiCodes.invalidInput,
         'INTERNAL_ERROR' || '' => ApiCodes.network,
@@ -378,6 +404,10 @@ class ApiClient implements Session {
     if (_refresh != sent) return false;
     if (res.statusCode == 401 || res.statusCode == 403) {
       // The refresh token is expired or the account is gone: sign out.
+      final id = currentId;
+      if (id != null && _codeOf(res) == 'ACCOUNT_DELETED') {
+        await onAccountDeleted?.call(id);
+      }
       await forget();
       return false;
     }
@@ -389,6 +419,22 @@ class ApiClient implements Session {
     takeTokens(ApiClient.decode(res) as Map<String, dynamic>);
     await saveTokens();
     return true;
+  }
+
+  /// Called with the account's id when the server says it was deleted
+  /// (from another phone, or by the team), before it is signed out here.
+  Future<void> Function(String id)? onAccountDeleted;
+
+  /// The server's own code in a refusal, '' when it is not our envelope.
+  static String _codeOf(http.Response res) {
+    try {
+      final json = jsonDecode(utf8.decode(res.bodyBytes));
+      final code = json is Map ? json['code'] : null;
+      return code is String ? code : '';
+    } on FormatException {
+      // A proxy's page: it says nothing about the account.
+      return '';
+    }
   }
 
   void takeTokens(Map<String, dynamic> data) {
@@ -418,6 +464,7 @@ class ApiClient implements Session {
   final onForget = <void Function()>[];
 
   Future<void> forget() async {
+    _session++;
     for (final f in onForget) {
       f();
     }

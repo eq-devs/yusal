@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:yusal/features/shared/model/models.dart' show maxHouseName;
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
@@ -469,6 +470,7 @@ extension EditorHeaderPart on HouseEditorState {
     final value = await promptText(context,
         title: tr3('设计名称', 'Жоба атауы', 'Название проекта', 'Design name', ky: 'Долбоордун аталышы', uz: 'Loyiha nomi'),
         initial: history.present.meta.name,
+        maxLength: maxHouseName,
         cancel: cancelText,
         ok: okText);
     if (value == null || value.trim().isEmpty || !mounted) return;

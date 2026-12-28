@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/auth/repository/auth_repository.dart';
@@ -36,8 +37,20 @@ class _LoginPageState extends State<LoginPage> {
   final password = TextEditingController();
   final emailName = TextEditingController();
 
+  final code = TextEditingController();
+
   /// Email form: false signs in, true creates the account.
   bool registering = false;
+
+  /// Email form: a forgotten password is being replaced; offered only when
+  /// the server can mail a code ([canReset]).
+  bool resetting = false;
+  bool canReset = false;
+
+  /// The address a code went to: the code and the new password are asked
+  /// for once it did.
+  String? codeSentTo;
+  final codeFocus = FocusNode();
   bool showPassword = false;
 
   /// The email form, opened on demand where Google or Apple sign in with
@@ -50,6 +63,7 @@ class _LoginPageState extends State<LoginPage> {
   /// that has it until that field is typed in again.
   String? emailError;
   String? passwordError;
+  String? codeError;
 
   static final _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -57,17 +71,7 @@ class _LoginPageState extends State<LoginPage> {
   /// plain message instead of a round trip.
   Future<void> emailSignIn(HttpAuthRepository api) async {
     final e = email.text.trim();
-    if (!_emailShape.hasMatch(e)) {
-      setState(() => emailError =
-          tr3('请输入正确的邮箱', 'Поштаны дұрыс енгізіңіз', 'Введите верную почту', 'Enter a valid email', ky: 'Туура email киргизиңиз', uz: 'Toʻgʻri email kiriting'));
-      return;
-    }
-    if (password.text.isEmpty || (registering && password.text.length < 8)) {
-      setState(() => passwordError = tr3('密码至少 8 位', 'Құпиясөз кемінде 8 таңба',
-              'Пароль не короче 8 символов',
-              'Password must be at least 8 characters', ky: 'Сырсөз кеминде 8 белгиден турушу керек', uz: 'Parol kamida 8 ta belgidan iborat boʻlishi kerak'));
-      return;
-    }
+    if (!_checkEmail(e) || !_checkPassword(isNew: registering)) return;
     final register = registering;
     final account = await attempt(
         context,
@@ -76,6 +80,74 @@ class _LoginPageState extends State<LoginPage> {
     if (account != null) Funnel.signIn(SignInVia.email, register: register);
     if (account != null && mounted) closeOwnRoute(context, true);
   }
+
+  bool _checkEmail(String e) {
+    if (_emailShape.hasMatch(e)) return true;
+    setState(() => emailError =
+        tr3('请输入正确的邮箱', 'Поштаны дұрыс енгізіңіз', 'Введите верную почту', 'Enter a valid email', ky: 'Туура email киргизиңиз', uz: 'Toʻgʻri email kiriting'));
+    return false;
+  }
+
+  bool _checkPassword({required bool isNew}) {
+    if (password.text.isNotEmpty && (!isNew || password.text.length >= 8)) {
+      return true;
+    }
+    setState(() => passwordError = tr3('密码至少 8 位', 'Құпиясөз кемінде 8 таңба',
+              'Пароль не короче 8 символов',
+              'Password must be at least 8 characters', ky: 'Сырсөз кеминде 8 белгиден турушу керек', uz: 'Parol kamida 8 ta belgidan iborat boʻlishi kerak'));
+    return false;
+  }
+
+  /// Mails a code to the address typed, then asks for it.
+  Future<void> sendCode(HttpAuthRepository api) async {
+    final e = email.text.trim();
+    if (!_checkEmail(e)) return;
+    final sent = await attempt(context,
+        () => api.sendPasswordCode(e, appLang.name).then((_) => true),
+        success: tr3('验证码已发送', 'Код жіберілді', 'Код отправлен', 'Code sent',
+            ky: 'Код жөнөтүлдү', uz: 'Kod yuborildi'));
+    if (sent == null || !mounted) return;
+    setState(() {
+      codeSentTo = e;
+      code.clear();
+      codeError = null;
+      password.clear();
+      passwordError = null;
+    });
+    codeFocus.requestFocus();
+  }
+
+  /// The code and a new password: signed in.
+  Future<void> resetPassword(HttpAuthRepository api) async {
+    if (code.text.length != 6) {
+      setState(() => codeError = tr3('请输入邮件里的 6 位数字',
+          'Хаттағы 6 санды енгізіңіз', 'Введите 6 цифр из письма',
+          'Enter the 6 digits from the email',
+          ky: 'Каттагы 6 санды киргизиңиз', uz: 'Xatdagi 6 raqamni kiriting'));
+      return;
+    }
+    if (!_checkPassword(isNew: true)) return;
+    final account = await attempt(context, () async {
+      try {
+        return await api.resetPassword(codeSentTo!, code.text, password.text);
+      } on ApiFailure catch (f) {
+        if (f.code != ApiCodes.invalidCode || !mounted) rethrow;
+        setState(() => codeError = failureText(f));
+        return null;
+      }
+    });
+    if (account != null) Funnel.signIn(SignInVia.email);
+    if (account != null && mounted) closeOwnRoute(context, true);
+  }
+
+  /// Switches the email form between signing in and a forgotten password.
+  void _setResetting(bool on) => setState(() {
+        resetting = on;
+        registering = false;
+        codeSentTo = null;
+        codeError = passwordError = null;
+        password.clear();
+      });
 
   /// Google / Apple through the native SDK, then the backend.
   Future<void> social(HttpAuthRepository api, String provider) async {
@@ -275,6 +347,8 @@ class _LoginPageState extends State<LoginPage> {
             key: const Key('email-address'),
             controller: email,
             focusNode: emailFocus,
+            // The code belongs to the address it was sent to.
+            enabled: codeSentTo == null,
             onChanged: (_) {
               if (emailError != null) setState(() => emailError = null);
             },
@@ -287,6 +361,29 @@ class _LoginPageState extends State<LoginPage> {
                 labelText: tr3('邮箱', 'Пошта', 'Почта', 'Email',
                     ky: 'Email', uz: 'Email'),
                 errorText: emailError)),
+        if (codeSentTo != null) ...[
+          const SizedBox(height: 12),
+          TextField(
+              key: const Key('email-code'),
+              controller: code,
+              focusNode: codeFocus,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6)
+              ],
+              onChanged: (_) {
+                if (codeError != null) setState(() => codeError = null);
+              },
+              decoration: InputDecoration(
+                  labelText: tr3('邮件里的验证码', 'Хаттағы код', 'Код из письма',
+                      'Code from the email',
+                      ky: 'Каттагы код', uz: 'Xatdagi kod'),
+                  errorText: codeError)),
+        ],
+        if (!resetting || codeSentTo != null) ...[
         const SizedBox(height: 12),
         TextField(
             key: const Key('email-password'),
@@ -296,16 +393,24 @@ class _LoginPageState extends State<LoginPage> {
             enableSuggestions: false,
             textInputAction: TextInputAction.done,
             autofillHints: [
-              registering ? AutofillHints.newPassword : AutofillHints.password
+              registering || resetting
+                  ? AutofillHints.newPassword
+                  : AutofillHints.password
             ],
             inputFormatters: [LengthLimitingTextInputFormatter(72)],
-            onSubmitted: (_) => emailSignIn(api),
+            onSubmitted: (_) =>
+                resetting ? resetPassword(api) : emailSignIn(api),
             onChanged: (_) {
               if (passwordError != null) setState(() => passwordError = null);
             },
             decoration: InputDecoration(
                 errorText: passwordError,
-                labelText: registering
+                labelText: resetting
+                    ? tr3('新密码（至少 8 位）', 'Жаңа құпиясөз (кемінде 8 таңба)',
+                        'Новый пароль (от 8 символов)',
+                        'New password (8+ characters)',
+                        ky: 'Жаңы сырсөз (8+ белги)', uz: 'Yangi parol (8+ belgi)')
+                    : registering
                     ? tr3('密码（至少 8 位）', 'Құпиясөз (кемінде 8 таңба)',
                         'Пароль (от 8 символов)',
                         'Password (8+ characters)', ky: 'Сырсөз (8+ белги)', uz: 'Parol (8+ belgi)')
@@ -319,8 +424,36 @@ class _LoginPageState extends State<LoginPage> {
                         : YIcons.eye),
                     onPressed: () =>
                         setState(() => showPassword = !showPassword)))),
+        ],
       ])),
+      if (canReset && !registering && !resetting)
+        Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+                key: const Key('email-forgot'),
+                onPressed: () => _setResetting(true),
+                child: Text(tr3('忘记密码？', 'Құпиясөзді ұмыттыңыз ба?',
+                    'Забыли пароль?', 'Forgot password?',
+                    ky: 'Сырсөздү унуттуңузбу?', uz: 'Parolni unutdingizmi?')))),
       const SizedBox(height: 16),
+      if (resetting) ...[
+        BusyButton(
+            key: const Key('email-reset'),
+            label: codeSentTo == null
+                ? tr3('发送验证码', 'Код жіберу', 'Отправить код', 'Send a code',
+                    ky: 'Код жөнөтүү', uz: 'Kod yuborish')
+                : tr3('设置密码并登录', 'Құпиясөзді қойып кіру',
+                    'Сохранить пароль и войти', 'Set password and sign in',
+                    ky: 'Сырсөздү коюп кирүү', uz: 'Parolni oʻrnatib kirish'),
+            outlined: social,
+            onPressed: () =>
+                codeSentTo == null ? sendCode(api) : resetPassword(api)),
+        TextButton(
+            key: const Key('email-back'),
+            onPressed: () => _setResetting(false),
+            child: Text(tr3('返回登录', 'Кіруге оралу', 'Назад ко входу',
+                'Back to sign in', ky: 'Кирүүгө кайтуу', uz: 'Kirishga qaytish'))),
+      ] else ...[
       BusyButton(
           key: const Key('email-submit'),
           label: registering
@@ -341,6 +474,7 @@ class _LoginPageState extends State<LoginPage> {
               : tr3('没有账号？用邮箱注册', 'Аккаунт жоқ па? Тіркелу',
                   'Нет аккаунта? Зарегистрироваться',
                   'No account? Sign up', ky: 'Аккаунт жокпу? Катталыңыз', uz: 'Akkaunt yoʻqmi? Roʻyxatdan oʻting'))),
+      ],
     ];
   }
 
@@ -350,6 +484,11 @@ class _LoginPageState extends State<LoginPage> {
     super.initState();
     WidgetsBinding.instance
         .addPostFrameCallback((_) => VoiceSlot.hidden.value++);
+    if (context.read(authRepositoryProvider) case final HttpAuthRepository api) {
+      api.canResetPassword().then((on) {
+        if (mounted && on) setState(() => canReset = true);
+      });
+    }
   }
 
   @override
@@ -361,6 +500,8 @@ class _LoginPageState extends State<LoginPage> {
     password.dispose();
     emailName.dispose();
     emailFocus.dispose();
+    code.dispose();
+    codeFocus.dispose();
     super.dispose();
   }
 

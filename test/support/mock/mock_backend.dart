@@ -56,6 +56,8 @@ class MockBackend implements Backend, ClockSource {
   Listenable get changes => _changes;
 
   // ── storage ──
+  /// Houses a moderator took down.
+  final _takenDown = <String>{};
   final accounts = <String, Account>{};
   final notices = <String, AppNotification>{};
   final snapshots = <String, DesignSnapshot>{};
@@ -474,6 +476,14 @@ class MockBackend implements Backend, ClockSource {
         if (word != null) {
           throw ApiFailure(ApiCodes.invalidInput, 'banned:$word');
         }
+        // What a moderator took down is not published again.
+        if (posts.values.any((p) =>
+            _takenDown.contains(p.id) &&
+            p.ownerId == me &&
+            (p.snapshotId == d.snapshotId ||
+                (d.projectId.isNotEmpty && p.projectId == d.projectId)))) {
+          throw const ApiFailure(ApiCodes.invalidState, 'takenDown');
+        }
         final id = newId('post');
         return posts[id] = HousePost(
             id: id,
@@ -693,6 +703,12 @@ class MockBackend implements Backend, ClockSource {
                 parent.postId != postId ||
                 parent.parentId != null)) {
           throw const ApiFailure(ApiCodes.notFound, 'parent');
+        }
+        for (final other in [p.ownerId, if (parent != null) parent.authorId]) {
+          if ((_blocks[me]?.contains(other) ?? false) ||
+              (_blocks[other]?.contains(me) ?? false)) {
+            throw const ApiFailure(ApiCodes.blocked);
+          }
         }
         if (parent != null && (rating != null || topic != null || room != null)) {
           throw const ApiFailure(ApiCodes.invalidInput, 'reply');
@@ -1145,6 +1161,7 @@ class MockBackend implements Backend, ClockSource {
         if (p == null) throw const ApiFailure(ApiCodes.notFound);
         posts[p.id] = p.copyWith(
             status: hidden ? PostStatus.hidden : PostStatus.published);
+        hidden ? _takenDown.add(p.id) : _takenDown.remove(p.id);
         if (hidden) {
           notice(p.ownerId, NoticeKind.contentRemoved, RefType.post, p.id,
               title: p.title);

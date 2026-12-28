@@ -19,6 +19,9 @@ class DesignHistory {
   bool _grouping = false;
   bool _groupStepped = false;
 
+  /// While a group waits, a change is made by hand: a step of its own.
+  bool _groupPaused = false;
+
   HouseDocument get present => _present;
   bool get canUndo => _past.isNotEmpty;
   bool get canRedo => _future.isNotEmpty;
@@ -28,10 +31,12 @@ class DesignHistory {
   /// nothing, when [next] designs the same house.
   bool commit(HouseDocument next) {
     if (extractDesignState(next) == extractDesignState(_present)) return false;
-    if (!(_grouping && _groupStepped)) {
+    final grouped = _grouping && !_groupPaused;
+    if (!(grouped && _groupStepped)) {
       _past.add(_present);
       if (_past.length > limit) _past.removeAt(0);
-      _groupStepped = _grouping;
+      // After a change by hand the group's next one starts a new step.
+      _groupStepped = grouped;
     }
     _present = next;
     _future.clear();
@@ -55,10 +60,17 @@ class DesignHistory {
   void beginGroup() {
     _grouping = true;
     _groupStepped = false;
+    _groupPaused = false;
   }
+
+  /// Between these the group takes no commits: the sentence is waiting for
+  /// its next command, and what changes meanwhile is the user's own.
+  void pauseGroup() => _groupPaused = true;
+  void resumeGroup() => _groupPaused = false;
 
   void endGroup() {
     _grouping = false;
+    _groupPaused = false;
     _groupStepped = false;
   }
 

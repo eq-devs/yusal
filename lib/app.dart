@@ -66,6 +66,8 @@ abstract final class Boot {
   static Future<void> start() async {
     // Before the first listing, which is what finds designs not backed up.
     _backup.start();
+    // An account deleted elsewhere leaves its houses on this phone in view.
+    ApiClient.app.onAccountDeleted = ProjectStore.app.releaseOwner;
     await ready;
     // After the first frame is on screen, so a permission prompt (push)
     // never covers a blank window.

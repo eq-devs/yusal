@@ -310,6 +310,10 @@ void main() {
     test('I04 an order that arrives is not counted twice', () {
       final order = goods('o', SiteEventKind.order, 50);
       expect(SiteLedger.of([order]).stillToOrder('brick', 80), 30);
+      // Fifty ordered serve the first stage; the second gets what is left.
+      final one = SiteLedger.of([order]);
+      expect(one.stillToOrder('brick', 40), 0);
+      expect(one.stillToOrder('brick', 30, before: 40), 20);
       expect(
           SiteLedger.of(
                   [order, goods('r', SiteEventKind.receive, 50, ref: 'o')])

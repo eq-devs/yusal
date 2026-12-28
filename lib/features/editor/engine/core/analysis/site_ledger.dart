@@ -152,8 +152,12 @@ class SiteLedger {
     return out;
   }
 
-  /// How much of [needed] of [item] is still to be ordered.
-  double stillToOrder(String item, double needed) {
+  /// How much of [needed] of [item] is still to be ordered. What there is
+  /// goes to the earlier stages first, which need [before] of it.
+  double stillToOrder(String item, double needed, {double before = 0}) {
+    if (before > 0) {
+      return stillToOrder(item, before + needed) - stillToOrder(item, before);
+    }
     final i = items[item];
     return i == null
         ? needed

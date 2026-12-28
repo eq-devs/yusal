@@ -964,13 +964,5 @@ extension CostTabPart on HouseEditorState {
   }
 
   /// An amount in a few characters, as the view switch writes the total.
-  String shortCash(double v) => v < 1e6
-      ? groupDigits((v / 1000).round() * 1000)
-      : isKk || isRu || isKy
-          ? '${dec((v / 1e6).toStringAsFixed(1))} млн'
-          : isUz
-              ? '${dec((v / 1e6).toStringAsFixed(1))} mln'
-              : isEn
-                  ? '${(v / 1e6).toStringAsFixed(1)}M'
-                  : wan(v);
+  String shortCash(double v) => fewFigures(v);
 }

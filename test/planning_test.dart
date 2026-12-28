@@ -141,7 +141,7 @@ void main() {
       final loaded = roundTrip(doc);
       final after = estimateCost(loaded, deriveHouse(loaded));
       expect(after.lines.firstWhere((l) => l.key == 'concrete').total,
-          closeTo(concrete.quantity * 600, 1e-6));
+          (concrete.quantity * 600).round());
       expect(after.labourPct, 40);
       expect(after.stageMaterials('other'), 3000);
       expect(after.stageLabour('other'), 0);

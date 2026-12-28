@@ -3,6 +3,13 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 The budget and the shopping list were worked out apart, so the same roof cost 3.3 M in one and 1.2 M in the other. The list is the one book now; budget lines are what it buys for them. → `test/cost/ledger_test.dart` 'every way of adding up is the same money'.
+- 2026-12-28 Screws, rolls and bags were listed as whole packs and priced by the piece. → `test/cost/plan_cases_test.dart` 'Q01', 'Q03'.
+- 2026-12-28 Masonry was counted twice at every corner and where walls meet, and a cut-out house had the roof of a whole rectangle. → `test/cost/ledger_test.dart` 'walls and roofs measured once'.
+- 2026-12-28 A price typed for aerated blocks stayed on the wall after it was changed to brick. → `test/cost/details_test.dart` 'E06'.
+- 2026-12-28 Three lorries were charged whatever the suppliers brought. → `test/cost/ledger_test.dart` 'lorries only for what no supplier brings'.
+- 2026-12-28 One real price in a mix made the whole line read as priced for the region. Each line says how much of it is from where. → `test/estimate_materials_test.dart` 'a region and the user price the products'.
+- 2026-12-28 Savings offered together were the sum of each alone, though they share bags and lorries. → `test/cost_choices_test.dart` 'several savings together'.
 - 2026-12-28 A house's picture that failed to load once stayed missing until the app was restarted. → `test/session_end_test.dart` 'a picture that failed to load once'.
 - 2026-12-28 Killed while saving a new sign-in token, or with the keystore locked, the app could come back signed out. → `test/session_end_test.dart` 'killed while saving'.
 - 2026-12-28 Restoring a backup overwrote newer work that sat in the trash. It stays as an earlier version now. → `test/house_safety_test.dart` 'a backup restored over newer work'.

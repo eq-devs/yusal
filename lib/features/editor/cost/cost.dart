@@ -782,9 +782,8 @@ extension CostTabPart on HouseEditorState {
                   icon: YIcons.add,
                   onPressed: () => editCostItem(null))),
         ]);
-    final list = materialList(history.present, derived, estimate: e);
-    final priced = priceMaterials(list, e.currency, spec,
-        book: priceBook?.currency == e.currency ? priceBook : null);
+    final priced = e.purchases;
+    final list = [for (final m in priced) m.line];
     final listTotal = priced.fold(0.0, (s, c) => s + c.total);
     final listStages = [
       for (final st in costStages)

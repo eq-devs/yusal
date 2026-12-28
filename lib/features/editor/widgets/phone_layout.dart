@@ -7,7 +7,6 @@ import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
-import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -514,9 +513,9 @@ extension PhoneLayoutPart on HouseEditorState {
                     key: const Key('shopping-share'),
                     tooltip: tr3('导出', 'Экспорттау', 'Экспорт', 'Export',
                         ky: 'Экспорттоо', uz: 'Eksport'),
-                    onPressed: () => shareMaterials(materialList(
-                        history.present, derived,
-                        estimate: estimate)),
+                    onPressed: () => shareMaterials([
+                      for (final m in estimate.purchases) m.line
+                    ]),
                     constraints:
                         const BoxConstraints(minWidth: 44, minHeight: 44),
                     padding: EdgeInsets.zero,
@@ -1038,7 +1037,7 @@ extension PhoneLayoutPart on HouseEditorState {
     if (choice == null || !mounted) return;
     if (choice == 'materials') {
       return shareMaterials(
-          materialList(history.present, derived, estimate: estimate));
+          [for (final m in estimate.purchases) m.line]);
     }
     if (choice == 'link') return openBuilderLinks();
     if (choice == 'pdf') return openDrawings();

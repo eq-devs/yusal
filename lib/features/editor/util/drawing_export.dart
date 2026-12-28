@@ -873,7 +873,7 @@ List<_Sheet> _sheets(DrawingInput input) {
   // Materials to buy.
   final buyRows = <List<_Cell>>[];
   String? buyStage;
-  for (final l in materialList(doc, derived, estimate: cost)) {
+  for (final l in materialList(doc, derived)) {
     if (l.stage != buyStage) {
       buyStage = l.stage;
       buyRows.add([

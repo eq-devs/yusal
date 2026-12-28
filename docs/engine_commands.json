@@ -2475,6 +2475,46 @@
     }
   },
   {
+    "name": "SetCostDetails",
+    "group": "cost",
+    "summary": "Change how things are bought and built: the sheet, timber and blocks used, whole packs, what suppliers bring, how far services are drawn, stages given to a contractor, spending limits.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "details": {
+          "type": "object",
+          "description": "Fields to change; null takes one back to its default."
+        }
+      },
+      "required": [
+        "details"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "RecordSite",
+    "group": "cost",
+    "summary": "Write orders, deliveries, use of materials, contracts and payments into the book of the site. Entries are never changed; a reverse entry takes one back.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "events"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "AddCostItem",
     "group": "cost",
     "summary": "Add a line of your own to the estimate.",

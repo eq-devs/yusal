@@ -2,6 +2,7 @@ import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
+import 'package:yusal/features/editor/engine/core/commands/cost_commands.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 
@@ -74,9 +75,9 @@ HouseDocument withChoice(HouseDocument doc, String group, Enum value) {
       doc,
       switch (group) {
         'outerUnit' =>
-          x.copyWith(cost: x.cost.copyWith(outerUnit: value as MasonryUnit)),
+          x.copyWith(cost: withUnit(x.cost, outer: value as MasonryUnit)),
         'innerUnit' =>
-          x.copyWith(cost: x.cost.copyWith(innerUnit: value as MasonryUnit)),
+          x.copyWith(cost: withUnit(x.cost, inner: value as MasonryUnit)),
         'facade' => x.copyWith(
             exterior: x.exterior.copyWith(facade: value as FacadeFinish)),
         _ => x.copyWith(
@@ -232,9 +233,7 @@ class Combination {
   /// One choice from each group that changes, the biggest saving first.
   final List<CostChoice> changes;
 
-  /// What they do to the budget together: the sum of what each does
-  /// alone, which is what they do together since each prices its own
-  /// lines of the estimate.
+  /// What they do to the budget together.
   final double delta;
 
   /// Whether that is enough to be inside the target.
@@ -246,9 +245,12 @@ class Combination {
 
 /// The choices that together save at least [over], or come nearest to it:
 /// first a set with nothing against it, then the fewest changes, then the
-/// most saved. Null when nothing saves anything.
+/// most saved. Null when nothing saves anything. Choices share packs and
+/// lorries, so what several do together is not the sum of what each does:
+/// [together] says what a set really does, and the set offered is checked
+/// with it.
 Combination? bestCombination(List<CostChoice> choices, double over,
-    {HouseDocument? doc}) {
+    {HouseDocument? doc, double Function(List<CostChoice>)? together}) {
   final groups = <String, List<CostChoice>>{};
   for (final c in choices) {
     if (!c.current && c.delta < -0.5) (groups[c.group] ??= []).add(c);
@@ -266,37 +268,36 @@ Combination? bestCombination(List<CostChoice> choices, double over,
       ]
     ];
   }
-  Combination of(List<CostChoice> s) {
-    final delta = s.fold(0.0, (v, c) => v + c.delta);
-    return Combination(
-        changes: [...s]..sort((a, b) => a.delta.compareTo(b.delta)),
-        delta: delta,
-        reaches: delta <= -over + 0.5,
-        cautioned: s.any(risky));
+  Combination of(List<CostChoice> s, double delta) => Combination(
+      changes: [...s]..sort((a, b) => a.delta.compareTo(b.delta)),
+      delta: delta,
+      reaches: delta <= -over + 0.5,
+      cautioned: s.any(risky));
+
+  // Reaching the target comes first; among those that do, nothing against
+  // it, then the fewest changes, then the most saved. Among those that do
+  // not, nothing against it, then the most saved.
+  int rank(Combination x) => (x.reaches ? 0 : 2) + (x.cautioned ? 1 : 0);
+  int order(Combination a, Combination b) {
+    final r = rank(a).compareTo(rank(b));
+    if (r != 0) return r;
+    if (a.reaches && a.changes.length != b.changes.length) {
+      return a.changes.length.compareTo(b.changes.length);
+    }
+    return a.delta.compareTo(b.delta);
   }
 
-  Combination? best;
-  for (final s in sets) {
-    if (s.isEmpty) continue;
-    final c = of(s);
-    final b = best;
-    if (b == null) {
-      best = c;
-      continue;
-    }
-    // Reaching the target comes first; among those that do, nothing
-    // against it, then the fewest changes, then the most saved. Among
-    // those that do not, nothing against it, then the most saved.
-    int rank(Combination x) => (x.reaches ? 0 : 2) + (x.cautioned ? 1 : 0);
-    final r = rank(c).compareTo(rank(b));
-    final better = r != 0
-        ? r < 0
-        : c.reaches && c.changes.length != b.changes.length
-            ? c.changes.length < b.changes.length
-            : c.delta < b.delta;
-    if (better) best = c;
-  }
-  return best;
+  final all = [
+    for (final s in sets)
+      if (s.isNotEmpty) of(s, s.fold(0.0, (v, c) => v + c.delta))
+  ]..sort(order);
+  if (together == null) return all.first;
+  // The first few are worked out whole; the best of them as they really are.
+  final tried = [
+    for (final c in all.take(8))
+      c.changes.length == 1 ? c : of(c.changes, together(c.changes))
+  ]..sort(order);
+  return tried.first;
 }
 
 /// How far the money in hand builds the house: the last of [steps] it

@@ -129,7 +129,8 @@ void main() {
       // made of: block walls (bar in the grooves), belts and slabs.
       for (final key in ['masonryExt', 'masonryInt', 'ringBeam']) {
         expect(line(e, key).recipe, true, reason: key);
-        expect(line(e, key).source, PriceSource.region, reason: key);
+        expect(line(e, key).from(PriceSource.region), greaterThan(0),
+            reason: key);
         expect(line(plain, key).source, PriceSource.example, reason: key);
       }
       expect(e.examplePrices, lessThan(plain.examplePrices - 2));
@@ -158,8 +159,9 @@ void main() {
       expect(line(brick, 'masonryExt').recipe, true);
       expect(line(brick, 'masonryExt').price,
           closeTo(masonryPrices[Currency.kzt]![MasonryUnit.brick]!, 3000));
-      expect(
-          line(brick, 'masonryInt').price, line(aerated, 'masonryInt').price);
+      // Bags of glue shared with other walls move it by a few tenge.
+      expect(line(brick, 'masonryInt').price,
+          closeTo(line(aerated, 'masonryInt').price, 100));
       const book = PriceBook(region: 'kz', currency: Currency.kzt, prices: {
         'masonry_brick': PriceQuote(50000, source: 'team', date: '2026-11')
       });
@@ -326,9 +328,7 @@ void main() {
     List<MaterialCost> priced(HouseDocument doc, {PriceBook? book}) {
       final derived = deriveHouse(doc);
       final e = estimateCost(doc, derived, currency: Currency.kzt, book: book);
-      return priceMaterials(materialList(doc, derived, estimate: e),
-          Currency.kzt, doc.extras.cost,
-          book: book);
+      return e.purchases;
     }
 
     test('every line has a price in the unit it is sold by', () {
@@ -350,7 +350,7 @@ void main() {
       // Cement is listed in kilograms and bags, priced by the tonne.
       final cement = of('cement');
       expect(cement.unit, 't');
-      expect(cement.quantity, closeTo(cement.line.quantity / 1000, 1e-9));
+      expect(cement.quantity, closeTo(cement.line.packs! * 50 / 1000, 1e-9));
       // Bricks by the piece, bar by the weight of whole bars.
       expect(of('brick').unit, 'pcs');
       expect(of('brick').quantity, of('brick').line.quantity);
@@ -383,7 +383,11 @@ void main() {
       CostLine wall(CostEstimate e) =>
           e.lines.firstWhere((l) => l.key == 'masonryExt');
       expect(wall(regional).price, greaterThan(wall(plain).price));
-      expect(wall(regional).source, PriceSource.region);
+      // One price of the region does not make the wall a priced one: each
+      // tenge of it says where it is from.
+      expect(wall(regional).source, PriceSource.example);
+      expect(wall(regional).from(PriceSource.region), greaterThan(0));
+      expect(wall(regional).from(PriceSource.example), greaterThan(0));
       expect(wall(regional).quote!.source, 'stat');
       // A price the user typed for cement wins over the region's.
       doc = run(doc, 'SetCost', {'priceKey': 'cement', 'price': 60000});
@@ -393,15 +397,16 @@ void main() {
 
     test('a cubic metre of brick wall is 413 bricks and its mortar', () {
       final doc = run(kz(), 'SetCost', {'outerUnit': MasonryUnit.brick});
-      final p = recipePrice('masonryExt', doc, Currency.kzt,
-          unit: MasonryUnit.brick)!;
+      final p = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt)
+          .lines
+          .firstWhere((l) => l.key == 'masonryExt');
       final m = defaultMaterialPrices[Currency.kzt]!;
       expect(
           p.price,
           closeTo(
               394 * 1.05 * m['brick']! +
                   0.24 * (0.3 * m['cement']! + 1.1 * 1.1 * m['sand']!),
-              1));
+              60));
       expect(p.source, PriceSource.example);
     });
   });

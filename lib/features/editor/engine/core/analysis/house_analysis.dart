@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -426,6 +427,42 @@ FoundationTakeoff computeFoundationTakeoff(
       waterproofing: (lm * spec.width + lp * spec.partitionWidth) * 2);
 }
 
+/// The share of each wall's length that no other wall has: outside walls
+/// run through, bearing walls stop at them, and partitions at both, so
+/// masonry where walls meet is laid once.
+List<double> ownShare(List<WallInfo> walls) {
+  final out = List.filled(walls.length, 1.0);
+  for (final (i, w) in walls.indexed) {
+    if (w.role == WallRole.exterior || w.role == WallRole.temporary) continue;
+    final along = w.segment.end.pos - w.segment.start.pos.toDouble();
+    if (along <= 0) continue;
+    // The wall as counted, from one axis to the other.
+    final r = w.rect;
+    final own = w.horizontal
+        ? PlanRect(w.segment.start.pos.toDouble(), r.bottom,
+            w.segment.end.pos.toDouble(), r.top)
+        : PlanRect(r.left, w.segment.start.pos.toDouble(), r.right,
+            w.segment.end.pos.toDouble());
+    final others = <PlanRect>[];
+    for (final (j, o) in walls.indexed) {
+      if (j == i || o.role == WallRole.temporary) continue;
+      final first = o.role.index < w.role.index ||
+          (o.role == w.role &&
+              (o.thickness > w.thickness ||
+                  (o.thickness == w.thickness && j < i)));
+      if (!first || o.horizontal == w.horizontal) continue;
+      final c = PlanRect(
+          math.max(own.left, o.rect.left),
+          math.max(own.bottom, o.rect.bottom),
+          math.min(own.right, o.rect.right),
+          math.min(own.top, o.rect.top));
+      if (c.right > c.left && c.top > c.bottom) others.add(c);
+    }
+    out[i] = math.max(0, 1 - unionArea(others) / own.area);
+  }
+  return out;
+}
+
 class WallTakeoff {
   const WallTakeoff(
       {required this.exteriorLength,
@@ -477,7 +514,9 @@ WallTakeoff wallTakeoff(HouseDocument doc, DerivedHouse derived) {
     height += outerH;
     final g = derived.floors[f];
     gross += outlineLength(g.base) * outerH;
-    for (final wall in wallsOf(g.base, spec)) {
+    final walls = wallsOf(g.base, spec);
+    final own = ownShare(walls);
+    for (final (index, wall) in walls.indexed) {
       if (wall.role == WallRole.temporary) continue;
       final openings = g.openings
           .where((p) => p.status == 'ok' && p.host?.ref == wall.segment.ref)
@@ -497,7 +536,8 @@ WallTakeoff wallTakeoff(HouseDocument doc, DerivedHouse derived) {
                   wall.segment.start.pos.toDouble(),
                   wall.segment.end.pos.toDouble(),
                   h);
-      final volume = math.max(0.0, face - openings) * wall.thickness;
+      final volume =
+          math.max(0.0, face * own[index] - openings) * wall.thickness;
       switch (wall.role) {
         case WallRole.exterior:
           el += along;
@@ -664,7 +704,10 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
   return StructureTakeoff(
       beltExterior: be,
       beltBearing: bb,
-      beltExteriorVolume: be * outer * ringBeamHeight,
+      beltExteriorVolume:
+          math.max(0.0, be - 4 * outer * derived.floors.length) *
+              outer *
+              ringBeamHeight,
       beltBearingVolume: bbv,
       lintels: n,
       lintelLength: ll,
@@ -682,59 +725,39 @@ class RoofTakeoff {
       required this.eaves,
       required this.ridge,
       required this.hips,
+      this.valleys = 0,
       required this.verges,
       required this.slope});
 
   /// Slope area with the overhangs.
   final double area;
 
-  /// Eaves, where the gutters hang; the ridge; the four hips of a hip
-  /// roof; and the sloping edges at the gables.
+  /// Eaves, where the gutters hang; the ridge; the hips of a hip roof and
+  /// the valleys where its wings meet; and the sloping edges at the gables.
   final double eaves;
   final double ridge;
   final double hips;
+  final double valleys;
   final double verges;
 
   /// Length of one rafter from the ridge to the eaves.
   final double slope;
-
-  /// Rafters every 600 mm and battens every 350 mm, total metres.
-  double get rafterLength => area / 0.6;
-  double get battenLength => area / 0.35;
 }
 
-/// Null for a flat roof.
+/// Null for a flat roof. Measured from the slopes themselves, so a house
+/// that is not a rectangle is not counted as one.
 RoofTakeoff? roofTakeoff(HouseDocument doc) {
-  final roof = doc.roof;
-  if (!roof.pitched) return null;
-  final o = roof.overhang! / 1000;
-  final w = doc.footprint.width / 1000 + 2 * o;
-  final d = doc.footprint.depth / 1000 + 2 * o;
-  final a = roof.pitchDeg! * math.pi / 180;
-  final area = w * d / math.cos(a);
-  if (roof.type == RoofType.gable) {
-    final vertical = roof.ridgeDir == AxisDir.V;
-    final span = vertical ? w : d;
-    final run = vertical ? d : w;
-    final slope = span / 2 / math.cos(a);
-    return RoofTakeoff(
-        area: area,
-        eaves: 2 * run,
-        ridge: run,
-        hips: 0,
-        verges: 4 * slope,
-        slope: slope);
-  }
-  final short = math.min(w, d);
-  final long = math.max(w, d);
-  final rise = short / 2 * math.tan(a);
+  final shape = roofShape(doc);
+  if (shape == null) return null;
+  double m(RoofLine l) => shape.length(l) / 1000;
   return RoofTakeoff(
-      area: area,
-      eaves: 2 * (w + d),
-      ridge: long - short,
-      hips: 4 * math.sqrt(short * short / 2 + rise * rise),
-      verges: 0,
-      slope: short / 2 / math.cos(a));
+      area: shape.area / 1e6,
+      eaves: m(RoofLine.eaves),
+      ridge: m(RoofLine.ridge),
+      hips: m(RoofLine.hip),
+      valleys: m(RoofLine.valley),
+      verges: m(RoofLine.verge),
+      slope: shape.faces.fold(0.0, (s, f) => math.max(s, f.rise)) / 1000);
 }
 
 /// Masonry to lay, m³: the outside walls with the gables, and the inner
@@ -746,6 +769,9 @@ RoofTakeoff? roofTakeoff(HouseDocument doc) {
     exterior: math.max(
         0.0,
         ((net + st.gableArea) * structuralThickness(doc) -
+                // The outline runs along the outer faces: each of a floor's
+                // corners is on two walls and laid once.
+                4 * math.pow(structuralThickness(doc), 2) * wt.height -
                 st.beltExteriorVolume -
                 st.outerDisplaced) /
             1e9),

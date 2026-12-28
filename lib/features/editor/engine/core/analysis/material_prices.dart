@@ -1,6 +1,7 @@
+import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 
 /// Prices of the things on the shopping list, each in the unit it is sold
@@ -72,6 +73,16 @@ const materialPriceUnits = <String, String>{
   'stoveKit': 'pcs',
   'sandwichPipe': 'm',
   'chimneyCap': 'pcs',
+  // Trim and small parts of a pitched roof.
+  'valley': 'm',
+  'vergeTrim': 'm',
+  'flashing': 'm',
+  'sealTape': 'm',
+  'timberBracket': 'pcs',
+  'woodProtect': 'l',
+  // Inside.
+  'skirting': 'm',
+  'primer': 'l',
 };
 
 /// Example prices of the products, retail, late 2026: in tenge from
@@ -133,6 +144,14 @@ const defaultMaterialPrices = <Currency, Map<String, int>>{
     'stoveKit': 110000,
     'sandwichPipe': 22000,
     'chimneyCap': 12000,
+    'valley': 2500,
+    'vergeTrim': 2000,
+    'flashing': 3500,
+    'sealTape': 300,
+    'timberBracket': 250,
+    'woodProtect': 900,
+    'skirting': 1200,
+    'primer': 700,
   },
   Currency.cny: {
     'cement': 500,
@@ -189,6 +208,14 @@ const defaultMaterialPrices = <Currency, Map<String, int>>{
     'stoveKit': 1500,
     'sandwichPipe': 300,
     'chimneyCap': 150,
+    'valley': 32,
+    'vergeTrim': 25,
+    'flashing': 45,
+    'sealTape': 4,
+    'timberBracket': 3,
+    'woodProtect': 12,
+    'skirting': 15,
+    'primer': 9,
   },
 };
 
@@ -240,10 +267,11 @@ class MaterialCost {
       required this.quantity,
       this.price,
       this.source = PriceSource.example,
-      this.quote});
+      this.quote,
+      this.covered = 0});
   final MaterialLine line;
 
-  /// The price key, and how much of [unit] is bought.
+  /// The price key, and how much of [unit] is paid for.
   final String key;
   final String unit;
   final double quantity;
@@ -252,26 +280,50 @@ class MaterialCost {
   final int? price;
   final PriceSource source;
   final PriceQuote? quote;
-  double get total => price == null ? 0 : quantity * price!;
+
+  /// The share a contractor brings for the price agreed with them, 0 to 1:
+  /// needed on the site, not bought by the family.
+  final double covered;
+
+  /// What it comes to, whoever buys it, and what of that the family does:
+  /// whole money, so every sum of lines is the sum of what is shown.
+  double get full => price == null ? 0 : roundMoney(quantity * price!) + 0.0;
+  double get total => full - roundMoney(full * covered);
 }
 
-/// Prices every line of [list]: whole bags for products sold by the bag,
-/// the weight of whole bars for bar, otherwise the quantity to buy in the
-/// unit the product is priced by.
+/// Prices every line of [list] by what is paid for: whole packs, unless the
+/// supplier opens one; the weight of whole bars; pieces and measures of
+/// everything else.
 List<MaterialCost> priceMaterials(
     List<MaterialLine> list, Currency currency, CostSpec spec,
     {PriceBook? book}) {
+  final d = spec.details;
+  bool contracted(String line) =>
+      spec.installedPrices.contains(line) && spec.prices.containsKey(line);
   return [
     for (final l in list)
       () {
         final key = materialPriceKey(l.key);
         final unit = priceUnitOf(key) ?? l.unit;
+        // Wire is sold by the metre off the coil.
+        final loose = l.key == 'cable' || d.loose.contains(l.key);
+        final bought = buy(l.quantity, pack: l.packSize, divisible: loose);
         final quantity = unit == 'bag'
-            ? (l.packs ?? 0).toDouble()
+            ? bought.quantity / l.packSize!
             : unit == 't' && l.weight != null
                 ? l.weight! / 1000
-                : l.quantity * l.priceFactor;
+                : bought.quantity * l.priceFactor;
         final p = productPrice(key, currency, spec, book: book);
+        final net = l.lines.values.fold(0.0, (s, v) => s + v);
+        final all = math.max(net, l.parts.values.fold(0.0, (s, v) => s + v));
+        final covered = d.contracts.containsKey(l.stage)
+            ? 1.0
+            : all <= 0
+                ? 0.0
+                : l.lines.entries
+                        .where((e) => contracted(e.key))
+                        .fold(0.0, (s, e) => s + e.value) /
+                    all;
         return MaterialCost(
             line: l,
             key: key,
@@ -279,9 +331,34 @@ List<MaterialCost> priceMaterials(
             quantity: quantity,
             price: p?.price,
             source: p?.source ?? PriceSource.example,
-            quote: p?.quote);
+            quote: p?.quote,
+            covered: covered);
       }()
   ];
+}
+
+/// A product's part of a line of the estimate.
+typedef KitPart = ({MaterialCost product, int amount});
+
+/// The shopping list by the line of the estimate each product goes into.
+/// Whole packs are shared by what each line uses, to the last unit of
+/// money, so the lines and the list are one sum.
+Map<String, List<KitPart>> lineKits(List<MaterialCost> priced) {
+  final out = <String, List<KitPart>>{};
+  for (final m in priced) {
+    final uses = m.line.lines;
+    if (uses.isEmpty) continue;
+    final keys = uses.keys.toList();
+    // What the row takes for no line of its own is a share of it too.
+    final rest = m.line.parts.values.fold(0.0, (s, v) => s + v) -
+        uses.values.fold(0.0, (s, v) => s + v);
+    final amounts = shareOut(
+        m.full.round(), [for (final k in keys) uses[k]!, math.max(0, rest)]);
+    for (final (i, k) in keys.indexed) {
+      (out[k] ??= []).add((product: m, amount: amounts[i]));
+    }
+  }
+  return out;
 }
 
 /// Cement in a cubic metre of concrete mixed on site with CEM I 42.5
@@ -319,76 +396,3 @@ const grooveBarPerM2 = 2.5;
 
 /// Bar in a cubic metre of slab, kg.
 const slabBarPerM3 = 100.0;
-
-/// The price per unit of an estimate line worked out from the prices of
-/// what it is made of, for the lines the shopping list fully covers; null
-/// for the others. Waste is included as the list includes it.
-UnitPrice? recipePrice(String key, HouseDocument doc, Currency currency,
-    {PriceBook? book, MasonryUnit unit = MasonryUnit.aerated}) {
-  final spec = doc.extras.cost;
-  final used = <UnitPrice>[];
-  double? m(String k) {
-    final p = productPrice(k, currency, spec, book: book);
-    if (p == null) return null;
-    used.add(p);
-    return p.price.toDouble();
-  }
-
-  double rebarKg(double kg) => kg / 1000 * (m('rebar') ?? 0);
-  double concrete(String grade) => spec.concreteOnSite
-      ? cementPerM3(grade) / 1000 * m('cement')! +
-          sandPerM3Concrete * m('sand')! +
-          stonePerM3Concrete * m('crushedStone')!
-      : m('concrete')!;
-  double masonry(double thickness) => switch (unit) {
-        MasonryUnit.aerated => 1.05 * m('blockAerated')! +
-            gluePerM3Aerated / 25 * m('glue')! +
-            rebarKg(grooveBarPerM2 / (thickness / 1000) * 1.05 * barKgPerM(8)),
-        _ => unitsPerM3[unit]! *
-                1.05 *
-                m(unit == MasonryUnit.brick ? 'brick' : 'blockCinder')! +
-            mortarPerM3[unit]! *
-                (cementPerM3Mortar / 1000 * m('cement')! +
-                    sandPerM3Mortar * 1.1 * m('sand')!),
-      };
-
-  final belt = structuralThickness(doc) / 1000;
-  const h = ringBeamHeight / 1000;
-  final double? price = switch (key) {
-    'cushion' => 1.15 * m('gravel')!,
-    'formwork' => m('formBoard'),
-    'dampproof' => 1.1 * m('bitumenRoll')!,
-    'concrete' when spec.concreteOnSite =>
-      concrete(doc.extras.foundation.concrete),
-    'masonryExt' => masonry(structuralThickness(doc)),
-    'masonryInt' => masonry(doc.defaults.innerWallThickness.toDouble()),
-    // Four Ø12 with their laps and a Ø6 stirrup every 250 mm.
-    'ringBeam' => concrete('') +
-        rebarKg((4 * barKgPerM(12) * 1.08 +
-                4 * (2 * (belt - 0.08 + h - 0.08) + 0.15) * barKgPerM(6)) /
-            (belt * h) *
-            1.05),
-    'chimney' => chimneyBricksPerM * 1.05 * m('brick')! +
-        chimneyMortarPerM *
-            (cementPerM3Mortar / 1000 * m('cement')! +
-                sandPerM3Mortar * 1.1 * m('sand')!),
-    'floorSlab' || 'roofSlab' => concrete('') +
-        rebarKg(slabBarPerM3 * 1.05) +
-        m('formBoard')! / (doc.defaults.slabThickness / 1000),
-    _ => null,
-  };
-  if (price == null) return null;
-  final source = used.every((p) => p.source == PriceSource.own)
-      ? PriceSource.own
-      : used.any((p) => p.source != PriceSource.example)
-          ? PriceSource.region
-          : PriceSource.example;
-  final quotes = used.map((p) => p.quote).whereType<PriceQuote>();
-  return (
-    price: price.round(),
-    source: source,
-    quote: quotes.isEmpty
-        ? null
-        : quotes.reduce((a, b) => a.date.compareTo(b.date) <= 0 ? a : b)
-  );
-}

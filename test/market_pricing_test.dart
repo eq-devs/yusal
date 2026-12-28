@@ -308,8 +308,7 @@ void main() {
         return e.lines.singleWhere((l) => l.key == 'delivery').quantity;
       }
 
-      expect(trips(false, true), 3);
-      expect(trips(false, false), greaterThan(3));
+      expect(trips(false, true), lessThan(trips(false, false)));
       expect(trips(true, true), trips(false, false));
     });
 

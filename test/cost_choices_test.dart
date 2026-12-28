@@ -294,7 +294,15 @@ void main() {
     final now = estimateCost(doc, derived).total;
     final choices = costChoices(doc, derived);
     // Everything that can be saved, taken together.
-    final all = bestCombination(choices, 1e12)!;
+    double together(List<CostChoice> set) {
+      var next = doc;
+      for (final c in set) {
+        next = withChoice(next, c.group, c.value);
+      }
+      return estimateCost(next, derived).total - now;
+    }
+
+    final all = bestCombination(choices, 1e12, together: together)!;
     expect(all.reaches, false);
     expect(all.changes.length, greaterThan(1));
     var next = doc;
@@ -596,7 +604,9 @@ void main() {
       for (final p in walls.parts)
         if (((then.parts[p.part] ?? 0) - p.budget).abs() >= 0.5) p.part
     };
-    expect(off, {'outerWalls'});
+    // Bags shared with the inner walls and the lorries move with them.
+    expect(off, contains('outerWalls'));
+    expect(off.difference({'outerWalls', 'innerWalls', 'general'}), isEmpty);
     expect(then.choices['outerUnit'], plan.choices['outerUnit']);
   });
 }

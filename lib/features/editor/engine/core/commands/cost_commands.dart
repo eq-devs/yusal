@@ -1,0 +1,90 @@
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+
+/// Changes to how the estimate is worked out and to the book of the site.
+
+/// [cost] with [patch] laid over its details: each key replaces what was
+/// there, null takes it away, and a map is laid over key by key. The book
+/// is written by [recordEvents] alone. Null when it is not valid.
+CostSpec? patchDetails(CostSpec cost, Map<String, dynamic> patch) {
+  if (patch.containsKey('events')) return null;
+  final was = cost.details.toJson();
+  final next = <String, Object?>{...was};
+  for (final e in patch.entries) {
+    final value = e.value;
+    final old = was[e.key];
+    if (value is Map && !const {'sheet', 'timber'}.contains(e.key)) {
+      next[e.key] = {
+        if (old is Map) ...old.cast<String, Object?>(),
+        ...value.cast<String, Object?>()
+      }..removeWhere((_, v) => v == null);
+    } else {
+      next[e.key] = value;
+    }
+    if (next[e.key] == null) next.remove(e.key);
+  }
+  final errors = <String>[];
+  final details =
+      CostDetails.fromJson(next, '', JsonReader((_, at, __) => errors.add(at)));
+  if (errors.isNotEmpty || details.problems('').isNotEmpty) return null;
+  var out = cost.copyWith(details: details);
+  // A price was for the block it was given for.
+  for (final u in MasonryUnit.values) {
+    final a = cost.details.block(u);
+    final b = details.block(u);
+    if (a.length == b.length && a.width == b.width && a.height == b.height) {
+      continue;
+    }
+    out = withoutPrices(out, {
+      if (cost.outerUnit == u) 'masonryExt',
+      if (cost.innerUnit == u) 'masonryInt',
+      switch (u) {
+        MasonryUnit.aerated => 'blockAerated',
+        MasonryUnit.brick => 'brick',
+        MasonryUnit.cinder => 'blockCinder'
+      }
+    });
+  }
+  // A square metre of sheet is no longer the same square metre.
+  if ((cost.details.sheet?.byCover ?? false) !=
+      (details.sheet?.byCover ?? false)) {
+    out = withoutPrices(out, {'roofSheet', 'profiledSheet', 'seamSheet'});
+  }
+  return out;
+}
+
+/// [cost] without the user's own prices of [keys]: they were given for
+/// something else.
+CostSpec withoutPrices(CostSpec cost, Set<String> keys) =>
+    !cost.prices.keys.any(keys.contains)
+        ? cost
+        : cost.copyWith(prices: {
+            for (final e in cost.prices.entries)
+              if (!keys.contains(e.key)) e.key: e.value
+          }, installedPrices: [
+            for (final k in cost.installedPrices)
+              if (!keys.contains(k)) k
+          ]);
+
+/// [cost] with the outside or inner walls laid from [unit]. A price of the
+/// wall was for the block it had.
+CostSpec withUnit(CostSpec cost, {MasonryUnit? outer, MasonryUnit? inner}) =>
+    withoutPrices(cost.copyWith(outerUnit: outer, innerUnit: inner), {
+      if (outer != null && outer != cost.outerUnit) 'masonryExt',
+      if (inner != null && inner != cost.innerUnit) 'masonryInt',
+    });
+
+/// [cost] with [added] written into the book, all or none. One already in
+/// it is the same entry sent again and changes nothing.
+(CostSpec?, EntryProblem?) recordEvents(CostSpec cost, List<SiteEvent> added) {
+  final events = [...cost.details.events];
+  for (final e in added) {
+    final problem = entryProblem(events, e);
+    if (problem == EntryProblem.repeated) {
+      if (events.firstWhere((x) => x.id == e.id) == e) continue;
+    }
+    if (problem != null) return (null, problem);
+    events.add(e);
+  }
+  return (cost.copyWith(details: cost.details.copyWith(events: events)), null);
+}

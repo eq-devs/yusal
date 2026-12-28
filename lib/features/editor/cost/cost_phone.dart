@@ -9,8 +9,6 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
-import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
@@ -1429,11 +1427,7 @@ extension PhoneCostPart on HouseEditorState {
     final t = Tokens.of(context);
     final e = estimate;
     final sym = currencySymbol(e.currency);
-    final all = priceMaterials(
-        materialList(history.present, derived, estimate: e),
-        e.currency,
-        history.present.extras.cost,
-        book: priceBook?.currency == e.currency ? priceBook : null);
+    final all = e.purchases;
     final stages = [
       for (final s in costStages)
         if (all.any((c) => c.line.stage == s)) s
@@ -1479,7 +1473,7 @@ extension PhoneCostPart on HouseEditorState {
                 tooltip: tr3('导出', 'Экспорттау', 'Экспорт', 'Export',
                     ky: 'Экспорттоо', uz: 'Eksport'),
                 onPressed: () => shareMaterials(
-                    materialList(history.present, derived, estimate: e)),
+                    [for (final m in e.purchases) m.line]),
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 icon: const Icon(YIcons.share, size: 21)),
           ])),

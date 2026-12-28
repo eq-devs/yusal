@@ -254,7 +254,15 @@ extension CostToolsPart on HouseEditorState {
   /// tap; or, when no set of them does, how far the materials can take it.
   List<Widget> costCombinationRows(double over, Currency cur, Tokens t) {
     final combo =
-        bestCombination(costChoiceList(), over, doc: history.present);
+        bestCombination(costChoiceList(), over, doc: history.present,
+            together: (set) {
+      var doc = history.present;
+      for (final c in set) {
+        doc = withChoice(doc, c.group, c.value);
+      }
+      return estimateCost(doc, derived, currency: cur, book: priceBook).total -
+          estimate.total;
+    });
     if (combo == null) return const [];
     final muted = TextStyle(color: t.muted, fontSize: 13);
     if (!combo.reaches) {

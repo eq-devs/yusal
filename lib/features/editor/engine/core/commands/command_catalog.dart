@@ -72,6 +72,9 @@ final number = ArgType(const {'type': 'number'},
 final flag = ArgType(const {'type': 'boolean'},
     (v, at) => v is bool ? v : _bad(at, 'expected true or false'));
 
+/// An object the command reads field by field.
+const record = ArgType({'type': 'object'}, _object);
+
 /// The id of something in the house: [of] says of what.
 ArgType reference(String of) => ArgType({
       'type': 'string',
@@ -951,6 +954,23 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     const CommandArgument('region', text,
         nullable: true, note: 'Where the house is built, for local prices.'),
   ]),
+  CommandSpec(
+      'SetCostDetails',
+      'cost',
+      'Change how things are bought and built: the sheet, timber and blocks '
+          'used, whole packs, what suppliers bring, how far services are '
+          'drawn, stages given to a contractor, spending limits.',
+      [
+        _need('details', record,
+            'Fields to change; null takes one back to its default.')
+      ]),
+  CommandSpec(
+      'RecordSite',
+      'cost',
+      'Write orders, deliveries, use of materials, contracts and payments '
+          'into the book of the site. Entries are never changed; a reverse '
+          'entry takes one back.',
+      [_need('events', listOf(record))]),
   CommandSpec(
       'AddCostItem', 'cost', 'Add a line of your own to the estimate.', [
     _need('name', text),

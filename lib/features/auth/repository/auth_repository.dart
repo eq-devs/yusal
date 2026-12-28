@@ -95,11 +95,7 @@ final class HttpAuthRepository implements AuthRepository {
     final data = await api.request('POST', '/auth/oauth/$provider',
         body: {'id_token': idToken, if (name != null) 'name': name},
         auth: false) as Map<String, dynamic>;
-    api.takeTokens(data);
-    await api.saveTokens();
-    final account = api.setMe(data['user'] as Map<String, dynamic>);
-    api.notify();
-    return account;
+    return _signedIn(data);
   }
 
   /// Email sign-in; [register] creates the account first. [name] is the
@@ -116,6 +112,36 @@ final class HttpAuthRepository implements AuthRepository {
                 'name': name.trim(),
             },
             auth: false) as Map<String, dynamic>;
+    return _signedIn(data);
+  }
+
+  /// Whether this server can mail a code for a forgotten password. False
+  /// when it cannot be asked: the way in is then simply not offered.
+  Future<bool> canResetPassword() async {
+    try {
+      final data = await api.request('GET', '/auth/password/reset',
+          auth: false);
+      return data is Map && data['on'] == true;
+    } on ApiFailure {
+      // Offline, or a server from before it could.
+      return false;
+    }
+  }
+
+  /// Mails a code to [email]. The answer is the same whether or not an
+  /// account has it. [lang] is the language of the letter.
+  Future<void> sendPasswordCode(String email, String lang) =>
+      api.request('POST', '/auth/password/code',
+          body: {'email': email.trim(), 'lang': lang}, auth: false);
+
+  /// Sets a new password with the [code] from the email and signs in.
+  Future<Account> resetPassword(
+          String email, String code, String password) async =>
+      _signedIn(await api.request('POST', '/auth/password/reset',
+          body: {'email': email.trim(), 'code': code, 'password': password},
+          auth: false) as Map<String, dynamic>);
+
+  Future<Account> _signedIn(Map<String, dynamic> data) async {
     api.takeTokens(data);
     await api.saveTokens();
     final account = api.setMe(data['user'] as Map<String, dynamic>);

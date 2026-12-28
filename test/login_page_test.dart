@@ -8,17 +8,18 @@ import 'package:yusal/features/auth/page.dart';
 import 'http_backend_test.dart' show FakeApi;
 import 'support/test_scope.dart';
 
-Future<void> pumpLogin(WidgetTester t) async {
+Future<TestHttp> pumpLogin(WidgetTester t, [FakeApi? api]) async {
   t.view.physicalSize = const Size(412, 915);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   final http =
-      TestHttp('https://api.test', client: MockClient(FakeApi().handle));
+      TestHttp('https://api.test', client: MockClient((api ?? FakeApi()).handle));
   await t.pumpWidget(TestScope(
       repos: http,
       child: MaterialApp(
           theme: buildTheme(Tokens.light), home: const LoginPage())));
   await t.pumpAndSettle();
+  return http;
 }
 
 void main() {
@@ -69,5 +70,50 @@ void main() {
     await t.enterText(find.byKey(const Key('email-password')), 'x');
     await t.pump();
     expect(of('email-password').errorText, isNull);
+  });
+
+  testWidgets('a forgotten password is offered only where a code can be mailed',
+      (t) async {
+    await pumpLogin(t);
+    await t.tap(find.byKey(const Key('email-open')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('email-forgot')), findsNothing);
+  });
+
+  testWidgets('a forgotten password is replaced with the code from the email',
+      (t) async {
+    final api = FakeApi()..resetOn = true;
+    final client = await pumpLogin(t, api);
+    await t.tap(find.byKey(const Key('email-open')));
+    await t.pumpAndSettle();
+    await t.enterText(
+        find.byKey(const Key('email-address')), 'ana@example.com');
+    await t.tap(find.byKey(const Key('email-forgot')));
+    await t.pumpAndSettle();
+    // One thing at a time: the address first, already filled in.
+    expect(find.byKey(const Key('email-password')), findsNothing);
+    expect(find.byKey(const Key('email-code')), findsNothing);
+    final submit = find.byKey(const Key('email-reset'));
+    await t.tap(submit);
+    await t.pumpAndSettle();
+    expect(api.requests.last.url.path, '/auth/password/code');
+    expect(api.requests.last.body, contains('ana@example.com'));
+
+    await t.enterText(find.byKey(const Key('email-code')), '999999');
+    await t.enterText(find.byKey(const Key('email-password')), 'new-pass-1');
+    await t.tap(submit);
+    await t.pumpAndSettle();
+    expect(
+        t
+            .widget<TextField>(find.byKey(const Key('email-code')))
+            .decoration!
+            .errorText,
+        isNotNull);
+    expect(client.api.currentAccount, isNull);
+    await t.enterText(find.byKey(const Key('email-code')), '123456');
+    await t.tap(submit);
+    await t.pumpAndSettle(const Duration(seconds: 5));
+    expect(client.api.currentId, 'u1');
+    expect(t.takeException(), isNull);
   });
 }

@@ -20,6 +20,9 @@ class FakeApi {
   int accessVersion = 1;
   bool expireNextAccess = false;
 
+  /// Whether this server can mail a code for a forgotten password.
+  bool resetOn = false;
+
   /// Answers /auth/refresh with this status (e.g. 502 while the server is down).
   int? refreshStatus;
 
@@ -113,6 +116,14 @@ class FakeApi {
         if (body['password'] != 'correct-horse') {
           return fail(401, 'INVALID_CREDENTIALS');
         }
+        return ok({...tokens(), 'user': user, 'is_new': false});
+      case ('GET', '/auth/password/reset'):
+        return resetOn ? ok({'on': true}) : fail(404, 'NOT_FOUND');
+      case ('POST', '/auth/password/code'):
+        return ok('sent');
+      case ('POST', '/auth/password/reset'):
+        final body = jsonDecode(r.body) as Map<String, dynamic>;
+        if (body['code'] != '123456') return fail(400, 'INVALID_CODE');
         return ok({...tokens(), 'user': user, 'is_new': false});
       case ('POST', '/auth/refresh'):
         if (refreshStatus case final status?) {

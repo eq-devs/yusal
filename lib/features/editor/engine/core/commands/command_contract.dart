@@ -168,6 +168,10 @@ CommandResult _executeCommand(
     return Applied(next.withExtras(prunedExtras(extras, next.floors)));
   }
 
+  CommandResult edited(EditResult result, String code) => result.accepted
+      ? apply(result.document!)
+      : Rejected(code, result.error!, objectIds: result.objectIds);
+
   try {
     if (_validInputs[state] != true) {
       if (validateHouse(doc).isNotEmpty) {
@@ -209,17 +213,11 @@ CommandResult _executeCommand(
     if (['AddDrawnWall', 'UpdateDrawnWall', 'DeleteDrawnWall']
         .contains(command.kind)) {
       final result = editDrawnWall(doc, command.kind, args, context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'WALL_CONFLICT');
     }
     if (command.kind == 'SetDrawnWallHeight') {
       final result = setDrawnWallHeight(doc, args, context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'WALL_CONFLICT');
     }
     // A room's clear size, typed on its card; not one of the catalog's
     // commands, so the assistant does not see it.
@@ -231,10 +229,7 @@ CommandResult _executeCommand(
           args['width'] as int,
           args['depth'] as int,
           context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'WALL_CONFLICT');
     }
     // A side of a room pulled on the plan; the finger's own command, so
     // the assistant does not see it either.
@@ -246,10 +241,7 @@ CommandResult _executeCommand(
           args['side'] as RoomSide,
           args['pos'] as int,
           context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'WALL_CONFLICT');
     }
     // The pieces a wall, a stair or the outline now runs through, moved
     // the least way back into a room.
@@ -295,10 +287,7 @@ CommandResult _executeCommand(
     }
     if (command.kind == 'MoveDrawnWall') {
       final result = moveDrawnWall(doc, args, context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('WALL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'WALL_CONFLICT');
     }
     if (command.kind == 'CutOutline' || command.kind == 'RestoreOutline') {
       final ids = (args['floorIds'] as List?)?.cast<String>() ??
@@ -312,10 +301,7 @@ CommandResult _executeCommand(
               (args['depth'] as num).round(),
               context.newId)
           : restoreOutline(doc, ids);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'SPATIAL_CONFLICT');
     }
     // Grown or shrunk on the left or bottom side: everything in the house
     // keeps its place against that side's far wall. Flipped, sized on the
@@ -340,10 +326,7 @@ CommandResult _executeCommand(
     if (command.kind == 'MirrorPlan') {
       final result =
           mirrorPlan(doc, horizontal: args['direction'] != 'vertical');
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'SPATIAL_CONFLICT');
     }
     if (command.kind == 'EnableWallDrawing') {
       return apply(
@@ -352,10 +335,7 @@ CommandResult _executeCommand(
     if (command.kind == 'MoveLocalWall') {
       final result = moveLocalWall(doc, args['floorId'] as String,
           args['anchor'] as BoundaryAnchor, args['pos'] as int, context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'SPATIAL_CONFLICT');
     }
     if (command.kind == 'SplitSpace') {
       final result = splitSpace(
@@ -366,10 +346,7 @@ CommandResult _executeCommand(
           args['x'] as int,
           args['y'] as int,
           context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'SPATIAL_CONFLICT');
     }
     if (command.kind == 'CarveRoom') {
       final result = carveRoom(
@@ -381,10 +358,7 @@ CommandResult _executeCommand(
           args['top'] as int,
           args['roomType'] as RoomType? ?? RoomType.custom,
           context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'SPATIAL_CONFLICT');
     }
     if (command.kind == 'PlaceStair') {
       final result = placeStair(
@@ -397,16 +371,11 @@ CommandResult _executeCommand(
           context.newId,
           type: args['type'] as StairType?,
           stairId: args['stairId'] as String?);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('SPATIAL_CONFLICT', result.error!,
-              objectIds: result.objectIds);
+      return edited(result, 'SPATIAL_CONFLICT');
     }
     if (command.kind == 'RemoveStair') {
       final result = removeStair(doc, args['stairId'] as String, context.newId);
-      return result.accepted
-          ? apply(result.document!)
-          : Rejected('NOT_FOUND', result.error!, objectIds: result.objectIds);
+      return edited(result, 'NOT_FOUND');
     }
     if (command.kind == 'DeleteAxis') {
       final result = deleteAxis(doc, args['axisId'] as String, context.newId,

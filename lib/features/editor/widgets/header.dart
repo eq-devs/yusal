@@ -398,7 +398,7 @@ extension EditorHeaderPart on HouseEditorState {
           PopupMenuItem(
               value: 'export',
               child: Text(tr3(
-                  '导出 .house', '.house файлын шығару', 'Экспорт .house', 'Export .house', ky: '.house экспорттоо', uz: '.house eksport qilish'))),
+                  '导出 .uisal', '.uisal файлын шығару', 'Экспорт .uisal', 'Export .uisal', ky: '.uisal экспорттоо', uz: '.uisal eksport qilish'))),
           if (prefs) ...[
             if (divider) const PopupMenuDivider(),
             const PopupMenuItem(

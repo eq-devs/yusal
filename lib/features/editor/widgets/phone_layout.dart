@@ -612,7 +612,8 @@ extension PhoneLayoutPart on HouseEditorState {
                   ky: 'План', uz: 'Reja');
               final cost = tr3('造价', 'Құны', 'Стоимость', 'Cost',
                   ky: 'Наркы', uz: 'Narxi');
-              final costLabel = costChipText.isEmpty ? cost : costChipText;
+              final costLabel = dragCostText ??
+                  (costChipText.isEmpty ? cost : costChipText);
               // Three equal parts while each label fits its third; on a
               // narrow phone each part is as wide as its label needs, the
               // price first among them.
@@ -962,7 +963,7 @@ extension PhoneLayoutPart on HouseEditorState {
                         tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру', 'Копировать как новый вариант', 'Copy as a new option', ky: 'Жаңы вариант катары көчүрүү', uz: 'Yangi variant sifatida nusxalash')),
                     row('compare', YIcons.swap,
                         tr3('方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish')),
-                    // PDF, PNG and the .house file: one row, then which.
+                    // PDF, PNG and the .uisal file: one row, then which.
                     row('exports', YIcons.share,
                         tr3('发出去…', 'Жіберу…', 'Отправить…', 'Send out…', ky: 'Жөнөтүү…', uz: 'Yuborish…')),
                     group(tr3('应用', 'Қолданба', 'Приложение', 'App', ky: 'Колдонмо', uz: 'Ilova')),
@@ -1025,7 +1026,7 @@ extension PhoneLayoutPart on HouseEditorState {
               row('png', YIcons.image,
                   tr3('本层平面图 PNG', 'Қабат жоспары PNG', 'План этажа в PNG', 'This floor plan as PNG', ky: 'Кабат планы PNG', uz: 'Qavat rejasi PNG')),
               row('export', YIcons.share,
-                  tr3('设计文件 .house', 'Жоба файлы .house', 'Файл проекта .house', 'Design file .house', ky: 'Долбоор файлы .house', uz: 'Loyiha fayli .house')),
+                  tr3('设计文件 .uisal', 'Жоба файлы .uisal', 'Файл проекта .uisal', 'Design file .uisal', ky: 'Долбоор файлы .uisal', uz: 'Loyiha fayli .uisal')),
               group(tr3('给大家', 'Барлығына', 'Всем', 'For everyone',
                   ky: 'Баарына', uz: 'Hammaga')),
               row('post', YIcons.people,

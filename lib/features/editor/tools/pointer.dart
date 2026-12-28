@@ -114,6 +114,8 @@ extension PlanPointerPart on HouseEditorState {
       !browse && !spatialTool && !_ownPointerTools.contains(tool);
 
   void planPointerMove(PointerMoveEvent e, Size size) {
+    // The page went away with the finger still on it.
+    if (!mounted) return;
     if (mousePan != null) {
       panCanvas(e.position - mousePan!);
       mousePan = e.position;
@@ -187,6 +189,8 @@ extension PlanPointerPart on HouseEditorState {
   }
 
   void planPointerCancel(PointerCancelEvent e, Size size) {
+    // The page went away with the finger still on it.
+    if (!mounted) return;
     if (mousePan != null) {
       mousePan = null;
       return;
@@ -204,6 +208,8 @@ extension PlanPointerPart on HouseEditorState {
   }
 
   void planPointerUp(PointerUpEvent e, Size size) {
+    // The page went away with the finger still on it.
+    if (!mounted) return;
     if (mousePan != null) {
       mousePan = null;
       return;

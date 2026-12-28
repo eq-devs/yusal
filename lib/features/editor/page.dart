@@ -420,6 +420,12 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   AppLang? costChipLang;
   String costChip = '';
 
+  /// The house under the finger last priced, how far it is from the one the
+  /// drag began with, and the pause before the next is priced.
+  HouseDocument? dragCostFor;
+  double dragCost = 0;
+  Timer? dragCostTimer;
+
   /// How many findings of the issues tab ask for a change (严重 and 建议改),
   /// counted once per document for the plan page's reminder.
   HouseDocument? issueCountFor;
@@ -1104,6 +1110,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     LastOpenProject.write(null);
     wallHoldTimer?.cancel();
     changeNoteTimer?.cancel();
+    dragCostTimer?.cancel();
     flashTimer?.cancel();
     previewTimer?.cancel();
     costPlay?.cancel();

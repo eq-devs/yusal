@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 Leaving the editor with a finger still on a wall threw when the finger was lifted. → `test/cost/live_test.dart` 'a second finger or leaving the page drops the drag'.
 - 2026-12-28 A slow answer for the city chosen before could take the place of the prices of the city chosen now, and prices that did not load were never asked for again. → `test/cost/pages_test.dart` 'E02'.
 - 2026-12-28 Market prices were taken for Almaty when no city had been said. → `test/cost/pages_test.dart` 'no city is assumed'.
 - 2026-12-28 Goods in the store were taken off in every stage that needs them. They serve the stages in the order they are built. → `test/cost/plan_cases_test.dart` 'I04'.

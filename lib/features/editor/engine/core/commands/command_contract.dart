@@ -14,6 +14,7 @@ import 'package:yusal/features/editor/engine/core/commands/extras_commands.dart'
 import 'package:yusal/features/editor/engine/core/commands/furnish_room.dart';
 import 'package:yusal/features/editor/engine/core/commands/outline_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/mirror_commands.dart';
+import 'package:yusal/features/editor/engine/core/commands/copy_room.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_follow.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
@@ -322,6 +323,15 @@ CommandResult _executeCommand(
       if (!back.accepted) return Rejected('SPATIAL_CONFLICT', back.error!);
       return Applied(
           extractDesignState(back.document!).withExtras(back.document!.extras));
+    }
+    if (command.kind == 'CopyRoom') {
+      final result = copyRoom(
+          doc, args['roomId'] as String, args['toRoomId'] as String,
+          mirror: args['mirror'] as String?,
+          replace: args['replace'] == true,
+          windows: args['windows'] == true,
+          newId: context.newId);
+      return edited(result, result.code);
     }
     if (command.kind == 'MirrorPlan') {
       final result =

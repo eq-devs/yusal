@@ -739,8 +739,12 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// deleted as one. Empty when one thing at a time is picked.
   final pickedFurniture = <String>{};
 
+  /// Doors and windows picked together, to be sized as one.
+  final pickedOpenings = <String>{};
+
   void clearSelection() {
     pickedFurniture.clear();
+    pickedOpenings.clear();
     panelFull = false;
     roomUses = false;
     selectedRoomId = null;

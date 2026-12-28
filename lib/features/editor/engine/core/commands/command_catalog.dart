@@ -608,6 +608,19 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       [_need('roomId', _room), _need('value', text)]),
   CommandSpec('SetRoomType', 'rooms', 'Set what a room is used as.',
       [_need('roomId', _room), _need('value', choice(RoomType.values))]),
+  CommandSpec(
+      'CopyRoom',
+      'rooms',
+      'Fit out another room as this one: its use, furniture and points, and '
+          'on asking its windows. Whole or not at all.',
+      [
+        _need('roomId', _room),
+        _need('toRoomId', _room),
+        _may('mirror', word(const ['horizontal', 'vertical'])),
+        _may('replace', flag,
+            'Take out what stands there; without it a room in use is refused.'),
+        _may('windows', flag),
+      ]),
   CommandSpec('MergeRooms', 'rooms', 'Join two rooms that share a side.',
       [_need('roomIdA', _room), _need('roomIdB', _room), _confirmHosted]),
   CommandSpec('SplitSpace', 'rooms',
@@ -668,6 +681,13 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     _may('width', integer),
     _may('height', integer),
     _may('sill', integer),
+  ]),
+  CommandSpec('ResizeOpenings', 'openings',
+      'Give several openings one size or sill; all or none change.', [
+    _need('openingIds', listOf(_opening)),
+    _may('width', integer),
+    _may('height', integer),
+    _may('sill', integer, 'Of windows and sliding doors.'),
   ]),
   CommandSpec('MoveOpening', 'openings',
       'Move an opening along its wall or to another.', [

@@ -237,7 +237,7 @@ extension PlanCanvasPart on HouseEditorState {
                                   showDimensions: showDimensions,
                                   foundation: showFoundation && floorIndex == 0 ? foundationTakeoff(history.present, derived) : null,
                                   sleeves: history.present.extras.sleeves,
-                                  highlights: [...highlights, if (barOuterWall case final r?) r],
+                                  highlights: [...highlights, ...pickedOpeningAreas, if (barOuterWall case final r?) r],
                                   pulse: pulse,
                                   measure: tool == EditorTool.trace
                                       ? tracePoints

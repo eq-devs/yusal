@@ -64,6 +64,15 @@ extension PickingPart on HouseEditorState {
       return;
     }
     final opening = placements.firstOrNull;
+    // Several doors and windows, picked as furniture is below.
+    if (pickedOpenings.isNotEmpty && tool != EditorTool.selectWall) {
+      update(() {
+        if (opening == null) return clearSelection();
+        final id = opening.opening.id;
+        if (!pickedOpenings.remove(id)) pickedOpenings.add(id);
+      });
+      return;
+    }
     if (opening != null && tool != EditorTool.selectWall) {
       selectOpening(opening.opening);
       return;

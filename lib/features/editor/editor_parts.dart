@@ -14,6 +14,7 @@ export 'widgets/phone_layout.dart';
 export 'widgets/plan_dock.dart';
 export 'tabs/plan.dart';
 export 'widgets/selection_cards.dart';
+export 'widgets/copy_and_batch.dart';
 export 'tools/furniture.dart';
 export 'tabs/other.dart';
 export 'tabs/scene.dart';

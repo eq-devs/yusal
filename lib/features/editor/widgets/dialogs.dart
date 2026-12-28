@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert;
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -303,7 +304,7 @@ extension EditorDialogsPart on HouseEditorState {
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                          child: Text(cancelText)),
                       for (final entry in {
                         'mergeRooms': tr3('合并房间', 'Бөлмелерді біріктіру',
                             'Объединить комнаты',
@@ -773,28 +774,19 @@ extension EditorDialogsPart on HouseEditorState {
     } else {
       if (choice == 'DeleteFloor') {
         if (!mounted) return;
-        final yes = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-                    title: Text(tr3(
+        final yes = await confirmAlert(context,
+          title: tr3(
                         '删除本层及其全部内容？',
                         'Қабатты бүкіл ішімен жою керек пе?',
                         'Удалить этаж со всем содержимым?',
-                        'Delete the floor and everything on it?', ky: 'Кабатты жана андагы бардык нерсени өчүрөсүзбү?', uz: 'Qavat va undagi hamma narsa oʻchirilsinmi?')),
-                    content: Text(tr3(
+                        'Delete the floor and everything on it?', ky: 'Кабатты жана андагы бардык нерсени өчүрөсүзбү?', uz: 'Qavat va undagi hamma narsa oʻchirilsinmi?'),
+          body: tr3(
                         '本层房间和门窗将删除。删除顶层时，下层通向本层的楼梯也会删除。',
                         'Қабаттағы бөлмелер мен есік-терезелер жойылады. Жоғарғы қабат жойылса, оған апаратын баспалдақ та жойылады.',
                         'Комнаты, окна и двери этажа будут удалены. При удалении верхнего этажа лестница, ведущая на него, тоже удаляется.',
-                        "The floor's rooms, windows and doors will be deleted. Deleting the top floor also deletes the stairs leading to it.", ky: 'Кабаттын бөлмөлөрү, терезелери жана эшиктери өчүрүлөт. Үстүнкү кабатты өчүрсөңүз, ага алып баруучу тепкич да өчүрүлөт.', uz: 'Qavatdagi xonalar, derazalar va eshiklar oʻchiriladi. Yuqori qavat oʻchirilsa, unga olib boradigan zinapoya ham oʻchiriladi.')),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
-                      FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: Text(tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish')))
-                    ]));
-        if (yes != true) return;
+                        "The floor's rooms, windows and doors will be deleted. Deleting the top floor also deletes the stairs leading to it.", ky: 'Кабаттын бөлмөлөрү, терезелери жана эшиктери өчүрүлөт. Үстүнкү кабатты өчүрсөңүз, ага алып баруучу тепкич да өчүрүлөт.', uz: 'Qavatdagi xonalar, derazalar va eshiklar oʻchiriladi. Yuqori qavat oʻchirilsa, unga olib boradigan zinapoya ham oʻchiriladi.'),
+          ok: deleteText);
+        if (!yes) return;
       }
       final before = history.present;
       final index = floorIndex;
@@ -1142,7 +1134,7 @@ extension EditorDialogsPart on HouseEditorState {
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                        child: Text(cancelText)),
                     FilledButton(
                         key: const Key('dim-ok'),
                         onPressed: done,
@@ -1252,7 +1244,7 @@ extension EditorDialogsPart on HouseEditorState {
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                    child: Text(cancelText)),
                 FilledButton(
                     key: const Key('room-size-ok'),
                     onPressed: done,
@@ -1304,24 +1296,16 @@ extension EditorDialogsPart on HouseEditorState {
       }
       final most = '${dec((w / 1000).toStringAsFixed(2))} × '
           '${dec((d / 1000).toStringAsFixed(2))} $unitM';
-      final take = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-                  content: Text('$reason\n\n${tr3('最多能改到 $most。', 'Ең көбі: $most.', 'Можно изменить до $most.', 'It can go as far as $most.', ky: 'Эң көбү: $most.', uz: 'Koʻpi bilan: $most.')}'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(tr3('不改了', 'Өзгертпеймін', 'Не менять',
+      final take = await confirmAlert(context,
+          body: '$reason\n\n${tr3('最多能改到 $most。', 'Ең көбі: $most.', 'Можно изменить до $most.', 'It can go as far as $most.', ky: 'Эң көбү: $most.', uz: 'Koʻpi bilan: $most.')}',
+          cancel: tr3('不改了', 'Өзгертпеймін', 'Не менять',
                             'Keep as is',
-                            ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'))),
-                    FilledButton(
-                        key: const Key('room-size-most'),
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(tr3('改成 $most', '$most етіп өзгерту',
+                            ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'),
+          okKey: const Key('room-size-most'),
+          ok: tr3('改成 $most', '$most етіп өзгерту',
                             'Сделать $most', 'Make it $most',
-                            ky: '$most кылуу', uz: '$most qilish'))),
-                  ]));
-      if (take != true || !mounted) return;
+                            ky: '$most кылуу', uz: '$most qilish'));
+      if (!take || !mounted) return;
       args['width'] = w;
       args['depth'] = d;
     }
@@ -1343,13 +1327,11 @@ extension EditorDialogsPart on HouseEditorState {
       final will = issuesOf(doc, next);
       final more = will.crit + will.warn - was.crit - was.warn;
       if (shrink.isNotEmpty && more > 0) {
-        final go = await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-                    title: Text(tr3('旁边的房间会变小', 'Көрші бөлме кішірейеді',
+        final go = await confirmAlert(context,
+          title: tr3('旁边的房间会变小', 'Көрші бөлме кішірейеді',
                         'Соседние комнаты станут меньше', 'Rooms next door get smaller',
-                        ky: 'Коңшу бөлмөлөр кичирейет', uz: 'Qoʻshni xonalar kichrayadi')),
-                    content: Text([
+                        ky: 'Коңшу бөлмөлөр кичирейет', uz: 'Qoʻshni xonalar kichrayadi'),
+          body: [
                       ...shrink,
                       '',
                       tr3(
@@ -1359,20 +1341,14 @@ extension EditorDialogsPart on HouseEditorState {
                           '$more more issues to fix (rooms too narrow or small). You can change it and undo at any time.',
                           ky: 'Оңдоочу маселе $more көбөйөт (бөлмө тар же кичине). Өзгөртүп, каалаган убакта артка кайтарсаңыз болот.',
                           uz: 'Tuzatiladigan muammo $more taga koʻpayadi (xona tor yoki kichik). Oʻzgartirib, istalgan vaqtda bekor qilishingiz mumkin.'),
-                    ].join('\n')),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(context, false),
-                          child: Text(tr3('不改了', 'Өзгертпеймін', 'Не менять', 'Keep as is',
-                              ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'))),
-                      FilledButton(
-                          key: const Key('room-size-anyway'),
-                          onPressed: () => Navigator.pop(context, true),
-                          child: Text(tr3('仍然改', 'Бәрібір өзгерту', 'Всё равно изменить',
+                    ].join('\n'),
+          cancel: tr3('不改了', 'Өзгертпеймін', 'Не менять', 'Keep as is',
+                              ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'),
+          okKey: const Key('room-size-anyway'),
+          ok: tr3('仍然改', 'Бәрібір өзгерту', 'Всё равно изменить',
                               'Change anyway',
-                              ky: 'Баары бир өзгөртүү', uz: 'Baribir oʻzgartirish'))),
-                    ]));
-        if (go != true || !mounted) return;
+                              ky: 'Баары бир өзгөртүү', uz: 'Baribir oʻzgartirish'));
+        if (!go || !mounted) return;
       }
     }
     final result = action('ResizeRoom', args);

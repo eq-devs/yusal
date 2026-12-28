@@ -121,8 +121,8 @@ class _FeedbackPageState extends State<FeedbackPage> {
           BusyButton(
               key: const Key('feedback-send'),
               label: error == null
-                  ? tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish')
-                  : tr3('重试', 'Қайталау', 'Повторить', 'Retry', ky: 'Кайталоо', uz: 'Qayta urinish'),
+                  ? sendText
+                  : retryText,
               onPressed: empty ? null : send),
         ]),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

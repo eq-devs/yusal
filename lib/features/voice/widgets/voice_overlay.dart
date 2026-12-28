@@ -63,7 +63,7 @@ Future<bool> confirmAction(
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                    child: Text(cancelText)),
                 // The first time: go ahead either way, and keep asking or
                 // stop asking from now on.
                 if (first)
@@ -131,7 +131,7 @@ Future<Heed> warnAction(BuildContext context, AppAction action, Args args,
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, Heed.cancel),
-                    child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                    child: Text(cancelText)),
                 if (instead != null) ...[
                   TextButton(
                       key: const Key('voice-warn-proceed'),
@@ -951,14 +951,14 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                         if (s.busy)
                           IconButton(
                               key: const Key('voice-cancel'),
-                              tooltip: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+                              tooltip: cancelText,
                               icon: const Icon(YIcons.stop),
                               onPressed: s.cancel),
                         if (!s.busy)
                           IconButton(
                               key: const Key('voice-close'),
                               visualDensity: VisualDensity.compact,
-                              tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close', ky: 'Жабуу', uz: 'Yopish'),
+                              tooltip: closeText,
                               icon: const Icon(YIcons.close, size: 18),
                               onPressed: () =>
                                   setState(() => bannerShown = false)),
@@ -1048,7 +1048,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                     icon: const YusalIcon(YIcon.mic),
                     onPressed: s.busy ? null : startListening),
               IconButton(
-                  tooltip: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
+                  tooltip: sendText,
                   icon: const Icon(YIcons.arrowUp),
                   onPressed: s.busy ? null : send),
             ]))
@@ -1071,8 +1071,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                         IconButton(
                             key: const Key('voice-listen-cancel'),
                             visualDensity: VisualDensity.compact,
-                            tooltip: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-                                ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
+                            tooltip: cancelText,
                             icon: const Icon(YIcons.close, size: 18),
                             onPressed: cancelListening),
                       // Rather type: the sentence so far is dropped.

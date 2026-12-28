@@ -72,7 +72,7 @@ class _WallLengthDialogState extends State<WallLengthDialog> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                child: Text(cancelText)),
             FilledButton(
                 onPressed: submit,
                 child: Text(tr3('增加墙', 'Қабырға қосу', 'Добавить стену', 'Add a wall', ky: 'Дубал кошуу', uz: 'Devor qoʻshish')))
@@ -150,9 +150,9 @@ class _WallThicknessDialogState extends State<WallThicknessDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+              child: Text(cancelText)),
           FilledButton(
-              onPressed: submit, child: Text(tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK')))
+              onPressed: submit, child: Text(okText))
         ]);
   }
 }
@@ -251,8 +251,8 @@ class _WallResizeDialogState extends State<WallResizeDialog> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                child: Text(cancelText)),
             FilledButton(
-                onPressed: submit, child: Text(tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK')))
+                onPressed: submit, child: Text(okText))
           ]);
 }

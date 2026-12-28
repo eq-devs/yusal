@@ -108,18 +108,7 @@ WallEndSnap snapWallEnd(FloorBase base, Offset origin, Offset raw,
     }
   }
 
-  for (final w in base.wallSegments) {
-    if (ignore?.call(w) ?? false) continue;
-    final perpendicular = (w.axis.dir == AxisDir.H) != horizontal;
-    if (perpendicular) {
-      if (carrier >= w.start.pos && carrier <= w.end.pos) {
-        consider(w.axis.pos.toDouble());
-      }
-    } else if (w.axis.pos == carrier) {
-      consider(w.start.pos.toDouble());
-      consider(w.end.pos.toDouble());
-    }
-  }
+  wallStops(base, carrier, consider, horizontal: horizontal, ignore: ignore);
   if (best != null) {
     return WallEndSnap(at(best!), horizontal: horizontal, connected: true);
   }
@@ -143,6 +132,24 @@ WallEndSnap snapWallEnd(FloorBase base, Offset origin, Offset raw,
       aligned: aligned);
 }
 
+/// Every place along the line at [carrier] (running [horizontal] or not)
+/// where a wall stops it: a wall crossing it, or either end of a wall on it.
+void wallStops(FloorBase base, double carrier, void Function(double) stop,
+    {required bool horizontal, bool Function(WallSegment)? ignore}) {
+  for (final w in base.wallSegments) {
+    if (ignore?.call(w) ?? false) continue;
+    final perpendicular = (w.axis.dir == AxisDir.H) != horizontal;
+    if (perpendicular) {
+      if (carrier >= w.start.pos && carrier <= w.end.pos) {
+        stop(w.axis.pos.toDouble());
+      }
+    } else if (w.axis.pos == carrier) {
+      stop(w.start.pos.toDouble());
+      stop(w.end.pos.toDouble());
+    }
+  }
+}
+
 /// Where a wall that runs on from [from] along [heading] (a unit step on
 /// one axis, world millimetres) first meets another wall: the nearest
 /// wall crossing its line, or the near end of a wall already on that
@@ -159,17 +166,7 @@ Offset? wallAhead(FloorBase base, Offset from, Offset heading) {
     if (best == null || ahead < (best! - start) * sign) best = value;
   }
 
-  for (final w in base.wallSegments) {
-    final perpendicular = (w.axis.dir == AxisDir.H) != horizontal;
-    if (perpendicular) {
-      if (carrier >= w.start.pos && carrier <= w.end.pos) {
-        consider(w.axis.pos.toDouble());
-      }
-    } else if (w.axis.pos == carrier) {
-      consider(w.start.pos.toDouble());
-      consider(w.end.pos.toDouble());
-    }
-  }
+  wallStops(base, carrier, consider, horizontal: horizontal);
   if (best == null) return null;
   return horizontal ? Offset(best!, carrier) : Offset(carrier, best!);
 }

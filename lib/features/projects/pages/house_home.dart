@@ -1,3 +1,4 @@
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert;
 import 'package:yusal/features/shared/ui/components.dart' show SettingsRow;
 import 'package:yusal/features/shared/ui/toast.dart';
 import 'dart:async';
@@ -749,22 +750,14 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     }
   }
 
-  Future<bool> confirmDelete(String title, String name) async =>
-      await showDialog<bool>(
-          context: context,
-          builder: (context) =>
-              AlertDialog(title: Text(title), content: Text(name), actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
-                FilledButton(
-                    style: FilledButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.error,
-                        foregroundColor: Theme.of(context).colorScheme.onError),
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish')))
-              ])) ==
-      true;
+  Future<bool> confirmDelete(String title, String name) =>
+      confirmAlert(context,
+          title: title,
+          body: name,
+          okStyle: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError),
+          ok: deleteText);
 
   @override
   Future<void> export(ProjectEntry entry, BuildContext anchor) async {

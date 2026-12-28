@@ -79,9 +79,8 @@ extension CostTabPart on HouseEditorState {
         title:
             '${costLineName(line.key)} · ${tr3('人工单价', 'Жұмыс бағасы', 'Цена работы', 'Labour rate', ky: 'Жумуштун баасы', uz: 'Ish narxi')} ($suffix)',
         initial: '${line.labourRate}',
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        cancel: cancelText,
+        ok: okText,
         number: true,
         reads: parseAmount,
         suffix: suffix);
@@ -238,9 +237,8 @@ extension CostTabPart on HouseEditorState {
     final text = await promptText(context,
         title: title,
         initial: '${value.round()}',
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        cancel: cancelText,
+        ok: okText,
         number: true,
         reads: parseAmount);
     return text == null ? null : parseAmount(text);
@@ -252,9 +250,8 @@ extension CostTabPart on HouseEditorState {
         initial: value == value.roundToDouble()
             ? '${value.round()}'
             : value.toStringAsFixed(2),
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        cancel: cancelText,
+        ok: okText,
         number: true,
         suffix: suffix);
     return parseNumber(text ?? '');
@@ -265,9 +262,8 @@ extension CostTabPart on HouseEditorState {
         title:
             '${costLineName(line.key)} · ${tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price', ky: 'Бирдиктин баасы', uz: 'Birlik narxi')} (${currencySymbol(currency)}/${unitName(line.unit)})',
         initial: '${line.price}',
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        cancel: cancelText,
+        ok: okText,
         number: true,
         reads: parseAmount,
         suffix: '${currencySymbol(currency)}/${unitName(line.unit)}');
@@ -291,9 +287,8 @@ extension CostTabPart on HouseEditorState {
         title:
             '${buyName(c.line.key)} · ${tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price', ky: 'Бирдиктин баасы', uz: 'Birlik narxi')} ($suffix)',
         initial: '${c.price ?? ''}',
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        cancel: cancelText,
+        ok: okText,
         number: true,
         reads: parseAmount,
         suffix: suffix);

@@ -120,67 +120,7 @@ extension EditorHeaderPart on HouseEditorState {
     final saveButton = icon(
         '立即保存', 'Қазір сақтау', 'Сохранить сейчас', 'Save now',
         YIcons.save, save, ky: 'Азыр сактоо', uz: 'Hozir saqlash');
-    final more = PopupMenuButton<String>(
-        tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
-        onSelected: menuAction,
-        itemBuilder: (context) => [
-              PopupMenuItem(
-                  value: 'roof',
-                  child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
-              PopupMenuItem(
-                  value: 'exterior',
-                  child: Text(tr3('外观和材料', 'Сыртқы көрінісі мен материалы', 'Внешний вид и материалы', 'Exterior and materials', ky: 'Сырткы көрүнүшү жана материалдары', uz: 'Tashqi koʻrinish va materiallar'))),
-              PopupMenuItem(
-                  key: const ValueKey('more-checks'),
-                  value: 'checks',
-                  child:
-                      Text(tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
-              CheckedPopupMenuItem(
-                  key: const ValueKey('more-pro'),
-                  value: 'pro',
-                  checked: app.pro,
-                  child: Text(proPagesLabel)),
-              PopupMenuItem(
-                  value: 'variant',
-                  child: Text(tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру',
-                      'Копировать как новый вариант',
-                      'Copy as a new option', ky: 'Жаңы вариант катары көчүрүү', uz: 'Yangi variant sifatida nusxalash'))),
-              PopupMenuItem(
-                  value: 'compare',
-                  child: Text(tr3(
-                      '方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish'))),
-              PopupMenuItem(
-                  value: 'settings',
-                  child: Text(tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'))),
-              PopupMenuItem(
-                  value: 'pdf',
-                  child: Text(tr3('导出图纸 PDF', 'Сызбаларды PDF ету',
-                      'Экспорт чертежей в PDF',
-                      'Export drawings to PDF', ky: 'Чиймелерди PDF форматына экспорттоо', uz: 'Chizmalarni PDF ga eksport qilish'))),
-              PopupMenuItem(
-                  value: 'png',
-                  child: Text(tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету',
-                      'Экспорт плана этажа в PNG',
-                      'Export floor plan to PNG', ky: 'Кабат планын PNG форматына экспорттоо', uz: 'Qavat rejasini PNG ga eksport qilish'))),
-              PopupMenuItem(
-                  value: 'export',
-                  child: Text(tr3(
-                      '导出 .house', '.house файлын шығару', 'Экспорт .house', 'Export .house', ky: '.house экспорттоо', uz: '.house eksport qilish'))),
-              // On phones language and theme live here, not in the header,
-              // so the drawing gets the room.
-              if (!wide) ...[
-                const PopupMenuDivider(),
-                const PopupMenuItem(
-                    value: 'lang', child: Text('Тіл / Язык / 语言 / Language')),
-                PopupMenuItem(
-                    value: 'theme',
-                    child: Text(switch (app.theme) {
-                      ThemeChoice.auto => tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day', ky: '☀ Күндүз', uz: '☀ Kunduzi'),
-                      ThemeChoice.day => tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun'),
-                      ThemeChoice.night => tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto', ky: '◐ Авто', uz: '◐ Avto'),
-                    })),
-              ],
-            ]);
+    final more = moreMenu(prefs: !wide);
     final back = BackButton(color: t.ink);
     if (wide) {
       return Padding(
@@ -374,7 +314,6 @@ extension EditorHeaderPart on HouseEditorState {
   /// One bar for short screens: back, name, page tabs, history, menu.
   Widget compactBar() {
     final t = Tokens.of(context);
-    final app = ref.watch(settingsProvider);
     return Container(
         decoration:
             BoxDecoration(border: Border(bottom: BorderSide(color: t.line))),
@@ -405,65 +344,73 @@ extension EditorHeaderPart on HouseEditorState {
               visualDensity: VisualDensity.compact,
               icon: const Icon(YIcons.redo, size: 20),
               onPressed: history.canRedo ? redo : null),
-          PopupMenuButton<String>(
-              tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
-              onSelected: menuAction,
-              itemBuilder: (context) => [
-                    PopupMenuItem(
-                        value: 'roof',
-                        child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
-                    PopupMenuItem(
-                              value: 'exterior',
-                              child: Text(tr3('外观和材料', 'Сыртқы көрінісі мен материалы', 'Внешний вид и материалы', 'Exterior and materials', ky: 'Сырткы көрүнүшү жана материалдары', uz: 'Tashqi koʻrinish va materiallar'))),
-                    PopupMenuItem(
-                        key: const ValueKey('more-checks'),
-                        value: 'checks',
-                        child: Text(
-                            tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
-                    CheckedPopupMenuItem(
-                        key: const ValueKey('more-pro'),
-                        value: 'pro',
-                        checked: app.pro,
-                        child: Text(proPagesLabel)),
-                    PopupMenuItem(
-                        value: 'variant',
-                        child: Text(tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру',
-                            'Копировать как новый вариант',
-                            'Copy as a new option', ky: 'Жаңы вариант катары көчүрүү', uz: 'Yangi variant sifatida nusxalash'))),
-                    PopupMenuItem(
-                        value: 'compare',
-                        child: Text(tr3('方案对比', 'Нұсқаларды салыстыру',
-                            'Сравнение вариантов',
-                            'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish'))),
-                    PopupMenuItem(
-                        value: 'settings',
-                        child: Text(tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'))),
-                    PopupMenuItem(
-                        value: 'pdf',
-                        child: Text(tr3('导出图纸 PDF', 'Сызбаларды PDF ету',
-                            'Экспорт чертежей в PDF',
-                            'Export drawings to PDF', ky: 'Чиймелерди PDF форматына экспорттоо', uz: 'Chizmalarni PDF ga eksport qilish'))),
-                    PopupMenuItem(
-                        value: 'png',
-                        child: Text(tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету',
-                            'Экспорт плана этажа в PNG',
-                            'Export floor plan to PNG', ky: 'Кабат планын PNG форматына экспорттоо', uz: 'Qavat rejasini PNG ga eksport qilish'))),
-                    PopupMenuItem(
-                        value: 'export',
-                        child: Text(tr3('导出 .house', '.house файлын шығару',
-                            'Экспорт .house',
-                            'Export .house', ky: '.house экспорттоо', uz: '.house eksport qilish'))),
-                    const PopupMenuItem(
-                        value: 'lang', child: Text('Тіл / Язык / 语言 / Language')),
-                    PopupMenuItem(
-                        value: 'theme',
-                        child: Text(switch (app.theme) {
-                          ThemeChoice.auto => tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day', ky: '☀ Күндүз', uz: '☀ Kunduzi'),
-                          ThemeChoice.day => tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun'),
-                          ThemeChoice.night => tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto', ky: '◐ Авто', uz: '◐ Avto'),
-                        })),
-                  ]),
+          moreMenu(prefs: true, divider: false),
         ]));
+  }
+
+  /// The "more" menu; [prefs] adds language and theme, which phones keep
+  /// here so the drawing gets the room.
+  Widget moreMenu({required bool prefs, bool divider = true}) {
+    final app = ref.watch(settingsProvider);
+    return PopupMenuButton<String>(
+        tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
+        onSelected: menuAction,
+        itemBuilder: (context) => [
+          PopupMenuItem(
+              value: 'roof',
+              child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
+          PopupMenuItem(
+              value: 'exterior',
+              child: Text(tr3('外观和材料', 'Сыртқы көрінісі мен материалы', 'Внешний вид и материалы', 'Exterior and materials', ky: 'Сырткы көрүнүшү жана материалдары', uz: 'Tashqi koʻrinish va materiallar'))),
+          PopupMenuItem(
+              key: const ValueKey('more-checks'),
+              value: 'checks',
+              child:
+                  Text(tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
+          CheckedPopupMenuItem(
+              key: const ValueKey('more-pro'),
+              value: 'pro',
+              checked: app.pro,
+              child: Text(proPagesLabel)),
+          PopupMenuItem(
+              value: 'variant',
+              child: Text(tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру',
+                  'Копировать как новый вариант',
+                  'Copy as a new option', ky: 'Жаңы вариант катары көчүрүү', uz: 'Yangi variant sifatida nusxalash'))),
+          PopupMenuItem(
+              value: 'compare',
+              child: Text(tr3(
+                  '方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish'))),
+          PopupMenuItem(
+              value: 'settings',
+              child: Text(tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'))),
+          PopupMenuItem(
+              value: 'pdf',
+              child: Text(tr3('导出图纸 PDF', 'Сызбаларды PDF ету',
+                  'Экспорт чертежей в PDF',
+                  'Export drawings to PDF', ky: 'Чиймелерди PDF форматына экспорттоо', uz: 'Chizmalarni PDF ga eksport qilish'))),
+          PopupMenuItem(
+              value: 'png',
+              child: Text(tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету',
+                  'Экспорт плана этажа в PNG',
+                  'Export floor plan to PNG', ky: 'Кабат планын PNG форматына экспорттоо', uz: 'Qavat rejasini PNG ga eksport qilish'))),
+          PopupMenuItem(
+              value: 'export',
+              child: Text(tr3(
+                  '导出 .house', '.house файлын шығару', 'Экспорт .house', 'Export .house', ky: '.house экспорттоо', uz: '.house eksport qilish'))),
+          if (prefs) ...[
+            if (divider) const PopupMenuDivider(),
+            const PopupMenuItem(
+                value: 'lang', child: Text('Тіл / Язык / 语言 / Language')),
+            PopupMenuItem(
+                value: 'theme',
+                child: Text(switch (app.theme) {
+                  ThemeChoice.auto => tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day', ky: '☀ Күндүз', uz: '☀ Kunduzi'),
+                  ThemeChoice.day => tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun'),
+                  ThemeChoice.night => tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto', ky: '◐ Авто', uz: '◐ Avto'),
+                })),
+          ],
+        ]);
   }
 
   /// One entry of the "more" menu, whichever layout showed it.
@@ -522,8 +469,8 @@ extension EditorHeaderPart on HouseEditorState {
     final value = await promptText(context,
         title: tr3('设计名称', 'Жоба атауы', 'Название проекта', 'Design name', ky: 'Долбоордун аталышы', uz: 'Loyiha nomi'),
         initial: history.present.meta.name,
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'));
+        cancel: cancelText,
+        ok: okText);
     if (value == null || value.trim().isEmpty || !mounted) return;
     update(() => editor.rename(value.trim()));
   }

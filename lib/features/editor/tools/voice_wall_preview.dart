@@ -324,9 +324,7 @@ extension VoiceWallPreviewPart on HouseEditorState {
                                 actions: [
                                   TextButton(
                                       onPressed: () => Navigator.pop(ctx),
-                                      child: Text(tr3(
-                                          '关闭', 'Жабу', 'Закрыть', 'Close',
-                                          ky: 'Жабуу', uz: 'Yopish')))
+                                      child: Text(closeText))
                                 ]))),
                 TextButton(
                     onPressed: () => resolveWallTrial(trial.token, false),

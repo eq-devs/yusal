@@ -631,7 +631,7 @@ class _DamagedRow extends StatelessWidget {
                                 tr3('导出文件', 'Файлды экспорттау', 'Экспорт файла', 'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
                             const PopupMenuDivider(),
                             _DesignCard._item('delete', YIcons.delete,
-                                tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                                deleteText,
                                 color: t.crit),
                           ])),
             ])));

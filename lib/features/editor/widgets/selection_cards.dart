@@ -1,4 +1,4 @@
-import 'package:yusal/features/shared/ui/widgets.dart' show confirmDialog;
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert, confirmDialog;
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -132,8 +132,7 @@ extension SelectionCardsPart on HouseEditorState {
         IconButton(
             key: const ValueKey('selection-delete'),
             tooltip: deleteLabel ??
-                tr3('删除', 'Жою', 'Удалить', 'Delete',
-                    ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                deleteText,
             visualDensity: VisualDensity.compact,
             onPressed: onDelete,
             icon: Icon(YIcons.delete, size: 20, color: t.crit)),
@@ -153,7 +152,7 @@ extension SelectionCardsPart on HouseEditorState {
                 size: 20)),
       IconButton(
           tooltip:
-              tr3('关闭', 'Жабу', 'Закрыть', 'Close', ky: 'Жабуу', uz: 'Yopish'),
+              closeText,
           visualDensity: VisualDensity.compact,
           onPressed: onClose ?? () => update(clearSelection),
           icon: const Icon(YIcons.close, size: 18)),
@@ -374,9 +373,8 @@ extension SelectionCardsPart on HouseEditorState {
             : (v) => v.round() < range.$1 || v.round() > range.$2
                 ? between('${range.$1}', '${range.$2}', unitMm)
                 : null,
-        cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-        ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+        cancel: cancelText,
+        ok: okText,
         number: true,
         suffix: unitMm);
     final parsed = parseNumber(text ?? '');
@@ -389,9 +387,8 @@ extension SelectionCardsPart on HouseEditorState {
       promptText(context,
           title: title,
           initial: value,
-          cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-              ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-          ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+          cancel: cancelText,
+          ok: okText,
           multiline: multiline);
 
   /// Takes [room] off the plan with what stands in it. Says first what
@@ -432,8 +429,7 @@ extension SelectionCardsPart on HouseEditorState {
               'This also deletes ${parts.join(' and ')}.',
               ky: 'Кошо өчүрүлөт: ${parts.join(', ')}.',
               uz: 'Birga oʻchiriladi: ${parts.join(', ')}.'),
-          ok: tr3('删除', 'Жою', 'Удалить', 'Delete',
-              ky: 'Өчүрүү', uz: 'Oʻchirish'),
+          ok: deleteText,
           danger: true);
       if (!yes || !mounted) return;
     }
@@ -623,9 +619,8 @@ extension SelectionCardsPart on HouseEditorState {
                   title: tr3('图纸标注面积', 'Сызбадағы аудан', 'Площадь по чертежу',
                       'Drawing area', ky: 'Чийме аянты', uz: 'Chizma maydoni'),
                   initial: label == null ? '' : '$label',
-                  cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-                      ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-                  ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+                  cancel: cancelText,
+                  ok: okText,
                   number: true,
                   suffix: unitM2);
               if (text == null) return;
@@ -738,30 +733,20 @@ extension SelectionCardsPart on HouseEditorState {
         DesignCommand('MergeRooms', arguments),
         CommandContext(newId: () => const Uuid().v4(), now: () => 'unused'));
     if (preview is NeedsResolution && mounted) {
-      final proceed = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-                  title: Text(tr3('合并这两个房间？', 'Екі бөлмені біріктіру керек пе?',
+      final proceed = await confirmAlert(context,
+          title: tr3('合并这两个房间？', 'Екі бөлмені біріктіру керек пе?',
                       'Объединить две комнаты?', 'Merge the two rooms?',
                       ky: 'Эки бөлмөнү бириктиресизби?',
-                      uz: 'Ikki xona birlashtirilsinmi?')),
-                  content: Text(coreMessage(preview.conflict.message)),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-                            ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(tr3(
+                      uz: 'Ikki xona birlashtirilsinmi?'),
+          body: coreMessage(preview.conflict.message),
+          ok: tr3(
                             '合并并移除这些门窗',
                             'Біріктіріп, есік-терезелерді алып тастау',
                             'Объединить и убрать окна и двери',
                             'Merge and remove windows and doors',
                             ky: 'Бириктирип, терезе-эшиктерди алып салуу',
-                            uz: 'Birlashtirib, deraza va eshiklarni olib tashlash')))
-                  ]));
-      if (proceed != true) return;
+                            uz: 'Birlashtirib, deraza va eshiklarni olib tashlash'));
+      if (!proceed) return;
       arguments['deleteHostedObjects'] = true;
     }
     action('MergeRooms', arguments);

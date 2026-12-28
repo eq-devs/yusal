@@ -115,8 +115,7 @@ class _FailedPartState extends State<FailedPart> {
                   child: Text(back
                       ? tr3('返回', 'Артқа', 'Назад', 'Back',
                           ky: 'Артка', uz: 'Orqaga')
-                      : tr3('重试', 'Қайталау', 'Повторить', 'Retry',
-                          ky: 'Кайталоо', uz: 'Qayta urinish'))),
+                      : retryText)),
             ])));
     if (MediaQuery.maybeOf(context) != null) body = SafeArea(child: body);
     return Material(color: t.bg, child: body);

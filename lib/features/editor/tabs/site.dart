@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert;
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
@@ -232,7 +233,7 @@ extension SiteTabPart on HouseEditorState {
                           fontSize: 16, fontWeight: FontWeight.w700))),
             ]),
             trailing: IconButton(
-                tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close', ky: 'Жабуу', uz: 'Yopish'),
+                tooltip: closeText,
                 visualDensity: VisualDensity.compact,
                 onPressed: () => update(() => selectedSiteId = null),
                 icon: const Icon(YIcons.close, size: 18)),
@@ -288,7 +289,7 @@ extension SiteTabPart on HouseEditorState {
                       }
                     }),
                 Btn(
-                    label: tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                    label: deleteText,
                     icon: YIcons.delete,
                     danger: true,
                     onPressed: () {
@@ -304,23 +305,14 @@ extension SiteTabPart on HouseEditorState {
             tooltip: tr3('删除宅基地', 'Учаскені жою', 'Удалить участок', 'Delete the site', ky: 'Участокту өчүрүү', uz: 'Uchastkani oʻchirish'),
             visualDensity: VisualDensity.compact,
             onPressed: () async {
-              final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                          content: Text(tr3(
+              final ok = await confirmAlert(context,
+          body: tr3(
                               '删除宅基地和院子里的全部设施？可以撤销。',
                               'Учаске мен ауладағы барлық нысанды жою керек пе? Болдырмауға болады.',
                               'Удалить участок и все объекты во дворе? Действие можно отменить.',
-                              'Delete the site and everything in the yard? You can undo this.', ky: 'Участокту жана короодогу бардык нерсени өчүрөсүзбү? Муну артка кайтарса болот.', uz: 'Uchastka va hovlidagi hamma narsa oʻchirilsinmi? Buni bekor qilish mumkin.')),
-                          actions: [
-                            TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
-                            FilledButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: Text(tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'))),
-                          ]));
-              if (ok == true) {
+                              'Delete the site and everything in the yard? You can undo this.', ky: 'Участокту жана короодогу бардык нерсени өчүрөсүзбү? Муну артка кайтарса болот.', uz: 'Uchastka va hovlidagi hamma narsa oʻchirilsinmi? Buni bekor qilish mumkin.'),
+          ok: deleteText);
+              if (ok) {
                 update(() => selectedSiteId = null);
                 action('ClearSite', {});
               }

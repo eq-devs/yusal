@@ -417,10 +417,7 @@ class _HomePageState extends State<HomePage> {
                                               action: OutlinedButton(
                                                   onPressed: () =>
                                                       setState(() => _retry++),
-                                                  child: Text(tr3(
-                                                      '重试', 'Қайталау', 'Повторить', 'Retry',
-                                                      ky: 'Кайталоо',
-                                                      uz: 'Qayta urinish')))))),
+                                                  child: Text(retryText))))),
                                   loading: const SliverToBoxAdapter(
                                       child: SkeletonList(cover: 230, padding: EdgeInsets.fromLTRB(20, 16, 20, 0))),
                                   refreshError: (context, data, error, retry) => SliverMainAxisGroup(slivers: [
@@ -443,13 +440,7 @@ class _HomePageState extends State<HomePage> {
                                                           uz: 'Yangilab boʻlmadi. Oldingi natijalar koʻrsatilmoqda.')),
                                                       OutlinedButton(
                                                           onPressed: retry,
-                                                          child: Text(tr3(
-                                                              '重试',
-                                                              'Қайталау',
-                                                              'Повторить',
-                                                              'Retry',
-                                                              ky: 'Кайталоо',
-                                                              uz: 'Qayta urinish')))
+                                                          child: Text(retryText))
                                                     ]))),
                                         feed(context, data),
                                       ]),

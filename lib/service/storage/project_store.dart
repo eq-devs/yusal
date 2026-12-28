@@ -146,11 +146,18 @@ class ProjectStore {
     }
   }
 
+  /// Each design as last read, with the text it was read from: a listing
+  /// parses only the files that changed since, and an unchanged design
+  /// keeps its picture object, so its thumbnail is not decoded again.
+  final Map<String, (String, ProjectEntry)> _parsed = {};
+
   Future<HouseDocument> openProject(String id) async {
     final text = await files.read(id);
     if (text == null) {
       throw const StorageFailure('NOT_FOUND', 'Project document is missing');
     }
+    final known = _parsed[id];
+    if (known != null && known.$1 == text) return known.$2.document;
     final result = loadHouse(utf8.encode(text));
     if (!result.isSuccess) {
       throw const StorageFailure('IO_ERROR', 'Project document is invalid');
@@ -163,17 +170,39 @@ class ProjectStore {
     try {
       final text = await files.read(id);
       if (text == null) return (null, 'MISSING');
-      final loaded = loadHouse(utf8.encode(text));
-      if (!loaded.isSuccess) return (null, 'INVALID');
+      final known = _parsed[id];
+      final HouseDocument document;
+      if (known != null && known.$1 == text) {
+        document = known.$2.document;
+      } else {
+        final loaded = loadHouse(utf8.encode(text));
+        if (!loaded.isSuccess) return (null, 'INVALID');
+        document = loaded.document!;
+      }
       List<int>? preview;
       try {
         preview = await files.readPreview(id);
       } catch (_) {/* Preview is optional. */}
-      return (ProjectEntry(id, loaded.document!, preview: preview), null);
+      final before = known?.$2.preview;
+      if (before != null && preview != null && _sameBytes(before, preview)) {
+        preview = before;
+      }
+      final entry = ProjectEntry(id, document, preview: preview);
+      _parsed[id] = (text, entry);
+      return (entry, null);
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'project_store.read_entry');
       return (null, 'UNREADABLE');
     }
+  }
+
+  static bool _sameBytes(List<int> a, List<int> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   Future<List<ProjectEntry>> listProjects() async {
@@ -181,6 +210,8 @@ class ProjectStore {
     // Every design is read at once: on a phone each read waits on storage,
     // so one after another the wait grows with the number of designs.
     final ids = await files.ids();
+    final present = ids.toSet();
+    _parsed.removeWhere((id, _) => !present.contains(id));
     final marks = await Future.wait(ids.map(_trashedAt));
     final now = DateTime.now().toUtc();
     final live = <String>[];

@@ -171,6 +171,9 @@ final class HttpPostRepository implements PostRepository {
     }
     try {
       final res = await api.sendRaw('GET', '/client/posts/$postId/preview');
+      // Only a 404 says there is none; after anything else the next card
+      // asks again.
+      if (res.statusCode != 200 && res.statusCode != 404) return;
       final bytes = res.statusCode == 200 ? res.bodyBytes : null;
       _previews[postId] = bytes;
       if (bytes != null && snapshotId != null) {

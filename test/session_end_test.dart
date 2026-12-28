@@ -3,10 +3,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/test/test_flutter_secure_storage_platform.dart';
+import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/api/session_store.dart';
@@ -121,5 +125,72 @@ void main() {
       expect(api.currentId, isNull);
       expect(told, gone);
     });
+  }
+
+  test('killed while saving a refresh, the phone keeps the new session',
+      () async {
+    final disk = _Keystore({'access_token': 'a1', 'refresh_token': 'r1'});
+    FlutterSecureStoragePlatform.instance = disk;
+    disk.writesLeft = 1;
+    await expectLater(const SessionStore().saveTokens('a2', 'r2'),
+        throwsA(isA<PlatformException>()));
+    expect(disk.data['refresh_token'], 'r2');
+  });
+
+  test('a keystore that will not save does not fail what the user did',
+      () async {
+    final api = ApiClient('https://api.test', session: _Locked(),
+        client: MockClient((r) async {
+      if (r.url.path == '/auth/refresh') {
+        return _ok({'access_token': 'a2', 'refresh_token': 'r2'});
+      }
+      return r.headers['Authorization'] == 'Bearer a2'
+          ? _ok('done')
+          : _fail(401, 'UNAUTHORIZED');
+    }));
+    await api.loadSession();
+    expect(await api.request('POST', '/client/x'), 'done');
+  });
+
+  test('a picture that failed to load once is asked for again', () async {
+    final answers = [429, 200];
+    final posts = HttpPostRepository(_client((r) async {
+      final status = answers.removeAt(0);
+      return http.Response.bytes([1, 2, 3], status);
+    }));
+    expect(await posts.postPreview('p'), null);
+    expect(await posts.postPreview('p'), [1, 2, 3]);
+  });
+
+  test('a house without a picture is asked for once', () async {
+    var asked = 0;
+    final posts = HttpPostRepository(_client((r) async {
+      asked++;
+      return _fail(404, 'NOT_FOUND');
+    }));
+    expect(await posts.postPreview('p'), null);
+    expect(await posts.postPreview('p'), null);
+    expect(asked, 1);
+  });
+}
+
+class _Locked extends _Session {
+  @override
+  Future<void> saveTokens(String? access, String? refresh) async =>
+      throw PlatformException(code: 'locked');
+}
+
+/// A keystore whose app is killed after [writesLeft] writes.
+class _Keystore extends TestFlutterSecureStoragePlatform {
+  _Keystore(super.data);
+  int writesLeft = 0;
+
+  @override
+  Future<void> write(
+      {required String key,
+      required String value,
+      required Map<String, String> options}) {
+    if (writesLeft-- <= 0) throw PlatformException(code: 'killed');
+    return super.write(key: key, value: value, options: options);
   }
 }

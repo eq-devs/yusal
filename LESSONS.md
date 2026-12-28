@@ -3,6 +3,8 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 A house's picture that failed to load once stayed missing until the app was restarted. → `test/session_end_test.dart` 'a picture that failed to load once'.
+- 2026-12-28 Killed while saving a new sign-in token, or with the keystore locked, the app could come back signed out. → `test/session_end_test.dart` 'killed while saving'.
 - 2026-12-28 Restoring a backup overwrote newer work that sat in the trash. It stays as an earlier version now. → `test/house_safety_test.dart` 'a backup restored over newer work'.
 - 2026-12-28 An account deleted from another phone left its houses on this one hidden for good. → `test/session_end_test.dart`.
 - 2026-12-28 A late answer of the account that had signed out signed it back in or replaced the next one, and a page reloaded after a change could show what an older read had found. → `test/session_end_test.dart`.

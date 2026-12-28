@@ -510,6 +510,7 @@ class MockBackend implements Backend, ClockSource {
         final old = posts[p.id];
         if (old == null) throw const ApiFailure(ApiCodes.notFound);
         if (old.ownerId != _me) throw const ApiFailure(ApiCodes.forbidden);
+        _requireActive();
         final word = bannedWordIn('${p.title} ${p.story}');
         if (word != null) {
           throw ApiFailure(ApiCodes.invalidInput, 'banned:$word');

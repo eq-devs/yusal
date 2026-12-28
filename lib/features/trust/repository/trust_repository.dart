@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/service/api/api_client.dart';
+import 'package:yusal/service/storage/local_cache.dart';
 import 'package:yusal/features/trust/model/trust_json.dart';
 import 'package:yusal/features/shared/model/admin_models.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -22,6 +23,10 @@ abstract interface class ModerationRepository {
 
   /// The accounts the caller blocked.
   Future<Set<String>> blocked();
+
+  /// The accounts [blocked] last named, as kept on the device; null when
+  /// nothing was kept.
+  Future<Set<String>?> keptBlocked();
 }
 
 /// The user's push preferences.
@@ -74,6 +79,11 @@ final class HttpModerationRepository implements ModerationRepository {
   @override
   Future<void> block(String accountId) async {
     await api.write('POST', '/client/blocks', body: {'account_id': accountId});
+    // Known at once, so the feed kept for the next start leaves them out.
+    final kept = await keptBlocked();
+    if (kept != null) {
+      await LocalCache.write('${api.currentId}/blocked', [...kept, accountId]);
+    }
   }
 
   @override
@@ -83,11 +93,19 @@ final class HttpModerationRepository implements ModerationRepository {
 
   @override
   Future<Set<String>> blocked() async {
-    if (api.currentId == null) return {};
-    return {
-      for (final id in await api.request('GET', '/client/blocks') as List)
-        id as String
-    };
+    final me = api.currentId;
+    if (me == null) return {};
+    final ids = await api.request('GET', '/client/blocks') as List;
+    unawaited(LocalCache.write('$me/blocked', ids));
+    return {for (final id in ids) id as String};
+  }
+
+  @override
+  Future<Set<String>?> keptBlocked() async {
+    final me = api.currentId;
+    if (me == null) return {};
+    final kept = await LocalCache.read('$me/blocked');
+    return kept is List ? {for (final id in kept) '$id'} : null;
   }
 }
 

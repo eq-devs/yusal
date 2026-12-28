@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 Favourites asked the server for each house one after another, and every list of mine, and a house's page, waited for all its pictures: 20 favourites took 5 s on a 150 ms connection. A list is one answer and never waits for a picture; pictures are kept on the device. → `test/network_speed_test.dart`.
 - 2026-12-26 An amount from 99 995 000 to just under 1 亿 read "10000 万": `wan` chose 万 or 亿 by the amount before rounding it. It decides on the rounded figure now. → `test/room_size_test.dart` 'just under 1 亿'.
 - 2026-12-25 A phone check said a slow pan from the living room window still sent it to the right wall after T26; the same swipe does that only on code from before T29, so the phone ran an older build than dev. The phone swipe is now a test, slow and after a press. → `test/phone_pan_test.dart`.
 - 2026-12-25 Browsing, one finger dragged slowly from any door or window carried it along its wall, so panning the plan moved windows (seen on the simulator). A door or window now moves only once it is picked; from one that is not, the finger moves the view. Walls already pan. → `test/direct_interaction_test.dart` 'T26'.

@@ -9,13 +9,8 @@ final myPostsProvider = FutureProvider.autoDispose<List<HousePost>>(
 
 /// The houses I hearted.
 final favouritesProvider =
-    FutureProvider.autoDispose<List<HousePost>>((ref) async {
-  final posts = ref.watch(postRepositoryProvider);
-  return [
-    for (final id in await posts.likedPosts())
-      if (await posts.post(id) case final p?) p
-  ];
-});
+    FutureProvider.autoDispose<List<HousePost>>(
+        (ref) => ref.watch(postRepositoryProvider).likedHouses());
 
 /// What the Me sheet says beside its rows: how many houses I published
 /// and hearted, and when the designs were last backed up (null: never).

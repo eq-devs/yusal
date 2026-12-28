@@ -210,6 +210,9 @@ class MockBackend implements Backend, ClockSource {
       _io(() => _blocks[_me]?.remove(accountId));
 
   @override
+  Future<Set<String>?> keptBlocked() async => null;
+
+  @override
   Future<Set<String>> blocked() => _read(() => {...?_blocks[currentId]});
 
   // ───────────────────────── notifications ─────────────────────────
@@ -577,6 +580,15 @@ class MockBackend implements Backend, ClockSource {
   @override
   Future<bool> liked(String postId) => _read(
       () => currentId != null && (likes[postId]?.contains(currentId) ?? false));
+
+  @override
+  Future<List<HousePost>?> keptFeed(FeedFilter f) async => null;
+
+  @override
+  Future<List<HousePost>> likedHouses() async => [
+        for (final id in await likedPosts())
+          if (await post(id) case final p?) p
+      ];
 
   @override
   Future<List<String>> likedPosts() => _read(() => [

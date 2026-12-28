@@ -12,18 +12,22 @@ typedef FeedQuery = (String?, FeedSort, String, bool, bool, int, String?);
 /// server had a full page to send (so another may follow).
 typedef FeedPage = (List<HousePost>, Set<String>, bool);
 
-Future<FeedPage> _page(Ref ref, FeedQuery q, int page) async {
+FeedFilter _filter(FeedQuery q, int page) {
   final (region, sort, query, openForBuilders, askingFeedback, _, tag) = q;
+  return FeedFilter(
+      region: region,
+      sort: sort,
+      query: query,
+      openForBuilders: openForBuilders,
+      askingFeedback: askingFeedback,
+      tag: tag,
+      page: page);
+}
+
+Future<FeedPage> _page(Ref ref, FeedQuery q, int page) async {
   final posts = ref.watch(postRepositoryProvider);
   final (list, liked, blocked) = await (
-    posts.feed(FeedFilter(
-        region: region,
-        sort: sort,
-        query: query,
-        openForBuilders: openForBuilders,
-        askingFeedback: askingFeedback,
-        tag: tag,
-        page: page)),
+    posts.feed(_filter(q, page)),
     posts.likedPosts(),
     ref
         .watch(moderationRepositoryProvider)
@@ -44,6 +48,24 @@ Future<FeedPage> _page(Ref ref, FeedQuery q, int page) async {
 /// blocked are left out.
 final feedProvider = FutureProvider.autoDispose
     .family<FeedPage, FeedQuery>((ref, q) => _page(ref, q, 1));
+
+/// The first page as the app last saw it, shown while [feedProvider] waits
+/// for the server the first time; null when there is none to show. Without
+/// knowing whom the caller blocked it shows nothing rather than them.
+final keptFeedProvider = FutureProvider.autoDispose
+    .family<FeedPage?, FeedQuery>((ref, q) async {
+  final (list, blocked) = await (
+    ref.watch(postRepositoryProvider).keptFeed(_filter(q, 1)),
+    ref.watch(moderationRepositoryProvider).keptBlocked(),
+  ).wait;
+  if (list == null || blocked == null) return null;
+  final shown = [
+    for (final p in list)
+      if (!blocked.contains(p.ownerId)) p
+  ];
+  // Hearts and further pages come with the server's answer.
+  return shown.isEmpty ? null : (shown, const <String>{}, false);
+});
 
 /// A later page of the same feed, asked for as the list nears its end.
 final feedPageProvider = FutureProvider.autoDispose

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/storage/local_cache.dart';
+import 'package:yusal/service/storage/picture_cache.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/utils/json.dart';
 import 'package:yusal/service/firebase_setup.dart';
@@ -13,6 +14,11 @@ import 'package:yusal/service/firebase_setup.dart';
 
 abstract interface class PostRepository {
   Future<List<HousePost>> feed(FeedFilter filter);
+
+  /// What [feed] answered the last time the app ran, to show while this
+  /// run's first answer is on its way; null once that is in, or when
+  /// nothing was kept.
+  Future<List<HousePost>?> keptFeed(FeedFilter filter);
   /// Titles of published houses that contain [query], most popular
   /// first, for the search field to offer. Never fails: no connection, or
   /// a server that does not know the question yet, suggests nothing.
@@ -43,6 +49,10 @@ abstract interface class PostRepository {
   /// themselves, not a future, when they are already at hand.
   FutureOr<List<int>?> postPreview(String postId);
   Future<List<String>> likedPosts();
+
+  /// The houses [likedPosts] names, in one answer: newest like first,
+  /// without those no longer to be seen.
+  Future<List<HousePost>> likedHouses();
 
   /// One page of a house's comments, newest first: the newest [limit]
   /// critiques older than the cursor [before] (null: from the newest), each
@@ -86,17 +96,26 @@ final class HttpPostRepository implements PostRepository {
   final _previews = <String, List<int>?>{};
   final _previewLoads = <String, Future<void>>{};
 
+  /// Post id → snapshot id: a thumbnail is kept on the device under its
+  /// snapshot, which never changes.
+  final _snapshotOf = <String, String>{};
+
+  /// Feeds the server has answered since the app started.
+  final _feedSeen = <String>{};
+
   /// "Liked" as the last [post] call reported it, for the [liked] call
   /// that follows it on the house page.
   final _likedSeen = <String, bool>{};
 
   HousePost _post(Map<String, dynamic> j) {
     final id = j['id'] as String;
+    final snapshotId = j['snapshot_id'] as String;
+    _snapshotOf[id] = snapshotId;
     return HousePost(
         id: id,
         ownerId: j['owner_id'] as String,
         projectId: j['project_id'] as String? ?? '',
-        snapshotId: j['snapshot_id'] as String,
+        snapshotId: snapshotId,
         title: j['title'] as String,
         story: j['story'] as String? ?? '',
         region: j['region'] as String? ?? '',
@@ -121,19 +140,14 @@ final class HttpPostRepository implements PostRepository {
         preview: _previews[id]);
   }
 
-  /// Maps posts and fills in their thumbnails (fetched once each). With
-  /// [previews] off only thumbnails already here are filled in; the rest
-  /// come through [postPreview] as their cards scroll into view.
-  Future<List<HousePost>> _posts(List raw, {bool previews = true}) async {
-    final list = [for (final j in raw) j as Map<String, dynamic>];
-    if (previews) {
-      await Future.wait([
-        for (final j in list)
-          if (!_previews.containsKey(j['id'])) _loadPreview(j['id'] as String)
-      ]);
-    }
-    return [for (final j in list) _post(j)];
-  }
+  /// Maps posts, with the thumbnails already here; the others come through
+  /// [postPreview] as their cards are built. No list waits for a picture.
+  List<HousePost> _posts(Iterable<dynamic> raw) =>
+      [for (final j in raw) _post(j as Map<String, dynamic>)];
+
+  /// Posts read back from [LocalCache].
+  List<HousePost> _kept(List<dynamic> raw) =>
+      _posts(raw.whereType<Map<dynamic, dynamic>>().map(_deepCast));
 
   @override
   FutureOr<List<int>?> postPreview(String postId) {
@@ -147,9 +161,21 @@ final class HttpPostRepository implements PostRepository {
       });
 
   Future<void> _fetchPreview(String postId) async {
+    final snapshotId = _snapshotOf[postId];
+    if (snapshotId != null) {
+      final kept = await PictureCache.read(snapshotId);
+      if (kept != null) {
+        _previews[postId] = kept;
+        return;
+      }
+    }
     try {
       final res = await api.sendRaw('GET', '/client/posts/$postId/preview');
-      _previews[postId] = res.statusCode == 200 ? res.bodyBytes : null;
+      final bytes = res.statusCode == 200 ? res.bodyBytes : null;
+      _previews[postId] = bytes;
+      if (bytes != null && snapshotId != null) {
+        unawaited(PictureCache.write(snapshotId, bytes));
+      }
     } on ApiFailure {
       // Leave it uncached; the card shows without a picture.
     }
@@ -161,33 +187,23 @@ final class HttpPostRepository implements PostRepository {
   /// instead of an error, and a later page or a search still says so.
   @override
   Future<List<HousePost>> feed(FeedFilter f) async {
-    final query = {
-      if (f.region != null) 'region': f.region!,
-      'sort': f.sort.name,
-      if (f.query.trim().isNotEmpty) 'q': f.query.trim(),
-      if (f.openForBuilders) 'open_for_builders': 'true',
-      if (f.askingFeedback) 'asking_feedback': 'true',
-      if (f.tag != null) 'tag': f.tag!,
-      'page': '${f.page}',
-      'page_size': '${f.pageSize}',
-    };
-    final keep = f.page == 1 && !query.containsKey('q') && f.tag == null;
-    final key = 'feed/${Uri(queryParameters: query).query}';
+    final query = _feedQuery(f);
+    final key = _feedKey(f, query);
     try {
       final data = await api.request('GET', '/client/posts', query: query)
           as Map<String, dynamic>;
       final items = data['items'] as List;
-      if (keep) unawaited(LocalCache.write(key, items));
-      return await _posts(items, previews: false);
+      if (key != null) {
+        _feedSeen.add(key);
+        unawaited(LocalCache.write(key, items));
+      }
+      return _posts(items);
     } on ApiFailure catch (e) {
-      final kept = keep && e.code == ApiCodes.network
+      final kept = key != null && e.code == ApiCodes.network
           ? await LocalCache.read(key)
           : null;
       if (kept is! List) rethrow;
-      return _posts([
-        for (final j in kept)
-          if (j is Map) _deepCast(j)
-      ], previews: false);
+      return _kept(kept);
     }
   }
 
@@ -205,6 +221,32 @@ final class HttpPostRepository implements PostRepository {
     }
   }
 
+  static Map<String, String> _feedQuery(FeedFilter f) => {
+        if (f.region != null) 'region': f.region!,
+        'sort': f.sort.name,
+        if (f.query.trim().isNotEmpty) 'q': f.query.trim(),
+        if (f.openForBuilders) 'open_for_builders': 'true',
+        if (f.askingFeedback) 'asking_feedback': 'true',
+        if (f.tag != null) 'tag': f.tag!,
+        'page': '${f.page}',
+        'page_size': '${f.pageSize}',
+      };
+
+  /// Where the feed [f] is kept on the device; null for a later page, a
+  /// search or a tag, which are not.
+  static String? _feedKey(FeedFilter f, Map<String, String> query) =>
+      f.page == 1 && !query.containsKey('q') && f.tag == null
+          ? 'feed/${Uri(queryParameters: query).query}'
+          : null;
+
+  @override
+  Future<List<HousePost>?> keptFeed(FeedFilter f) async {
+    final key = _feedKey(f, _feedQuery(f));
+    if (key == null || _feedSeen.contains(key)) return null;
+    final kept = await LocalCache.read(key);
+    return kept is List && !_feedSeen.contains(key) ? _kept(kept) : null;
+  }
+
   @override
   Future<HousePost?> post(String id) async {
     // The thumbnail is asked for with the post, not after it.
@@ -213,7 +255,7 @@ final class HttpPostRepository implements PostRepository {
       final j =
           await api.request('GET', '/client/posts/$id') as Map<String, dynamic>;
       if (api.currentId != null) _likedSeen[id] = j['liked'] == true;
-      return (await _posts([j])).single;
+      return _post(j);
     } on ApiFailure catch (e) {
       if (e.code == ApiCodes.notFound) return null;
       rethrow;
@@ -230,14 +272,11 @@ final class HttpPostRepository implements PostRepository {
     try {
       final list = await api.request('GET', '/client/me/posts') as List;
       unawaited(LocalCache.write(key, list));
-      return await _posts(list);
+      return _posts(list);
     } on ApiFailure catch (e) {
       final kept = e.code == ApiCodes.network ? await LocalCache.read(key) : null;
       if (kept is! List) rethrow;
-      return _posts([
-        for (final j in kept)
-          if (j is Map) _deepCast(j)
-      ], previews: false);
+      return _kept(kept);
     }
   }
 
@@ -274,7 +313,7 @@ final class HttpPostRepository implements PostRepository {
       'focus': d.focus,
     }) as Map<String, dynamic>;
     api.notify();
-    return (await _posts([j])).single;
+    return _post(j);
   }
 
   @override
@@ -289,7 +328,7 @@ final class HttpPostRepository implements PostRepository {
       'focus': p.focus,
     }) as Map<String, dynamic>;
     api.notify();
-    return (await _posts([j])).single;
+    return _post(j);
   }
 
   @override
@@ -331,6 +370,17 @@ final class HttpPostRepository implements PostRepository {
     final j = await api.request('GET', '/client/posts/$postId')
         as Map<String, dynamic>;
     return j['liked'] == true;
+  }
+
+  @override
+  Future<List<HousePost>> likedHouses() async {
+    if (api.currentId == null) return const [];
+    final list = await api.request('GET', '/client/me/liked-posts',
+        query: {'full': 'true'}) as List;
+    if (list.every((e) => e is Map)) return _posts(list);
+    // A server from before `full` answers with the ids alone.
+    final found = await Future.wait([for (final id in list) post('$id')]);
+    return [for (final p in found) if (p != null) p];
   }
 
   @override

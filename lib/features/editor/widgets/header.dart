@@ -391,6 +391,10 @@ extension EditorHeaderPart on HouseEditorState {
                   'Экспорт чертежей в PDF',
                   'Export drawings to PDF', ky: 'Чиймелерди PDF форматына экспорттоо', uz: 'Chizmalarni PDF ga eksport qilish'))),
           PopupMenuItem(
+              value: 'excel',
+              child: Text(tr3('造价 Excel', 'Смета Excel', 'Смета в Excel',
+                  'Cost as Excel', ky: 'Смета Excel', uz: 'Smeta Excel'))),
+          PopupMenuItem(
               value: 'png',
               child: Text(tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету',
                   'Экспорт плана этажа в PNG',
@@ -425,7 +429,8 @@ extension EditorHeaderPart on HouseEditorState {
     if (value == 'exterior') chooseExterior();
     if (value == 'settings') settings();
     if (value == 'export') export();
-    if (value == 'pdf') exportDrawings();
+    if (value == 'pdf') openDrawings();
+    if (value == 'excel') exportWorkbook();
     if (value == 'png') exportDrawings(png: true);
     if (value == 'variant') duplicateAsVariant();
     if (value == 'compare') {

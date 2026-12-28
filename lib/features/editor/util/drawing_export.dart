@@ -4,11 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/roof_sheets.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -19,7 +21,9 @@ import 'package:yusal/features/editor/engine/render2d/section_painters.dart';
 import 'package:yusal/features/editor/engine/render2d/site_plan_painter.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
+import 'package:yusal/features/editor/util/cut_list.dart';
 import 'package:yusal/features/editor/util/image_pdf.dart';
+import 'package:yusal/features/editor/util/layout_paint.dart';
 
 /// A drawing set to print or send to builders: A4 landscape sheets drawn
 /// with the app's own painters (plans, sections, 3D, site) and tables,
@@ -43,7 +47,8 @@ class DrawingInput {
       required this.floorName,
       required this.openingLabel,
       required this.date,
-      this.book});
+      this.book,
+      this.prices = true});
   final HouseDocument doc;
 
   /// The price list of the design's region, when one was read.
@@ -52,6 +57,9 @@ class DrawingInput {
   final String Function(Room room) roomName;
   final String Function(String name) floorName;
   final String Function(OpeningPlacement p, int floorIndex) openingLabel;
+
+  /// Whether the set says what anything costs: not for the builders.
+  final bool prices;
 
   /// Shown in the title block, "YYYY-MM-DD".
   final String date;
@@ -348,6 +356,17 @@ FloorPlanPainter _plan(DrawingInput input, int f,
 
 String _n(double v, [int digits = 1]) => dec(v.toStringAsFixed(digits));
 
+const _layoutInk = LayoutInk(
+    line: _muted, fill: Color(0xffF1F4F5), panel: Color(0xffFFFFFF), ink: _ink);
+
+/// A flat thing [width] × [height] mm as large as [area] takes it.
+void _flat(Canvas c, Rect area, double width, double height,
+    void Function(PlaceAt map, double scale) paint) {
+  final scale = math.min(area.width / width, area.height / height);
+  paint((u, v) => Offset(area.left + u * scale, area.top + (height - v) * scale),
+      scale);
+}
+
 List<_Sheet> _sheets(DrawingInput input) {
   final doc = input.doc;
   final derived = input.derived;
@@ -439,7 +458,8 @@ List<_Sheet> _sheets(DrawingInput input) {
         tr3('条形基础', 'Таспалы іргетас', 'Ленточный фундамент', 'Strip foundation', ky: 'Тасма пайдубал', uz: 'Lentali poydevor'),
         '${x.foundation.width} × ${x.foundation.height}'
       ),
-      (
+      if (input.prices)
+        (
         tr3('预算合计', 'Смета барлығы', 'Итого по смете', 'Estimate total', ky: 'Сметанын жыйынтыгы', uz: 'Smeta jami'),
         '$sym ${groupDigits(cost.total)}'
       ),
@@ -836,7 +856,9 @@ List<_Sheet> _sheets(DrawingInput input) {
   ]);
   const costPerColumn = 31;
   final costColumns = (costRows.length / costPerColumn).ceil();
-  for (var page = 0; page < (costColumns / 2).ceil(); page++) {
+  for (var page = 0;
+      input.prices && page < (costColumns / 2).ceil();
+      page++) {
     sheets.add(_Sheet(
         '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства', 'Construction estimate', ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} ($sym)${costColumns > 2 ? ' (${page + 1})' : ''}',
         (c, area) {
@@ -919,6 +941,98 @@ List<_Sheet> _sheets(DrawingInput input) {
             [4, 2.2, 2.2]);
       }
     }));
+  }
+
+  // What to cut and how it lies: every sheet, bar and wall by its number.
+  final roofPlan = roofSheets(doc);
+  if (roofPlan != null) {
+    for (final (i, f) in roofPlan.faces.indexed) {
+      if (f.sheets.isEmpty) continue;
+      final lengths = <int, int>{};
+      for (final s in f.sheets) {
+        lengths[s.length] = (lengths[s.length] ?? 0) + 1;
+      }
+      sheets.add(_Sheet(
+          '${tr3('屋面排版', 'Шатыр парақтары', 'Раскладка кровли', 'Roof sheets', ky: 'Чатыр барактары', uz: 'Tom listlari')} ${faceName(i, f)}',
+          (c, area) {
+        final side = Rect.fromLTRB(
+            area.right - 300, area.top, area.right, area.bottom);
+        _figures(c, side, [
+          for (final e in lengths.entries)
+            ('${_n(e.key / 1000, 2)} $unitM', '× ${e.value}'),
+          (
+            tr3('要裁', 'Кесіледі', 'С подрезкой', 'To trim',
+                ky: 'Кесилет', uz: 'Kesiladi'),
+            '${f.sheets.where((s) => s.cut).length}'
+          ),
+        ]);
+        _flat(
+            c,
+            Rect.fromLTRB(area.left, area.top, side.left - 40, area.bottom),
+            f.face.width,
+            f.face.rise,
+            (map, _) => paintFace(c, f, map, _layoutInk));
+      }));
+    }
+  }
+  final walls = [
+    for (final u in MasonryUnit.values)
+      for (final (i, (outside, w)) in wallsLaidFrom(doc, derived, u).indexed)
+        if (wallLayout(doc, derived, w.wall.segment.ref) case final lay?
+            when lay.length > 0 && lay.height > 0)
+          (wallTag(i, outside, w.length), lay)
+  ];
+  const wallsPerSheet = 6;
+  for (var page = 0; page * wallsPerSheet < walls.length; page++) {
+    sheets.add(_Sheet(
+        '${tr3('排砖图', 'Қалау сызбасы', 'Раскладка кладки', 'Block layout', ky: 'Калоо чиймеси', uz: 'Terish chizmasi')}${walls.length > wallsPerSheet ? ' (${page + 1})' : ''}',
+        (c, area) {
+      final w = (area.width - 40) / 2;
+      final h = (area.height - 40) / 3;
+      final some = walls.skip(page * wallsPerSheet).take(wallsPerSheet);
+      for (final (k, (name, lay)) in some.indexed) {
+        final cell = Rect.fromLTWH(area.left + (k % 2) * (w + 40),
+            area.top + (k ~/ 2) * (h + 20), w, h);
+        _heading(c, cell.topLeft, name);
+        _text(
+            c,
+            '${tr3('整块', 'бүтін', 'целых', 'whole', ky: 'бүтүн', uz: 'butun')} ${lay.whole * lay.leaves} · ${tr3('切块', 'кесілген', 'резаных', 'cut', ky: 'кесилген', uz: 'kesilgan')} ${lay.cut * lay.leaves}',
+            cell.topLeft + const Offset(260, 2),
+            size: 14,
+            color: _muted);
+        _flat(
+            c,
+            Rect.fromLTRB(cell.left, cell.top + 30, cell.right, cell.bottom),
+            lay.length,
+            lay.height,
+            (map, scale) => paintLaidWall(c, lay, map, scale, _layoutInk));
+      }
+    }));
+  }
+  final cuts = [
+    for (final r in timberCuts(doc))
+      [
+        _Cell(r.group),
+        _Cell(r.name),
+        _Cell('${r.count}', numeric: true),
+        _Cell('${r.length}', numeric: true),
+        _Cell(r.pieces),
+        _Cell(r.offcut == 0 ? '' : '${r.offcut}', numeric: true),
+      ]
+  ];
+  if (cuts.isNotEmpty) {
+    sheets.addAll(_scheduleSheets(
+        '${tr3('木材下料', 'Ағаш кесу', 'Раскрой пиломатериала', 'Timber cutting', ky: 'Жыгач кесүү', uz: 'Yogʻoch kesish')}, $unitMm',
+        [
+          tr3('部位', 'Орны', 'Где', 'Where', ky: 'Жери', uz: 'Joyi'),
+          tr3('编号', 'Нөмірі', 'Номер', 'Number', ky: 'Номери', uz: 'Raqami'),
+          tr3('根数', 'Саны', 'Штук', 'Bars', ky: 'Саны', uz: 'Soni'),
+          tr3('料长', 'Ұзындығы', 'Длина', 'Length', ky: 'Узундугу', uz: 'Uzunligi'),
+          tr3('切法', 'Кесу', 'Раскрой', 'Cuts', ky: 'Кесүү', uz: 'Kesish'),
+          tr3('余料', 'Қалдық', 'Остаток', 'Offcut', ky: 'Калдык', uz: 'Qoldiq'),
+        ],
+        cuts,
+        [3, 1, 1, 1.4, 5, 1.4]));
   }
 
   final heatRows = <List<_Cell>>[
@@ -1106,8 +1220,10 @@ List<_Sheet> _sheets(DrawingInput input) {
       tr3('开工', 'Басталуы', 'Начало', 'Start', ky: 'Башталышы', uz: 'Boshlanishi'),
       tr3('完工', 'Аяқталуы', 'Окончание', 'End', ky: 'Аягы', uz: 'Tugashi'),
       tr3('天', 'Күн', 'Дней', 'Days', ky: 'Күн', uz: 'Kun'),
-      '${tr3('预算', 'Смета', 'Смета', 'Estimate', ky: 'Смета', uz: 'Smeta')} $sym',
+      if (input.prices) ...[
+        '${tr3('预算', 'Смета', 'Смета', 'Estimate', ky: 'Смета', uz: 'Smeta')} $sym',
       '${tr3('已花', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi')} $sym',
+      ],
       tr3('检查', 'Тексеру', 'Проверка', 'Check', ky: 'Текшерүү', uz: 'Tekshiruv'),
     ], [
       for (var i = 0; i < plan.length; i++)
@@ -1120,12 +1236,14 @@ List<_Sheet> _sheets(DrawingInput input) {
           _Cell(plan[i].end == null ? '—' : formatDay(plan[i].end!),
               numeric: true),
           _Cell('${plan[i].stage.days}', numeric: true),
-          _Cell(
+          if (input.prices) ...[
+            _Cell(
               budgets[plan[i].stage.key] == null
                   ? '—'
                   : groupDigits(budgets[plan[i].stage.key]!),
               numeric: true),
-          _Cell(groupDigits(plan[i].stage.spent), numeric: true),
+            _Cell(groupDigits(plan[i].stage.spent), numeric: true),
+          ],
           _Cell(
               '${plan[i].stage.checks.length}/${stageChecks[plan[i].stage.key]?.length ?? 0}',
               numeric: true),
@@ -1137,8 +1255,7 @@ List<_Sheet> _sheets(DrawingInput input) {
       1.8,
       1.8,
       0.9,
-      2,
-      2,
+      if (input.prices) ...[2, 2],
       1.1
     ]);
   }));

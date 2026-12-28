@@ -1379,7 +1379,8 @@ extension EditorDialogsPart on HouseEditorState {
     }
   }
 
-  DrawingInput drawingInput() => DrawingInput(
+  DrawingInput drawingInput({bool prices = true}) => DrawingInput(
+      prices: prices,
       doc: history.present,
       derived: derived,
       roomName: displayRoomName,
@@ -1392,16 +1393,31 @@ extension EditorDialogsPart on HouseEditorState {
   Future<void> openDrawings() => pushPage<void>(
       context,
       (_) => DrawingsPage(
-          sheets: drawingSheets(drawingInput()), onExport: exportDrawings));
+          sheets: (prices) => drawingSheets(drawingInput(prices: prices)),
+          onExport: (prices) => exportDrawings(prices: prices)));
+
+  /// Hands a made file over: downloaded on the web, shared on phones.
+  Future<void> sendFile(Uint8List bytes, String mime, String filename) async {
+    final file = XFile.fromData(bytes, mimeType: mime, name: filename);
+    if (kIsWeb) return file.saveTo(filename);
+    if (!mounted) return;
+    final box = context.findRenderObject() as RenderBox?;
+    await SharePlus.instance.share(ShareParams(
+        files: [file],
+        // On phones the name given to the file object is ignored.
+        fileNameOverrides: [filename],
+        sharePositionOrigin:
+            box == null ? null : box.localToGlobal(Offset.zero) & box.size));
+  }
 
   /// The drawing set as a PDF, or the current floor's plan as a PNG,
   /// downloaded on the web and shared on phones.
-  Future<void> exportDrawings({bool png = false}) async {
+  Future<void> exportDrawings({bool png = false, bool prices = true}) async {
     await save();
     if (!mounted) return;
     final progress = ValueNotifier<String>(
         tr3('正在准备图纸…', 'Сызбалар дайындалып жатыр…', 'Подготовка чертежей…', 'Preparing drawings…', ky: 'Чиймелер даярдалууда…', uz: 'Chizmalar tayyorlanmoqda…'));
-    final input = drawingInput();
+    final input = drawingInput(prices: prices);
     showDialog<void>(
         context: context,
         barrierDismissible: false,
@@ -1433,20 +1449,7 @@ extension EditorDialogsPart on HouseEditorState {
           ? '$base ${displayFloorName(floor.name)}.png'
           : '$base ${tr3('图纸', 'сызбалар', 'чертежи', 'drawings', ky: 'чиймелер', uz: 'chizmalar')}.pdf';
       if (mounted) Navigator.of(context, rootNavigator: true).pop();
-      final file = XFile.fromData(bytes,
-          mimeType: png ? 'image/png' : 'application/pdf', name: filename);
-      if (kIsWeb) {
-        await file.saveTo(filename);
-      } else if (mounted) {
-        final box = context.findRenderObject() as RenderBox?;
-        await SharePlus.instance.share(ShareParams(
-            files: [file],
-            // On phones the name given to the file object is ignored.
-            fileNameOverrides: [filename],
-            sharePositionOrigin: box == null
-                ? null
-                : box.localToGlobal(Offset.zero) & box.size));
-      }
+      await sendFile(bytes, png ? 'image/png' : 'application/pdf', filename);
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'drawings.export');
       if (mounted) {

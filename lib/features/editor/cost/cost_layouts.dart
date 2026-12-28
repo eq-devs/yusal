@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
-import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/linear_cut.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_sheets.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_timber.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/util/cut_list.dart';
+import 'package:yusal/features/editor/util/layout_paint.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/service/settings/settings.dart';
 
@@ -61,7 +62,7 @@ extension CostLayoutsPart on HouseEditorState {
           ky: 'Жайгашуусу', uz: 'Joylashuvi')),
       _pick('face', [
         for (final (i, x) in plan.faces.indexed)
-          '${i + 1} · ${houseSideName(x.face.side)} ${x.sheets.length}'
+          '${faceName(i, x)} ${x.sheets.length}'
       ], at),
       _Drawing(
           key: const Key('layout-sheets'),
@@ -74,45 +75,7 @@ extension CostLayoutsPart on HouseEditorState {
               '${houseSideName(f.face.side)} slope, ${f.sheets.length} sheets, $cut to trim',
               ky: '${houseSideName(f.face.side)} бети, ${f.sheets.length} барак, $cut кесилет',
               uz: '${houseSideName(f.face.side)} nishab, ${f.sheets.length} list, $cut kesiladi'),
-          paint: (c, map, scale) {
-            final outline = Path();
-            for (final p in f.face.pieces) {
-              outline.addPolygon([for (final q in p) map(q.u, q.v)], true);
-            }
-            c
-              ..drawPath(outline, Paint()..color = softFill(t))
-              ..save()
-              ..clipPath(outline);
-            for (final s in f.sheets) {
-              final r = Rect.fromPoints(
-                  map(s.u, s.v), map(s.u + s.width, s.v + s.length));
-              if (s.cut) _hatch(c, r, t.line);
-              c.drawRect(
-                  r,
-                  Paint()
-                    ..style = PaintingStyle.stroke
-                    ..color = t.muted);
-            }
-            c.restore();
-            for (final h in f.face.holes) {
-              c.drawPath(
-                  Path()..addPolygon([for (final q in h) map(q.u, q.v)], true),
-                  Paint()..color = t.panel);
-            }
-            c.drawPath(
-                outline,
-                Paint()
-                  ..style = PaintingStyle.stroke
-                  ..strokeWidth = 1.5
-                  ..color = t.ink);
-            // Numbers only where they can be read.
-            for (final s in f.sheets) {
-              final r = Rect.fromPoints(
-                  map(s.u, s.v), map(s.u + s.width, s.v + s.length));
-              if (r.width < 16 || r.height < 14) continue;
-              _write(c, '${s.number}', r.center, t.ink);
-            }
-          }),
+          paint: (c, map, _) => paintFace(c, f, map, _ink(t))),
       if (cut > 0) _hatchKey(tr3('要裁', 'кесіледі', 'подрезать', 'to trim',
           ky: 'кесилет', uz: 'kesiladi')),
       for (final e in plan.order.entries)
@@ -125,21 +88,6 @@ extension CostLayoutsPart on HouseEditorState {
     ];
   }
 
-  String timberName(String key) => switch (key) {
-        'rafter' => tr3('椽子', 'Сырғауыл', 'Стропила', 'Rafters',
-            ky: 'Устундар', uz: 'Stropila'),
-        'hip' => tr3('脊檩和斜梁', 'Жота мен қыр бөренелері',
-            'Конёк и накосные', 'Ridge and hips',
-            ky: 'Кыр жана жантайма устундар', uz: 'Konyok va qirralar'),
-        'plate' => tr3('檐檩', 'Мауэрлат', 'Мауэрлат', 'Wall plates',
-            ky: 'Мауэрлат', uz: 'Mauerlat'),
-        'counter' => tr3('顺水条', 'Контробрешётка', 'Контробрешётка',
-            'Counter battens',
-            ky: 'Контробрешётка', uz: 'Kontrobreshyotka'),
-        _ => tr3('挂瓦条', 'Обрешётка', 'Обрешётка', 'Battens',
-            ky: 'Обрешётка', uz: 'Obreshyotka'),
-      };
-
   /// How to saw the roof's timber: bars cut the same way are one row.
   List<Widget> timberLayout() {
     final roof = roofTimber(history.present);
@@ -147,11 +95,7 @@ extension CostLayoutsPart on HouseEditorState {
     final t = Tokens.of(context);
     final at = _seen('timber', roof.groups.length);
     final g = roof.groups[at];
-    final ways = <String, (CutBar, int)>{};
-    for (final b in g.plan.bars) {
-      final way = '${b.stock}:${b.cuts.map((c) => c.length).join(',')}';
-      ways[way] = (b, (ways[way]?.$2 ?? 0) + 1);
-    }
+    final ways = cutWays(g.plan);
     final longest = g.plan.bars.fold(0, (m, b) => math.max(m, b.stock));
     // The pieces that could not be cut, by length: said, never joined.
     final odd = <int, int>{};
@@ -164,7 +108,7 @@ extension CostLayoutsPart on HouseEditorState {
       _pick('timber', [
         for (final x in roof.groups) '${timberName(x.key)} ${x.section}'
       ], at),
-      for (final (b, n) in ways.values)
+      for (final (b, n) in ways)
         Semantics(
             label:
                 '$n $_times ${_m(b.stock)}: ${b.cuts.map((c) => _m(c.length)).join(' + ')}',
@@ -212,18 +156,12 @@ extension CostLayoutsPart on HouseEditorState {
   /// A wall laid block by block; [key] says which block the page is about.
   List<Widget> blockLayout(String key) {
     final doc = history.present;
-    final cost = doc.extras.cost;
     final unit = switch (key) {
       'blockAerated' => MasonryUnit.aerated,
       'blockCinder' => MasonryUnit.cinder,
       _ => MasonryUnit.brick,
     };
-    final walls = [
-      for (final outside in [true, false])
-        if ((outside ? cost.outerUnit : cost.innerUnit) == unit)
-          for (final w in laidWallsOf(doc, derived, exterior: outside))
-            (outside, w)
-    ];
+    final walls = wallsLaidFrom(doc, derived, unit);
     if (walls.isEmpty) return const [];
     final at = _seen('wall', walls.length);
     final ref = walls[at].$2.wall.segment.ref;
@@ -234,7 +172,7 @@ extension CostLayoutsPart on HouseEditorState {
       pageHeading(tr3('排砖', 'Қалау', 'Кладка', 'Laying', ky: 'Калоо', uz: 'Terish')),
       _pick('wall', [
         for (final (i, (outside, w)) in walls.indexed)
-          '${outside ? tr3('外', 'сырт', 'нар.', 'out', ky: 'сырт', uz: 'tash') : tr3('内', 'іш', 'вн.', 'in', ky: 'ич', uz: 'ich')} ${i + 1} · ${_m(w.length)}'
+          wallTag(i, outside, w.length)
       ], at),
       _Drawing(
           key: const Key('layout-blocks'),
@@ -247,21 +185,8 @@ extension CostLayoutsPart on HouseEditorState {
               '${lay.whole} whole, ${lay.cut} cut',
               ky: 'бүтүн ${lay.whole}, кесилген ${lay.cut}',
               uz: 'butun ${lay.whole}, kesilgan ${lay.cut}'),
-          paint: (c, map, scale) {
-            final edge = Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = math.min(1, scale * 40)
-              ..color = t.muted;
-            for (final course in lay.courses) {
-              for (final b in course.blocks) {
-                final r = Rect.fromPoints(map(b.u, course.z),
-                    map(b.u + b.length, course.z + course.height));
-                c.drawRect(r, Paint()..color = softFill(t));
-                if (!b.whole) _hatch(c, r, t.muted);
-                c.drawRect(r, edge);
-              }
-            }
-          }),
+          paint: (c, map, scale) =>
+              paintLaidWall(c, lay, map, scale, _ink(t))),
       if (lay.cut > 0) _hatchKey(tr3('切块', 'кесілген', 'резаные', 'cut',
           ky: 'кесилген', uz: 'kesilgan')),
       factRow(tr3('整块', 'Бүтін', 'Целые', 'Whole', ky: 'Бүтүн', uz: 'Butun'),
@@ -290,43 +215,14 @@ extension CostLayoutsPart on HouseEditorState {
   }
 }
 
-void _hatch(Canvas c, Rect r, Color color) {
-  final p = Paint()
-    ..color = color
-    ..strokeWidth = 1;
-  c
-    ..save()
-    ..clipRect(r);
-  for (var x = r.left - r.height; x < r.right; x += 6) {
-    c.drawLine(Offset(x, r.bottom), Offset(x + r.height, r.top), p);
-  }
-  c.restore();
-}
-
-void _write(Canvas c, String text, Offset at, Color color, [TextScaler? s]) {
-  final p = TextPainter(
-      text: TextSpan(
-          text: text,
-          style: TextStyle(
-              fontFamily: fontBody,
-              fontFamilyFallback: bodyFallback,
-              fontSize: 11,
-              color: color,
-              fontFeatures: _figures)),
-      textScaler: s ?? TextScaler.noScaling,
-      textDirection: TextDirection.ltr)
-    ..layout();
-  p
-    ..paint(c, at - Offset(p.width / 2, p.height / 2))
-    ..dispose();
-}
+LayoutInk _ink(Tokens t) => LayoutInk(line: t.muted, fill: softFill(t), panel: t.panel, ink: t.ink);
 
 class _HatchPainter extends CustomPainter {
   const _HatchPainter(this.color);
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
-    _hatch(canvas, Offset.zero & size, color);
+    hatch(canvas, Offset.zero & size, color);
     canvas.drawRect(
         Offset.zero & size,
         Paint()
@@ -338,8 +234,7 @@ class _HatchPainter extends CustomPainter {
   bool shouldRepaint(_HatchPainter old) => old.color != color;
 }
 
-typedef _Paint = void Function(
-    Canvas c, Offset Function(double u, double v) map, double scale);
+typedef _Paint = void Function(Canvas c, PlaceAt map, double scale);
 
 /// A flat thing [width] × [height] mm, drawn to the width there is, its
 /// bottom down; two fingers bring it nearer.
@@ -401,7 +296,7 @@ class _BarPainter extends CustomPainter {
     final k = size.width / longest;
     final whole = Rect.fromLTWH(0, 0, bar.stock * k, size.height);
     // What is left after the cuts.
-    _hatch(canvas, whole, t.line);
+    hatch(canvas, whole, t.line);
     for (final c in bar.cuts) {
       final r = Rect.fromLTWH(c.at * k, 0, c.length * k, size.height);
       canvas
@@ -414,7 +309,7 @@ class _BarPainter extends CustomPainter {
               ..color = t.muted);
       final text = dec((c.length / 1000).toStringAsFixed(2));
       if (r.width > scaler.scale(30)) {
-        _write(canvas, text, r.center, t.ink, scaler);
+        writeAt(canvas, text, r.center, t.ink, scaler);
       }
     }
     canvas.drawRect(

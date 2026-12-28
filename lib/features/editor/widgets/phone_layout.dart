@@ -1016,6 +1016,10 @@ extension PhoneLayoutPart on HouseEditorState {
                   tr3('材料清单', 'Материалдар тізімі', 'Список материалов',
                       'Materials list',
                       ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati')),
+              row('excel', YIcons.list,
+                  tr3('造价 Excel', 'Смета Excel', 'Смета в Excel',
+                      'Cost as Excel',
+                      ky: 'Смета Excel', uz: 'Smeta Excel')),
               group(tr3('给家里人', 'Отбасыға', 'Семье', 'For family',
                   ky: 'Үй-бүлөгө', uz: 'Oilaga')),
               if (tab == 'ext')
@@ -1042,6 +1046,7 @@ extension PhoneLayoutPart on HouseEditorState {
     }
     if (choice == 'link') return openBuilderLinks();
     if (choice == 'pdf') return openDrawings();
+    if (choice == 'excel') return exportWorkbook();
     if (choice == 'image3d') return shareSceneImage();
     if (choice == 'post') {
       return pushPage<void>(

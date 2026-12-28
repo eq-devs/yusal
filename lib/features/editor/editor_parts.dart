@@ -27,6 +27,7 @@ export 'cost/cost_gaps.dart';
 export 'cost/cost_buy.dart';
 export 'cost/cost_layouts.dart';
 export 'cost/cost_live.dart';
+export 'cost/cost_export.dart';
 export 'cost/cost_site.dart';
 export 'cost/cost_services.dart';
 export 'cost/cost_compare.dart';

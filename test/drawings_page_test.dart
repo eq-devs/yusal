@@ -30,16 +30,16 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(DrawingsPage), findsOneWidget);
     final page = t.widget<DrawingsPage>(find.byType(DrawingsPage));
-    expect(page.sheets.length, greaterThan(2));
+    expect(page.sheets(false).length, greaterThan(2));
     expect(find.byKey(const Key('drawings-export')), findsOneWidget);
     // The first sheet is shown; a tap on another's thumbnail shows that.
     String shown() =>
         t.widget<Text>(find.byKey(const Key('drawings-shown'))).data!;
-    expect(shown(), contains(page.sheets[0].title));
+    expect(shown(), contains(page.sheets(false)[0].title));
     await t.tap(find.byKey(const Key('sheet-1')));
     await t.pumpAndSettle();
-    expect(shown(), contains(page.sheets[1].title));
-    expect(shown(), contains('2 / ${page.sheets.length}'));
+    expect(shown(), contains(page.sheets(false)[1].title));
+    expect(shown(), contains('2 / ${page.sheets(false).length}'));
     expect(t.takeException(), isNull);
     await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
     await t.pumpAndSettle();

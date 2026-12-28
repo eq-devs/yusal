@@ -329,7 +329,7 @@ void main() {
     await t.pumpAndSettle();
     expect(at('cost-prices-old'), findsOneWidget);
     await snap(t, '13_old_prices');
-    await t.tap(at('cost-prices-old'));
+    await tap(t, at('cost-prices-old'));
     prices.asked[3].$2(book('astana', 62000));
     await t.pump(const Duration(milliseconds: 20));
     await t.pumpAndSettle();

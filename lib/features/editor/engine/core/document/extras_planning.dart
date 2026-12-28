@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 import 'dart:convert';
 import 'package:yusal/features/editor/engine/core/document/house_extras.dart';
+export 'cost_details.dart';
 
 /// Planning content added in schema version 4: prices for the cost
 /// estimate, climate for the heat-loss calculation, electrical and plumbing
@@ -471,8 +472,10 @@ class CostSpec {
       Map<String, int> ownedQty = const {},
       this.target,
       this.funds,
-      Map<String, int> paid = const {}})
-      : prices = Map.unmodifiable(prices),
+      Map<String, int> paid = const {},
+      CostDetails? details})
+      : details = details ?? CostDetails(),
+        prices = Map.unmodifiable(prices),
         paid = Map.unmodifiable(paid),
         ownedQty = Map.unmodifiable(ownedQty),
         items = List.unmodifiable(items),
@@ -532,6 +535,9 @@ class CostSpec {
   /// wrote down, not something worked out.
   final Map<String, int> paid;
 
+  /// How things are bought and built, and the book of the site.
+  final CostDetails details;
+
   CostSpec copyWith(
           {Currency? currency,
           Map<String, dynamic>? Function()? marketSnapshot,
@@ -551,7 +557,8 @@ class CostSpec {
           Map<String, int>? ownedQty,
           int? Function()? target,
           int? Function()? funds,
-          Map<String, int>? paid}) =>
+          Map<String, int>? paid,
+          CostDetails? details}) =>
       CostSpec(
           currency: currency ?? this.currency,
           marketSnapshot:
@@ -572,7 +579,8 @@ class CostSpec {
           ownedQty: ownedQty ?? this.ownedQty,
           target: target == null ? this.target : target(),
           funds: funds == null ? this.funds : funds(),
-          paid: paid ?? this.paid);
+          paid: paid ?? this.paid,
+          details: details ?? this.details);
 
   Json toJson() => {
         if (currency != null) 'currency': currency!.name,
@@ -606,6 +614,7 @@ class CostSpec {
         if (funds != null) 'funds': funds,
         if (paid.isNotEmpty)
           'paid': {for (final k in (paid.keys.toList()..sort())) k: paid[k]},
+        if (!details.isDefault) 'details': details.toJson(),
       };
   bool get isDefault => toJson().isEmpty;
 
@@ -668,7 +677,10 @@ class CostSpec {
         target:
             m['target'] == null ? null : r.integer(m['target'], '$p/target', 0),
         funds: m['funds'] == null ? null : r.integer(m['funds'], '$p/funds', 0),
-        paid: ints('paid'));
+        paid: ints('paid'),
+        details: m['details'] == null
+            ? null
+            : CostDetails.fromJson(m['details'], '$p/details', r));
   }
 }
 
@@ -1087,6 +1099,7 @@ List<(String, String)> planningProblems(
       (cost.region!.isEmpty || cost.region!.length > 40)) {
     out.add(('/extras/cost/region', '地区无效'));
   }
+  out.addAll(cost.details.problems('/extras/cost/details'));
   final itemIds = <String>{};
   for (var i = 0; i < cost.items.length; i++) {
     final item = cost.items[i];

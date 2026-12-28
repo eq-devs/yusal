@@ -1,0 +1,715 @@
+import 'package:meta/meta.dart';
+import 'package:yusal/features/editor/engine/core/document/house_extras.dart';
+
+/// What the estimate is told about how things are bought and built: the
+/// sheet the roof is laid with, the timber the yard sells, the blocks the
+/// walls are laid of, how far each service is drawn, and the book of
+/// orders, deliveries and payments. Everything here has a default, and
+/// only what differs from it is written.
+
+/// The sheet a roof is laid with, mm. The defaults are common sizes, not a
+/// supplier's: the user puts in the ones on the quote.
+@immutable
+class SheetSpec {
+  const SheetSpec(
+      {this.total = 1150,
+      this.cover = 1100,
+      this.longest = 6000,
+      this.lap = 200,
+      this.step = 10,
+      this.byCover = false});
+
+  /// Overall width, and the width a sheet adds once laid: the side lap is
+  /// already out of it.
+  final int total;
+  final int cover;
+
+  /// The longest that can be made and brought, the lap where two sheets
+  /// meet up the slope, and what lengths go up by.
+  final int longest;
+  final int lap;
+  final int step;
+
+  /// Priced by the width it covers instead of its overall width.
+  final bool byCover;
+
+  static const profiled = SheetSpec();
+  static const tile = SheetSpec(total: 1180, lap: 130);
+  static const seam = SheetSpec(total: 600, cover: 530, lap: 250);
+
+  static SheetSpec usual(RoofCovering c) => switch (c) {
+        RoofCovering.metalTile => tile,
+        RoofCovering.seam => seam,
+        _ => profiled,
+      };
+
+  String? get problem => cover < 100 ||
+          total < cover ||
+          total > 3000 ||
+          longest < 500 ||
+          longest > 14000 ||
+          lap < 0 ||
+          lap * 2 > longest ||
+          step < 1 ||
+          step > 1000
+      ? '屋面板尺寸无效'
+      : null;
+
+  Json toJson() => {
+        'total': total,
+        'cover': cover,
+        'longest': longest,
+        'lap': lap,
+        'step': step,
+        if (byCover) 'byCover': true,
+      };
+  static SheetSpec fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    const d = profiled;
+    return SheetSpec(
+        total: r.integer(m['total'], '$p/total', d.total),
+        cover: r.integer(m['cover'], '$p/cover', d.cover),
+        longest: r.integer(m['longest'], '$p/longest', d.longest),
+        lap: r.integer(m['lap'], '$p/lap', d.lap),
+        step: r.integer(m['step'], '$p/step', d.step),
+        byCover: r.flag(m['byCover'], '$p/byCover', false));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SheetSpec &&
+      total == other.total &&
+      cover == other.cover &&
+      longest == other.longest &&
+      lap == other.lap &&
+      step == other.step &&
+      byCover == other.byCover;
+  @override
+  int get hashCode => Object.hash(total, cover, longest, lap, step, byCover);
+}
+
+/// The timber of a pitched roof, mm. Sections and spacing are what the
+/// budget counts with until the designer of the roof says otherwise; the
+/// app does not work out what they carry.
+@immutable
+class TimberSpec {
+  const TimberSpec(
+      {this.stock = 6000,
+      this.kerf = 3,
+      this.rafterStep = 600,
+      this.battenStep = 350,
+      this.rafterWidth = 50,
+      this.rafterDepth = 150,
+      this.joinRafters = false});
+
+  /// The length the yard sells and what a saw cut takes.
+  final int stock;
+  final int kerf;
+  final int rafterStep;
+  final int battenStep;
+  final int rafterWidth;
+  final int rafterDepth;
+
+  /// The designer allows a rafter longer than the stock to be joined.
+  final bool joinRafters;
+
+  String? get problem => stock < 1000 ||
+          stock > 13500 ||
+          kerf < 0 ||
+          kerf > 20 ||
+          rafterStep < 200 ||
+          rafterStep > 2000 ||
+          battenStep < 50 ||
+          battenStep > 1200 ||
+          rafterWidth < 20 ||
+          rafterWidth > 300 ||
+          rafterDepth < 50 ||
+          rafterDepth > 400
+      ? '木料尺寸无效'
+      : null;
+
+  Json toJson() => {
+        'stock': stock,
+        'kerf': kerf,
+        'rafterStep': rafterStep,
+        'battenStep': battenStep,
+        'rafterWidth': rafterWidth,
+        'rafterDepth': rafterDepth,
+        if (joinRafters) 'joinRafters': true,
+      };
+  static TimberSpec fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    const d = TimberSpec();
+    int i(String k, int or) => r.integer(m[k], '$p/$k', or);
+    return TimberSpec(
+        stock: i('stock', d.stock),
+        kerf: i('kerf', d.kerf),
+        rafterStep: i('rafterStep', d.rafterStep),
+        battenStep: i('battenStep', d.battenStep),
+        rafterWidth: i('rafterWidth', d.rafterWidth),
+        rafterDepth: i('rafterDepth', d.rafterDepth),
+        joinRafters: r.flag(m['joinRafters'], '$p/joinRafters', false));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is TimberSpec &&
+      stock == other.stock &&
+      kerf == other.kerf &&
+      rafterStep == other.rafterStep &&
+      battenStep == other.battenStep &&
+      rafterWidth == other.rafterWidth &&
+      rafterDepth == other.rafterDepth &&
+      joinRafters == other.joinRafters;
+  @override
+  int get hashCode => Object.hash(stock, kerf, rafterStep, battenStep,
+      rafterWidth, rafterDepth, joinRafters);
+}
+
+/// A block or brick as laid, mm: its length and height on the wall's face,
+/// its width across it, and the joint around it. An aerated block is as
+/// wide as the wall, so its width is 0.
+@immutable
+class BlockSpec {
+  const BlockSpec(
+      {required this.length,
+      required this.height,
+      this.width = 0,
+      this.joint = 10,
+      this.pallet = 0,
+      this.wholePallets = false,
+      this.spare = 5});
+  final int length;
+  final int height;
+  final int width;
+  final int joint;
+
+  /// How many to a pallet, 0 when the supplier has not said, and whether
+  /// only whole pallets are sold.
+  final int pallet;
+  final bool wholePallets;
+
+  /// Bought on top for breakage and cuts, percent.
+  final int spare;
+
+  static const aerated = BlockSpec(length: 600, height: 200, joint: 0);
+  static const brick = BlockSpec(length: 250, height: 65, width: 120);
+  static const cinder = BlockSpec(length: 390, height: 188, width: 190);
+  static BlockSpec usual(MasonryUnit u) => switch (u) {
+        MasonryUnit.aerated => aerated,
+        MasonryUnit.brick => brick,
+        MasonryUnit.cinder => cinder,
+      };
+
+  String? get problem => length < 50 ||
+          length > 2000 ||
+          height < 30 ||
+          height > 1000 ||
+          width < 0 ||
+          width > 1000 ||
+          joint < 0 ||
+          joint > 40 ||
+          pallet < 0 ||
+          pallet > 5000 ||
+          (wholePallets && pallet == 0) ||
+          spare < 0 ||
+          spare > 30
+      ? '砌块尺寸无效'
+      : null;
+
+  Json toJson() => {
+        'length': length,
+        'height': height,
+        if (width != 0) 'width': width,
+        'joint': joint,
+        if (pallet != 0) 'pallet': pallet,
+        if (wholePallets) 'wholePallets': true,
+        'spare': spare,
+      };
+  static BlockSpec fromJson(Object? v, String p, JsonReader r, BlockSpec d) {
+    final m = r.obj(v, p);
+    int i(String k, int or) => r.integer(m[k], '$p/$k', or);
+    return BlockSpec(
+        length: i('length', d.length),
+        height: i('height', d.height),
+        width: i('width', d.width),
+        joint: i('joint', d.joint),
+        pallet: i('pallet', 0),
+        wholePallets: r.flag(m['wholePallets'], '$p/wholePallets', false),
+        spare: i('spare', d.spare));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BlockSpec &&
+      length == other.length &&
+      height == other.height &&
+      width == other.width &&
+      joint == other.joint &&
+      pallet == other.pallet &&
+      wholePallets == other.wholePallets &&
+      spare == other.spare;
+  @override
+  int get hashCode =>
+      Object.hash(length, height, width, joint, pallet, wholePallets, spare);
+}
+
+/// The services drawn apart from each other.
+enum ServiceKind { electric, water, drain, heating }
+
+/// How far a service is drawn. [open] keeps the usual allowance under what
+/// is drawn so far; [done] counts the drawing alone, however little it is;
+/// [none] is not needed, or the family buys it apart.
+enum ServiceState { open, done, none }
+
+/// A service's state; [mark] is what the drawing was when it was called
+/// done, so a later change asks for another look.
+@immutable
+class ServiceSpec {
+  const ServiceSpec(this.state, {this.mark = ''});
+  final ServiceState state;
+  final String mark;
+  Json toJson() => {'state': state.name, if (mark.isNotEmpty) 'mark': mark};
+  static ServiceSpec fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    return ServiceSpec(
+        r.en(m['state'], '$p/state', ServiceState.values, ServiceState.open),
+        mark: r.text(m['mark'], '$p/mark'));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ServiceSpec && state == other.state && mark == other.mark;
+  @override
+  int get hashCode => Object.hash(state, mark);
+}
+
+/// What happened on the site or with the money. An entry is never changed:
+/// a mistake is taken back by a [reverse] entry that names it.
+enum SiteEventKind {
+  /// Goods ordered, received, sent back to the supplier.
+  order,
+  receive,
+  sendBack,
+
+  /// Taken from the store for the work, brought back to it, spoiled.
+  use,
+  putBack,
+  spoil,
+
+  /// Leftovers long enough to use again, put into the store.
+  leftover,
+
+  /// A contract or a change to one, money paid and money given back.
+  contract,
+  change,
+  pay,
+  refund,
+
+  reverse,
+}
+
+/// Entries that count goods; the rest count money.
+const goodsEvents = {
+  SiteEventKind.order,
+  SiteEventKind.receive,
+  SiteEventKind.sendBack,
+  SiteEventKind.use,
+  SiteEventKind.putBack,
+  SiteEventKind.spoil,
+  SiteEventKind.leftover,
+};
+
+@immutable
+class SiteEvent {
+  const SiteEvent(
+      {required this.id,
+      required this.kind,
+      required this.date,
+      this.item = '',
+      this.detail = '',
+      this.unit = '',
+      this.quantity = 0,
+      this.amount = 0,
+      this.stage = '',
+      this.vendor = '',
+      this.ref = '',
+      this.note = ''});
+
+  /// Made by the phone that wrote it: the same id twice is the same entry
+  /// sent again.
+  final String id;
+  final SiteEventKind kind;
+
+  /// YYYY-MM-DD.
+  final String date;
+
+  /// A shopping-list key with its size, and how much in hundredths of
+  /// [unit].
+  final String item;
+  final String detail;
+  final String unit;
+  final int quantity;
+
+  /// Whole units of the project's money.
+  final int amount;
+  final String stage;
+  final String vendor;
+
+  /// The order a delivery belongs to, the contract a payment does, or the
+  /// entry a reversal takes back.
+  final String ref;
+  final String note;
+
+  Json toJson() => {
+        'id': id,
+        'kind': kind.name,
+        'date': date,
+        if (item.isNotEmpty) 'item': item,
+        if (detail.isNotEmpty) 'detail': detail,
+        if (unit.isNotEmpty) 'unit': unit,
+        if (quantity != 0) 'quantity': quantity,
+        if (amount != 0) 'amount': amount,
+        if (stage.isNotEmpty) 'stage': stage,
+        if (vendor.isNotEmpty) 'vendor': vendor,
+        if (ref.isNotEmpty) 'ref': ref,
+        if (note.isNotEmpty) 'note': note,
+      };
+  static SiteEvent fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    String t(String k) => r.text(m[k], '$p/$k');
+    return SiteEvent(
+        id: t('id'),
+        kind: r.en(
+            m['kind'], '$p/kind', SiteEventKind.values, SiteEventKind.order),
+        date: t('date'),
+        item: t('item'),
+        detail: t('detail'),
+        unit: t('unit'),
+        quantity: r.integer(m['quantity'], '$p/quantity', 0),
+        amount: r.integer(m['amount'], '$p/amount', 0),
+        stage: t('stage'),
+        vendor: t('vendor'),
+        ref: t('ref'),
+        note: t('note'));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is SiteEvent && '${toJson()}' == '${other.toJson()}';
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// What one supplier asks for one product, as on their quote.
+@immutable
+class Offer {
+  const Offer(
+      {required this.id,
+      required this.vendor,
+      required this.item,
+      required this.unit,
+      required this.prices,
+      this.detail = '',
+      this.pack = 0,
+      this.minimum = 0,
+      this.delivery,
+      this.taxIncluded,
+      this.validUntil = '',
+      this.days = 0});
+  final String id;
+  final String vendor;
+
+  /// A shopping-list key with its size, and the unit it is priced by.
+  final String item;
+  final String detail;
+  final String unit;
+
+  /// The price per unit from each quantity on, in hundredths of [unit]: 0
+  /// is the price of any quantity.
+  final Map<int, int> prices;
+
+  /// What a whole pack holds and the least sold, hundredths of [unit].
+  final int pack;
+  final int minimum;
+
+  /// Bringing it to the site: 0 when it is in the price, null when nobody
+  /// has said. The same for the tax.
+  final int? delivery;
+  final bool? taxIncluded;
+
+  /// The last day it holds, YYYY-MM-DD, and the days until it is brought.
+  final String validUntil;
+  final int days;
+
+  Json toJson() => {
+        'id': id,
+        'vendor': vendor,
+        'item': item,
+        if (detail.isNotEmpty) 'detail': detail,
+        'unit': unit,
+        'prices': {
+          for (final k in prices.keys.toList()..sort()) '$k': prices[k]
+        },
+        if (pack != 0) 'pack': pack,
+        if (minimum != 0) 'minimum': minimum,
+        if (delivery != null) 'delivery': delivery,
+        if (taxIncluded != null) 'taxIncluded': taxIncluded,
+        if (validUntil.isNotEmpty) 'validUntil': validUntil,
+        if (days != 0) 'days': days,
+      };
+  static Offer fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    String t(String k) => r.text(m[k], '$p/$k');
+    return Offer(
+        id: t('id'),
+        vendor: t('vendor'),
+        item: t('item'),
+        detail: t('detail'),
+        unit: t('unit'),
+        prices: {
+          for (final e in r.obj(m['prices'], '$p/prices').entries)
+            int.tryParse(e.key) ?? -1:
+                r.integer(e.value, '$p/prices/${e.key}', 0)
+        },
+        pack: r.integer(m['pack'], '$p/pack', 0),
+        minimum: r.integer(m['minimum'], '$p/minimum', 0),
+        delivery: m['delivery'] == null
+            ? null
+            : r.integer(m['delivery'], '$p/delivery', 0),
+        taxIncluded: m['taxIncluded'] == null
+            ? null
+            : r.flag(m['taxIncluded'], '$p/taxIncluded', false),
+        validUntil: t('validUntil'),
+        days: r.integer(m['days'], '$p/days', 0));
+  }
+
+  String? get problem => id.isEmpty ||
+          vendor.trim().isEmpty ||
+          item.isEmpty ||
+          prices.isEmpty ||
+          prices.entries.any((e) => e.key < 0 || e.value <= 0) ||
+          pack < 0 ||
+          minimum < 0 ||
+          (delivery ?? 0) < 0 ||
+          days < 0
+      ? '报价不完整'
+      : null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Offer && '${toJson()}' == '${other.toJson()}';
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// The rest of what the estimate is told, kept together in
+/// [CostSpec.details].
+@immutable
+class CostDetails {
+  CostDetails(
+      {this.sheet,
+      this.timber = const TimberSpec(),
+      Map<MasonryUnit, BlockSpec> blocks = const {},
+      List<String> loose = const [],
+      List<String> delivered = const [],
+      List<String> skipped = const [],
+      Map<ServiceKind, ServiceSpec> services = const {},
+      List<String> warmFloors = const [],
+      Map<String, int> contracts = const {},
+      Map<String, int> limits = const {},
+      this.reserveOnMaterials = false,
+      this.formUses = 1,
+      List<Offer> offers = const [],
+      List<SiteEvent> events = const []})
+      : blocks = Map.unmodifiable(blocks),
+        loose = List.unmodifiable(loose),
+        delivered = List.unmodifiable(delivered),
+        skipped = List.unmodifiable(skipped),
+        services = Map.unmodifiable(services),
+        warmFloors = List.unmodifiable(warmFloors),
+        contracts = Map.unmodifiable(contracts),
+        limits = Map.unmodifiable(limits),
+        offers = List.unmodifiable(offers),
+        events = List.unmodifiable(events);
+
+  /// Null uses the usual sheet of the covering chosen.
+  final SheetSpec? sheet;
+  final TimberSpec timber;
+  final Map<MasonryUnit, BlockSpec> blocks;
+
+  /// Shopping-list keys the supplier opens a pack of, and keys whose price
+  /// already brings them to the site.
+  final List<String> loose;
+  final List<String> delivered;
+
+  /// Estimate lines this house does not need.
+  final List<String> skipped;
+  final Map<ServiceKind, ServiceSpec> services;
+
+  /// Rooms warmed through the floor instead of by radiators.
+  final List<String> warmFloors;
+
+  /// Stages given to a contractor whole, materials and work, for one sum;
+  /// and the most the family means to spend on a stage.
+  final Map<String, int> contracts;
+  final Map<String, int> limits;
+
+  /// The reserve is counted on materials alone, not on labour and services.
+  final bool reserveOnMaterials;
+
+  /// How many pours one set of form boards serves.
+  final int formUses;
+
+  /// Suppliers' quotes to choose from.
+  final List<Offer> offers;
+  final List<SiteEvent> events;
+
+  BlockSpec block(MasonryUnit u) => blocks[u] ?? BlockSpec.usual(u);
+  ServiceState service(ServiceKind k) =>
+      services[k]?.state ?? ServiceState.open;
+
+  CostDetails copyWith(
+          {SheetSpec? Function()? sheet,
+          TimberSpec? timber,
+          Map<MasonryUnit, BlockSpec>? blocks,
+          List<String>? loose,
+          List<String>? delivered,
+          List<String>? skipped,
+          Map<ServiceKind, ServiceSpec>? services,
+          List<String>? warmFloors,
+          Map<String, int>? contracts,
+          Map<String, int>? limits,
+          bool? reserveOnMaterials,
+          int? formUses,
+          List<Offer>? offers,
+          List<SiteEvent>? events}) =>
+      CostDetails(
+          sheet: sheet == null ? this.sheet : sheet(),
+          timber: timber ?? this.timber,
+          blocks: blocks ?? this.blocks,
+          loose: loose ?? this.loose,
+          delivered: delivered ?? this.delivered,
+          skipped: skipped ?? this.skipped,
+          services: services ?? this.services,
+          warmFloors: warmFloors ?? this.warmFloors,
+          contracts: contracts ?? this.contracts,
+          limits: limits ?? this.limits,
+          reserveOnMaterials: reserveOnMaterials ?? this.reserveOnMaterials,
+          formUses: formUses ?? this.formUses,
+          offers: offers ?? this.offers,
+          events: events ?? this.events);
+
+  static Map<String, int> _sorted(Map<String, int> m) =>
+      {for (final k in m.keys.toList()..sort()) k: m[k]!};
+
+  Json toJson() => {
+        if (sheet != null) 'sheet': sheet!.toJson(),
+        if (timber != const TimberSpec()) 'timber': timber.toJson(),
+        if (blocks.isNotEmpty)
+          'blocks': {
+            for (final u in MasonryUnit.values)
+              if (blocks[u] != null) u.name: blocks[u]!.toJson()
+          },
+        if (loose.isNotEmpty) 'loose': [...loose]..sort(),
+        if (delivered.isNotEmpty) 'delivered': [...delivered]..sort(),
+        if (skipped.isNotEmpty) 'skipped': [...skipped]..sort(),
+        if (services.isNotEmpty)
+          'services': {
+            for (final k in ServiceKind.values)
+              if (services[k] != null) k.name: services[k]!.toJson()
+          },
+        if (warmFloors.isNotEmpty) 'warmFloors': [...warmFloors]..sort(),
+        if (contracts.isNotEmpty) 'contracts': _sorted(contracts),
+        if (limits.isNotEmpty) 'limits': _sorted(limits),
+        if (reserveOnMaterials) 'reserveOnMaterials': true,
+        if (formUses != 1) 'formUses': formUses,
+        if (offers.isNotEmpty) 'offers': [for (final o in offers) o.toJson()],
+        if (events.isNotEmpty) 'events': [for (final e in events) e.toJson()],
+      };
+  bool get isDefault => toJson().isEmpty;
+
+  static CostDetails fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    List<String> texts(String k) {
+      final l = r.list(m[k], '$p/$k');
+      return [for (var i = 0; i < l.length; i++) r.text(l[i], '$p/$k/$i')];
+    }
+
+    Json part(String k) => m[k] == null ? const {} : r.obj(m[k], '$p/$k');
+    Map<String, int> ints(String k) => {
+          for (final e in part(k).entries)
+            e.key: r.integer(e.value, '$p/$k/${e.key}', 0)
+        };
+    final events = r.list(m['events'], '$p/events');
+    final offers = r.list(m['offers'], '$p/offers');
+    final blocks = part('blocks');
+    final services = part('services');
+    return CostDetails(
+        sheet: m['sheet'] == null
+            ? null
+            : SheetSpec.fromJson(m['sheet'], '$p/sheet', r),
+        timber: m['timber'] == null
+            ? const TimberSpec()
+            : TimberSpec.fromJson(m['timber'], '$p/timber', r),
+        blocks: {
+          for (final u in MasonryUnit.values)
+            if (blocks[u.name] != null)
+              u: BlockSpec.fromJson(
+                  blocks[u.name], '$p/blocks/${u.name}', r, BlockSpec.usual(u))
+        },
+        loose: texts('loose'),
+        delivered: texts('delivered'),
+        skipped: texts('skipped'),
+        services: {
+          for (final k in ServiceKind.values)
+            if (services[k.name] != null)
+              k: ServiceSpec.fromJson(
+                  services[k.name], '$p/services/${k.name}', r)
+        },
+        warmFloors: texts('warmFloors'),
+        contracts: ints('contracts'),
+        limits: ints('limits'),
+        reserveOnMaterials:
+            r.flag(m['reserveOnMaterials'], '$p/reserveOnMaterials', false),
+        formUses: r.integer(m['formUses'], '$p/formUses', 1),
+        offers: [
+          for (var i = 0; i < offers.length; i++)
+            Offer.fromJson(offers[i], '$p/offers/$i', r)
+        ],
+        events: [
+          for (var i = 0; i < events.length; i++)
+            SiteEvent.fromJson(events[i], '$p/events/$i', r)
+        ]);
+  }
+
+  /// What is wrong with these numbers, by path; empty when nothing is.
+  Iterable<(String, String)> problems(String p) sync* {
+    if (sheet?.problem case final m?) yield ('$p/sheet', m);
+    if (timber.problem case final m?) yield ('$p/timber', m);
+    for (final e in blocks.entries) {
+      if (e.value.problem case final m?) yield ('$p/blocks/${e.key.name}', m);
+    }
+    for (final (name, map) in [('contracts', contracts), ('limits', limits)]) {
+      for (final e in map.entries) {
+        if (e.value < 0) yield ('$p/$name/${e.key}', '金额不得为负');
+      }
+    }
+    if (formUses < 1 || formUses > 50) {
+      yield ('$p/formUses', '模板周转次数无效');
+    }
+    for (final (i, o) in offers.indexed) {
+      if (o.problem case final m?) yield ('$p/offers/$i', m);
+    }
+    final seen = <String>{};
+    for (final (i, e) in events.indexed) {
+      if (e.id.isEmpty || !seen.add(e.id)) {
+        yield ('$p/events/$i/id', '记录 id 无效或重复');
+      }
+      // Only a change to a contract may take money off it.
+      if (e.quantity < 0 || (e.amount < 0 && e.kind != SiteEventKind.change)) {
+        yield ('$p/events/$i', '数量和金额不得为负');
+      }
+    }
+  }
+}

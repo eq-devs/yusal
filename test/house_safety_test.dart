@@ -58,14 +58,30 @@ void main() {
       () async {
     final store = ProjectStore(fileSystem: MemoryFiles());
     final id = await store.createProject(house('a'));
-    await store.saveProject(id, house('newer'));
+    // An earlier version was put aside a moment ago: it takes no other's
+    // place.
+    final newer = await store.saveProject(id, house('newer'));
     await store.listProjects();
     await store.deleteProject(id);
     await store.listProjects();
-    // The backup comes back beside the newer work, never over it.
+    expect(await store.createProject(house('backup'), id: id), id);
+    expect((await store.listProjects()).single.document.meta.name, 'backup');
+    expect(store.trash, isEmpty);
+    final kept = await store.versions(id);
+    expect((await store.readVersion(id, kept.first))!.meta.name,
+        newer.meta.name);
+  });
+
+  test('work in the trash that cannot be kept is not replaced', () async {
+    final files = _NoVersions();
+    final store = ProjectStore(fileSystem: files);
+    final id = await store.createProject(house('newer'));
+    await store.listProjects();
+    await store.deleteProject(id);
+    await store.listProjects();
     final copy = await store.createProject(house('backup'), id: id);
     expect(copy, isNot(id));
-    expect((await store.listProjects()).single.document.meta.name, 'backup');
+    expect((await store.listProjects()).single.id, copy);
     expect(store.trash.single.entry.document.meta.name, 'newer');
   });
 
@@ -113,8 +129,8 @@ void main() {
     await store.listProjects();
     await store.deleteProject(id);
     await store.listProjects();
-    final copy = await store.createProject(house(), id: id);
-    expect((await store.listProjects()).single.id, copy);
+    await store.createProject(house(), id: id);
+    expect((await store.listProjects()).single.id, id);
   });
 
   test('a house keeps earlier versions, a stretch of work apart', () async {
@@ -197,4 +213,13 @@ void main() {
     expect(find.textContaining('1'), findsWidgets);
     expect(find.byKey(const Key('designs-hidden-sign-in')), findsOneWidget);
   });
+}
+
+/// A disk that takes no earlier versions.
+class _NoVersions extends MemoryFiles {
+  @override
+  Future<void> writeSide(String id, String name, List<int>? bytes) =>
+      name.startsWith('version')
+          ? throw StateError('disk full')
+          : super.writeSide(id, name, bytes);
 }

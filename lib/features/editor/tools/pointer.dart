@@ -103,23 +103,15 @@ extension PlanPointerPart on HouseEditorState {
       lastPoint = null;
       return;
     }
-    if (!browse &&
-        !spatialTool &&
-        tool != EditorTool.editWall &&
-        tool != EditorTool.selectWall &&
-        tool != EditorTool.drawWall &&
-        tool != EditorTool.placeOpening &&
-        tool != EditorTool.resize &&
-        tool != EditorTool.wall &&
-        tool != EditorTool.opening &&
-        tool != EditorTool.grid &&
-        tool != EditorTool.measure &&
-        tool != EditorTool.trace &&
-        tool != EditorTool.placeFurniture &&
-        tool != EditorTool.placeUtility) {
+    if (recordsStroke) {
       update(() => record(e.localPosition, size));
     }
   }
+
+  /// Whether a free stroke is being recorded: no tool of its own handles
+  /// the pointer.
+  bool get recordsStroke =>
+      !browse && !spatialTool && !_ownPointerTools.contains(tool);
 
   void planPointerMove(PointerMoveEvent e, Size size) {
     if (mousePan != null) {
@@ -189,22 +181,7 @@ extension PlanPointerPart on HouseEditorState {
         (draggingAxis != null || draggingOpening != null)) {
       update(() => previewDrag(e.localPosition, size));
     }
-    if (!browse &&
-        !spatialTool &&
-        tool != EditorTool.editWall &&
-        tool != EditorTool.selectWall &&
-        tool != EditorTool.drawWall &&
-        tool != EditorTool.placeOpening &&
-        tool != EditorTool.resize &&
-        tool != EditorTool.wall &&
-        tool != EditorTool.opening &&
-        tool != EditorTool.grid &&
-        tool != EditorTool.measure &&
-        tool != EditorTool.trace &&
-        tool != EditorTool.placeFurniture &&
-        tool != EditorTool.placeUtility &&
-        !cancelledStroke &&
-        pointers.length == 1) {
+    if (recordsStroke && !cancelledStroke && pointers.length == 1) {
       update(() => record(e.localPosition, size));
     }
   }
@@ -470,3 +447,18 @@ extension PlanPointerPart on HouseEditorState {
     lastPoint = null;
   }
 }
+
+const _ownPointerTools = {
+  EditorTool.editWall,
+  EditorTool.selectWall,
+  EditorTool.drawWall,
+  EditorTool.placeOpening,
+  EditorTool.resize,
+  EditorTool.wall,
+  EditorTool.opening,
+  EditorTool.grid,
+  EditorTool.measure,
+  EditorTool.trace,
+  EditorTool.placeFurniture,
+  EditorTool.placeUtility,
+};

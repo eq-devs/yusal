@@ -56,17 +56,8 @@ String feedSortName(FeedSort s) => switch (s) {
 String noticeText(AppNotification n) {
   final t = quoteTitle(n.title);
   final text = switch (n.kind) {
-    NoticeKind.newApplication =>
-      tr3('$t收到新的报名／报价', '$t жаңа өтінім келді', '$t новый отклик', 'New response $t', ky: 'Жаңы жооп $t', uz: 'Yangi javob $t'),
     NoticeKind.postLiked =>
       tr3('有人喜欢你的房子$t', 'Біреуге $t үйіңіз ұнады', 'Ваш дом $t кому-то понравился', 'Someone liked your house $t', ky: 'Бирөө сиздин $t үйүңүздү жактырды', uz: 'Kimdir $t uyingizni yoqtirdi'),
-    NoticeKind.milestoneRequested => tr3('$t师傅申请节点验收',
-        '$t кезеңді қабылдау сұралды', '$t мастер просит принять этап', '$t: the pro asks you to accept a stage', ky: '$t: адис этапты кабыл алууну суранат', uz: '$t: mutaxassis bosqichni qabul qilishni soʻramoqda'),
-    NoticeKind.milestoneAnswered => tr3('$t房主回复了节点验收',
-        '$t кезең бойынша жауап', '$t владелец ответил по этапу', '$t: the owner replied about the stage', ky: '$t: ээси этап боюнча жооп берди', uz: '$t: egasi bosqich boʻyicha javob berdi'),
-    NoticeKind.workLogged => tr3('$t今天的记工已提交，请确认', '$t бүгінгі жұмыс жазылды',
-        '$t записан рабочий день, подтвердите',
-        "$t: today's work day was logged; please confirm", ky: '$t: бүгүнкү иш күнү жазылды; ырастаңыз', uz: '$t: bugungi ish kuni qayd etildi; tasdiqlang'),
     NoticeKind.postReused => tr3(
         '有人用你的房子$t开始了自己的设计',
         'Біреу $t үйіңізден жоба бастады',
@@ -81,36 +72,6 @@ String noticeText(AppNotification n) {
         '$t авторы пікіріңізді пайдалы деді',
         'Автор $t считает ваш комментарий полезным',
         'The author of $t found your comment helpful', ky: '$t автору комментарийиңизди пайдалуу деп тапты', uz: '$t muallifi izohingizni foydali deb topdi'),
-    NoticeKind.confirmRequest => tr3('$t对方发起合作约定，请确认', '$t келісімді растаңыз',
-        '$t вам предложили соглашение',
-        "$t: you've been offered an agreement; please confirm", ky: '$t: сизге макулдашуу сунушталды; ырастаңыз', uz: '$t: sizga kelishuv taklif qilindi; tasdiqlang'),
-    NoticeKind.cooperationConfirmed => tr3(
-        '$t合作已双方确认', '$t келісім расталды', '$t сотрудничество подтверждено', '$t: cooperation confirmed by both sides', ky: '$t: кызматташууну эки тарап ырастады', uz: '$t: hamkorlikni ikkala tomon tasdiqladi'),
-    NoticeKind.cooperationDeclined => tr3(
-        '$t合作未成立', '$t келісім жасалмады', '$t сотрудничество не состоялось', "$t: the cooperation didn't happen", ky: '$t: кызматташуу болгон жок', uz: '$t: hamkorlik amalga oshmadi'),
-    NoticeKind.agreementChange =>
-      tr3('$t合作约定有变更', '$t келісім өзгерді', '$t изменение соглашения', '$t: the agreement changed', ky: '$t: макулдашуу өзгөрдү', uz: '$t: kelishuv oʻzgardi'),
-    NoticeKind.endRequest =>
-      tr3('$t对方请求结束合作', '$t аяқтау сұралды', '$t запрос на завершение', '$t: the other side asks to finish', ky: '$t: экинчи тарап бүтүрүүнү суранат', uz: '$t: ikkinchi tomon yakunlashni soʻramoqda'),
-    NoticeKind.ended =>
-      tr3('$t合作已结束', '$t келісім аяқталды', '$t сотрудничество завершено', '$t: cooperation finished', ky: '$t: кызматташуу бүттү', uz: '$t: hamkorlik yakunlandi'),
-    NoticeKind.reviewReceived =>
-      tr3('$t收到评价，提交你的评价后双方公开', '$t пікір келді', '$t вам оставили отзыв', '$t: you got a review; post yours and both go public', ky: '$t: сизге пикир калтырышты; өзүңүздүкүн жарыялаңыз, экөө тең ачылат', uz: '$t: sizga sharh qoldirishdi; oʻzingiznikini eʼlon qiling, ikkalasi ham ochiladi'),
-    NoticeKind.demandExpiring =>
-      tr3('$t即将到期', '$t мерзімі бітуде', '$t скоро истекает', '$t expires soon', ky: '$t мөөнөтү жакында бүтөт', uz: '$t muddati tez orada tugaydi'),
-    NoticeKind.demandExpired =>
-      tr3('$t已到期，可续期或关闭', '$t мерзімі өтті', '$t срок истёк', '$t has expired; extend or close it', ky: '$t мөөнөтү бүттү; узартыңыз же жабыңыз', uz: '$t muddati tugadi; uzaytiring yoki yoping'),
-    NoticeKind.outcomeFollowUp => tr3('$t找到合适的人了吗？', '$t адам таптыңыз ба?',
-        '$t удалось найти исполнителя?',
-        '$t: did you find the right person?', ky: '$t: керектүү адамды таптыңызбы?', uz: '$t: kerakli odamni topdingizmi?'),
-    NoticeKind.reviewApproved =>
-      tr3('$t已通过审核，开始招募', '$t тексеруден өтті', '$t прошло проверку', '$t passed review; hiring has started', ky: '$t текшерүүдөн өттү; жалдоо башталды', uz: '$t tekshiruvdan oʻtdi; yollash boshlandi'),
-    NoticeKind.reviewRejected =>
-      tr3('$t审核未通过，请查看原因', '$t қабылданбады', '$t не прошло проверку', "$t didn't pass review; see the reason", ky: '$t текшерүүдөн өткөн жок; себебин караңыз', uz: '$t tekshiruvdan oʻtmadi; sababini koʻring'),
-    NoticeKind.demandChanged => tr3(
-        '$t需求已修改，请重新确认你的报名／报价', '$t тапсырыс өзгерді', '$t заявка изменилась', '$t: the request changed; please confirm your response again', ky: '$t: суроо-талап өзгөрдү; жообуңузду кайра ырастаңыз', uz: '$t: soʻrov oʻzgardi; javobingizni qayta tasdiqlang'),
-    NoticeKind.applicationNotSelected =>
-      tr3('$t发布者暂未选用你的报名', '$t сіз таңдалмадыңыз', '$t ваш отклик не выбран', "$t: the poster didn't choose your response", ky: '$t: жарыялоочу сиздин жообуңузду тандаган жок', uz: '$t: eʼlon beruvchi javobingizni tanlamadi'),
     // The title of a removed comment is the comment's own opening words.
     NoticeKind.contentRemoved when n.commentId.isNotEmpty => tr3(
         '你的评论$t因违反社区规范被删除',
@@ -154,16 +115,7 @@ String noticeText(AppNotification n) {
     NoticeKind.appealAnswered when t.isEmpty => tr3('你的申诉有了结果', 'Апелляцияңыз бойынша шешім шықты', 'Есть решение по обжалованию', 'Your appeal was decided', ky: 'Даттанууңуз боюнча чечим чыкты', uz: 'Apellyatsiyangiz boʻyicha qaror chiqdi'),
     NoticeKind.appealAnswered => tr3('你对$t的申诉有了结果',
         '$t бойынша апелляцияңызға шешім шықты', 'Есть решение по обжалованию: $t', 'Your appeal about $t was decided', ky: '$t боюнча даттанууңузга чечим чыкты', uz: '$t boʻyicha apellyatsiyangiz yuzasidan qaror chiqdi'),
-    NoticeKind.verificationApproved =>
-      tr3('$t已通过实名核验', '$t тексеруден өтті', '$t прошёл проверку', '$t passed identity verification', ky: '$t инсандыкты текшерүүдөн өттү', uz: '$t shaxsni tekshiruvdan oʻtdi'),
-    NoticeKind.verificationRejected => tr3(
-        '$t核验未通过，请查看原因',
-        '$t тексеруден өтпеді, себебін қараңыз',
-        '$t не прошёл проверку, см. причину',
-        "$t didn't pass verification; see the reason", ky: '$t текшерүүдөн өткөн жок; себебин караңыз', uz: '$t tekshiruvdan oʻtmadi; sababini koʻring'),
-    NoticeKind.unknown => tr3('你有一条新通知', 'Жаңа хабарлама', 'Новое уведомление', 'New notification', ky: 'Жаңы билдирме', uz: 'Yangi bildirishnoma'),
-    NoticeKind.newDemandMatch => tr3('有符合你订阅条件的新需求$t',
-        'Сізге сай жаңа тапсырыс: $t', 'Новая заявка по вашей подписке: $t', 'New request matching your subscription: $t', ky: 'Жазылууңузга ылайык жаңы суроо-талап: $t', uz: 'Obunangizga mos yangi soʻrov: $t'),
+    NoticeKind.retired || NoticeKind.unknown => tr3('你有一条新通知', 'Жаңа хабарлама', 'Новое уведомление', 'New notification', ky: 'Жаңы билдирме', uz: 'Yangi bildirishnoma'),
   };
   // Without a title the sentence closes up around where it would be.
   return text.replaceAll(RegExp(' {2,}'), ' ').trim();

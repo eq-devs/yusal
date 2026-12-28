@@ -606,10 +606,6 @@ IconData noticeIcon(NoticeKind k) => switch (k) {
       _ => YIcons.bell,
     };
 
-/// Opens a notice's detail page.
-Future<void> openNotice(BuildContext context, AppNotification n) =>
-    pushPage<void>(context, (_) => pageFor(ToNotice(n.id, notice: n)));
-
 /// A notice tapped in the list comes up whole over the list: who, all of
 /// what they said, the house, and what can be done about it.
 Future<void> showNotice(BuildContext context, AppNotification n) {
@@ -821,7 +817,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
                     action: OutlinedButton(
                         key: const Key('notice-detail-retry'),
                         onPressed: () => setState(() => _fetch(known: null)),
-                        child: Text(tr3('重试', 'Қайталау', 'Повторить', 'Retry', ky: 'Кайталоо', uz: 'Qayta urinish'))));
+                        child: Text(retryText)));
               }
               final n = snap.data;
               if (n == null) return const SkeletonList(count: 2);
@@ -1080,7 +1076,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           const SizedBox(width: YSpace.sm),
           IconButton.filled(
               key: const Key('notice-detail-send'),
-              tooltip: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
+              tooltip: sendText,
               onPressed:
                   _reply.text.trim().isEmpty || _replying ? null : _sendReply,
               icon: const Icon(YIcons.send)),

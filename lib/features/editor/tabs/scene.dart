@@ -23,6 +23,21 @@ import 'package:yusal/features/editor/editor_parts.dart';
 /// 3D exterior and walk-through pages: the stage on a sheet, with the
 /// drafting page's controls (layers, cut, views, sun, north) under it.
 extension SceneTabPart on HouseEditorState {
+  /// Frames the house again after turning or zooming away.
+  Widget sceneFitButton() {
+    final t = Tokens.of(context);
+    return Material(
+        color: t.panel.withValues(alpha: 0.92),
+        shape: CircleBorder(side: BorderSide(color: t.line)),
+        child: IconButton(
+            key: const ValueKey('scene-fit'),
+            tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран',
+                'Fit to screen',
+                ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
+            onPressed: refitScene,
+            icon: const Icon(YIcons.fit, size: 22)));
+  }
+
   Widget sceneTab(bool wide) {
     final t = Tokens.of(context);
     final walk = tab == 'walk';
@@ -185,16 +200,7 @@ extension SceneTabPart on HouseEditorState {
               Positioned(
                   right: 8,
                   top: 8,
-                  child: Material(
-                      color: t.panel.withValues(alpha: 0.92),
-                      shape: CircleBorder(side: BorderSide(color: t.line)),
-                      child: IconButton(
-                          key: const ValueKey('scene-fit'),
-                          tooltip: tr3('适配画面', 'Экранға сыйғызу',
-                              'Вписать в экран', 'Fit to screen',
-                              ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
-                          onPressed: refitScene,
-                          icon: const Icon(YIcons.fit, size: 22)))),
+                  child: sceneFitButton()),
             // Where the money is, at a glance: the dearer the part, the deeper.
             if (cost)
               Positioned(
@@ -241,16 +247,7 @@ extension SceneTabPart on HouseEditorState {
               Positioned(
                   right: 8,
                   bottom: 8,
-                  child: Material(
-                      color: t.panel.withValues(alpha: 0.92),
-                      shape: CircleBorder(side: BorderSide(color: t.line)),
-                      child: IconButton(
-                          key: const ValueKey('scene-fit'),
-                          tooltip: tr3('适配画面', 'Экранға сыйғызу',
-                              'Вписать в экран', 'Fit to screen',
-                              ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
-                          onPressed: refitScene,
-                          icon: const Icon(YIcons.fit, size: 22)))),
+                  child: sceneFitButton()),
           ]);
         });
     // On a phone the house has the page: its tools are in the bar.
@@ -353,7 +350,7 @@ extension SceneTabPart on HouseEditorState {
                   label:
                       Text(tr3('在 2D 中编辑', '2D-де өзгерту', 'Изменить в 2D', 'Edit in 2D', ky: '2D форматта түзөтүү', uz: '2D da tahrirlash'))),
               IconButton(
-                  tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close', ky: 'Жабуу', uz: 'Yopish'),
+                  tooltip: closeText,
                   visualDensity: VisualDensity.compact,
                   onPressed: () => update(() => scenePicked = null),
                   icon: const Icon(YIcons.close, size: 16)),

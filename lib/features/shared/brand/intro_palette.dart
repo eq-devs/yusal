@@ -36,7 +36,6 @@ abstract final class IntroPalette {
   /// Behind shadows, at low alpha.
   static Color get shadow => _t.ink;
   static Color get badge => _t.crit;
-  static Color get onBadge => onFill(_t.crit);
   static List<BoxShadow> get rest => _t.restShadow;
 
   /// The other apps of chapter one, in the app's own muted signal colours.
@@ -67,7 +66,6 @@ abstract final class IntroDims {
   static const stageLabel = 11.0;
   static const button = YFont.button;
   static const chip = YFont.small;
-  static const badgeFigure = 12.0;
   static const headlineTracking = -0.56;
   static const eyebrowTracking = 0.0;
 
@@ -93,7 +91,6 @@ abstract final class IntroDims {
   static const wallStroke = 5.0;
   static const micOrb = 64.0;
   static const seal = 44.0;
-  static const chipHeight = 36.0;
 
   // Tilt.
   static const fullScaleDeg = 14.0;

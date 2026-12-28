@@ -630,8 +630,7 @@ extension WallEditPart on HouseEditorState {
               'В доме не останется входа.', 'The house will have no way in.',
               ky: 'Үйгө кире турган эшик калбайт.',
               uz: 'Uyga kiradigan eshik qolmaydi.'),
-          ok: tr3('删除', 'Жою', 'Удалить', 'Delete',
-              ky: 'Өчүрүү', uz: 'Oʻchirish'),
+          ok: deleteText,
           danger: true);
       if (!yes || !mounted) return;
     }

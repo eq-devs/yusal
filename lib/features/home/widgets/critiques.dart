@@ -529,7 +529,7 @@ class _CritiqueTile extends StatelessWidget {
             ky: 'Жооп берүү', uz: 'Javob berish'),
         hint: tr3('补充或回答', 'Жауап', 'Ответ', 'Reply',
             ky: 'Жообуңуз…', uz: 'Javobingiz…'),
-        ok: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'));
+        ok: sendText);
     if (text == null || !context.mounted) return;
     final sent = await attempt(
         context,
@@ -664,8 +664,7 @@ class _CritiqueTile extends StatelessWidget {
                                 style: _cornerMark,
                                 padding: _cornerInset,
                                 alignment: AlignmentDirectional.topEnd,
-                                tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
-                                    ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                                tooltip: deleteText,
                                 icon: Icon(YIcons.delete,
                                     size: 16, color: t.muted),
                                 onPressed: onDelete)

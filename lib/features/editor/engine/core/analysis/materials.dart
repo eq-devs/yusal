@@ -229,21 +229,10 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
 
   masonry(spec.outerUnit, volumes.exterior, outer, 'outerWalls');
   final inner = <int, double>{};
-  for (var i = 0; i < doc.floors.length; i++) {
-    final g = derived.floors[i];
-    final h = doc.floors[i].height.toDouble();
-    for (final wall in wallsOf(g.base, f)) {
-      if (wall.role != WallRole.bearing && wall.role != WallRole.partition) {
-        continue;
-      }
-      final openings = g.openings
-          .where((p) => p.status == 'ok' && p.host?.ref == wall.segment.ref)
-          .fold(
-              0.0, (s, p) => s + p.opening.width * p.opening.height.toDouble());
-      final along = wall.segment.end.pos - wall.segment.start.pos.toDouble();
-      final t = wall.thickness.round();
-      inner[t] = (inner[t] ?? 0) + (along * h - openings) * wall.thickness;
-    }
+  for (final w in laidWallsOf(doc, derived, exterior: false)) {
+    final t = w.wall.thickness.round();
+    inner[t] =
+        (inner[t] ?? 0) + (w.length * w.height - w.openings) * w.wall.thickness;
   }
   final innerSum = inner.values.fold(0.0, (s, v) => s + v) / 1e9;
   var innerFace = 0.0;

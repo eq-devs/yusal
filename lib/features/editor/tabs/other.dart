@@ -181,11 +181,25 @@ extension OtherTabsPart on HouseEditorState {
     ]);
   }
 
-  List<Widget> roofFigures() {
+  List<Widget> roofFigures() => [
+        roofNumbers(),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          roofStyleButton(),
+          if (history.present.roof.pitched) atticButton(),
+          Btn(
+              label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
+                  'Внешний вид и материалы', 'Exterior and materials',
+                  ky: 'Сырткы көрүнүшү жана материалдары',
+                  uz: 'Tashqi koʻrinish va materiallar'),
+              icon: YIcons.palette,
+              onPressed: chooseExterior),
+        ]),
+      ];
+
+  Widget roofNumbers() {
     final roof = history.present.roof;
     if (roof.type == RoofType.flat) {
-      return [
-        KvGrid([
+      return KvGrid([
           Kv('${roof.parapetHeight}',
               tr3('女儿墙高出墙顶 mm', 'Парапет биіктігі, мм', 'Высота парапета, мм', 'Parapet height, mm', ky: 'Парапеттин бийиктиги, мм', uz: 'Parapet balandligi, mm'),
               onTap: () async {
@@ -209,19 +223,7 @@ extension OtherTabsPart on HouseEditorState {
               action('SetDefault', {'field': 'slabThickness', 'value': v});
             }
           }),
-        ]),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-        roofStyleButton(),
-        if (roof.pitched) atticButton(),
-        Btn(
-            label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
-                'Внешний вид и материалы', 'Exterior and materials',
-                ky: 'Сырткы көрүнүшү жана материалдары',
-                uz: 'Tashqi koʻrinish va materiallar'),
-            icon: YIcons.palette,
-            onPressed: chooseExterior),
-      ]),
-      ];
+        ]);
     }
     Future<void> gable(String field, String title, int value) async {
       final v = await askMm(title, value);
@@ -236,37 +238,7 @@ extension OtherTabsPart on HouseEditorState {
       });
     }
 
-    if (roof.type == RoofType.hip) {
-      return [
-        KvGrid([
-          Kv('${roof.pitchDeg}°', tr3('坡度', 'Еңісі', 'Уклон', 'Slope', ky: 'Жантаюу', uz: 'Nishab'),
-              onTap: () => gable(
-                  'pitch',
-                  tr3('坡度 (度)', 'Еңісі (градус)', 'Уклон (градусы)', 'Slope (degrees)', ky: 'Жантаюу (градус)', uz: 'Nishab (gradus)'),
-                  roof.pitchDeg!)),
-          Kv('${roof.overhang}', tr3('挑檐 mm', 'Карниз, мм', 'Свес карниза, мм', 'Eaves overhang, mm', ky: 'Карниздин чыгышы, мм', uz: 'Karniz chiqishi, mm'),
-              onTap: () => gable('overhang',
-                  tr3('挑檐', 'Карниз', 'Свес карниза', 'Eaves overhang', ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'), roof.overhang!)),
-          Kv('${dec((math.min(history.present.footprint.width, history.present.footprint.depth) / 2 * math.tan(roof.pitchDeg! * math.pi / 180) / 1000).toStringAsFixed(2))} $unitM',
-              tr3('屋脊高出墙顶', 'Жота қабырғадан биік', 'Высота конька над стеной', 'Ridge height above the wall', ky: 'Кырчанын дубалдан бийиктиги', uz: 'Tizmaning devordan balandligi')),
-          atticKv(),
-        ]),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-        roofStyleButton(),
-        if (roof.pitched) atticButton(),
-        Btn(
-            label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
-                'Внешний вид и материалы', 'Exterior and materials',
-                ky: 'Сырткы көрүнүшү жана материалдары',
-                uz: 'Tashqi koʻrinish va materiallar'),
-            icon: YIcons.palette,
-            onPressed: chooseExterior),
-      ]),
-      ];
-    }
-
-    return [
-      KvGrid([
+    return KvGrid([
         Kv('${roof.pitchDeg}°', tr3('坡度', 'Еңісі', 'Уклон', 'Slope', ky: 'Жантаюу', uz: 'Nishab'),
             onTap: () => gable(
                 'pitch',
@@ -275,33 +247,25 @@ extension OtherTabsPart on HouseEditorState {
         Kv('${roof.overhang}', tr3('挑檐 mm', 'Карниз, мм', 'Свес карниза, мм', 'Eaves overhang, mm', ky: 'Карниздин чыгышы, мм', uz: 'Karniz chiqishi, mm'),
             onTap: () => gable('overhang', tr3('挑檐', 'Карниз', 'Свес карниза', 'Eaves overhang', ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'),
                 roof.overhang!)),
-        Kv(
-            roof.ridgeDir == AxisDir.H
-                ? tr3('左右', 'көлденең', 'по горизонтали', 'horizontal', ky: 'туурасынан', uz: 'gorizontal')
-                : tr3('上下', 'тік', 'по вертикали', 'vertical', ky: 'тикесинен', uz: 'vertikal'),
-            tr3('屋脊方向', 'Жота бағыты', 'Направление конька', 'Ridge direction', ky: 'Кырчанын багыты', uz: 'Tizma yoʻnalishi'),
-            onTap: () => action('SetRoof', {
-                  'roof': {
-                    'type': 'gable',
-                    'ridgeDir': roof.ridgeDir == AxisDir.H ? 'V' : 'H',
-                    'pitchDeg': roof.pitchDeg,
-                    'overhang': roof.overhang,
-                  }
-                })),
+        if (roof.type == RoofType.hip)
+          Kv('${dec((math.min(history.present.footprint.width, history.present.footprint.depth) / 2 * math.tan(roof.pitchDeg! * math.pi / 180) / 1000).toStringAsFixed(2))} $unitM',
+              tr3('屋脊高出墙顶', 'Жота қабырғадан биік', 'Высота конька над стеной', 'Ridge height above the wall', ky: 'Кырчанын дубалдан бийиктиги', uz: 'Tizmaning devordan balandligi'))
+        else
+          Kv(
+              roof.ridgeDir == AxisDir.H
+                  ? tr3('左右', 'көлденең', 'по горизонтали', 'horizontal', ky: 'туурасынан', uz: 'gorizontal')
+                  : tr3('上下', 'тік', 'по вертикали', 'vertical', ky: 'тикесинен', uz: 'vertikal'),
+              tr3('屋脊方向', 'Жота бағыты', 'Направление конька', 'Ridge direction', ky: 'Кырчанын багыты', uz: 'Tizma yoʻnalishi'),
+              onTap: () => action('SetRoof', {
+                    'roof': {
+                      'type': 'gable',
+                      'ridgeDir': roof.ridgeDir == AxisDir.H ? 'V' : 'H',
+                      'pitchDeg': roof.pitchDeg,
+                      'overhang': roof.overhang,
+                    }
+                  })),
         atticKv(),
-      ]),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        roofStyleButton(),
-        if (roof.pitched) atticButton(),
-        Btn(
-            label: tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
-                'Внешний вид и материалы', 'Exterior and materials',
-                ky: 'Сырткы көрүнүшү жана материалдары',
-                uz: 'Tashqi koʻrinish va materiallar'),
-            icon: YIcons.palette,
-            onPressed: chooseExterior),
-      ]),
-    ];
+      ]);
   }
 
   Widget roofStyleButton() => Btn(
@@ -784,7 +748,7 @@ extension OtherTabsPart on HouseEditorState {
                   '${sleeveName(s.kind)} Ø${s.diameter} · (${s.x}, ${s.y})',
                   style: mono(size: 12))),
           IconButton(
-              tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
+              tooltip: deleteText,
               visualDensity: VisualDensity.compact,
               onPressed: () => action('DeleteSleeve', {'sleeveId': s.id}),
               icon: const Icon(YIcons.close, size: 16)),
@@ -1027,8 +991,8 @@ extension OtherTabsPart on HouseEditorState {
             final text = await promptText(context,
                 title: tr3('图纸标注面积', 'Сызбадағы аудан', 'Площадь по чертежу', 'Drawing area', ky: 'Чийме аянты', uz: 'Chizma maydoni'),
                 initial: l == null ? '' : '$l',
-                cancel: tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'),
-                ok: tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK'),
+                cancel: cancelText,
+                ok: okText,
                 number: true,
                 suffix: unitM2);
             if (text == null) return;
@@ -1499,7 +1463,7 @@ extension OtherTabsPart on HouseEditorState {
                                 icon: YIcons.edit,
                                 onPressed: () => editIssue(i.own)),
                             Btn(
-                                label: tr3('删除', 'Жою', 'Удалить', 'Delete', ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                                label: deleteText,
                                 icon: YIcons.delete,
                                 danger: true,
                                 onPressed: () => action(
@@ -1783,7 +1747,7 @@ extension OtherTabsPart on HouseEditorState {
                     actions: [
                       TextButton(
                           onPressed: () => Navigator.pop(context, false),
-                          child: Text(tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish'))),
+                          child: Text(cancelText)),
                       FilledButton(
                           onPressed: () => Navigator.pop(context, true),
                           child: Text(tr3('保存', 'Сақтау', 'Сохранить', 'Save', ky: 'Сактоо', uz: 'Saqlash'))),

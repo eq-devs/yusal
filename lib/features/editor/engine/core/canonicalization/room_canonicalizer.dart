@@ -150,18 +150,21 @@ bool isCanonical(ResolvedAxes axes, List<AxisRectangle> regions) {
   return true;
 }
 
+/// The four cells sharing a side with [c].
+List<Cell> _neighbours(Cell c) => [
+      Cell(c.i + 1, c.j),
+      Cell(c.i - 1, c.j),
+      Cell(c.i, c.j + 1),
+      Cell(c.i, c.j - 1),
+    ];
+
 bool isConnected(Set<Cell> cells) {
   if (cells.isEmpty) return false;
   final visited = <Cell>{cells.first};
   final queue = <Cell>[cells.first];
   for (var i = 0; i < queue.length; i++) {
     final c = queue[i];
-    for (final n in [
-      Cell(c.i + 1, c.j),
-      Cell(c.i - 1, c.j),
-      Cell(c.i, c.j + 1),
-      Cell(c.i, c.j - 1),
-    ]) {
+    for (final n in _neighbours(c)) {
       if (cells.contains(n) && visited.add(n)) queue.add(n);
     }
   }
@@ -180,12 +183,7 @@ CellSetResult components(ResolvedAxes axes, Set<Cell> cells) {
     remaining.remove(seed);
     for (var i = 0; i < queue.length; i++) {
       final c = queue[i];
-      for (final n in [
-        Cell(c.i + 1, c.j),
-        Cell(c.i - 1, c.j),
-        Cell(c.i, c.j + 1),
-        Cell(c.i, c.j - 1),
-      ]) {
+      for (final n in _neighbours(c)) {
         if (remaining.remove(n)) {
           part.add(n);
           queue.add(n);

@@ -341,8 +341,7 @@ extension UtilityToolPart on HouseEditorState {
                       fontSize: 16, fontWeight: FontWeight.w700))),
         ]),
         trailing: IconButton(
-            tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close',
-                ky: 'Жабуу', uz: 'Yopish'),
+            tooltip: closeText,
             visualDensity: VisualDensity.compact,
             onPressed: () => update(() => selectedUtilityId = null),
             icon: const Icon(YIcons.close, size: 18)),
@@ -363,8 +362,7 @@ extension UtilityToolPart on HouseEditorState {
                 icon: YIcons.edit,
                 onPressed: () => noteUtility(u)),
             Btn(
-                label: tr3('删除', 'Жою', 'Удалить', 'Delete',
-                    ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                label: deleteText,
                 icon: YIcons.delete,
                 danger: true,
                 onPressed: () => deleteUtility(u)),

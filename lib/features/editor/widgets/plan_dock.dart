@@ -208,8 +208,7 @@ extension PlanDockPart on HouseEditorState {
                       if (panel != PlanPanel.furniture || !justFurnished)
                         IconButton(
                           key: const Key('plan-panel-close'),
-                          tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close',
-                              ky: 'Жабуу', uz: 'Yopish'),
+                          tooltip: closeText,
                           onPressed: closePlanPanel,
                           icon: const Icon(YIcons.close, size: 20)),
                     ],

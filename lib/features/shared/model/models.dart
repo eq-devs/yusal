@@ -101,37 +101,19 @@ class QtyItem {
 }
 
 enum NoticeKind {
-  newApplication,
-  confirmRequest,
-  cooperationConfirmed,
-  cooperationDeclined,
-  agreementChange,
-  endRequest,
-  ended,
-  reviewReceived,
-  demandExpiring,
-  demandExpired,
-  outcomeFollowUp,
-  reviewApproved,
-  reviewRejected,
-  demandChanged,
-  applicationNotSelected,
   postLiked,
   postCommented,
   commentReplied,
   commentHelpful,
   postReused,
-  milestoneRequested,
-  milestoneAnswered,
-  workLogged,
   contentRemoved,
   reportResolved,
   accountRestricted,
   accountRestored,
   appealAnswered,
-  verificationApproved,
-  verificationRejected,
-  newDemandMatch,
+
+  /// About requests, quotes and cooperation, which the app no longer has.
+  retired,
 
   /// A kind this version of the app does not know yet.
   unknown,

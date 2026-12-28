@@ -154,7 +154,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
                 'Хабарландыру бірден барлық телефонға кетеді, қайтарылмайды.',
                 'Уведомление сразу уйдёт на все телефоны, отменить нельзя.',
                 "The notification goes to every phone at once and can't be undone.", ky: 'Билдирме бардык телефондорго бир убакта барат жана аны кайтаруу мүмкүн эмес.', uz: 'Bildirishnoma barcha telefonlarga bir vaqtda boradi va uni qaytarib boʻlmaydi.'),
-            ok: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish')) ||
+            ok: sendText) ||
         !mounted) {
       return;
     }
@@ -215,7 +215,7 @@ class _BroadcastPageState extends State<BroadcastPage> {
                 ]),
                 const SizedBox(height: YSpace.lg),
                 BusyButton(
-                    label: tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
+                    label: sendText,
                     icon: YIcons.send,
                     onPressed: () => _send(api)),
               ]));

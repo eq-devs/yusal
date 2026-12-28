@@ -19,8 +19,8 @@ abstract interface class NotificationRepository {
 final notificationRepositoryProvider = Provider<NotificationRepository>(
     (ref) => HttpNotificationRepository(ApiClient.app));
 
-/// The notices this version of the app has a place for. Older notices
-/// about requests, quotes and cooperation are left out of the list.
+/// The notices the app has a place for; the retired ones, still kept on
+/// the server, are left out of the list.
 const shownNotices = {
   NoticeKind.postLiked,
   NoticeKind.postCommented,
@@ -34,10 +34,37 @@ const shownNotices = {
   NoticeKind.appealAnswered,
 };
 
+/// What the server called the notices about requests, quotes and cooperation.
+const _retiredKinds = {
+  'newApplication',
+  'confirmRequest',
+  'cooperationConfirmed',
+  'cooperationDeclined',
+  'agreementChange',
+  'endRequest',
+  'reviewReceived',
+  'demandExpiring',
+  'demandExpired',
+  'outcomeFollowUp',
+  'reviewApproved',
+  'reviewRejected',
+  'demandChanged',
+  'applicationNotSelected',
+  'milestoneRequested',
+  'milestoneAnswered',
+  'workLogged',
+  'verificationApproved',
+  'verificationRejected',
+  'newDemandMatch',
+  'ended',
+};
+
 AppNotification noticeFrom(Map<String, dynamic> j) => AppNotification(
     id: j['id'] as String,
     accountId: j['account_id'] as String,
-    kind: jsonEnum(NoticeKind.values, j['kind'], NoticeKind.unknown),
+    kind: _retiredKinds.contains(j['kind'])
+        ? NoticeKind.retired
+        : jsonEnum(NoticeKind.values, j['kind'], NoticeKind.unknown),
     refType: jsonEnum(RefType.values, j['ref_type'], RefType.demand),
     refId: j['ref_id'] as String? ?? '',
     title: j['title'] as String? ?? '',
@@ -67,8 +94,7 @@ final class HttpNotificationRepository implements NotificationRepository {
     if (api.currentId == null) throw const ApiFailure(ApiCodes.notSignedIn);
     final n = noticeFrom(await api.request('GET', '/client/notifications/$id')
         as Map<String, dynamic>);
-    // Old notices about requests and quotes have no place in this version.
-    if (!shownNotices.contains(n.kind) && n.kind != NoticeKind.unknown) {
+    if (n.kind == NoticeKind.retired) {
       throw const ApiFailure(ApiCodes.notFound);
     }
     return n;

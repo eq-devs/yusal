@@ -38,9 +38,8 @@ class CostChoicesCache {
 /// built stage by stage with what it is estimated to cost by then, and sending the
 /// figures or a request for a quote to someone else.
 extension CostToolsPart on HouseEditorState {
-  String get _cancel => tr3('取消', 'Болдырмау', 'Отмена', 'Cancel',
-      ky: 'Жокко чыгаруу', uz: 'Bekor qilish');
-  String get _ok => tr3('确定', 'Жарайды', 'ОК', 'OK', ky: 'OK', uz: 'OK');
+  String get _cancel => cancelText;
+  String get _ok => okText;
 
   /// The choices that move the budget, or the cached ones.
   List<CostChoice> costChoiceList() {
@@ -919,8 +918,7 @@ extension CostToolsPart on HouseEditorState {
                 key: const ValueKey('cost-plan-delete'),
                 onPressed: () => storeCostPlans(
                     [...plans.where((x) => x.name != p.name)]),
-                child: Text(tr3('删除', 'Жою', 'Удалить', 'Delete',
-                    ky: 'Өчүрүү', uz: 'Oʻchirish'))),
+                child: Text(deleteText)),
           ])));
     }
     return rows;

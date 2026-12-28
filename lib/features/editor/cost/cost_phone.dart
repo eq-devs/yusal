@@ -1538,8 +1538,7 @@ extension PhoneCostPart on HouseEditorState {
                         '${_quantity(item.quantity / 100)} ${item.unit} × ${groupDigits(item.price)}',
                     onTap: () => editCostItem(item),
                     trailing: IconButton(
-                        tooltip: tr3('删除', 'Жою', 'Удалить', 'Delete',
-                            ky: 'Өчүрүү', uz: 'Oʻchirish'),
+                        tooltip: deleteText,
                         onPressed: () =>
                             action('DeleteCostItem', {'itemId': item.id}),
                         icon: const Icon(YIcons.close, size: 18))),

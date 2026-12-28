@@ -69,7 +69,7 @@ class _MorphRoute extends PopupRoute<bool> {
   bool get barrierDismissible => true;
   @override
   String? get barrierLabel =>
-      tr3('取消', 'Болдырмау', 'Отмена', 'Cancel', ky: 'Жокко чыгаруу', uz: 'Bekor qilish');
+      cancelText;
   @override
   Duration get transitionDuration => const Duration(milliseconds: 520);
   @override

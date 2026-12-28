@@ -96,8 +96,7 @@ extension SceneDockPart on HouseEditorState {
                   Expanded(child: title),
                   IconButton(
                       key: const Key('scene-panel-close'),
-                      tooltip: tr3('关闭', 'Жабу', 'Закрыть', 'Close',
-                          ky: 'Жабуу', uz: 'Yopish'),
+                      tooltip: closeText,
                       onPressed: closeScenePanel,
                       icon: const Icon(YIcons.close, size: 20)),
                 ]),

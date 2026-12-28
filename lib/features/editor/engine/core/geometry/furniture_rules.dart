@@ -255,19 +255,6 @@ FurnitureItem? freeSpot(HouseDocument doc, FurnitureItem f,
   return null;
 }
 
-/// The pieces on [floorId] that stand in a wall or outside the house, as
-/// the walls of [doc] stand.
-List<FurnitureItem> furnitureOffTheFloor(HouseDocument doc, String floorId) {
-  final floor = furnitureFloor(doc, floorId);
-  return [
-    for (final f in doc.extras.furniture)
-      if (f.floorId == floorId &&
-          !standsOutdoors(f.kind) &&
-          !standsInside(f, floor))
-        f
-  ];
-}
-
 /// The pieces that stand in room [roomId] of [floorId]: those whose middle
 /// is on its floor.
 List<FurnitureItem> furnitureInRoom(

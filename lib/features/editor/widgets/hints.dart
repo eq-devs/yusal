@@ -543,7 +543,7 @@ extension HintsPart on HouseEditorState {
             return;
           }
           if (!didPop && phonePage && tab == 'cost' && costOpen != null) {
-            openCost(null);
+            costBackStep();
             return;
           }
           if (!didPop && phonePage) {

@@ -342,17 +342,16 @@ extension CostToolsPart on HouseEditorState {
     }
   }
 
-  /// Writes down money paid for [step]: [add] a payment to what is
-  /// there, or correct the whole of it (empty takes the record away).
-  Future<void> editCostPaid(BuildStep step, {required bool add}) async {
+  /// Corrects what was written down as paid for [step] before the book;
+  /// empty takes the record away.
+  Future<void> editCostPaid(BuildStep step) async {
     final e = estimate;
     final now = history.present.extras.cost.paid[step.stage] ?? 0;
     final name = costStageName(step.stage);
     final text = await promptText(context,
-        title: add
-            ? '$name · ${tr3('这次付了多少？', 'Бұл жолы қанша төледіңіз?', 'Сколько заплатили в этот раз?', 'How much did you pay this time?', ky: 'Бул жолу канча төлөдүңүз?', uz: 'Bu safar qancha toʻladingiz?')}'
-            : '$name · ${tr3('这一阶段到现在一共付了多少？留空清除记录', 'Осы кезеңге барлығы қанша төленді? Бос — жазбаны өшіру', 'Сколько всего заплачено за этап? Пусто: убрать запись', 'How much has been paid for this stage in all? Empty takes the record away', ky: 'Бул этапка баары канча төлөндү? Бош — жазууну өчүрүү', uz: 'Bu bosqichga jami qancha toʻlandi? Boʻsh — yozuvni oʻchirish')}',
-        initial: add || now == 0 ? '' : '$now',
+        title:
+            '$name · ${tr3('这一阶段到现在一共付了多少？留空清除记录', 'Осы кезеңге барлығы қанша төленді? Бос — жазбаны өшіру', 'Сколько всего заплачено за этап? Пусто: убрать запись', 'How much has been paid for this stage in all? Empty takes the record away', ky: 'Бул этапка баары канча төлөндү? Бош — жазууну өчүрүү', uz: 'Bu bosqichga jami qancha toʻlandi? Boʻsh — yozuvni oʻchirish')}',
+        initial: '$now',
         cancel: _cancel,
         ok: _ok,
         number: true,
@@ -361,10 +360,9 @@ extension CostToolsPart on HouseEditorState {
     if (text == null) return;
     final v = parseAmount(text);
     if (text.trim().isEmpty) {
-      if (!add) action('SetCost', {'paidStage': step.stage, 'paid': null});
+      action('SetCost', {'paidStage': step.stage, 'paid': null});
     } else if (v != null && v > 0) {
-      action('SetCost',
-          {'paidStage': step.stage, 'paid': (add ? now : 0) + v.round()});
+      action('SetCost', {'paidStage': step.stage, 'paid': v.round()});
     }
   }
 
@@ -372,7 +370,7 @@ extension CostToolsPart on HouseEditorState {
   /// what they are estimated at.
   List<Widget> costPaidRows(
       List<BuildStep> steps, BuildStep step, Currency cur, Tokens t) {
-    final paid = history.present.extras.cost.paid;
+    final paid = paidSoFar;
     final here = paid[step.stage] ?? 0;
     final muted = TextStyle(color: t.muted, fontSize: 13);
     final compact = TextButton.styleFrom(visualDensity: VisualDensity.compact);
@@ -397,15 +395,16 @@ extension CostToolsPart on HouseEditorState {
             TextButton(
                 key: const ValueKey('cost-paid-add'),
                 style: compact,
-                onPressed: () => editCostPaid(step, add: true),
+                onPressed: () => recordMoney(stage: step.stage),
                 child: Text(tr3('记一笔付款', 'Төлем жазу', 'Записать оплату',
                     'Write down a payment',
                     ky: 'Төлөм жазуу', uz: 'Toʻlov yozish'))),
-            if (here > 0)
+            // Written down before there was a book.
+            if ((history.present.extras.cost.paid[step.stage] ?? 0) > 0)
               TextButton(
                   key: const ValueKey('cost-paid-edit'),
                   style: compact,
-                  onPressed: () => editCostPaid(step, add: false),
+                  onPressed: () => editCostPaid(step),
                   child: Text(tr3('改', 'Түзету', 'Исправить', 'Correct',
                       ky: 'Оңдоо', uz: 'Tuzatish'))),
           ]),
@@ -414,6 +413,8 @@ extension CostToolsPart on HouseEditorState {
             '${tr3('已付合计 {a}，余下估计还要 {b}', 'Барлығы төленді {a}, қалғанына шамамен {b} керек', 'Всего заплачено {a}, на остальное нужно около {b}', 'Paid in all {a}; the rest is estimated to want {b}', ky: 'Баары төлөндү {a}, калганына болжол менен {b} керек', uz: 'Jami toʻlandi {a}, qolganiga taxminan {b} kerak').replaceAll('{a}', costCash(spent.paid.round(), cur)).replaceAll('{b}', costCash(spent.left.round(), cur))}${spent.over < 0.5 ? '' : ' · ${tr3('有阶段超出估算 {c}', 'кезеңдер сметадан {c} асты', 'этапы вышли за смету на {c}', 'stages ran over their estimate by {c}', ky: 'этаптар сметадан {c} ашты', uz: 'bosqichlar smetadan {c} oshdi').replaceAll('{c}', costCash(spent.over.round(), cur))}'}',
             key: const ValueKey('cost-paid-total'),
             style: spent.over < 0.5 ? muted : muted.copyWith(color: t.warn)),
+      factRow(siteTitle, '',
+          key: const Key('open-site'), onTap: () => openCostPage('site')),
     ];
   }
 
@@ -440,7 +441,7 @@ extension CostToolsPart on HouseEditorState {
     // Against what is still to pay: money in hand does not pay again
     // for what was paid.
     final (last, short) = fundedStep(
-        stepsLeft(steps, history.present.extras.cost.paid), funds);
+        stepsLeft(steps, paidSoFar), funds);
     final String state;
     if (last == steps.length - 1) {
       state = tr3('够把整栋房子盖完', 'Үйді түгел салуға жетеді',
@@ -481,7 +482,7 @@ extension CostToolsPart on HouseEditorState {
               child: Text(
                   '${tr3('手头', 'Қолда', 'На руках', 'In hand', ky: 'Колдо', uz: 'Qoʻlda')} ${costCash(funds, cur)}'))),
       Text(
-          history.present.extras.cost.paid.isEmpty
+          paidSoFar.isEmpty
               ? tr3('按估价算。付过的钱记在各阶段里，就不会再算一遍。',
                   'Смета бойынша. Төленгенді кезеңдерге жазсаңыз, ол қайта есептелмейді.',
                   'По смете. Запишите оплаченное по этапам, и оно не будет считаться снова.',
@@ -908,6 +909,14 @@ extension CostToolsPart on HouseEditorState {
           child: Wrap(spacing: 4, children: [
             if (p.design != null)
               TextButton(
+                  key: const ValueKey('cost-plan-compare'),
+                  onPressed: () => openCostPage('compare:${p.name}'),
+                  child: Text(tr3('逐项对比', 'Жолма-жол салыстыру',
+                      'Сравнить по строкам', 'Compare line by line',
+                      ky: 'Сапма-сап салыштыруу',
+                      uz: 'Qatorma-qator solishtirish'))),
+            if (p.design != null)
+              TextButton(
                   key: const ValueKey('cost-plan-restore'),
                   onPressed: () => restoreCostPlan(p),
                   child: Text(tr3('回到这个方案的房子', 'Осы нұсқаның үйіне оралу',
@@ -946,7 +955,7 @@ extension CostToolsPart on HouseEditorState {
     final total = split.estimate.total;
     final muted = TextStyle(color: t.muted, fontSize: 13);
     const figures = [FontFeature.tabularFigures()];
-    final paid = history.present.extras.cost.paid;
+    final paid = paidSoFar;
     return [
       Row(children: [
         Expanded(
@@ -1244,7 +1253,7 @@ extension CostToolsPart on HouseEditorState {
   /// assistant. Nothing is saved: the money is kept with SetCost.
   Map<String, Object?> voiceFunds(num? funds) {
     final said = voiceCost(null);
-    final paid = history.present.extras.cost.paid;
+    final paid = paidSoFar;
     final all = buildSteps(estimate);
     // What is still to pay: the money in hand does not pay again for
     // what was paid.

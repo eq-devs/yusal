@@ -41,7 +41,7 @@ abstract interface class PriceRepository {
       String region, Currency currency, List<PriceReport> prices);
 }
 
-PriceBook priceBookFromJson(Map<String, dynamic> j) {
+PriceBook priceBookFromJson(Map<String, dynamic> j, {bool cached = false}) {
   Map<String, PriceQuote> quotes(Object? v) => {
         if (v is Map)
           for (final e in v.entries)
@@ -55,7 +55,8 @@ PriceBook priceBookFromJson(Map<String, dynamic> j) {
       currency: Currency.values.firstWhere((c) => c.name == j['currency'],
           orElse: () => Currency.kzt),
       prices: quotes(j['prices']),
-      labour: quotes(j['labour']));
+      labour: quotes(j['labour']),
+      cached: cached);
 }
 
 final class HttpPriceRepository implements PriceRepository {
@@ -81,7 +82,8 @@ final class HttpPriceRepository implements PriceRepository {
     final kept = prefs.getString(_slot(region, currency));
     if (kept == null) return null;
     try {
-      return priceBookFromJson(jsonDecode(kept) as Map<String, dynamic>);
+      return priceBookFromJson(jsonDecode(kept) as Map<String, dynamic>,
+          cached: true);
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'price_book.cached');
       return null;

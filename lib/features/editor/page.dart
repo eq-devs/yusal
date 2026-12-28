@@ -408,6 +408,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   PriceBook? priceBook;
   String? priceBookKey;
 
+  /// When the price list was last asked for, and whether it is still the
+  /// old one or none: it is asked for again after a while.
+  DateTime? priceBookAsked;
+  bool priceBookOld = false;
+
   // The estimate shown beside the plan, worked out once per change.
   HouseDocument? costChipFor;
 
@@ -597,6 +602,9 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   final costPlanNow =
       <String, (HouseDocument, PriceBook?, SavedPlan, SavedPlan)>{};
   bool costHow = false;
+
+  /// The plan last compared, for the house and prices it was compared with.
+  (SavedPlan, HouseDocument, PriceBook?, CostEstimate)? costCompared;
   bool costHintSeen = false;
 
   /// The building stage the cost view plays up to, or null for the
@@ -606,6 +614,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// What a phone's cost page has open: `part:` and its key, or 'basis'
   /// (the prices); null for the whole house.
   String? costOpen;
+
+  /// The pages gone through to [costOpen], for the way back; and what was
+  /// last looked at on one: a slope of the roof, a wall.
+  List<String?> costTrail = const [];
+  final costSeen = <String, int>{};
 
   // A press only changes presentation. A choice belongs to the current
   // document + quote list, and cannot be committed after either changes.
@@ -690,6 +703,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     budgetDetailsOpen = false;
     modelFromBudget = false;
     costOpen = null;
+    costTrail = const [];
     listPro(value);
     wallTrial = null;
     Haptic.tick();

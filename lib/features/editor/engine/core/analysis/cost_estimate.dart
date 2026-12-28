@@ -453,9 +453,13 @@ class PriceBook {
       {required this.region,
       required this.currency,
       this.prices = const {},
-      this.labour = const {}});
+      this.labour = const {},
+      this.cached = false});
   final String region;
   final Currency currency;
+
+  /// The list read last time, because this time it could not be read.
+  final bool cached;
   final Map<String, PriceQuote> prices;
   final Map<String, PriceQuote> labour;
 }

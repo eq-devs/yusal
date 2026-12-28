@@ -3,6 +3,9 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 A slow answer for the city chosen before could take the place of the prices of the city chosen now, and prices that did not load were never asked for again. → `test/cost/pages_test.dart` 'E02'.
+- 2026-12-28 Market prices were taken for Almaty when no city had been said. → `test/cost/pages_test.dart` 'no city is assumed'.
+- 2026-12-28 Goods in the store were taken off in every stage that needs them. They serve the stages in the order they are built. → `test/cost/plan_cases_test.dart` 'I04'.
 - 2026-12-28 The budget and the shopping list were worked out apart, so the same roof cost 3.3 M in one and 1.2 M in the other. The list is the one book now; budget lines are what it buys for them. → `test/cost/ledger_test.dart` 'every way of adding up is the same money'.
 - 2026-12-28 Screws, rolls and bags were listed as whole packs and priced by the piece. → `test/cost/plan_cases_test.dart` 'Q01', 'Q03'.
 - 2026-12-28 Masonry was counted twice at every corner and where walls meet, and a cut-out house had the roof of a whole rectangle. → `test/cost/ledger_test.dart` 'walls and roofs measured once'.

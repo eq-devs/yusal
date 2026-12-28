@@ -32,6 +32,7 @@ extension PhoneCostPart on HouseEditorState {
     update(() {
       clearCostTrial();
       costOpen = what;
+      costTrail = const [];
       costMore = false;
       costHow = false;
       scenePicked = null;
@@ -51,13 +52,13 @@ extension PhoneCostPart on HouseEditorState {
 
   /// The page opened over the cost page, by name; null on the cost itself.
   String? get costPageTitle =>
-      tab == 'cost' && costOpen == 'basis' ? costBasisTitle : null;
+      costPageName(costOpen);
 
   Widget phoneCost() => Stack(children: [
         costSlide(
-            page: costPageTitle == null ? 'main' : 'basis',
+            page: costPageTitle == null ? 'main' : costOpen!,
             deep: costPageTitle != null,
-            child: costPageTitle == null ? costMain() : costBasisPage()),
+            child: costPageTitle == null ? costMain() : costPageBody()),
         // Where there is no house to stand on, the change is said over the
         // page's foot.
         if (changeNote != null && (costPageTitle != null || costLens == 'list'))
@@ -157,7 +158,18 @@ extension PhoneCostPart on HouseEditorState {
                       ? h * 0.56
                       : up
                           ? h * 0.6
-                          : 48 + 84 * scale + 8 + dock);
+                          : 48 +
+                              (priceBookOld ||
+                                          e.missing.isNotEmpty ||
+                                          e.examplePrices > 0
+                                      ? 100
+                                      : 72) *
+                                  scale +
+                              // Narrow, or the text large: the figure and
+                              // what is under it take two lines each.
+                              (box.maxWidth < 330 * scale ? 44 * scale : 0) +
+                              8 +
+                              dock);
       final time = still ? Duration.zero : Motion.enter;
       final Widget body = list
           ? shoppingPage()
@@ -491,9 +503,6 @@ extension PhoneCostPart on HouseEditorState {
 
   Widget costSummary(CostEstimate e) {
     final t = Tokens.of(context);
-    final review = e.lines.where((l) => !l.custom &&
-        l.source == PriceSource.example && l.total > 0).toList()
-      ..sort((a, b) => b.total.compareTo(a.total));
     final allowance = e.lines.where((l) => l.estimated)
         .fold(0.0, (sum, l) => sum + l.total + e.lineLabour(l));
     Widget entry(String label, double amount) => Padding(
@@ -515,26 +524,11 @@ extension PhoneCostPart on HouseEditorState {
         entry(tr3('其中用量暂估', 'Соның ішінде болжамды көлем',
             'Из них по оценке объёма', 'Of which estimated quantities',
             ky: 'Анын ичинде болжолдуу көлөм', uz: 'Shundan taxminiy hajm'), allowance),
-      if (review.isNotEmpty)
-        ExpansionTile(
-          key: const PageStorageKey('cost-review-examples'),
-          tilePadding: EdgeInsets.zero,
-          title: Text(tr3('先核对大额示例价', 'Ірі шығындардың бағасын тексеру',
-              'Проверить крупные расходы', 'Review largest example costs',
-              ky: 'Ири чыгымдарды текшерүү', uz: 'Yirik xarajatlarni tekshirish'),
-              style: TextStyle(fontSize: 14, color: t.ink)),
-          children: [
-            for (final l in review.take(3))
-              moneyRow(
-                key: ValueKey('cost-review-${l.key}'),
-                name: costLineName(l.key),
-                amount: costCash(l.total.round(), e.currency),
-                about: costSourceName(l.source),
-                sum: '${dec(l.quantity.toStringAsFixed(3))} ${unitName(l.unit)} × ${costCash(l.price, e.currency)}',
-                onTap: () => editPrice(l, e.currency),
-              ),
-          ],
-        ),
+      factRow(gapsTitle, '',
+          key: const Key('cost-check-prices'),
+          onTap: () => openCostPage('gaps')),
+      factRow(siteTitle, '',
+          key: const Key('cost-open-site'), onTap: () => openCostPage('site')),
       const SizedBox(height: 12),
     ]);
   }
@@ -601,7 +595,9 @@ extension PhoneCostPart on HouseEditorState {
             amount: cash(l.total + work),
             sum: sum,
             source: l.source,
-            onTap: l.custom ? null : () => editPrice(l, cur)),
+            onTap: l.custom || l.key == 'contract'
+                ? null
+                : () => editPrice(l, cur)),
         if (work > 0)
           Text(e.labourByWork
               ? '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}'
@@ -618,6 +614,19 @@ extension PhoneCostPart on HouseEditorState {
                     'price': l.price,
                     'includesLabour': v,
                   })),
+        if (!l.custom && l.key != 'contract')
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                  key: ValueKey('skip-${l.key}'),
+                  style:
+                      TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  onPressed: () => patchCost({
+                        'skipped': [...spec.details.skipped, l.key]
+                      }),
+                  child: Text(tr3('这栋房子不需要', 'Бұл үйге керек емес',
+                      'Этому дому не нужно', 'This house does not need it',
+                      ky: 'Бул үйгө керек эмес', uz: 'Bu uyga kerak emas')))),
       ]);
     }
 
@@ -1078,11 +1087,35 @@ extension PhoneCostPart on HouseEditorState {
               ]))),
       // Example prices are said in full: the figure is only as good as
       // them.
-      if (e.examplePrices > 0)
-        Text(
-            tr3('还有 ${e.examplePrices} 项使用示例单价', 'Үлгі бағалар саны — ${e.examplePrices}', 'Примерных цен — ${e.examplePrices}', 'Example prices still in use · ${e.examplePrices}', ky: 'Үлгү баалар — ${e.examplePrices}', uz: 'Namunaviy narxlar · ${e.examplePrices}'),
+      if (priceBookOld)
+        InkWell(
+            key: const Key('cost-prices-old'),
+            onTap: retryPrices,
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                        priceBook == null
+                            ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау', 'Цены региона не загрузились, повторить', 'Regional prices did not load. Try again', ky: 'Аймак баасы жүктөлгөн жок, кайталоо', uz: 'Hudud narxi yuklanmadi, qaytarish')
+                            : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту', 'Цены региона с прошлого раза, обновить', 'Regional prices are from last time. Update', ky: 'Аймак баасы мурунку, жаңыртуу', uz: 'Hudud narxi avvalgi, yangilash'),
+                        style: TextStyle(fontSize: 13, color: t.warnText))))),
+      // One thing to do at a time, so the sheet at rest is not cut.
+      if (!priceBookOld && (e.missing.isNotEmpty || e.examplePrices > 0))
+        InkWell(
+            key: const Key('cost-gaps'),
+            onTap: () => openCostPage('gaps'),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: Row(children: [
+              Flexible(child: Text(
+            e.missing.isNotEmpty
+                ? tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}')
+                : tr3('还有 ${e.examplePrices} 项使用示例单价', 'Үлгі бағалар саны — ${e.examplePrices}', 'Примерных цен — ${e.examplePrices}', 'Example prices still in use · ${e.examplePrices}', ky: 'Үлгү баалар — ${e.examplePrices}', uz: 'Namunaviy narxlar · ${e.examplePrices}'),
             key: const Key('cost-example-prices'),
-            style: TextStyle(fontSize: 13, color: t.warnText)),
+            style: TextStyle(fontSize: 13, color: t.warnText))),
+              Icon(YIcons.chevronRight, size: 16, color: t.warnText),
+            ]))),
     ]);
   }
 
@@ -1251,7 +1284,8 @@ extension PhoneCostPart on HouseEditorState {
                                   color: t.ink,
                                   fontFeatures: _figures)),
                         ]),
-                    if (about.isNotEmpty && sum.length > 19) ...[
+                    if (about.isNotEmpty &&
+                        (sum.length > 19 || about.length > 30)) ...[
                       const SizedBox(height: 3),
                       Text(about, style: small),
                       Text(sum, style: small),
@@ -1369,8 +1403,12 @@ extension PhoneCostPart on HouseEditorState {
               sum:
                   '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)} $sym',
               source: l.source,
-              onTap: () => editPrice(l, e.currency)),
+              onTap: l.key == 'contract'
+                  ? null
+                  : () => editPrice(l, e.currency)),
       ]),
+      ...stageDealRows(step),
+      if (step.stage == 'mep') ...serviceRows(),
       if (lines.any((l) => !l.service)) ...[
         _heading(tr3('人工', 'Жұмыс ақысы', 'Работа', 'Labour',
             ky: 'Иш акысы', uz: 'Ish haqi')),
@@ -1517,7 +1555,7 @@ extension PhoneCostPart on HouseEditorState {
                         ? materialQuantity(c.line)
                         : '${_quantity(c.quantity)} ${unitName(c.unit)} × ${groupDigits(c.price!)} $sym',
                     source: c.price == null ? null : c.source,
-                    onTap: () => editMaterialPrice(c, e.currency)),
+                    onTap: () => openCostPage(buyId(c))),
             ]),
             const SizedBox(height: 12),
             Text(
@@ -1711,6 +1749,20 @@ extension PhoneCostPart on HouseEditorState {
                 '其他费用', 'Басқа шығындар', 'Прочие расходы', 'Other costs',
                 ky: 'Башка чыгымдар', uz: 'Boshqa xarajatlar')),
             ..._divided([
+              for (final k in spec.details.skipped)
+                factRow(
+                    costLineName(k),
+                    tr3('没算进去，点此加回', 'есептелмеген, қайтару',
+                        'не посчитано, вернуть', 'left out, tap to put back',
+                        ky: 'эсептелген эмес, кайтаруу',
+                        uz: 'hisoblanmagan, qaytarish'),
+                    key: ValueKey('unskip-$k'),
+                    onTap: () => patchCost({
+                          'skipped': [
+                            for (final x in spec.details.skipped)
+                              if (x != k) x
+                          ]
+                        })),
               for (final item in spec.items)
                 moneyRow(
                     name: item.name,

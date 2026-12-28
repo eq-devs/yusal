@@ -263,7 +263,8 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
       {String detail = '', double? perPriceUnit}) {
     final priceKey = materialPriceKey(key);
     final priceUnit = priceUnitOf(priceKey) ?? unit;
-    final p = productPrice(priceKey, cur, spec, book: book, detail: detail);
+    final p = productPrice(priceKey, cur, spec,
+        book: book, detail: detail, id: detail.isEmpty ? key : '$key/$detail');
     return WallMaterial(
         key: key,
         quantity: quantity,

@@ -337,9 +337,13 @@ extension CostTabPart on HouseEditorState {
     if (text == null) return;
     final v = parseAmount(text);
     if (text.trim().isEmpty) {
-      action('SetCost', {'priceKey': c.key, 'price': null});
+      action('SetCost',
+          {'priceKey': ownPriceKey(estimate.purchases, c), 'price': null});
     } else if (v != null) {
-      action('SetCost', {'priceKey': c.key, 'price': v.round()});
+      action('SetCost', {
+        'priceKey': ownPriceKey(estimate.purchases, c),
+        'price': v.round()
+      });
     }
   }
 

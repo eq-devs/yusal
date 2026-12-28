@@ -1059,7 +1059,11 @@ extension CostToolsPart on HouseEditorState {
   /// The price of one of a part's products, as the estimate page's
   /// shopping list sets it.
   Future<void> editRowPrice(WallMaterial m, Currency currency) async {
-    final key = materialPriceKey(m.key);
+    // One size with a price of its own is changed by itself.
+    final id = m.detail.isEmpty ? m.key : '${m.key}/${m.detail}';
+    final key = history.present.extras.cost.prices.containsKey(id)
+        ? id
+        : materialPriceKey(m.key);
     final unit = m.priceUnit ?? m.unit;
     final suffix = '${currencySymbol(currency)}/${unitName(unit)}';
     final text = await promptText(context,

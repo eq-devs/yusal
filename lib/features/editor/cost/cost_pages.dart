@@ -17,9 +17,12 @@ extension CostPagesPart on HouseEditorState {
         'basis' => costBasisTitle,
         'gaps' => gapsTitle,
         'site' => siteTitle,
+        'savings' => savingsTitle,
         _ when what.startsWith('buy:') => purchaseOf(what) == null
             ? shoppingTitle
             : buyName(purchaseOf(what)!.line.key),
+        _ when wallOfPage(what) != null =>
+          wallCostName(wallOfPage(what)!.wall),
         _ when what.startsWith('compare:') => what.substring(8),
         _ => null,
       };
@@ -27,7 +30,9 @@ extension CostPagesPart on HouseEditorState {
   Widget costPageBody() => switch (costOpen) {
         'gaps' => gapsPage(),
         'site' => sitePage(),
+        'savings' => savingsPage(),
         final String w when w.startsWith('buy:') => buyPage(w),
+        final String w when wallOfPage(w) != null => wallPage(wallOfPage(w)!),
         final String w when w.startsWith('compare:') =>
           comparePage(w.substring(8)),
         _ => costBasisPage(),

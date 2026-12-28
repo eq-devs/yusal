@@ -165,6 +165,7 @@ extension PhoneCostPart on HouseEditorState {
                                       ? 100
                                       : 72) *
                                   scale +
+                              (houseRoom == null ? 0 : 26 * scale) +
                               // Narrow, or the text large: the figure and
                               // what is under it take two lines each.
                               (box.maxWidth < 330 * scale ? 44 * scale : 0) +
@@ -182,6 +183,7 @@ extension PhoneCostPart on HouseEditorState {
                   costMadeOf(part, e.currency),
                   partCalculation(split, part),
                   ...partCostRows(split, part, t, head: false),
+                  ...partPlaceRows(part.part),
                 ])
               : step != null
                   ? costStepBody(steps, step, split)
@@ -336,6 +338,7 @@ extension PhoneCostPart on HouseEditorState {
       return;
     }
     Haptic.tick();
+    if (has && openTappedWall(source, part)) return;
     openCost(has ? 'part:$part' : null);
   }
 
@@ -527,6 +530,7 @@ extension PhoneCostPart on HouseEditorState {
       factRow(gapsTitle, '',
           key: const Key('cost-check-prices'),
           onTap: () => openCostPage('gaps')),
+      ...budgetRows(),
       factRow(siteTitle, '',
           key: const Key('cost-open-site'), onTap: () => openCostPage('site')),
       const SizedBox(height: 12),
@@ -1051,14 +1055,17 @@ extension PhoneCostPart on HouseEditorState {
         ky: 'эмеректен башка', uz: 'mebelsiz');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 10, children: [
-        Text(costChipText,
-            key: const Key('cost-total'),
-            style: TextStyle(
-                fontSize: 32,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
-                color: t.ink,
-                fontFeatures: _figures)),
+        // Smaller rather than broken between the figure and its millions.
+        FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(costChipText,
+                key: const Key('cost-total'),
+                style: TextStyle(
+                    fontSize: 32,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
+                    fontFeatures: _figures))),
         Padding(
             padding: const EdgeInsets.only(bottom: 4),
             child: Text('${shortCash(e.perArea)} / $unitM2',
@@ -1085,6 +1092,16 @@ extension PhoneCostPart on HouseEditorState {
                             fontFeatures: _figures))),
                 Icon(YIcons.chevronRight, size: 18, color: t.muted),
               ]))),
+      if (houseRoom case final room?)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(roomText(room),
+                key: const Key('cost-room'),
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: room.over ? t.warnText : t.ok,
+                    fontFeatures: _figures))),
       // Example prices are said in full: the figure is only as good as
       // them.
       if (priceBookOld)
@@ -1252,6 +1269,21 @@ extension PhoneCostPart on HouseEditorState {
     final t = Tokens.of(context);
     final small =
         TextStyle(fontSize: 14, color: t.muted, fontFeatures: _figures);
+    final title = Text(name,
+        style: TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w500, color: t.ink));
+    final money = [
+      if (source != null)
+        Padding(
+            padding: const EdgeInsetsDirectional.only(top: 4, end: 6),
+            child: priceMark(source)),
+      Text(amount,
+          style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: t.ink,
+              fontFeatures: _figures)),
+    ];
     return InkWell(
         key: key,
         onTap: onTap,
@@ -1262,28 +1294,24 @@ extension PhoneCostPart on HouseEditorState {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                    Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                              child: Text(name,
-                                  style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                      color: t.ink))),
-                          const SizedBox(width: 12),
-                          if (source != null)
-                            Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                    top: 4, end: 6),
-                                child: priceMark(source)),
-                          Text(amount,
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: t.ink,
-                                  fontFeatures: _figures)),
-                        ]),
+                    // With large text the amount goes under the name, so
+                    // that no word is cut in two.
+                    if (MediaQuery.textScalerOf(context).scale(1) > 1.3)
+                      Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 12,
+                          children: [
+                            title,
+                            Row(mainAxisSize: MainAxisSize.min, children: money),
+                          ])
+                    else
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: title),
+                            const SizedBox(width: 12),
+                            ...money,
+                          ]),
                     if (about.isNotEmpty &&
                         (sum.length > 19 || about.length > 30)) ...[
                       const SizedBox(height: 3),

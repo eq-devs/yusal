@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -624,6 +625,13 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// The pages gone through to [costOpen], for the way back; and what was
   /// last looked at on one: a slope of the roof, a wall.
   List<String?> costTrail = const [];
+
+  /// The cost page left to see its place on the plan: the cost opens there
+  /// again.
+  String? costLeft;
+
+  /// The ways to save, and the estimate and design they were found for.
+  (CostEstimate, HouseDocument, List<Saving>)? savingsCache;
   final costSeen = <String, int>{};
 
   // A press only changes presentation. A choice belongs to the current
@@ -708,8 +716,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     if (value == tab) return;
     budgetDetailsOpen = false;
     modelFromBudget = false;
-    costOpen = null;
+    final from = value == 'cost' ? costFromPlan() : null;
+    costOpen = from;
     costTrail = const [];
+    costLeft = null;
+    if (from != null) costLens = 'parts';
     listPro(value);
     wallTrial = null;
     Haptic.tick();

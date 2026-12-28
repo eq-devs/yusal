@@ -188,6 +188,92 @@ void main() {
     await end(t);
   });
 
+  testWidgets('E10: from a sum to the plan and back, wall by wall', (t) async {
+    await open(t);
+    editor.action(
+        'CopyFloor', {'floorId': editor.history.present.floors.first.id});
+    await t.pumpAndSettle();
+    final upstairs = editor.history.present.floors.last.id;
+    editor.openCost('part:outerWalls');
+    await t.pumpAndSettle();
+    final place = at('cost-place-$upstairs');
+    await to(t, place);
+    await snap(t, '12_places');
+    await tap(t, place);
+    // The floor above is on the plan, its outside walls marked.
+    expect(editor.tab, 'plan');
+    expect(editor.floor.id, upstairs);
+    expect(editor.highlights, isNotEmpty);
+    // The cost opens where it was left.
+    editor.showTab('cost');
+    await t.pumpAndSettle();
+    expect(editor.costOpen, 'part:outerWalls');
+
+    // One wall, its place, and back to its part.
+    await to(t, at('cost-wall-0'));
+    await tap(t, at('cost-wall-0'));
+    expect(editor.costOpen, startsWith('wall:'));
+    expect(at('cost-main'), findsOneWidget);
+    await snap(t, '13_wall');
+    final wall = editor.wallOfPage(editor.costOpen!)!.wall;
+    await to(t, at('cost-wall-plan'));
+    await tap(t, at('cost-wall-plan'));
+    expect(editor.floor.id, wall.ref.floorId);
+    expect(editor.highlights, hasLength(1));
+
+    // A wall in hand on the plan opens as that wall.
+    editor.update(() => editor.selectedWall = editor
+        .derived.floors.first.base.wallSegments
+        .firstWhere((w) => editor.costFor(w.ref).cost != null));
+    editor.showTab('cost');
+    await t.pumpAndSettle();
+    expect(at('cost-main'), findsOneWidget);
+    final upper = editor.history.present.floors.last;
+    editor.openCost(editor.wallPageOf(editor
+        .derived.floors.last.base.wallSegments
+        .firstWhere((w) => editor.costFor(w.ref).cost != null)
+        .ref));
+    await t.pumpAndSettle();
+    expect(at('cost-main'), findsOneWidget);
+    // Its floor gone, the house is shown and no other wall.
+    editor.action('DeleteFloor', {'floorId': upper.id});
+    await t.pumpAndSettle();
+    expect(at('cost-main'), findsNothing);
+    expect(at('cost-model'), findsOneWidget);
+    // Delivery stands nowhere on the plan.
+    expect(editor.partPlaceRows('general'), isEmpty);
+    await end(t);
+  });
+
+  testWidgets('money for the house: what is left, and one tap to save',
+      (t) async {
+    await open(t);
+    gable();
+    final total = editor.estimate.total.round();
+    editor.action('SetCost', {'target': total + 1000000});
+    await t.pumpAndSettle();
+    expect(editor.houseRoom!.room, 1000000);
+    expect(at('cost-room'), findsOneWidget);
+    await snap(t, '14_budget_left');
+    editor.action('SetCost', {'target': total - 1000000});
+    await t.pumpAndSettle();
+    expect(editor.houseRoom!.over, true);
+    await snap(t, '15_budget_over');
+    editor.openCostPage('savings');
+    await snap(t, '16_savings');
+    final saving = find
+        .byWidgetPredicate((w) =>
+            w.key is ValueKey &&
+            '${(w.key! as ValueKey).value}'.startsWith('saving-choice-'))
+        .first;
+    await tap(t, saving);
+    expect(editor.estimate.total, lessThan(total));
+    editor.undo();
+    await t.pumpAndSettle();
+    expect(editor.estimate.total.round(), total);
+    await end(t);
+  });
+
   testWidgets('timber and blocks show how they are cut and laid', (t) async {
     await open(t);
     gable();
@@ -267,7 +353,8 @@ void main() {
     await tap(t, at('form-ok'));
     expect(editor.history.present.extras.cost.prices, isEmpty);
     await tap(t, at('offer-use'));
-    expect(editor.history.present.extras.cost.prices[c.key], c.price! ~/ 2);
+    // It is that of this product, not of its other sizes.
+    expect(editor.history.present.extras.cost.prices[c.line.id], c.price! ~/ 2);
     await to(t, at('offer-${details().offers.single.id}'));
     await snap(t, '11_offers');
     await end(t);

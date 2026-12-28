@@ -6,6 +6,7 @@ import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/offers.dart';
+import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
@@ -373,7 +374,7 @@ extension CostBuyPart on HouseEditorState {
 
   /// What is still needed, in the unit the product is priced by, before
   /// any supplier's packs.
-  double _needInUnit(MaterialCost c, SiteLedger book) {
+  double needInUnit(MaterialCost c, SiteLedger book) {
     final l = c.line;
     if (l.quantity <= 0) return 0;
     final all = c.unit == 'bag'
@@ -392,7 +393,7 @@ extension CostBuyPart on HouseEditorState {
         if (o.item == c.line.key && o.detail == c.line.detail) o
     ];
     final landed =
-        compareOffers(_needInUnit(c, book), mine, dayText(DateTime.now()));
+        compareOffers(needInUnit(c, book), mine, dayText(DateTime.now()));
     String gap(OfferGap g) => switch (g) {
           OfferGap.delivery => tr3('运费没说', 'жеткізу айтылмаған',
               'доставка не указана', 'delivery not said',
@@ -530,7 +531,7 @@ extension CostBuyPart on HouseEditorState {
     if (!mounted) return;
     // The estimate goes on with the price it has until told otherwise.
     final now = compareOffers(
-            _needInUnit(
+            needInUnit(
                 c, SiteLedger.of(history.present.extras.cost.details.events)),
             [next],
             dayText(DateTime.now()))
@@ -565,14 +566,6 @@ extension CostBuyPart on HouseEditorState {
                           'Use it', ky: 'Ушул баа', uz: 'Shu narx'))),
                 ]));
     if (yes != true) return;
-    beginUndoGroup();
-    action('SetCost', {'priceKey': c.key, 'price': o.price});
-    final delivered = history.present.extras.cost.details.delivered;
-    if (o.offer.delivery == 0 && !delivered.contains(c.line.key)) {
-      patchCost({
-        'delivered': [...delivered, c.line.key]
-      });
-    }
-    endUndoGroup();
+    applyTogether(offerCommands(history.present, estimate, c, o));
   }
 }

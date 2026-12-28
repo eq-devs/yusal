@@ -247,10 +247,12 @@ typedef UnitPrice = ({int price, PriceSource source, PriceQuote? quote});
 /// region's, else the example; null when there is none.
 ///
 /// Insulation is listed for 100 mm; another thickness, said by [detail], is
-/// that much more or less. What the user gave is for the very board.
+/// that much more or less. What the user gave is for the very board: a
+/// price kept under [id], a product and its size, is for that one alone
+/// and comes before one of the kind.
 UnitPrice? productPrice(String key, Currency currency, CostSpec spec,
-    {PriceBook? book, String detail = ''}) {
-  final own = spec.prices[key];
+    {PriceBook? book, String detail = '', String? id}) {
+  final own = spec.prices[id] ?? spec.prices[key];
   if (own != null) return (price: own, source: PriceSource.own, quote: null);
   final mm =
       key == 'insulation' ? int.tryParse(detail.split(' ').first) ?? 100 : 100;
@@ -329,8 +331,11 @@ List<MaterialCost> priceMaterials(
                 : bought.quantity * l.priceFactor;
         // A quote for this very product, by its id on the list, comes before
         // a region's price of the kind; the user's own before either.
-        final p = (spec.prices.containsKey(key) ? null : quotes[l.id]) ??
-            productPrice(key, currency, spec, book: book, detail: l.detail);
+        final p = (spec.prices.containsKey(key) || spec.prices.containsKey(l.id)
+                ? null
+                : quotes[l.id]) ??
+            productPrice(key, currency, spec,
+                book: book, detail: l.detail, id: l.id);
         final net = l.lines.values.fold(0.0, (s, v) => s + v);
         final all = math.max(net, l.parts.values.fold(0.0, (s, v) => s + v));
         final covered = d.contracts.containsKey(l.stage)
@@ -353,6 +358,13 @@ List<MaterialCost> priceMaterials(
       }()
   ];
 }
+
+/// What the user's price of [c] is kept under: its kind, or, where the
+/// house takes several sizes or uses of the kind, this one of them.
+String ownPriceKey(List<MaterialCost> list, MaterialCost c) =>
+    list.any((o) => o.key == c.key && o.line.id != c.line.id)
+        ? c.line.id
+        : c.key;
 
 /// A product's part of a line of the estimate.
 typedef KitPart = ({MaterialCost product, int amount});

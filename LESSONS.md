@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 A supplier's price for Ø12 bar became the price of every bar: own prices were kept by kind. Taken from a product with several sizes, a price is that size's alone (`ownPriceKey`). → `test/cost/savings_test.dart`.
 - 2026-12-28 Insulation, facade, roof rolls, doors, floors and finishes were still two books: the list priced the products and the budget a rate per square metre, so a new tile price changed nothing and the ground slab was on no list. → `test/cost/surfaces_test.dart` 'everything bought is in the budget, once'.
 - 2026-12-28 150 mm of insulation cost what 100 mm does, and a house on a slab foundation paid for a second ground floor. → `test/cost/surfaces_test.dart`.
 - 2026-12-28 A payment could be written down on the cost page and in the schedule, and neither saw the other nor the book of payments; stage budgets did not add up to the estimate when the reserve is on materials only. → `test/cost/stages_test.dart`.

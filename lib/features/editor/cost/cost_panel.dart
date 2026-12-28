@@ -266,8 +266,9 @@ extension CostPanelPart on HouseEditorState {
   String costShort(num v, Currency c) =>
       '${currencySymbol(c)} ${v < 1e6 ? groupDigits(v) : isKk ? '${dec((v / 1e6).toStringAsFixed(1))} млн' : isUz ? '${dec((v / 1e6).toStringAsFixed(1))} mln' : isEn ? '${(v / 1e6).toStringAsFixed(1)}M' : wan(v)}';
 
+  /// A sum in full, never broken over two lines inside its figures.
   String costCash(num v, Currency c) =>
-      '${currencySymbol(c)} ${groupDigits(v)}';
+      '${currencySymbol(c)} ${groupDigits(v)}'.replaceAll(' ', '\u00a0');
 
   String costSourceName(PriceSource s, {bool recipe = false}) => recipe
       ? tr3('按材料价推算', 'материал бағасынан', 'по ценам материалов',
@@ -756,12 +757,7 @@ extension CostPanelPart on HouseEditorState {
       if (c != null) {
         final amount = c.budgetMaterials + c.budgetLabour;
         return line(
-            c.wall.inner
-                ? tr3('内墙', 'Ішкі қабырға', 'Внутренняя стена', 'Inner wall',
-                    ky: 'Ички дубал', uz: 'Ichki devor')
-                : tr3('外墙', 'Сыртқы қабырға', 'Наружная стена',
-                    'Outside wall',
-                    ky: 'Сырткы дубал', uz: 'Tashqi devor'),
+            wallCostName(c.wall),
             costCash(amount.round(), cur),
             dot: costColor(c.wall.inner ? 'innerWalls' : 'outerWalls'),
             note: share(amount));
@@ -1067,6 +1063,8 @@ extension CostPanelPart on HouseEditorState {
     String amountOf(WallMaterial m) => m.awaitingQuote && m.amount <= 0
         ? awaitingQuoteLabel
         : costCash(m.amount, cur);
+    // Three columns are too narrow for large text.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     Widget row(String name, String qty, String amount,
             {bool strong = false, Key? key, VoidCallback? onTap}) =>
         InkWell(
@@ -1074,7 +1072,21 @@ extension CostPanelPart on HouseEditorState {
             onTap: onTap,
             child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(children: [
+                child: large
+                    ? Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
+                        children: [
+                          Text(name,
+                              style: TextStyle(
+                                  fontWeight: strong
+                                      ? FontWeight.w600
+                                      : FontWeight.w400)),
+                          if (qty.isNotEmpty) Text(qty),
+                          Text(amount,
+                              style: const TextStyle(fontFeatures: figures)),
+                        ])
+                    : Row(children: [
                   Expanded(
                       flex: 5,
                       child: Text(name,

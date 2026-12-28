@@ -67,11 +67,11 @@ bool _other(String a, String b) => a.isNotEmpty && a != b;
 /// [cost] without the user's own prices of [keys]: they were given for
 /// something else.
 CostSpec withoutPrices(CostSpec cost, Set<String> keys) =>
-    !cost.prices.keys.any(keys.contains)
+    !cost.prices.keys.any((k) => keys.contains(k.split('/').first))
         ? cost
         : cost.copyWith(prices: {
             for (final e in cost.prices.entries)
-              if (!keys.contains(e.key)) e.key: e.value
+              if (!keys.contains(e.key.split('/').first)) e.key: e.value
           }, installedPrices: [
             for (final k in cost.installedPrices)
               if (!keys.contains(k)) k

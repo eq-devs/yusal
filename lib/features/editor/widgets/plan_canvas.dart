@@ -233,7 +233,7 @@ extension PlanCanvasPart on HouseEditorState {
                                   selectedRoom: selectedRoomId,
                                   roomGrips: [for (final l in roomSides) (line: l, at: l == roomSide ? roomSideAt : null)],
                                   showFurniture: showFurniture,
-                                  furnitureLabels: !phone || canvasZoom >= 1.6,
+                                  furnitureLabels: !phone || namesAtZoom,
                                   showDimensions: showDimensions,
                                   foundation: showFoundation && floorIndex == 0 ? foundationTakeoff(history.present, derived) : null,
                                   sleeves: history.present.extras.sleeves,

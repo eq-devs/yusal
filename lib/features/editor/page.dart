@@ -739,6 +739,12 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// deleted as one. Empty when one thing at a time is picked.
   final pickedFurniture = <String>{};
 
+  /// The furniture's names on a phone's plan: they come at 1.6 and go below
+  /// 1.4, so they do not blink while two fingers hold the edge of it.
+  bool get namesAtZoom =>
+      _namesAtZoom = canvasZoom >= (_namesAtZoom ? 1.4 : 1.6);
+  bool _namesAtZoom = false;
+
   /// Doors and windows picked together, to be sized as one.
   final pickedOpenings = <String>{};
 

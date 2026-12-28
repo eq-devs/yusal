@@ -90,8 +90,6 @@ extension SceneTabPart on HouseEditorState {
                     roomName: displayRoomName,
                     settings: settings,
                     walk: walk,
-                    enterFromPlan: fromPlan && !walk && tab == 'ext' &&
-                        !MediaQuery.disableAnimationsOf(context),
                     view: sceneView,
                     viewToken: sceneViewToken,
                     walkStart: walkStart,

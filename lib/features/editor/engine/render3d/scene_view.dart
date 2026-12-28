@@ -1314,7 +1314,6 @@ class SceneView extends StatefulWidget {
       required this.roomName,
       required this.settings,
       required this.walk,
-      this.enterFromPlan = false,
       this.view = 'iso',
       this.viewToken = 0,
       this.walkStart,
@@ -1358,7 +1357,6 @@ class SceneView extends StatefulWidget {
   final DerivedHouse derived;
   final String Function(Room) roomName;
   final SceneSettings settings;
-  final bool enterFromPlan;
   final bool walk;
 
   /// Camera preset (iso, front, back, side, top); a new token re-applies it.
@@ -1440,9 +1438,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       });
     }
     rebuild();
-    rising = widget.enterFromPlan && !widget.walk && !widget.settings.cut;
-    applyView(rising ? 'top' : widget.view);
-    if (rising) flyToPose(framePose());
+    applyView(widget.view);
     placeWalker();
     if (widget.walk) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1556,7 +1552,6 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   ({Vec3 target, double distance, double yaw, double pitch})? flyFrom;
   ({Vec3 target, double distance, double yaw, double pitch})? flyTo;
   double flyAt = 1;
-  bool rising = false;
 
   /// The camera was turned to a part by [lookAtFocus], not by hand.
   bool focusFramed = false;
@@ -1572,7 +1567,6 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   void flyToPose(
       ({Vec3 target, double distance, double yaw, double pitch}) pose) {
     if (spin.isActive) stopSpin();
-    if (flyFrom != null) rising = false;
     flyFrom = (target: target, distance: distance, yaw: yaw, pitch: pitch);
     // The short way round.
     var dy = (pose.yaw - yaw) % (2 * math.pi);
@@ -1891,15 +1885,10 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     if (!widget.walk) distance = distance.clamp(minDistance, 90.0);
-    final reveal = rising && flyAt < 1 && !widget.settings.cut;
     painter = ScenePainter(
         model: model,
         camera: camera,
         settings: widget.settings.copyWith(
-            cut: reveal ? true : null,
-            cutHeight: reveal
-                ? 0.2 + model.bounds.$2.y * Curves.easeOut.transform(flyAt)
-                : null,
             // Walking through the house and looking under it are shown
             // in colour, whatever the style of the outside view.
             style: widget.walk ||

@@ -423,13 +423,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
 
   /// Current page: plan, ext (3D), walk, site, det, heat, qty, cost, build
   /// or iss.
-  bool fromPlan = false;
   String get tab => _tab;
   set tab(String value) {
     if (value == _tab) return;
     final was3d = _is3d(_tab);
     clearCostTrial();
-    fromPlan = _tab == 'plan' && value == 'ext';
     _tab = value;
     // Analytics: entering the 3D view or the estimate, once per entry.
     if (_is3d(value) && !was3d) Funnel.view3dOpened();
@@ -999,7 +997,6 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     } else if (widget.initialTab != null && widget.initialTab != 'next') {
       tab = widget.initialTab!;
     }
-    fromPlan = false;
     if (widget.compareWithId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) loadCompare(widget.compareWithId!);

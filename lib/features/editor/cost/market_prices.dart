@@ -32,8 +32,11 @@ String _day(DateTime day) => day.toIso8601String().split('T').first;
 DateTime _pricingToday() =>
     DateTime.now().toUtc().add(const Duration(hours: 5));
 
+String marketPartName(MarketLine p) =>
+    p.product == null ? costLineName(p.material) : buyName(p.material);
+
 String _partTitle(MarketLine p) {
-  final name = costLineName(p.material);
+  final name = marketPartName(p);
   final spec = [
     if (p.material != 'concrete_pump') p.grade ?? _specPending,
     if (p.diameter != null) 'Ø${p.diameter}',

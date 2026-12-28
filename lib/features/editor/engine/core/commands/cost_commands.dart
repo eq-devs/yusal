@@ -32,7 +32,10 @@ CostSpec? patchDetails(CostSpec cost, Map<String, dynamic> patch) {
   for (final u in MasonryUnit.values) {
     final a = cost.details.block(u);
     final b = details.block(u);
-    if (a.length == b.length && a.width == b.width && a.height == b.height) {
+    if (a.length == b.length &&
+        a.width == b.width &&
+        a.height == b.height &&
+        !_other(a.quality, b.quality)) {
       continue;
     }
     out = withoutPrices(out, {
@@ -47,11 +50,19 @@ CostSpec? patchDetails(CostSpec cost, Map<String, dynamic> patch) {
   }
   // A square metre of sheet is no longer the same square metre.
   if ((cost.details.sheet?.byCover ?? false) !=
-      (details.sheet?.byCover ?? false)) {
+          (details.sheet?.byCover ?? false) ||
+      _other(cost.details.sheet?.quality ?? '', details.sheet?.quality ?? '')) {
     out = withoutPrices(out, {'roofSheet', 'profiledSheet', 'seamSheet'});
+  }
+  if (_other(cost.details.timber.quality, details.timber.quality)) {
+    out = withoutPrices(out, {'timber'});
   }
   return out;
 }
+
+/// Whether a price for quality [a] is not one for [b]. Saying the quality
+/// for the first time keeps the price: it was for what they buy.
+bool _other(String a, String b) => a.isNotEmpty && a != b;
 
 /// [cost] without the user's own prices of [keys]: they were given for
 /// something else.

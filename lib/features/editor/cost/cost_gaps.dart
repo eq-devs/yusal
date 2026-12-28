@@ -86,7 +86,7 @@ extension CostGapsPart on HouseEditorState {
             [
               for (final c in none) product(c),
               for (final m in waiting)
-                factRow(costLineName(m.material),
+                factRow(marketPartName(m),
                     '${dec(m.quantity.toStringAsFixed(2))} ${unitName(m.unit)}',
                     onTap: reviewMarketPrices),
             ],
@@ -97,7 +97,7 @@ extension CostGapsPart on HouseEditorState {
                 ky: 'Жеткирүү баасы жок', uz: 'Yetkazish narxi yoʻq'),
             [
               for (final m in delivery)
-                factRow(costLineName(m.material), costCash(m.amount!, cur),
+                factRow(marketPartName(m), costCash(m.amount!, cur),
                     onTap: reviewMarketPrices)
             ],
             0),

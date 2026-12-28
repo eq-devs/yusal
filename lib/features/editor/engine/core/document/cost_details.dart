@@ -17,7 +17,8 @@ class SheetSpec {
       this.longest = 6000,
       this.lap = 200,
       this.step = 10,
-      this.byCover = false});
+      this.byCover = false,
+      this.quality = ''});
 
   /// Overall width, and the width a sheet adds once laid: the side lap is
   /// already out of it.
@@ -32,6 +33,10 @@ class SheetSpec {
 
   /// Priced by the width it covers instead of its overall width.
   final bool byCover;
+
+  /// What the seller calls it by besides its size, one of [sheetQualities]: without it
+  /// a price list cannot be matched. Empty when nobody has said.
+  final String quality;
 
   static const profiled = SheetSpec();
   static const tile = SheetSpec(total: 1180, lap: 130);
@@ -51,7 +56,8 @@ class SheetSpec {
           lap < 0 ||
           lap * 2 > longest ||
           step < 1 ||
-          step > 1000
+          step > 1000 ||
+          quality.length > 40
       ? '屋面板尺寸无效'
       : null;
 
@@ -62,6 +68,7 @@ class SheetSpec {
         'lap': lap,
         'step': step,
         if (byCover) 'byCover': true,
+        if (quality.isNotEmpty) 'quality': quality,
       };
   static SheetSpec fromJson(Object? v, String p, JsonReader r) {
     final m = r.obj(v, p);
@@ -72,7 +79,8 @@ class SheetSpec {
         longest: r.integer(m['longest'], '$p/longest', d.longest),
         lap: r.integer(m['lap'], '$p/lap', d.lap),
         step: r.integer(m['step'], '$p/step', d.step),
-        byCover: r.flag(m['byCover'], '$p/byCover', false));
+        byCover: r.flag(m['byCover'], '$p/byCover', false),
+        quality: r.text(m['quality'], '$p/quality'));
   }
 
   @override
@@ -83,9 +91,11 @@ class SheetSpec {
       longest == other.longest &&
       lap == other.lap &&
       step == other.step &&
-      byCover == other.byCover;
+      byCover == other.byCover &&
+      quality == other.quality;
   @override
-  int get hashCode => Object.hash(total, cover, longest, lap, step, byCover);
+  int get hashCode =>
+      Object.hash(total, cover, longest, lap, step, byCover, quality);
 }
 
 /// The timber of a pitched roof, mm. Sections and spacing are what the
@@ -100,7 +110,8 @@ class TimberSpec {
       this.battenStep = 350,
       this.rafterWidth = 50,
       this.rafterDepth = 150,
-      this.joinRafters = false});
+      this.joinRafters = false,
+      this.quality = ''});
 
   /// The length the yard sells and what a saw cut takes.
   final int stock;
@@ -113,6 +124,10 @@ class TimberSpec {
   /// The designer allows a rafter longer than the stock to be joined.
   final bool joinRafters;
 
+  /// What the seller calls it by besides its size, one of [timberQualities]: without it
+  /// a price list cannot be matched. Empty when nobody has said.
+  final String quality;
+
   String? get problem => stock < 1000 ||
           stock > 13500 ||
           kerf < 0 ||
@@ -124,7 +139,8 @@ class TimberSpec {
           rafterWidth < 20 ||
           rafterWidth > 300 ||
           rafterDepth < 50 ||
-          rafterDepth > 400
+          rafterDepth > 400 ||
+          quality.length > 40
       ? '木料尺寸无效'
       : null;
 
@@ -136,6 +152,7 @@ class TimberSpec {
         'rafterWidth': rafterWidth,
         'rafterDepth': rafterDepth,
         if (joinRafters) 'joinRafters': true,
+        if (quality.isNotEmpty) 'quality': quality,
       };
   static TimberSpec fromJson(Object? v, String p, JsonReader r) {
     final m = r.obj(v, p);
@@ -148,7 +165,8 @@ class TimberSpec {
         battenStep: i('battenStep', d.battenStep),
         rafterWidth: i('rafterWidth', d.rafterWidth),
         rafterDepth: i('rafterDepth', d.rafterDepth),
-        joinRafters: r.flag(m['joinRafters'], '$p/joinRafters', false));
+        joinRafters: r.flag(m['joinRafters'], '$p/joinRafters', false),
+        quality: r.text(m['quality'], '$p/quality'));
   }
 
   @override
@@ -160,10 +178,11 @@ class TimberSpec {
       battenStep == other.battenStep &&
       rafterWidth == other.rafterWidth &&
       rafterDepth == other.rafterDepth &&
-      joinRafters == other.joinRafters;
+      joinRafters == other.joinRafters &&
+      quality == other.quality;
   @override
   int get hashCode => Object.hash(stock, kerf, rafterStep, battenStep,
-      rafterWidth, rafterDepth, joinRafters);
+      rafterWidth, rafterDepth, joinRafters, quality);
 }
 
 /// A block or brick as laid, mm: its length and height on the wall's face,
@@ -178,7 +197,8 @@ class BlockSpec {
       this.joint = 10,
       this.pallet = 0,
       this.wholePallets = false,
-      this.spare = 5});
+      this.spare = 5,
+      this.quality = ''});
   final int length;
   final int height;
   final int width;
@@ -191,6 +211,10 @@ class BlockSpec {
 
   /// Bought on top for breakage and cuts, percent.
   final int spare;
+
+  /// What the seller calls it by besides its size, one of [blockQualities]: without it
+  /// a price list cannot be matched. Empty when nobody has said.
+  final String quality;
 
   static const aerated = BlockSpec(length: 600, height: 200, joint: 0);
   static const brick = BlockSpec(length: 250, height: 65, width: 120);
@@ -213,7 +237,8 @@ class BlockSpec {
           pallet > 5000 ||
           (wholePallets && pallet == 0) ||
           spare < 0 ||
-          spare > 30
+          spare > 30 ||
+          quality.length > 40
       ? '砌块尺寸无效'
       : null;
 
@@ -225,6 +250,7 @@ class BlockSpec {
         if (pallet != 0) 'pallet': pallet,
         if (wholePallets) 'wholePallets': true,
         'spare': spare,
+        if (quality.isNotEmpty) 'quality': quality,
       };
   static BlockSpec fromJson(Object? v, String p, JsonReader r, BlockSpec d) {
     final m = r.obj(v, p);
@@ -236,7 +262,8 @@ class BlockSpec {
         joint: i('joint', d.joint),
         pallet: i('pallet', 0),
         wholePallets: r.flag(m['wholePallets'], '$p/wholePallets', false),
-        spare: i('spare', d.spare));
+        spare: i('spare', d.spare),
+        quality: r.text(m['quality'], '$p/quality'));
   }
 
   @override
@@ -248,11 +275,40 @@ class BlockSpec {
       joint == other.joint &&
       pallet == other.pallet &&
       wholePallets == other.wholePallets &&
-      spare == other.spare;
+      spare == other.spare &&
+      quality == other.quality;
   @override
-  int get hashCode =>
-      Object.hash(length, height, width, joint, pallet, wholePallets, spare);
+  int get hashCode => Object.hash(
+      length, height, width, joint, pallet, wholePallets, spare, quality);
 }
+
+/// What sheets, boards and blocks are sold as, written the way
+/// `docs/price-spec-dictionary.md` writes them for price lists: thickness
+/// and coating, sort and dryness, strength or density.
+const sheetQualities = [
+  '0.4 PE',
+  '0.45 PE',
+  '0.5 PE',
+  '0.7 PE',
+  '0.45 PEMA',
+  '0.5 PEMA',
+  '0.5 PUR',
+  '0.4 Zn',
+  '0.5 Zn',
+];
+const timberQualities = ['1 dry', '1 wet', '2 dry', '2 wet', '3 wet'];
+const blockQualities = {
+  MasonryUnit.aerated: ['D400', 'D500', 'D600'],
+  MasonryUnit.brick: [
+    'M75 hollow',
+    'M100 hollow',
+    'M125 hollow',
+    'M100 solid',
+    'M125 solid',
+    'M150 solid',
+  ],
+  MasonryUnit.cinder: ['M35', 'M50', 'M75', 'M100'],
+};
 
 /// The services drawn apart from each other.
 enum ServiceKind { electric, water, drain, heating }

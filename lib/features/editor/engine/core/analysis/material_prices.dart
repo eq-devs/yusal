@@ -296,7 +296,7 @@ class MaterialCost {
 /// everything else.
 List<MaterialCost> priceMaterials(
     List<MaterialLine> list, Currency currency, CostSpec spec,
-    {PriceBook? book}) {
+    {PriceBook? book, Map<String, UnitPrice> quotes = const {}}) {
   final d = spec.details;
   bool contracted(String line) =>
       spec.installedPrices.contains(line) && spec.prices.containsKey(line);
@@ -313,7 +313,10 @@ List<MaterialCost> priceMaterials(
             : unit == 't' && l.weight != null
                 ? l.weight! / 1000
                 : bought.quantity * l.priceFactor;
-        final p = productPrice(key, currency, spec, book: book);
+        // A quote for this very product, by its id on the list, comes before
+        // a region's price of the kind; the user's own before either.
+        final p = (spec.prices.containsKey(key) ? null : quotes[l.id]) ??
+            productPrice(key, currency, spec, book: book);
         final net = l.lines.values.fold(0.0, (s, v) => s + v);
         final all = math.max(net, l.parts.values.fold(0.0, (s, v) => s + v));
         final covered = d.contracts.containsKey(l.stage)

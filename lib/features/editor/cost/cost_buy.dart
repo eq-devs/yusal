@@ -213,9 +213,48 @@ extension CostBuyPart on HouseEditorState {
                   askSpec(name, now, suffix, (v) => patchCost(patch(key, v)))),
       ]);
 
-  Widget get _specHeading => pageHeading(tr3('规格', 'Өлшемдері', 'Размеры', 'Sizes',
-      ky: 'Өлчөмдөрү', uz: 'Oʻlchamlari'));
+  Widget get _specHeading => pageHeading(tr3('规格', 'Сипаты', 'Характеристики', 'Specification',
+      ky: 'Мүнөздөмөсү', uz: 'Xususiyatlari'));
   String get _mm => unitMm;
+
+  /// One quality as a seller would say it.
+  String qualityName(String q) => [
+        for (final w in q.split(' '))
+          switch (w) {
+            'PE' => tr3('聚酯涂层', 'полиэстер', 'полиэстер', 'polyester', ky: 'полиэстер', uz: 'poliester'),
+            'PEMA' => tr3('哑光聚酯', 'күңгірт полиэстер', 'матовый полиэстер', 'matt polyester', ky: 'күңүрт полиэстер', uz: 'mat poliester'),
+            'PUR' => tr3('聚氨酯涂层', 'полиуретан', 'полиуретан', 'polyurethane', ky: 'полиуретан', uz: 'poliuretan'),
+            'Zn' => tr3('只镀锌', 'мырышталған', 'оцинковка', 'zinc only', ky: 'цинктелген', uz: 'ruxlangan'),
+            'dry' => tr3('烘干', 'кептірілген', 'сухая', 'dried', ky: 'кургатылган', uz: 'quritilgan'),
+            'wet' => tr3('未烘干', 'кептірілмеген', 'естественной влажности', 'not dried', ky: 'кургатылбаган', uz: 'quritilmagan'),
+            'solid' => tr3('实心', 'толық денелі', 'полнотелый', 'solid', ky: 'толук', uz: 'toʻliq'),
+            'hollow' => tr3('空心', 'қуыс', 'пустотелый', 'hollow', ky: 'көңдөй', uz: 'kovak'),
+            '1' || '2' || '3' => tr3('$w 级', '$w сұрып', '$w сорт', 'grade $w', ky: '$w сорт', uz: '$w-nav'),
+            _ when w.startsWith('0.') => '${dec(w)} $unitMm',
+            _ => w,
+          }
+      ].join(' · ');
+
+  Widget _qualityRow(
+      String now, List<String> all, Map<String, Object?> Function(String) patch) {
+    final title = tr3('等级', 'Сапасы', 'Марка', 'Quality', ky: 'Сапаты', uz: 'Sifati');
+    return factRow(
+        title,
+        now.isEmpty
+            ? tr3('没选', 'таңдалмаған', 'не выбрана', 'not chosen', ky: 'тандалган эмес', uz: 'tanlanmagan')
+            : qualityName(now),
+        key: const Key('spec-quality'), onTap: () async {
+      final v = await askCostForm(context, title: title, ok: okText, fields: [
+        CostField('quality', title,
+            initial: now.isEmpty ? all.first : now,
+            choices: [
+              for (final q in {...all, if (now.isNotEmpty) now})
+                (q, qualityName(q))
+            ])
+      ]);
+      if (v != null) patchCost(patch(v['quality']!));
+    });
+  }
 
   List<Widget> _sheetSpec() {
     final doc = history.present;
@@ -223,6 +262,7 @@ extension CostBuyPart on HouseEditorState {
         SheetSpec.usual(doc.extras.exterior.roof);
     return [
       _specHeading,
+      _qualityRow(s.quality, sheetQualities, (v) => {'sheet': {...s.toJson(), 'quality': v}}),
       ..._specRows([
         ('cover', tr3('有效宽', 'Пайдалы ені', 'Полезная ширина', 'Cover width', ky: 'Пайдалуу туурасы', uz: 'Foydali eni'), s.cover, _mm, ''),
         ('total', tr3('总宽', 'Толық ені', 'Полная ширина', 'Overall width', ky: 'Толук туурасы', uz: 'Toʻliq eni'), s.total, _mm, ''),
@@ -243,6 +283,7 @@ extension CostBuyPart on HouseEditorState {
     final s = history.present.extras.cost.details.timber;
     return [
       _specHeading,
+      _qualityRow(s.quality, timberQualities, (v) => {'timber': {...s.toJson(), 'quality': v}}),
       ..._specRows([
         ('stock', tr3('买来的长度', 'Сатып алу ұзындығы', 'Длина доски', 'Stock length', ky: 'Сатып алуу узундугу', uz: 'Sotib olish uzunligi'), s.stock, _mm, ''),
         ('rafterWidth', tr3('椽子宽', 'Сырғауыл ені', 'Ширина стропила', 'Rafter width', ky: 'Устун туурасы', uz: 'Stropila eni'), s.rafterWidth, _mm, ''),
@@ -267,6 +308,7 @@ extension CostBuyPart on HouseEditorState {
     final s = history.present.extras.cost.details.block(unit);
     return [
       _specHeading,
+      _qualityRow(s.quality, blockQualities[unit]!, (v) => {'blocks': {unit.name: {...s.toJson(), 'quality': v}}}),
       ..._specRows([
         ('length', tr3('长', 'Ұзындығы', 'Длина', 'Length', ky: 'Узундугу', uz: 'Uzunligi'), s.length, _mm, ''),
         if (s.width > 0)

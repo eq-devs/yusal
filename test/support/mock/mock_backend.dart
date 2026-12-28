@@ -343,8 +343,9 @@ class MockBackend implements Backend, ClockSource {
           required String name,
           required String houseText,
           required String designUpdatedAt,
-          String? expectedPreviousUpdatedAt}) =>
-      _io(() {
+          String? expectedPreviousUpdatedAt,
+          bool quiet = false}) =>
+      (quiet ? _read : _io)(() {
         final me = _me;
         if (simulateOffline) throw const ApiFailure(ApiCodes.network);
         final store = backupsByAccount.putIfAbsent(me, () => {});

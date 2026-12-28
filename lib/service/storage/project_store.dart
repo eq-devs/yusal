@@ -103,6 +103,16 @@ class ProjectStore {
   final Map<String, String> corruptProjects = {};
   List<ProjectEntry> _entries = [];
 
+  /// Told after a design was made or saved, and after each listing, with
+  /// what the list shows. The automatic backup listens; a store without
+  /// one tells no one.
+  void Function(String id, HouseDocument saved)? onSaved;
+  void Function(List<ProjectEntry> mine)? onListed;
+
+  /// Whether design [id] belongs to [account].
+  Future<bool> ownedBy(String id, String account) async =>
+      owners == null || (await owners!.load())?[id] == account;
+
   /// Designs on this device kept for an account that is not the one
   /// signed in now, counted at the last listing. They come back when it
   /// signs in again; a list that is empty only because of them says so.
@@ -252,6 +262,7 @@ class ProjectStore {
     }
     _entries = list;
     await _index();
+    onListed?.call(list);
     return list;
   }
 
@@ -278,6 +289,7 @@ class ProjectStore {
     final preview = await _preview(projectId, doc);
     _entries.add(ProjectEntry(projectId, doc, preview: preview));
     await _index();
+    onSaved?.call(projectId, doc);
     return projectId;
   }
 
@@ -350,6 +362,7 @@ class ProjectStore {
         : await _preview(id, saved);
     _entries.add(ProjectEntry(id, saved, preview: preview));
     await _index();
+    onSaved?.call(id, saved);
     return saved;
   }
 

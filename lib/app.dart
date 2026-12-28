@@ -9,6 +9,8 @@ import 'package:yusal/features/home/pages/post.dart';
 import 'package:yusal/features/admin/page.dart';
 import 'package:yusal/features/trust/page.dart';
 import 'package:yusal/features/backup/page.dart';
+import 'package:yusal/features/backup/repository/backup_repository.dart';
+import 'package:yusal/features/backup/state/auto_backup.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/auth/page.dart';
 import 'package:yusal/features/home/pages/critiques.dart';
@@ -32,6 +34,7 @@ import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/haptics/haptic.dart';
 import 'package:yusal/service/push/push_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/service/storage/ui_prefs.dart';
 import 'package:yusal/service/update/code_push.dart';
 import 'package:yusal/service/update/store_update.dart';
@@ -55,7 +58,14 @@ abstract final class Boot {
     _step('firebase', FirebaseSetup.init),
   ]);
 
+  /// Keeps the account's copy of every design up to date.
+  static final _backup = AutoBackup(
+      ProjectStore.app, HttpBackupRepository(ApiClient.app),
+      account: () => ApiClient.app.currentAccount?.id);
+
   static Future<void> start() async {
+    // Before the first listing, which is what finds designs not backed up.
+    _backup.start();
     await ready;
     // After the first frame is on screen, so a permission prompt (push)
     // never covers a blank window.
@@ -120,6 +130,8 @@ class _AccountOnResume with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Leaving the app may be the last it runs: what waits goes up now.
+    if (state == AppLifecycleState.paused) unawaited(Boot._backup.flush());
     if (state != AppLifecycleState.resumed) return;
     // Pushes that came while the app was away did not reach it: the bell
     // counts again, after any absence (it is only a refetch).

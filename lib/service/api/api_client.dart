@@ -428,9 +428,10 @@ class ApiClient implements Session {
   /// The server's own code in a refusal, '' when it is not our envelope.
   static String _codeOf(http.Response res) {
     try {
-      return (jsonDecode(utf8.decode(res.bodyBytes)) as Map)['code']
-          as String;
-    } catch (_) {
+      final json = jsonDecode(utf8.decode(res.bodyBytes));
+      final code = json is Map ? json['code'] : null;
+      return code is String ? code : '';
+    } on FormatException {
       // A proxy's page: it says nothing about the account.
       return '';
     }

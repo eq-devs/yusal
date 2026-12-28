@@ -469,7 +469,7 @@ extension PhoneCostPart on HouseEditorState {
                   Tokens.of(context).line
                 ),
               ])),
-              costSummary(split.estimate),
+              costSummary(split.estimate, toBuy: split.purchase),
             ]));
   }
 
@@ -504,7 +504,7 @@ extension PhoneCostPart on HouseEditorState {
         });
   }
 
-  Widget costSummary(CostEstimate e) {
+  Widget costSummary(CostEstimate e, {required double toBuy}) {
     final t = Tokens.of(context);
     final allowance = e.lines.where((l) => l.estimated)
         .fold(0.0, (sum, l) => sum + l.total + e.lineLabour(l));
@@ -523,6 +523,11 @@ extension PhoneCostPart on HouseEditorState {
       entry('${tr3('预备费', 'Резерв', 'Резерв', 'Reserve', ky: 'Резерв', uz: 'Zaxira')} · ${e.contingencyPct}%', e.contingency),
       entry(tr3('全屋合计', 'Үйдің жалпы құны', 'Итого за дом', 'House total',
           ky: 'Үйдүн жалпы баасы', uz: 'Uy jami'), e.total),
+      if (toBuy > 0)
+        entry(tr3('其中要买的材料', 'Соның ішінде сатып алатын материал',
+            'Из них закупка материалов', 'Of which materials to buy',
+            ky: 'Анын ичинде сатып алуучу материал',
+            uz: 'Shundan xarid qilinadigan material'), toBuy),
       if (allowance > 0)
         entry(tr3('其中用量暂估', 'Соның ішінде болжамды көлем',
             'Из них по оценке объёма', 'Of which estimated quantities',
@@ -1068,7 +1073,14 @@ extension PhoneCostPart on HouseEditorState {
                     fontFeatures: _figures))),
         Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text('${shortCash(e.perArea)} / $unitM2',
+            child: Text(
+                // With something unpriced it is only part of the house.
+                e.missing.isEmpty
+                    ? '${shortCash(e.perArea)} / $unitM2'
+                    : tr3('已计价部分', 'Бағаланған бөлігі', 'Посчитанная часть',
+                        'Priced so far',
+                        ky: 'Бааланган бөлүгү', uz: 'Narxlangan qismi'),
+                key: const Key('cost-total-is'),
                 style: TextStyle(
                     fontSize: 14, color: t.muted, fontFeatures: _figures))),
       ]),
@@ -1082,7 +1094,7 @@ extension PhoneCostPart on HouseEditorState {
                 Flexible(
                     child: Text(
                         [
-                          '${shortCash(e.low)} – ${shortCash(e.high)}',
+                          '${tr3('建成', 'Құрылысы', 'Стройка', 'To build', ky: 'Куруу', uz: 'Qurish')} ${shortCash(e.low)} – ${shortCash(e.high)}',
                           noFurniture,
                           if (prices != null) prices,
                         ].join(' · '),
@@ -1748,6 +1760,25 @@ extension PhoneCostPart on HouseEditorState {
                   action('SetCost', {'concreteOnSite': v});
                 }
               }),
+              if (spec.details.formUses > 1 ||
+                  e.lines.any((l) => l.key == 'formwork'))
+                row(
+                    'form-uses',
+                    tr3('模板用几次', 'Қалып неше рет қолданылады',
+                        'Сколько раз служит опалубка',
+                        'Times the formwork is used',
+                        ky: 'Калып канча жолу колдонулат',
+                        uz: 'Qolip necha marta ishlatiladi'),
+                    '${spec.details.formUses}', () async {
+                  final v = await askNumber(
+                      tr3('模板用几次', 'Қалып неше рет қолданылады',
+                          'Сколько раз служит опалубка',
+                          'Times the formwork is used',
+                          ky: 'Калып канча жолу колдонулат',
+                          uz: 'Qolip necha marta ishlatiladi'),
+                      spec.details.formUses);
+                  if (v != null && v >= 1) patchCost({'formUses': v.round()});
+                }),
               row(
                   'contingency',
                   tr3('预备费', 'Күтпеген шығын резерві',
@@ -1762,6 +1793,27 @@ extension PhoneCostPart on HouseEditorState {
                     suffix: '%');
                 if (v != null) action('SetCost', {'contingencyPct': v.round()});
               }),
+              if (e.contingencyPct > 0)
+                choice<bool>(
+                    tr3('预备费按什么算', 'Резерв неден есептеледі',
+                        'С чего считать резерв', 'Contingency is a share of',
+                        ky: 'Резерв эмнеден эсептелет',
+                        uz: 'Zaxira nimadan hisoblanadi'),
+                    spec.details.reserveOnMaterials,
+                    [
+                      (
+                        false,
+                        tr3('材料和人工', 'Бәрінен', 'Со всего', 'Everything',
+                            ky: 'Баарынан', uz: 'Hammasidan')
+                      ),
+                      (
+                        true,
+                        tr3('只算材料', 'Материалдан', 'С материалов',
+                            'Materials only',
+                            ky: 'Материалдан', uz: 'Materialdan')
+                      ),
+                    ],
+                    (v) => patchCost({'reserveOnMaterials': v})),
               row(
                   'target',
                   tr3('预算目标', 'Бюджет мақсаты', 'Цель по бюджету',

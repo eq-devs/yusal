@@ -274,6 +274,41 @@ void main() {
     await end(t);
   });
 
+  testWidgets('what the figure is, and how the reserve and forms count',
+      (t) async {
+    await open(t);
+    final e = editor.estimate;
+    expect(t.widget<Text>(at('cost-total-is')).data,
+        e.missing.isEmpty ? contains('/ ㎡') : '已计价部分');
+    expect(find.textContaining('建成 '), findsOneWidget);
+    editor.openCost('basis');
+    await t.pumpAndSettle();
+    final list = find
+        .descendant(
+            of: find.byKey(const PageStorageKey('cost-basis')),
+            matching: find.byType(Scrollable))
+        .first;
+    await t.scrollUntilVisible(
+        find.text('只算材料'), 200,
+        scrollable: list);
+    await snap(t, '17_basis');
+    await tap(t, find.text('只算材料'));
+    expect(details().reserveOnMaterials, isTrue);
+    expect(editor.estimate.contingency, lessThan(e.contingency));
+    await t.scrollUntilVisible(
+        find.byKey(const ValueKey('basis-form-uses')), -100,
+        scrollable: list);
+    await tap(t, find.byKey(const ValueKey('basis-form-uses')));
+    await t.enterText(find.byType(TextField).last, '3');
+    await tap(t, find.text('确定'));
+    expect(details().formUses, 3);
+    editor
+      ..undo()
+      ..undo();
+    expect(editor.estimate.total, e.total);
+    await end(t);
+  }, skip: lang != AppLang.zh);
+
   testWidgets('timber and blocks show how they are cut and laid', (t) async {
     await open(t);
     gable();

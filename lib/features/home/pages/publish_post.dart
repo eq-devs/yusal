@@ -41,6 +41,9 @@ class _PublishPostPageState extends State<PublishPostPage> {
 
   /// Default: share to hear opinions; building is one tap away later.
   bool openForBuilders = false;
+
+  /// The house's cost is shown to everyone; the owner may keep it back.
+  bool showCost = true;
   final focus = <String>[];
   final tags = <String>{};
   DesignExtract? extract;
@@ -51,6 +54,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
         story.text,
         region,
         openForBuilders,
+        showCost,
         focus.join(','),
         (tags.toList()..sort()).join(',')
       ].join('\u0000');
@@ -137,7 +141,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
           area: e?.buildingArea ?? 0,
           floors: e?.floors ?? doc.floors.length,
           rooms: e?.rooms ?? 0,
-          estimatedCost: e?.estimatedCost,
+          estimatedCost: showCost ? e?.estimatedCost : null,
           tags: tags.toList(),
           openForBuilders: openForBuilders,
           focus: openForBuilders ? const [] : List.of(focus),
@@ -261,6 +265,20 @@ class _PublishPostPageState extends State<PublishPostPage> {
                       label: tr3('标签', 'Тегтер', 'Теги', 'Tags', ky: 'Тэгдер', uz: 'Teglar'),
                       value: [for (final c in postTags) if (tags.contains(c)) postTagName(c)].join(' · '),
                       onTap: _pickTags),
+                  if (e?.estimatedCost != null) ...[
+                    const Divider(),
+                    SwitchListTile.adaptive(
+                        key: const Key('publish-cost'),
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                            tr3('公开造价', 'Бағасын көрсету',
+                                'Показать стоимость', 'Show the cost',
+                                ky: 'Баасын көрсөтүү',
+                                uz: 'Narxini koʻrsatish'),
+                            style: const TextStyle(fontSize: YFont.body)),
+                        value: showCost,
+                        onChanged: (v) => setState(() => showCost = v)),
+                  ],
                   const SizedBox(height: 40),
                 ])));
   }

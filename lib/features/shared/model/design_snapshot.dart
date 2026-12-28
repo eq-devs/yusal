@@ -47,7 +47,8 @@ class DesignExtract {
 
 /// Quantities for [stages] (all stages when empty). [nameOf] names a takeoff
 /// line key in the interface language. Lines whose quantity is only a rule
-/// of thumb are marked as manual so nobody reads them as measured.
+/// of thumb are marked as manual so nobody reads them as measured. Lines the
+/// user wrote in are left out: their names may hold a person or a deal.
 DesignExtract extractDesign(HouseDocument doc, List<String> stages,
     {String Function(String key)? nameOf, PriceBook? book}) {
   final derived = deriveHouse(doc);
@@ -55,13 +56,12 @@ DesignExtract extractDesign(HouseDocument doc, List<String> stages,
   final wanted = stages.isEmpty ? snapshotStages.toSet() : stages.toSet();
   final lines = [
     for (final l in estimate.lines)
-      if (wanted.contains(l.stage))
+      if (wanted.contains(l.stage) && !l.custom)
         QtyItem(
-            name: l.custom ? (l.name ?? l.key) : (nameOf?.call(l.key) ?? l.key),
+            name: nameOf?.call(l.key) ?? l.key,
             quantity: _round(l.quantity),
             unit: l.unit,
-            source:
-                l.estimated || l.custom ? QtySource.manual : QtySource.design,
+            source: l.estimated ? QtySource.manual : QtySource.design,
             stage: l.stage)
   ];
   return DesignExtract(

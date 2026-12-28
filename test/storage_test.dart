@@ -107,17 +107,17 @@ void main() {
     expect((await store.listProjects()).length, 2);
   });
 
-  test('cloud restore keeps a newer trashed design intact', () async {
+  test('cloud restore keeps a newer trashed design as a version', () async {
     final store = ProjectStore(fileSystem: MemoryFiles());
     final id = await store.createProject(doc);
     await store.renameProject(id, 'Latest');
     await store.deleteProject(id);
     await store.listProjects();
-    final copy = await store.createProject(doc, id: id);
-    expect(copy, isNot(id));
-    expect((await store.listProjects()).single.id, copy);
-    expect(store.trash.single.entry.document.meta.name, 'Latest');
-    await store.restoreProject(id);
+    expect(await store.createProject(doc, id: id), id);
+    expect((await store.listProjects()).single.id, id);
+    expect(store.trash, isEmpty);
+    final kept = (await store.versions(id)).first;
+    expect(await store.restoreVersion(id, kept), isTrue);
     expect((await store.openProject(id)).meta.name, 'Latest');
   });
 

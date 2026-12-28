@@ -384,13 +384,18 @@ class ProjectStore {
     if (registry != null && owned == null) {
       throw const StorageFailure('IO_ERROR', 'Cannot verify design ownership');
     }
-    // Never overwrite a local design, even one still in the trash.
-    final projectId = id != null &&
-            RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
-            !(await files.ids()).contains(id) &&
-            (owned?[id] == null || owned?[id] == me)
-        ? id
-        : const Uuid().v4();
+    // Never over a design in the list. One in the trash gives its place
+    // back to its backup once what it held is kept as a version.
+    var projectId = const Uuid().v4();
+    var fromTrash = false;
+    if (id != null &&
+        RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
+        (owned?[id] == null || owned?[id] == me)) {
+      final taken = (await files.ids()).contains(id);
+      fromTrash =
+          taken && await _trashedAt(id) != null && await _keepReplaced(id, doc);
+      if (!taken || fromTrash) projectId = id;
+    }
     if (me != currentOwner?.call()) {
       throw const StorageFailure('IO_ERROR', 'Account changed');
     }
@@ -398,11 +403,25 @@ class ProjectStore {
       await registry.save({...owned, projectId: me});
     }
     await files.write(projectId, encodeHouse(doc, compact: true));
+    if (fromTrash) {
+      await files.writeSide(projectId, _trashMark, null);
+      trash = [for (final t in trash) if (t.entry.id != projectId) t];
+    }
     final preview = await _preview(projectId, doc);
     _entries.add(ProjectEntry(projectId, doc, preview: preview));
     await _index();
     onSaved?.call(projectId, doc);
     return projectId;
+  }
+
+  /// Keeps what design [id] holds in the trash as an earlier version of
+  /// [next], about to replace it. False when it could not be kept, so it
+  /// must not be replaced.
+  Future<bool> _keepReplaced(String id, HouseDocument next) async {
+    final (entry, _) = await _readEntry(id);
+    if (entry == null) return false;
+    return entry.document == next ||
+        await _keepVersion(id, entry.document, always: true);
   }
 
   static const _orderKey = 'project-order';
@@ -551,8 +570,8 @@ class ProjectStore {
 
   /// Keeps [previous], the copy about to be saved over, unless a version
   /// was kept less than [versionGap] ago and not [always]. A failure here never stops the
-  /// save.
-  Future<void> _keepVersion(String id, HouseDocument previous,
+  /// save; it returns false.
+  Future<bool> _keepVersion(String id, HouseDocument previous,
       {bool always = false}) async {
     try {
       final list = await versions(id);
@@ -560,7 +579,7 @@ class ProjectStore {
       if (!always &&
           list.isNotEmpty &&
           now.difference(list.first.keptAt) < versionGap) {
-        return;
+        return true;
       }
       final at = DateTime.tryParse(previous.meta.updatedAt)?.toUtc() ?? now;
       final file = 'version-${now.microsecondsSinceEpoch}.uisal';
@@ -583,8 +602,10 @@ class ProjectStore {
               }
           ])));
       _versions[id] = kept;
+      return true;
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'project_store.keep_version');
+      return false;
     }
   }
 

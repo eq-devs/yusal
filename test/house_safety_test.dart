@@ -150,6 +150,59 @@ void main() {
     expect((await store.openProject(id)).meta.name, '第一版');
   });
 
+  test('going back keeps what is there now, however recent', () async {
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final id = await store.createProject(house('第一版'));
+    await store.listProjects();
+    await store.saveProject(id, house('第二版'));
+    // Not half an hour since a version was kept.
+    await store.saveProject(id, house('第三版'));
+    final first = (await store.versions(id)).single;
+    expect(await store.restoreVersion(id, first), isTrue);
+    final kept = await store.versions(id);
+    expect((await store.readVersion(id, kept.first))!.meta.name, '第三版');
+    // And from there, forward again.
+    expect(await store.restoreVersion(id, kept.first), isTrue);
+    expect((await store.openProject(id)).meta.name, '第三版');
+  });
+
+  test('going back does not undo what was paid and received', () async {
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    HouseDocument with_(HouseDocument doc, CostSpec cost) => HouseDocument(
+        meta: doc.meta,
+        defaults: doc.defaults,
+        footprint: doc.footprint,
+        axes: doc.axes,
+        floors: doc.floors,
+        roof: doc.roof,
+        extras: doc.extras.copyWith(cost: cost));
+    final then = with_(house('第一版'), CostSpec(prices: const {'brick': 60}));
+    final id = await store.createProject(then);
+    await store.listProjects();
+    final events = [
+      const SiteEvent(
+          id: 'e1',
+          kind: SiteEventKind.receive,
+          date: '2026-12-01',
+          item: 'cement',
+          quantity: 500)
+    ];
+    await store.saveProject(
+        id,
+        with_(
+            house('第二版'),
+            CostSpec(
+                prices: const {'brick': 99},
+                paid: const {'walls': 250000},
+                details: CostDetails(events: events))));
+    final version = (await store.versions(id)).single;
+    expect(await store.restoreVersion(id, version), isTrue);
+    final cost = (await store.openProject(id)).extras.cost;
+    expect(cost.prices, {'brick': 60});
+    expect(cost.paid, {'walls': 250000});
+    expect(cost.details.events.map((e) => e.id), ['e1']);
+  });
+
   test('versions are capped and the oldest go first', () async {
     final files = MemoryFiles();
     final store = ProjectStore(fileSystem: files);

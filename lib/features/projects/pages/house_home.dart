@@ -95,6 +95,9 @@ abstract interface class DesignList {
   /// Earlier versions of a design kept on this device, newest first.
   Future<List<ProjectVersion>> versions(String id);
 
+  /// An earlier version to look at; null when it won't open.
+  Future<HouseDocument?> readVersion(String id, ProjectVersion version);
+
   /// Puts a design back as it was; false when that version won't open.
   Future<bool> restoreVersion(String id, ProjectVersion version);
 
@@ -902,12 +905,21 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   Future<List<ProjectVersion>> versions(String id) => store.versions(id);
 
   @override
+  Future<HouseDocument?> readVersion(String id, ProjectVersion version) async {
+    final doc = await store.readVersion(id, version);
+    if (doc == null) message(_versionWontOpen);
+    return doc;
+  }
+
+  String get _versionWontOpen => tr3('这一版打不开', 'Бұл нұсқа ашылмайды', 'Эта версия не открывается', "This version won't open", ky: 'Бул версия ачылбайт', uz: 'Bu versiya ochilmaydi');
+
+  @override
   Future<bool> restoreVersion(String id, ProjectVersion version) async {
     try {
       final ok = await store.restoreVersion(id, version);
       await refresh();
       if (!ok) {
-        message(tr3('这一版打不开', 'Бұл нұсқа ашылмайды', 'Эта версия не открывается', "This version won't open", ky: 'Бул версия ачылбайт', uz: 'Bu versiya ochilmaydi'));
+        message(_versionWontOpen);
       }
       return ok;
     } catch (e, s) {

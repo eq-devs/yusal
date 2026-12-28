@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 Going back to an earlier version within half an hour of the last one kept lost the design of now, and took back the payments and deliveries written since. The present is always kept first, and what happened on the site stays. → `test/house_safety_test.dart` 'going back keeps what is there now, however recent', 'going back does not undo what was paid and received'.
 - 2026-12-28 A supplier's price for Ø12 bar became the price of every bar: own prices were kept by kind. Taken from a product with several sizes, a price is that size's alone (`ownPriceKey`). → `test/cost/savings_test.dart`.
 - 2026-12-28 Insulation, facade, roof rolls, doors, floors and finishes were still two books: the list priced the products and the budget a rate per square metre, so a new tile price changed nothing and the ground slab was on no list. → `test/cost/surfaces_test.dart` 'everything bought is in the budget, once'.
 - 2026-12-28 150 mm of insulation cost what 100 mm does, and a house on a slab foundation paid for a second ground floor. → `test/cost/surfaces_test.dart`.

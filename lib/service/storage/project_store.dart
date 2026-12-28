@@ -5,6 +5,7 @@ import 'package:yusal/service/api/api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/document/site_records.dart';
 import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 import 'package:yusal/service/storage/project_file_system.dart';
 export 'project_file_system.dart';
@@ -618,12 +619,17 @@ class ProjectStore {
     return loaded.isSuccess ? loaded.document : null;
   }
 
-  /// Puts design [id] back as it was in [version]; what it is now is kept
-  /// as a version in turn. Works on a file that no longer opens, too.
+  /// Puts design [id] back as it was in [version], with what was paid and
+  /// received since; what it is now is kept as a version in turn, or
+  /// nothing changes. Works on a file that no longer opens, too.
   Future<bool> restoreVersion(String id, ProjectVersion version) async {
     final doc = await readVersion(id, version);
     if (doc == null) return false;
-    await saveProject(id, doc);
+    final now = _entries.where((e) => e.id == id).firstOrNull?.document;
+    if (now != null && !await _keepVersion(id, now, always: true)) {
+      throw StateError('The current design was not kept');
+    }
+    await saveProject(id, now == null ? doc : withSiteRecords(doc, now));
     corruptProjects.remove(id);
     return true;
   }

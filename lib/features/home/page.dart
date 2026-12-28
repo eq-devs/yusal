@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:yusal/features/home/state/feed.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -391,15 +392,7 @@ class _HomePageState extends State<HomePage> {
                                       ]))),
                               Live<FeedPage>(
                                   refresh: _refresh,
-                                  provider: feedProvider((
-                                    filter.region,
-                                    filter.sort,
-                                    filter.query,
-                                    filter.openForBuilders,
-                                    filter.askingFeedback,
-                                    _retry,
-                                    filter.tag
-                                  )),
+                                  provider: feedProvider(_query),
                                   error: (context, error) => SliverToBoxAdapter(
                                       child: Padding(
                                           padding: const EdgeInsets.all(20),
@@ -418,8 +411,18 @@ class _HomePageState extends State<HomePage> {
                                                   onPressed: () =>
                                                       setState(() => _retry++),
                                                   child: Text(retryText))))),
-                                  loading: const SliverToBoxAdapter(
-                                      child: SkeletonList(cover: 230, padding: EdgeInsets.fromLTRB(20, 16, 20, 0))),
+                                  loading: Consumer(
+                                      builder: (context, ref, _) => switch (ref
+                                              .watch(keptFeedProvider(_query))
+                                              .valueOrNull) {
+                                            final kept? => feed(context, kept),
+                                            _ => const SliverToBoxAdapter(
+                                                child: SkeletonList(
+                                                    cover: 230,
+                                                    padding:
+                                                        EdgeInsets.fromLTRB(
+                                                            20, 16, 20, 0))),
+                                          }),
                                   refreshError: (context, data, error, retry) => SliverMainAxisGroup(slivers: [
                                         SliverToBoxAdapter(
                                             child: Padding(

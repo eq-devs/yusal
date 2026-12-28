@@ -148,8 +148,6 @@ class _PostPageState extends ConsumerState<PostPage> {
           }
           final me = context.session.currentAccount;
           final mine = me?.id == p.ownerId;
-          final image =
-              p.preview == null ? null : MemoryImage(imageBytes(p.preview!));
           Future<void> share() async {
             final link = houseLink(p.id);
             final c = await pickOne<String>(
@@ -337,8 +335,14 @@ class _PostPageState extends ConsumerState<PostPage> {
                             house: _standing && snap?.planJson != null
                                 ? StandingHouse(snapshot: snap!)
                                 : null,
-                            child: _PostCover(
-                                key: _cover, post: p, image: image))))),
+                            child: PostPicture(
+                                post: p,
+                                builder: (context, image, loading) =>
+                                    _PostCover(
+                                        key: _cover,
+                                        post: p,
+                                        image: image,
+                                        loading: loading)))))),
                 SliverToBoxAdapter(
                     child: Center(
                         child: ConstrainedBox(

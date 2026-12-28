@@ -98,7 +98,7 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Graceful degradation (优雅降级) | In | A part that fails to draw is replaced by a small notice, not the whole page (`FailedPart`); a reload that fails leaves what was on screen (`Live`); storage that cannot open is an empty cache (`LocalCache`). |
 | Progressive enhancement (渐进增强) | In | A mouse gets hover effects and a wide screen a side rail; touch misses nothing (`shared/motion/pointer.dart`). |
 | Local-first (本地优先) | In | Designs live on the phone (`ProjectStore`); backing them up to the account is a choice. |
-| Offline-first (离线优先) | Part | The design tool works offline. The community needs the network and says so, with a way to try again; my own published houses show from the last answer (`LocalCache`). |
+| Offline-first (离线优先) | Part | The design tool works offline. The community needs the network and says so, with a way to try again; my own published houses and Discover show from the last answer (`LocalCache`), pictures from the device (`PictureCache`). |
 | Idempotency (幂等性) | In | Every signed-in write carries an `Idempotency-Key` that stays the same across its retries (`lib/service/api/api_client.dart`). |
 | Race conditions (竞态条件) | In | An answer to a question no longer being asked is dropped (`_generation` in `home/state/post.dart`); signing in as someone else clears the page until their own data is in (`Live`). |
 | Eventual consistency (最终一致性) | In | A page reloads when the backend reports a change, once the burst settles and only while it is on top (`Live`); a like shown early goes back if the call fails and follows the server once the page reloads (`OptimisticLike`). |

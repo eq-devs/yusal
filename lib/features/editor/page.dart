@@ -230,7 +230,24 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   void endUndoGroup() {
     _inVoiceTurn = false;
     _beforeVoice = null;
+    _atPause = null;
     editor.endGroup();
+  }
+
+  @override
+  void pauseUndoGroup() {
+    _atPause = history.present;
+    editor.pauseGroup();
+  }
+
+  @override
+  void resumeUndoGroup() {
+    // What a hand changed meanwhile is not the assistant's to point at.
+    if (_atPause != null && _atPause != history.present) {
+      _beforeVoice = history.present;
+    }
+    _atPause = null;
+    editor.resumeGroup();
   }
 
   @override
@@ -302,6 +319,9 @@ class HouseEditorState extends ConsumerState<HouseEditor>
 
   /// The design as it was when the assistant's turn began.
   HouseDocument? _beforeVoice;
+
+  /// The design as it was when the assistant last stopped to think.
+  HouseDocument? _atPause;
 
   /// Marks on the plan what the assistant's turn has changed so far. A hand
   /// is where its change is; a voice is not, so the plan says where. On

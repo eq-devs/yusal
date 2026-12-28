@@ -116,6 +116,8 @@ class EditorController extends ChangeNotifier {
   /// sentence.
   void beginGroup() => history.beginGroup();
   void endGroup() => history.endGroup();
+  void pauseGroup() => history.pauseGroup();
+  void resumeGroup() => history.resumeGroup();
 
   /// Renames the design, without an undo step.
   void rename(String name) {

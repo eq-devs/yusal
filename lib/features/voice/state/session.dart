@@ -179,11 +179,14 @@ class VoiceSession extends ChangeNotifier {
     _stop = false;
     _set(VoicePhase.thinking);
 
-    // Everything one sentence changes in a design undoes as one step.
+    // Everything one sentence changes in a design undoes as one step; what
+    // the user changes by hand while it thinks is a step of its own.
     final Object? screen = VoiceScreens.current;
     final design = screen is DesignHost ? screen : null;
     _endGroup();
-    design?.beginUndoGroup();
+    design
+      ?..beginUndoGroup()
+      ..pauseUndoGroup();
     _group = design;
     try {
       var turn = await backend.say(
@@ -199,7 +202,9 @@ class VoiceSession extends ChangeNotifier {
           return _set(VoicePhase.failed);
         }
         _set(VoicePhase.acting);
+        _group?.resumeUndoGroup();
         final results = await _run(turn.calls);
+        if (turnNo == _turn) _group?.pauseUndoGroup();
         if (gone()) return;
         _set(VoicePhase.thinking);
         turn = await backend.results(

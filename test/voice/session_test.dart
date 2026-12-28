@@ -250,6 +250,34 @@ void main() {
     await close(t);
   });
 
+  testWidgets('a change by hand while the sentence thinks undoes by itself',
+      (t) async {
+    final host = await openEditor(t);
+    final backend = SlowBackend();
+    final s = VoiceSession(
+        backend: backend,
+        executor: ActionExecutor(appActions, confirm: (_, __) async => true),
+        repos: voiceRepos(repos),
+        loggedIn: () => true,
+        sessionId: 's1');
+    final said = s.say('加一层楼', spoken: false);
+    await t.pump();
+    final room = host.document.floors.first.rooms.first.id;
+    host.runDesign('RenameRoom', {'roomId': room, 'value': '我的'});
+    await t.pump();
+    backend.pending[0].complete(act('t1', [('design.add_floor', {})]));
+    await t.pump();
+    backend.pending[1].complete(const VoiceTurn(reply: '好了。'));
+    await said;
+    await t.pump();
+    expect(host.document.floors, hasLength(2));
+    host.undoDesign();
+    await t.pump();
+    expect(host.document.floors, hasLength(1));
+    expect(host.document.floors.first.rooms.first.name, '我的');
+    await close(t);
+  });
+
   testWidgets('a failed action stops its batch and the reason goes back',
       (t) async {
     final host = await openEditor(t);

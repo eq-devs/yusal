@@ -94,6 +94,37 @@ void main() {
     expect(validateHouse(d), isEmpty);
   });
 
+  test('a change by hand while the group waits is a step of its own', () {
+    final start = initial();
+    final history = DesignHistory(start);
+    final floor = extractDesignState(start).floors.first.id;
+    var s = extractDesignState(start);
+    void add(int x) {
+      s = run(s, 'AddFurniture',
+          {'floorId': floor, 'kind': FurnitureKind.wardrobe, 'x': x, 'y': 500});
+      history.commit(doc(s));
+    }
+
+    history
+      ..beginGroup()
+      ..pauseGroup();
+    add(500); // by hand
+    history.resumeGroup();
+    add(2500); // by voice
+    add(4500);
+    history.pauseGroup();
+    add(6500); // by hand
+    history.endGroup();
+    int left() => history.present.extras.furniture.length;
+    expect(left(), 4);
+    history.undo();
+    expect(left(), 3);
+    history.undo();
+    expect(left(), 1, reason: 'the sentence undoes as one step');
+    history.undo();
+    expect(left(), 0);
+  });
+
   test('commits inside a group undo and redo as one step', () {
     final start = initial();
     final history = DesignHistory(start);

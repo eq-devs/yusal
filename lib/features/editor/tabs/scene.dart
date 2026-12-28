@@ -223,6 +223,8 @@ extension SceneTabPart on HouseEditorState {
                           icon: Icon(YIcons.palette,
                               size: 22,
                               color: costHeatOn ? t.accentInk : null)))),
+            if (cost && costHeatOn)
+              PositionedDirectional(start: 8, top: 8, child: heatLegend()),
             // Over the stage's own buttons: pulled up, the sheet covers them.
             if (cost && !docked)
               Positioned(

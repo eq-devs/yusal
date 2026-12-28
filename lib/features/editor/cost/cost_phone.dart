@@ -232,6 +232,17 @@ extension PhoneCostPart on HouseEditorState {
                               bottom: 28 + 12,
                               end: 12,
                               child: costApartButton(apart)),
+                        if (whole && !up)
+                          PositionedDirectional(
+                              top: 12, end: 12, child: heatButton()),
+                        if (whole && !up && costHeatOn)
+                          PositionedDirectional(
+                              top: 12,
+                              start: 12,
+                              end: 68,
+                              child: Align(
+                                  alignment: AlignmentDirectional.topStart,
+                                  child: heatLegend())),
                       ])))),
         AnimatedPositioned(
             duration: time,
@@ -285,6 +296,8 @@ extension PhoneCostPart on HouseEditorState {
       for (final p in split.parts)
         if (p.budget > 0 && costPartColors.containsKey(p.part)) p
     ]..sort((a, b) => b.budget.compareTo(a.budget));
+    // Coloured by money only as a whole: a part open or a stage has its own.
+    final heat = costHeatOn && part == null && step == null;
     return LayoutBuilder(
         builder: (context, box) => SceneView(
             key: const Key('cost-model'),
@@ -304,6 +317,7 @@ extension PhoneCostPart on HouseEditorState {
                 render: apart ? CostRender.exploded : CostRender.solid,
                 lift: apart && costEntered ? 1 : 0,
                 opaque: true,
+                colors: heat ? costHeatColors() : null,
                 focus: part != null && !_unseen.contains(part.part)
                     ? part.part
                     : null,
@@ -311,6 +325,7 @@ extension PhoneCostPart on HouseEditorState {
             tags: [
               if (apart && costEntered)
                 for (final p in parts)
+                  heat ? heatTag(p.part) :
                   SceneTag(p.part, costPartName(p.part), shortCash(p.budget),
                       costPartColors[p.part]!)
             ],
@@ -321,7 +336,9 @@ extension PhoneCostPart on HouseEditorState {
                 line: Color(0xff3A4352)),
             // The corner the button stands in.
             tagObstacles: [
-              Rect.fromLTWH(box.maxWidth - 124, box.maxHeight - 64, 124, 64)
+              Rect.fromLTWH(box.maxWidth - 124, box.maxHeight - 64, 124, 64),
+              Rect.fromLTWH(box.maxWidth - 60, 8, 60, 52),
+              if (heat) const Rect.fromLTWH(0, 0, 210, 128),
             ],
             tagEvery: true,
             onPick: costLens == 'parts' ? pickCostPart : null));
@@ -532,6 +549,9 @@ extension PhoneCostPart on HouseEditorState {
         entry(tr3('其中用量暂估', 'Соның ішінде болжамды көлем',
             'Из них по оценке объёма', 'Of which estimated quantities',
             ky: 'Анын ичинде болжолдуу көлөм', uz: 'Shundan taxminiy hajm'), allowance),
+      factRow(heatTitle, '',
+          key: const Key('cost-open-heat'),
+          onTap: () => openCostPage('heat')),
       factRow(gapsTitle, '',
           key: const Key('cost-check-prices'),
           onTap: () => openCostPage('gaps')),

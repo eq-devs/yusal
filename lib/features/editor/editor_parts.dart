@@ -25,6 +25,7 @@ export 'cost/cost.dart';
 export 'cost/cost_phone.dart';
 export 'cost/cost_pages.dart';
 export 'cost/cost_places.dart';
+export 'cost/cost_heat_page.dart';
 export 'cost/cost_savings.dart';
 export 'cost/cost_gaps.dart';
 export 'cost/cost_buy.dart';

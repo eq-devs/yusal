@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_heat.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/changed_places.dart';
@@ -603,6 +605,10 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// The parts coloured by how much of the money each takes, not each
   /// in its own colour.
   bool costHeatOn = false;
+  HeatBy costHeatBy = HeatBy.amount;
+
+  /// The parts by dearness, for the split and the measure worked out from.
+  (CostBreakdown, HeatBy, List<PartHeat>)? heatCache;
 
   /// Each kept plan costed at today's prices, for the house and the
   /// price book it was worked out with (see [CostToolsPart.costPlanToday]).

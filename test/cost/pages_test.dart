@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_heat.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -308,6 +310,36 @@ void main() {
     expect(editor.estimate.total, e.total);
     await end(t);
   }, skip: lang != AppLang.zh);
+
+  testWidgets('E10: the house coloured by money, the same as a list',
+      (t) async {
+    await open(t);
+    expect(at('heat-legend'), findsNothing);
+    await tap(t, find.byKey(const ValueKey('cost-heat')));
+    expect(at('heat-legend'), findsOneWidget);
+    await snap(t, '18_heat');
+    await tap(t, at('heat-legend'));
+    expect(editor.costOpen, 'heat');
+    await snap(t, '19_heat_list');
+    // Dearest first, each part its sum; by the metre, what has no area is
+    // said to have none and is not given a colour of the scale.
+    final heat = editor.heatParts();
+    expect(heat.first.value, heat.map((h) => h.value ?? 0).reduce(math.max));
+    editor.update(() => editor.costHeatBy = HeatBy.area);
+    await snap(t, '20_heat_area');
+    expect(
+        editor.heatParts().firstWhere((h) => h.part == 'foundation').level, 0);
+    await tap(t, find.byKey(const ValueKey('heat-roof')));
+    expect(editor.costOpen, 'part:roof');
+    editor.costBackStep();
+    await t.pumpAndSettle();
+    expect(editor.costOpen, 'heat');
+    editor.costBackStep();
+    await t.pumpAndSettle();
+    await tap(t, find.byKey(const ValueKey('cost-heat')));
+    expect(at('heat-legend'), findsNothing);
+    await end(t);
+  });
 
   testWidgets('timber and blocks show how they are cut and laid', (t) async {
     await open(t);

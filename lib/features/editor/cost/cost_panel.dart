@@ -170,16 +170,11 @@ extension CostPanelPart on HouseEditorState {
   /// The colour a part is shown in, in the house and in the lists: its
   /// own, or, coloured by money, the deeper the more it takes.
   Color? costColor(String part) => costHeatOn
-      ? costHeatColors()[part] ?? costHeat(0)
+      ? costHeatColors()[part] ?? heatColor(0)
       : costPartColors[part];
 
-  Map<String, Color> costHeatColors() {
-    final parts = costParts().parts;
-    final top = parts.fold(0.0, (m, p) => p.budget > m ? p.budget : m);
-    return {
-      for (final p in parts) p.part: costHeat(top <= 0 ? 0 : p.budget / top)
-    };
-  }
+  Map<String, Color> costHeatColors() =>
+      {for (final h in heatParts()) h.part: heatColor(h.level)};
 
   /// Where the plan opened among those kept differs from the house now:
   /// what each part came to in it, less what it comes to now. Empty when
@@ -232,7 +227,7 @@ extension CostPanelPart on HouseEditorState {
     }
     return [
       for (final p in parts)
-        SceneTag(p.part, costPartName(p.part),
+        costHeatOn ? heatTag(p.part) : SceneTag(p.part, costPartName(p.part),
             costCash(p.budget.round(), cur), look.colors?[p.part] ?? costPartColors[p.part]!, material: material(p))
     ];
   }

@@ -18,6 +18,7 @@ extension CostPagesPart on HouseEditorState {
         'gaps' => gapsTitle,
         'site' => siteTitle,
         'savings' => savingsTitle,
+        'heat' => heatTitle,
         _ when what.startsWith('buy:') => purchaseOf(what) == null
             ? shoppingTitle
             : buyName(purchaseOf(what)!.line.key),
@@ -31,6 +32,7 @@ extension CostPagesPart on HouseEditorState {
         'gaps' => gapsPage(),
         'site' => sitePage(),
         'savings' => savingsPage(),
+        'heat' => heatPage(),
         final String w when w.startsWith('buy:') => buyPage(w),
         final String w when wallOfPage(w) != null => wallPage(wallOfPage(w)!),
         final String w when w.startsWith('compare:') =>

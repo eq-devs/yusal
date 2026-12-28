@@ -128,8 +128,13 @@ class _BackupTile extends StatelessWidget {
     Future<void> restoreAsCopy({required bool copy}) async {
       // My houses lists it too, when this page sits over the shell.
       final reload = PlatformReload.of(context);
-      final c =
-          await context.read(backupRepositoryProvider).backup(cloud!.projectId);
+      final c = await attempt(
+          context,
+          () async =>
+              await context
+                  .read(backupRepositoryProvider)
+                  .backup(cloud!.projectId) ??
+              (throw const ApiFailure(ApiCodes.notFound)));
       if (c == null) return;
       final loaded = loadHouse(utf8.encode(c.houseText));
       if (!loaded.isSuccess) {
@@ -154,7 +159,7 @@ class _BackupTile extends StatelessWidget {
           // Restored in place of the lost design: the same design, so its
           // row reads "backed up" rather than a new one beside a copy
           // that is "only in the account".
-          id: copy ? null : cloud.projectId);
+          id: copy ? null : cloud!.projectId);
       Funnel.designCreated(DesignSource.restore);
       if (!copy) {
         await BackupMarks.write(id, doc.meta.updatedAt,
@@ -224,10 +229,11 @@ class _BackupTile extends StatelessWidget {
                 ? tr3('选择保留哪个', 'Таңдау', 'Выбрать версию', 'Choose a version', ky: 'Версия тандаңыз', uz: 'Versiya tanlang')
                 : tr3('备份', 'Сақтау', 'Сохранить копию', 'Save a backup', ky: 'Резервдик көчүрмө сактоо', uz: 'Zaxira nusxa saqlash')))
         : cloud != null && e == null
-            ? OutlinedButton(
+            ? BusyButton(
+                expand: false,
+                outlined: true,
                 onPressed: () => restoreAsCopy(copy: false),
-                child: Text(
-                    tr3('恢复到本设备', 'Осы құрылғыға', 'Восстановить сюда', 'Restore here', ky: 'Бул жерге калыбына келтирүү', uz: 'Shu yerga tiklash')))
+                label: tr3('恢复到本设备', 'Осы құрылғыға', 'Восстановить сюда', 'Restore here', ky: 'Бул жерге калыбына келтирүү', uz: 'Shu yerga tiklash'))
             : null;
     return ColoredBox(
         color: highlighted ? t.accentSoft : Colors.transparent,

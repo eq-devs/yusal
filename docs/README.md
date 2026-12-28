@@ -18,5 +18,6 @@
 
 - [architecture.md](architecture.md)：代码结构（feature-first）。
 - [STATE_MACHINES.md](STATE_MACHINES.md)：编辑器、保存和语音助手的状态机。
+- [cost-handoff.md](cost-handoff.md)：造价改造的交接：代码在哪里、怎么算、还缺什么。
 - [voice_tools.json](voice_tools.json)：语音助手能做的动作。
 - [SHOREBIRD.md](SHOREBIRD.md)：热更新发布。

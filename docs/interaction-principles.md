@@ -102,7 +102,7 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Idempotency (幂等性) | In | Every signed-in write carries an `Idempotency-Key` that stays the same across its retries (`lib/service/api/api_client.dart`). |
 | Race conditions (竞态条件) | In | An answer to a question no longer being asked is dropped (`_generation` in `home/state/post.dart`); signing in as someone else clears the page until their own data is in (`Live`). |
 | Eventual consistency (最终一致性) | In | A page reloads when the backend reports a change, once the burst settles and only while it is on top (`Live`); a like shown early goes back if the call fails and follows the server once the page reloads (`OptimisticLike`). |
-| Finite state machines (有限状态机) | In | Requests, quotes and cooperation: `docs/STATE_MACHINES.md` and `state_machines.json`, shared with the API. |
+| Finite state machines (有限状态机) | In | `docs/STATE_MACHINES.md`: the editor's tools and gestures, the save status, the voice assistant. |
 | CRDT (CRDT 协同) | Out | A design has one author and is changed on one phone at a time. There is nothing to merge. |
 | Single source of truth (单一数据源) | In | A rule of `CLAUDE.md`: contracts are copies checked by tests, constants live in `lib/constant/`. |
 | Stale-while-revalidate (过期重验证) | In | `Live` keeps the last answer on screen while the new one loads, and if it fails. |

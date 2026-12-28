@@ -1,6 +1,6 @@
 # Üisal
 
-Flutter app for designing your home (simple CAD), plus a community and hiring platform.
+Flutter app for designing your home (simple CAD), plus a community around the designs.
 All pull requests target the `dev` branch.
 
 ## Engineering rules

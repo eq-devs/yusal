@@ -308,7 +308,7 @@ void main() {
   testWidgets('a push for a kind the list hides opens a page with no way in',
       (t) async {
     final b = backend();
-    b.notice(me, NoticeKind.newApplication, RefType.demand, 'd1');
+    b.notice(me, NoticeKind.retired, RefType.demand, 'd1');
     await pump(t, b);
     openPush(nav.currentContext!, {'notice_id': b.notices.keys.single});
     await t.pumpAndSettle();

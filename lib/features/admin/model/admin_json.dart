@@ -57,11 +57,7 @@ TodoList<T> _todo<T>(Object? v, T Function(Map<String, dynamic>) item) {
 
 AdminTodo todoFrom(Map<String, dynamic> j) => AdminTodo(
     reports: _todo(j['reports'], reportFrom),
-    appeals: _todo(j['appeals'], appealFrom),
-    health: [
-      for (final h in jsonStrings(j['health']))
-        if (h != 'manual_review_on') h
-    ]);
+    appeals: _todo(j['appeals'], appealFrom));
 
 Map<String, int> _ints(Object? v) => {
       for (final e in (v as Map<String, dynamic>? ?? const {}).entries)

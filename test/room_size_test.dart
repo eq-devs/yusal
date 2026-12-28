@@ -254,6 +254,20 @@ void main() {
     expect(wan(99999999), '1.0 亿');
   });
 
+  test('an amount that rounds to a million reads in millions, not "1 000 000"',
+      () {
+    addTearDown(() => appLang = AppLang.zh);
+    expect(fewFigures(999400), '999 000');
+    expect(fewFigures(999600), '100 万');
+    appLang = AppLang.ru;
+    expect(fewFigures(999400), '999 000');
+    expect(fewFigures(999600), '1,0 млн');
+    appLang = AppLang.en;
+    expect(fewFigures(999600), '1.0M');
+    appLang = AppLang.uz;
+    expect(fewFigures(999600), '1,0 mln');
+  });
+
   test('T33: grown on the left, everything keeps its place to the right', () {
     final doc = house();
     final grown =

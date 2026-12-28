@@ -249,6 +249,19 @@ String wan(num v) {
   return w < 10000 ? '$w 万' : '${(v / 1e8).toStringAsFixed(1)} 亿';
 }
 
+/// An amount in a few figures: thousands below a million, then millions
+/// (万 in Chinese). Decided on the rounded figure, so 999 600 reads 1,0 млн,
+/// not "1 000 000".
+String fewFigures(num v) {
+  final k = (v / 1000).round() * 1000;
+  if (k < 1e6) return groupDigits(k);
+  final m = (v / 1e6).toStringAsFixed(1);
+  if (isKk) return '${dec(m)} млн';
+  if (isUz) return '${dec(m)} mln';
+  if (isEn) return '${m}M';
+  return wan(v);
+}
+
 /// Metres from millimetres, two decimals: 3600 → "3.60".
 String m2dp(num mm) => dec((mm / 1000).toStringAsFixed(2));
 

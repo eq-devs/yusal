@@ -1134,15 +1134,7 @@ extension CostToolsPart on HouseEditorState {
         .where((l) => !l.custom && l.source == PriceSource.example)
         .length;
     // A few figures are all an estimate is good for.
-    String round(double v) => v < 1e6
-        ? groupDigits((v / 1000).round() * 1000)
-        : isKk
-            ? '${dec((v / 1e6).toStringAsFixed(1))} млн'
-            : isUz
-                ? '${dec((v / 1e6).toStringAsFixed(1))} mln'
-                : isEn
-                    ? '${(v / 1e6).toStringAsFixed(1)}M'
-                    : wan(v);
+    String round(double v) => fewFigures(v);
 
     // Each figure stays on one line: a narrow panel wraps between them,
     // never inside one ("₸ 16 104 144 – 27 / 492 848").

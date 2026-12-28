@@ -632,6 +632,11 @@ class CostEstimate {
       : materials + labour;
   double get contingency => reserveBase * contingencyPct / 100;
   double get total => materials + labour + contingency;
+
+  /// The reserve spread evenly over everything, as a share of it.
+  double get reserveShare => reserveOnMaterials
+      ? contingency / math.max(1, materials + labour)
+      : contingencyPct / 100;
   double get perArea => buildingArea <= 0 ? 0 : total / buildingArea;
 
   /// How far the total may be off either way: each line by how sure its
@@ -642,7 +647,7 @@ class CostEstimate {
       s += l.total * (l.custom ? 0.05 : l.uncertainty);
       s += lineLabour(l) * (labourByWork && l.ownLabour ? 0.05 : 0.25);
     }
-    return s * (1 + contingencyPct / 100);
+    return s * (1 + reserveShare);
   }
 
   double get low => math.max(0, total - spread);

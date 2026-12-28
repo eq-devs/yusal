@@ -153,10 +153,13 @@ class SiteLedger {
   }
 
   /// How much of [needed] of [item] is still to be ordered. What there is
-  /// goes to the earlier stages first, which need [before] of it.
-  double stillToOrder(String item, double needed, {double before = 0}) {
+  /// goes to the earlier stages first, which need [before] of it. Without
+  /// [coming] what is ordered and not here counts as missing.
+  double stillToOrder(String item, double needed,
+      {double before = 0, bool coming = true}) {
     if (before > 0) {
-      return stillToOrder(item, before + needed) - stillToOrder(item, before);
+      return stillToOrder(item, before + needed, coming: coming) -
+          stillToOrder(item, before, coming: coming);
     }
     final i = items[item];
     return i == null
@@ -164,7 +167,7 @@ class SiteLedger {
         : stillShort(needed,
             used: math.max(0, i.spent) / 100,
             free: math.max(0, i.onHand) / 100,
-            onTheWay: i.onTheWay / 100);
+            onTheWay: coming ? i.onTheWay / 100 : 0);
   }
 }
 

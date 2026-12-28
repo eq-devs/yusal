@@ -1211,6 +1211,7 @@ List<_Sheet> _sheets(DrawingInput input) {
   // 10. Schedule.
   final plan = planStages(x.stages);
   final budgets = stageBudgets(cost);
+  final paid = paidByStage(x);
   sheets.add(_Sheet(tr3('施工进度计划', 'Құрылыс кестесі', 'График строительства', 'Build schedule', ky: 'Курулуш графиги', uz: 'Qurilish jadvali'),
       (c, area) {
     _table(c, area, [
@@ -1242,7 +1243,7 @@ List<_Sheet> _sheets(DrawingInput input) {
                   ? '—'
                   : groupDigits(budgets[plan[i].stage.key]!),
               numeric: true),
-            _Cell(groupDigits(plan[i].stage.spent), numeric: true),
+            _Cell(groupDigits(paid[plan[i].stage.key] ?? 0), numeric: true),
           ],
           _Cell(
               '${plan[i].stage.checks.length}/${stageChecks[plan[i].stage.key]?.length ?? 0}',

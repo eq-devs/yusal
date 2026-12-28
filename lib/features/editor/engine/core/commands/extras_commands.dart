@@ -93,7 +93,7 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
     String kind,
     Map<String, dynamic> args,
     String Function() newId) {
-  final x = state.extras;
+  var x = state.extras;
   ({UndoableDesignState? state, String? error}) ok(HouseExtras next) {
     final problems = next.problems();
     if (problems.isNotEmpty) return (state: null, error: problems.first.$2);
@@ -342,6 +342,7 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
         cost = cost.copyWith(currency: currency);
       } else if (currency != null) {
         if (cost.paid.isNotEmpty ||
+            x.schedule.any((s) => s.spent > 0) ||
             cost.items.isNotEmpty ||
             cost.details.events.isNotEmpty ||
             cost.labourPrices.isNotEmpty) {
@@ -443,6 +444,13 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
             if (e.key != stage) e.key: e.value,
           if (paid != null && paid > 0) stage: paid
         });
+        // The schedule has a place for the same sum: only one is kept.
+        if (x.schedule.any((s) => s.key == stage && s.spent != 0)) {
+          x = x.copyWith(schedule: [
+            for (final s in x.schedule)
+              s.key == stage ? s.copyWith(spent: 0) : s
+          ]);
+        }
       }
       if (args.containsKey('region')) {
         final region = (args['region'] as String?)?.trim();
@@ -852,7 +860,15 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
           note: (args['note'] as String?)?.trim(),
           name: name);
       stages[index] = stage;
-      return ok(x.copyWith(schedule: stages));
+      return ok(x.copyWith(
+          schedule: stages,
+          // Written down here last, so this is the sum paid for it.
+          cost: args['spent'] != null && x.cost.paid.containsKey(key)
+              ? x.cost.copyWith(paid: {
+                  for (final e in x.cost.paid.entries)
+                    if (e.key != key) e.key: e.value
+                })
+              : null));
     case 'AddStage':
       final name = (args['name'] as String? ?? '').trim();
       if (name.isEmpty) return fail('请填写名称');

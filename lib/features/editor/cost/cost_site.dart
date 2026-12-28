@@ -26,15 +26,7 @@ extension CostSitePart on HouseEditorState {
       ky: 'Сатып алуу жана төлөм', uz: 'Xarid va toʻlov');
 
   /// Paid by stage: what was written down before the book, and the book.
-  Map<String, int> get paidSoFar {
-    final cost = history.present.extras.cost;
-    if (cost.details.events.isEmpty) return cost.paid;
-    final out = {...cost.paid};
-    for (final e in SiteLedger.of(cost.details.events).paidByStage.entries) {
-      out[e.key] = (out[e.key] ?? 0) + e.value;
-    }
-    return out;
-  }
+  Map<String, int> get paidSoFar => paidByStage(history.present.extras);
 
   String siteKindName(SiteEventKind k) => switch (k) {
         SiteEventKind.order => tr3('下单', 'Тапсырыс', 'Заказ', 'Ordered', ky: 'Буйрутма', uz: 'Buyurtma'),
@@ -76,7 +68,7 @@ extension CostSitePart on HouseEditorState {
                 (s.key == 'finish' ? e.stageTotal('other') : 0)
         },
         e.contingency.round(),
-        before: cost.paid);
+        before: writtenAsPaid(history.present.extras));
     final deals = [
       for (final c in book.contracts.entries)
         if (c.value.agreed > 0) c

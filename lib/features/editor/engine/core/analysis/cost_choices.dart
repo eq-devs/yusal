@@ -402,7 +402,7 @@ const _stageBuilds = {
 List<BuildStep> buildSteps(CostEstimate estimate) {
   final budgets = stageBudgets(estimate);
   final known = {for (final l in stageCosts.values) ...l};
-  final share = 1 + estimate.contingencyPct / 100;
+  final share = 1 + estimate.reserveShare;
   final rest = {
         for (final l in estimate.lines)
           if (!known.contains(l.stage)) l.stage

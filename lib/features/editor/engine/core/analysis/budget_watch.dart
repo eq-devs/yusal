@@ -26,12 +26,10 @@ BudgetRoom budgetRoom(int limit, num amount, {int missing = 0}) =>
 
 /// Room in every stage with a limit, its share of the reserve included.
 Map<String, BudgetRoom> stageRooms(CostEstimate e, Map<String, int> limits) {
-  final base = e.materials + e.labour;
-  final reserve = base <= 0 ? 0.0 : e.contingency / base;
   return {
     for (final s in costStages)
       if (limits[s] case final limit?)
-        s: budgetRoom(limit, e.stageTotal(s) * (1 + reserve),
+        s: budgetRoom(limit, e.stageTotal(s) * (1 + e.reserveShare),
             missing: {
               for (final l in e.lines)
                 if (l.stage == s) ...l.missing

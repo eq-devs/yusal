@@ -346,7 +346,7 @@ extension CostToolsPart on HouseEditorState {
   /// empty takes the record away.
   Future<void> editCostPaid(BuildStep step) async {
     final e = estimate;
-    final now = history.present.extras.cost.paid[step.stage] ?? 0;
+    final now = writtenAsPaid(history.present.extras)[step.stage] ?? 0;
     final name = costStageName(step.stage);
     final text = await promptText(context,
         title:
@@ -400,7 +400,7 @@ extension CostToolsPart on HouseEditorState {
                     'Write down a payment',
                     ky: 'Төлөм жазуу', uz: 'Toʻlov yozish'))),
             // Written down before there was a book.
-            if ((history.present.extras.cost.paid[step.stage] ?? 0) > 0)
+            if ((writtenAsPaid(history.present.extras)[step.stage] ?? 0) > 0)
               TextButton(
                   key: const ValueKey('cost-paid-edit'),
                   style: compact,

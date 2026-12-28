@@ -220,10 +220,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
   ]);
 
   final book = SiteLedger.of(cost.details.events);
-  final paid = {...cost.paid};
-  for (final p in book.paidByStage.entries) {
-    paid[p.key] = (paid[p.key] ?? 0) + p.value;
-  }
+  final paid = paidByStage(doc.extras);
   final budgets = stageBudgets(e);
   final stages = XlsxSheet(
       tr3('阶段', 'Кезеңдер', 'Этапы', 'Stages', ky: 'Этаптар', uz: 'Bosqichlar'),
@@ -248,7 +245,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
             statusName(p.stage.status),
             if (owner) ...[
               budgets[p.stage.key]?.round(),
-              paid[p.stage.key] ?? p.stage.spent,
+              paid[p.stage.key] ?? 0,
             ],
           ],
       ]);
@@ -295,7 +292,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           ky: 'Чыныгы чыгым', uz: 'Haqiqiy xarajat'),
       [
         [_date, tr3('事项', 'Не болды', 'Событие', 'What', ky: 'Окуя', uz: 'Voqea'), _stage, _vendor, money(tr3('合同', 'Шарт', 'Договор', 'Contract', ky: 'Келишим', uz: 'Shartnoma')), money(tr3('付款', 'Төлем', 'Оплата', 'Paid', ky: 'Төлөм', uz: 'Toʻlov')), tr3('备注', 'Ескерту', 'Примечание', 'Note', ky: 'Эскертүү', uz: 'Izoh'), null],
-        for (final p in cost.paid.entries)
+        for (final p in writtenAsPaid(doc.extras).entries)
           [null, input.eventName(SiteEventKind.pay), _scheduleStage(p.key), null, null, p.value, null, null],
         for (final x in events)
           if (!goodsEvents.contains(x.kind) && x.kind != SiteEventKind.reverse)

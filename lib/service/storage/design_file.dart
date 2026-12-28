@@ -49,10 +49,14 @@ LoadResult loadDesignFile(List<int> bytes) {
     return const LoadResult.failure(LoadFailure(
         'file', [LoadError('FILE_TOO_LARGE', '', '文件超过 10 MiB')]));
   }
+  const invalid = LoadResult.failure(
+      LoadFailure('file', [LoadError('INVALID_FILE', '', '无法读取设计文件')]));
   try {
     return loadHouse(unpackDesign(bytes));
-  } catch (_) {
-    return const LoadResult.failure(LoadFailure(
-        'file', [LoadError('INVALID_FILE', '', '无法读取设计文件')]));
+  } on FormatException {
+    return invalid;
+  } on RangeError {
+    // A truncated gzip stream reads past its end.
+    return invalid;
   }
 }

@@ -1,7 +1,7 @@
 /// Find one closest valid centre per free interval in wall-local mm.
 /// The start must be an integer, including for an odd opening width.
-List<double> openingFits(double length, int width, double tap,
-    List<(double, double)> occupied) {
+List<double> openingFits(
+    double length, int width, double tap, List<(double, double)> occupied) {
   if (width <= 0 || width > length) return [];
   final ordered = [...occupied]..sort((a, b) => a.$1.compareTo(b.$1));
   final result = <double>[];

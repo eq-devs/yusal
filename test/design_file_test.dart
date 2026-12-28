@@ -46,7 +46,7 @@ void main() {
     await old.create(recursive: true);
     await old.writeAsString(original);
     expect(await files.read('p'), isNull);
-    expect(await file.exists(), isFalse);
+    expect(file.existsSync(), isFalse);
     await files.write('p', original);
     expect(await old.readAsString(), original);
     expect((await file.readAsBytes()).take(2), [31, 139]);

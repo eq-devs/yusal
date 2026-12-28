@@ -549,7 +549,9 @@ extension DragToolPart on HouseEditorState {
         final (a, b) = horizontal ? (r.left, r.right) : (r.bottom, r.top);
         final (lo, hi) = horizontal ? (r.bottom, r.top) : (r.left, r.right);
         if (lo > axis + wall.thickness + 1 || hi < axis - wall.thickness - 1 ||
-            b - a >= hi - lo) continue;
+            b - a >= hi - lo) {
+          continue;
+        }
         blocked.add((a - start - doorJamb, b - start + doorJamb));
       }
     }

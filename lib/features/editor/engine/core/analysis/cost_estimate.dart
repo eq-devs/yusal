@@ -946,7 +946,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
               _text(storedSnapshot['as_of']) != null
           ? frozenBook
           : null)
-      : book != null && book.currency == cur &&
+      : book != null &&
+              book.currency == cur &&
               (spec.region == null || book.region == spec.region)
           ? book
           : null;

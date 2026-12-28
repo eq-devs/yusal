@@ -379,8 +379,15 @@ void main() {
             .paid
             .keys,
         [b.stage]);
+    // Payments are in the old money: the switch waits until they are dealt
+    // with.
     final other = Currency.values.firstWhere((c) => c != Currency.kzt);
-    expect(run(kept, 'SetCost', {'currency': other}).extras.cost.paid, isEmpty);
+    expect(
+        executeCommand(
+            extractDesignState(kept),
+            DesignCommand('SetCost', {'currency': other}),
+            CommandContext(newId: next, now: () => stamp)),
+        isA<Rejected>());
   });
 
   test('what to buy for each stage adds up to the shopping list', () {

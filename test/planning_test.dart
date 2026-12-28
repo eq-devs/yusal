@@ -152,6 +152,11 @@ void main() {
 
     test("switching currency starts again from that currency's prices", () {
       var doc = run(kz(), 'SetCost', {'priceKey': 'rebar', 'price': 5000});
+      // Naming the currency already in use changes nothing.
+      expect(run(doc, 'SetCost', {'currency': Currency.kzt}).extras.cost.prices,
+          {'rebar': 5000});
+      doc = run(doc, 'SetCost', {'currency': Currency.cny});
+      doc = run(doc, 'SetCost', {'priceKey': 'rebar', 'price': 50});
       doc = run(doc, 'SetCost', {'currency': Currency.kzt});
       expect(doc.extras.cost.prices, isEmpty);
       expect(

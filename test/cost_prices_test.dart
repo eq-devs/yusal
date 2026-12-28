@@ -221,6 +221,12 @@ void main() {
       (t) async {
     await mount(t);
     await tap(t, key('cost-grab'));
+    await t.scrollUntilVisible(key('cost-reconciliation'), 100,
+        scrollable: find
+            .descendant(
+                of: find.byKey(const PageStorageKey('cost-whole')),
+                matching: find.byType(Scrollable))
+            .first);
     expect(key('cost-reconciliation'), findsOneWidget);
     await tap(t, key('cost-part-outerWalls'));
     final state = t.state<HouseEditorState>(find.byType(HouseEditor));
@@ -249,6 +255,13 @@ void main() {
     await tap(t, key('cost-grab'));
     await tap(t, key('cost-part-roof'));
     expect(key('cost-inside-name'), findsOneWidget);
+    // What it is made of follows how it is worked out.
+    await t.scrollUntilVisible(key('cost-main'), 100,
+        scrollable: find
+            .descendant(
+                of: find.byKey(const PageStorageKey('cost-part:roof')),
+                matching: find.byType(Scrollable))
+            .first);
     expect(key('cost-main'), findsOneWidget);
     expect(t.widget<SceneView>(find.byType(SceneView)).cost!.focus, 'roof');
     await t.binding.handlePopRoute();

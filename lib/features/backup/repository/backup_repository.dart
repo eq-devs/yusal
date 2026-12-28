@@ -27,12 +27,16 @@ abstract interface class BackupRepository {
   /// Reads the list without the houses in it.
   Future<DateTime?> lastBackedUp();
   Future<BackupRecord?> backup(String projectId);
+
+  /// [quiet] leaves the open pages as they are: an upload no one asked for
+  /// must not make them all read again.
   Future<BackupRecord> upload(
       {required String projectId,
       required String name,
       required String houseText,
       required String designUpdatedAt,
-      String? expectedPreviousUpdatedAt});
+      String? expectedPreviousUpdatedAt,
+      bool quiet = false});
 }
 
 final snapshotRepositoryProvider = Provider<SnapshotRepository>(
@@ -154,7 +158,8 @@ final class HttpBackupRepository implements BackupRepository {
       required String name,
       required String houseText,
       required String designUpdatedAt,
-      String? expectedPreviousUpdatedAt}) async {
+      String? expectedPreviousUpdatedAt,
+      bool quiet = false}) async {
     final data = await api.request(
         'PUT', '/client/backups/${Uri.encodeComponent(projectId)}',
         body: {
@@ -164,7 +169,7 @@ final class HttpBackupRepository implements BackupRepository {
           if (expectedPreviousUpdatedAt != null)
             'expected_previous_updated_at': expectedPreviousUpdatedAt,
         });
-    api.notify();
+    if (!quiet) api.notify();
     return _backup(data as Map<String, dynamic>);
   }
 }

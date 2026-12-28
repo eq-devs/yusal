@@ -108,7 +108,8 @@ class _BackupTile extends StatelessWidget {
             houseText: encodeHouse(doc),
             designUpdatedAt: doc.meta.updatedAt,
             expectedPreviousUpdatedAt: force ? null : row.mark);
-        await BackupMarks.write(e.id, doc.meta.updatedAt);
+        await BackupMarks.write(e.id, doc.meta.updatedAt,
+            account: store.currentOwner?.call());
         if (context.mounted) {
           toast(context, tr3('已备份', 'Сақталды', 'Сохранено', 'Saved', ky: 'Сакталды', uz: 'Saqlandi'));
         }
@@ -155,7 +156,10 @@ class _BackupTile extends StatelessWidget {
           // that is "only in the account".
           id: copy ? null : cloud.projectId);
       Funnel.designCreated(DesignSource.restore);
-      if (!copy) await BackupMarks.write(id, doc.meta.updatedAt);
+      if (!copy) {
+        await BackupMarks.write(id, doc.meta.updatedAt,
+            account: store.currentOwner?.call());
+      }
       reload?.bump();
       await onRestored();
       if (context.mounted) {

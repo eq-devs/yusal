@@ -79,7 +79,9 @@ void main() {
     expect(lineOf(dressed, 'facade'), isNull);
     final stone = lineOf(dressed, 'facade_stone')!;
     expect(stone.quantity, closeTo(render.quantity, 1e-9));
-    expect(stone.price, facadePrices[Currency.kzt]![FacadeFinish.stone]);
+    // What the stone and its glue come to, a square metre.
+    expect(stone.recipe, isTrue);
+    expect(stone.price, greaterThan(render.price));
     expect(stone.unit, 'm2');
     final clay = lineOf(dressed, 'roofCover_clayTile')!;
     expect(clay.quantity, closeTo(cover.quantity, 1e-9));

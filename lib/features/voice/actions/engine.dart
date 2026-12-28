@@ -9,8 +9,9 @@ import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 
 /// Commands about money and the site's book are written on their own
-/// screens, not by a sentence.
-const _byHand = {'SetCostDetails', 'RecordSite'};
+/// screens, not by a sentence. The last two do for several what a sentence
+/// asks one by one; the assistant's list grows only with its exam.
+const _byHand = {'SetCostDetails', 'RecordSite', 'CopyRoom', 'ResizeOpenings'};
 
 /// The whole design engine for the assistant: any of its commands by name,
 /// and the facts to choose arguments from. The actions in design.dart stay

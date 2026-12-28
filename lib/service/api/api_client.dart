@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart'
     show ChangeNotifier, Listenable, compute, visibleForTesting;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
@@ -417,7 +418,13 @@ class ApiClient implements Session {
       throw _failure(res, ApiCodes.network, 'HTTP ${res.statusCode}');
     }
     takeTokens(ApiClient.decode(res) as Map<String, dynamic>);
-    await saveTokens();
+    try {
+      await saveTokens();
+    } on PlatformException catch (e, s) {
+      // The keystore is locked or full. The session goes on in memory, and
+      // the server takes the token still on disk after a restart.
+      FirebaseSetup.report(e, s, where: 'session.save', once: true);
+    }
     return true;
   }
 

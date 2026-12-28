@@ -43,9 +43,11 @@ class SessionStore {
         account: account is Map ? account.cast<String, dynamic>() : null);
   }
 
+  /// The refresh token first: it is the session. Killed between the two, the
+  /// app comes back with an old access token, which only costs a refresh.
   Future<void> saveTokens(String? access, String? refresh) async {
-    await _vault.write(key: _accessKey, value: access);
     await _vault.write(key: _refreshKey, value: refresh);
+    await _vault.write(key: _accessKey, value: access);
   }
 
   /// [account] is the server's user JSON, kept as sent.

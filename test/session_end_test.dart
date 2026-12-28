@@ -1,12 +1,16 @@
 // An answer that comes after its session ended, or that was read before a
 // write, never reaches the screen.
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/api/session_store.dart';
@@ -122,4 +126,78 @@ void main() {
       expect(told, gone);
     });
   }
+
+  test('killed while saving a refresh, the phone keeps the new session',
+      () async {
+    final disk = _Keystore({'access_token': 'a1', 'refresh_token': 'r1'});
+    FlutterSecureStorage.setMockInitialValues(disk);
+    await expectLater(const SessionStore().saveTokens('a2', 'r2'),
+        throwsA(isA<PlatformException>()));
+    expect(disk['refresh_token'], 'r2');
+  });
+
+  test('a keystore that will not save does not fail what the user did',
+      () async {
+    final api = ApiClient('https://api.test', session: _Locked(),
+        client: MockClient((r) async {
+      if (r.url.path == '/auth/refresh') {
+        return _ok({'access_token': 'a2', 'refresh_token': 'r2'});
+      }
+      return r.headers['Authorization'] == 'Bearer a2'
+          ? _ok('done')
+          : _fail(401, 'UNAUTHORIZED');
+    }));
+    await api.loadSession();
+    expect(await api.request('POST', '/client/x'), 'done');
+  });
+
+  test('a picture that failed to load once is asked for again', () async {
+    final answers = [429, 200];
+    final posts = HttpPostRepository(_client((r) async {
+      final status = answers.removeAt(0);
+      return http.Response.bytes([1, 2, 3], status);
+    }));
+    expect(await posts.postPreview('p'), null);
+    expect(await posts.postPreview('p'), [1, 2, 3]);
+  });
+
+  test('a house without a picture is asked for once', () async {
+    var asked = 0;
+    final posts = HttpPostRepository(_client((r) async {
+      asked++;
+      return _fail(404, 'NOT_FOUND');
+    }));
+    expect(await posts.postPreview('p'), null);
+    expect(await posts.postPreview('p'), null);
+    expect(asked, 1);
+  });
+}
+
+class _Locked extends _Session {
+  @override
+  Future<void> saveTokens(String? access, String? refresh) async =>
+      throw PlatformException(code: 'locked');
+}
+
+/// A keystore whose app is killed after one write.
+class _Keystore extends MapBase<String, String> {
+  _Keystore(this._kept);
+  final Map<String, String> _kept;
+  var _written = false;
+
+  @override
+  void operator []=(String key, String value) {
+    if (_written) throw PlatformException(code: 'killed');
+    _written = true;
+    _kept[key] = value;
+  }
+
+  @override
+  String? operator [](Object? key) => _kept[key];
+  @override
+  Iterable<String> get keys => _kept.keys;
+  @override
+  String? remove(Object? key) => _kept.remove(key);
+  @override
+  void clear() => _kept.clear();
 }

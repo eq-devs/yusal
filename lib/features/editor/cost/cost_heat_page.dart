@@ -88,6 +88,8 @@ extension CostHeatPart on HouseEditorState {
   /// What each colour stands for, over the house; a tap opens the list.
   Widget heatLegend() {
     final heat = heatParts();
+    // Very large text would cover the house: the list says it all.
+    final brief = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     const ink = Color(0xffFFFFFF);
     Widget line(int level, String text) => Row(
             mainAxisSize: MainAxisSize.min,
@@ -117,13 +119,14 @@ extension CostHeatPart on HouseEditorState {
                     children: [
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         Flexible(
-                            child: Text(heatName(costHeatBy),
+                            child: Text(brief ? heatTitle : heatName(costHeatBy),
                                 style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
                                     color: ink))),
                         const Icon(YIcons.chevronRight, size: 16, color: ink),
                       ]),
+                      if (!brief)
                       for (final level in [3, 2, 1])
                         if ([
                           for (final h in heat)
@@ -135,7 +138,7 @@ extension CostHeatPart on HouseEditorState {
                               v.first == v.last
                                   ? shortCash(v.first)
                                   : '${shortCash(v.last)} – ${shortCash(v.first)}'),
-                      if (heat.any((h) => h.level == 0))
+                      if (!brief && heat.any((h) => h.level == 0))
                         line(0, _unknown),
                     ]))));
   }

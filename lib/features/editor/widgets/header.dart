@@ -14,7 +14,10 @@ import 'package:yusal/features/editor/editor_parts.dart';
 /// Page header after the drafting-table layout: the design's name and size,
 /// a monospace summary, and the switches (language, theme, floor, history).
 extension EditorHeaderPart on HouseEditorState {
-  Widget editorHeader(bool wide) {
+  Widget editorHeader(bool roomy) {
+    // Text twice as large needs the narrow header's two rows.
+    final wide =
+        roomy && MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     final t = Tokens.of(context);
     final app = ref.watch(settingsProvider);
     final choose = ref.read(settingsProvider.notifier);

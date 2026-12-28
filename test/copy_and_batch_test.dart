@@ -116,7 +116,7 @@ void main() {
     await snap(t, 'room-copy');
     await tap(t, find.byKey(ValueKey('copy-to-${to.id}')));
     // The other bedroom has a bed already: asked before it goes.
-    await tap(t, find.text('换掉'));
+    await tap(t, find.text(tr3('换掉', 'Ауыстыру', 'Заменить', 'Replace')));
     final after = editor.history.present;
     int pieces(String id) =>
         furnitureInRoom(after, editor.floor.id, id).length;

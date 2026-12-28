@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -581,9 +582,31 @@ class ScenePainter extends CustomPainter {
           ? 0.08
           : f.alpha;
 
+  /// The colour of [f] seen [distance] metres off on the side of [n]:
+  /// [lit], and with haze where it [hazes].
   Color shade(Face3 f, Vec3 n, double distance, Vec3 light) {
-    final night = settings.night;
+    final c = lit(f, n, light);
+    if (!hazes(f)) return c;
+    final t = ((distance - 45) / 65).clamp(0.0, 1.0);
     final sky = this.sky;
+    return Color.from(
+        alpha: 1,
+        red: c.r + (sky.r - c.r) * t,
+        green: c.g + (sky.g - c.g) * t,
+        blue: c.b + (sky.b - c.b) * t);
+  }
+
+  /// Whether [f] fades into the sky far off; the GPU does the same in
+  /// shaders/gpu/scene.vert.
+  bool hazes(Face3 f) =>
+      !walk &&
+      settings.style != SceneStyle.lines &&
+      !settings.hologram &&
+      !(f.glow && settings.night);
+
+  /// The colour of [f] on the side of [n], in this light.
+  Color lit(Face3 f, Vec3 n, Vec3 light) {
+    final night = settings.night;
     final style = settings.style;
     final picked = f.source != null && f.source == selected;
     if (style == SceneStyle.lines) {
@@ -632,12 +655,6 @@ class ScenePainter extends CustomPainter {
       r = r * 0.55 + 0.45 * (0xE5 / 255);
       g = g * 0.55 + 0.45 * (0x95 / 255);
       b = b * 0.55 + 0.45 * (0x2F / 255);
-    }
-    if (!walk) {
-      final t = ((distance - 45) / 65).clamp(0.0, 1.0);
-      r = r + (sky.r - r) * t;
-      g = g + (sky.g - g) * t;
-      b = b + (sky.b - b) * t;
     }
     return Color.from(alpha: 1, red: r, green: g, blue: b);
   }
@@ -960,15 +977,19 @@ class ScenePainter extends CustomPainter {
     if (renderer != null && gpuDraws(this) && !size.isEmpty) {
       try {
         final frame = buildGpuFrame(this, size);
-        final scale =
-            math.min(pixelRatio, 4096 / math.max(size.width, size.height));
+        // While a finger turns the view a sharp screen gets fewer pixels
+        // than it has, though never less than two to a logical one.
+        final ratio = fast
+            ? math.min(pixelRatio, math.max(2.0, pixelRatio * 2 / 3))
+            : pixelRatio;
+        final scale = math.min(ratio, 4096 / math.max(size.width, size.height));
         gpuImage = renderer.draw(
             frame,
             math.max(1, (size.width * scale).round()),
             math.max(1, (size.height * scale).round()));
         _gpuFrame = frame;
         _gpuSize = size;
-        sized('scene3d.gpuFaces', () => frame.faces);
+        sized('scene3d.gpuFaces', () => frame.mesh?.faces ?? 0);
       } catch (e) {
         // From here on the canvas paints, this frame included.
         SceneGpu.fail(e);
@@ -1119,17 +1140,17 @@ class ScenePainter extends CustomPainter {
     // one triangle batch each, in the same back-to-front order, instead of
     // one anti-aliased path (and seam hairline) per face: hundreds of draw
     // calls become a handful. At rest every face is drawn smooth again.
-    final batchPos = <Offset>[];
-    final batchCol = <Color>[];
+    var batchPos = Float32List(8192);
+    var batchCol = Int32List(4096);
+    var batched = 0;
     void flush() {
-      if (batchPos.isEmpty) return;
-      canvas.drawVertices(
-          ui.Vertices(ui.VertexMode.triangles, List.of(batchPos),
-              colors: List.of(batchCol)),
-          BlendMode.dst,
-          Paint());
-      batchPos.clear();
-      batchCol.clear();
+      if (batched == 0) return;
+      final vertices = ui.Vertices.raw(ui.VertexMode.triangles,
+          Float32List.sublistView(batchPos, 0, batched * 2),
+          colors: Int32List.sublistView(batchCol, 0, batched));
+      canvas.drawVertices(vertices, BlendMode.dst, Paint());
+      vertices.dispose();
+      batched = 0;
     }
 
     for (final i in _items) {
@@ -1139,15 +1160,21 @@ class ScenePainter extends CustomPainter {
           drawGround();
         }
         final p = i.points!;
+        final color = i.color.toARGB32();
+        while (batched + (p.length - 2) * 3 > batchCol.length) {
+          batchPos = Float32List(batchPos.length * 2)..setAll(0, batchPos);
+          batchCol = Int32List(batchCol.length * 2)..setAll(0, batchCol);
+        }
+        void corner(Offset at) {
+          batchPos[batched * 2] = at.dx;
+          batchPos[batched * 2 + 1] = at.dy;
+          batchCol[batched++] = color;
+        }
+
         for (var k = 1; k < p.length - 1; k++) {
-          batchPos
-            ..add(p[0])
-            ..add(p[k])
-            ..add(p[k + 1]);
-          batchCol
-            ..add(i.color)
-            ..add(i.color)
-            ..add(i.color);
+          corner(p[0]);
+          corner(p[k]);
+          corner(p[k + 1]);
         }
         continue;
       }

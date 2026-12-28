@@ -2,30 +2,136 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
+import 'package:yusal/features/editor/engine/core/perf/engine_perf.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_edges.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 
-/// Floats to a vertex: position, colour (alpha multiplied in), texture
-/// coordinate, the face's normal toward the eye, the share of its light it
-/// loses in shadow, and where it truly is when it is drawn nearer the eye.
-const gpuVertexFloats = 16;
+/// Floats to a vertex of [GpuMesh], as shaders/gpu/scene.vert reads them:
+/// position, colour (alpha multiplied in), texture coordinate, normal and
+/// the share of light lost in shadow, the middle of its face, and how it is
+/// laid (lift toward the eye, thickness to where it truly is, haze).
+const gpuVertexFloats = 19;
+
+/// Floats to a vertex of [GpuEdges], as shaders/gpu/edge.vert reads them:
+/// both ends, the two normals of a soft edge, and which corner of the strip
+/// this is (end, side, lift, soft).
+const gpuEdgeFloats = 16;
 
 /// Triangles to be drawn in one call.
 class GpuBatch {
-  GpuBatch(this.vertices, this.count);
+  GpuBatch(this.vertices, [this.floats = gpuVertexFloats]);
 
-  /// [count] vertices of [gpuVertexFloats] each, three to a triangle.
+  /// [count] vertices of [floats] each, three to a triangle. The renderer
+  /// keeps a list it has been given on the GPU: the same list again costs
+  /// nothing to send, and a list is never written to once drawn.
   final Float32List vertices;
-  final int count;
+  final int floats;
+  int get count => vertices.length ~/ floats;
 }
 
-/// One frame of the 3D view as the GPU draws it: the faces as triangles in
-/// the house's own coordinates, already lit, and the camera as a matrix.
+/// The house as it stands on the GPU: every face shown, lit, from whichever
+/// sides it can be seen. It holds nothing that depends on where the eye is,
+/// so one serves every frame until the house or its look changes.
+class GpuMesh {
+  GpuMesh._(this.outer, this.inner, this.caps, this._glass, this._panes,
+      this.solids, this.faces, this._picks);
+
+  /// Solid faces that can be seen from outside, drawn first.
+  final GpuBatch outer;
+
+  /// Solid faces closed in by the shell. Drawn after [outer], which by then
+  /// hides most of them, so their pixels are never worked out.
+  final GpuBatch inner;
+
+  /// The cut faces of walls, seen only from above the cut.
+  final GpuBatch caps;
+
+  /// See-through faces and, for each, its middle and where it starts and
+  /// ends in [_glass].
+  final Float32List _glass;
+  final List<(Vec3, int, int)> _panes;
+
+  /// Everything solid as bare points, for shadows and corners.
+  final Float32List solids;
+
+  /// How many faces and cut faces it holds; for the meter.
+  final int faces;
+
+  final List<_Pick> _picks;
+
+  List<int> _order = const [];
+  GpuBatch? _sorted;
+
+  /// The see-through faces farthest from [eye] first: they blend in the
+  /// order they are sent. The same batch while that order holds.
+  GpuBatch? glassFrom(Vec3 eye) {
+    if (_panes.isEmpty) return null;
+    final far = [for (final p in _panes) (p.$1 - eye).length];
+    final order = [for (var i = 0; i < _panes.length; i++) i]..sort((a, b) {
+        final d = far[b].compareTo(far[a]);
+        return d != 0 ? d : a.compareTo(b);
+      });
+    final kept = _sorted;
+    if (kept != null && listEquals(order, _order)) return kept;
+    final out = Float32List(_glass.length);
+    var at = 0;
+    for (final i in order) {
+      final (_, start, end) = _panes[i];
+      out.setRange(at, at + end - start, _glass, start);
+      at += end - start;
+    }
+    _order = order;
+    return _sorted = GpuBatch(out);
+  }
+
+  /// The outline of every face seen from [eye] that a tap can fall on, with
+  /// what it belongs to. Worked out when asked, not per frame.
+  List<(List<Vec3>, SourceRef?)> picksFrom(Vec3 eye, {required bool caps}) => [
+        for (final p in _picks)
+          if (p.cap ? caps : _faces(p.normal, p.middle, eye))
+            ([for (final q in p.points) q + (eye - q).unit * p.lift], p.source)
+      ];
+}
+
+/// Whether the side of a face that [normal] stands on shows from [eye]:
+/// shaders/gpu/scene.vert asks the same.
+bool _faces(Vec3 normal, Vec3 middle, Vec3 eye) {
+  final toEye = eye - middle;
+  return normal.dot(toEye) >= 0.012 * toEye.length;
+}
+
+class _Pick {
+  _Pick(this.points, this.normal, this.middle, this.lift, this.source,
+      {this.cap = false});
+  final List<Vec3> points;
+  final Vec3 normal;
+  final Vec3 middle;
+  final double lift;
+  final SourceRef? source;
+  final bool cap;
+}
+
+/// The form's edges on the GPU, and how to draw them from here.
+class GpuEdges {
+  GpuEdges(this.batch, this.info);
+
+  /// The same from frame to frame while the edges stay.
+  final GpuBatch batch;
+
+  /// The camera, the eye, the line's width and its ink, as the shader's
+  /// EdgeInfo has them.
+  final Float32List info;
+}
+
+/// One frame of the 3D view as the GPU draws it: the house, and the camera
+/// it is seen with.
 class GpuFrame {
-  GpuFrame(this.mvp, this.opaque, this.translucent, this.faces,
-      [this.picks = const [], this.edges, this.effects, this.eye]);
+  GpuFrame(this.mvp, this.info, this.opaque, this.translucent,
+      {this.mesh, this.caps = false, this.edges, this.effects, this.eye});
 
   /// What shadows and darkened corners are worked out from; null when the
   /// frame has neither.
@@ -34,25 +140,31 @@ class GpuFrame {
   /// Where the eye is, in the house's coordinates.
   final Vec3? eye;
 
-  /// The form's edges as thin strips, drawn over the solid faces and
-  /// behind nothing that is nearer; null when the style draws none.
-  final GpuBatch? edges;
+  /// The form's edges, drawn over the solid faces and behind nothing that
+  /// is nearer; null when the style draws none.
+  final GpuEdges? edges;
 
   /// Column-major, from house coordinates to clip space with depth 0 to 1.
   final Float32List mvp;
 
-  /// Drawn first, in any order, writing depth.
+  /// [mvp], the eye and the sky, as the shader's FrameInfo has them.
+  final Float32List info;
+
+  /// Drawn first, writing depth; what hides most comes first.
   final List<GpuBatch> opaque;
 
   /// Drawn after, farthest first, over what is there.
   final List<GpuBatch> translucent;
 
-  /// How many faces the frame draws; for the meter and tests.
-  final int faces;
+  final GpuMesh? mesh;
+
+  /// Whether the cut faces of walls are seen.
+  final bool caps;
 
   /// The outline of every drawn face that belongs to something, with what
   /// it belongs to: what a tap is tried against.
-  final List<(List<Vec3>, SourceRef?)> picks;
+  late final List<(List<Vec3>, SourceRef?)> picks =
+      mesh?.picksFrom(eye!, caps: caps) ?? const [];
 }
 
 /// Everything solid in the view as bare triangles, and the sun's view of
@@ -74,7 +186,11 @@ class GpuEffects {
       this.right,
       this.up,
       this.sx,
-      this.sy);
+      this.sy,
+      {this.quick = false});
+
+  /// While a finger turns the view: corners are taken from half the samples.
+  final bool quick;
 
   /// [count] points of three floats, three to a triangle. The same list
   /// from frame to frame while the house and what is shown of it stay.
@@ -113,14 +229,30 @@ const gpuCornerReach = 0.55;
 const gpuShadowMapSize = 2048;
 
 class _Solids {
-  _Solids(this.key, this.data, this.count);
-  final String key;
+  _Solids(this.data, this.count);
   final Float32List data;
   final int count;
   final lights = <String, (Float32List, double)>{};
 }
 
+/// The sun's views of each list of solids.
 final _solids = Expando<_Solids>('gpu solids');
+
+/// The solids of a model for what is shown of it, kept apart from the mesh:
+/// they stay when only its colours change (the hour, the style, a pick).
+final _solidPoints = Expando<(String, Float32List)>('gpu solid points');
+
+/// The solids of a model last drawn at rest. A fast frame (the section
+/// slider moving) keeps the shadows it has but draws no new ones for every
+/// cut it passes.
+final _settled = Expando<Float32List>('gpu settled solids');
+
+/// The last few looks of a model on the GPU.
+final _meshes = Expando<Map<Object, GpuMesh>>('gpu meshes');
+const _meshesKept = 4;
+
+/// The strips of each list of edges.
+final _strips = Expando<GpuBatch>('gpu edges');
 
 /// The sun's view of [points]: a box around them, looked at along [sun].
 (Float32List, double) _lightMatrix(Float32List points, int count, Vec3 sun) {
@@ -180,43 +312,26 @@ const _roofThickness = 0.16;
 /// Metres toward the eye for each [ScenePainter.liftRank].
 const _lifts = [0.0, _lift, _lift * 2, _roofLift];
 
-class _Writer {
-  Float32List data = Float32List(gpuVertexFloats * 1024);
-  int count = 0;
+/// Floats gathered one after another.
+class _Floats {
+  Float32List _data = Float32List(4096);
+  int length = 0;
 
-  void add(Vec3 p, double r, double g, double b, double a, double u, double v,
-      [Vec3? n, double k = 0, Vec3? world]) {
-    final at = count * gpuVertexFloats;
-    if (at + gpuVertexFloats > data.length) {
-      data = Float32List(data.length * 2)..setAll(0, data);
+  void add(double v) {
+    if (length == _data.length) {
+      _data = Float32List(_data.length * 2)..setAll(0, _data);
     }
-    data[at] = p.x;
-    data[at + 1] = p.y;
-    data[at + 2] = p.z;
-    data[at + 3] = r * a;
-    data[at + 4] = g * a;
-    data[at + 5] = b * a;
-    data[at + 6] = a;
-    data[at + 7] = u;
-    data[at + 8] = v;
-    if (n != null) {
-      data[at + 9] = n.x;
-      data[at + 10] = n.y;
-      data[at + 11] = n.z;
-      data[at + 12] = k;
-    } else {
-      // A grown list is fresh, a reused one is not.
-      data[at + 9] = data[at + 10] = data[at + 11] = data[at + 12] = 0;
-    }
-    final w = world ?? p;
-    data[at + 13] = w.x;
-    data[at + 14] = w.y;
-    data[at + 15] = w.z;
-    count++;
+    _data[length++] = v;
   }
 
-  GpuBatch batch() => GpuBatch(
-      Float32List.sublistView(data, 0, count * gpuVertexFloats), count);
+  void point(Vec3 p) {
+    add(p.x);
+    add(p.y);
+    add(p.z);
+  }
+
+  Float32List take() =>
+      Float32List.fromList(Float32List.sublistView(_data, 0, length));
 }
 
 /// Whether the GPU draws this view. It draws the house seen from outside;
@@ -227,55 +342,68 @@ class _Writer {
 bool gpuDraws(ScenePainter p) =>
     !p.walk && (!p.settings.foundation || p.settings.hologram);
 
-/// The frame [p] would paint on a canvas of [size], for the GPU. The faces
+/// The house of [p] for the GPU, made once for its look and kept. The faces
 /// shown, their cut at the section height and their colours are the canvas
 /// painter's own; what differs is that depth is left to the GPU, so nothing
 /// is sorted or split here.
-GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
-  final camera = p.camera;
+GpuMesh gpuMesh(ScenePainter p) {
+  final kept = _meshes[p.model] ??= {};
+  final key = (p.settings, p.northAngleDeg, p.selected);
+  // Taken out and put back: the map's order is the order of use.
+  final GpuMesh mesh =
+      kept.remove(key) ?? timed('scene3d.mesh', () => _buildMesh(p));
+  kept[key] = mesh;
+  if (kept.length > _meshesKept) kept.remove(kept.keys.first);
+  return mesh;
+}
+
+GpuMesh _buildMesh(ScenePainter p) {
   final settings = p.settings;
   final model = p.model;
   final light = p.sun;
   final cutY = settings.cut ? settings.cutHeight : double.infinity;
   final shell = p.roofOn && !cutY.isFinite;
-  final plain = _Writer();
-  // See-through faces, drawn farthest first. They all go into one buffer
-  // and one draw call: triangles blend in the order they are sent.
-  final see = <(double, List<Vec3>, ui.Color, double)>[];
-  final picks = <(List<Vec3>, SourceRef?)>[];
+  final outer = _Floats();
+  final inner = _Floats();
+  final caps = _Floats();
+  final glass = _Floats();
+  final panes = <(Vec3, int, int)>[];
+  final picks = <_Pick>[];
   var faces = 0;
 
-  void fan(_Writer w, List<Vec3> pts, ui.Color c, double alpha,
-      [List<ui.Offset>? uv, Vec3? n, double share = 0, List<Vec3>? at]) {
+  void fan(_Floats w, List<Vec3> pts, ui.Color c, double alpha, Vec3 n,
+      double share, Vec3 middle, double lift, double thickness, bool haze) {
     for (var k = 1; k < pts.length - 1; k++) {
       for (final i in [0, k, k + 1]) {
-        w.add(pts[i], c.r, c.g, c.b, alpha, uv == null ? 0.5 : uv[i].dx,
-            uv == null ? 0.5 : uv[i].dy, n, share, at?[i]);
+        w
+          ..point(pts[i])
+          ..add(c.r * alpha)
+          ..add(c.g * alpha)
+          ..add(c.b * alpha)
+          ..add(alpha)
+          ..add(0.5)
+          ..add(0.5)
+          ..point(n)
+          ..add(share)
+          ..point(middle)
+          ..add(lift)
+          ..add(thickness)
+          ..add(haze ? 1 : 0);
       }
     }
   }
 
-  // Shadows and corners, where the renderer can and the style has light.
   final solidsKey = '${p.roofOn} ${settings.furniture} ${settings.maxFloor} '
       '$cutY';
-  // A fast frame (a finger or the section slider moving) keeps the
-  // shadows it has but does not gather new ones for every cut it passes.
-  final shaded = !settings.hologram &&
-      SceneGpu.effects &&
-      (p.gpu?.shades ?? false) &&
-      settings.style != SceneStyle.lines &&
-      !(p.fast && _solids[model]?.key != solidsKey);
-  var solids = shaded ? _solids[model] : null;
-  // Gathered afresh when what is shown of the house has changed.
-  final gather = shaded && solids?.key != solidsKey ? <double>[] : null;
+  final known = _solidPoints[model];
+  final gather = known?.$1 == solidsKey ? null : _Floats();
   void solid(List<Vec3> pts) {
+    if (gather == null) return;
     for (var k = 1; k < pts.length - 1; k++) {
-      for (final i in [0, k, k + 1]) {
-        gather!
-          ..add(pts[i].x)
-          ..add(pts[i].y)
-          ..add(pts[i].z);
-      }
+      gather
+        ..point(pts[0])
+        ..point(pts[k])
+        ..point(pts[k + 1]);
     }
   }
 
@@ -291,198 +419,213 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
         if (pts.length < 3) continue;
       }
     }
-    final alpha = p.faceAlpha(f);
-    if (gather != null && alpha >= 1) solid(pts);
-    final toEye = camera.eye - pts.first;
-    var n = f.normal;
-    final facing = n.dot(toEye);
-    if (facing.abs() < 0.012 * toEye.length) continue;
-    if (facing <= 0) {
-      if (!f.doubleSided && f.alpha >= 1 && !cutY.isFinite) continue;
-      n = n * -1;
-    }
-    var centre = const Vec3(0, 0, 0);
-    for (final q in f.points) {
-      centre = centre + q;
-    }
-    centre = centre * (1 / f.points.length);
-    final distance = (centre - camera.eye).length;
-    var rank = ScenePainter.liftRank(f, shell);
-    if (rank == 3 && facing <= 0) rank = 0;
-    // Where the face is for light and shadow. The roof is two sheets, and
-    // the one drawn is the lower: it takes the light of the upper.
-    final unlifted =
-        rank == 3 ? [for (final q in pts) q + n * _roofThickness] : pts;
-    if (rank > 0) {
-      final by = _lifts[rank];
-      // Brought toward the eye along the line of sight: it lands on the
-      // same pixels, only nearer. A roof slope caps the wall tops that run
-      // into it along its edges, so it needs more room than a finish.
-      pts = [
-        for (final q in pts) q + (camera.eye - q).unit * by,
-      ];
-    }
-    final share = shaded ? p.shadowShare(f, n, light) : 0.0;
     faces++;
-    // Faces that belong to nothing (roof, slabs) still hide what is behind
-    // them from a tap; glass only when it is a window that can be picked.
-    if (f.source != null || f.alpha >= 1) picks.add((pts, f.source));
-    final color = p.shade(f, n, distance, light);
-    if (alpha >= 1) {
-      fan(plain, pts, color, 1, null, n, share, unlifted);
-    } else {
-      see.add((distance, pts, color, alpha));
+    final alpha = p.faceAlpha(f);
+    if (alpha >= 1) solid(pts);
+    var middle = const Vec3(0, 0, 0);
+    for (final q in f.points) {
+      middle = middle + q;
+    }
+    middle = middle * (1 / f.points.length);
+    final haze = p.hazes(f);
+    // Each side that can be seen is a face of its own, with its own light;
+    // the shader shows the one toward the eye.
+    final both = f.doubleSided || f.alpha < 1 || cutY.isFinite;
+    for (final front in [true, if (both) false]) {
+      final n = front ? f.normal : f.normal * -1;
+      var rank = ScenePainter.liftRank(f, shell);
+      if (rank == 3 && !front) rank = 0;
+      // The roof is two sheets, and the one drawn is the lower: it takes
+      // the light and shadow of the upper.
+      final thickness = rank == 3 ? _roofThickness : 0.0;
+      final lift = _lifts[rank];
+      // Faces that belong to nothing (roof, slabs) still hide what is
+      // behind them from a tap; glass only when it is a window that can be
+      // picked.
+      if (f.source != null || f.alpha >= 1) {
+        picks.add(_Pick(pts, n, middle, lift, f.source));
+      }
+      final color = p.lit(f, n, light);
+      final into = alpha < 1
+          ? glass
+          : f.enclosed && shell
+              ? inner
+              : outer;
+      final start = into.length;
+      fan(
+          into,
+          pts,
+          color,
+          alpha,
+          n,
+          alpha >= 1 ? p.shadowShare(f, n, light) : 0,
+          middle,
+          lift,
+          thickness,
+          haze);
+      if (alpha < 1) panes.add((middle, start, into.length));
     }
   }
   // The cut faces of walls, filled solid as in a drawn section.
-  if (cutY.isFinite && camera.eye.y > cutY + 0.01) {
+  if (cutY.isFinite) {
     for (final b in model.sections) {
       if (b.floor > settings.maxFloor ||
           b.lo.y >= cutY - 1e-3 ||
           b.hi.y <= cutY + 1e-3) {
         continue;
       }
-      final y = cutY + _sectionLift;
       faces++;
-      if (gather != null) {
-        solid([
-          Vec3(b.lo.x, cutY, b.lo.z),
-          Vec3(b.lo.x, cutY, b.hi.z),
-          Vec3(b.hi.x, cutY, b.hi.z),
-          Vec3(b.hi.x, cutY, b.lo.z),
-        ]);
-      }
-      if (b.source != null) {
-        picks.add((
-          [
+      List<Vec3> at(double y) => [
             Vec3(b.lo.x, y, b.lo.z),
             Vec3(b.lo.x, y, b.hi.z),
             Vec3(b.hi.x, y, b.hi.z),
             Vec3(b.hi.x, y, b.lo.z),
-          ],
-          b.source
-        ));
+          ];
+      solid(at(cutY));
+      final pts = at(cutY + _sectionLift);
+      const none = Vec3(0, 0, 0);
+      if (b.source != null) {
+        picks.add(_Pick(pts, none, none, 0, b.source, cap: true));
       }
       fan(
-          plain,
-          [
-            Vec3(b.lo.x, y, b.lo.z),
-            Vec3(b.lo.x, y, b.hi.z),
-            Vec3(b.hi.x, y, b.hi.z),
-            Vec3(b.hi.x, y, b.lo.z),
-          ],
+          caps,
+          pts,
           b.source != null && b.source == p.selected
               ? ScenePainter.sectionSelected
               : ScenePainter.sectionFill,
-          1);
+          1,
+          none,
+          0,
+          none,
+          0,
+          0,
+          false);
     }
   }
-  GpuBatch? edges;
+  final Float32List solids;
+  if (gather == null) {
+    solids = known!.$2;
+  } else {
+    solids = gather.take();
+    _solidPoints[model] = (solidsKey, solids);
+  }
+  return GpuMesh._(GpuBatch(outer.take()), GpuBatch(inner.take()),
+      GpuBatch(caps.take()), glass.take(), panes, solids, faces, picks);
+}
+
+/// [edges] as strips for the GPU, two triangles each, made once.
+GpuBatch _edgeStrips(List<SceneEdge> edges) => _strips[edges] ??= () {
+      const none = Vec3(0, 0, 0);
+      final w = _Floats();
+      for (final e in edges) {
+        for (final (end, side) in const [
+          (0.0, -1.0),
+          (0.0, 1.0),
+          (1.0, 1.0),
+          (0.0, -1.0),
+          (1.0, 1.0),
+          (1.0, -1.0),
+        ]) {
+          w
+            ..point(e.a)
+            ..point(e.b)
+            ..point(e.n1 ?? none)
+            ..point(e.n2 ?? none)
+            ..add(end)
+            ..add(side)
+            ..add(_lifts[e.lift])
+            ..add(e.soft ? 1 : 0);
+        }
+      }
+      return GpuBatch(w.take(), gpuEdgeFloats);
+    }();
+
+/// The frame [p] would paint on a canvas of [size], for the GPU: the house
+/// as [gpuMesh] keeps it, seen with this frame's camera.
+GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
+  final camera = p.camera;
+  final settings = p.settings;
+  final cutY = settings.cut ? settings.cutHeight : double.infinity;
+  final eye = camera.eye;
+  final forward = camera.forward;
+  final focal = size.height / 2 / math.tan(camera.fov / 2);
+  final mvp = gpuCameraMatrix(camera, size);
+  final sky = p.sky;
+  final mesh = gpuMesh(p);
+  final caps = cutY.isFinite && eye.y > cutY + 0.01;
+  final glass = mesh.glassFrom(eye);
+
+  GpuEdges? edges;
   final edgeY = cutY.isFinite ? cutY + _sectionLift : 0.0;
   if (p.drawsEdges && (!p.fast || p.hasEdges(edgeY))) {
-    final w = _Writer();
     final ink = p.edgeColor;
-    final focal = size.height / 2 / math.tan(camera.fov / 2);
-    final half = p.edgeWidth / 2 / focal;
-    final eye = camera.eye;
-    final forward = camera.forward;
-    for (final e in p.edges(edgeY)) {
-      var a = e.a;
-      var b = e.b;
-      if (e.soft) {
-        // The outline of a round thing: one face toward the eye, one away.
-        final toEye = eye - a;
-        if ((e.n1!.dot(toEye) > 0) == (e.n2!.dot(toEye) > 0)) continue;
-      }
-      var da = (a - eye).dot(forward);
-      var db = (b - eye).dot(forward);
-      if (da < gpuNear && db < gpuNear) continue;
-      if (da < gpuNear) {
-        a = Vec3.lerp(a, b, (gpuNear - da) / (db - da));
-        da = gpuNear;
-      } else if (db < gpuNear) {
-        b = Vec3.lerp(b, a, (gpuNear - db) / (da - db));
-        db = gpuNear;
-      }
-      // Nearer than its faces by a little more than they are lifted, and
-      // by more the farther off it is, where depth is coarser.
-      final lift = _lifts[e.lift];
-      final toA = eye - a;
-      final toB = eye - b;
-      final la = toA.length;
-      final lb = toB.length;
-      final nearA = 0.012 + 0.0016 * la;
-      final nearB = 0.012 + 0.0016 * lb;
-      // An edge that runs on into a wall would show through its face as
-      // a dot, by as much as it is brought forward: the ends give that
-      // much up, which at this distance is under a pixel.
-      final run = b - a;
-      final length = run.length;
-      if (length <= (nearA + nearB) * 1.5) continue;
-      a = a + run * (nearA / length) + toA * ((lift + nearA) / la);
-      b = b - run * (nearB / length) + toB * ((lift + nearB) / lb);
-      var side = (b - a).cross(eye - (a + b) * 0.5);
-      final sl = side.length;
-      if (sl < 1e-9) continue;
-      side = side * (1 / sl);
-      final sa = side * (half * da);
-      final sb = side * (half * db);
-      final q = [a - sa, a + sa, b + sb, b - sb];
-      for (final i in const [0, 1, 2, 0, 2, 3]) {
-        w.add(q[i], ink.r, ink.g, ink.b, ink.a, 0.5, 0.5);
-      }
+    final strips = _edgeStrips(p.edges(edgeY));
+    if (strips.count > 0) {
+      edges = GpuEdges(
+          strips,
+          Float32List(28)
+            ..setAll(0, mvp)
+            ..setAll(16, [eye.x, eye.y, eye.z, p.edgeWidth / 2 / focal])
+            ..setAll(20, [forward.x, forward.y, forward.z, gpuNear])
+            ..setAll(24, [ink.r * ink.a, ink.g * ink.a, ink.b * ink.a, ink.a]));
     }
-    if (w.count > 0) edges = w.batch();
   }
-  see.sort((a, b) => b.$1.compareTo(a.$1));
-  final glass = _Writer();
-  for (final (_, pts, color, alpha) in see) {
-    fan(glass, pts, color, alpha);
-  }
-  final mvp = gpuCameraMatrix(camera, size);
+
+  // Shadows and corners, where the renderer can and the style has light.
   GpuEffects? effects;
-  if (shaded) {
-    if (gather != null) {
-      solids = _solids[model] =
-          _Solids(solidsKey, Float32List.fromList(gather), gather.length ~/ 3);
-    }
+  if (!p.fast) _settled[p.model] = mesh.solids;
+  if (identical(_settled[p.model], mesh.solids) &&
+      !settings.hologram &&
+      SceneGpu.effects &&
+      (p.gpu?.shades ?? false) &&
+      settings.style != SceneStyle.lines) {
+    final light = p.sun;
     final night = settings.night;
+    final points = mesh.solids;
+    final solids = _solids[points] ??= _Solids(points, points.length ~/ 3);
     final lightKey = '${light.x.toStringAsFixed(4)} '
         '${light.y.toStringAsFixed(4)} ${light.z.toStringAsFixed(4)}';
-    final (matrix, depth) = solids!.lights[lightKey] ??=
+    final (matrix, depth) = solids.lights[lightKey] ??=
         _lightMatrix(solids.data, solids.count, light);
     if (solids.lights.length > 8) {
       solids.lights
         ..clear()
         ..[lightKey] = (matrix, depth);
     }
-    final focal = size.height / 2 / math.tan(camera.fov / 2);
-    final f = camera.forward;
     effects = GpuEffects(
         solids.data,
         solids.count,
         matrix,
-        '$solidsKey $lightKey',
+        lightKey,
         night ? 0 : 1,
         night ? 0.45 : 0.6,
         0.04 / depth,
         mvp,
         Float32List.fromList([
-          f.x / gpuFar,
-          f.y / gpuFar,
-          f.z / gpuFar,
-          -f.dot(camera.eye) / gpuFar
+          forward.x / gpuFar,
+          forward.y / gpuFar,
+          forward.z / gpuFar,
+          -forward.dot(eye) / gpuFar
         ]),
         gpuFar,
-        f,
+        forward,
         camera.right,
         camera.up,
         focal / (size.width / 2),
-        focal / (size.height / 2));
+        focal / (size.height / 2),
+        quick: p.fast);
   }
-  return GpuFrame(mvp, [plain.batch()], [if (glass.count > 0) glass.batch()],
-      faces, picks, edges, effects, camera.eye);
+  return GpuFrame(mvp, gpuFrameInfo(mvp, eye, sky),
+      [mesh.outer, if (caps) mesh.caps, mesh.inner], [if (glass != null) glass],
+      mesh: mesh, caps: caps, edges: edges, effects: effects, eye: eye);
 }
+
+/// The shader's FrameInfo: the camera, where it stands and the sky.
+Float32List gpuFrameInfo(Float32List mvp, Vec3 eye, ui.Color sky) =>
+    Float32List(24)
+      ..setAll(0, mvp)
+      ..setAll(16, [eye.x, eye.y, eye.z, 0])
+      ..setAll(20, [sky.r, sky.g, sky.b, 1]);
 
 /// How far above the cut its solid fill is drawn, to cover the open tops
 /// of the walls it closes.

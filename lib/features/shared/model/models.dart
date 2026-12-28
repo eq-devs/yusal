@@ -4,6 +4,9 @@
 /// stable id and versioned objects keep their whole history.
 library;
 
+/// The longest name a house is given, in characters.
+const maxHouseName = 60;
+
 // ───────────────────────── accounts and profiles ─────────────────────────
 
 class Account {

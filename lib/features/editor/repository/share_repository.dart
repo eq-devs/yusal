@@ -118,6 +118,15 @@ abstract interface class ShareRepository {
 /// `share.MaxPictureBytes`).
 const maxSharePicture = 512 * 1024;
 
+/// The longest name of a house or of a line, in code points (yusal-api's
+/// `share.MaxName`).
+const maxShareName = 80;
+
+/// [name] cut to what a link takes: a long one is no reason not to send it.
+String shareName(String name) => name.runes.length <= maxShareName
+    ? name
+    : '${String.fromCharCodes(name.runes.take(maxShareName - 1))}…';
+
 /// The most lines a link may carry (yusal-api's `share.MaxLines`).
 const maxShareLines = 200;
 
@@ -138,14 +147,14 @@ final class HttpShareRepository implements ShareRepository {
       List<int>? plan}) async {
     final data = await api.request('POST', '/client/shares', body: {
       'project_id': projectId,
-      'name': name,
+      'name': shareName(name),
       'summary': summary,
       'currency': currency,
       'lang': lang,
       'design_updated_at': designUpdatedAt,
       'lines': [
         for (final l in lines)
-          {'key': l.key, 'name': l.name, 'quantity': l.quantity, 'unit': l.unit}
+          {'key': l.key, 'name': shareName(l.name), 'quantity': l.quantity, 'unit': l.unit}
       ],
       if (picture != null) 'picture': base64Encode(picture),
       if (plan != null) 'plan': base64Encode(plan),

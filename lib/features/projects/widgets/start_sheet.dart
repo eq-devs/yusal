@@ -1,6 +1,8 @@
+import 'package:yusal/features/shared/model/models.dart' show maxHouseName;
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -210,6 +212,9 @@ class _NewDesignFormState extends State<NewDesignForm> {
           const SizedBox(height: 4),
           TextField(
               controller: name,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(maxHouseName)
+              ],
               decoration: InputDecoration(
                   labelText: tr3('设计名称', 'Жоба атауы', 'Название проекта',
                       'Design name',

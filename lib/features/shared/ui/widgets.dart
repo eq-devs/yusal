@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -774,6 +775,7 @@ Future<String?> askText(BuildContext context, String title,
     String initial = '',
     bool required = true,
     int lines = 3,
+    int? maxLength,
     Listenable? watch,
     bool Function()? stillValid}) {
   final controller = TextEditingController(text: initial);
@@ -790,6 +792,10 @@ Future<String?> askText(BuildContext context, String title,
                 autofocus: true,
                 minLines: 1,
                 maxLines: lines,
+                inputFormatters: [
+                  if (maxLength != null)
+                    LengthLimitingTextInputFormatter(maxLength)
+                ],
                 decoration: InputDecoration(hintText: hint)),
             const SizedBox(height: 14),
             SheetAnswers(

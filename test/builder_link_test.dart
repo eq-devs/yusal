@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
@@ -9,6 +13,7 @@ import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/tabs/builder_link.dart';
 import 'package:yusal/features/editor/repository/share_repository.dart';
 import 'package:yusal/features/editor/widgets/builder_links_page.dart';
+import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -109,6 +114,28 @@ void main() {
     // Every key is one the estimate takes a price for.
     final keys = {for (final l in e.lines) l.key};
     expect(lines.every((l) => keys.contains(l.key)), isTrue);
+  });
+
+  test('a house whose name is long is still sent', () async {
+    late Map<String, dynamic> sent;
+    final api = ApiClient('https://api.test', client: MockClient((r) async {
+      sent = jsonDecode(r.body) as Map<String, dynamic>;
+      return http.Response(
+          jsonEncode({'success': true, 'data': <String, Object>{'created_at': '2026-12-20T00:00:00Z'}}), 200);
+    }));
+    await HttpShareRepository(api).create(
+        projectId: 'p',
+        name: '🏠' * 81,
+        summary: '',
+        currency: 'kzt',
+        lang: 'en',
+        designUpdatedAt: '',
+        lines: [(key: 'custom', name: 'x' * 200, quantity: 1, unit: 'm')]);
+    expect((sent['name'] as String).runes, hasLength(maxShareName));
+    expect(sent['name'], startsWith('🏠🏠'));
+    expect(((sent['lines'] as List).single as Map)['name'],
+        hasLength(maxShareName));
+    expect(shareName('Дом'), 'Дом');
   });
 
   group('in the design tool', () {

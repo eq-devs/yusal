@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:yusal/features/shared/model/models.dart' show maxHouseName;
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -231,7 +232,7 @@ class _NameFieldState extends State<_NameField> {
           key: const Key('design-name-field'),
           controller: _text,
           autofocus: true,
-          maxLength: 60,
+          maxLength: maxHouseName,
           style: YText.bodyStrong,
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(

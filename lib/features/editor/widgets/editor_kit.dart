@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:yusal/features/shared/ui/surfaces.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -730,6 +731,7 @@ Future<String?> promptText(BuildContext context,
     required String ok,
     bool number = false,
     bool multiline = false,
+    int? maxLength,
     String? suffix,
     double? Function(String text)? reads,
     String? Function(double value)? check}) {
@@ -746,6 +748,7 @@ Future<String?> promptText(BuildContext context,
                   cancel: cancel,
                   ok: ok,
                   multiline: multiline,
+                  maxLength: maxLength,
                   suffix: suffix,
                   reads: number ? reads ?? parseNumber : null,
                   check: check))));
@@ -758,6 +761,7 @@ class _PromptField extends StatefulWidget {
       required this.cancel,
       required this.ok,
       required this.multiline,
+      required this.maxLength,
       required this.suffix,
       required this.reads,
       this.check});
@@ -766,6 +770,9 @@ class _PromptField extends StatefulWidget {
   final String cancel;
   final String ok;
   final bool multiline;
+
+  /// Typing stops here; null for no limit.
+  final int? maxLength;
   final String? suffix;
 
   /// Null for words; for a figure, what reads it.
@@ -849,6 +856,10 @@ class _PromptFieldState extends State<_PromptField> {
                 autofocus: true,
                 minLines: widget.multiline ? 3 : 1,
                 maxLines: widget.multiline ? 8 : 1,
+                inputFormatters: [
+                  if (widget.maxLength != null)
+                    LengthLimitingTextInputFormatter(widget.maxLength)
+                ],
                 keyboardType: widget.reads != null
                     ? const TextInputType.numberWithOptions(decimal: true)
                     : widget.multiline

@@ -13,7 +13,7 @@ CostSpec? patchDetails(CostSpec cost, Map<String, dynamic> patch) {
   for (final e in patch.entries) {
     final value = e.value;
     final old = was[e.key];
-    if (value is Map && !const {'sheet', 'timber'}.contains(e.key)) {
+    if (value is Map && !const {'sheet', 'timber', 'floor'}.contains(e.key)) {
       next[e.key] = {
         if (old is Map) ...old.cast<String, Object?>(),
         ...value.cast<String, Object?>()

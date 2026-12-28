@@ -11,6 +11,7 @@ import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_sheets.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_timber.dart';
 import 'package:yusal/features/editor/engine/core/analysis/services.dart';
+import 'package:yusal/features/editor/engine/core/analysis/surface_layout.dart';
 
 /// The shopping list of a house: the quantities of the model turned into
 /// what is bought, by a recipe for each part (a cubic metre of block wall
@@ -133,6 +134,15 @@ class _Raw {
   double net = 0;
   final parts = <String, double>{};
   final lines = <String, double>{};
+}
+
+/// The rolls turned up inside the parapet of a flat roof, m².
+double parapetFlashing(HouseDocument doc, FloorBase top) {
+  final round = top.edges
+      .where((e) => e.kind == 'exterior')
+      .fold(0.0, (s, e) => s + (e.end.pos - e.start.pos) / 1000);
+  return math.max(0.0, round - 8 * doc.defaults.outerWallThickness / 1000) *
+      0.3;
 }
 
 List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
@@ -324,15 +334,16 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final bt = balconyTakeoff(doc);
   slabOf('walls', upper, part: 'floors');
   slabOf('walls', bt.slab, part: 'balcony');
-  add('railing', 'finish', bt.railing / 1000, 'm', part: 'balcony');
+  add('railing', 'finish', bt.railing / 1000, 'm',
+      part: 'balcony', line: 'railing');
   if (bt.canopy > 0) {
     add('profiledSheet', 'roof', bt.canopy / 1e6, 'm2',
-        waste: 10, part: 'balcony');
+        waste: 10, part: 'balcony', line: 'canopy');
     add('timber', 'roof', bt.canopy / 1e6 * 0.02 + bt.posts * 0.1 * 0.1 * 2.8,
         'm3',
-        waste: 10, part: 'balcony');
+        waste: 10, part: 'balcony', line: 'canopy');
     add('screw', 'roof', bt.canopy / 1e6 * 8, 'pcs',
-        packSize: 250, pack: 'pack', part: 'balcony');
+        packSize: 250, pack: 'pack', part: 'balcony', line: 'canopy');
   }
   // Chimneys: a brick stack laid in cement mortar, or a sandwich pipe
   // with a cap; brick stoves and fireplaces with fire brick and their kit.
@@ -346,16 +357,19 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     add('sand', 'mep', mortar * sandPerM3Mortar, 'm3',
         waste: 10, part: 'chimney', line: 'chimney');
   }
-  add('sandwichPipe', 'mep', ch.steel / 1000, 'm', waste: 5, part: 'chimney');
-  add('chimneyCap', 'mep', ch.count.toDouble(), 'pcs', part: 'chimney');
+  add('sandwichPipe', 'mep', ch.steel / 1000, 'm',
+      waste: 5, part: 'chimney', line: 'chimney_steel');
+  add('chimneyCap', 'mep', ch.count.toDouble(), 'pcs',
+      part: 'chimney', line: ch.steel > 0 ? 'chimney_steel' : 'chimney');
   for (final stove in const [StoveKind.stove, StoveKind.fireplace]) {
     final n = stove == StoveKind.stove ? ch.stoves : ch.fireplaces;
     if (n == 0) continue;
     add('brick', 'mep', n * stoveBricks[stove]!.toDouble(), 'pcs',
-        waste: 5, detail: '250×120×65', part: 'chimney');
+        waste: 5, detail: '250×120×65', part: 'chimney', line: stove.name);
     add('fireBrick', 'mep', n * stoveFireBricks[stove]!.toDouble(), 'pcs',
-        waste: 5, part: 'chimney');
-    add('stoveKit', 'mep', n.toDouble(), 'pcs', part: 'chimney');
+        waste: 5, part: 'chimney', line: stove.name);
+    add('stoveKit', 'mep', n.toDouble(), 'pcs',
+        part: 'chimney', line: stove.name);
   }
 
   // The outside face: insulation when the build-up has it, then render.
@@ -364,31 +378,43 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
       .where((l) => l.material == LayerMaterial.ins)
       .fold(0, (s, l) => s + l.thickness);
   if (wallIns > 0) {
-    add('insulation', 'walls', net, 'm2', waste: 5, detail: '$wallIns mm');
-    add('adhesive', 'walls', net * 6, 'kg', packSize: 25, pack: 'bag');
-    add('dowel', 'walls', net * 6, 'pcs');
-    add('mesh', 'walls', net, 'm2', waste: 10, packSize: 50, pack: 'roll');
+    add('insulation', 'walls', net, 'm2',
+        waste: 5, detail: '$wallIns mm', line: 'wallIns');
+    add('adhesive', 'walls', net * 6, 'kg',
+        packSize: 25, pack: 'bag', line: 'wallIns');
+    add('dowel', 'walls', net * 6, 'pcs', line: 'wallIns');
+    add('mesh', 'walls', net, 'm2',
+        waste: 10, packSize: 50, pack: 'roll', line: 'wallIns');
   }
+  final face = facadeKey(x.exterior.facade);
   // The finish over it, as chosen for the look of the house.
   switch (x.exterior.facade) {
     case FacadeFinish.render:
-      add('render', 'walls', net * 3.5, 'kg', packSize: 25, pack: 'bag');
-      add('facadePaint', 'walls', net * 0.3, 'l', packSize: 10, pack: 'can');
+      add('render', 'walls', net * 3.5, 'kg',
+          packSize: 25, pack: 'bag', line: face);
+      add('facadePaint', 'walls', net * 0.3, 'l',
+          packSize: 10, pack: 'can', line: face);
     case FacadeFinish.brickTile:
-      add('facadeTile', 'walls', net, 'm2', waste: 10, detail: '240×71');
-      add('tileGlue', 'walls', net * 5, 'kg', packSize: 25, pack: 'bag');
-      add('groutMix', 'walls', net * 3, 'kg', packSize: 25, pack: 'bag');
+      add('facadeTile', 'walls', net, 'm2',
+          waste: 10, detail: '240×71', line: face);
+      add('tileGlue', 'walls', net * 5, 'kg',
+          packSize: 25, pack: 'bag', line: face);
+      add('groutMix', 'walls', net * 3, 'kg',
+          packSize: 25, pack: 'bag', line: face);
     case FacadeFinish.stone:
-      add('facadeStone', 'walls', net, 'm2', waste: 10);
-      add('tileGlue', 'walls', net * 6, 'kg', packSize: 25, pack: 'bag');
+      add('facadeStone', 'walls', net, 'm2', waste: 10, line: face);
+      add('tileGlue', 'walls', net * 6, 'kg',
+          packSize: 25, pack: 'bag', line: face);
     case FacadeFinish.wood:
-      add('woodCladding', 'walls', net, 'm2', waste: 10);
+      add('woodCladding', 'walls', net, 'm2', waste: 10, line: face);
       add('timber', 'walls', net * 2 * 0.025 * 0.05, 'm3',
-          waste: 10, detail: '25×50');
-      add('woodStain', 'walls', net * 0.25, 'l', packSize: 3, pack: 'can');
+          waste: 10, detail: '25×50', line: face);
+      add('woodStain', 'walls', net * 0.25, 'l',
+          packSize: 3, pack: 'can', line: face);
     case FacadeFinish.siding:
-      add('siding', 'walls', net, 'm2', waste: 10);
-      add('subframe', 'walls', net * 2.5, 'm', packSize: 3, pack: 'piece');
+      add('siding', 'walls', net, 'm2', waste: 10, line: face);
+      add('subframe', 'walls', net * 2.5, 'm',
+          packSize: 3, pack: 'piece', line: face);
   }
 
   // Roof.
@@ -404,10 +430,31 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   if (rt == null) {
     slabOf('roof', topArea * 1e6);
     add('roofRoll', 'roof', innerTop * 2, 'm2',
-        waste: 15, packSize: 10, pack: 'roll');
+        waste: 15, packSize: 10, pack: 'roll', line: 'roofMembrane');
+    // Up the inside of the parapet, as high as the estimate counts it.
+    add('roofRoll', 'roof', parapetFlashing(doc, top) * 2, 'm2',
+        waste: 15, packSize: 10, pack: 'roll', line: 'parapetWp');
+    for (final l in x.roofLayers) {
+      switch (l.material) {
+        // The screed under the rolls, and the fill that gives the fall.
+        case LayerMaterial.plaster:
+          add('screed', 'roof', innerTop * l.thickness * 2, 'kg',
+              packSize: 40, pack: 'bag', line: 'roofMembrane');
+        case LayerMaterial.sand:
+          add('sand', 'roof', innerTop * l.thickness / 1000, 'm3',
+              waste: 10, line: 'roofMembrane');
+        case LayerMaterial.film:
+          add('vaporBarrier', 'roof', innerTop, 'm2',
+              waste: 10,
+              packSize: 75,
+              pack: 'roll',
+              line: roofIns > 0 ? 'roofIns' : 'roofMembrane');
+        default:
+      }
+    }
     if (roofIns > 0) {
       add('insulation', 'roof', innerTop, 'm2',
-          waste: 5, detail: '$roofIns mm');
+          waste: 5, detail: '$roofIns mm', line: 'roofIns');
     }
   } else {
     // Timber is cut to a plan, so what the cutting loses is in it.
@@ -427,8 +474,12 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
         estimated: true, line: 'roofFrame');
     add('woodProtect', 'roof', rt.area * 0.4, 'l',
         packSize: 10, pack: 'can', estimated: true, line: 'roofFrame');
-    add('roofMembrane', 'roof', rt.area, 'm2',
-        waste: 10, packSize: 75, pack: 'roll', line: 'roofFrame');
+    // Laid in strips along the eaves, laps and all.
+    add('roofMembrane', 'roof',
+        underlayMetres(roofShape(doc)!) * underlayRoll.width / 1000, 'm2',
+        packSize: underlayRoll.width * underlayRoll.length / 1e6,
+        pack: 'roll',
+        line: 'roofFrame');
     final cover = roofCoverKey(x.exterior.roof);
     final sheets = roofSheets(doc);
     void sheeting(String key) {
@@ -486,43 +537,46 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
         : innerTop;
     final attic = doc.roof.attic ? 'attic' : null;
     add('wool', 'roof', insulated * (roofIns > 0 ? roofIns : 200) / 1000, 'm3',
-        waste: 5, part: attic);
+        waste: 5, part: attic, line: 'atticIns');
     if (attic != null) {
       add('vaporBarrier', 'roof', insulated, 'm2',
-          waste: 10, packSize: 75, pack: 'roll', part: attic);
+          waste: 10,
+          packSize: 75,
+          pack: 'roll',
+          part: attic,
+          line: 'atticLining');
       add('gypsumBoard', 'roof', insulated, 'm2',
           waste: 10,
           packSize: 3,
           pack: 'sheet',
           detail: '12.5 mm',
-          part: attic);
+          part: attic,
+          line: 'atticLining');
       add('drywallProfile', 'roof', insulated * 3, 'm',
-          packSize: 3, pack: 'piece', part: attic);
+          packSize: 3, pack: 'piece', part: attic, line: 'atticLining');
     }
   }
 
   // Windows and doors, one line per size.
-  var around = 0.0;
   for (final g in derived.floors) {
     for (final p in g.openings) {
       if (p.status != 'ok') continue;
       final o = p.opening;
-      add(
-          o.kind != OpeningKind.door
-              ? 'window'
-              : p.host?.kind == 'exterior'
-                  ? 'doorEntry'
-                  : 'doorInt',
-          'openings',
-          1,
-          'pcs',
+      final key = o.kind != OpeningKind.door
+          ? 'window'
+          : p.host?.kind == 'exterior'
+              ? 'doorEntry'
+              : 'doorInt';
+      add(key, 'openings', 1, 'pcs',
           detail: '${o.width}×${o.height}',
           priceFactor:
-              o.kind != OpeningKind.door ? o.width * o.height / 1e6 : 1);
-      around += 2 * (o.width + o.height) / 1000;
+              o.kind != OpeningKind.door ? o.width * o.height / 1e6 : 1,
+          line: materialPriceKey(key));
+      // A can of foam to ten metres round the frames.
+      add('foam', 'openings', 2 * (o.width + o.height) / 1000 / 10, 'pcs',
+          estimated: true, line: materialPriceKey(key));
     }
   }
-  add('foam', 'openings', (around / 10).ceilToDouble(), 'pcs', estimated: true);
 
   // Services: the runs already have their bends and drops in them.
   for (final l in houseServices(doc, derived).lines) {
@@ -538,53 +592,141 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   var wet = 0.0;
   // Along the walls of the dry rooms, less their doorways.
   var skirting = 0.0;
+  // Bathroom walls, tiled from floor to ceiling.
+  var wetWalls = 0.0;
+  final tiled = <List<PlanRect>>[];
+  final boarded = <List<PlanRect>>[];
   for (var i = 0; i < doc.floors.length; i++) {
     final g = derived.floors[i].base;
     for (final r in doc.floors[i].rooms) {
       final area = (g.roomsById[r.id]?.clearArea ?? 0) / 1e6;
       clear += area;
-      if (usesTileFinish(r.type)) {
-        wet += area;
-        continue;
-      }
       final cells = g.roomsById[r.id]?.cells ?? const {};
       bool beside(UnitEdge e) =>
           cells.contains(e.negative) != cells.contains(e.positive);
-      for (final e in g.edges) {
-        if (e.hasWall && beside(e)) {
-          skirting += (e.end.pos - e.start.pos) / 1000;
+      final round = g.edges
+          .where((e) => e.hasWall && beside(e))
+          .fold(0.0, (s, e) => s + (e.end.pos - e.start.pos) / 1000);
+      final holes = [
+        for (final p in derived.floors[i].openings)
+          if (p.status == 'ok' && (p.host?.edges.any(beside) ?? false))
+            p.opening
+      ];
+      (usesTileFinish(r.type) ? tiled : boarded)
+          .add(g.roomsById[r.id]?.clearRects ?? const []);
+      if (usesTileFinish(r.type)) {
+        wet += area;
+        if (r.type == RoomType.bathroom) {
+          wetWalls += math.max(
+              0.0,
+              round * doc.floors[i].height / 1000 -
+                  holes.fold(0.0, (s, o) => s + o.width * o.height / 1e6));
         }
+        continue;
       }
-      for (final p in derived.floors[i].openings) {
-        if (p.status == 'ok' &&
-            p.opening is! WindowOpening &&
-            (p.host?.edges.any(beside) ?? false)) {
-          skirting -= p.opening.width / 1000;
-        }
-      }
+      skirting += round -
+          holes
+              .where((o) => o is! WindowOpening)
+              .fold(0.0, (s, o) => s + o.width / 1000);
     }
   }
   int layer(List<Layer> layers, LayerMaterial m, int usual) => layers
       .lastWhere((l) => l.material == m, orElse: () => Layer('', '', usual, m))
       .thickness;
   final faces = net + 2 * innerFace;
+  // The ground floor under its screed, layer by layer; a slab foundation is
+  // that floor already.
+  final ground = derived.floors.first.base;
+  final under = f.type == FoundationType.slab
+      ? 0.0
+      : math.max(
+          0.0,
+          footprintArea(ground) / 1e6 -
+              wallsOf(ground, f)
+                  .where((wall) => wall.role == WallRole.exterior)
+                  .fold(0.0, (s, wall) => s + wall.rect.area / 1e6));
+  if (under > 0) {
+    var bed = 'sand';
+    for (final l in x.floorLayers) {
+      switch (l.material) {
+        case LayerMaterial.conc:
+          concrete('finish', under * l.thickness * 1e6, line: 'groundFloor');
+          // A mesh of 6 mm bar at 200 mm both ways.
+          bar('finish', 6, under * 10 * 1000,
+              estimated: true, line: 'groundFloor');
+        case LayerMaterial.ins:
+          // In sheets of 50 mm, one on another.
+          add('xps', 'finish', under * (l.thickness / 50).ceil(), 'm2',
+              waste: 5, packSize: 0.72, pack: 'sheet', line: 'groundFloor');
+        case LayerMaterial.film:
+          add('bitumenRoll', 'finish', under, 'm2',
+              waste: 10, packSize: 10, pack: 'roll', line: 'groundFloor');
+        case LayerMaterial.sand:
+          // The upper bed is sand, one below it stone.
+          add(bed, 'finish', under * l.thickness / 1000, 'm3',
+              waste: 10, line: 'groundFloor');
+          bed = 'crushedStone';
+        default:
+      }
+    }
+  }
   if (clear > 0) {
-    add('plaster', 'finish',
+    // What walls and floors of dry and tiled rooms take is shared between
+    // the two lines of the estimate by floor area.
+    void inside(String key, double q, String unit,
+        {double? packSize, String pack = ''}) {
+      for (final (line, share) in [
+        ('finishArea', (clear - wet) / clear),
+        ('finishTileArea', wet / clear)
+      ]) {
+        add(key, 'finish', q * share, unit,
+            packSize: packSize, pack: pack, line: line);
+      }
+    }
+
+    final painted = math.max(0.0, faces - wetWalls);
+    inside('plaster',
         faces * layer(x.wallLayers, LayerMaterial.plaster, 15) * 0.85, 'kg',
         packSize: 30, pack: 'bag');
-    add('primer', 'finish', (faces + clear) * 0.15, 'l',
-        packSize: 10, pack: 'can');
-    add('putty', 'finish', faces * 1.2, 'kg', packSize: 20, pack: 'bag');
-    add('paint', 'finish', (faces + clear) * 0.3, 'l',
-        packSize: 10, pack: 'can');
-    add('screed', 'finish',
+    inside('primer', (faces + clear) * 0.15, 'l', packSize: 10, pack: 'can');
+    inside('putty', painted * 1.2, 'kg', packSize: 20, pack: 'bag');
+    // Two coats together.
+    inside('paint', (painted + clear) * 0.3, 'l', packSize: 10, pack: 'can');
+    inside('screed',
         clear * layer(x.floorLayers, LayerMaterial.plaster, 50) * 2, 'kg',
         packSize: 40, pack: 'bag');
-    add('tile', 'finish', wet, 'm2', waste: 10);
-    add('tileGlue', 'finish', wet * 5, 'kg', packSize: 25, pack: 'bag');
-    add('laminate', 'finish', clear - wet, 'm2', waste: 7);
+    // Floors as they are laid out, walls by their face; whole boxes for the
+    // house together.
+    final fs = spec.details.floor;
+    final tile = fs.tileWidth * fs.tileLength / 1e6;
+    final board = fs.boardWidth * fs.boardLength / 1e6;
+    add('tile', 'finish', layTiles(tiled, fs).tiles * tile, 'm2',
+        waste: fs.spare,
+        packSize: tile * fs.tileBox,
+        pack: 'pack',
+        detail: '${fs.tileWidth}×${fs.tileLength}',
+        line: 'finishTileArea');
+    add('tile', 'finish', wetWalls * 1.05, 'm2',
+        waste: fs.spare,
+        packSize: tile * fs.tileBox,
+        pack: 'pack',
+        detail: '${fs.tileWidth}×${fs.tileLength}',
+        estimated: true,
+        line: 'finishTileArea');
+    add('tileGlue', 'finish', (wet + wetWalls) * 5, 'kg',
+        packSize: 25, pack: 'bag', line: 'finishTileArea');
+    add('laminate', 'finish', layBoards(boarded, fs) * board, 'm2',
+        waste: fs.spare,
+        packSize: board * fs.boardBox,
+        pack: 'pack',
+        detail: '${fs.boardLength}×${fs.boardWidth}',
+        line: 'finishArea');
     add('skirting', 'finish', skirting, 'm',
-        waste: 5, packSize: 2.5, pack: 'piece', estimated: true);
+        waste: 5,
+        packSize: 2.5,
+        pack: 'piece',
+        estimated: true,
+        line: 'finishArea');
   }
 
   final out = <MaterialLine>[];

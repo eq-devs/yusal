@@ -35,6 +35,9 @@ A sheet is priced by the square metre of its overall width unless the design
 says "by cover width" (`byCover`); a list on the other basis is another price
 and must be converted by the supplier, not here.
 
+`insulation` in a region's list is the price of 100 mm; the app scales it to
+the thickness drawn.
+
 ### Quality words
 
 | | |

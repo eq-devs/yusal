@@ -149,6 +149,17 @@ const defaultPrices = <Currency, Map<String, int>>{
 bool usesTileFinish(RoomType type) =>
     type == RoomType.kitchen || type == RoomType.bathroom;
 
+/// Lines whose work is a share of the whole thing finished, which is what
+/// the share was set against, not of the bare products that go into it.
+bool _wholeWork(String key) =>
+    key.startsWith('roofCover') ||
+    key.startsWith('facade') ||
+    const {
+      'roofFrame', 'roofMembrane', 'roofIns', 'parapetWp', 'atticIns', //
+      'atticLining', 'wallIns', 'railing', 'canopy', 'chimney_steel', //
+      'stove', 'fireplace', 'groundFloor', 'finishArea', 'finishTileArea',
+    }.contains(key);
+
 /// Unit of each line: m, m2, m3, t or pcs.
 const costUnits = {
   'concrete_pump': 'm3',
@@ -848,11 +859,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             ? null
             : quote ?? (kit && dated.isNotEmpty ? dated.first : null),
         recipe: kit && !product,
-        // Work on a roof is a share of the whole covering put up, which is
-        // what the share was set against, not of the bare sheets.
-        labourBase: kit && (key == 'roofFrame' || key.startsWith('roofCover'))
-            ? quantity * example
-            : null,
+        labourBase: kit && _wholeWork(key) ? quantity * example : null,
         labourRate: spec.labourPrices[key] ??
             spec.labourPrices[inherited] ??
             regional?.labour[key]?.price ??
@@ -944,7 +951,6 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
 
   // Roof.
   final roof = doc.roof;
-  final t = doc.defaults.outerWallThickness / 1000;
   final outerWalls = wallsOf(top, x.foundation)
       .where((wall) => wall.role == WallRole.exterior)
       .fold(0.0, (s, wall) => s + wall.rect.area / 1e6);
@@ -955,10 +961,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     if (x.roofLayers.any((l) => l.material == LayerMaterial.ins)) {
       line('roofIns', 'roof', innerTop);
     }
-    final perimeter = top.edges
-        .where((e) => e.kind == 'exterior')
-        .fold(0.0, (s, e) => s + (e.end.pos - e.start.pos) / 1000);
-    line('parapetWp', 'roof', math.max(0.0, perimeter - 8 * t) * 0.3);
+    line('parapetWp', 'roof', parapetFlashing(doc, top));
   } else {
     final rt = roofTakeoff(doc)!;
     final area = rt.area;
@@ -1016,7 +1019,10 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final outerGround = wallsOf(ground, x.foundation)
       .where((wall) => wall.role == WallRole.exterior)
       .fold(0.0, (s, wall) => s + wall.rect.area / 1e6);
-  line('groundFloor', 'finish', math.max(0.0, groundArea - outerGround));
+  // A slab foundation is the ground floor already.
+  if (x.foundation.type != FoundationType.slab) {
+    line('groundFloor', 'finish', math.max(0.0, groundArea - outerGround));
+  }
   line('finishArea', 'finish',
       clear > 0 ? clear - tileArea : groundArea - outerGround);
 

@@ -129,6 +129,8 @@ extension CostBuyPart on HouseEditorState {
           ...blockLayout(l.key),
           ..._blockSpec(unit),
         ],
+        if (l.key == 'tile') ..._floorSpec(true),
+        if (l.key == 'laminate') ..._floorSpec(false),
         ..._offerRows(c, book),
         pageHeading(tr3('怎么卖', 'Қалай сатылады', 'Как продаётся', 'How it is sold',
             ky: 'Кантип сатылат', uz: 'Qanday sotiladi')),
@@ -301,6 +303,29 @@ extension CostBuyPart on HouseEditorState {
           s.joinRafters,
           (v) => patchCost({'timber': {...s.toJson(), 'joinRafters': v}}),
           key: const Key('spec-joinRafters')),
+    ];
+  }
+
+  List<Widget> _floorSpec(bool tile) {
+    final s = history.present.extras.cost.details.floor;
+    final length = tr3('长', 'Ұзындығы', 'Длина', 'Length', ky: 'Узундугу', uz: 'Uzunligi');
+    final width = tr3('宽', 'Ені', 'Ширина', 'Width', ky: 'Туурасы', uz: 'Eni');
+    final box = tr3('一盒几块', 'Қорапта нешеу', 'Штук в упаковке', 'In a box', ky: 'Кутуда канча', uz: 'Qutida nechta');
+    return [
+      _specHeading,
+      ..._specRows([
+        if (tile) ...[
+          ('tileLength', length, s.tileLength, _mm, ''),
+          ('tileWidth', width, s.tileWidth, _mm, ''),
+          ('joint', tr3('砖缝', 'Жік', 'Шов', 'Joint', ky: 'Жик', uz: 'Chok'), s.joint, _mm, ''),
+          ('tileBox', box, s.tileBox, unitName('pcs'), ''),
+        ] else ...[
+          ('boardLength', length, s.boardLength, _mm, ''),
+          ('boardWidth', width, s.boardWidth, _mm, ''),
+          ('boardBox', box, s.boardBox, unitName('pcs'), ''),
+        ],
+        ('spare', tr3('多买的损耗', 'Қосымша қор', 'Запас', 'Spare', ky: 'Кошумча запас', uz: 'Zaxira'), s.spare, '%', ''),
+      ], (k, v) => {'floor': {...s.toJson(), k: v}}),
     ];
   }
 

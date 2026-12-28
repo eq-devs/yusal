@@ -282,6 +282,82 @@ class BlockSpec {
       length, height, width, joint, pallet, wholePallets, spare, quality);
 }
 
+/// The tiles and boards of the floors as sold, mm: what covers a wet room
+/// and a dry one, how many come in a box, and what is bought on top for
+/// breakage, percent.
+@immutable
+class FloorSpec {
+  const FloorSpec(
+      {this.tileWidth = 600,
+      this.tileLength = 600,
+      this.joint = 2,
+      this.tileBox = 4,
+      this.boardWidth = 192,
+      this.boardLength = 1285,
+      this.boardBox = 8,
+      this.spare = 5});
+  final int tileWidth;
+  final int tileLength;
+  final int joint;
+  final int tileBox;
+  final int boardWidth;
+  final int boardLength;
+  final int boardBox;
+  final int spare;
+
+  static FloorSpec fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    const d = FloorSpec();
+    int i(String k, int or) => r.integer(m[k], '$p/$k', or);
+    return FloorSpec(
+        tileWidth: i('tileWidth', d.tileWidth),
+        tileLength: i('tileLength', d.tileLength),
+        joint: i('joint', d.joint),
+        tileBox: i('tileBox', d.tileBox),
+        boardWidth: i('boardWidth', d.boardWidth),
+        boardLength: i('boardLength', d.boardLength),
+        boardBox: i('boardBox', d.boardBox),
+        spare: i('spare', d.spare));
+  }
+
+  Json toJson() => {
+        'tileWidth': tileWidth,
+        'tileLength': tileLength,
+        'joint': joint,
+        'tileBox': tileBox,
+        'boardWidth': boardWidth,
+        'boardLength': boardLength,
+        'boardBox': boardBox,
+        'spare': spare,
+      };
+
+  String? get problem => tileWidth < 50 ||
+          tileWidth > 3000 ||
+          tileLength < 50 ||
+          tileLength > 3000 ||
+          joint < 0 ||
+          joint > 20 ||
+          boardWidth < 50 ||
+          boardWidth > 1000 ||
+          boardLength < 300 ||
+          boardLength > 6000 ||
+          tileBox < 1 ||
+          tileBox > 200 ||
+          boardBox < 1 ||
+          boardBox > 200 ||
+          spare < 0 ||
+          spare > 30
+      ? '地面材料尺寸无效'
+      : null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FloorSpec && '${toJson()}' == '${other.toJson()}';
+  @override
+  int get hashCode => Object.hash(tileWidth, tileLength, joint, tileBox,
+      boardWidth, boardLength, boardBox, spare);
+}
+
 /// What sheets, boards and blocks are sold as, written the way
 /// `docs/price-spec-dictionary.md` writes them for price lists: thickness
 /// and coating, sort and dryness, strength or density.
@@ -566,6 +642,7 @@ class CostDetails {
   CostDetails(
       {this.sheet,
       this.timber = const TimberSpec(),
+      this.floor = const FloorSpec(),
       Map<MasonryUnit, BlockSpec> blocks = const {},
       List<String> loose = const [],
       List<String> delivered = const [],
@@ -592,6 +669,7 @@ class CostDetails {
   /// Null uses the usual sheet of the covering chosen.
   final SheetSpec? sheet;
   final TimberSpec timber;
+  final FloorSpec floor;
   final Map<MasonryUnit, BlockSpec> blocks;
 
   /// Shopping-list keys the supplier opens a pack of, and keys whose price
@@ -628,6 +706,7 @@ class CostDetails {
   CostDetails copyWith(
           {SheetSpec? Function()? sheet,
           TimberSpec? timber,
+          FloorSpec? floor,
           Map<MasonryUnit, BlockSpec>? blocks,
           List<String>? loose,
           List<String>? delivered,
@@ -643,6 +722,7 @@ class CostDetails {
       CostDetails(
           sheet: sheet == null ? this.sheet : sheet(),
           timber: timber ?? this.timber,
+          floor: floor ?? this.floor,
           blocks: blocks ?? this.blocks,
           loose: loose ?? this.loose,
           delivered: delivered ?? this.delivered,
@@ -662,6 +742,7 @@ class CostDetails {
   Json toJson() => {
         if (sheet != null) 'sheet': sheet!.toJson(),
         if (timber != const TimberSpec()) 'timber': timber.toJson(),
+        if (floor != const FloorSpec()) 'floor': floor.toJson(),
         if (blocks.isNotEmpty)
           'blocks': {
             for (final u in MasonryUnit.values)
@@ -708,6 +789,9 @@ class CostDetails {
         timber: m['timber'] == null
             ? const TimberSpec()
             : TimberSpec.fromJson(m['timber'], '$p/timber', r),
+        floor: m['floor'] == null
+            ? const FloorSpec()
+            : FloorSpec.fromJson(m['floor'], '$p/floor', r),
         blocks: {
           for (final u in MasonryUnit.values)
             if (blocks[u.name] != null)
@@ -743,6 +827,7 @@ class CostDetails {
   Iterable<(String, String)> problems(String p) sync* {
     if (sheet?.problem case final m?) yield ('$p/sheet', m);
     if (timber.problem case final m?) yield ('$p/timber', m);
+    if (floor.problem case final m?) yield ('$p/floor', m);
     for (final e in blocks.entries) {
       if (e.value.problem case final m?) yield ('$p/blocks/${e.key.name}', m);
     }

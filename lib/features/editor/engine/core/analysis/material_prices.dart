@@ -242,20 +242,31 @@ typedef UnitPrice = ({int price, PriceSource source, PriceQuote? quote});
 
 /// The price of a product or an estimate line: the user's own, else the
 /// region's, else the example; null when there is none.
+///
+/// Insulation is listed for 100 mm; another thickness, said by [detail], is
+/// that much more or less. What the user gave is for the very board.
 UnitPrice? productPrice(String key, Currency currency, CostSpec spec,
-    {PriceBook? book}) {
+    {PriceBook? book, String detail = ''}) {
   final own = spec.prices[key];
   if (own != null) return (price: own, source: PriceSource.own, quote: null);
+  final mm =
+      key == 'insulation' ? int.tryParse(detail.split(' ').first) ?? 100 : 100;
+  int sized(int price) =>
+      mm == 100 ? price : math.max(1, (price * mm / 100).round());
   final quote =
       book != null && book.currency == currency ? book.prices[key] : null;
   if (quote != null) {
-    return (price: quote.price, source: PriceSource.region, quote: quote);
+    return (
+      price: sized(quote.price),
+      source: PriceSource.region,
+      quote: quote
+    );
   }
   final example =
       defaultMaterialPrices[currency]![key] ?? defaultPrices[currency]![key];
   return example == null
       ? null
-      : (price: example, source: PriceSource.example, quote: null);
+      : (price: sized(example), source: PriceSource.example, quote: null);
 }
 
 /// A line of the shopping list with its price.
@@ -316,7 +327,7 @@ List<MaterialCost> priceMaterials(
         // A quote for this very product, by its id on the list, comes before
         // a region's price of the kind; the user's own before either.
         final p = (spec.prices.containsKey(key) ? null : quotes[l.id]) ??
-            productPrice(key, currency, spec, book: book);
+            productPrice(key, currency, spec, book: book, detail: l.detail);
         final net = l.lines.values.fold(0.0, (s, v) => s + v);
         final all = math.max(net, l.parts.values.fold(0.0, (s, v) => s + v));
         final covered = d.contracts.containsKey(l.stage)

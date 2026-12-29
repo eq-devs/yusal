@@ -21,7 +21,7 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 /// asked of the code the app runs.
 void main() {
   test('sheet lengths respect both maximum and step after laps', () {
-    const s = SheetSpec(longest: 1450, step: 500, lap: 200);
+    const s = SheetSpec(longest: 1450, step: 500);
     expect(sheetLengths(6000, s), List.filled(8, 1000));
     for (var span = 1; span <= 14000; span += 37) {
       final pieces = sheetLengths(span.toDouble(), s);

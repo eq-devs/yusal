@@ -243,13 +243,30 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final volumes = masonryVolumes(doc, wt, st);
   final outer = structuralThickness(doc);
   final neighbours = <int, List<WallInfo>>{};
-  int mothers(LaidWall w) => layoutForWall(doc, derived, w,
-          keepCourses: false,
-          neighbours: neighbours.putIfAbsent(
-              w.floor, () => wallsOf(derived.floors[w.floor].base, f)))
-      .mothers;
-  void masonry(MasonryUnit unit, double m3, double thickness, String part,
-      int count, {double extra = 0, bool estimated = false}) {
+  int mothers(LaidWall w) {
+    final walls = neighbours.putIfAbsent(
+      w.floor,
+      () => wallsOf(derived.floors[w.floor].base, f),
+    );
+    final layout = layoutForWall(
+      doc,
+      derived,
+      w,
+      keepCourses: false,
+      neighbours: walls,
+    );
+    return layout.mothers;
+  }
+
+  void masonry(
+    MasonryUnit unit,
+    double m3,
+    double thickness,
+    String part,
+    int count, {
+    double extra = 0,
+    bool estimated = false,
+  }) {
     if (m3 <= 0) return;
     final line = part == 'outerWalls' ? 'masonryExt' : 'masonryInt';
     final b = spec.details.block(unit);
@@ -278,10 +295,16 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     }
   }
 
-  final outerCount = laidWallsOf(doc, derived, exterior: true)
-      .fold(0, (n, w) => n + mothers(w));
-  masonry(spec.outerUnit, volumes.exterior, outer, 'outerWalls', outerCount,
-      extra: st.gableArea * outer / 1e9);
+  final outside = laidWallsOf(doc, derived, exterior: true);
+  final outerCount = outside.fold(0, (n, w) => n + mothers(w));
+  masonry(
+    spec.outerUnit,
+    volumes.exterior,
+    outer,
+    'outerWalls',
+    outerCount,
+    extra: st.gableArea * outer / 1e9,
+  );
   final innerCount = <int, int>{};
   final inner = <int, double>{};
   for (final w in laidWallsOf(doc, derived, exterior: false)) {
@@ -500,8 +523,8 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     void sheeting(String key) {
       final p = sheets!;
       final size = '${p.spec.total}/${p.spec.cover} mm';
-      add(key, 'roof', p.priced, 'm2',
-          detail: p.spec.byCover ? '$size cover' : size, line: cover);
+      final detail = p.spec.byCover ? '$size cover' : size;
+      add(key, 'roof', p.priced, 'm2', detail: detail, line: cover);
     }
 
     // Trim comes in 2 m lengths, each run cut from its own.

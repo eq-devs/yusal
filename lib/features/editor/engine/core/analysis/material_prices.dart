@@ -339,18 +339,24 @@ Map<String, Purchase> ownerOrders(List<MaterialCost> list, SiteLedger book) {
     final prior = before[l.id] ?? 0.0;
     final total = prior + c.ownerNeed;
     before[l.id] = total;
-    Purchase order(double need) => buy(book.stillToOrder(l.id, need),
+    Purchase order(double need) {
+      final left = book.stillToOrder(l.id, need);
+      return buy(
+        left,
         pack: l.packSize,
         divisible: c.divisible,
-        step: l.unit == 'pcs' ? 1 : 0);
+        step: l.unit == 'pcs' ? 1 : 0,
+      );
+    }
+
     final first = order(prior);
     final last = order(total);
+    final packs = (last.packs ?? 0) - (first.packs ?? 0);
     orders['${l.stage}:${l.id}'] = Purchase(
-        need: last.need - first.need,
-        quantity: last.quantity - first.quantity,
-        packs: l.packSize == null
-            ? null
-            : (last.packs ?? 0) - (first.packs ?? 0));
+      need: last.need - first.need,
+      quantity: last.quantity - first.quantity,
+      packs: l.packSize == null ? null : packs,
+    );
   }
   return orders;
 }
@@ -362,10 +368,13 @@ String quoteKey(MaterialLine l) =>
 /// supplier opens one; the weight of whole bars; pieces and measures of
 /// everything else.
 List<MaterialCost> priceMaterials(
-    List<MaterialLine> list, Currency currency, CostSpec spec,
-    {PriceBook? book,
-    Map<String, UnitPrice> quotes = const {},
-    Set<String> installedProducts = const {}}) {
+  List<MaterialLine> list,
+  Currency currency,
+  CostSpec spec, {
+  PriceBook? book,
+  Map<String, UnitPrice> quotes = const {},
+  Set<String> installedProducts = const {},
+}) {
   final d = spec.details;
   bool contracted(String line) =>
       spec.installedPrices.contains(line) && spec.prices.containsKey(line);
@@ -385,10 +394,9 @@ List<MaterialCost> priceMaterials(
         // A quote for this very product, by its id on the list, comes before
         // a region's price of the kind; the user's own before either.
         final id = quoteKey(l);
-        final matched =
-            spec.prices.containsKey(key) || spec.prices.containsKey(l.id)
-                ? null
-                : quotes[id];
+        final own =
+            spec.prices.containsKey(key) || spec.prices.containsKey(l.id);
+        final matched = own ? null : quotes[id];
         final p = matched ??
             productPrice(key, currency, spec,
                 book: book, detail: l.detail, id: l.id);
@@ -412,7 +420,7 @@ List<MaterialCost> priceMaterials(
             quote: p?.quote,
             divisible: loose,
             includesLabour: matched != null && installedProducts.contains(id),
-            covered: covered.clamp(0.0, 1.0).toDouble());
+            covered: covered.clamp(0.0, 1.0));
       }()
   ];
 }

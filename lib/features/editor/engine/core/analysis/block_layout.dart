@@ -168,7 +168,7 @@ WallLayout layWall(double length, double height, List<PlanRect> gaps,
     final h = math.min(b.height.toDouble(), height - z);
     // A partial-height notch still consumes a block. Only a void
     // spanning the course can remove a run of whole blocks.
-    double limit(double x) => x.clamp(0.0, length).toDouble();
+    double limit(double x) => x.clamp(0.0, length);
     final cuts = [
       for (final g in gaps)
         if (g.bottom <= z + 0.01 && g.top >= z + h - 0.01)

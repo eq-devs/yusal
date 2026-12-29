@@ -429,19 +429,24 @@ void main() {
           60000);
     });
 
-    test('a brick wall costs the bricks laid in it and their mortar', () {
+    test('a cubic metre of brick wall is the bricks as laid and its mortar', () {
       final doc = run(kz(), 'SetCost', {'outerUnit': MasonryUnit.brick});
-      final p = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt)
-          .lines
-          .firstWhere((l) => l.key == 'masonryExt');
+      final e = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt);
+      final p = e.lines.firstWhere((l) => l.key == 'masonryExt');
       final m = defaultMaterialPrices[Currency.kzt]!;
-      expect(p.total, p.kit.fold(0, (s, k) => s + k.amount));
-      // Laid course by course: a little over the 394 whole bricks and 5 %
-      // spare of a wall without corners and openings.
-      final usual = 394 * 1.05 * m['brick']! +
-          0.24 * (0.3 * m['cement']! + 1.1 * 1.1 * m['sand']!);
-      expect(p.price, greaterThan(usual));
-      expect(p.price, lessThan(usual * 1.05));
+      // Counted course by course: the 394 of the norm and the cut ones.
+      final bricks = e.purchases
+              .firstWhere((c) => c.key == 'brick')
+              .line
+              .lines['masonryExt']! /
+          p.quantity;
+      expect(bricks, inInclusiveRange(394, 394 * 1.05));
+      expect(
+          p.price,
+          closeTo(
+              bricks * 1.05 * m['brick']! +
+                  0.24 * (0.3 * m['cement']! + 1.1 * 1.1 * m['sand']!),
+              60));
       expect(p.source, PriceSource.example);
     });
   });

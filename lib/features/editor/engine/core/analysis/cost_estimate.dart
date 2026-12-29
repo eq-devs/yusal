@@ -30,6 +30,10 @@ const costStages = [
   'other'
 ];
 
+/// Lines the price lists of the back end have no key for yet: priced by the
+/// example or the user, and not sent as a price report.
+const ownPriceKeys = {'doorOuter'};
+
 /// Example unit prices per currency.
 const defaultPrices = <Currency, Map<String, int>>{
   Currency.cny: {
@@ -63,6 +67,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'fireplace': 12000,
     'windows': 650,
     'doorEntry': 3000,
+    'doorOuter': 1500,
     'doorsInt': 900,
     'elecPoint': 60,
     'cable': 6,
@@ -119,6 +124,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'fireplace': 900000,
     'windows': 45000,
     'doorEntry': 200000,
+    'doorOuter': 100000,
     'doorsInt': 60000,
     'elecPoint': 4500,
     'cable': 450,
@@ -182,6 +188,7 @@ const costUnits = {
   'fireplace': 'pcs',
   'windows': 'm2',
   'doorEntry': 'pcs',
+  'doorOuter': 'pcs',
   'doorsInt': 'pcs',
   'elecPoint': 'pcs',
   'cable': 'm',
@@ -362,6 +369,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'gutter': 20,
     'windows': 80,
     'doorEntry': 250,
+    'doorOuter': 200,
     'doorsInt': 150,
     'elecPoint': 35,
     'cable': 3,
@@ -412,6 +420,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'gutter': 1500,
     'windows': 6000,
     'doorEntry': 20000,
+    'doorOuter': 15000,
     'doorsInt': 12000,
     'elecPoint': 2500,
     'cable': 250,
@@ -998,13 +1007,21 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   // Doors and windows.
   var glass = 0.0;
   var entry = 0;
+  var outer = 0;
   var inner = 0;
   for (final g in derived.floors) {
     for (final p in g.openings) {
       // One that does not fit its wall is an error, not a purchase.
       if (p.status != 'ok') continue;
       if (p.opening.kind == OpeningKind.door) {
-        p.host?.kind == 'exterior' ? entry++ : inner++;
+        switch (doorKey(doc, p)) {
+          case 'doorEntry':
+            entry++;
+          case 'doorOuter':
+            outer++;
+          default:
+            inner++;
+        }
       } else {
         glass += p.opening.width * p.opening.height / 1e6;
       }
@@ -1012,6 +1029,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   }
   line('windows', 'openings', glass);
   line('doorEntry', 'openings', entry.toDouble());
+  line('doorOuter', 'openings', outer.toDouble());
   line('doorsInt', 'openings', inner.toDouble());
 
   var clear = 0.0;

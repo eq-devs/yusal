@@ -39,6 +39,24 @@ void main() {
     expect(line(cost(own), 'finishArea').price, 18000);
   });
 
+  test('only the way in is priced as a front door', () {
+    // The boiler room has a door to the outside too.
+    final doc = kz();
+    final e = cost(doc);
+    expect(line(e, 'doorEntry').quantity, 1);
+    expect(line(e, 'doorOuter').quantity, 1);
+    expect(line(e, 'doorsInt').quantity, 5);
+    final bought = {
+      for (final c in e.purchases)
+        if (c.line.stage == 'openings') c.line.key: c.line.quantity
+    };
+    expect(bought['doorEntry'], 1);
+    expect(bought['doorOuter'], 1);
+    final none = cost(run(doc, 'SetMainEntrance', {'openingId': null}));
+    expect(none.lines.any((l) => l.key == 'doorEntry'), isFalse);
+    expect(line(none, 'doorOuter').quantity, 2);
+  });
+
   group('lines the estimate used to miss', () {
     test('belts, lintels, gutters, scaffolding, delivery and connections', () {
       final e = cost(kz());

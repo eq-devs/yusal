@@ -176,7 +176,8 @@ extension CostTabPart on HouseEditorState {
     final spec = history.present.extras.cost;
     final region = spec.region;
     if (region == null) return;
-    final known = examplePrices(Currency.kzt).keys.toSet();
+    final known =
+        examplePrices(Currency.kzt).keys.toSet().difference(ownPriceKeys);
     // Brick and cinder block are listed apart from the default masonry.
     String bookKey(String key) {
       final unit = key == 'masonryExt'

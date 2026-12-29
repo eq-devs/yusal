@@ -256,6 +256,9 @@ String costLineName(String key) => switch (key) {
           uz: 'Deraza (PVX, uch qavatli oyna)'),
       'doorEntry' => tr3('入户门', 'Кіреберіс есік', 'Входная дверь', 'Front door',
           ky: 'Кире бериш эшик', uz: 'Kirish eshigi'),
+      'doorOuter' => tr3('其他外门', 'Басқа сыртқы есік', 'Другая наружная дверь',
+          'Other outer door',
+          ky: 'Башка тышкы эшик', uz: 'Boshqa tashqi eshik'),
       'doorsInt' => tr3(
           '室内门', 'Ішкі есік', 'Межкомнатная дверь', 'Interior door',
           ky: 'Ички эшик', uz: 'Ichki eshik'),
@@ -613,6 +616,9 @@ String buyName(String key) => switch (key) {
         tr3('窗', 'Терезе', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
       'doorEntry' => tr3('入户门', 'Кіреберіс есік', 'Входная дверь', 'Front door',
           ky: 'Кире бериш эшик', uz: 'Kirish eshigi'),
+      'doorOuter' => tr3('其他外门', 'Басқа сыртқы есік', 'Другая наружная дверь',
+          'Other outer door',
+          ky: 'Башка тышкы эшик', uz: 'Boshqa tashqi eshik'),
       'doorInt' => tr3(
           '室内门', 'Ішкі есік', 'Межкомнатная дверь', 'Interior door',
           ky: 'Ички эшик', uz: 'Ichki eshik'),

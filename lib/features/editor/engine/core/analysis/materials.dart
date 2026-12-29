@@ -145,6 +145,15 @@ double parapetFlashing(HouseDocument doc, FloorBase top) {
       0.3;
 }
 
+/// What a door is bought as: the way in, another door to the outside (a
+/// boiler room, a terrace) or one between rooms.
+String doorKey(HouseDocument doc, OpeningPlacement p) =>
+    p.host?.kind != 'exterior'
+        ? 'doorInt'
+        : p.opening.id == doc.mainEntranceOpeningId
+            ? 'doorEntry'
+            : 'doorOuter';
+
 List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final x = doc.extras;
   final f = x.foundation;
@@ -578,11 +587,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     for (final p in g.openings) {
       if (p.status != 'ok') continue;
       final o = p.opening;
-      final key = o.kind != OpeningKind.door
-          ? 'window'
-          : p.host?.kind == 'exterior'
-              ? 'doorEntry'
-              : 'doorInt';
+      final key = o.kind != OpeningKind.door ? 'window' : doorKey(doc, p);
       add(key, 'openings', 1, 'pcs',
           detail: '${o.width}×${o.height}',
           priceFactor:

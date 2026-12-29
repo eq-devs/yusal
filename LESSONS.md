@@ -3,6 +3,8 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-29 A door in the outside wall upstairs with no balcony, and a room entered only from the street, passed every check. R16 and R17. → `test/layout_checks_test.dart`.
+- 2026-12-29 Every door to the outside was priced as a front door, a boiler room's too. → `test/estimate_materials_test.dart` 'only the way in is priced as a front door'.
 - 2026-12-29 Every room of a ready-made house had a door in the outer wall and none inside; upstairs they opened into the air, and the stairs took the bathroom's place. → `test/templates_test.dart` '… template is a house one can live in'.
 - 2026-12-29 A payment written down stayed in memory for a second and a half, and closing the app in that time lost it without a word. An entry is on disk before its form closes; when it can't be, the form says so and the book is as before. → `test/cost/pages_test.dart` 'an entry is on disk when the form closes, or the form says not'.
 - 2026-12-29 Deleting a damaged design removed it at once with its versions and photos, and a file of a later version was called damaged and offered for deletion. Damaged files go to the trash; a newer file is only kept and exported. → `test/house_safety_test.dart`.

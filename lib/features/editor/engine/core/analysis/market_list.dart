@@ -265,6 +265,69 @@ List<SiteEvent> boughtEvents(BuyGroup g, Map<MaterialCost, double> got,
               stage: c.line.stage)
     ];
 
+/// How much of [g] is still to buy and how much there is to buy in all: in
+/// whole packs where it is sold by them, in its unit otherwise.
+({double left, double all, bool packs}) leftToBuy(
+    BuyGroup g, Map<MaterialCost, double> got) {
+  final size = g.first.line.packSize ?? 0;
+  final packs = size > 0 && g.rows.every((c) => c.line.packs != null);
+  double count(double v) =>
+      packs ? (v / size - 1e-6).ceilToDouble() : math.max(0, v);
+  return (
+    left: g.rows.fold(
+        0.0, (s, c) => s + math.max(0, count(c.ownerNeed - (got[c] ?? 0)))),
+    all: g.rows.fold(0.0, (s, c) => s + count(c.ownerNeed)),
+    packs: packs
+  );
+}
+
+/// What is still to pay for [rows], the share of each that is here left out.
+double dueFor(Iterable<MaterialCost> rows, Map<MaterialCost, double> got) =>
+    rows.fold(
+        0.0,
+        (s, c) =>
+            s +
+            (c.ownerNeed <= 0
+                ? 0
+                : c.total * (1 - math.min(1, (got[c] ?? 0) / c.ownerNeed))));
+
+/// The entries that make [total] of [g], in its unit, what is bought: more
+/// deliveries, or the ticked ones taken back and written anew. Null when
+/// less is said than what came some other way.
+List<SiteEvent>? boughtInAll(BuyGroup g, Map<MaterialCost, double> got,
+    List<SiteEvent> events, double total,
+    {required String date, required String Function() id}) {
+  final here = g.rows.fold(0.0, (s, c) => s + (got[c] ?? 0));
+  if ((total - here).abs() < 0.005) return const [];
+  final ticked = total < here ? tickedEvents(g, events) : const <SiteEvent>[];
+  final rest = here - ticked.fold(0.0, (s, e) => s + e.quantity / 100);
+  if (total < rest - 0.005) return null;
+  var more = total - (total < here ? math.max(0, rest) : here);
+  final out = [
+    for (final e in ticked)
+      SiteEvent(id: id(), kind: SiteEventKind.reverse, date: date, ref: e.id)
+  ];
+  for (final (i, c) in g.rows.indexed) {
+    if (more < 0.005) break;
+    final last = i == g.rows.length - 1;
+    final room =
+        math.max(0.0, c.ownerNeed - (total < here ? 0 : (got[c] ?? 0)));
+    final q = last ? more : math.min(more, room);
+    if (q < 0.005) continue;
+    out.add(SiteEvent(
+        id: id(),
+        kind: SiteEventKind.receive,
+        date: date,
+        item: c.line.key,
+        detail: c.line.detail,
+        unit: c.line.unit,
+        quantity: (q * 100).round(),
+        stage: c.line.stage));
+    more -= q;
+  }
+  return out;
+}
+
 /// The deliveries a tick wrote down for [g] and nothing took back since:
 /// for its stages, from no order and no named seller.
 List<SiteEvent> tickedEvents(BuyGroup g, List<SiteEvent> events) {

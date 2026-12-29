@@ -366,17 +366,24 @@ void main() {
     await mount(t);
     Finder mark(String row, String source) =>
         find.descendant(of: key(row), matching: key('price-$source'));
+    // No region is chosen: every price is the built-in example, which the
+    // house's head says once; no amount carries a mark.
+    expect(
+        find.descendant(of: key('cost-sources'), matching: find.text('全部按示例价')),
+        findsOneWidget);
     await t.tap(key('cost-lens-stage'));
     await t.pumpAndSettle();
     await tap(t, key('cost-stage-found'));
     await tap(t, key('cost-line-concrete'));
-    // No region is chosen: the price is the built-in example.
-    expect(mark('cost-line-concrete', 'example'), findsOneWidget);
+    expect(key('cost-line-concrete'), findsOneWidget);
+    expect(key('price-example'), findsNothing);
     await t.enterText(find.byType(TextField).last, '99000');
     await t.tap(find.text('确定'));
     await t.pumpAndSettle();
+    // Now the prices are of two kinds, and every amount says which.
     expect(mark('cost-line-concrete', 'own'), findsOneWidget);
     expect(mark('cost-line-concrete', 'example'), findsNothing);
+    expect(key('price-example'), findsWidgets);
     // The mark is said, not only drawn.
     expect(find.bySemanticsLabel(RegExp('你的报价')), findsWidgets);
     // What to buy carries the same marks.
@@ -402,9 +409,10 @@ void main() {
     expect(find.byType(DataTable), findsNothing);
     expect(find.byType(Table), findsNothing);
     expect(key('shopping-share'), findsOneWidget);
-    final all = t.widget<Text>(key('cost-sum')).data;
+    String sum() => t.widget<Text>(key('cost-sum')).textSpan!.toPlainText();
+    final all = sum();
     await tap(t, key('shopping-roof'));
-    expect(t.widget<Text>(key('cost-sum')).data, isNot(all));
+    expect(sum(), isNot(all));
     final rows = find.byWidgetPredicate((w) =>
         w.key is ValueKey<String> &&
         (w.key! as ValueKey<String>).value.startsWith('buy-'));

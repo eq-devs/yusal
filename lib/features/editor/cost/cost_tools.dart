@@ -166,24 +166,26 @@ extension CostToolsPart on HouseEditorState {
             uz: 'Hovli va yordamchi binolar'),
       };
 
-  /// The same in a word, where there is one, to stand under a step.
-  String costStageShort(String key) {
-    final name = costStageName(key);
-    return tr3(
-        switch (key) {
-          'prep' => '准备',
-          'walls' => '墙体',
-          'mep' => '水电',
-          'finish' => '装修',
-          'found' || 'roof' || 'openings' => name,
-          _ => '院子',
-        },
-        name,
-        name,
-        name,
-        ky: name,
-        uz: name);
-  }
+  /// A stage in a word, to stand under its step and in a row of chips.
+  String costStageShort(String key) => switch (key) {
+        'prep' || 'general' => tr3('准备', 'Дайындық', 'Подготовка', 'Prep',
+            ky: 'Даярдык', uz: 'Tayyorlov'),
+        'found' => tr3('基础', 'Іргетас', 'Фундамент', 'Footing',
+            ky: 'Пайдубал', uz: 'Poydevor'),
+        'walls' => tr3('墙体', 'Қабырға', 'Стены', 'Walls',
+            ky: 'Дубал', uz: 'Devor'),
+        'roof' =>
+          tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+        'openings' => tr3('门窗', 'Есік-терезе', 'Окна, двери', 'Openings',
+            ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
+        'mep' => tr3('水电', 'Желілер', 'Сети', 'Utilities',
+            ky: 'Тармактар', uz: 'Tarmoqlar'),
+        'finish' => tr3('装修', 'Әрлеу', 'Отделка', 'Finish',
+            ky: 'Жасалга', uz: 'Pardoz'),
+        'site' =>
+          tr3('院子', 'Аула', 'Двор', 'Yard', ky: 'Короо', uz: 'Hovli'),
+        _ => costStageName(key),
+      };
 
   // ------------------------------------------------------------- target
 

@@ -231,7 +231,7 @@ void main() {
     }
 
     SchedulerBinding.instance.removeTimingsCallback(collect);
-    binding.reportData = report;
+    binding.reportData = {...?binding.reportData, ...report};
     await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
     await t.pump(const Duration(milliseconds: 400));
   });

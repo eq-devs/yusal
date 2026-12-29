@@ -1196,8 +1196,6 @@ extension PhoneCostPart on HouseEditorState {
                     fontWeight: FontWeight.w600,
                     color: room.over ? t.warnText : t.ok,
                     fontFeatures: _figures))),
-      // Example prices are said in full: the figure is only as good as
-      // them.
       if (priceBookOld)
         InkWell(
             key: const Key('cost-prices-old'),
@@ -1211,8 +1209,9 @@ extension PhoneCostPart on HouseEditorState {
                             ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау', 'Цены региона не загрузились, повторить', 'Regional prices did not load. Try again', ky: 'Аймак баасы жүктөлгөн жок, кайталоо', uz: 'Hudud narxi yuklanmadi, qaytarish')
                             : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту', 'Цены региона с прошлого раза, обновить', 'Regional prices are from last time. Update', ky: 'Аймак баасы мурунку, жаңыртуу', uz: 'Hudud narxi avvalgi, yangilash'),
                         style: TextStyle(fontSize: 13, color: t.warnText))))),
+      sourceStrip(e),
       // One thing to do at a time, so the sheet at rest is not cut.
-      if (!priceBookOld && (e.missing.isNotEmpty || e.examplePrices > 0))
+      if (!priceBookOld && e.missing.isNotEmpty)
         InkWell(
             key: const Key('cost-gaps'),
             onTap: () => openCostPage('gaps'),
@@ -1220,10 +1219,7 @@ extension PhoneCostPart on HouseEditorState {
                 constraints: const BoxConstraints(minHeight: 32),
                 child: Row(children: [
               Flexible(child: Text(
-            e.missing.isNotEmpty
-                ? tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}')
-                : tr3('还有 ${e.examplePrices} 项使用示例单价', 'Үлгі бағалар саны — ${e.examplePrices}', 'Примерных цен — ${e.examplePrices}', 'Example prices still in use · ${e.examplePrices}', ky: 'Үлгү баалар — ${e.examplePrices}', uz: 'Namunaviy narxlar · ${e.examplePrices}'),
-            key: const Key('cost-example-prices'),
+            tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}'),
             style: TextStyle(fontSize: 13, color: t.warnText))),
               Icon(YIcons.chevronRight, size: 16, color: t.warnText),
             ]))),

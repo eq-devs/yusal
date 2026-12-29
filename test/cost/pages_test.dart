@@ -154,13 +154,52 @@ void main() {
       (t) async {
     await open(t);
     await snap(t, '01_cost');
-    await tap(t, at('cost-gaps'));
+    await tap(t, at('cost-sources'));
     expect(editor.costOpen, 'gaps');
     expect(at('source-bar'), findsOneWidget);
     await snap(t, '02_gaps');
     editor.costBackStep();
     await t.pumpAndSettle();
     expect(editor.costOpen, isNull);
+    await end(t);
+  });
+
+  testWidgets('whose prices the total stands on, and the five to price first',
+      (t) async {
+    await open(t);
+    final e = editor.estimate;
+    double from(PriceSource s) => e.lines.fold(0.0, (a, l) => a + l.from(s));
+    expect(
+        find.descendant(
+            of: at('cost-sources'),
+            matching: find.text(
+                '示例价 ${editor.shortCash(from(PriceSource.example))}')),
+        findsOneWidget);
+    await tap(t, at('cost-sources'));
+    expect(find.text('金额最大的 5 项还在用示例价'), findsOneWidget);
+    // The dearest comes first and takes a price on the spot.
+    final biggest = [
+      for (final c in e.purchases)
+        if (c.price != null && c.source == PriceSource.example) c.total + 0.0,
+      for (final l in e.lines)
+        if (!l.custom && l.kit.isEmpty && l.source == PriceSource.example)
+          l.total + 0.0,
+    ].reduce((a, b) => a > b ? a : b);
+    final rows = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('gap-'));
+    expect(
+        find.descendant(
+            of: rows.first,
+            matching: find.text(editor.costCash(biggest.round(), e.currency))),
+        findsOneWidget);
+    await tap(t, rows.first);
+    await t.enterText(find.byType(TextField).first, '7');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    final after = editor.estimate;
+    expect(after.lines.fold(0.0, (a, l) => a + l.from(PriceSource.own)),
+        greaterThan(0));
     await end(t);
   });
 

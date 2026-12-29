@@ -510,6 +510,7 @@ extension CostTabPart on HouseEditorState {
                     ky: 'Жалпы аянт (бардык кабаттар)',
                     uz: 'Umumiy maydon (barcha qavatlar)')),
           ], minWidth: 150),
+          sourceStrip(e),
           Wrap(
               spacing: 12,
               runSpacing: 8,

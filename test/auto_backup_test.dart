@@ -1,4 +1,6 @@
 // A signed-in person's houses are in the account without a tap.
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
@@ -205,5 +207,142 @@ void main() {
     await settle();
     expect(cloud.kept, contains(id));
     expect(await BackupMarks.read(id, account: 'bolat'), isNotNull);
+  });
+
+  group('two devices, one book', () {
+    // The marks of each phone are its own.
+    final marks = <ProjectStore, Map<String, Object>>{};
+    late ProjectStore other;
+    late AutoBackup otherAuto;
+    Future<void> on(ProjectStore phone) async {
+      final prefs = await SharedPreferences.getInstance();
+      final last = phone == store ? other : store;
+      marks[last] = {for (final k in prefs.getKeys()) k: prefs.get(k)!};
+      SharedPreferences.setMockInitialValues(marks[phone] ?? {});
+    }
+
+    Future<HouseDocument> pay(ProjectStore phone, String id, String entry) async {
+      final doc = await phone.openProject(id);
+      final r = executeCommand(
+          extractDesignState(doc),
+          DesignCommand('RecordSite', {
+            'events': [
+              {'id': entry, 'kind': 'pay', 'date': '2026-12-29', 'amount': 10}
+            ]
+          }),
+          CommandContext(newId: () => 'x', now: () => 't'));
+      return phone.saveProject(
+          id, composeDocument(doc.meta, (r as Applied).newState));
+    }
+
+    Set<String> book(HouseDocument d) =>
+        {for (final e in d.extras.cost.details.events) e.id};
+    const all = {'a1', 'a2', 'a3', 'b1', 'b2', 'b3'};
+
+    /// The same house on both, in step with the account.
+    Future<String> shared() async {
+      auto.stop();
+      auto = AutoBackup(store, cloud,
+          account: () => me, rest: const Duration(hours: 1), look: Duration.zero)
+        ..start();
+      other = ProjectStore(fileSystem: MemoryFiles(), owners: MemoryOwners())
+        ..currentOwner = () => me;
+      otherAuto = AutoBackup(other, cloud,
+          account: () => me, rest: const Duration(hours: 1), look: Duration.zero)
+        ..start();
+      addTearDown(otherAuto.stop);
+      final id = await store.createProject(house());
+      await settle();
+      final there = loadHouse(utf8.encode(cloud.kept[id]!.houseText)).document!;
+      await on(other);
+      expect(await other.createProject(there, id: id), id);
+      await BackupMarks.write(id, there.meta.updatedAt, account: me);
+      await pumpEventQueue();
+      await otherAuto.flush();
+      return id;
+    }
+
+    test('three entries on each are six on both', () async {
+      final id = await shared();
+      await on(store);
+      for (final e in ['a1', 'a2', 'a3']) {
+        await pay(store, id, e);
+      }
+      await settle();
+      await on(other);
+      for (final e in ['b1', 'b2', 'b3']) {
+        await pay(other, id, e);
+      }
+      await pumpEventQueue();
+      await otherAuto.flush();
+      expect(book(await other.openProject(id)), all);
+      await on(store);
+      await store.listProjects();
+      await settle();
+      expect(book(await store.openProject(id)), all);
+      expect(
+          book(loadHouse(utf8.encode(cloud.kept[id]!.houseText)).document!),
+          all);
+      // In step, nothing more goes back and forth.
+      final uploads = cloud.uploads;
+      for (final (phone, a) in [(other, otherAuto), (store, auto)]) {
+        await on(phone);
+        await phone.listProjects();
+        await pumpEventQueue();
+        await a.flush();
+      }
+      expect(cloud.uploads, uploads);
+    });
+
+    test('an entry brought in while the house is open is not saved over',
+        () async {
+      final id = await shared();
+      final open = await other.openProject(id);
+      await pay(other, id, 'b1');
+      // The editor still holds the house as it was opened.
+      final saved = await other.saveProject(id, open);
+      expect(book(saved), {'b1'});
+      expect(book(await other.openProject(id)), {'b1'});
+    });
+
+    test('a house changed too is left to the user, its entries here kept',
+        () async {
+      final id = await shared();
+      await on(store);
+      await pay(store, id, 'a1');
+      await settle();
+      final there = cloud.kept[id];
+      await on(other);
+      await pay(other, id, 'b1');
+      await other.renameProject(id, 'Екі');
+      await pumpEventQueue();
+      await otherAuto.flush();
+      expect(cloud.kept[id], same(there));
+      expect(book(await other.openProject(id)), {'b1'});
+    });
+  });
+
+  test('an older version and a copy from the trash keep every entry', () async {
+    HouseDocument paid(HouseDocument d, String id) => composeDocument(
+        d.meta,
+        (executeCommand(
+                extractDesignState(d),
+                DesignCommand('RecordSite', {
+                  'events': [
+                    {'id': id, 'kind': 'pay', 'date': '2026-12-29', 'amount': 1}
+                  ]
+                }),
+                CommandContext(newId: () => 'x', now: () => 't')) as Applied)
+            .newState);
+    Set<String> book(HouseDocument d) =>
+        {for (final e in d.extras.cost.details.events) e.id};
+    final first = house();
+    final id = await store.createProject(first);
+    await store.saveProject(id, paid(first, 'e1'));
+    await store.restoreVersion(id, (await store.versions(id)).first);
+    expect(book(await store.openProject(id)), {'e1'});
+    await store.deleteProject(id);
+    expect(await store.createProject(paid(first, 'e2'), id: id), id);
+    expect(book(await store.openProject(id)), {'e1', 'e2'});
   });
 }

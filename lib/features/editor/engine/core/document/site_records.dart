@@ -59,3 +59,31 @@ bool _hasSums(CostSpec c) =>
 /// Whether [next] is the house of [doc] with only its site records changed.
 bool onlySiteRecords(HouseDocument doc, HouseDocument next) =>
     extractDesignState(withSiteRecords(doc, next)) == extractDesignState(next);
+
+/// [doc] with the entries of [other]'s book that its own lacks, by their
+/// ids. The book is only ever added to, so a whole document put in place
+/// of another first takes in what the other has.
+HouseDocument withEventsOf(HouseDocument doc, HouseDocument other) {
+  final mine = doc.extras.cost.details.events;
+  final ids = {for (final e in mine) e.id};
+  final more = [
+    for (final e in other.extras.cost.details.events)
+      if (!ids.contains(e.id)) e
+  ];
+  return more.isEmpty ? doc : _withEvents(doc, [...mine, ...more]);
+}
+
+HouseDocument _withEvents(HouseDocument doc, List<SiteEvent> events) {
+  final cost = doc.extras.cost;
+  return withExtras(
+      doc,
+      doc.extras.copyWith(
+          cost: cost.copyWith(details: cost.details.copyWith(events: events))));
+}
+
+/// Whether [a] and [b] are one house by one name, but for the entries in
+/// the book of the site.
+bool sameButEvents(HouseDocument a, HouseDocument b) =>
+    a.meta.name == b.meta.name &&
+    extractDesignState(_withEvents(a, const [])) ==
+        extractDesignState(_withEvents(b, const []));

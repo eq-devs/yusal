@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/document/site_records.dart';
 import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
 import 'package:yusal/features/backup/state/backup.dart';
@@ -10,6 +11,8 @@ import 'package:yusal/features/backup/state/backup.dart';
 export 'package:yusal/features/backup/state/backup.dart' show BackupMarks;
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/funnel.dart';
+import 'package:yusal/service/storage/house_import.dart';
+import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
@@ -100,9 +103,24 @@ class _BackupTile extends StatelessWidget {
     late Future<void> Function() resolveConflict;
 
     Future<void> upload({bool force = false}) async {
-      final doc = e!.document;
+      var doc = e!.document;
+      final backups = context.read(backupRepositoryProvider);
       try {
-        await context.read(backupRepositoryProvider).upload(
+        // Written over, the account's copy leaves the entries of its book.
+        final old = force ? await backups.backup(e.id) : null;
+        if (old != null) {
+          final theirs = loadHouse(utf8.encode(old.houseText));
+          if (needsNewerApp(theirs)) {
+            if (context.mounted) toast(context, corruptReason(newerFile));
+            return;
+          }
+          final book = theirs.document;
+          if (book != null) {
+            final whole = withEventsOf(doc, book);
+            if (!identical(whole, doc)) doc = await store.saveProject(e.id, whole);
+          }
+        }
+        await backups.upload(
             projectId: e.id,
             name: doc.meta.name,
             houseText: encodeHouse(doc),

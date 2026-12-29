@@ -388,8 +388,9 @@ class ProjectStore {
   Future<String> createProject(HouseDocument doc, {String? id}) =>
       _serial(() => _createProject(doc, id));
 
-  Future<String> _createProject(HouseDocument doc, String? id) async {
-    final text = _checked(doc);
+  Future<String> _createProject(HouseDocument made, String? id) async {
+    var doc = made;
+    _checked(doc);
     final me = currentOwner?.call();
     final registry = owners;
     final owned = await registry?.load();
@@ -404,8 +405,22 @@ class ProjectStore {
         RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
         (owned?[id] == null || owned?[id] == me)) {
       final taken = (await files.ids()).contains(id);
-      fromTrash =
-          taken && await _trashedAt(id) != null && await _keepReplaced(id, doc);
+      if (taken && await _trashedAt(id) != null) {
+        final (old, _) = await _readEntry(id);
+        if (old != null && await _keepReplaced(id, old.document, doc)) {
+          fromTrash = true;
+          final whole = withEventsOf(doc, old.document);
+          // With more in it than the copy it came from, it is newer.
+          if (!identical(whole, doc)) {
+            doc = composeDocument(
+                Meta(
+                    name: doc.meta.name,
+                    createdAt: doc.meta.createdAt,
+                    updatedAt: DateTime.now().toUtc().toIso8601String()),
+                extractDesignState(whole));
+          }
+        }
+      }
       if (!taken || fromTrash) projectId = id;
     }
     if (me != currentOwner?.call()) {
@@ -414,7 +429,7 @@ class ProjectStore {
     if (me != null && registry != null && owned != null) {
       await registry.save({...owned, projectId: me});
     }
-    await files.write(projectId, text);
+    await files.write(projectId, _checked(doc));
     if (fromTrash) {
       await files.writeSide(projectId, _trashMark, null);
       trash = [for (final t in trash) if (t.id != projectId) t];
@@ -426,15 +441,12 @@ class ProjectStore {
     return projectId;
   }
 
-  /// Keeps what design [id] holds in the trash as an earlier version of
-  /// [next], about to replace it. False when it could not be kept, so it
+  /// Keeps [old], what design [id] holds in the trash, as an earlier
+  /// version of [next], about to replace it. False when it could not be kept, so it
   /// must not be replaced.
-  Future<bool> _keepReplaced(String id, HouseDocument next) async {
-    final (entry, _) = await _readEntry(id);
-    if (entry == null) return false;
-    return entry.document == next ||
-        await _keepVersion(id, entry.document, always: true);
-  }
+  Future<bool> _keepReplaced(
+          String id, HouseDocument old, HouseDocument next) async =>
+      old == next || await _keepVersion(id, old, always: true);
 
   static const _orderKey = 'project-order';
 
@@ -492,15 +504,35 @@ class ProjectStore {
     return text;
   }
 
+  /// [doc] in place of design [id], with the entries of its book that
+  /// [doc] lacks (another device's, brought in meanwhile).
   Future<HouseDocument> saveProject(String id, HouseDocument doc) async {
     await _checkOwner(id);
-    final timestamp = DateTime.now().toUtc().toIso8601String();
-    final saved = composeDocument(
-        Meta(
-            name: doc.meta.name,
-            createdAt: doc.meta.createdAt,
-            updatedAt: timestamp),
-        extractDesignState(doc));
+    final before = _entries.where((e) => e.id == id).firstOrNull;
+    final whole = before == null ? doc : withEventsOf(doc, before.document);
+    return _write(
+        id,
+        composeDocument(
+            Meta(
+                name: doc.meta.name,
+                createdAt: doc.meta.createdAt,
+                updatedAt: DateTime.now().toUtc().toIso8601String()),
+            extractDesignState(whole)));
+  }
+
+  /// Takes the account's copy [doc] of design [id] as it is, its time
+  /// included. False, changing nothing, when the design here was saved
+  /// since [over].
+  Future<bool> takeCopy(String id, HouseDocument doc,
+      {required String over}) async {
+    await _checkOwner(id);
+    final now = _entries.where((e) => e.id == id).firstOrNull?.document;
+    if (now == null || now.meta.updatedAt != over) return false;
+    await _write(id, doc);
+    return true;
+  }
+
+  Future<HouseDocument> _write(String id, HouseDocument saved) async {
     final text = _checked(saved);
     final before = _entries.where((e) => e.id == id).firstOrNull;
     if (before != null) await _keepVersion(id, before.document);
@@ -650,7 +682,11 @@ class ProjectStore {
     if (now != null && !await _keepVersion(id, now, always: true)) {
       throw StateError('The current design was not kept');
     }
-    await saveProject(id, now == null ? doc : withSiteRecords(doc, now));
+    await saveProject(
+        id,
+        now == null
+            ? doc
+            : withEventsOf(withSiteRecords(doc, now), doc));
     corruptProjects.remove(id);
     return true;
   }

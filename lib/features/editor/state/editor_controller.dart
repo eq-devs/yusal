@@ -199,6 +199,7 @@ class EditorController extends ChangeNotifier {
       if (first) Funnel.designFirstSaved();
       if (!_disposed) {
         dirty = document != doc;
+        history.takeEvents(saved);
         status = dirty
             ? SaveStatus.unsaved
             : store.indexWarning != null

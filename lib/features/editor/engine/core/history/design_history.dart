@@ -50,6 +50,10 @@ class DesignHistory {
     return true;
   }
 
+  /// Takes in the entries another device wrote, found in [saved].
+  void takeEvents(HouseDocument saved) =>
+      _present = withEventsOf(_present, saved);
+
   /// Takes entry [id] out of the book of the site: it was never written
   /// down. One that was is taken back by another entry instead.
   void dropEvent(String id) {

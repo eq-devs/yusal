@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/analysis/deliveries.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/services.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 
 export 'package:yusal/features/editor/engine/core/analysis/market_quotes.dart';
@@ -707,6 +708,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     {Currency currency = Currency.cny,
     PriceBook? book,
     String? rebarGrade,
+    String? today,
     String? concreteGrade}) {
   final x = doc.extras;
   final spec = x.cost;
@@ -737,7 +739,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
               x.foundation.concrete);
   final market = storedSnapshot == null
       ? null
-      : readMarketAnswer(storedSnapshot, spec.region, cur, requests);
+      : readMarketAnswer(storedSnapshot, spec.region, cur, requests,
+          today: today ?? marketDay());
   // A line is priced from the market only when every part of it is: rebar
   // of all its diameters, or the whole volume of ready-mix.
   final delivered = <String>{};
@@ -751,15 +754,22 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     final parts = market.of(key).toList();
     if (parts.isEmpty || parts.any((p) => !p.priced)) return null;
     final qty = parts.fold(0.0, (a, p) => a + p.quantity);
-    if ((qty - quantity).abs() > math.max(1e-6, quantity * 1e-6)) return null;
-    final total = parts.fold(0, (a, p) => a + p.amount!);
+    final partial = (qty - quantity).abs() > math.max(1e-6, quantity * 1e-6);
+    // Ready-mix is requested net of orders. Only the remainder gets
+    // the new installed rate. Keep the old basis for the earlier lot.
+    if (partial && (key != 'concrete' || qty > quantity)) return null;
+    final prior = partial ? quantity - qty : 0.0;
+    final oldPrice = regional?.prices[key]?.price;
+    final earlier = partial ? (prior * (oldPrice ?? prices[key]!)).round() : 0;
+    final total = parts.fold(earlier, (a, p) => a + p.amount!);
     final dates = parts.map((p) => p.date ?? '').toList()..sort();
     final price = (total / quantity).round();
-    if (parts.every((p) => p.delivery == 'yes' && !p.deliveryPending)) {
+    if (!partial &&
+        parts.every((p) => p.delivery == 'yes' && !p.deliveryPending)) {
       delivered.add(key);
     }
     final work = parts.where((p) => !p.includesLabour);
-    final mixed = work.isNotEmpty && work.length != parts.length;
+    final mixed = (partial || work.isNotEmpty) && work.length != parts.length;
     return CostLine(
         key: key,
         stage: stage,
@@ -769,10 +779,17 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         estimated: estimated,
         fixedTotal: total.toDouble(),
         labourQuantity:
-            mixed ? work.fold<double>(0.0, (s, p) => s + p.quantity) : null,
-        labourBase:
-            mixed ? work.fold<double>(0.0, (s, p) => s + p.amount!) : null,
+            mixed ? work.fold<double>(prior, (s, p) => s + p.quantity) : null,
+        labourBase: mixed
+            ? work.fold<double>(earlier.toDouble(), (s, p) => s + p.amount!)
+            : null,
         source: PriceSource.region,
+        mix: partial && oldPrice == null
+            ? {
+                PriceSource.example: earlier,
+                PriceSource.region: total - earlier,
+              }
+            : const {},
         quote: PriceQuote(price,
             source: parts.map((p) => p.status).toSet().join('+'),
             date: dates.first),
@@ -781,8 +798,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             labour[key] ??
             0,
         ownLabour: spec.labourPrices.containsKey(key),
-        service:
-            serviceLines.contains(key) || parts.every((p) => p.includesLabour));
+        service: serviceLines.contains(key) ||
+            (!partial && parts.every((p) => p.includesLabour)));
   }
 
   final details = spec.details;
@@ -808,6 +825,15 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
           )
       });
   final kits = lineKits(priced);
+  final orders = priced.any((m) => m.includesLabour)
+      ? ownerOrders(priced, SiteLedger.of(details.events))
+      : null;
+  double installedShare(MaterialCost m) {
+    if (!m.includesLabour || m.line.quantity <= 0) return 0;
+    final order = orders!['${m.line.stage}:${m.line.id}']!;
+    return (order.need / m.line.quantity).clamp(0.0, 1.0);
+  }
+
   final contracts = {
     for (final e in details.contracts.entries)
       if (stageInScope(details.scope, e.key)) e.key: e.value
@@ -850,18 +876,25 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         !installed &&
         (product || own == null && quote == null);
     final sum = parts.fold(0, (s, p) => s + p.amount);
-    final bundled = parts
-        .where((p) => p.product.includesLabour)
-        .fold(0, (s, p) => s + p.amount);
-    // An installed sheet covers the roof area; trim cannot add that
-    // area a second time. Steel work is measured in tonnes per diameter.
-    final measured = parts.where((p) =>
-        p.product.key == key ||
-        const {'roofSheet', 'profiledSheet', 'seamSheet'}
-            .contains(p.product.key));
-    final installedMeasure = measured
-        .where((p) => p.product.includesLabour)
-        .fold(0.0, (s, p) => s + p.product.quantity);
+    final bundled = parts.fold<double>(
+        0.0, (s, p) => s + p.amount * installedShare(p.product));
+    // Installation covers work, not spare packs or expensive trim. Use
+    // each primary product's net contribution to this particular line.
+    double measure(MaterialCost m) {
+      final k = m.line.key;
+      if (k == key) return m.quantity;
+      if (const {'roofSheet', 'profiledSheet', 'seamSheet'}.contains(k) ||
+          (k == 'timber' && (key == 'roofFrame' || key == 'atticFloor')) ||
+          (key.startsWith('masonry') &&
+              const {'brick', 'blockAerated', 'blockCinder'}.contains(k))) {
+        return (m.line.lines[key] ?? 0) * m.line.priceFactor;
+      }
+      return 0;
+    }
+
+    final measured = parts.fold(0.0, (s, p) => s + measure(p.product));
+    final installedMeasure = parts.fold<double>(
+        0.0, (s, p) => s + measure(p.product) * installedShare(p.product));
     final mix = <PriceSource, int>{};
     if (kit) {
       for (final p in parts) {
@@ -904,14 +937,12 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             ? null
             : quote ?? (kit && dated.isNotEmpty ? dated.first : null),
         recipe: kit && !product,
-        labourBase: kit ? (sum - bundled).toDouble() : null,
+        labourBase: kit ? sum - bundled : null,
         labourQuantity: !kit || bundled == 0
             ? null
-            : key == 'rebar'
-                ? math.max(0.0, quantity - installedMeasure)
-                : installedMeasure > 0
-                    ? 0.0
-                    : quantity * (sum - bundled) / sum,
+            : measured > 0
+                ? quantity * (1 - installedMeasure / measured)
+                : quantity * (sum - bundled) / sum,
         labourRate: spec.labourPrices[key] ??
             spec.labourPrices[inherited] ??
             regional?.labour[key]?.price ??

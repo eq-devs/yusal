@@ -1,3 +1,5 @@
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
@@ -355,6 +357,42 @@ void main() {
         total: 1200
       ));
     });
+  });
+
+  test('replace the default pack after deducting orders across stages', () {
+    MaterialCost stage(String name) => MaterialCost(
+        line: MaterialLine(key: 'brick', stage: name, unit: 'pcs',
+            quantity: 6, packSize: 10),
+        key: 'brick', unit: 'pcs', quantity: 10);
+    final first = stage('walls');
+    final book = SiteLedger.of(const [
+      SiteEvent(id: 'order', kind: SiteEventKind.order, item: 'brick',
+          unit: 'pcs', quantity: 100, date: '2026-12-27')
+    ]);
+    final need = offerNeed(first, [first, stage('roof')], book);
+    expect(need, 11);
+    final offers = [
+      for (final pack in [0, 600])
+        Offer(id: 'p$pack', vendor: 'Yard', item: 'brick', unit: 'pcs',
+            prices: const {0: 100}, pack: pack, delivery: 0, taxIncluded: true)
+    ];
+    final result = compareOffers(need, offers, '2026-12-28',
+        defaultPack: first.defaultPack);
+    expect(result.map((o) => o.quantity), [12, 20]);
+  });
+
+  test('compare extra packs at a cheaper tier with freight included', () {
+    Offer offer(String id, int freight) => Offer(
+        id: id, vendor: id, item: 'brick', unit: 'pcs', pack: 500,
+        prices: const {0: 100, 1100: 60, 1500: 50, 2000: 45},
+        delivery: freight, taxIncluded: true);
+    final list = compareOffers(9, [
+      offer('far', 300), offer('near', 100),
+      const Offer(id: 'flat', vendor: 'flat', item: 'brick', unit: 'pcs',
+          prices: {0: 100}, delivery: 0, taxIncluded: true)
+    ], '2026-12-28');
+    expect(list.map((o) => o.total), [850, 900, 1050]);
+    expect((list.first.quantity, list.first.price), (15, 50));
   });
 
   test('offers by what they cost on the site', () {

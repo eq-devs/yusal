@@ -1,0 +1,92 @@
+name: Android emulator
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lib/features/editor/**'
+      - 'test/cost/**'
+      - 'test/market_pricing_test.dart'
+      - 'integration_test/**'
+      - '.github/workflows/android-cost.yml'
+permissions:
+  contents: read
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # Run the host build hook before integration_test bundles the assets.
+      - run: flutter test --no-pub test/cost/quotes_test.dart --reporter expanded
+      - name: Allow runner to use hardware virtualization
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: >-
+            adb devices -l; status=0;
+            flutter test --no-pub integration_test/cost_flow_test.dart -d emulator-5554 --reporter expanded || status=1;
+            flutter test --no-pub integration_test/perf_baseline_test.dart -d emulator-5554 --reporter expanded || status=1;
+            exit "$status"
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.3
+          channel: stable
+          cache: true
+      # The committed screenshots are checked on macOS by ci.yml.
+      # Render the PR base on this same Linux runner for a second comparison.
+      # Both worktrees are disposable. No tracked baseline is pushed.
+      - name: Render the Linux reference for the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          cd "$RUNNER_TEMP/base"
+          flutter pub get
+          flutter test --no-pub --update-goldens test/goldens
+          git diff --stat -- test/goldens
+      - name: Flutter suite including workbook files
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/candidate" HEAD
+          cd "$RUNNER_TEMP/candidate"
+          if [ -d "$RUNNER_TEMP/base/test/goldens" ]; then
+            cp "$RUNNER_TEMP/base/test/goldens/"*.png test/goldens/
+          fi
+          flutter pub get
+          mkdir -p "$PAPERS_OUT"
+          flutter test --no-pub --reporter github
+        env:
+          PAPERS_OUT: ${{ runner.temp }}/papers
+      - name: Analyze
+        if: "!cancelled()"
+        run: |
+          cd "$RUNNER_TEMP/candidate"
+          flutter analyze --fatal-infos

@@ -367,16 +367,8 @@ extension CostBuyPart on HouseEditorState {
   }
 
   /// The seller's tier applies to the entire remaining order of this SKU.
-  double needInUnit(MaterialCost c, SiteLedger book) {
-    if (c.ownerNeed <= 0) return 0;
-    final orders = ownerOrders(estimate.purchases, book);
-    var units = 0.0;
-    for (final p in estimate.purchases) {
-      if (p.line.id != c.line.id) continue;
-      units += orders['${p.line.stage}:${p.line.id}']!.quantity;
-    }
-    return c.inPriceUnits(units);
-  }
+  double needInUnit(MaterialCost c, SiteLedger book) =>
+      offerNeed(c, estimate.purchases, book);
 
   List<Widget> _offerRows(MaterialCost c, SiteLedger book) {
     final t = Tokens.of(context);
@@ -386,7 +378,8 @@ extension CostBuyPart on HouseEditorState {
         if (o.item == c.line.key && o.detail == c.line.detail) o
     ];
     final landed =
-        compareOffers(needInUnit(c, book), mine, dayText(DateTime.now()));
+        compareOffers(needInUnit(c, book), mine, marketDay(),
+            defaultPack: c.defaultPack);
     String gap(OfferGap g) => switch (g) {
           OfferGap.delivery => tr3('运费没说', 'жеткізу айтылмаған',
               'доставка не указана', 'delivery not said',
@@ -527,7 +520,7 @@ extension CostBuyPart on HouseEditorState {
             needInUnit(
                 c, SiteLedger.of(history.present.extras.cost.details.events)),
             [next],
-            dayText(DateTime.now()))
+            marketDay(), defaultPack: c.defaultPack)
         .firstOrNull;
     if (now != null &&
         !now.gaps.contains(OfferGap.expired) &&

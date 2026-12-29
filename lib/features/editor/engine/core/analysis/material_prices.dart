@@ -315,6 +315,9 @@ class MaterialCost {
 
   double get ownerNeed => line.quantity * (1 - covered);
 
+  double? get defaultPack =>
+      divisible || line.packSize == null ? null : inPriceUnits(line.packSize!);
+
   double inPriceUnits(double units) {
     if (unit == 'bag') return units / line.packSize!;
     if (unit == 't' && line.weight != null) {
@@ -353,6 +356,17 @@ Map<String, Purchase> ownerOrders(List<MaterialCost> list, SiteLedger book) {
             l.packSize == null ? null : (last.packs ?? 0) - (first.packs ?? 0));
   }
   return orders;
+}
+
+/// The supplier replaces the standard pack. Deduct inventory and orders
+/// once across stages, before applying either pack in the price unit.
+double offerNeed(MaterialCost c, List<MaterialCost> list, SiteLedger book) {
+  if (c.ownerNeed <= 0) return 0;
+  final total = list
+      .where((p) => p.line.id == c.line.id)
+      .fold(0.0, (s, p) => s + p.ownerNeed);
+  final raw = book.stillToOrder(c.line.id, total);
+  return c.inPriceUnits(c.line.unit == 'pcs' ? ceilWhole(raw).toDouble() : raw);
 }
 
 String quoteKey(MaterialLine l) =>

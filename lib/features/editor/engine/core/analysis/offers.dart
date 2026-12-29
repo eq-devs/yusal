@@ -32,30 +32,41 @@ class LandedOffer {
 
 /// [offers] for [need], the cheapest complete one first, then those with
 /// something to ask about, then those out of date. [today] is YYYY-MM-DD.
-List<LandedOffer> compareOffers(double need, List<Offer> offers, String today) {
+List<LandedOffer> compareOffers(double need, List<Offer> offers, String today,
+    {double? defaultPack}) {
   final out = <LandedOffer>[];
   for (final o in offers) {
     if (o.problem != null || need <= 0) continue;
-    final bought = buy(need,
-            pack: o.pack > 0 ? o.pack / 100 : null, minimum: o.minimum / 100)
-        .quantity;
-    // The price of the highest quantity reached.
-    final from = o.prices.keys
-        .where((k) => k <= bought * 100 + quantitySlack)
-        .fold(-1, (a, b) => b > a ? b : a);
-    if (from < 0) continue;
-    final price = o.prices[from]!;
-    out.add(LandedOffer(
-        offer: o,
-        quantity: bought,
-        price: price,
-        goods: roundMoney(bought * price),
-        gaps: {
-          if (o.delivery == null) OfferGap.delivery,
-          if (o.taxIncluded != true) OfferGap.tax,
-          if (o.validUntil.isNotEmpty && o.validUntil.compareTo(today) < 0)
-            OfferGap.expired,
-        }));
+    final pack = o.pack > 0 ? o.pack / 100 : defaultPack;
+    final least = buy(need, pack: pack, minimum: o.minimum / 100).quantity;
+    final tiers = o.prices.keys.toList()..sort();
+    if (tiers.first > least * 100 + quantitySlack) continue;
+    // A larger order can cost less. Rounding up to a pack may cross
+    // several thresholds, so use the rate at the actual paid quantity.
+    LandedOffer? best;
+    var index = 0;
+    for (final tier in tiers) {
+      final qty = buy(least, pack: pack, minimum: tier / 100).quantity;
+      while (index + 1 < tiers.length &&
+          tiers[index + 1] <= qty * 100 + quantitySlack) {
+        index++;
+      }
+      final price = o.prices[tiers[index]]!;
+      if (qty * price > maxMoney) continue;
+      final candidate = LandedOffer(
+          offer: o,
+          quantity: qty,
+          price: price,
+          goods: roundMoney(qty * price),
+          gaps: {
+            if (o.delivery == null) OfferGap.delivery,
+            if (o.taxIncluded != true) OfferGap.tax,
+            if (o.validUntil.isNotEmpty && o.validUntil.compareTo(today) < 0)
+              OfferGap.expired,
+          });
+      if (best == null || candidate.total < best.total) best = candidate;
+    }
+    if (best != null) out.add(best);
   }
   int rank(LandedOffer l) => l.gaps.contains(OfferGap.expired)
       ? 2

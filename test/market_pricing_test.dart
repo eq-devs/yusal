@@ -174,6 +174,27 @@ void main() {
         395000);
   });
 
+  test('live prices expire after the last day but history keeps the quote', () {
+    final requests = [req('r12', 'rebar', 1, 't', dia: 12)];
+    for (final status in ['supplier', 'project']) {
+      final snapshot = saved(requests, [
+        {
+          ...priced('r12', 395000, 't', status: status),
+          'valid_until': '2026-12-04',
+          'includes_labour': true,
+        }
+      ]);
+      MarketLine live(String day) => readMarketAnswer(
+              snapshot, 'almaty', Currency.kzt, requests, today: day)!
+          .lines.single;
+      expect(live('2026-12-04').priced, isTrue);
+      expect(live('2026-12-05').priced, isFalse);
+      expect(live('2026-12-05').includesLabour, isFalse);
+      expect(priceMarketRequests(snapshot, 'almaty', Currency.kzt, requests)
+          .single.amount, 395000);
+    }
+  });
+
   group('house estimate', () {
     HouseDocument kz() => createKazakhTemplate(stamp, next);
 

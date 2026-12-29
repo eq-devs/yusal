@@ -145,6 +145,22 @@ void main() {
     }
   });
 
+  test('Excel titles stay unique after sanitizing and truncation', () {
+    const prefix = '1234567890123456789012345678901';
+    final bytes = writeXlsx([
+      for (final name in const ['A/B', 'a:b', '${prefix}x', '${prefix}y'])
+        XlsxSheet(name, []),
+    ]);
+    final files = ZipDecoder().decodeBytes(bytes).files;
+    final workbook = files.singleWhere((f) => f.name == 'xl/workbook.xml');
+    final xml = utf8.decode(workbook.content);
+    final titles = RegExp('<sheet name="([^"]+)"')
+        .allMatches(xml)
+        .map((m) => m[1]!)
+        .toList();
+    expect(titles, ['A B', 'a b 2', prefix, '${prefix.substring(0, 29)} 2']);
+  });
+
   test('text stays text', () {
     final xml = text(writeXlsx([
       XlsxSheet('a/b:c', [

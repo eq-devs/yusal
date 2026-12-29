@@ -131,6 +131,10 @@ void main() {
     // A fling on a live device can move an entire sheet instead of
     // its nested list. Walk the list until the lazy row is mounted.
     final position = t.state<ScrollableState>(scroll).position;
+    if (f.evaluate().isEmpty && position.pixels > position.minScrollExtent) {
+      position.jumpTo(position.minScrollExtent);
+      await t.pumpAndSettle();
+    }
     for (var i = 0; i < 50 && f.evaluate().isEmpty; i++) {
       final next = math.min(position.pixels + 200, position.maxScrollExtent);
       if (next <= position.pixels) break;
@@ -370,22 +374,13 @@ void main() {
     expect(find.textContaining('建成 '), findsOneWidget);
     editor.openCost('basis');
     await t.pumpAndSettle();
-    final list = find
-        .descendant(
-            of: find.byKey(const PageStorageKey('cost-basis')),
-            matching: find.byType(Scrollable))
-        .first;
-    await t.scrollUntilVisible(
-        find.text('只算材料'), 200,
-        scrollable: list);
+    await to(t, find.text('只算材料'));
     await snap(t, '17_basis');
     await tap(t, find.text('只算材料'));
     expect(details().reserveOnMaterials, isTrue);
     expect(editor.estimate.contingency, lessThan(e.contingency));
-    await t.scrollUntilVisible(
-        find.byKey(const ValueKey('basis-form-uses')), -100,
-        scrollable: list);
-    await tap(t, find.byKey(const ValueKey('basis-form-uses')));
+    await to(t, at('basis-form-uses'));
+    await tap(t, at('basis-form-uses'));
     await t.enterText(find.byType(TextField).last, '3');
     await tap(t, find.text('确定'));
     expect(details().formUses, 3);

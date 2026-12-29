@@ -291,6 +291,7 @@ SceneModel costScene(
         !dim &&
         source == f.source &&
         !warm &&
+        lift == 0 &&
         (shut || !look.ghosts)) {
       faces.add(f);
       continue;

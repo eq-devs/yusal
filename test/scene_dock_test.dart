@@ -337,6 +337,20 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    // Turned by hand, taken apart and put together, it is seen from where
+    // it was turned to.
+    await t.dragFrom(t.getCenter(find.byType(SceneView)), const Offset(70, 0));
+    await t.pumpAndSettle();
+    final turned = corners();
+    for (var i = 0; i < 2; i++) {
+      await t.tap(find.byKey(const ValueKey('cost-apart')));
+      await t.pumpAndSettle();
+    }
+    final again = corners();
+    for (final (i, at) in turned.indexed) {
+      expect((again[i] - at).distance, lessThan(1));
+    }
+
     // Taken apart and put back, and a part opened and shut.
     await t.tap(find.byKey(const ValueKey('cost-apart')));
     await glides('apart');

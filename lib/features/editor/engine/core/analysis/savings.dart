@@ -97,8 +97,8 @@ List<Saving> findSavings(
     ];
     if (mine.isEmpty) continue;
     final raw = need(c);
-    final best = compareOffers(raw, mine, today, defaultPack: c.defaultPack)
-        .firstOrNull;
+    final best =
+        compareOffers(raw, mine, today, defaultPack: c.defaultPack).firstOrNull;
     if (best == null || !best.complete || best.price == c.price) continue;
     final commands = offerCommands(doc, now, c, best);
     final e = after(commands)?.$2;

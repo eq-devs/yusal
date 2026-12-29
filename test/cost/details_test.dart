@@ -367,14 +367,14 @@ void main() {
     final first = stage('walls');
     final book = SiteLedger.of(const [
       SiteEvent(id: 'order', kind: SiteEventKind.order, item: 'brick',
-          detail: '', unit: 'pcs', quantity: 100, date: '2026-12-27')
+          unit: 'pcs', quantity: 100, date: '2026-12-27')
     ]);
     final need = offerNeed(first, [first, stage('roof')], book);
     expect(need, 11);
     final offers = [
       for (final pack in [0, 600])
         Offer(id: 'p$pack', vendor: 'Yard', item: 'brick', unit: 'pcs',
-            prices: {0: 100}, pack: pack, delivery: 0, taxIncluded: true)
+            prices: const {0: 100}, pack: pack, delivery: 0, taxIncluded: true)
     ];
     final result = compareOffers(need, offers, '2026-12-28',
         defaultPack: first.defaultPack);
@@ -384,7 +384,7 @@ void main() {
   test('compare extra packs at a cheaper tier with freight included', () {
     Offer offer(String id, int freight) => Offer(
         id: id, vendor: id, item: 'brick', unit: 'pcs', pack: 500,
-        prices: {0: 100, 1100: 60, 1500: 50, 2000: 45},
+        prices: const {0: 100, 1100: 60, 1500: 50, 2000: 45},
         delivery: freight, taxIncluded: true);
     final list = compareOffers(9, [
       offer('far', 300), offer('near', 100),

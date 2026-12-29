@@ -315,9 +315,8 @@ class MaterialCost {
 
   double get ownerNeed => line.quantity * (1 - covered);
 
-  double? get defaultPack => divisible || line.packSize == null
-      ? null
-      : inPriceUnits(line.packSize!);
+  double? get defaultPack =>
+      divisible || line.packSize == null ? null : inPriceUnits(line.packSize!);
 
   double inPriceUnits(double units) {
     if (unit == 'bag') return units / line.packSize!;

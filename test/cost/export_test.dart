@@ -154,7 +154,7 @@ void main() {
     final files = ZipDecoder().decodeBytes(bytes).files;
     final workbook = files.singleWhere((f) => f.name == 'xl/workbook.xml');
     final xml = utf8.decode(workbook.content);
-    final titles = RegExp(r'<sheet name="([^"]+)"')
+    final titles = RegExp('<sheet name="([^"]+)"')
         .allMatches(xml)
         .map((m) => m[1]!)
         .toList();

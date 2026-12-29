@@ -754,15 +754,22 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     final parts = market.of(key).toList();
     if (parts.isEmpty || parts.any((p) => !p.priced)) return null;
     final qty = parts.fold(0.0, (a, p) => a + p.quantity);
-    if ((qty - quantity).abs() > math.max(1e-6, quantity * 1e-6)) return null;
-    final total = parts.fold(0, (a, p) => a + p.amount!);
+    final partial = (qty - quantity).abs() > math.max(1e-6, quantity * 1e-6);
+    // Ready-mix is requested net of orders. Only the remainder gets
+    // the new installed rate. Keep the old basis for the earlier lot.
+    if (partial && (key != 'concrete' || qty > quantity)) return null;
+    final prior = partial ? quantity - qty : 0.0;
+    final oldPrice = regional?.prices[key]?.price;
+    final earlier = partial ? (prior * (oldPrice ?? prices[key]!)).round() : 0;
+    final total = parts.fold(earlier, (a, p) => a + p.amount!);
     final dates = parts.map((p) => p.date ?? '').toList()..sort();
     final price = (total / quantity).round();
-    if (parts.every((p) => p.delivery == 'yes' && !p.deliveryPending)) {
+    if (!partial &&
+        parts.every((p) => p.delivery == 'yes' && !p.deliveryPending)) {
       delivered.add(key);
     }
     final work = parts.where((p) => !p.includesLabour);
-    final mixed = work.isNotEmpty && work.length != parts.length;
+    final mixed = (partial || work.isNotEmpty) && work.length != parts.length;
     return CostLine(
         key: key,
         stage: stage,
@@ -772,10 +779,17 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         estimated: estimated,
         fixedTotal: total.toDouble(),
         labourQuantity:
-            mixed ? work.fold<double>(0.0, (s, p) => s + p.quantity) : null,
-        labourBase:
-            mixed ? work.fold<double>(0.0, (s, p) => s + p.amount!) : null,
+            mixed ? work.fold<double>(prior, (s, p) => s + p.quantity) : null,
+        labourBase: mixed
+            ? work.fold<double>(earlier.toDouble(), (s, p) => s + p.amount!)
+            : null,
         source: PriceSource.region,
+        mix: partial && oldPrice == null
+            ? {
+                PriceSource.example: earlier,
+                PriceSource.region: total - earlier,
+              }
+            : const {},
         quote: PriceQuote(price,
             source: parts.map((p) => p.status).toSet().join('+'),
             date: dates.first),
@@ -784,8 +798,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             labour[key] ??
             0,
         ownLabour: spec.labourPrices.containsKey(key),
-        service:
-            serviceLines.contains(key) || parts.every((p) => p.includesLabour));
+        service: serviceLines.contains(key) ||
+            (!partial && parts.every((p) => p.includesLabour)));
   }
 
   final details = spec.details;

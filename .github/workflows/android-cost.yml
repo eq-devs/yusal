@@ -5,12 +5,13 @@ on:
     paths:
       - 'lib/features/editor/**'
       - 'test/cost/**'
+      - 'test/market_pricing_test.dart'
       - 'integration_test/**'
       - '.github/workflows/android-cost.yml'
 permissions:
   contents: read
 concurrency:
-  group: android-cost-${{ github.ref }}
+  group: emulator-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   cost:
@@ -45,3 +46,25 @@ jobs:
             flutter test --no-pub integration_test/cost_flow_test.dart -d emulator-5554 --reporter expanded || status=1;
             flutter test --no-pub integration_test/perf_baseline_test.dart -d emulator-5554 --reporter expanded || status=1;
             exit "$status"
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib/features/editor/engine
+      - name: Flutter suite including workbook files
+        run: flutter test --no-pub --reporter github
+        env:
+          PAPERS_OUT: build/test-workbooks
+      - name: Analyze
+        if: "!cancelled()"
+        run: flutter analyze --fatal-infos

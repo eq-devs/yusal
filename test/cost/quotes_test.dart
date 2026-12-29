@@ -154,6 +154,32 @@ void main() {
     expect(l.labourQuantity, 0);
   });
 
+  test('installed ready-mix covers only the volume after existing orders', () {
+    final d = house();
+    final mix = cost(d).purchases.firstWhere(
+        (c) => c.line.key == 'concrete' && c.line.stage == 'found');
+    final ordered = run(d, 'RecordSite', {
+      'events': [
+        SiteEvent(
+            id: 'first',
+            kind: SiteEventKind.order,
+            item: mix.line.key,
+            detail: mix.line.detail,
+            unit: mix.line.unit,
+            quantity: 200,
+            date: '2026-12-27').toJson()
+      ]
+    });
+    final e = cost(answered(ordered, {'concrete': 31000},
+        delivery: 'yes', installed: true));
+    final l = e.lines.singleWhere((l) => l.key == 'concrete');
+    expect(l.service, isFalse);
+    expect(l.labourQuantity, closeTo(2, 1e-6));
+    expect(l.labourBase, l.total - e.marketLines
+        .singleWhere((m) => m.id == 'concrete').amount!);
+    expect(l.from(PriceSource.example), l.labourBase);
+  });
+
   test('an order for part of the roof still needs its own installation', () {
     var d = details(house(), {
       'sheet': {...sheet, 'quality': '0.5 PE'}

@@ -516,6 +516,58 @@ void main() {
     expect(partBounds(model, doc, derived, 'balcony'), null);
   });
 
+  test('what is not built yet is a hologram; what is keeps its colours', () {
+    final doc = kz();
+    final derived = deriveHouse(doc);
+    final model = buildScene(
+        doc, derived, const SceneOptions(foundation: true), (r) => r.name);
+    CostLook at(Set<String>? built, {Set<String> lit = const {}}) =>
+        CostLook(natural: true, ghosts: true, built: built, lit: lit);
+    final early =
+        costScene(model, doc, derived, at({'foundation', 'outerWalls'}));
+    expect(early.hasGhosts, isTrue);
+    final ghosts = early.faces.where((f) => f.ghost);
+    // It throws no shadow, is seen through and is the outer form alone.
+    for (final f in ghosts) {
+      expect(f.color, costGhost);
+      expect(f.alpha, lessThan(0.3));
+      expect(f.castsShadow, isFalse);
+      expect(f.interior, isFalse);
+    }
+    // The walls that stand are the very walls of the 3D view.
+    final walls = {
+      for (final f in model.faces)
+        if (f.source is WallSource && !f.interior && !f.enclosed) f.color
+    };
+    expect({for (final f in early.faces) if (!f.ghost) f.color},
+        containsAll(walls));
+    // Nothing built is all hologram; the house done is none.
+    final none = costScene(model, doc, derived, at(const {}));
+    expect(none.hasGhosts, isTrue);
+    final own = model.faces.toSet();
+    // The rest is the ground and what stands on it, no part of the cost.
+    for (final f in none.faces) {
+      expect(f.ghost || own.contains(f), isTrue);
+      expect(f.source is WallSource && !f.ghost, isFalse);
+    }
+    expect(costScene(model, doc, derived, at(null)).hasGhosts, isFalse);
+    // Without the look asked for, the old shell stays.
+    expect(
+        costScene(model, doc, derived, const CostLook(built: {'foundation'}))
+            .hasGhosts,
+        isFalse);
+    // A part pointed out is warmer and the rest as it was.
+    Set<Object?> colours(SceneModel m) =>
+        {for (final f in m.faces) if (!f.ghost) f.color};
+    final all = costPartColors.keys.toSet();
+    final plain = costScene(model, doc, derived, at(all));
+    final lit = costScene(model, doc, derived, at(all, lit: {'roof'}));
+    expect(lit.faces.length, plain.faces.length);
+    expect(colours(lit).difference(colours(plain)), isNotEmpty);
+    expect(at(all, lit: {'roof'}) == at(all), isFalse);
+    expect(at(all, lit: {'roof'}), at({...all}, lit: {'roof'}));
+  });
+
   test('X-Ray exposes interiors and focus distinguishes individual openings',
       () {
     final doc = kz();

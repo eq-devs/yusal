@@ -29,7 +29,9 @@ class CostLook {
       this.marked,
       this.colors,
       this.natural = false,
-      this.opaque = false});
+      this.opaque = false,
+      this.ghosts = false,
+      this.lit = const {}});
 
   final CostRender render;
   final SourceRef? source;
@@ -42,6 +44,14 @@ class CostLook {
   /// what is not looked at goes faint. How the plain 3D view answers a
   /// tap on a part.
   final bool natural;
+
+  /// What is not [built] yet stands as a hologram, its form in glowing
+  /// lines, instead of all but vanishing.
+  final bool ghosts;
+
+  /// The parts pointed out among those standing: warmer than the rest,
+  /// which keep their colours.
+  final Set<String> lit;
 
   /// The colour of each part when it is not its own ([costPartColors]):
   /// by how much of the money it takes (see [costHeat]).
@@ -74,7 +84,9 @@ class CostLook {
       marked: marked,
       colors: colors,
       natural: natural,
-      opaque: opaque);
+      opaque: opaque,
+      ghosts: ghosts,
+      lit: lit);
 
   @override
   bool operator ==(Object other) =>
@@ -85,6 +97,8 @@ class CostLook {
       other.lift == lift &&
       other.natural == natural &&
       other.opaque == opaque &&
+      other.ghosts == ghosts &&
+      setEquals(other.lit, lit) &&
       setEquals(other.built, built) &&
       setEquals(other.marked, marked) &&
       mapEquals(other.colors, colors);
@@ -96,6 +110,8 @@ class CostLook {
       lift,
       natural,
       opaque,
+      ghosts,
+      Object.hashAllUnordered(lit),
       built == null ? null : Object.hashAllUnordered(built!),
       marked == null ? null : Object.hashAllUnordered(marked!),
       colors == null ? null : Object.hashAllUnordered(colors!.values));
@@ -103,6 +119,11 @@ class CostLook {
 
 /// The colour of what is not looked at or not built yet.
 const costShell = Color(0xff9AA0A6);
+
+/// The glass of a part not built yet, and what a part pointed out is
+/// warmed with: the orange a picked wall is.
+const costGhost = Color(0xff57C9E3);
+const costLit = Color(0xffE5952F);
 
 /// The colour of each part, shared by the 3D view and the panel's list.
 const costPartColors = {
@@ -216,6 +237,11 @@ SceneModel costScene(
       !look.explode &&
       look.built == null &&
       look.marked == null;
+  // The inside is hidden: the whole house, or one built up to its roof.
+  final shut = whole ||
+      look.ghosts &&
+          look.focus == null &&
+          (look.built?.containsAll(const {'outerWalls', 'roof'}) ?? true);
   for (var i = 0; i < model.faces.length; i++) {
     final f = model.faces[i];
     final part = parts[i];
@@ -242,7 +268,30 @@ SceneModel costScene(
         (part == 'roof' || part == 'foundation' || part == 'floors'
             ? PartSource(part)
             : null);
-    if (look.natural && !dim && source == f.source) {
+    if (unbuilt && look.ghosts) {
+      // Only the outer form: lines inside lines are no form at all.
+      if (f.enclosed || f.interior || part == 'innerWalls') continue;
+      faces.add(Face3(pts, costGhost,
+          alpha: 0.10,
+          // By day the ground covers what is under it.
+          layer: f.layer == Layer3.buried && look.natural
+              ? Layer3.buried
+              : Layer3.sorted,
+          source: source,
+          doubleSided: true,
+          roof: f.roof,
+          floorIndex: f.floorIndex,
+          normal: f.normal,
+          castsShadow: false,
+          ghost: true));
+      continue;
+    }
+    final warm = look.lit.contains(part);
+    if (look.natural &&
+        !dim &&
+        source == f.source &&
+        !warm &&
+        (shut || !look.ghosts)) {
       faces.add(f);
       continue;
     }
@@ -265,14 +314,17 @@ SceneModel costScene(
                         : 1.0;
     final partColor = costPartColors[part]!;
     final tint = look.natural
-        ? f.color
+        ? (warm ? Color.lerp(f.color, costLit, 0.6)! : f.color)
         : look.colors?[part] ??
             (look.render == CostRender.hologram && look.focus == null
                 ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
                 : partColor);
     faces.add(Face3(pts, dim && !look.natural ? costShell : tint,
         alpha: alpha,
-        layer: f.layer == Layer3.buried && !whole ? Layer3.sorted : f.layer,
+        layer:
+            f.layer == Layer3.buried && !whole && !(look.ghosts && look.natural)
+                ? Layer3.sorted
+                : f.layer,
         source: shell && look.focus != part ? null : source,
         doubleSided: f.doubleSided || alpha < 1,
         roof: f.roof,
@@ -280,10 +332,10 @@ SceneModel costScene(
         normal: f.normal,
         castsShadow: f.castsShadow && !dim,
         // Everything shows through a faint or see-through shell.
-        interior: whole && f.interior,
+        interior: shut && f.interior,
         covering: f.covering,
         capOnly: f.capOnly)
-      ..enclosed = whole && f.enclosed);
+      ..enclosed = shut && f.enclosed);
   }
   final out = SceneModel(
       faces,

@@ -131,7 +131,12 @@ class GpuEdges {
 /// it is seen with.
 class GpuFrame {
   GpuFrame(this.mvp, this.info, this.opaque, this.translucent,
-      {this.mesh, this.caps = false, this.edges, this.effects, this.eye});
+      {this.mesh,
+      this.caps = false,
+      this.edges,
+      this.ghosts,
+      this.effects,
+      this.eye});
 
   /// What shadows and darkened corners are worked out from; null when the
   /// frame has neither.
@@ -143,6 +148,10 @@ class GpuFrame {
   /// The form's edges, drawn over the solid faces and behind nothing that
   /// is nearer; null when the style draws none.
   final GpuEdges? edges;
+
+  /// The edges of what is not built yet, in their own ink; null when all
+  /// of the house stands.
+  final GpuEdges? ghosts;
 
   /// Column-major, from house coordinates to clip space with depth 0 to 1.
   final Float32List mvp;
@@ -555,21 +564,23 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
   final caps = cutY.isFinite && eye.y > cutY + 0.01;
   final glass = mesh.glassFrom(eye);
 
-  GpuEdges? edges;
-  final edgeY = cutY.isFinite ? cutY + _sectionLift : 0.0;
-  if (p.drawsEdges && (!p.fast || p.hasEdges(edgeY))) {
-    final ink = p.edgeColor;
-    final strips = _edgeStrips(p.edges(edgeY));
-    if (strips.count > 0) {
-      edges = GpuEdges(
-          strips,
-          Float32List(28)
-            ..setAll(0, mvp)
-            ..setAll(16, [eye.x, eye.y, eye.z, p.edgeWidth / 2 / focal])
-            ..setAll(20, [forward.x, forward.y, forward.z, gpuNear])
-            ..setAll(24, [ink.r * ink.a, ink.g * ink.a, ink.b * ink.a, ink.a]));
-    }
+  GpuEdges? inked(List<SceneEdge> list, ui.Color ink) {
+    final strips = _edgeStrips(list);
+    if (strips.count == 0) return null;
+    return GpuEdges(
+        strips,
+        Float32List(28)
+          ..setAll(0, mvp)
+          ..setAll(16, [eye.x, eye.y, eye.z, p.edgeWidth / 2 / focal])
+          ..setAll(20, [forward.x, forward.y, forward.z, gpuNear])
+          ..setAll(24, [ink.r * ink.a, ink.g * ink.a, ink.b * ink.a, ink.a]));
   }
+
+  final edgeY = cutY.isFinite ? cutY + _sectionLift : 0.0;
+  final edges = p.drawsEdges && (!p.fast || p.hasEdges(edgeY))
+      ? inked(p.edges(edgeY), p.edgeColor)
+      : null;
+  final ghosts = p.drawsGhosts ? inked(p.ghostEdges, p.ghostColor) : null;
 
   // Shadows and corners, where the renderer can and the style has light.
   GpuEffects? effects;
@@ -617,7 +628,12 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
   }
   return GpuFrame(mvp, gpuFrameInfo(mvp, eye, sky),
       [mesh.outer, if (caps) mesh.caps, mesh.inner], [if (glass != null) glass],
-      mesh: mesh, caps: caps, edges: edges, effects: effects, eye: eye);
+      mesh: mesh,
+      caps: caps,
+      edges: edges,
+      ghosts: ghosts,
+      effects: effects,
+      eye: eye);
 }
 
 /// The shader's FrameInfo: the camera, where it stands and the sky.

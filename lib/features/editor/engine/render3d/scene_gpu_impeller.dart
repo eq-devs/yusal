@@ -404,8 +404,8 @@ class _ImpellerScene extends SceneGpu {
         ..setColorBlendEquation(gpu.ColorBlendEquation());
       // The edges lie on the faces they outline: drawn after every solid
       // face, so each is hidden only by what is truly in front of it.
-      final edges = frame.edges;
-      if (edges != null) {
+      for (final edges in [frame.edges, frame.ghosts]) {
+        if (edges == null) continue;
         pass
           ..clearBindings()
           ..bindPipeline(edgePipeline)

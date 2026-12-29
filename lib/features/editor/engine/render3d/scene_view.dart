@@ -377,6 +377,16 @@ class ScenePainter extends CustomPainter {
         };
   double get edgeWidth => settings.style == SceneStyle.lines ? 1.25 : 1.0;
 
+  /// The edges of what is not built yet: light by night, deep enough to
+  /// stand out from the sky by day.
+  Color get ghostColor => settings.night
+      ? const Color(0xff8FE6FF).withValues(alpha: 0.8)
+      : const Color(0xff0A86A8).withValues(alpha: 0.85);
+
+  /// Whether this frame draws them. They are all there is to see of those
+  /// parts, so they stay while a finger turns the view.
+  bool get drawsGhosts => !walk && model.hasGhosts;
+
   /// Whether this frame draws the form's edges. On the canvas they are
   /// left out while a finger turns the view.
   bool get drawsEdges =>
@@ -385,6 +395,18 @@ class ScenePainter extends CustomPainter {
       (!settings.foundation || settings.hologram);
 
   static final _edgeCache = Expando<(String, List<SceneEdge>, EdgeIndex?)>();
+  static final _ghostCache = Expando<(List<SceneEdge>, EdgeIndex)>();
+
+  /// The edges of the parts not built yet, worked out once for a model.
+  List<SceneEdge> get ghostEdges => _ghosts.$1;
+  (List<SceneEdge>, EdgeIndex) get _ghosts => _ghostCache[model] ??= () {
+        final found = featureEdges([
+          for (final f in model.faces)
+            if (f.ghost && f.layer != Layer3.buried)
+              EdgeFace(f.points, f.normal, 0, f.doubleSided)
+        ]);
+        return (found, EdgeIndex(found));
+      }();
 
   /// The edges of what this view shows, with the cut faces of walls at
   /// [sectionY] when the house is cut. Worked out once for a model and a
@@ -813,11 +835,14 @@ class ScenePainter extends CustomPainter {
 
     // The form's edges, stroked with each face as it is painted so that
     // whatever is painted after covers them like the face itself.
-    final index =
+    final solid =
         drawsEdges && !fast ? edgeIndex(cutY.isFinite ? cutY : 0) : null;
     final edgeInk = edgeColor;
     final edgeStroke = edgeWidth;
-    void addEdges(List<Vec3> world, int layer) {
+    final ghosts = drawsGhosts ? _ghosts.$2 : null;
+    final ghostInk = ghostColor;
+    void addEdges(List<Vec3> world, int layer, {bool ghost = false}) {
+      final index = ghost ? ghosts : solid;
       if (index == null || index.isEmpty) return;
       for (var k = 0; k < world.length; k++) {
         final p = world[k];
@@ -839,7 +864,7 @@ class ScenePainter extends CustomPainter {
               Path()
                 ..moveTo(p0.dx, p0.dy)
                 ..lineTo(p1.dx, p1.dy),
-              edgeInk,
+              ghost ? ghostInk : edgeInk,
               (a.z + b.z) / 2,
               layer,
               null,
@@ -1054,7 +1079,7 @@ class ScenePainter extends CustomPainter {
         addPoly(pts, shade(f, n, (centre - camera.eye).length, light), alpha,
             layer, f.source,
             enclosed: enclosed);
-        if (_items.length > before) addEdges(pts, layer);
+        if (_items.length > before) addEdges(pts, layer, ghost: f.ghost);
         for (var i = before; i < _items.length; i++) {
           _items[i].order = order++;
         }
@@ -1537,7 +1562,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     settled =
         moves ? costScene(baseModel, widget.doc, widget.derived, cost) : model;
     if (moves) startMotion();
-    if (cost?.natural != true &&
+    if ((cost?.natural != true || cost!.ghosts) &&
         (cost?.focus != old?.focus || cost?.source != old?.source)) {
       lookAtFocus(cost?.focus);
     } else if (moves && framed) {

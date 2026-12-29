@@ -650,32 +650,36 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     pendingCostChoice = null;
   }
 
-  /// The question a phone's cost page answers: 'parts' (where the money
-  /// goes), 'stage' (when it is paid) or 'list' (what to buy).
+  /// What a phone's cost page shows: 'parts' (the road, or a part of the
+  /// house), 'stage' (a stop of the road) or 'list' (what to buy).
   String costLens = 'parts';
 
-  /// The building stage looked at under 'stage'; null for the first.
+  /// The stop open under 'stage'; it stays while a part is looked at from
+  /// there, for the way back.
   String? costStep;
 
-  /// Whether the house stands taken apart there, and whether it has been
-  /// seen whole once, so that it comes apart before the eyes.
-  bool costApart = true;
-  bool costEntered = false;
+  /// Whether that stop shows its works and payments.
+  bool stageMore = false;
 
-  /// Whether the sheet under the house is pulled up to show every part.
-  bool costUp = false;
+  /// Whether the house stands taken apart, with the page to itself.
+  bool costApart = false;
 
-  /// The house builds itself once, the first time the stages are asked
-  /// for; this is that showing, and whether it has been given.
-  Timer? costPlay;
-  bool costPlayed = false;
+  /// The money in hand while a finger moves it, or as the assistant was
+  /// told it; null when what is kept with the design counts.
+  final costHeld = ValueNotifier<int?>(null);
+
+  /// The estimate before the change just made, while the page says what
+  /// that did.
+  CostEstimate? costWas;
+
+  /// What is looked for in the shopping list; null while it is not
+  /// searched.
+  String? goodsSearch;
 
   /// The stage the shopping list is narrowed to.
   String? shoppingStage;
 
-  /// The rows opened in place: a product bought for several stages, on
-  /// the list, and a work made of several products, on a stage.
-  final shoppingOpen = <String>{};
+  /// The works opened in place into the products they are made of.
   final stageOpen = <String>{};
 
   /// What the house would cost built other ways, the plans kept on this
@@ -731,7 +735,13 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     costOpen = from;
     costTrail = const [];
     costLeft = null;
-    if (from != null) costLens = 'parts';
+    costHeld.value = null;
+    costApart = false;
+    // Opened anew, the cost starts at the road; the list stays the list.
+    if (from != null || costLens == 'stage') {
+      costLens = 'parts';
+      costStep = null;
+    }
     listPro(value);
     wallTrial = null;
     Haptic.tick();
@@ -1145,7 +1155,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     dragCostTimer?.cancel();
     flashTimer?.cancel();
     previewTimer?.cancel();
-    costPlay?.cancel();
+    costHeld.dispose();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();
@@ -1330,6 +1340,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
       cancelDrag();
       editor.undo();
       changeNote = null;
+      costWas = null;
       changed();
       dropStaleWallState();
       if (tool == EditorTool.editWall) {
@@ -1352,6 +1363,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
       cancelDrag();
       editor.redo();
       changeNote = null;
+      costWas = null;
       changed();
       dropStaleWallState();
       if (tool == EditorTool.editWall) {
@@ -1401,10 +1413,14 @@ class HouseEditorState extends ConsumerState<HouseEditor>
       final was = history.present;
       final notes = phone && (tab == 'plan' || tab == 'cost');
       final cost = notes ? estimate.total : 0;
+      final priced = phone && tab == 'cost' ? estimate : null;
       setState(() {
         if (editor.commitState(result.newState)) {
           changed();
-          if (notes) noteChange(before, cost);
+          if (notes) {
+            noteChange(before, cost);
+            costWas = changeNote == null ? null : priced;
+          }
           if (onlySiteRecords(was, history.present)) {
             // No step of undo: the last one is still the one on top.
             if (steps.lastOrNull case final top? when identical(top.doc, was)) {

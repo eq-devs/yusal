@@ -6,6 +6,8 @@ import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/budget_watch.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
+import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -14,6 +16,7 @@ import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// The book of the building site: what was ordered, came and was used, what
@@ -250,6 +253,40 @@ extension CostSitePart on HouseEditorState {
         'Not recorded. Check storage space and try again',
         ky: 'Жазылган жок. Эстутумду текшерип, кайталаңыз',
         uz: 'Yozilmadi. Xotirani tekshirib, qayta urining');
+  }
+
+  /// Ticks [g] off the list as bought: what is still missing of it is
+  /// written down as delivered. Ticked already, those entries are taken
+  /// back; goods written down another way are for its own page to change.
+  Future<void> tickGoods(BuyGroup g, Map<MaterialCost, double> got) async {
+    Haptic.tick();
+    final events = history.present.extras.cost.details.events;
+    final day = dayText(DateTime.now());
+    final List<SiteEvent> write;
+    if (boughtAll(g, got)) {
+      write = [
+        for (final e in tickedEvents(g, events))
+          SiteEvent(
+              id: const Uuid().v4(),
+              kind: SiteEventKind.reverse,
+              date: day,
+              ref: e.id)
+      ];
+      if (write.isEmpty) return openCostPage(buyId(g.first));
+    } else {
+      final open = SiteLedger.of(events).openOrders.keys.toSet();
+      // Which order it came from is the family's to say.
+      if (events
+          .any((e) => open.contains(e.id) && itemOf(e) == g.first.line.id)) {
+        return recordGoods(g.first);
+      }
+      write = boughtEvents(g, got, date: day, id: const Uuid().v4);
+    }
+    for (final e in write) {
+      final why = await _write(e);
+      if (!mounted) return;
+      if (why != null) return notify(why);
+    }
   }
 
   Future<void> takeBack(SiteEvent x) async {

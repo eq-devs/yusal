@@ -515,19 +515,6 @@ extension PhoneLayoutPart on HouseEditorState {
                 icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
                 icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
               ],
-              // The list goes to whoever does the buying.
-              if (tab == 'cost' && costOpen == 'list')
-                IconButton(
-                    key: const Key('shopping-share'),
-                    tooltip: tr3('导出', 'Экспорттау', 'Экспорт', 'Export',
-                        ky: 'Экспорттоо', uz: 'Eksport'),
-                    onPressed: () => shareMaterials([
-                      for (final m in estimate.purchases) m.line
-                    ]),
-                    constraints:
-                        const BoxConstraints(minWidth: 44, minHeight: 44),
-                    padding: EdgeInsets.zero,
-                    icon: const Icon(YIcons.share, size: 21)),
               if (switchTab)
                 IconButton(
                     key: const Key('editor-send'),

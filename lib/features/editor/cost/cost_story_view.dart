@@ -216,7 +216,8 @@ extension CostStoryPart on HouseEditorState {
   /// Whose prices the page stands on. One source is said once, here, and
   /// no amount carries a mark; several are each named with their sum, and
   /// then every amount says which it is. A tap lists what to price first.
-  Widget sourceLine(CostEstimate e, {Key? key = const Key('cost-sources')}) {
+  Widget sourceLine(CostEstimate e,
+      {Key? key = const Key('cost-sources'), VoidCallback? onTap}) {
     final t = Tokens.of(context);
     final sums = sourceSums(e);
     if (sums.isEmpty) return const SizedBox.shrink();
@@ -260,7 +261,7 @@ extension CostStoryPart on HouseEditorState {
     return InkWell(
         key: key,
         borderRadius: BorderRadius.circular(8),
-        onTap: () => openCostPage('gaps'),
+        onTap: onTap ?? () => openCostPage('gaps'),
         child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 32),
             child: Row(mainAxisSize: MainAxisSize.min, children: [

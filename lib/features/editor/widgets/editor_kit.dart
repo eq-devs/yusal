@@ -799,7 +799,9 @@ Future<String?> promptText(BuildContext context,
     int? maxLength,
     String? suffix,
     double? Function(String text)? reads,
-    String? Function(double value)? check}) {
+    String? Function(double value)? check,
+    String? note,
+    Widget Function(double? value)? live}) {
   return showMotionSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -816,7 +818,9 @@ Future<String?> promptText(BuildContext context,
                   maxLength: maxLength,
                   suffix: suffix,
                   reads: number ? reads ?? parseNumber : null,
-                  check: check))));
+                  check: check,
+                  note: note,
+                  live: live))));
 }
 
 class _PromptField extends StatefulWidget {
@@ -829,7 +833,9 @@ class _PromptField extends StatefulWidget {
       required this.maxLength,
       required this.suffix,
       required this.reads,
-      this.check});
+      this.check,
+      this.note,
+      this.live});
   final String title;
   final String initial;
   final String cancel;
@@ -842,6 +848,13 @@ class _PromptField extends StatefulWidget {
 
   /// Null for words; for a figure, what reads it.
   final double? Function(String text)? reads;
+
+  /// What stood there before, under the title.
+  final String? note;
+
+  /// What the figure would do, as it is typed; it gets null while there is
+  /// nothing to read.
+  final Widget Function(double? value)? live;
 
   /// For a figure that reads, what is wrong with it; null when it fits.
   final String? Function(double value)? check;
@@ -915,6 +928,12 @@ class _PromptFieldState extends State<_PromptField> {
             Text(widget.title,
                 style:
                     const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            if (widget.note case final note?)
+              Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(note,
+                      style: TextStyle(
+                          fontSize: 14, color: Tokens.of(context).muted))),
             const SizedBox(height: 14),
             TextField(
                 controller: _text,
@@ -941,16 +960,31 @@ class _PromptFieldState extends State<_PromptField> {
                   if (_problem != null && _wrong == null) _problem = null;
                 }),
                 onSubmitted: widget.multiline ? null : (_) => _send()),
+            if (widget.live case final live?) ...[
+              const SizedBox(height: 12),
+              Semantics(
+                  liveRegion: true,
+                  child: live(_readable && _text.text.trim().isNotEmpty
+                      ? widget.reads?.call(_text.text)
+                      : null)),
+            ],
             const SizedBox(height: 16),
             Row(children: [
               Expanded(
                   child: OutlinedButton(
                       onPressed: () => Navigator.pop(context),
-                      child: Text(widget.cancel))),
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(widget.cancel, maxLines: 1)))),
               const SizedBox(width: 12),
               Expanded(
                   child:
-                      FilledButton(onPressed: _send, child: Text(widget.ok)))
+                      FilledButton(
+                          onPressed: _send,
+                          // Smaller rather than broken inside the word.
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(widget.ok, maxLines: 1))))
             ])
           ]);
 }

@@ -1658,6 +1658,7 @@ class _VoiceHostState extends State<VoiceHost> {
           final SpeechSynth synth => synth,
           _ => null,
         });
+    ReplyReader.current = reader;
     // Reads which on-device models are installed; nothing is downloaded.
     for (final VoiceModel? m in [
       ReadAloud.instance,
@@ -1697,6 +1698,7 @@ class _VoiceHostState extends State<VoiceHost> {
       VoiceSlot.holding.value = false;
     }
     session?.dispose();
+    if (identical(ReplyReader.current, reader)) ReplyReader.current = null;
     reader?.dispose();
     widget.audio?.dispose();
     super.dispose();

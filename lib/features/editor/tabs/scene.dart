@@ -121,9 +121,11 @@ extension SceneTabPart on HouseEditorState {
                     tagObstacles: [
                       if (cost && docked)
                         Rect.fromLTWH(0, 0, side + 8, box.maxHeight),
+                      if (cost && docked && costHeatOn)
+                        Rect.fromLTWH(side + 16, 0, 210, 128),
                       if (cost && !docked) ...[
                         Rect.fromLTWH(
-                            0, 0, math.min(368.0, box.maxWidth - 68), costHudExpanded ? 132 : 74),
+                            0, 0, math.min(368.0, box.maxWidth - 68), (costHudExpanded ? 132 : 74) + (costHeatOn ? 128 : 0)),
                         Rect.fromLTWH(
                             0,
                             box.maxHeight - costSnaps[costSheet] - 8,
@@ -150,6 +152,12 @@ extension SceneTabPart on HouseEditorState {
                   child: SingleChildScrollView(
                       child: Column(children: [
                     costHud(),
+                    if (costHeatOn && !docked)
+                      Align(
+                          alignment: Alignment.centerLeft,
+                          child: Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: heatLegend())),
                     if (docked) ...[
                       const SizedBox(height: 8),
                       Material(
@@ -223,8 +231,9 @@ extension SceneTabPart on HouseEditorState {
                           icon: Icon(YIcons.palette,
                               size: 22,
                               color: costHeatOn ? t.accentInk : null)))),
-            if (cost && costHeatOn)
-              PositionedDirectional(start: 8, top: 8, child: heatLegend()),
+            // Beside the figures where they have a side of their own.
+            if (cost && costHeatOn && docked)
+              Positioned(left: side + 16, top: 8, child: heatLegend()),
             // Over the stage's own buttons: pulled up, the sheet covers them.
             if (cost && !docked)
               Positioned(

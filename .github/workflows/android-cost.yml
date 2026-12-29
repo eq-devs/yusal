@@ -30,6 +30,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # Run the host build hook before integration_test bundles the assets.
+      - run: flutter test --no-pub test/cost/quotes_test.dart --reporter expanded
       - name: Allow runner to use hardware virtualization
         run: sudo setfacl -m "u:$USER:rw" /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2

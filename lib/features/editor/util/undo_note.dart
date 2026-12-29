@@ -33,7 +33,10 @@ String _noun(_Thing t) => switch (t) {
     };
 
 /// What [kind], a design command, works on; null when it says nothing.
-_Thing? _thingOf(String kind) => kind.contains('Furni')
+_Thing? _thingOf(String kind) => kind == 'CopyRoom'
+    // Fits a room out, adding none: what differs says it better.
+    ? null
+    : kind.contains('Furni')
     ? _Thing.furniture
     : kind.contains('Utility')
         ? _Thing.utility

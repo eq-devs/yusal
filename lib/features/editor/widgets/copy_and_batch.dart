@@ -110,6 +110,14 @@ extension CopyAndBatchPart on HouseEditorState {
     final all = {...args, 'windows': true};
     final withWindows = wanted && probe(all) is Applied;
     if (action('CopyRoom', withWindows ? all : args) is! Applied) return;
+    if (identical(history.present, doc)) {
+      notify(tr3('这间房里没有东西可以照搬', 'Бұл бөлмеде көшіретін ештеңе жоқ',
+          'В этой комнате нечего копировать',
+          'There is nothing in this room to copy',
+          ky: 'Бул бөлмөдө көчүрө турган эч нерсе жок',
+          uz: 'Bu xonada koʻchiradigan narsa yoʻq'));
+      return;
+    }
     update(() {
       clearSelection();
       floorIndex = index;

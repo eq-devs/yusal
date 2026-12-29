@@ -181,7 +181,8 @@ extension CostHeatPart on HouseEditorState {
     final t = Tokens.of(context);
     final split = costParts();
     final heat = heatParts();
-    final sum = heat.fold(0.0, (s, h) => s + (h.value ?? 0));
+    // Of the whole sum, the reserve in it, as everywhere a share is said.
+    final sum = split.estimate.total;
     return costPageList('heat', [
       Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 8),

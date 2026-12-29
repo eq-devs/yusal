@@ -110,7 +110,7 @@ extension CostBuyPart on HouseEditorState {
                 '1 ${packName(l.pack)}', '${_q(l.packSize!)} ${unitName(l.unit)}'),
           if (price != null && (packs.isNotEmpty || c.unit != l.unit))
             factRow(
-                tr3('要付钱的量', 'Төленетін мөлшер', 'К оплате', 'Paid for',
+                tr3('要付钱的量', 'Төленетін мөлшер', 'К оплате', 'Amount to pay for',
                     ky: 'Төлөнүүчү саны', uz: 'Toʻlanadigan miqdor'),
                 '${_q(c.quantity)} ${unitName(c.unit)}'),
           if (c.covered > 0)

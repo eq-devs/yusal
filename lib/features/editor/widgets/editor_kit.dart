@@ -41,6 +41,31 @@ class Seg<T> extends StatelessWidget {
               _build(context, (c.maxWidth - 6) / items.length))
       : _build(context, null);
 
+  /// The text scale for [text]'s longest word to fit in [width], rather
+  /// than be broken in the middle: the reader's own, or less.
+  static TextScaler _fitting(
+      BuildContext context, String text, TextStyle style, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final word = TextPainter(
+        text: TextSpan(
+            text: text,
+            style: DefaultTextStyle.of(context)
+                .style
+                .merge(style)
+                .copyWith(fontWeight: FontWeight.w700)),
+        textScaler: scaler,
+        textDirection: TextDirection.ltr)
+      ..layout();
+    final need = word.minIntrinsicWidth;
+    word.dispose();
+    return need <= width
+        ? scaler
+        : TextScaler.linear(scaler.scale(style.fontSize!) /
+            style.fontSize! *
+            (width - 2) /
+            need);
+  }
+
   Widget _build(BuildContext context, double? width) {
     final t = Tokens.of(context);
     return Semantics(
@@ -85,18 +110,25 @@ class Seg<T> extends StatelessWidget {
                                             horizontal: 12, vertical: 6)
                                         : const EdgeInsets.symmetric(
                                             horizontal: 6, vertical: 11),
-                                    child: Text(text,
-                                        textAlign: width == null
-                                            ? null
-                                            : TextAlign.center,
-                                        style: TextStyle(
-                                            fontSize: 13,
-                                            height: 1.2,
-                                            color:
-                                                v == value ? t.ink : t.muted,
-                                            fontWeight: v == value
-                                                ? FontWeight.w700
-                                                : FontWeight.w500)))))))
+                                    // Under the button's own text style.
+                                    child: Builder(builder: (context) {
+                                      final style = TextStyle(
+                                          fontSize: 13,
+                                          height: 1.2,
+                                          color: v == value ? t.ink : t.muted,
+                                          fontWeight: v == value
+                                              ? FontWeight.w700
+                                              : FontWeight.w500);
+                                      return Text(text,
+                                          textAlign: width == null
+                                              ? null
+                                              : TextAlign.center,
+                                          textScaler: width == null
+                                              ? null
+                                              : _fitting(context, text, style,
+                                                  width - 12),
+                                          style: style);
+                                    }))))))
             ])))));
   }
 }
@@ -127,7 +159,12 @@ class _TabStripState extends State<TabStrip> {
   void initState() {
     super.initState();
     _scroll.addListener(_edges);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _edges());
+    // Opened on a tab further along, the strip starts there.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = mounted ? _keys[widget.current]?.currentContext : null;
+      if (target != null) Scrollable.ensureVisible(target, alignment: 0.5);
+      _edges();
+    });
   }
 
   @override

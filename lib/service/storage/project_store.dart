@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:yusal/service/storage/design_file.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -18,6 +19,11 @@ import 'package:yusal/service/settings/settings.dart' show tr3;
 /// The code of a file a later version of the app wrote. It is whole: here
 /// it can only be kept.
 const newerFile = 'NEWER';
+
+/// A design whose last save is on this device only.
+String get notBackedUpText => tr3(
+    '未备份', 'Сақтық көшірмесі жоқ', 'Нет копии', 'Not backed up',
+    ky: 'Резервдик көчүрмө жок', uz: 'Zaxira nusxa yoʻq');
 
 /// Why a design file could not be read, in the app's language.
 String corruptReason(String code) => switch (code) {
@@ -122,6 +128,18 @@ class ProjectStore {
   /// one tells no one.
   void Function(String id, HouseDocument saved)? onSaved;
   void Function(List<ProjectEntry> mine)? onListed;
+
+  /// Designs whose last save the account did not take: it holds another
+  /// device's version, or refused this one. The automatic backup says so,
+  /// and the design's card and the editor show it.
+  ValueListenable<Set<String>> get notBackedUp => _notBackedUp;
+  final _notBackedUp = ValueNotifier<Set<String>>(const {});
+  void setBackedUp(String id, bool done) {
+    if (_notBackedUp.value.contains(id) != done) return;
+    _notBackedUp.value = done
+        ? {for (final x in _notBackedUp.value) if (x != id) x}
+        : {..._notBackedUp.value, id};
+  }
 
   /// Whether design [id] belongs to [account].
   Future<bool> ownedBy(String id, String account) async =>

@@ -476,6 +476,9 @@ extension PhoneLayoutPart on HouseEditorState {
                           child: IconTheme.merge(
                               data: IconThemeData(color: t.muted),
                               child: saveIndicator()))),
+                  ] else ...[
+                    const SizedBox(width: 4),
+                    saveIndicator(brief: true),
                   ],
                 ]);
                 }),

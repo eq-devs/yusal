@@ -154,11 +154,32 @@ void main() {
     await store.renameProject(id, 'phone one');
     await settle();
     expect(cloud.kept[id], same(other));
+    expect(store.notBackedUp.value, {id}, reason: 'and it is said');
     // Nor by a phone that has no memory of a sync.
     SharedPreferences.setMockInitialValues({});
     await store.listProjects();
     await settle();
     expect(cloud.kept[id], same(other));
+  });
+
+  test('once the account takes the design again nothing is said', () async {
+    final id = await store.createProject(house());
+    await settle();
+    expect(store.notBackedUp.value, isEmpty);
+    final there = cloud.kept[id]!;
+    cloud.kept[id] = BackupRecord(
+        projectId: id,
+        name: 'phone two',
+        houseText: '',
+        backedUpAt: DateTime.now(),
+        designUpdatedAt: '2030-01-01T00:00:00Z');
+    await store.renameProject(id, 'phone one');
+    await settle();
+    expect(store.notBackedUp.value, {id});
+    cloud.kept[id] = there;
+    await store.listProjects();
+    await settle();
+    expect(store.notBackedUp.value, isEmpty);
   });
 
   test('a lost connection tries again by itself', () async {

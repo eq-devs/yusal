@@ -248,6 +248,31 @@ class _NameFieldState extends State<_NameField> {
           onTapOutside: (_) => _finish(_text.text)));
 }
 
+/// Says that the account did not take the design's last save; a tap opens
+/// the page that settles it. Nothing while all is well.
+class _NotBackedUp extends StatelessWidget {
+  const _NotBackedUp(this.id);
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<Set<String>>(
+      valueListenable: context.projectStore.notBackedUp,
+      builder: (context, ids, _) => !ids.contains(id)
+          ? const SizedBox.shrink()
+          : Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                  key: Key('design-not-backed-up-$id'),
+                  style: TextButton.styleFrom(
+                      foregroundColor: YTokens.of(context).warn,
+                      minimumSize: const Size(0, yTouch),
+                      padding: EdgeInsets.zero),
+                  onPressed: () => pushPage<void>(
+                      context, (_) => pageFor(ToBackup(highlight: id))),
+                  icon: const Icon(YIcons.alert, size: 16),
+                  label: Text(notBackedUpText))));
+}
+
 /// One of my designs: its drawing, name and size, the two things people
 /// do most (continue, share) and a menu for the rest.
 class _DesignCard extends StatelessWidget {
@@ -423,6 +448,7 @@ class _DesignCard extends StatelessWidget {
             if (grip != null) grip!,
             moreMenu,
           ]),
+          _NotBackedUp(entry.id),
           const SizedBox(height: YSpace.md),
           Row(children: [
             Expanded(

@@ -5,7 +5,11 @@ import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/util/wall_snap.dart';
 import 'package:yusal/localization/messages.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/constant/theme.dart' show YTokens;
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/shared/ui/scope.dart' show pushPage;
+import 'package:yusal/features/shared/ui/routes.dart';
+import 'package:yusal/service/storage/project_store.dart' show notBackedUpText;
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/editor/state/editor_controller.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -444,8 +448,50 @@ extension HintsPart on HouseEditorState {
         : MouseCursor.defer;
   }
 
+  /// Whether the design is saved here, and beside it that the account did
+  /// not take it; [brief] leaves out the first unless there is room.
+  Widget saveIndicator({bool brief = false}) =>
+      ValueListenableBuilder<Set<String>>(
+          valueListenable: widget.store.notBackedUp,
+          builder: (context, ids, _) {
+            if (!ids.contains(widget.entry.id)) {
+              return brief ? const SizedBox.shrink() : savedHere();
+            }
+            final warn = YTokens.of(context).warn;
+            return Row(mainAxisSize: MainAxisSize.min, children: [
+              if (!brief) ...[
+                Flexible(child: savedHere()),
+                const SizedBox(width: 6),
+              ],
+              Semantics(
+                  button: true,
+                  label: notBackedUpText,
+                  excludeSemantics: true,
+                  child: InkWell(
+                      key: const Key('not-backed-up'),
+                      onTap: () async {
+                        await save();
+                        if (!context.mounted) return;
+                        await pushPage<void>(
+                            context,
+                            (_) =>
+                                pageFor(ToBackup(highlight: widget.entry.id)));
+                      },
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Icon(YIcons.alert, size: 14, color: warn),
+                            if (!brief) ...[
+                              const SizedBox(width: 2),
+                              Text(notBackedUpText,
+                                  style: TextStyle(fontSize: 11, color: warn)),
+                            ],
+                          ])))),
+            ]);
+          });
+
   /// Saved state at a glance: icon plus a word, red when saving failed.
-  Widget saveIndicator() {
+  Widget savedHere() {
     final failed = status == SaveStatus.failed;
     final color = failed ? Theme.of(context).colorScheme.error : null;
     return Semantics(

@@ -128,6 +128,7 @@ class _BackupTile extends StatelessWidget {
             expectedPreviousUpdatedAt: force ? null : row.mark);
         await BackupMarks.write(e.id, doc.meta.updatedAt,
             account: store.currentOwner?.call());
+        store.setBackedUp(e.id, true);
         if (context.mounted) {
           toast(context, tr3('已备份', 'Сақталды', 'Сохранено', 'Saved', ky: 'Сакталды', uz: 'Saqlandi'));
         }

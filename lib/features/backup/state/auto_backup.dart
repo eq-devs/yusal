@@ -75,7 +75,10 @@ class AutoBackup {
     if (me == null) return;
     for (final e in [...mine]) {
       final mark = await BackupMarks.read(e.id, account: me);
-      if (mark == e.document.meta.updatedAt) continue;
+      if (mark == e.document.meta.updatedAt) {
+        store.setBackedUp(e.id, true);
+        continue;
+      }
       _waiting[e.id] = me;
       _after(rest);
     }
@@ -140,16 +143,20 @@ class AutoBackup {
       if (account() != owner) continue;
       try {
         await _send(owner, id);
+        store.setBackedUp(id, true);
       } on StorageFailure {
         // Deleted since, or unreadable: the list says so already.
       } on ApiFailure catch (e, s) {
-        if (e.code == ApiCodes.conflict || e.code == ApiCodes.notSignedIn) {
+        if (e.code == ApiCodes.notSignedIn) continue;
+        if (e.code == ApiCodes.conflict) {
+          store.setBackedUp(id, false);
           continue;
         }
         if (e.code != ApiCodes.network) {
           // Refused, not lost: asking again changes nothing. The next save
           // or listing tries once more.
           FirebaseSetup.report(e, s, where: 'auto_backup.send');
+          store.setBackedUp(id, false);
           continue;
         }
         _waiting[id] = owner;

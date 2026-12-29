@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-29",
+  "device": "Yusal Cost QA (iOS Simulator on Apple M4 Pro, macOS 26.5)",
+  "note": "Simulator, debug mode. Not what a phone does.",
+  "mode": "debug",
+  "engine": {
+    "typical": {
+      "size": {
+        "floors": 2,
+        "rooms": 16,
+        "openings": 27,
+        "jsonBytes": 20638,
+        "localBytes": 9831,
+        "sceneElements": 242
+      },
+      "ms": {
+        "validateHouse": 0.263,
+        "encodeHouse.local": 0.623,
+        "encodeHouse": 0.919,
+        "loadHouse": 3.687,
+        "deriveFloorBase.cold": 0.239,
+        "deriveHouse.cold": 0.459,
+        "deriveHouse.withScene.cold": 1.193,
+        "runChecks": 0.123,
+        "estimateCost": 3.236,
+        "command.AddFurniture": 0.139,
+        "command.RenameRoom": 0.178,
+        "command.SetFloorHeight": 0.18,
+        "command.ResizeOpening": 0.292,
+        "command.MoveOpening": 0.213,
+        "command.MoveAxis": 0.81,
+        "dragFrame.resizeOpening": 0.576,
+        "dragFrame.moveAxis": 0.809,
+        "dragFrame.carveRoom": 1.178,
+        "dragFrame.splitSpace": 0.599,
+        "dragFrame.addOpening": 0.224,
+        "dragFrame.moveDrawnWall": 1.974
+      },
+      "size3d": {
+        "faces": 1061,
+        "vertices": 4240,
+        "lines": 0,
+        "bspFragments": 2103,
+        "drawnItems": 3643,
+        "culled": 118
+      },
+      "ms3d": {
+        "buildScene": 4.951,
+        "bspBuild": 1.832,
+        "paintScene": 5.94,
+        "paintSceneFast": 0.932
+      },
+      "ms2d": {
+        "paintPlan": 0.712
+      }
+    },
+    "large": {
+      "size": {
+        "floors": 2,
+        "rooms": 72,
+        "openings": 60,
+        "jsonBytes": 77026,
+        "localBytes": 36175,
+        "sceneElements": 475
+      },
+      "ms": {
+        "validateHouse": 0.167,
+        "encodeHouse.local": 0.533,
+        "encodeHouse": 0.813,
+        "loadHouse": 1.986,
+        "deriveFloorBase.cold": 0.316,
+        "deriveHouse.cold": 0.746,
+        "deriveHouse.withScene.cold": 0.978,
+        "runChecks": 0.29,
+        "estimateCost": 2.958,
+        "command.AddFurniture": 0.065,
+        "command.RenameRoom": 0.212,
+        "command.SetFloorHeight": 0.203,
+        "command.ResizeOpening": 0.288,
+        "command.MoveOpening": 0.288,
+        "command.MoveAxis": 0.716,
+        "dragFrame.resizeOpening": 0.342,
+        "dragFrame.moveAxis": 0.723,
+        "dragFrame.carveRoom": 3.527,
+        "dragFrame.splitSpace": 3.444,
+        "dragFrame.addOpening": 0.274,
+        "dragFrame.moveDrawnWall": 1.852
+      },
+      "size3d": {
+        "faces": 1863,
+        "vertices": 7448,
+        "lines": 0,
+        "bspFragments": 2755,
+        "drawnItems": 1725,
+        "culled": 1005
+      },
+      "ms3d": {
+        "buildScene": 6.914,
+        "bspBuild": 2.348,
+        "paintScene": 2.657,
+        "paintSceneFast": 0.742
+      },
+      "ms2d": {
+        "paintPlan": 0.984
+      }
+    }
+  },
+  "whole editor rebuild": {
+    "frames": 121,
+    "ui_ms_p50": 5.377,
+    "ui_ms_p90": 6.752,
+    "ui_ms_max": 18.968,
+    "raster_ms_p50": 0.74,
+    "raster_ms_p90": 0.828,
+    "slow_frames": 120
+  },
+  "pinch zoom": {
+    "frames": 121,
+    "ui_ms_p50": 1.839,
+    "ui_ms_p90": 2.221,
+    "ui_ms_max": 8.771,
+    "raster_ms_p50": 0.921,
+    "raster_ms_p90": 1.076,
+    "slow_frames": 119
+  },
+  "pan": {
+    "frames": 121,
+    "ui_ms_p50": 1.097,
+    "ui_ms_p90": 2.423,
+    "ui_ms_max": 5.312,
+    "raster_ms_p50": 1.072,
+    "raster_ms_p90": 1.38,
+    "slow_frames": 119
+  },
+  "painter ms": {
+    "full": 0.31057,
+    "no labels": 0.20987999999999998,
+    "no dimensions": 0.22984000000000002,
+    "no furniture": 0.191975,
+    "bare": 0.07909999999999999,
+    "canvas size": "402x594"
+  },
+  "cost scroll": {
+    "frames": 241,
+    "ui_ms_p50": 0.632,
+    "ui_ms_p90": 1.232,
+    "ui_ms_max": 2.536,
+    "raster_ms_p50": 2.179,
+    "raster_ms_p90": 2.576,
+    "slow_frames": 239
+  },
+  "3d orbit": {
+    "frames": 241,
+    "ui_ms_p50": 1.4,
+    "ui_ms_p90": 5.448,
+    "ui_ms_max": 6.984,
+    "raster_ms_p50": 0.671,
+    "raster_ms_p90": 0.99,
+    "slow_frames": 240
+  }
+}

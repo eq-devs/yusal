@@ -55,7 +55,9 @@ Future<SceneGpu?> createSceneGpu() async {
       renderer.mapsUp = 0;
     }
   }
-  return renderer;
+  // Some drivers refuse work without saying so: a face that does not show
+  // on the trial picture would not show in front of the user either.
+  return await renderer.showsFaces() ? renderer : null;
 }
 
 class _ImpellerScene extends SceneGpu {
@@ -104,17 +106,39 @@ class _ImpellerScene extends SceneGpu {
 
   static final _nearest = gpu.SamplerOptions();
 
-  /// A square receiver with a caster over its upper half, lit from the
-  /// eye: the half that comes out dark says which way up a map reads, and
-  /// neither dark says shadows do not work here.
-  Future<void> tryShadows() async {
-    final m = Float32List(16)
-      ..[0] = 1
-      ..[5] = 1
-      ..[10] = -0.25
-      ..[14] = 0.5
-      ..[15] = 1;
+  /// Whether a square drawn over the whole of a small picture is there.
+  Future<bool> showsFaces() async {
     final v = Float32List(gpuVertexFloats * 6);
+    _square(v);
+    final m = _trialCamera();
+    final image = draw(
+        GpuFrame(
+            m,
+            gpuFrameInfo(m, const Vec3(0, 0, 4), const ui.Color(0xffffffff)),
+            [GpuBatch(v)],
+            const []),
+        16,
+        16);
+    final bytes = await image.toByteData();
+    image.dispose();
+    // A picture that cannot be read back proves nothing either way.
+    if (bytes == null || bytes.getUint8((8 * 16 + 8) * 4 + 3) > 200) {
+      return true;
+    }
+    FirebaseSetup.report(StateError('the GPU drew no face'), StackTrace.current,
+        where: 'scene_gpu.trial');
+    return false;
+  }
+
+  static Float32List _trialCamera() => Float32List(16)
+    ..[0] = 1
+    ..[5] = 1
+    ..[10] = -0.25
+    ..[14] = 0.5
+    ..[15] = 1;
+
+  /// Two white triangles over the whole picture, and where they stand.
+  static List<double> _square(Float32List v) {
     final solids = <double>[];
     var at = 0;
     for (final (x, y) in const [
@@ -134,6 +158,16 @@ class _ImpellerScene extends SceneGpu {
       at += gpuVertexFloats;
       solids.addAll([x.toDouble(), y.toDouble(), 0]);
     }
+    return solids;
+  }
+
+  /// A square receiver with a caster over its upper half, lit from the
+  /// eye: the half that comes out dark says which way up a map reads, and
+  /// neither dark says shadows do not work here.
+  Future<void> tryShadows() async {
+    final m = _trialCamera();
+    final v = Float32List(gpuVertexFloats * 6);
+    final solids = _square(v);
     for (final (x, y) in const [
       (-1, 0),
       (1, 0),
@@ -248,7 +282,9 @@ class _ImpellerScene extends SceneGpu {
         _buffers.removeAt(i);
         throw StateError('$bytes bytes of vertices did not fit');
       }
-      b.buffer.flush();
+      // The length is said: left out, it reaches OpenGL ES as -1, which
+      // refuses the whole upload, and nothing is drawn.
+      b.buffer.flush(lengthInBytes: data.lengthInBytes);
       b.data = data;
     }
     final b = _buffers.removeAt(i)..lastFrame = _sent + 1;

@@ -379,6 +379,7 @@ class ProjectStore {
       _serial(() => _createProject(doc, id));
 
   Future<String> _createProject(HouseDocument doc, String? id) async {
+    final text = _checked(doc);
     final me = currentOwner?.call();
     final registry = owners;
     final owned = await registry?.load();
@@ -403,7 +404,7 @@ class ProjectStore {
     if (me != null && registry != null && owned != null) {
       await registry.save({...owned, projectId: me});
     }
-    await files.write(projectId, encodeHouse(doc, compact: true));
+    await files.write(projectId, text);
     if (fromTrash) {
       await files.writeSide(projectId, _trashMark, null);
       trash = [for (final t in trash) if (t.entry.id != projectId) t];
@@ -473,6 +474,14 @@ class ProjectStore {
     return meta != null && meta.updatedAt == meta.createdAt;
   }
 
+  /// [doc] as it is written, once it is sure to open again. Nothing has
+  /// been touched when it is not: the last save stays.
+  static String _checked(HouseDocument doc) {
+    final (:text, :at) = encodeChecked(doc);
+    if (text == null) throw StorageFailure('INVALID_DOCUMENT', at);
+    return text;
+  }
+
   Future<HouseDocument> saveProject(String id, HouseDocument doc) async {
     await _checkOwner(id);
     final timestamp = DateTime.now().toUtc().toIso8601String();
@@ -482,9 +491,10 @@ class ProjectStore {
             createdAt: doc.meta.createdAt,
             updatedAt: timestamp),
         extractDesignState(doc));
+    final text = _checked(saved);
     final before = _entries.where((e) => e.id == id).firstOrNull;
     if (before != null) await _keepVersion(id, before.document);
-    await files.write(id, encodeHouse(saved, compact: true));
+    await files.write(id, text);
     _entries.removeWhere((e) => e.id == id);
     // The preview is the ground floor's plan: drawing and compressing it
     // again on every save is the slow part of saving, so keep it while

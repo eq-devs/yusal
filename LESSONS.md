@@ -3,6 +3,8 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-29 The move to `.uisal` files changed the folder and left every design saved before it out of the list. They are copied over once at start, with versions, trash and photos; the old copy is only read. → `test/legacy_migration_test.dart`.
+- 2026-12-29 Two merges each declared `orders` in the workbook, and dev did not compile. `scripts/check.sh` runs on the merge itself, not only on the branch.
 - 2026-12-28 A published house carried the names of cost lines the owner wrote in for themselves (a crew, a deal) in its public quantities. → `test/platform/publish_private_test.dart` 'nothing private goes out with a published house'.
 - 2026-12-28 Going back to an earlier version within half an hour of the last one kept lost the design of now, and took back the payments and deliveries written since. The present is always kept first, and what happened on the site stays. → `test/house_safety_test.dart` 'going back keeps what is there now, however recent', 'going back does not undo what was paid and received'.
 - 2026-12-28 A supplier's price for Ø12 bar became the price of every bar: own prices were kept by kind. Taken from a product with several sizes, a price is that size's alone (`ownPriceKey`). → `test/cost/savings_test.dart`.

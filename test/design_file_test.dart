@@ -36,7 +36,7 @@ void main() {
     });
   }
 
-  test('only .uisal is read and failed writes keep the last save', () async {
+  test('an old file beside it is left alone and failed writes keep the last save', () async {
     final root = await Directory.systemTemp.createTemp('uisal_test');
     addTearDown(() => root.delete(recursive: true));
     final files = _Files(root);
@@ -56,17 +56,17 @@ void main() {
     expect(await files.read('p'), original);
   });
 
-  test('web stores only packed bytes and ignores old keys', () async {
+  test('web stores only packed bytes and leaves old keys alone', () async {
     SharedPreferences.setMockInitialValues({'house:p': '{}', 'preview:p': 'AQ=='});
     final files = web.ProjectFiles();
-    expect(await files.ids(), isEmpty);
-    expect(await files.read('p'), isNull);
-    expect(await files.readPreview('p'), isNull);
-    await files.write('p', '{}');
     expect(await files.ids(), ['p']);
     expect(await files.read('p'), '{}');
-    expect(gzip.decode((await files.readPacked('p'))!), utf8.encode('{}'));
+    expect(await files.readPreview('p'), [1]);
+    await files.write('p', '{"a":1}');
+    expect(await files.read('p'), '{"a":1}');
+    expect(gzip.decode((await files.readPacked('p'))!), utf8.encode('{"a":1}'));
     await files.delete('p');
+    expect(await web.ProjectFiles().ids(), isEmpty);
     expect((await SharedPreferences.getInstance()).getString('house:p'), '{}');
   });
 }

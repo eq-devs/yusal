@@ -2,6 +2,8 @@ import 'package:yusal/service/storage/design_file.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:yusal/service/firebase_setup.dart';
+import 'package:yusal/service/storage/legacy_house.dart';
 import 'package:yusal/service/storage/project_file_system.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -24,15 +26,94 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
   }
 
   Future<Directory> _open() async {
-    final dir = Directory(
-        '${(await getApplicationDocumentsDirectory()).path}/uisal-projects');
+    final documents = (await getApplicationDocumentsDirectory()).path;
+    final dir = Directory('$documents/uisal-projects');
     await dir.create(recursive: true);
     await for (final entity in dir.list(recursive: true, followLinks: false)) {
       if (entity is File && entity.path.endsWith('.tmp')) {
         await entity.delete();
       }
     }
+    await _bringOldDesigns(Directory('$documents/projects'), dir);
     return dir;
+  }
+
+  /// Copies the designs of the app before `.uisal` files, once each: the
+  /// ones done are listed in [_broughtList], so one deleted since does not
+  /// come back. The old folder is only read. One that fails is reported
+  /// and tried again at the next start.
+  static const _broughtList = 'brought.json';
+  Future<void> _bringOldDesigns(Directory old, Directory dir) async {
+    if (!old.existsSync()) return;
+    final list = File('${dir.path}/$_broughtList');
+    final brought = <String>{};
+    if (list.existsSync()) {
+      try {
+        brought.addAll(
+            (jsonDecode(await list.readAsString()) as List).cast<String>());
+      } on FormatException catch (e, s) {
+        // Copied again at worst; a design already here is not replaced.
+        FirebaseSetup.report(e, s, where: 'project_files.brought_list');
+      }
+    }
+    await for (final from in old.list(followLinks: false)) {
+      if (from is! Directory) continue;
+      final id = from.path.split(Platform.pathSeparator).last;
+      if (brought.contains(id)) continue;
+      try {
+        await _bring(from, Directory('${dir.path}/$id'));
+        brought.add(id);
+        await _replace(list, utf8.encode(jsonEncode([...brought])));
+      } catch (e, s) {
+        FirebaseSetup.report(e, s, where: 'project_files.bring_old');
+      }
+    }
+  }
+
+  /// The design itself is written last: a folder without one was cut off
+  /// half way and is done again.
+  Future<void> _bring(Directory from, Directory to) async {
+    final current = await _stored(to, 'document.uisal');
+    final next = fromLegacy(await _stored(from, 'document.house'), current);
+    final made = !to.existsSync();
+    try {
+      await Directory('${to.path}/side').create(recursive: true);
+      for (final MapEntry(key: name, value: bytes) in next.sides.entries) {
+        await _replace(File('${to.path}/side/$name'), bytes);
+      }
+      final preview = File('${from.path}/preview.webp');
+      if (current.document == null && preview.existsSync()) {
+        await _replace(
+            File('${to.path}/preview.webp'), await preview.readAsBytes());
+      }
+      if (next.document case final document?) {
+        await _replace(File('${to.path}/document.uisal'), document);
+      }
+    } catch (_) {
+      // Nothing half done is left in the list; the caller reports it.
+      if (made && to.existsSync()) await to.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  static Future<StoredDesign> _stored(Directory dir, String document) async {
+    final file = File('${dir.path}/$document');
+    final side = Directory('${dir.path}/side');
+    return (
+      document: file.existsSync() ? await file.readAsBytes() : null,
+      sides: {
+        if (side.existsSync())
+          await for (final f in side.list(followLinks: false))
+            if (f is File && !f.path.endsWith('.tmp'))
+              f.path.split(Platform.pathSeparator).last: await f.readAsBytes()
+      }
+    );
+  }
+
+  static Future<void> _replace(File file, List<int> bytes) async {
+    final temp = File('${file.path}.tmp');
+    await temp.writeAsBytes(bytes, flush: true);
+    await temp.rename(file.path);
   }
 
   @override

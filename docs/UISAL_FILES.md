@@ -8,9 +8,13 @@ The file is compressed, not encrypted.
 Native apps write uisal-projects/<id>/document.uisal using a temporary
 file and an atomic rename. Web storage uses Base64 in uisal:<id>, with
 separate index, preview and side-file keys. Saved versions use .uisal.
-The app leaves pre-existing local .house files and their storage alone.
-They are absent from the new project list. Import rejects plain JSON,
-including a legacy file renamed to .uisal. No automatic migration runs.
+Designs of earlier versions (projects/<id>/document.house, house:<id> on
+the web) are copied over at start with the same id, together with their
+versions, trash mark and traced photos. The old copy is only read and
+stays where it is. Each is copied once: the ids done are kept in
+uisal-projects/brought.json (uisal-brought on the web), so a design
+deleted later does not come back. Import rejects plain JSON,
+including a legacy file renamed to .uisal.
 Backup and published snapshots still use JSON over the existing API.
 
 ## Verification

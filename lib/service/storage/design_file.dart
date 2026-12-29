@@ -10,8 +10,9 @@ abstract interface class PackedDesignStorage {
 }
 
 /// A .uisal file is a gzip member containing compact UTF-8 design JSON.
-Uint8List packDesign(String json) {
-  final raw = utf8.encode(json);
+Uint8List packDesign(String json) => packDesignBytes(utf8.encode(json));
+
+Uint8List packDesignBytes(List<int> raw) {
   if (raw.length > maxHouseBytes) {
     throw const FormatException('Design too large');
   }

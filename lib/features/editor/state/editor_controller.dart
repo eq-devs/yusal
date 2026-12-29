@@ -14,17 +14,7 @@ import 'package:yusal/service/storage/project_store.dart';
 /// leaves it saved (or saved with the project index still to repair), or
 /// unsaved again when it changed meanwhile, or failed, which retries every
 /// five seconds until a save works.
-enum SaveStatus {
-  saved('已保存'),
-  indexPending('已保存，索引待恢复'),
-  unsaved('未保存'),
-  failed('保存失败');
-
-  const SaveStatus(this.label);
-
-  /// What screen readers are told, as before.
-  final String label;
-}
+enum SaveStatus { saved, indexPending, unsaved, failed }
 
 /// The design open in the editor: the house and its undo history, the floor
 /// being edited, what is picked on it, and whether it is saved.

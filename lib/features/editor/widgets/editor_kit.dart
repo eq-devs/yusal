@@ -41,8 +41,31 @@ class Seg<T> extends StatelessWidget {
               _build(context, (c.maxWidth - 6) / items.length))
       : _build(context, null);
 
+  /// How much smaller [text] is written for its longest word to fit in
+  /// [width], rather than be broken in the middle.
+  static double _shrink(
+      BuildContext context, String text, TextStyle style, double width) {
+    final word = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: TextDirection.ltr)
+      ..layout();
+    final need = word.minIntrinsicWidth;
+    word.dispose();
+    return need <= width ? 1 : width / (need + 1);
+  }
+
   Widget _build(BuildContext context, double? width) {
     final t = Tokens.of(context);
+    double size(String text) => width == null
+        ? 13
+        : 13 *
+            _shrink(
+                context,
+                text,
+                const TextStyle(
+                    fontSize: 13, height: 1.2, fontWeight: FontWeight.w700),
+                width - 12);
     return Semantics(
         label: label,
         container: true,
@@ -90,7 +113,7 @@ class Seg<T> extends StatelessWidget {
                                             ? null
                                             : TextAlign.center,
                                         style: TextStyle(
-                                            fontSize: 13,
+                                            fontSize: size(text),
                                             height: 1.2,
                                             color:
                                                 v == value ? t.ink : t.muted,
@@ -127,7 +150,12 @@ class _TabStripState extends State<TabStrip> {
   void initState() {
     super.initState();
     _scroll.addListener(_edges);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _edges());
+    // Opened on a tab further along, the strip starts there.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = mounted ? _keys[widget.current]?.currentContext : null;
+      if (target != null) Scrollable.ensureVisible(target, alignment: 0.5);
+      _edges();
+    });
   }
 
   @override

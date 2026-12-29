@@ -494,9 +494,28 @@ extension HintsPart on HouseEditorState {
   Widget savedHere() {
     final failed = status == SaveStatus.failed;
     final color = failed ? Theme.of(context).colorScheme.error : null;
+    // Seen and read out alike.
+    final words = saving
+        ? tr3('保存中', 'Сақталуда', 'Сохранение', 'Saving',
+            ky: 'Сакталууда', uz: 'Saqlanmoqda')
+        : switch (status) {
+            SaveStatus.saved => tr3(
+                '已保存', 'Сақталды', 'Сохранено', 'Saved',
+                ky: 'Сакталды', uz: 'Saqlandi'),
+            SaveStatus.indexPending => tr3(
+                '已保存', 'Сақталды', 'Сохранено', 'Saved',
+                ky: 'Сакталды', uz: 'Saqlandi'),
+            SaveStatus.unsaved => tr3(
+                '未保存', 'Сақталмаған', 'Не сохранено', 'Not saved',
+                ky: 'Сакталган жок', uz: 'Saqlanmagan'),
+            SaveStatus.failed => tr3('保存失败', 'Сақталмады',
+                'Ошибка сохранения', 'Save failed',
+                ky: 'Сактоо ишке ашкан жок',
+                uz: 'Saqlab boʻlmadi'),
+          };
     return Semantics(
         liveRegion: true,
-        label: status.label,
+        label: words,
         child: ExcludeSemantics(
             child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(
@@ -512,24 +531,7 @@ extension HintsPart on HouseEditorState {
           const SizedBox(width: 2),
           Flexible(
               child: Text(
-                  saving
-                      ? tr3('保存中', 'Сақталуда', 'Сохранение', 'Saving',
-                          ky: 'Сакталууда', uz: 'Saqlanmoqda')
-                      : switch (status) {
-                          SaveStatus.saved => tr3(
-                              '已保存', 'Сақталды', 'Сохранено', 'Saved',
-                              ky: 'Сакталды', uz: 'Saqlandi'),
-                          SaveStatus.indexPending => tr3(
-                              '已保存', 'Сақталды', 'Сохранено', 'Saved',
-                              ky: 'Сакталды', uz: 'Saqlandi'),
-                          SaveStatus.unsaved => tr3(
-                              '未保存', 'Сақталмаған', 'Не сохранено', 'Not saved',
-                              ky: 'Сакталган жок', uz: 'Saqlanmagan'),
-                          SaveStatus.failed => tr3('保存失败', 'Сақталмады',
-                              'Ошибка сохранения', 'Save failed',
-                              ky: 'Сактоо ишке ашкан жок',
-                              uz: 'Saqlab boʻlmadi'),
-                        },
+                  words,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: color))),

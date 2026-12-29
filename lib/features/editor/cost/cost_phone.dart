@@ -298,6 +298,15 @@ extension PhoneCostPart on HouseEditorState {
     ]..sort((a, b) => b.budget.compareTo(a.budget));
     // Coloured by money only as a whole: a part open or a stage has its own.
     final heat = costHeatOn && part == null && step == null;
+    final label = TextPainter(
+        text: TextSpan(text: _apartLabel(costApart), style: _apartStyle),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: TextDirection.ltr,
+        maxLines: 1)
+      ..layout();
+    // As wide as its padding, its icon and its word.
+    final apartWidth = math.max(112.0, label.width + 54);
+    label.dispose();
     return LayoutBuilder(
         builder: (context, box) => SceneView(
             key: const Key('cost-model'),
@@ -336,7 +345,8 @@ extension PhoneCostPart on HouseEditorState {
                 line: Color(0xff3A4352)),
             // The corner the button stands in.
             tagObstacles: [
-              Rect.fromLTWH(box.maxWidth - 124, box.maxHeight - 64, 124, 64),
+              Rect.fromLTWH(box.maxWidth - apartWidth - 12, box.maxHeight - 64,
+                  apartWidth + 12, 64),
               Rect.fromLTWH(box.maxWidth - 60, 8, 60, 52),
               if (heat) const Rect.fromLTWH(0, 0, 210, 128),
             ],
@@ -358,6 +368,14 @@ extension PhoneCostPart on HouseEditorState {
     if (has && openTappedWall(source, part)) return;
     openCost(has ? 'part:$part' : null);
   }
+
+  String _apartLabel(bool apart) => apart
+      ? tr3('合上', 'Жинау', 'Собрать', 'Put back', ky: 'Жыйноо', uz: 'Yigʻish')
+      : tr3('拆开', 'Бөлшектеу', 'Разобрать', 'Take apart',
+          ky: 'Ажыратуу', uz: 'Ajratish');
+
+  static const _apartStyle = TextStyle(
+      fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white);
 
   /// Takes the house apart and puts it back. Apart, it needs the room the
   /// pulled-up sheet takes, so the sheet goes down for it.
@@ -381,16 +399,7 @@ extension PhoneCostPart on HouseEditorState {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(YIcons.layers, size: 18, color: Colors.white),
                     const SizedBox(width: 8),
-                    Text(
-                        apart
-                            ? tr3('合上', 'Жинау', 'Собрать', 'Put back',
-                                ky: 'Жыйноо', uz: 'Yigʻish')
-                            : tr3('拆开', 'Бөлшектеу', 'Разобрать', 'Take apart',
-                                ky: 'Ажыратуу', uz: 'Ajratish'),
-                        style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white)),
+                    Text(_apartLabel(apart), style: _apartStyle),
                   ])))));
 
   /// The whole house: its figure, and, with the sheet pulled up, its

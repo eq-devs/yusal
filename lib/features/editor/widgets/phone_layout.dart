@@ -28,8 +28,13 @@ extension PhoneLayoutPart on HouseEditorState {
   /// Taller with large text, so the name and the floor both fit; and
   /// with the view switch under them on the pages it moves between.
   double get topBar =>
-      math.max(56, MediaQuery.textScalerOf(context).scale(40) + 8) +
+      math.max(56, _nameAndFloor(MediaQuery.textScalerOf(context)) + 8) +
       (switchTab ? PhoneLayoutPart.switchRow : 0);
+
+  /// The name over the floor's pill. Each size is scaled by itself: phones
+  /// enlarge small text more than large, so 40 scaled is less than its parts.
+  static double _nameAndFloor(TextScaler s) =>
+      s.scale(16) * 1.25 + 2 + s.scale(12) * 1.5 + 4;
 
   /// The space under the floating tools.
   static const dockGap = 8.0;

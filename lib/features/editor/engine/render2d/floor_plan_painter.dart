@@ -346,10 +346,30 @@ class FloorPlanPainter extends CustomPainter {
       canvas
         ..drawLine(r.topLeft, r.bottomRight, line..strokeWidth = px(0.8))
         ..drawLine(r.topRight, r.bottomLeft, line);
-      // Low in the hole, clear of the name of the room around it.
-      if (belowLabel != null && r.width > 40) {
-        label(canvas, belowLabel!,
-            Offset(r.center.dx, r.bottom - math.min(14, r.height / 4)));
+    }
+  }
+
+  /// The holes named, low in each or high, wherever the names of the rooms
+  /// [taken] leave room; the crossed lines say it where neither does.
+  void nameBelow(Canvas canvas, Size size, List<Rect> taken) {
+    final text = belowLabel;
+    if (text == null) return;
+    final width = textWidth(text, px(13), FontWeight.w600);
+    for (final hole in belowOpenings) {
+      final r = rectangle(hole, size);
+      if (r.width <= 40) continue;
+      // Smaller rather than out over the walls.
+      final font = math.min(13.0, 13.0 * (r.width - px(8)) / width);
+      if (font < 8) continue;
+      final inset = math.min(14.0, r.height / 4);
+      for (final y in [r.bottom - inset, r.top + inset]) {
+        final box = Rect.fromCenter(
+            center: Offset(r.center.dx, y),
+            width: width * font / 13,
+            height: px(18));
+        if (taken.any((t) => t.overlaps(box))) continue;
+        label(canvas, text, box.center, font: font);
+        break;
       }
     }
   }
@@ -834,6 +854,7 @@ class FloorPlanPainter extends CustomPainter {
       }
     }
 
+    final named = <Rect>[];
     for (final room in showLabels ? base.roomGeometry : <SpaceGeometry>[]) {
       final largest = room.clearRects.isEmpty
           ? null
@@ -879,8 +900,13 @@ class FloorPlanPainter extends CustomPainter {
       if (textWidth(name, px(10), FontWeight.w700) > room_ &&
           tall > textWidth(name, px(12), FontWeight.w700) + px(12)) {
         // Too narrow for the name (a corridor): run it along the room.
-        label(canvas, name, point(room.labelAnchor.x, room.labelAnchor.y, size),
+        final at = point(room.labelAnchor.x, room.labelAnchor.y, size);
+        label(canvas, name, at,
             font: 12, weight: FontWeight.w700, angle: -math.pi / 2);
+        named.add(Rect.fromCenter(
+            center: at,
+            width: px(16),
+            height: textWidth(name, px(12), FontWeight.w700)));
         continue;
       }
       final lineGap = px(9);
@@ -896,6 +922,8 @@ class FloorPlanPainter extends CustomPainter {
           px(6);
       final anchor =
           labelSpot(room, largest, size, Size(boxWidth, lineGap * 2 * lines));
+      named.add(Rect.fromCenter(
+          center: anchor, width: boxWidth, height: lineGap * 2 * lines));
       var y = anchor.dy - lineGap * (lines - 1);
       // One alphabetic word that still does not fit is cut with an ellipsis
       // on one line ("Спаль…"); wrapping it would break it mid-word. Names
@@ -920,6 +948,7 @@ class FloorPlanPainter extends CustomPainter {
             weight: FontWeight.w400);
       }
     }
+    nameBelow(canvas, size, named);
 
     for (final u in utilities) {
       drawUtility(canvas, size, u, selected: u.id == selectedUtility);

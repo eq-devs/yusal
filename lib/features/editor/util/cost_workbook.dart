@@ -161,7 +161,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
                 ky: 'Баа бирдиги', uz: 'Narx birligi'),
           ],
           if (owner) ...[
-            tr3('计价数量', 'Төленетін мөлшер', 'К оплате', 'Paid for',
+            tr3('计价数量', 'Төленетін мөлшер', 'К оплате', 'Amount to pay for',
                 ky: 'Төлөнүүчү саны', uz: 'Toʻlanadigan miqdor'),
             money(_amount),
             tr3('价格来源', 'Баға көзі', 'Источник цены', 'Price from',
@@ -170,7 +170,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
                 ky: 'Баа күнү', uz: 'Narx sanasi'),
           ],
           if (paper == CostPaper.inquiry) ...[
-            tr3('计价数量', 'Төленетін мөлшер', 'К оплате', 'Paid for',
+            tr3('计价数量', 'Төленетін мөлшер', 'К оплате', 'Amount to pay for',
                 ky: 'Төлөнүүчү саны', uz: 'Toʻlanadigan miqdor'),
             money(_amount),
             tr3('含税', 'Салықпен', 'С налогом', 'Tax included',

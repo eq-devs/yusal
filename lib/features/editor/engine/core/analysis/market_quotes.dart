@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
@@ -72,23 +71,25 @@ const _productPrefix = 'product:';
 List<Map<String, dynamic>> buildMarketRequestLines(
     HouseDocument doc, DerivedHouse derived,
     {required String rebarGrade, required String concreteGrade}) {
-  final fd = foundationTakeoff(doc, derived);
   final x = doc.extras;
   final plain = estimateCost(
       withExtras(
           doc, x.copyWith(cost: x.cost.copyWith(marketSnapshot: () => null))),
       derived);
-  final bs = basementTakeoff(doc);
   final book = SiteLedger.of(x.cost.details.events);
   final orders = ownerOrders(plain.purchases, book);
+  var volume = 0.0;
   final rebar = <(String, int?, double)>[];
   for (final c in plain.purchases) {
     final l = c.line;
-    if (l.stage != 'found' || l.key != 'rebar') continue;
+    if (l.stage != 'found') continue;
+    final order = orders['found:${l.id}']!;
+    final needed = c.inPriceUnits(order.quantity);
+    if (l.key == 'concrete') volume += needed;
+    if (l.key != 'rebar') continue;
     final diameter = int.tryParse(l.detail.substring(1));
     final id = diameter == null ? 'rebar_basement' : 'rebar_$diameter';
-    final order = orders['found:${l.id}']!;
-    rebar.add((id, diameter, c.inPriceUnits(order.quantity)));
+    rebar.add((id, diameter, needed));
   }
   final out = <Map<String, dynamic>>[
     for (final (id, diameter, quantity) in rebar)
@@ -107,7 +108,6 @@ List<Map<String, dynamic>> buildMarketRequestLines(
       !x.cost.details.contracts.containsKey('found') &&
       !x.cost.installedPrices.contains('concrete') &&
       !x.cost.details.skipped.contains('concrete')) {
-    final volume = (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9;
     if (volume > 0) {
       out
         ..add({

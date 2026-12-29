@@ -276,6 +276,15 @@ void main() {
           estimateCost(reopened, deriveHouse(reopened), currency: Currency.kzt);
       expect(again.total, e.total);
       expect(again.marketSubtotal, e.marketSubtotal);
+      final steel = e.purchases.where((m) =>
+          m.line.stage == 'found' &&
+          m.line.key == 'rebar' &&
+          !m.line.estimated);
+      expect(steel, isNotEmpty);
+      for (final c in steel) {
+        expect(c.price, 400000);
+        expect(c.source, PriceSource.region);
+      }
       final concrete = e.marketLines.firstWhere((l) => l.id == 'concrete');
       expect(e.lines.firstWhere((l) => l.key == 'concrete').total,
           concrete.amount!.toDouble());

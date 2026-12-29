@@ -104,6 +104,7 @@ class DesignHistory {
 
   /// Replaying a drawing must not rewind payments or stock movements.
   HouseDocument _withCurrentMeta(HouseDocument doc) {
+    var restored = doc;
     final now = _present.extras.cost;
     final then = doc.extras.cost;
     final events = now.details.events;
@@ -111,10 +112,10 @@ class DesignHistory {
       final cost = now.currency == then.currency
           ? then.copyWith(details: then.details.copyWith(events: events))
           : now;
-      doc = withExtras(doc, doc.extras.copyWith(cost: cost));
+      restored = withExtras(doc, doc.extras.copyWith(cost: cost));
     }
-    return doc.meta == _present.meta
-        ? doc
-        : composeDocument(_present.meta, extractDesignState(doc));
+    return restored.meta == _present.meta
+        ? restored
+        : composeDocument(_present.meta, extractDesignState(restored));
   }
 }

@@ -92,6 +92,36 @@ void main() {
     expect(grades.values, anyElement(endsWith(' D500')));
   });
 
+  test('supplier inquiry excludes contract goods and outstanding orders', () {
+    final d = house();
+    final bar = cost(d).purchases.firstWhere(
+        (c) => c.line.key == 'rebar' && c.line.stage == 'found');
+    final mix = cost(d).purchases.firstWhere(
+        (c) => c.line.key == 'concrete' && c.line.stage == 'found');
+    final ordered = run(d, 'RecordSite', {
+      'events': [
+        for (final c in [bar, mix])
+          SiteEvent(
+              id: c.line.key,
+              kind: SiteEventKind.order,
+              item: c.line.key,
+              detail: c.line.detail,
+              unit: c.line.unit,
+              quantity: (c.line.quantity * 100).ceil(),
+              date: '2026-12-27').toJson()
+      ]
+    });
+    final requests = ask(ordered);
+    expect(requests.where((r) => r['material'] == 'concrete'), isEmpty);
+    expect(requests.where((r) => r['material'] == 'concrete_pump'), isEmpty);
+    final bars = requests.where((r) => r['material'] == 'rebar');
+    expect(bars.any((r) => 'Ø${r['diameter_mm']}' == bar.line.detail), isFalse);
+    final contracted = details(d, {
+      'contracts': {'roof': 10000}
+    });
+    expect(ask(contracted).where((r) => r['material'] == 'roofSheet'), isEmpty);
+  });
+
   test('covered area cannot reuse a gross quote or a previous width', () {
     final spec = {...sheet, 'quality': '0.5 PE'};
     var d = details(house(), {'sheet': spec});

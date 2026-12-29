@@ -213,6 +213,28 @@ void main() {
     expect(finalBook.openOrders, isEmpty);
   });
 
+  test('partial deliveries respect supplier, unit and reversals', () {
+    final d = book(kz, [
+      {...event('a', SiteEventKind.order, quantity: 5000),
+        'unit': 'pcs', 'vendor': 'A'},
+      {...event('b', SiteEventKind.receive, ref: 'a', quantity: 2000),
+        'unit': 'pcs', 'vendor': 'A'},
+    ]);
+    final current = SiteLedger.of(d.extras.cost.details.events);
+    expect(current.openOrders, {'a': 3000});
+    for (final (unit, vendor) in [('kg', 'A'), ('pcs', 'B')]) {
+      expect(tryRun(d, 'RecordSite', {
+        'events': [
+          {...event('c', SiteEventKind.receive, ref: 'a', quantity: 50),
+            'unit': unit, 'vendor': vendor}
+        ]
+      }), refused);
+    }
+    final undo = book(d, [event('r', SiteEventKind.reverse, ref: 'b')]);
+    final reopened = SiteLedger.of(undo.extras.cost.details.events);
+    expect(reopened.openOrders, {'a': 5000});
+  });
+
   test('legacy over-receipt does not promise a second delivery', () {
     SiteEvent row(String id, String ref) => SiteEvent(
         id: id,

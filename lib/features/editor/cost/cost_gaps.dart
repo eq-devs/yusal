@@ -202,7 +202,7 @@ extension CostGapsPart on HouseEditorState {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _sourceStripes(shown, 6),
+                  _sourceBands(shown, 6),
                   const SizedBox(height: 6),
                   Wrap(spacing: 12, runSpacing: 2, children: [
                     for (final (s, v) in shown)
@@ -222,7 +222,7 @@ extension CostGapsPart on HouseEditorState {
                 ])));
   }
 
-  Widget _sourceStripes(List<(PriceSource, double)> shown, double height) {
+  Widget _sourceBands(List<(PriceSource, double)> shown, double height) {
     final t = Tokens.of(context);
     final all = shown.fold(0.0, (a, s) => a + s.$2);
     Color colour(PriceSource s) => switch (s) {
@@ -263,7 +263,7 @@ extension CostGapsPart on HouseEditorState {
         key: const Key('source-bar'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _sourceStripes(shown, 10),
+          _sourceBands(shown, 10),
           const SizedBox(height: 6),
           for (final (s, v) in shown)
               Row(children: [

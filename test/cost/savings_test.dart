@@ -4,6 +4,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_timber.dart';
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -31,7 +32,9 @@ void main() {
     final e = cost(d);
     return findSavings(d, g, e,
         choices: costChoices(d, g, estimate: e),
-        need: (c) => c.quantity,
+        // All stages together, as the page asks for it.
+        need: (c) => offerNeed(
+            c, e.purchases, SiteLedger.of(d.extras.cost.details.events)),
         today: '2026-12-28');
   }
 

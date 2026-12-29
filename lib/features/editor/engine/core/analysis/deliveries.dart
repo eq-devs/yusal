@@ -78,9 +78,11 @@ class LorryLoad {
       leastTrips(tonnes, m3, lorryLoad[lorry]!.$1, lorryLoad[lorry]!.$2);
 }
 
-/// Loads for [list], without what [brought] already covers. Ready-mixed
+/// Loads for [list], without what [brought] already covers; of a line in
+/// [share] only that much, 0 to 1. Ready-mixed
 /// concrete comes in its own mixer, windows and doors with their maker.
-List<LorryLoad> deliveries(List<MaterialLine> list, Set<String> brought) {
+List<LorryLoad> deliveries(List<MaterialLine> list, Set<String> brought,
+    {Map<MaterialLine, double> share = const {}}) {
   final kg = <Lorry, Map<String, double>>{};
   final volume = <Lorry, double>{};
   for (final l in list) {
@@ -102,8 +104,9 @@ List<LorryLoad> deliveries(List<MaterialLine> list, Set<String> brought) {
     };
     if (w < 0) continue;
     final m = kg[lorry] ??= {};
-    m[l.key] = (m[l.key] ?? 0) + w * l.quantity;
-    volume[lorry] = (volume[lorry] ?? 0) + v * l.quantity;
+    final quantity = l.quantity * (share[l] ?? 1);
+    m[l.key] = (m[l.key] ?? 0) + w * quantity;
+    volume[lorry] = (volume[lorry] ?? 0) + v * quantity;
   }
   return [
     for (final lorry in Lorry.values)

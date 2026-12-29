@@ -263,8 +263,17 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
       {String detail = '', double? perPriceUnit}) {
     final priceKey = materialPriceKey(key);
     final priceUnit = priceUnitOf(priceKey) ?? unit;
-    final p = productPrice(priceKey, cur, spec,
-        book: book, detail: detail, id: detail.isEmpty ? key : '$key/$detail');
+    // The price the shopping list buys it at, a quote for it included.
+    final bought = e.purchases.where((c) =>
+        c.line.key == key && c.line.detail == detail && c.unit == priceUnit);
+    final c = bought.where((c) => c.line.stage == 'walls').firstOrNull ??
+        bought.firstOrNull;
+    final UnitPrice? p = c?.price != null
+        ? (price: c!.price!, source: c.source, quote: c.quote)
+        : productPrice(priceKey, cur, spec,
+            book: regionalBook(spec, cur, book),
+            detail: detail,
+            id: detail.isEmpty ? key : '$key/$detail');
     return WallMaterial(
         key: key,
         quantity: quantity,
@@ -438,6 +447,7 @@ class UnitSwap {
 /// geometry does not change with the unit, so [derived] is reused.
 List<UnitSwap> unitSwaps(HouseDocument doc, DerivedHouse derived, WallRef ref,
     {Currency currency = Currency.kzt, PriceBook? book}) {
+  final now = estimateCost(doc, derived, currency: currency, book: book);
   final outer =
       exteriorWallShares(doc, derived).where((s) => s.ref == ref).firstOrNull;
   final wall = outer ??
@@ -455,12 +465,13 @@ List<UnitSwap> unitSwaps(HouseDocument doc, DerivedHouse derived, WallRef ref,
           unit: u,
           pieces: masonryPieces(u, m3, thickness, spec.details.block(u)),
           houseTotal: u == (inner ? spec.innerUnit : spec.outerUnit)
-              ? estimateCost(doc, derived, currency: currency, book: book).total
+              ? now.total
               : estimateCost(
                       inner ? withInnerUnit(doc, u) : withOuterUnit(doc, u),
                       derived,
                       currency: currency,
-                      book: book)
+                      book: book,
+                      keepQuotes: now.quotesInUse)
                   .total)
   ];
 }

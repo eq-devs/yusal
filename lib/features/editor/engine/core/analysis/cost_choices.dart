@@ -99,8 +99,8 @@ List<CostChoice> costChoices(HouseDocument doc, DerivedHouse derived,
     PriceBook? book,
     CostEstimate? estimate}) {
   final cur = doc.extras.cost.currency ?? currency;
-  final now =
-      (estimate ?? estimateCost(doc, derived, currency: cur, book: book)).total;
+  final e = estimate ?? estimateCost(doc, derived, currency: cur, book: book);
+  final now = e.total;
   final out = <CostChoice>[];
   for (final group in choiceGroups.keys) {
     final current = choiceNow(doc, group);
@@ -110,7 +110,7 @@ List<CostChoice> costChoices(HouseDocument doc, DerivedHouse derived,
           final total = v == current
               ? now
               : estimateCost(withChoice(doc, group, v), derived,
-                      currency: cur, book: book)
+                      currency: cur, book: book, keepQuotes: e.quotesInUse)
                   .total;
           return CostChoice(
               group: group,
@@ -540,10 +540,14 @@ class SavedPlan {
   /// against the house now they would count a price that moved as a
   /// difference between the two houses.
   SavedPlan repriced(HouseDocument was, HouseDocument now,
-      {Currency currency = Currency.kzt, PriceBook? book}) {
+      {Currency currency = Currency.kzt,
+      PriceBook? book,
+      Set<String> keepQuotes = const {}}) {
     final doc = restored(was, now);
-    final b =
-        costBreakdown(doc, deriveHouse(doc), currency: currency, book: book);
+    final derived = deriveHouse(doc);
+    final b = costBreakdown(doc, derived,
+        estimate: estimateCost(doc, derived,
+            currency: currency, book: book, keepQuotes: keepQuotes));
     return SavedPlan.of(name, doc, b, design: design);
   }
 

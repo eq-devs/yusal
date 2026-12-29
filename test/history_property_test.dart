@@ -10,6 +10,13 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 
 import 'support/command_samples.dart';
 
+/// [state] without the site's book, which undo leaves as it is now.
+UndoableDesignState drawn(UndoableDesignState state) {
+  final cost = state.extras.cost;
+  return state.withExtras(state.extras.copyWith(
+      cost: cost.copyWith(details: cost.details.copyWith(events: const []))));
+}
+
 void main() {
   for (final seed in [1, 2, 3, 4, 5, 6]) {
     test('seed $seed: undo all, redo all', () {
@@ -34,13 +41,20 @@ void main() {
         final loaded = loadHouse(utf8.encode(encodeHouse(next)));
         expect(extractDesignState(loaded.document!), r.newState,
             reason: '$kind $args');
-        if (history.commit(next)) states.add(r.newState);
+        final depth = history.undoDepth;
+        if (!history.commit(next)) continue;
+        // What happened on the site is written down, not a step to undo.
+        if (history.undoDepth == depth) states.removeLast();
+        states.add(r.newState);
       }
       expect(states.length, greaterThan(10), reason: 'too few edits applied');
       final end = extractDesignState(history.present);
       for (var i = states.length - 2; i >= 0; i--) {
         history.undo();
-        expect(extractDesignState(history.present), states[i]);
+        expect(drawn(extractDesignState(history.present)), drawn(states[i]));
+        // The site's book stays as it is now.
+        expect(history.present.extras.cost.details.events,
+            end.extras.cost.details.events);
       }
       expect(history.canUndo, isFalse);
       while (history.canRedo) {

@@ -236,14 +236,15 @@ void main() {
     expect(same['finish_changes'], isEmpty);
     await say('design.set_room_type', {'room': 'r1', 'type': 'kitchen'});
     final mixed = await quote();
-    expect(mixed['delta'], greaterThan(0));
+    // Tile and laminate come in whole packs, so the sum may go either way.
+    expect(mixed['delta'], isNot(0));
     final changes = mixed['finish_changes'] as Map;
     expect(changes['finishTileArea']['area_change_m2'], greaterThan(0));
     expect(changes['finishArea']['area_change_m2'],
         closeTo(-(changes['finishTileArea']['area_change_m2'] as num), 0.000001));
     expect(mixed['delta'], mixed['after'] - mixed['before']);
     await t.pump();
-    expect(find.textContaining('+'), findsWidgets);
+    expect(find.textContaining('预计总价变化'), findsWidgets);
   });
 
   testWidgets('a command it cannot read comes back with how to write it',

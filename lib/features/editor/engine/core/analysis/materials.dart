@@ -3,6 +3,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_scope.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
@@ -170,7 +171,11 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
       double priceFactor = 1,
       String? part,
       String? line}) {
-    if (net <= 0 || skipped.contains(line)) return;
+    if (net <= 0 ||
+        skipped.contains(line) ||
+        !inScope(spec.details.scope, stage, line ?? key)) {
+      return;
+    }
     final r = raw.putIfAbsent(
         (stage, key, detail),
         () => _Raw(

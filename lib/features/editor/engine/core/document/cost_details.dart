@@ -636,6 +636,10 @@ class Offer {
   int get hashCode => id.hashCode;
 }
 
+/// How far the estimate goes: the house under its roof, one closed and
+/// connected but bare inside, or one to move into.
+enum CostScope { shell, rough, simple }
+
 /// The rest of what the estimate is told, kept together in
 /// [CostSpec.details].
 @immutable
@@ -655,7 +659,8 @@ class CostDetails {
       this.reserveOnMaterials = false,
       this.formUses = 1,
       List<Offer> offers = const [],
-      List<SiteEvent> events = const []})
+      List<SiteEvent> events = const [],
+      this.scope = CostScope.simple})
       : blocks = Map.unmodifiable(blocks),
         loose = List.unmodifiable(loose),
         delivered = List.unmodifiable(delivered),
@@ -700,6 +705,8 @@ class CostDetails {
   final List<Offer> offers;
   final List<SiteEvent> events;
 
+  final CostScope scope;
+
   BlockSpec block(MasonryUnit u) => blocks[u] ?? BlockSpec.usual(u);
   ServiceState service(ServiceKind k) =>
       services[k]?.state ?? ServiceState.open;
@@ -719,7 +726,8 @@ class CostDetails {
           bool? reserveOnMaterials,
           int? formUses,
           List<Offer>? offers,
-          List<SiteEvent>? events}) =>
+          List<SiteEvent>? events,
+          CostScope? scope}) =>
       CostDetails(
           sheet: sheet == null ? this.sheet : sheet(),
           timber: timber ?? this.timber,
@@ -735,7 +743,8 @@ class CostDetails {
           reserveOnMaterials: reserveOnMaterials ?? this.reserveOnMaterials,
           formUses: formUses ?? this.formUses,
           offers: offers ?? this.offers,
-          events: events ?? this.events);
+          events: events ?? this.events,
+          scope: scope ?? this.scope);
 
   static Map<String, int> _sorted(Map<String, int> m) =>
       {for (final k in m.keys.toList()..sort()) k: m[k]!};
@@ -764,6 +773,7 @@ class CostDetails {
         if (formUses != 1) 'formUses': formUses,
         if (offers.isNotEmpty) 'offers': [for (final o in offers) o.toJson()],
         if (events.isNotEmpty) 'events': [for (final e in events) e.toJson()],
+        if (scope != CostScope.simple) 'scope': scope.name,
       };
   bool get isDefault => toJson().isEmpty;
 
@@ -821,7 +831,9 @@ class CostDetails {
         events: [
           for (var i = 0; i < events.length; i++)
             SiteEvent.fromJson(events[i], '$p/events/$i', r)
-        ]);
+        ],
+        scope: r.en(
+            m['scope'], '$p/scope', CostScope.values, CostScope.simple));
   }
 
   /// What is wrong with these numbers, by path; empty when nothing is.

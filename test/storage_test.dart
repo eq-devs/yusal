@@ -226,11 +226,11 @@ void main() {
     Future<LoadResult> plain(String text) =>
         loadHouseStream(Stream.value(utf8.encode(text)));
     expect((await plain(json)).document, doc);
-    final old = json.replaceFirst('"schemaVersion":$currentSchemaVersion',
+    final old = json.replaceFirst('"schemaVersion":5',
         '"schemaVersion":2');
     expect((await plain(old)).document, doc);
     final newer = await plain(json.replaceFirst(
-        '"schemaVersion":$currentSchemaVersion', '"schemaVersion":6'));
+        '"schemaVersion":5', '"schemaVersion":${currentSchemaVersion + 1}'));
     expect(newer.failure!.errors.single.code, 'UNSUPPORTED_NEWER_VERSION');
     // As strict as ever: an unknown field, a key twice, half a file.
     expect((await plain('${json.substring(0, json.length - 1)},"x":1}'))

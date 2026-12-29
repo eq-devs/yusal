@@ -950,6 +950,8 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     _may('labourKey', text, 'The labour rate to set with labourPrice.'),
     CommandArgument('labourPrice', number,
         nullable: true, note: 'Null goes back to the example rate.'),
+    _may('selfAll', flag,
+        'The family does all the work itself, or hires for all of it.'),
     _may('selfStage', text,
         'A stage the family builds itself, so no labour is charged on it.'),
     _may('self', flag, 'False takes selfStage back.'),

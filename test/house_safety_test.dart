@@ -268,7 +268,7 @@ void main() {
     await store.listProjects();
     await store.saveProject(id, house('第二版'));
     final newer = files.documents[id]!.replaceFirst(
-        '"schemaVersion":$currentSchemaVersion',
+        '"schemaVersion":5',
         '"schemaVersion":${currentSchemaVersion + 1}');
     files.documents[id] = newer;
     await store.listProjects();

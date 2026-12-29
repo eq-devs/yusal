@@ -467,7 +467,8 @@ extension PhoneCostPart on HouseEditorState {
             16,
             [head(_tight(context, c)), const SizedBox(height: 4)],
             [
-              // The parts first, so pulling the sheet up shows them; how
+              costScopeRows(split.estimate),
+              // Then the parts, so pulling the sheet up shows them; how
               // the total is made up follows.
               Column(children: splitRows([
               for (final p in parts)
@@ -488,6 +489,67 @@ extension PhoneCostPart on HouseEditorState {
               ])),
               costSummary(split.estimate, toBuy: split.purchase),
             ]));
+  }
+
+  /// How far the house is built for this sum, and who does the work.
+  Widget costScopeRows(CostEstimate e, {bool fill = true}) {
+    final rows = [
+      Seg<CostScope>(
+          key: const Key('cost-scope'),
+          fill: fill,
+          label: tr3('造到哪一步', 'Қай кезеңге дейін', 'До какой готовности',
+              'How far to build',
+              ky: 'Кайсы баскычка чейин', uz: 'Qaysi bosqichgacha'),
+          value: history.present.extras.cost.details.scope,
+          items: [
+            (
+              CostScope.shell,
+              tr3('主体', 'Қорап', 'Коробка', 'Shell',
+                  ky: 'Коробка', uz: 'Korobka')
+            ),
+            (
+              CostScope.rough,
+              tr3('毛坯', 'Әрлеусіз', 'Без отделки', 'Unfinished',
+                  ky: 'Жасалгасыз', uz: 'Pardozsiz')
+            ),
+            (
+              CostScope.simple,
+              tr3('简装', 'Әрленген', 'С отделкой', 'Finished',
+                  ky: 'Жасалгаланган', uz: 'Pardozlangan')
+            ),
+          ],
+          onChanged: (v) {
+            if (v != history.present.extras.cost.details.scope) {
+              patchCost({'scope': v.name});
+            }
+          }),
+      Seg<bool?>(
+          key: const Key('cost-who'),
+          fill: fill,
+          label: tr3('谁来干', 'Кім салады', 'Кто строит', 'Who builds',
+              ky: 'Ким курат', uz: 'Kim quradi'),
+          value: e.allSelf,
+          items: [
+            (
+              false,
+              tr3('请人', 'Жалдаймыз', 'Нанимаем', 'Hired',
+                  ky: 'Жалдайбыз', uz: 'Yollaymiz')
+            ),
+            (
+              true,
+              tr3('自家干', 'Өзіміз', 'Сами', 'Ourselves',
+                  ky: 'Өзүбүз', uz: 'Oʻzimiz')
+            ),
+          ],
+          onChanged: (v) {
+            if (v != e.allSelf) action('SetCost', {'selfAll': v});
+          }),
+    ];
+    return fill
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(spacing: 8, children: rows))
+        : Wrap(spacing: 12, runSpacing: 8, children: rows);
   }
 
   /// Whether a sheet this tall is too short for its head to stay put.

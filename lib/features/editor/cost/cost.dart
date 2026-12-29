@@ -539,6 +539,7 @@ extension CostTabPart on HouseEditorState {
                   Btn(key: const Key('budget-market-prices'),
                       label: marketTitle,
                       icon: YIcons.layers, onPressed: reviewMarketPrices),
+                costScopeRows(e, fill: false),
                 setting(
                     tr3('外墙用什么砌', 'Сыртқы қабырға неден қаланады',
                         'Из чего наружные стены', 'Outer walls are built of',

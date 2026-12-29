@@ -2,7 +2,9 @@
 
 Every .uisal file contains gzip-compressed UTF-8 design JSON. The inner
 schemaVersion describes the design. Both the file and the decoded payload
-are limited to 10 MiB. Decoding limits output and checks size and CRC32.
+are limited to 10 MiB. Version 6 added how far the estimate goes
+(extras.cost.details.scope: shell, rough or simple). A design that uses the
+usual scope is still written as version 5, so apps not updated yet open it. Decoding limits output and checks size and CRC32.
 The file is compressed, not encrypted.
 
 Native apps write uisal-projects/<id>/document.uisal using a temporary

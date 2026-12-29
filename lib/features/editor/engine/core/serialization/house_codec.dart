@@ -5,7 +5,13 @@ import 'package:yusal/features/editor/engine/core/validation/document_validator.
 
 /// The version every file is written with. Files of versions 1 to 4 load
 /// with the same decoder: each version only added fields.
-const currentSchemaVersion = 5;
+/// 6 added how far the estimate goes (`CostDetails.scope`).
+const currentSchemaVersion = 6;
+
+/// The version [d] is written as: the oldest that holds everything in it,
+/// so an app not updated yet still opens the designs it can.
+int schemaVersionOf(HouseDocument d) =>
+    d.extras.cost.details.scope == CostScope.simple ? 5 : currentSchemaVersion;
 const maxHouseBytes = 10485760;
 
 class LoadError {
@@ -794,7 +800,7 @@ String encodeHouse(HouseDocument d, {bool compact = false}) {
         FromEndPosition(:final d) => {'type': 'fromEnd', 'd': d},
       };
   final root = <String, Object?>{
-    'schemaVersion': currentSchemaVersion,
+    'schemaVersion': schemaVersionOf(d),
     'meta': {
       'name': d.meta.name,
       'createdAt': d.meta.createdAt,

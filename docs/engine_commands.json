@@ -2485,6 +2485,10 @@
           ],
           "description": "Null goes back to the example rate."
         },
+        "selfAll": {
+          "type": "boolean",
+          "description": "The family does all the work itself, or hires for all of it."
+        },
         "selfStage": {
           "type": "string",
           "description": "A stage the family builds itself, so no labour is charged on it."

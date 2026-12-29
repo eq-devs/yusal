@@ -164,6 +164,36 @@ void main() {
     await end(t);
   });
 
+  testWidgets('how far to build and who does it change the sum at once',
+      (t) async {
+    await open(t);
+    editor.update(() => editor.costUp = true);
+    await t.pumpAndSettle();
+    final whole = editor.estimate.total;
+    await snap(t, 'scope');
+    Future<void> pick(String key, int i) async {
+      await to(t, at(key));
+      await tap(
+          t,
+          find
+              .descendant(of: at(key), matching: find.byType(InkWell))
+              .at(i));
+    }
+
+    await pick('cost-scope', 0);
+    expect(details().scope, CostScope.shell);
+    final shell = editor.estimate.total;
+    expect(shell, lessThan(whole));
+    await pick('cost-who', 1);
+    expect(editor.estimate.labour, 0);
+    expect(editor.estimate.total, lessThan(shell));
+    editor.undo();
+    editor.undo();
+    await t.pumpAndSettle();
+    expect(editor.estimate.total, whole);
+    await end(t);
+  });
+
   testWidgets('the roof sheets: count, layout, a size changed and undone',
       (t) async {
     await open(t);

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_scope.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/market_quotes.dart';
 import 'package:yusal/features/editor/engine/core/analysis/deliveries.dart';
@@ -629,6 +630,20 @@ class CostEstimate {
   /// quoted, and nothing is charged on a stage the family builds itself.
   double lineLabour(CostLine l) =>
       l.custom || l.service || selfBuild.contains(l.stage)
+  /// Whether the family does all the work itself; null when only some of it.
+  bool? get allSelf {
+    final work = {
+      for (final l in lines)
+        if (!l.service && !l.custom) l.stage
+    };
+    final own = work.where(selfBuild.contains).length;
+    return own == 0
+        ? false
+        : own == work.length
+            ? true
+            : null;
+  }
+
           ? 0
           : l.labourByShare
               ? (l.labourBase ?? l.total) * labourPct / 100
@@ -793,7 +808,12 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       {bool estimated = false, MasonryUnit unit = MasonryUnit.aerated}) {
     if (quantity <= 0 ||
         details.skipped.contains(key) ||
-        details.contracts.containsKey(stage)) {
+  final contracts = {
+    for (final e in details.contracts.entries)
+      if (stageInScope(details.scope, e.key)) e.key: e.value
+  };
+        contracts.containsKey(stage) ||
+        !inScope(details.scope, stage, key)) {
       return;
     }
     final fromMarket = marketLine(key, stage, quantity, estimated: estimated);
@@ -925,7 +945,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             fixedTotal: (concreteQuantity * pumpPrice).roundToDouble(),
             source: PriceSource.own,
             service: true);
-    if (pump != null && !details.contracts.containsKey('found')) {
+    if (pump != null && !contracts.containsKey('found')) {
       lines.add(pump);
     }
   }
@@ -1109,7 +1129,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   }
 
   // A stage given away whole costs what was agreed, materials and work.
-  for (final e in details.contracts.entries) {
+  for (final e in contracts.entries) {
     lines.add(CostLine(
         key: 'contract',
         stage: e.key,

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_scope.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
@@ -394,7 +395,7 @@ List<MaterialCost> priceMaterials(
                 book: book, detail: l.detail, id: l.id);
         final net = l.lines.values.fold(0.0, (s, v) => s + v);
         final all = math.max(net, l.parts.values.fold(0.0, (s, v) => s + v));
-        final covered = d.contracts.containsKey(l.stage)
+        final covered = d.contracts.containsKey(l.stage) && stageInScope(d.scope, l.stage)
             ? 1.0
             : all <= 0
                 ? 0.0

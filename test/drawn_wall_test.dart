@@ -398,7 +398,7 @@ void main() {
   test('files of a newer version are rejected', () {
     final s = add(initial(), 2000, 3000, 6000, 3000);
     final raw = jsonDecode(encodeHouse(doc(s))) as Map<String, dynamic>;
-    expect(raw['schemaVersion'], currentSchemaVersion);
+    expect(raw['schemaVersion'], 5);
     raw['schemaVersion'] = currentSchemaVersion + 1;
     expect(loadHouse(utf8.encode(jsonEncode(raw))).failure!.errors.single.code,
         'UNSUPPORTED_NEWER_VERSION');

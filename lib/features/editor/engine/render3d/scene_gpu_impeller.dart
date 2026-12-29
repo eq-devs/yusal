@@ -24,19 +24,28 @@ Future<SceneGpu?> createSceneGpu() async {
   final library = await gpu.ShaderLibrary.fromAsset(_bundle);
   final vertex = library?['SceneVertex'];
   final fragment = library?['SceneFragment'];
-  if (vertex == null || fragment == null) return null;
+  final edgeVertex = library?['EdgeVertex'];
+  final edgeFragment = library?['EdgeFragment'];
+  if (vertex == null ||
+      fragment == null ||
+      edgeVertex == null ||
+      edgeFragment == null) {
+    return null;
+  }
   final depthVertex = library?['DepthVertex'];
   final depthFragment = library?['DepthFragment'];
   final renderer = _ImpellerScene(
       context,
       context.createRenderPipeline(vertex, fragment),
+      context.createRenderPipeline(edgeVertex, edgeFragment),
       depthVertex == null || depthFragment == null
           ? null
           : context.createRenderPipeline(depthVertex, depthFragment));
   // A first, tiny frame: a device that cannot draw says so here rather
   // than in front of the user.
   renderer
-      .draw(GpuFrame(Float32List(16)..[0] = 1, const [], const [], 0), 4, 4)
+      .draw(
+          GpuFrame(Float32List(16), Float32List(24), const [], const []), 4, 4)
       .dispose();
   if (renderer.depthPipeline != null) {
     try {
@@ -50,8 +59,10 @@ Future<SceneGpu?> createSceneGpu() async {
 }
 
 class _ImpellerScene extends SceneGpu {
-  _ImpellerScene(this.context, this.pipeline, this.depthPipeline)
+  _ImpellerScene(
+      this.context, this.pipeline, this.edgePipeline, this.depthPipeline)
       : frameInfo = pipeline.vertexShader.getUniformSlot('FrameInfo'),
+        edgeInfo = edgePipeline.vertexShader.getUniformSlot('EdgeInfo'),
         textile = pipeline.fragmentShader.getUniformSlot('textile'),
         shadowMap = pipeline.fragmentShader.getUniformSlot('shadow_map'),
         depthMap = pipeline.fragmentShader.getUniformSlot('depth_map'),
@@ -68,6 +79,8 @@ class _ImpellerScene extends SceneGpu {
   final gpu.GpuContext context;
   final gpu.RenderPipeline pipeline;
   final gpu.UniformSlot frameInfo;
+  final gpu.RenderPipeline edgePipeline;
+  final gpu.UniformSlot edgeInfo;
   final gpu.UniformSlot textile;
   final gpu.UniformSlot shadowMap;
   final gpu.UniformSlot depthMap;
@@ -88,8 +101,6 @@ class _ImpellerScene extends SceneGpu {
   gpu.Texture? sunDepth;
   String? sunKey;
   Float32List? sunSolids;
-  gpu.Texture? eyeMap;
-  gpu.Texture? eyeDepth;
 
   static final _nearest = gpu.SamplerOptions();
 
@@ -120,8 +131,6 @@ class _ImpellerScene extends SceneGpu {
       v[at + 7] = v[at + 8] = 0.5;
       v[at + 11] = 1;
       v[at + 12] = 0.9;
-      v[at + 13] = x.toDouble();
-      v[at + 14] = y.toDouble();
       at += gpuVertexFloats;
       solids.addAll([x.toDouble(), y.toDouble(), 0]);
     }
@@ -137,15 +146,11 @@ class _ImpellerScene extends SceneGpu {
     }
     final row = Float32List.fromList(const [0, 0, -0.25, 0.5]);
     mapsUp = 1;
+    const eye = Vec3(0, 0, 4);
     final image = draw(
-        GpuFrame(
-            m,
-            [GpuBatch(v, 6)],
-            const [],
-            1,
-            const [],
-            null,
-            GpuEffects(
+        GpuFrame(m, gpuFrameInfo(m, eye, const ui.Color(0xffffffff)),
+            [GpuBatch(v)], const [],
+            effects: GpuEffects(
                 Float32List.fromList(solids),
                 12,
                 m,
@@ -161,7 +166,7 @@ class _ImpellerScene extends SceneGpu {
                 const Vec3(0, 1, 0),
                 1,
                 1),
-            const Vec3(0, 0, 4)),
+            eye: eye),
         16,
         16);
     final bytes = await image.toByteData();
@@ -203,46 +208,88 @@ class _ImpellerScene extends SceneGpu {
       ..setDepthCompareOperation(gpu.CompareFunction.lessEqual)
       ..setDepthWriteEnable(true)
       ..setColorBlendEnable(false)
-      ..bindVertexBuffer(host.emplace(ByteData.sublistView(e.solids)))
+      ..bindVertexBuffer(_kept(e.solids))
       ..bindUniform(depthInfo!, host.emplace(ByteData.sublistView(info)))
       ..draw(e.count);
     commands.submit();
   }
 
+  /// Small things that change every frame: cameras and lights.
   final gpu.HostBuffer host;
+
+  /// Vertices on the GPU, the least recently drawn first.
+  final _buffers = <_Buffer>[];
+  static const _buffersKept = 24;
+
+  /// Frames sent to the GPU, and the last of them it has finished.
+  int _sent = 0;
+  int _finished = 0;
+
+  /// [data] on the GPU: sent once, then found there. A buffer is written
+  /// again only when the GPU has finished every frame that read it.
+  gpu.BufferView _kept(Float32List data) {
+    var i = _buffers.indexWhere((b) => identical(b.data, data));
+    if (i < 0) {
+      final bytes = data.lengthInBytes;
+      i = _buffers.indexWhere((b) =>
+          b.lastFrame <= _finished &&
+          b.buffer.sizeInBytes >= bytes &&
+          b.buffer.sizeInBytes <= bytes * 4 &&
+          _buffers.length >= _buffersKept ~/ 2);
+      if (i < 0) {
+        // A dropped buffer lives until the frames that use it are done.
+        if (_buffers.length >= _buffersKept) _buffers.removeAt(0);
+        _buffers.add(_Buffer(context.createDeviceBuffer(
+            gpu.StorageMode.hostVisible, bytes + bytes ~/ 4 & ~3)));
+        i = _buffers.length - 1;
+      }
+      final b = _buffers[i];
+      if (!b.buffer.overwrite(ByteData.sublistView(data))) {
+        _buffers.removeAt(i);
+        throw StateError('$bytes bytes of vertices did not fit');
+      }
+      b.buffer.flush();
+      b.data = data;
+    }
+    final b = _buffers.removeAt(i)..lastFrame = _sent + 1;
+    _buffers.add(b);
+    return gpu.BufferView(b.buffer,
+        offsetInBytes: 0, lengthInBytes: data.lengthInBytes);
+  }
+
   final gpu.Texture white;
   late int samples;
 
-  gpu.GpuImageSurface? surface;
-  gpu.Texture? depth;
-  gpu.Texture? multisample;
+  /// What was drawn on last, latest last: one for the view at rest and one
+  /// for the fewer pixels of a turning view, so neither is made anew when a
+  /// finger comes or goes.
+  final _targets = <_Target>[];
 
-  void resize(int width, int height) {
-    final s = surface;
-    if (s != null && s.width == width && s.height == height) return;
-    surface = context.createImageSurface(width, height,
-        format: gpu.PixelFormat.r8g8b8a8UNormInt);
-    depth = context.createTexture(
-        gpu.StorageMode.deviceTransient, width, height,
-        format: context.defaultDepthStencilFormat,
-        sampleCount: samples,
-        enableShaderReadUsage: false);
-    multisample = samples == 1
-        ? null
-        : context.createTexture(gpu.StorageMode.deviceTransient, width, height,
-            sampleCount: samples, enableShaderReadUsage: false);
+  _Target _target(int width, int height) {
+    var i = _targets.indexWhere((t) => t.width == width && t.height == height);
+    if (i < 0) {
+      _targets.add(_Target(context, width, height, samples));
+      i = _targets.length - 1;
+    }
+    final t = _targets.removeAt(i);
+    // Not one much larger, such as a saved picture's, nor a third.
+    _targets.removeWhere((o) => o.width * o.height > width * height * 2.4);
+    if (_targets.length > 1) _targets.removeAt(0);
+    _targets.add(t);
+    return t;
   }
 
   @override
   ui.Image draw(GpuFrame frame, int width, int height) {
-    resize(width, height);
-    final target = surface!.acquireNextFrame();
-    final msaa = multisample;
+    final on = _target(width, height);
+    final target = on.surface.acquireNextFrame();
+    final msaa = on.multisample;
     try {
       final commands = context.createCommandBuffer();
       host.reset();
       final e = mapsUp == 0 || depthPipeline == null ? null : frame.effects;
       final light = Float32List(40);
+      gpu.Texture? eyeMap;
       if (e != null) {
         if (e.sun > 0 &&
             (sunKey != e.lightKey || !identical(sunSolids, e.solids))) {
@@ -260,13 +307,9 @@ class _ImpellerScene extends SceneGpu {
         }
         if (e.corners > 0) {
           // Half the size is plenty for what is a soft darkening.
-          final w = (width / 2).ceil();
-          final h = (height / 2).ceil();
-          if (eyeMap?.width != w || eyeMap?.height != h) {
-            eyeMap = _map(w, h);
-            eyeDepth = _mapDepth(w, h);
-          }
-          _distances(eyeMap!, eyeDepth!, e, e.camera, e.cameraRow);
+          eyeMap = on.eyeMap ??= _map((width / 2).ceil(), (height / 2).ceil());
+          on.eyeDepth ??= _mapDepth(eyeMap.width, eyeMap.height);
+          _distances(eyeMap, on.eyeDepth!, e, e.camera, e.cameraRow);
         }
         final eye = frame.eye!;
         light
@@ -276,11 +319,11 @@ class _ImpellerScene extends SceneGpu {
           ..setAll(24, [e.right.x, e.right.y, e.right.z, e.sx])
           ..setAll(28, [e.up.x, e.up.y, e.up.z, e.sy])
           ..setAll(32, [e.sun, 1 / gpuShadowMapSize, mapsUp, e.bias])
-          ..setAll(36, [gpuCornerReach, 0, 0, 0]);
+          ..setAll(36, [gpuCornerReach, e.quick ? 6 : 12, 0, 0]);
       }
       final lightView = host.emplace(ByteData.sublistView(light));
       final sun = e != null && e.sun > 0 ? sunMap! : white;
-      final corners = e != null && e.corners > 0 ? eyeMap! : white;
+      final corners = eyeMap ?? white;
       final pass = commands.createRenderPass(gpu.RenderTarget.singleColor(
           msaa == null
               ? gpu.ColorAttachment(
@@ -290,15 +333,15 @@ class _ImpellerScene extends SceneGpu {
                   resolveTexture: target.colorTexture,
                   storeAction: gpu.StoreAction.multisampleResolve,
                   clearValue: vm.Vector4.zero()),
-          depthStencilAttachment:
-              gpu.DepthStencilAttachment(texture: depth!, depthClearValue: 1)));
-      final camera = host.emplace(ByteData.sublistView(frame.mvp));
+          depthStencilAttachment: gpu.DepthStencilAttachment(
+              texture: on.depth, depthClearValue: 1)));
+      final camera = host.emplace(ByteData.sublistView(frame.info));
       void batches(List<GpuBatch> list) {
         for (final b in list) {
           if (b.count == 0) continue;
           pass
             ..clearBindings()
-            ..bindVertexBuffer(host.emplace(ByteData.sublistView(b.vertices)))
+            ..bindVertexBuffer(_kept(b.vertices))
             ..bindUniform(frameInfo, camera)
             ..bindUniform(lightInfo, lightView)
             ..bindTexture(shadowMap, sun, sampler: _nearest)
@@ -326,15 +369,64 @@ class _ImpellerScene extends SceneGpu {
       // The edges lie on the faces they outline: drawn after every solid
       // face, so each is hidden only by what is truly in front of it.
       final edges = frame.edges;
-      if (edges != null) batches([edges]);
+      if (edges != null) {
+        pass
+          ..clearBindings()
+          ..bindPipeline(edgePipeline)
+          ..bindVertexBuffer(_kept(edges.batch.vertices))
+          ..bindUniform(
+              edgeInfo, host.emplace(ByteData.sublistView(edges.info)))
+          ..draw(edges.batch.count)
+          ..bindPipeline(pipeline);
+      }
       batches(frame.translucent);
       target.present(commands);
-      commands.submit();
+      final frameNumber = ++_sent;
+      commands.submit(completionCallback: (_) {
+        if (frameNumber > _finished) _finished = frameNumber;
+      });
     } catch (_) {
       // Drops the frame and rethrows: the caller handles it.
       target.discard();
       rethrow;
     }
-    return surface!.currentImage!;
+    return on.surface.currentImage!;
   }
+}
+
+/// Vertices kept on the GPU.
+class _Buffer {
+  _Buffer(this.buffer);
+  final gpu.DeviceBuffer buffer;
+  Float32List? data;
+
+  /// The last frame that read it.
+  int lastFrame = 0;
+}
+
+/// What a view of one size is drawn on.
+class _Target {
+  _Target(gpu.GpuContext context, this.width, this.height, int samples)
+      : surface = context.createImageSurface(width, height,
+            format: gpu.PixelFormat.r8g8b8a8UNormInt),
+        depth = context.createTexture(
+            gpu.StorageMode.deviceTransient, width, height,
+            format: context.defaultDepthStencilFormat,
+            sampleCount: samples,
+            enableShaderReadUsage: false),
+        multisample = samples == 1
+            ? null
+            : context.createTexture(
+                gpu.StorageMode.deviceTransient, width, height,
+                sampleCount: samples, enableShaderReadUsage: false);
+
+  final int width;
+  final int height;
+  final gpu.GpuImageSurface surface;
+  final gpu.Texture depth;
+  final gpu.Texture? multisample;
+
+  /// Distances from the eye at half the size, once corners are drawn.
+  gpu.Texture? eyeMap;
+  gpu.Texture? eyeDepth;
 }

@@ -13,6 +13,7 @@ are the baseline every later change to the engine is compared with.
 | `derive.scene3d` | first access to the mesh or vertex-based height of a derived house |
 | `scene3d.build` | turning the derived house into the faces of the 3D scene |
 | `scene3d.clean` | the part of `scene3d.build` that drops hidden faces and joins the ones that lie flush |
+| `scene3d.mesh` | laying those faces out for the GPU, once for each look of a house |
 | `scene3d.bsp` | ordering those faces for drawing |
 | `paint.plan2d` | one paint of the 2D plan |
 | `paint.scene3d` | one paint of the 3D view |
@@ -107,6 +108,32 @@ Where the canvas painter still draws:
   every view;
 - the rest of the run after the GPU fails once while drawing.
 
+### What stays on the GPU
+
+The faces, the edges and the solids are sent once and kept (`GpuMesh`, one
+for each look of a house, the last four looks of it). A frame sends the
+camera and, when their order has changed, the see-through faces. What
+depends on the eye is worked out in `shaders/gpu/scene.vert` and
+`edge.vert`: which faces look away, the lift of finishes, haze, and the
+strips the edges are drawn as. `scene3d.mesh` times making a mesh.
+
+With the roof on, faces inside the shell are drawn after it, so what it
+hides is never shaded. While a finger turns the view, a screen of more than
+two pixels to a logical one is drawn with two thirds of them (never under
+two), and corners with half the samples; at rest the view is drawn in full.
+
+Sorting the outer faces near to far was tried and made no difference
+beyond the noise.
+
+Median ms of Dart work per frame of a turning view, `flutter test` on a
+cloud machine without a graphics card (read as ratios):
+
+| House | Before | After |
+| --- | --- | --- |
+| Kazakh template, 809 faces | 2.4 | 0.9 |
+| 16 rooms, 1061 faces | 5.9 to 8.0 | 0.8 |
+| 72 rooms, 1863 faces | failed, fell back to the canvas | 0.5 |
+
 ### Shadows and corners
 
 On the GPU the house also casts its shadow on itself, and corners and the
@@ -114,8 +141,8 @@ undersides of eaves are darker (ambient occlusion). The solids are drawn
 twice more: once from the sun, onto a 2048 pixel square that is redrawn
 only when the house, what is shown of it or the hour changes, and once
 from the eye at half size every frame. Each pixel of the view then reads
-the first nine times and the second twelve times, which is the cost to
-watch on a slow phone.
+the first nine times and the second twelve times (six while the view
+turns), which is the cost to watch on a slow phone.
 
 The renderer tries a shadow on a small scene when it starts
 (`SceneGpu.shades`) and draws without both where that fails. They can also

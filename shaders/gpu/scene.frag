@@ -15,7 +15,7 @@ uniform LightInfo {
   vec4 right_sx;    // the eye's right; clip x for one metre at one metre
   vec4 up_sy;       // the eye's up; clip y for one metre at one metre
   vec4 shadow;      // strength, one texel, which way up maps are, bias
-  vec4 corner;      // how far a corner reaches, in metres
+  vec4 corner;      // how far a corner reaches, in metres; samples taken
 }
 info;
 
@@ -75,10 +75,12 @@ float open_sky(vec3 normal) {
   // reads as even, so a dozen samples do for many.
   float turn = fract(52.9829189 *
       fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+  float samples = info.corner.y;
   float sum = 0.0;
   for (int i = 0; i < 12; i++) {
+    if (float(i) >= samples) break;
     float a = float(i) * 2.3999632 + turn;
-    float r = sqrt((float(i) + 0.5) / 12.0);
+    float r = sqrt((float(i) + 0.5) / samples);
     vec2 d = vec2(cos(a), sin(a)) * r;
     vec2 s = ndc + d * reach;
     float zs = unpack(texture(depth_map, map_uv(s))) * far;
@@ -91,7 +93,7 @@ float open_sky(vec3 normal) {
     if (above <= 0.0 || dd > radius * radius * 4.0) continue;
     sum += above / (sqrt(dd) + 0.02) * (1.0 - dd / (radius * radius * 4.0));
   }
-  return 1.0 - clamp(sum / 12.0 * 1.7, 0.0, 1.0);
+  return 1.0 - clamp(sum / samples * 1.7, 0.0, 1.0);
 }
 
 void main() {

@@ -201,6 +201,64 @@ void main() {
     });
   });
 
+  testWidgets('a large house is drawn on the GPU too', (t) async {
+    await t.runAsync(() async {
+      SceneGpu.reset();
+      await SceneGpu.prepare();
+      final gpu = SceneGpu.instance;
+      if (gpu == null) return;
+      final doc = composeDocument(benchMeta, largePlan());
+      final large = buildScene(
+          doc, deriveHouse(doc), const SceneOptions(), (r) => r.name);
+      final p = ScenePainter(
+          model: large,
+          camera: lookingAt(large, 0.6, 0.5, 60),
+          settings: const SceneSettings(),
+          northAngleDeg: 0,
+          walk: false,
+          labels: false,
+          gpu: gpu);
+      await pixels(p, 'large');
+      expect(SceneGpu.reason, isNull);
+      expect(p.drewOnGpu, isTrue);
+    });
+  });
+
+  test('turning the view sends no new vertices', () {
+    GpuFrame frame(String view, {SceneSettings? settings, bool fast = false}) {
+      final (camera, own) = views[view]!;
+      return buildGpuFrame(painter(camera, settings ?? own, fast: fast), size);
+    }
+
+    final a = frame('front');
+    final b = frame('back', fast: true);
+    for (var i = 0; i < a.opaque.length; i++) {
+      expect(identical(a.opaque[i], b.opaque[i]), isTrue);
+    }
+    expect(identical(a.edges!.batch, b.edges!.batch), isTrue);
+    expect(a.mvp, isNot(b.mvp));
+    // Another hour lights it anew, over the same solids.
+    final later = frame('front', settings: const SceneSettings(hour: 16));
+    expect(identical(a.opaque.first, later.opaque.first), isFalse);
+    expect(identical(a.mesh!.solids, later.mesh!.solids), isTrue);
+  });
+
+  testWidgets('a turning view is the same picture with fewer pixels',
+      (t) async {
+    await t.runAsync(() async {
+      SceneGpu.reset();
+      await SceneGpu.prepare();
+      final gpu = SceneGpu.instance;
+      if (gpu == null) return;
+      final (camera, settings) = views['no roof']!;
+      final rest = await pixels(painter(camera, settings, gpu: gpu), 'rest');
+      final fast = await pixels(
+          painter(camera, settings, gpu: gpu, fast: true), 'turning');
+      // The canvas leaves the shadow on the ground out while it turns.
+      expect(differing(rest, fast), lessThan(0.06));
+    });
+  });
+
   testWidgets('a still picture is larger than the view and as full', (t) async {
     await t.runAsync(() async {
       SceneGpu.reset();

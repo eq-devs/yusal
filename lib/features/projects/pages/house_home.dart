@@ -272,7 +272,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
               "Couldn't read the design file", ky: 'Долбоор файлын окуу мүмкүн болбоду', uz: 'Loyiha faylini oʻqib boʻlmadi'));
       return;
     }
-    final loaded = loadDesignFile(payload['bytes'] as Uint8List);
+    final loaded = loadImported(payload['bytes'] as Uint8List);
     if (!loaded.isSuccess) {
       message(tr3('这个文件的内容有误，无法打开', 'Файлдың мазмұны қате, ашу мүмкін емес',
           'Файл повреждён, открыть нельзя',
@@ -723,8 +723,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       final file = await openFile(acceptedTypeGroups: [
         XTypeGroup(
             label: tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi'),
-            extensions: const ['uisal'],
-            uniformTypeIdentifiers: const ['com.yusal.uisal'])
+            // .house is what earlier versions exported; iOS knows it as data.
+            extensions: const ['uisal', 'house'],
+            uniformTypeIdentifiers: const ['com.yusal.uisal', 'public.data'])
       ]);
       if (file == null) return;
       if (await file.length() > maxHouseBytes) {

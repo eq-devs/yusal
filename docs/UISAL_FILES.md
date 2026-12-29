@@ -13,8 +13,8 @@ the web) are copied over at start with the same id, together with their
 versions, trash mark and traced photos. The old copy is only read and
 stays where it is. Each is copied once: the ids done are kept in
 uisal-projects/brought.json (uisal-brought on the web), so a design
-deleted later does not come back. Import rejects plain JSON,
-including a legacy file renamed to .uisal.
+deleted later does not come back. Import also takes plain JSON up to
+schemaVersion 5 (.house files exported before), told by content.
 Backup and published snapshots still use JSON over the existing API.
 
 ## Verification
@@ -23,7 +23,7 @@ Run flutter pub get, flutter test and flutter analyze --fatal-infos.
 Inspect the golden-diffs artifact before accepting new baselines.
 
 - Save, reopen and share a new design across Android, iOS and Web.
-  Compare dimensions, quantities and cost. Reject old files and bad CRCs.
+  Compare dimensions, quantities and cost. Reject bad CRCs.
 - Send a builder link twice, move a wall, save and send again. Only the
   last send should create a new link.
 - Back up, edit, trash, restore from cloud and recover the newer local

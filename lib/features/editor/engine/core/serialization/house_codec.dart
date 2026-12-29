@@ -681,7 +681,8 @@ class _Decoder {
       );
 }
 
-LoadResult loadHouse(List<int> bytes) {
+/// [newest] is the last version taken; a later one needs a newer app.
+LoadResult loadHouse(List<int> bytes, {int newest = currentSchemaVersion}) {
   if (bytes.length > maxHouseBytes) {
     return const LoadResult.failure(
       LoadFailure('file', [LoadError('FILE_TOO_LARGE', '', '文件超过 10 MiB')]),
@@ -737,7 +738,7 @@ LoadResult loadHouse(List<int> bytes) {
       ]),
     );
   }
-  if (version > currentSchemaVersion) {
+  if (version > newest) {
     return const LoadResult.failure(
       LoadFailure('envelope', [
         LoadError('UNSUPPORTED_NEWER_VERSION', '/schemaVersion', '文件版本高于当前版本'),

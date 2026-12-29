@@ -3,6 +3,18 @@ import 'dart:typed_data';
 import 'package:yusal/service/storage/design_file.dart';
 import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 
+/// The last version written as plain JSON, before `.uisal` files.
+const _lastPlainVersion = 5;
+
+/// A design file from outside the app: `.uisal`, or the plain JSON of
+/// earlier versions, told apart by what is in it. The limits on size and
+/// content are the same for both.
+LoadResult loadImported(List<int> bytes) =>
+    bytes.length > 1 && bytes[0] == 31 && bytes[1] == 139
+        ? loadDesignFile(bytes)
+        // ignore: avoid_redundant_argument_values, stays when the current moves
+        : loadHouse(bytes, newest: _lastPlainVersion);
+
 Future<LoadResult> loadHouseStream(Stream<List<int>> source,
     {int? length}) async {
   LoadResult tooLarge() => const LoadResult.failure(LoadFailure(
@@ -13,5 +25,5 @@ Future<LoadResult> loadHouseStream(Stream<List<int>> source,
     if (bytes.length + chunk.length > maxHouseBytes) return tooLarge();
     bytes.add(chunk);
   }
-  return loadDesignFile(bytes.takeBytes());
+  return loadImported(bytes.takeBytes());
 }

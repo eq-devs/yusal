@@ -771,7 +771,8 @@ extension CostToolsPart on HouseEditorState {
     final was = loadHouse(utf8.encode(design)).document;
     final out = was == null
         ? p
-        : p.repriced(was, doc, currency: e.currency, book: priceBook);
+        : p.repriced(was, doc,
+            currency: e.currency, book: priceBook, keepQuotes: e.quotesInUse);
     costPlanNow[p.name] = (doc, priceBook, p, out);
     return out;
   }

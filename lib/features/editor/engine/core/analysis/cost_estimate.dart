@@ -616,6 +616,12 @@ class CostEstimate {
   /// Each priced or pending part of the saved market pricing, by stable id.
   final List<MarketLine> marketLines;
 
+  /// The ids of the saved quotes the prices come from.
+  Set<String> get quotesInUse => {
+        for (final l in marketLines)
+          if (l.priced) l.id
+      };
+
   /// The reserve is counted on what is bought, not on the work.
   final bool reserveOnMaterials;
 
@@ -701,14 +707,34 @@ class CostEstimate {
       lines.where((l) => !l.custom && l.source == PriceSource.example).length;
 }
 
+/// The list the design is priced from: the one frozen with its market
+/// answer, else [book] when it is of the same region and money.
+PriceBook? regionalBook(CostSpec spec, Currency cur, PriceBook? book) {
+  final saved = asMap(spec.toJson()['marketSnapshot']);
+  if (saved == null) {
+    return book != null &&
+            book.currency == cur &&
+            (spec.region == null || book.region == spec.region)
+        ? book
+        : null;
+  }
+  return saved['currency'] == cur.name &&
+          textOf(saved['region']) == spec.region &&
+          textOf(saved['as_of']) != null
+      ? readFrozenBook(asMap(saved['book']), textOf(saved['region']) ?? '', cur)
+      : null;
+}
+
 /// [currency] decides when the design has not chosen one. [book] is the
 /// price list of the design's region; it is used when it is in the
-/// estimate's currency.
+/// estimate's currency. [keepQuotes] are the saved quotes that hold
+/// whatever the quantity, for a house worked out built another way.
 CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     {Currency currency = Currency.cny,
     PriceBook? book,
     String? rebarGrade,
     String? today,
+    Set<String> keepQuotes = const {},
     String? concreteGrade}) {
   final x = doc.extras;
   final spec = x.cost;
@@ -716,19 +742,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final prices = examplePrices(cur);
   final labour = exampleLabour(cur);
   final storedSnapshot = asMap(spec.toJson()['marketSnapshot']);
-  final frozenBook = readFrozenBook(asMap(storedSnapshot?['book']),
-      textOf(storedSnapshot?['region']) ?? '', cur);
-  final regional = storedSnapshot != null
-      ? (storedSnapshot['currency'] == cur.name &&
-              textOf(storedSnapshot['region']) == spec.region &&
-              textOf(storedSnapshot['as_of']) != null
-          ? frozenBook
-          : null)
-      : book != null &&
-              book.currency == cur &&
-              (spec.region == null || book.region == spec.region)
-          ? book
-          : null;
+  final regional = regionalBook(spec, cur, book);
   final requests = storedSnapshot == null
       ? const <Map<String, dynamic>>[]
       : buildMarketRequestLines(doc, derived,
@@ -740,7 +754,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final market = storedSnapshot == null
       ? null
       : readMarketAnswer(storedSnapshot, spec.region, cur, requests,
-          today: today ?? marketDay());
+          today: today ?? marketDay(), keep: keepQuotes);
   // A line is priced from the market only when every part of it is: rebar
   // of all its diameters, or the whole volume of ready-mix.
   final delivered = <String>{};
@@ -757,9 +771,14 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     final partial = (qty - quantity).abs() > math.max(1e-6, quantity * 1e-6);
     // Ready-mix is requested net of orders. Only the remainder gets
     // the new installed rate. Keep the old basis for the earlier lot.
-    if (partial && (key != 'concrete' || qty > quantity)) return null;
+    // Pumping has no other basis: all of it goes at the quote.
+    final pumping = key == 'concrete_pump';
+    if (partial && (key != 'concrete' && !pumping || qty > quantity)) {
+      return null;
+    }
     final prior = partial ? quantity - qty : 0.0;
-    final oldPrice = regional?.prices[key]?.price;
+    final oldPrice =
+        regional?.prices[key]?.price ?? (pumping ? parts.first.price : null);
     final earlier = partial ? (prior * (oldPrice ?? prices[key]!)).round() : 0;
     final total = parts.fold(earlier, (a, p) => a + p.amount!);
     final dates = parts.map((p) => p.date ?? '').toList()..sort();
@@ -968,8 +987,13 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   line('cushion', 'found', (fd.cushion + (bs?.cushion ?? 0)) / 1e9);
   final concreteQuantity = (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9;
   line('concrete', 'found', concreteQuantity);
-  if (market != null && !spec.concreteOnSite && concreteQuantity > 0) {
-    final pumpPrice = spec.prices['concrete_pump'];
+  final pumpPrice = spec.prices['concrete_pump'];
+  if ((market != null || pumpPrice != null) &&
+      !spec.concreteOnSite &&
+      concreteQuantity > 0 &&
+      !details.skipped.contains('concrete') &&
+      !spec.installedPrices.contains('concrete') &&
+      inScope(details.scope, 'found', 'concrete')) {
     final pump = pumpPrice == null
         ? marketLine('concrete_pump', 'found', concreteQuantity)
         : CostLine(
@@ -1151,16 +1175,22 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   var trips = const <LorryLoad>[];
   if (masonry.exterior + masonry.interior > 0) {
     line('scaffold', 'general', wt.exteriorGross / 1e6);
-    trips = deliveries([
-      for (final m in priced)
-        if (m.covered < 1 &&
-            (m.line.lines.isEmpty ||
-                !m.line.lines.keys.every(delivered.contains)) &&
-            !(quoted[quoteKey(m.line)]?.delivery == 'yes' &&
-                !quoted[quoteKey(m.line)]!.deliveryPending &&
-                m.source == PriceSource.region))
-          m.line
-    ], details.delivered.toSet());
+    trips = deliveries(
+        [
+          for (final m in priced)
+            if (m.covered < 1 &&
+                (m.line.lines.isEmpty ||
+                    !m.line.lines.keys.every(delivered.contains)) &&
+                !(quoted[quoteKey(m.line)]?.delivery == 'yes' &&
+                    !quoted[quoteKey(m.line)]!.deliveryPending &&
+                    m.source == PriceSource.region))
+              m.line
+        ],
+        details.delivered.toSet(),
+        share: {
+          for (final m in priced)
+            if (m.covered > 0) m.line: 1 - m.covered
+        });
     line('delivery', 'general', trips.fold(0.0, (s, t) => s + t.trips),
         estimated: true);
     line('connection', 'general', 1, estimated: true);
@@ -1202,13 +1232,16 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     var missing = 0;
     for (final key in {for (final p in asked) p.material}) {
       final parts = asked.where((p) => p.material == key).toList();
-      final own = spec.prices[key];
-      if (own != null) {
-        subtotal += (own * parts.fold(0.0, (a, p) => a + p.quantity)).round();
-      } else {
-        subtotal += parts.fold(0, (a, p) => a + (p.amount ?? 0));
-        missing += parts.where((p) => !p.priced || p.deliveryPending).length;
-      }
+      // A price typed in for one size is kept under the product's id.
+      int? own(MarketLine p) =>
+          spec.prices[p.product ??
+              (p.diameter == null ? key : '$key/Ø${p.diameter}')] ??
+          spec.prices[key];
+      final typed = parts.where((p) => own(p) != null);
+      final quotes = parts.where((p) => own(p) == null);
+      subtotal += typed.fold(0.0, (a, p) => a + own(p)! * p.quantity).round();
+      subtotal += quotes.fold(0, (a, p) => a + (p.amount ?? 0));
+      missing += quotes.where((p) => !p.priced || p.deliveryPending).length;
     }
     marketSubtotal = subtotal.toDouble();
     marketMissingCount = missing;

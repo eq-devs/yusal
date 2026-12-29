@@ -4,6 +4,7 @@ import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/purchase.dart' show buy;
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -37,6 +38,7 @@ Uint8List buildCostWorkbook(WorkbookInput input, CostPaper paper) =>
     writeXlsx(costSheets(input, paper));
 
 double _r(double v) => (v * 100).round() / 100;
+double _exact(double v) => (v * 1e6).round() / 1e6;
 
 String get _amount =>
     tr3('金额', 'Сомасы', 'Сумма', 'Amount', ky: 'Суммасы', uz: 'Summa');
@@ -85,8 +87,8 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
         [doc.meta.name, null],
         [_date, input.date],
         [
-          tr3('建筑面积', 'Құрылыс ауданы', 'Площадь застройки', 'Built area',
-              ky: 'Курулуш аянты', uz: 'Qurilish maydoni'),
+          tr3('建筑面积', 'Жалпы аудан', 'Общая площадь', 'Floor area',
+              ky: 'Жалпы аянт', uz: 'Umumiy maydon'),
           _r(e.buildingArea),
           unitM2
         ],
@@ -141,7 +143,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
         [_total, _r(e.materials), _r(e.labour), _r(e.total)],
       ]);
 
-  final buy = XlsxSheet(
+  final bought = XlsxSheet(
       tr3('材料', 'Материалдар', 'Материалы', 'Materials',
           ky: 'Материалдар', uz: 'Materiallar'),
       [
@@ -186,22 +188,31 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
             costStageName(c.line.stage),
             buyName(c.line.key),
             c.line.detail,
-            _r(inquiry ? toBuy[orderKey(c)]!.quantity : c.line.quantity),
+            _r(inquiry
+                ? toBuy[orderKey(c)]!.quantity
+                : owner
+                    ? c.ownerNeed
+                    : c.line.quantity),
             unitName(c.line.unit),
-            inquiry && c.line.packs != null
-                ? toBuy[orderKey(c)]!.packs
-                : c.line.packs,
+            // Sold loose, the full packs alone would be short of it.
+            c.line.packs == null || c.divisible
+                ? null
+                : inquiry
+                    ? toBuy[orderKey(c)]!.packs
+                    : owner && c.covered > 0 && c.line.packSize != null
+                        ? buy(c.ownerNeed, pack: c.line.packSize).packs ?? 0
+                        : c.line.packs,
             c.line.packs == null ? null : packName(c.line.pack),
             if (inquiry) ...[
               null,
               unitName(c.unit),
-              _r(c.inPriceUnits(toBuy[orderKey(c)]!.quantity)),
+              _exact(c.inPriceUnits(toBuy[orderKey(c)]!.quantity)),
             ],
             if (owner) ...[
               c.price,
               unitName(c.unit),
               // Exact, so price × quantity comes to the amount beside it.
-              (c.quantity * 1e6).round() / 1e6,
+              _exact(c.quantity * (1 - c.covered)),
               c.price == null ? null : c.total.round(),
               c.price == null
                   ? tr3('待询价', 'баға керек', 'нужна цена', 'needs a quote',
@@ -263,7 +274,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
       ]);
   if (!owner) {
     // A full-project cutting list can include contractor-supplied stock.
-    return [first, buy, if (!inquiry) ...[cuts, stages]];
+    return [first, bought, if (!inquiry) ...[cuts, stages]];
   }
 
   final sources = XlsxSheet(
@@ -336,7 +347,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           null
         ],
       ]);
-  return [first, parts, buy, cuts, stages, sources, orders, spent];
+  return [first, parts, bought, cuts, stages, sources, orders, spent];
 }
 
 String _scheduleStage(String key) =>

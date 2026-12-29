@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -146,8 +145,8 @@ CostBreakdown costBreakdown(HouseDocument doc, DerivedHouse derived,
   for (final l in e.lines) {
     (lines[partOfLine(l, attic: attic)] ??= []).add(l);
   }
-  final priced =
-      priceMaterials(materialList(doc, derived), e.currency, spec, book: book);
+  // The very prices the estimate went by, its quotes included.
+  final priced = e.purchases;
   final rows = <String, List<WallMaterial>>{};
   for (final m in priced) {
     final l = m.line;

@@ -77,13 +77,23 @@ List<Saving> findSavings(
     final then = composeDocument(doc.meta, state);
     return (
       then,
-      estimateCost(then, derived, currency: cur, book: book, today: today)
+      estimateCost(then, derived,
+          currency: cur, book: book, today: today, keepQuotes: now.quotesInUse)
     );
   }
 
   final out = <Saving>[];
-  // Cheaper only because a price went missing is not cheaper.
-  bool fair(CostEstimate e) => e.missing.length <= now.missing.length;
+  // Cheaper only because a price went missing, or because one that was
+  // given fell back to an example, is not cheaper.
+  final given = {
+    for (final c in now.purchases)
+      if (c.source != PriceSource.example) quoteKey(c.line): c.price!
+  };
+  bool fair(CostEstimate e) =>
+      e.missing.length <= now.missing.length &&
+      !e.purchases.any((c) =>
+          c.source == PriceSource.example &&
+          (c.price ?? 0) < (given[quoteKey(c.line)] ?? 0));
   final details = doc.extras.cost.details;
   final offered = <String>{};
   for (final c in now.purchases) {
@@ -110,7 +120,15 @@ List<Saving> findSavings(
     if (c.price != null && best.total >= roundMoney(usual * c.price!)) {
       continue;
     }
-    final delta = e.total - now.total + difference;
+    // What is ordered or in stock is paid for already: the new price
+    // saves only on the rest, while a lorry saved is saved whole.
+    final repriced = after([commands.first])!.$2.total;
+    final whole = c.inPriceUnits(now.purchases
+        .where((p) => p.line.id == c.line.id)
+        .fold(0.0, (s, p) => s + p.ownerNeed));
+    final left = whole <= 0 ? 0.0 : (raw / whole).clamp(0.0, 1.0);
+    final delta =
+        (repriced - now.total) * left + (e.total - repriced) + difference;
     if (delta < -0.5) {
       out.add(Saving(
           kind: SavingKind.offer,

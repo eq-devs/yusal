@@ -275,10 +275,12 @@ String marketDay() => DateTime.now()
 
 /// Prices the current takeoff from the saved result. A saved line counts
 /// only while its request is unchanged; when the house changed, the line is
-/// pending again and the old result stays stored for comparison.
+/// pending again and the old result stays stored for comparison. For the
+/// ids in [keep] the price holds for another quantity too: what the house
+/// would cost built otherwise is not worked out by losing a price.
 MarketAnswer? readMarketAnswer(Map<String, dynamic> root, String? region,
     Currency currency, List<Map<String, dynamic>> requests,
-    {String? today}) {
+    {String? today, Set<String> keep = const {}}) {
   final asOf = textOf(root['as_of']);
   final valid = asOf != null &&
       textOf(root['region']) == region &&
@@ -307,7 +309,7 @@ MarketAnswer? readMarketAnswer(Map<String, dynamic> root, String? region,
         old['diameter_mm'] == req['diameter_mm'] &&
         old['unit'] == req['unit'] &&
         old['delivery_required'] == req['delivery_required'] &&
-        _sameNumber(old['quantity'], req['quantity']);
+        (keep.contains(id) || _sameNumber(old['quantity'], req['quantity']));
     final row = same ? results[id] : null;
     final quantity = (req['quantity'] as num).toDouble();
     final price =

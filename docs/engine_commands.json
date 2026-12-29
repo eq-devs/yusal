@@ -2421,7 +2421,8 @@
           "type": [
             "number",
             "null"
-          ]
+          ],
+          "description": "Labour as a share of materials, where a line has no rate."
         },
         "contingencyPct": {
           "type": [
@@ -2467,7 +2468,7 @@
         },
         "labourByWork": {
           "type": "boolean",
-          "description": "Price labour per unit of work instead of as a share of materials."
+          "description": "Kept for older designs: labour is always priced per unit of work."
         },
         "concreteOnSite": {
           "type": "boolean",

@@ -485,29 +485,10 @@ extension CostTabPart on HouseEditorState {
                 cash(e.materials),
                 tr3('材料', 'Материалдар', 'Материалы', 'Materials',
                     ky: 'Материалдар', uz: 'Materiallar')),
-            if (e.labourByWork)
-              Kv(
-                  cash(e.labour),
-                  tr3('人工 (按工程量)', 'Жұмыс ақысы (көлем бойынша)',
-                      'Работа (по объёму)', 'Labour (by work done)',
-                      ky: 'Жумуш (көлөм боюнча)',
-                      uz: 'Ish haqi (hajm boʻyicha)'))
-            else
-              Kv(
-                  '${cash(e.labour)} · ${e.labourPct}%',
-                  tr3('人工 (按材料比例)', 'Жұмыс ақысы (материалдан %)',
-                      'Работа (% от материалов)', 'Labour (% of materials)',
-                      ky: 'Жумуш (материалдардын %)',
-                      uz: 'Ish haqi (materiallarning %)'), onTap: () async {
-                final v = await askNumber(
-                    tr3('人工占材料的百分比', 'Жұмыс ақысы, материалдан %',
-                        'Работа, % от материалов', 'Labour, % of materials',
-                        ky: 'Жумуш, материалдардын %',
-                        uz: 'Ish haqi, materiallarning %'),
-                    e.labourPct,
-                    suffix: '%');
-                if (v != null) action('SetCost', {'labourPct': v.round()});
-              }),
+            Kv(
+                cash(e.labour),
+                tr3('人工', 'Жұмыс ақысы', 'Работа', 'Labour',
+                    ky: 'Жумуш', uz: 'Ish haqi')),
             Kv(
                 '${cash(e.contingency)} · ${e.contingencyPct}%',
                 tr3('预备费', 'Күтпеген шығын резерві',
@@ -558,32 +539,6 @@ extension CostTabPart on HouseEditorState {
                   Btn(key: const Key('budget-market-prices'),
                       label: marketTitle,
                       icon: YIcons.layers, onPressed: reviewMarketPrices),
-                setting(
-                    tr3('人工怎么算', 'Жұмыс ақысы қалай есептеледі',
-                        'Как считать работу', 'How labour is priced',
-                        ky: 'Жумуш кантип эсептелет',
-                        uz: 'Ish haqi qanday hisoblanadi'),
-                    Seg<bool>(
-                        value: e.labourByWork,
-                        items: [
-                          (
-                            false,
-                            tr3('按材料比例', 'Материалдан %', '% от материалов',
-                                '% of materials',
-                                ky: 'Материалдардын %', uz: 'Materiallarning %')
-                          ),
-                          (
-                            true,
-                            tr3('按工程量', 'Көлем бойынша', 'По объёму',
-                                'By work done',
-                                ky: 'Көлөм боюнча', uz: 'Hajm boʻyicha')
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v != e.labourByWork) {
-                            action('SetCost', {'labourByWork': v});
-                          }
-                        })),
                 setting(
                     tr3('外墙用什么砌', 'Сыртқы қабырға неден қаланады',
                         'Из чего наружные стены', 'Outer walls are built of',
@@ -749,7 +704,7 @@ extension CostTabPart on HouseEditorState {
               tr3('数量', 'Мөлшері', 'Количество', 'Quantity',
                   ky: 'Саны', uz: 'Miqdori'),
               tr3('单价', 'Бағасы', 'Цена', 'Price', ky: 'Баасы', uz: 'Narxi'),
-              if (e.labourByWork && !self)
+              if (!self)
                 tr3('人工单价', 'Жұмыс', 'Работа', 'Labour',
                     ky: 'Жумуш', uz: 'Ish'),
               tr3('金额', 'Сомасы', 'Сумма', 'Amount',
@@ -767,7 +722,7 @@ extension CostTabPart on HouseEditorState {
                       numeric: true,
                       highlight: spec.prices.containsKey(l.key),
                       onTap: () => editPrice(l, e.currency)),
-                  if (e.labourByWork && !self)
+                  if (!self)
                     l.service
                         ? const TableCellData('—', numeric: true, muted: true)
                         : TableCellData(groupDigits(l.labourRate),
@@ -776,7 +731,7 @@ extension CostTabPart on HouseEditorState {
                             onTap: () => editLabour(l, e.currency)),
                   TableCellData(
                       groupDigits(
-                          l.total + e.lineLabour(l) * (e.labourByWork ? 1 : 0)),
+                          l.total + e.lineLabour(l)),
                       numeric: true),
                 ]
             ]),

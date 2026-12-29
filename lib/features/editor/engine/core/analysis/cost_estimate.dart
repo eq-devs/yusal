@@ -517,10 +517,12 @@ class CostLine {
   final PriceSource source;
   final PriceQuote? quote;
 
-  /// Labour per unit when labour is priced by the work, and whether the
-  /// user set that rate.
+  /// Labour per unit of the work done, and whether the user set that rate.
   final int labourRate;
   final bool ownLabour;
+
+  /// Nobody has a labour rate for it: labour is a share of the materials.
+  bool get labourByShare => labourRate == 0 && !ownLabour;
 
   /// Bought as a service or a fee: no labour is added.
   final bool service;
@@ -575,7 +577,6 @@ class CostEstimate {
       required this.labourPct,
       required this.contingencyPct,
       required this.buildingArea,
-      this.labourByWork = false,
       this.selfBuild = const {},
       this.region,
       this.marketSubtotal,
@@ -593,9 +594,7 @@ class CostEstimate {
   /// Floor area over all floors, m².
   final double buildingArea;
 
-  /// Labour by the work done rather than as a share of the materials, the
-  /// stages the family builds itself, and the region of the prices used.
-  final bool labourByWork;
+  /// The stages the family builds itself, and the region of the prices used.
   final Set<String> selfBuild;
   final String? region;
 
@@ -625,14 +624,15 @@ class CostEstimate {
   double stageMaterials(String stage) =>
       lines.where((l) => l.stage == stage).fold(0.0, (s, l) => s + l.total);
 
-  /// Labour of one line; the user's own lines and services are taken as
+  /// Labour of one line, by the work done and, only where there is no rate
+  /// for it, as a share of its materials; the user's own lines and services are taken as
   /// quoted, and nothing is charged on a stage the family builds itself.
   double lineLabour(CostLine l) =>
       l.custom || l.service || selfBuild.contains(l.stage)
           ? 0
-          : labourByWork
-              ? (l.labourQuantity ?? l.quantity) * l.labourRate
-              : (l.labourBase ?? l.total) * labourPct / 100;
+          : l.labourByShare
+              ? (l.labourBase ?? l.total) * labourPct / 100
+              : (l.labourQuantity ?? l.quantity) * l.labourRate;
   double stageLabour(String stage) => lines
       .where((l) => l.stage == stage)
       .fold(0.0, (s, l) => s + lineLabour(l));
@@ -657,7 +657,7 @@ class CostEstimate {
     var s = 0.0;
     for (final l in lines) {
       s += l.total * (l.custom ? 0.05 : l.uncertainty);
-      s += lineLabour(l) * (labourByWork && l.ownLabour ? 0.05 : 0.25);
+      s += lineLabour(l) * (l.ownLabour ? 0.05 : 0.25);
     }
     return s * (1 + reserveShare);
   }
@@ -1166,7 +1166,6 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       labourPct: spec.labourPct,
       contingencyPct: spec.contingencyPct,
       buildingArea: area,
-      labourByWork: spec.labourByWork,
       selfBuild: spec.selfBuild.toSet(),
       region: regional?.region ?? spec.region,
       marketSubtotal: marketSubtotal,

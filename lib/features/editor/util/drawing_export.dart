@@ -828,7 +828,7 @@ List<_Sheet> _sheets(DrawingInput input) {
       _Cell(groupDigits(cost.materials), numeric: true, bold: true)
     ],
     [
-      _Cell('${tr3('人工', 'Жұмыс ақысы', 'Оплата работ', 'Labour', ky: 'Жумуш', uz: 'Ish haqi')}${cost.labourByWork ? '' : ' ${cost.labourPct}%'}',
+      _Cell(tr3('人工', 'Жұмыс ақысы', 'Оплата работ', 'Labour', ky: 'Жумуш', uz: 'Ish haqi'),
           bold: true),
       const _Cell(''),
       const _Cell(''),

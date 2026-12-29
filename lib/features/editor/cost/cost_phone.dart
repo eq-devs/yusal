@@ -628,9 +628,9 @@ extension PhoneCostPart on HouseEditorState {
                 ? null
                 : () => editPrice(l, cur)),
         if (work > 0)
-          Text(e.labourByWork
-              ? '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}'
-              : '$labourName  ${cash(chargeable)} × ${e.labourPct}% → ${cash(work)}',
+          Text(l.labourByShare
+              ? '$labourName  ${cash(chargeable)} × ${e.labourPct}% → ${cash(work)}'
+              : '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}',
               style: TextStyle(color: t.muted, fontSize: 13)),
         if (own && !serviceLines.contains(l.key))
           SwitchListTile.adaptive(
@@ -1451,7 +1451,6 @@ extension PhoneCostPart on HouseEditorState {
       for (final l in lines)
         if (!l.service && e.lineLabour(l) > 0) l
     ];
-    final labourBase = work.fold(0.0, (sum, l) => sum + (l.labourBase ?? l.total));
     final self = stages.any(e.selfBuild.contains);
     return [
       ..._divided([
@@ -1484,39 +1483,24 @@ extension PhoneCostPart on HouseEditorState {
                 action('SetCost', {'selfStage': s, 'self': v});
               }
             }),
-        if (!self && e.labourByWork)
+        if (!self)
           ..._divided([
             for (final l in work)
               moneyRow(
                   key: ValueKey('cost-work-${l.key}'),
                   name: costLineName(l.key),
                   amount: groupDigits(e.lineLabour(l)),
-                  sum:
-                      '${_quantity(l.labourQuantity ?? l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)} $sym',
+                  sum: l.labourByShare
+                      ? '${costCash((l.labourBase ?? l.total).round(), e.currency)} × ${e.labourPct}%'
+                      : '${_quantity(l.labourQuantity ?? l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)} $sym',
                   onTap: () => editLabour(l, e.currency)),
-          ])
-        else if (!self)
-          moneyRow(
-              name: '${costCash(labourBase.round(), e.currency)} × ${e.labourPct}%',
-              amount:
-                  groupDigits(stages.fold(0.0, (s, k) => s + e.stageLabour(k))),
-              onTap: askLabourShare),
+          ]),
       ],
       _heading(tr3('付款', 'Төлем', 'Оплата', 'Payments',
           ky: 'Төлөм', uz: 'Toʻlovlar')),
       ...costPaidRows(steps, step, e.currency, t),
       ...costFundsRows(steps, e.currency, t),
     ];
-  }
-
-  Future<void> askLabourShare() async {
-    final v = await askNumber(
-        tr3('人工占材料的百分比', 'Жұмыс ақысы, материалдан %',
-            'Работа, % от материалов', 'Labour, % of materials',
-            ky: 'Жумуш, материалдардын %', uz: 'Ish haqi, materiallarning %'),
-        estimate.labourPct,
-        suffix: '%');
-    if (v != null) action('SetCost', {'labourPct': v.round()});
   }
 
   /// The list to take to the market: narrowed by the stage it is for, one
@@ -1728,36 +1712,6 @@ extension PhoneCostPart on HouseEditorState {
                         (c, currencyName(c))
                     ],
                     setCostCurrency),
-              choice<bool>(
-                  tr3('人工怎么算', 'Жұмыс ақысы қалай есептеледі',
-                      'Как считать работу', 'How labour is priced',
-                      ky: 'Жумуш кантип эсептелет',
-                      uz: 'Ish haqi qanday hisoblanadi'),
-                  e.labourByWork,
-                  [
-                    (
-                      false,
-                      tr3('按材料比例', 'Материалдан %', '% от материалов',
-                          '% of materials',
-                          ky: 'Материалдардын %', uz: 'Materiallarning %')
-                    ),
-                    (
-                      true,
-                      tr3('按工程量', 'Көлем бойынша', 'По объёму', 'By work done',
-                          ky: 'Көлөм боюнча', uz: 'Hajm boʻyicha')
-                    ),
-                  ], (v) {
-                if (v != e.labourByWork) action('SetCost', {'labourByWork': v});
-              }),
-              if (!e.labourByWork)
-                row(
-                    'labour',
-                    tr3('人工占材料的百分比', 'Жұмыс ақысы, материалдан %',
-                        'Работа, % от материалов', 'Labour, % of materials',
-                        ky: 'Жумуш, материалдардын %',
-                        uz: 'Ish haqi, materiallarning %'),
-                    '${e.labourPct}%',
-                    askLabourShare),
               choice<bool>(
                   tr3('混凝土怎么来', 'Бетон қайдан', 'Откуда бетон',
                       'Where the concrete comes from',

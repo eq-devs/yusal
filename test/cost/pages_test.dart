@@ -78,6 +78,11 @@ void main() {
     addTearDown(() => appLang = AppLang.zh);
     t.view.physicalSize = size ?? Size(width, 844);
     t.view.devicePixelRatio = 1;
+    // The size above is the usable test area. Physical system bars and
+    // IME insets belong to the emulator's original pixel ratio.
+    t.view.padding = FakeViewPadding.zero;
+    t.view.viewPadding = FakeViewPadding.zero;
+    t.view.viewInsets = FakeViewPadding.zero;
     t.platformDispatcher.textScaleFactorTestValue = text;
     addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
     addTearDown(t.view.reset);
@@ -123,7 +128,16 @@ void main() {
                 (w) => w is ListView && w.key is PageStorageKey),
             matching: find.byType(Scrollable))
         .first;
-    await t.scrollUntilVisible(f, 200, scrollable: scroll);
+    // A fling on a live device can move an entire sheet instead of
+    // its nested list. Walk the list until the lazy row is mounted.
+    final position = t.state<ScrollableState>(scroll).position;
+    for (var i = 0; i < 50 && f.evaluate().isEmpty; i++) {
+      final next = math.min(position.pixels + 200, position.maxScrollExtent);
+      if (next <= position.pixels) break;
+      position.jumpTo(next);
+      await t.pumpAndSettle();
+    }
+    await t.ensureVisible(f);
     await t.pumpAndSettle();
   }
 
@@ -251,7 +265,7 @@ void main() {
     await snap(t, '04_sheet_sizes');
     await tap(t, at('spec-cover'));
     await t.enterText(find.byType(TextField).last, '1000');
-    await t.tap(find.text(okText));
+    await tap(t, find.text(okText));
     await t.pumpAndSettle();
     expect(details().sheet!.cover, 1000);
     expect(editor.estimate.total, isNot(before));
@@ -553,7 +567,7 @@ void main() {
     await to(t, at('stage-limit'));
     await tap(t, at('stage-limit'));
     await t.enterText(find.byType(TextField).last, '1000');
-    await t.tap(find.text(okText));
+    await tap(t, find.text(okText));
     await t.pumpAndSettle();
     expect(details().limits['mep'], 1000);
     await to(t, at('service-electric'));

@@ -53,3 +53,35 @@ jobs:
           name: engine-bench
           path: build/engine.json
           if-no-files-found: ignore
+
+  pricing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Pricing regressions
+        run: >-
+          flutter test --no-pub --reporter expanded
+          test/cost/quotes_test.dart test/cost/details_test.dart
+          test/cost/savings_test.dart test/market_pricing_test.dart
+          test/cost/export_test.dart test/cost/pages_test.dart
+        env:
+          PAPERS_OUT: build/test-workbooks
+      - name: Analyze
+        if: "!cancelled()"
+        run: flutter analyze --fatal-infos
+      - name: Engine format diff
+        if: "!cancelled()"
+        run: |
+          dart format lib/features/editor/engine
+          git diff --exit-code -- lib/features/editor/engine

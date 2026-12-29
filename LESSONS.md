@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-29 Every room of a ready-made house had a door in the outer wall and none inside; upstairs they opened into the air, and the stairs took the bathroom's place. → `test/templates_test.dart` '… template is a house one can live in'.
 - 2026-12-29 A payment written down stayed in memory for a second and a half, and closing the app in that time lost it without a word. An entry is on disk before its form closes; when it can't be, the form says so and the book is as before. → `test/cost/pages_test.dart` 'an entry is on disk when the form closes, or the form says not'.
 - 2026-12-29 Deleting a damaged design removed it at once with its versions and photos, and a file of a later version was called damaged and offered for deletion. Damaged files go to the trash; a newer file is only kept and exported. → `test/house_safety_test.dart`.
 - 2026-12-29 A target, money in hand, a payment or an amount of 3 000 000 000 was taken and saved, and the house would not open again: what a command wrote had no limit and what the file reader took did. One limit (`maxWhole`) for both. → `test/extreme_values_test.dart` tries extreme numbers in every command.

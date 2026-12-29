@@ -1,0 +1,44 @@
+name: Android emulator
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lib/features/editor/**'
+      - 'test/cost/**'
+      - 'integration_test/**'
+      - '.github/workflows/android-cost.yml'
+permissions:
+  contents: read
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cost:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Allow runner to use hardware virtualization
+        run: sudo setfacl -m "u:$USER:rw" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb devices -l
+            flutter test --no-pub integration_test/cost_flow_test.dart -d emulator-5554 --reporter expanded
+            flutter test --no-pub integration_test/perf_baseline_test.dart -d emulator-5554 --reporter expanded

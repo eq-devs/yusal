@@ -700,6 +700,13 @@ String coreMessage(String zh) {
         ky: 'Бул орун ээленген; башкасын тандаңыз.',
         uz: 'Bu joy band; boshqasini tanlang.');
   }
+  if (zh == '数字太大了，最多 21 亿') {
+    return tr3(zh, 'Сан тым үлкен, ең көбі 2,1 млрд',
+        'Слишком большое число, не больше 2,1 млрд',
+        'The number is too big; 2.1 billion at most',
+        ky: 'Сан өтө чоң, эң көбү 2,1 млрд',
+        uz: 'Son juda katta, koʻpi bilan 2,1 mlrd');
+  }
   if (zh == '请填写楼层名称') {
     return tr3(zh, 'Қабат атауын жазыңыз', 'Введите название этажа',
         'Enter a floor name',

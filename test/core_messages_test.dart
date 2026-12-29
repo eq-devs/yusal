@@ -67,6 +67,8 @@ void main() {
     '入户门要在一楼的外墙上',
     // A wall drawn against another (T9).
     '离旁边的墙太近了，至少隔开 0.30 米',
+    // Money and amounts over what a file holds.
+    '数字太大了，最多 21 亿',
   ];
   tearDown(() => appLang = AppLang.zh);
 

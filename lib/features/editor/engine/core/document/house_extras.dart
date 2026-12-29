@@ -64,6 +64,26 @@ enum SleeveKind { sewer, water, power, gas }
 
 typedef Json = Map<String, Object?>;
 
+/// The largest whole number a house file holds, either side of zero:
+/// money, amounts and sizes alike. What is read and what a command may
+/// write are the same.
+const maxWhole = 2147483647;
+
+/// Where [json] holds a number a file cannot, below [at].
+Iterable<String> _tooLarge(Object? json, String at) sync* {
+  if (json is int && (json > maxWhole || json < -maxWhole)) yield at;
+  if (json is Map) {
+    for (final e in json.entries) {
+      // Kept as the server wrote it, read without this limit.
+      if (e.key != 'marketSnapshot') yield* _tooLarge(e.value, '$at/${e.key}');
+    }
+  } else if (json is List) {
+    for (final (i, v) in json.indexed) {
+      yield* _tooLarge(v, '$at/$i');
+    }
+  }
+}
+
 /// Typed reading of an untrusted JSON tree; problems go to [err].
 class JsonReader {
   JsonReader(this.err);
@@ -85,7 +105,7 @@ class JsonReader {
   int integer(Object? v, String p, int fallback) {
     if (v == null) return fallback;
     // Not v.abs(): -2^63 is its own absolute value.
-    if (v is int && v <= 2147483647 && v >= -2147483647) return v;
+    if (v is int && v <= maxWhole && v >= -maxWhole) return v;
     err('NOT_INTEGER', p, '必须是整数');
     return fallback;
   }
@@ -1007,6 +1027,9 @@ class HouseExtras {
         utilities: utilities,
         site: site,
         schedule: schedule));
+    for (final at in _tooLarge(toJson(), '/extras')) {
+      out.add((at, '数字太大了，最多 21 亿'));
+    }
     return out;
   }
 

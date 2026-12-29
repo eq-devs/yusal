@@ -673,6 +673,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// The stage the shopping list is narrowed to.
   String? shoppingStage;
 
+  /// The rows opened in place: a product bought for several stages, on
+  /// the list, and a work made of several products, on a stage.
+  final shoppingOpen = <String>{};
+  final stageOpen = <String>{};
+
   /// What the house would cost built other ways, the plans kept on this
   /// device (null until loaded) and the one open.
   CostChoicesCache? costChoicesCache;

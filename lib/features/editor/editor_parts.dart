@@ -35,6 +35,7 @@ export 'cost/cost_export.dart';
 export 'cost/cost_site.dart';
 export 'cost/cost_services.dart';
 export 'cost/cost_compare.dart';
+export 'cost/cost_story_view.dart';
 export 'tabs/heat.dart';
 export 'tabs/site.dart';
 export 'tabs/build.dart';

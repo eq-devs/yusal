@@ -166,13 +166,11 @@ String costLineName(String key) => switch (key) {
       'cushion' => tr3('砂砾石垫层', 'Құм-қиыршық төсеме',
           'Песчано-гравийная подушка', 'Sand and gravel bed',
           ky: 'Кум-шагыл төшөмө', uz: 'Qum-shagʻal toʻshama'),
+      // What is poured more of for waste is said with the quantity, as
+      // for every other product.
       'concrete' => tr3(
-          '基础混凝土 (含损耗 3%)',
-          'Іргетас бетоны (+3%)',
-          'Бетон фундамента (с запасом 3% на потери)',
-          'Foundation concrete (3% waste allowance)',
-          ky: 'Пайдубал бетону (3% ысырап)',
-          uz: 'Poydevor betoni (3% isrof)'),
+          '基础混凝土', 'Іргетас бетоны', 'Бетон фундамента', 'Foundation concrete',
+          ky: 'Пайдубал бетону', uz: 'Poydevor betoni'),
       'rebar' => tr3('基础钢筋', 'Іргетас арматурасы', 'Арматура фундамента',
           'Foundation rebar',
           ky: 'Пайдубал арматурасы', uz: 'Poydevor armaturasi'),

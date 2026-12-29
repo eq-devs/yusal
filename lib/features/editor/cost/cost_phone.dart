@@ -11,6 +11,7 @@ import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
@@ -157,18 +158,18 @@ extension PhoneCostPart on HouseEditorState {
                   : step != null
                       ? h * 0.56
                       : up
-                          ? h * 0.6
+                          ? h * 0.61
                           : 48 +
-                              (priceBookOld ||
-                                          e.missing.isNotEmpty ||
-                                          e.examplePrices > 0
-                                      ? 100
-                                      : 72) *
-                                  scale +
+                              // The figure, what it is for, the four it
+                              // is made of and what it leaves out.
+                              176 * scale +
                               (houseRoom == null ? 0 : 26 * scale) +
-                              // Narrow, or the text large: the figure and
-                              // what is under it take two lines each.
-                              (box.maxWidth < 330 * scale ? 44 * scale : 0) +
+                              // Prices of several sources are each named.
+                              (pricesMixed(e) ? 22 * scale : 0) +
+                              // Narrow, or the text large: every line of
+                              // the head takes two.
+                              (box.maxWidth < 380 * scale ? 20 * scale : 0) +
+                              (box.maxWidth < 330 * scale ? 84 * scale : 0) +
                               8 +
                               dock);
       final time = still ? Duration.zero : Motion.enter;
@@ -459,7 +460,8 @@ extension PhoneCostPart on HouseEditorState {
                       ]))))),
           Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: costHead(split.estimate)),
+              child: costHead(split.estimate,
+                  chosen: !up, choose: () => pull(true))),
         ]));
     // Down, the sheet is as tall as its head; where the screen is too
     // short for that it scrolls, and nothing is cut.
@@ -510,6 +512,7 @@ extension PhoneCostPart on HouseEditorState {
               'How far to build',
               ky: 'Кайсы баскычка чейин', uz: 'Qaysi bosqichgacha'),
           value: history.present.extras.cost.details.scope,
+          notes: fill ? scopeTotals(e) : null,
           items: [
             (
               CostScope.shell,
@@ -538,6 +541,7 @@ extension PhoneCostPart on HouseEditorState {
           label: tr3('谁来干', 'Кім салады', 'Кто строит', 'Who builds',
               ky: 'Ким курат', uz: 'Kim quradi'),
           value: e.allSelf,
+          notes: fill ? whoTotals(e) : null,
           items: [
             (
               false,
@@ -603,15 +607,12 @@ extension PhoneCostPart on HouseEditorState {
           Text(costCash(amount.round(), e.currency),
               style: TextStyle(color: t.ink, fontFeatures: _figures)),
         ]));
+    // The four things the total is made of stand in the head. Here is only
+    // what they do not say: what the family already has, and what was not
+    // measured from the plan.
+    final list = costMakeup(e).materials;
     return Column(key: const Key('cost-reconciliation'), children: [
-      entry(tr3('材料与服务', 'Материалдар мен қызметтер', 'Материалы и услуги',
-          'Materials and services', ky: 'Материал жана кызмат', uz: 'Material va xizmat'), e.materials),
-      entry(tr3('另计人工', 'Қосымша еңбек ақысы', 'Отдельная оплата труда',
-          'Additional labour', ky: 'Кошумча эмгек акы', uz: 'Alohida mehnat'), e.labour),
-      entry('${tr3('预备费', 'Резерв', 'Резерв', 'Reserve', ky: 'Резерв', uz: 'Zaxira')} · ${e.contingencyPct}%', e.contingency),
-      entry(tr3('全屋合计', 'Үйдің жалпы құны', 'Итого за дом', 'House total',
-          ky: 'Үйдүн жалпы баасы', uz: 'Uy jami'), e.total),
-      if (toBuy > 0)
+      if (toBuy > 0 && (toBuy - list).abs() >= 1)
         entry(tr3('其中要买的材料', 'Соның ішінде сатып алатын материал',
             'Из них закупка материалов', 'Of which materials to buy',
             ky: 'Анын ичинде сатып алуучу материал',
@@ -737,13 +738,6 @@ extension PhoneCostPart on HouseEditorState {
             'How is this calculated?', ky: 'Кантип эсептелди?', uz: 'Qanday hisoblandi?')),
         subtitle: Text(cash(part.budget), style: TextStyle(color: t.ink)),
         children: [
-          Text(tr3('点费用行修改单价。包工包料请打开「单价已含人工」。下方采购清单不重复加到总价。',
-              'Бағаны өзгерту үшін жолды басыңыз. Жұмыс кірсе, белгілеңіз. Сатып алу тізімі қайта қосылмайды.',
-              'Нажмите строку для правки цены. Отметьте включённую работу. Закупки не прибавляются повторно.',
-              'Tap a line to edit its price. Mark included labour. Purchases below are not added twice.',
-              ky: 'Бааны өзгөртүү үчүн сапты басыңыз. Иш баага кирсе, белгилеңиз. Сатып алуулар кайра кошулбайт.',
-              uz: 'Narxni tahrirlash uchun qatorni bosing. Ish kiritilganini belgilang. Xaridlar takror qo‘shilmaydi.'),
-              style: TextStyle(color: t.muted, fontSize: 13)),
           ..._divided([for (final l in lines) calculation(l)]),
         ]);
   }
@@ -853,35 +847,18 @@ extension PhoneCostPart on HouseEditorState {
               style: TextStyle(
                   fontSize: 14, color: t.muted, fontFeatures: _figures))),
     ], [
-      if (buy.isNotEmpty)
-        Material(
-            color: softFill(t),
-            borderRadius: BorderRadius.circular(14),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-                key: const Key('cost-stage-buy'),
-                onTap: () => update(() {
-                      shoppingStage = buy.first;
-                      costLens = 'list';
-                    }),
-                child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Row(children: [
-                          Expanded(
-                              child: Text(
-                                  tr3(
-                                      '这一步要买的',
-                                      'Осы кезеңге сатып алу',
-                                      'Что купить на этот этап',
-                                      'What to buy for it',
-                                      ky: 'Ушул этапка сатып алуу',
-                                      uz: 'Shu bosqich uchun xarid'),
-                                  style:
-                                      TextStyle(fontSize: 15, color: t.ink))),
-                          Icon(YIcons.chevronRight, size: 18, color: t.muted),
-                        ]))))),
+      // What the stage is made of; its materials are the list narrowed
+      // to it, a tap away.
+      costMadeUp(costMakeup(split.estimate, stageCosts[step.stage] ?? const []),
+          split.estimate,
+          key: const Key('cost-stage-buy'),
+          small: true,
+          onTap: buy.isEmpty
+              ? null
+              : () => update(() {
+                    shoppingStage = buy.first;
+                    costLens = 'list';
+                  })),
       ...stageRows(steps, step),
     ]);
   }
@@ -908,17 +885,25 @@ extension PhoneCostPart on HouseEditorState {
           fontWeight: on ? FontWeight.w700 : FontWeight.w400,
           fontFeatures: _figures);
       final names = [for (final s in steps) costStageShort(s.stage)];
-      final fits = names.every((name) {
+      // Measured in the font the names are drawn in.
+      final drawn = DefaultTextStyle.of(context).style.merge(style(true));
+      final widest = names.fold(0.0, (most, name) {
         final p = TextPainter(
-            text: TextSpan(text: name, style: style(true)),
+            text: TextSpan(text: name, style: drawn),
             textDirection: TextDirection.ltr,
             textScaler: scaler,
             maxLines: 1)
           ..layout();
         final w = p.width;
         p.dispose();
-        return w <= col - 4;
+        return math.max(most, w);
       });
+      // Side by side where they fit; else every other name a row lower,
+      // each with the room of two steps; numbers only where even that is
+      // too narrow.
+      final fits = widest <= col - 4;
+      final stepped = !fits && widest <= 2 * col - 10;
+      final line = scaler.scale(12) * 1.2 + 4;
       return Column(mainAxisSize: MainAxisSize.min, children: [
         Semantics(
             slider: true,
@@ -987,14 +972,41 @@ extension PhoneCostPart on HouseEditorState {
                         key: ValueKey('cost-stage-${s.stage}'),
                         behavior: HitTestBehavior.opaque,
                         onTap: () => to(i),
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 28),
-                            child: Center(
-                                child: Text(fits ? names[i] : '${i + 1}',
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    textScaler: scaler,
-                                    style: style(i == at))))))),
+                        child: stepped
+                            ? SizedBox(
+                                height: math.max(40, 2 * line),
+                                child: Align(
+                                    alignment: i.isEven
+                                        ? Alignment.topCenter
+                                        : Alignment.bottomCenter,
+                                    child: SizedBox(
+                                        height: line,
+                                        child: OverflowBox(
+                                            minWidth: 0,
+                                            maxWidth: 2 * col - 10,
+                                            // The first and the last keep
+                                            // to the track's ends.
+                                            alignment: i == 0
+                                                ? AlignmentDirectional
+                                                    .centerStart
+                                                : i == n - 1
+                                                    ? AlignmentDirectional
+                                                        .centerEnd
+                                                    : Alignment.center,
+                                            child: Text(names[i],
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                textScaler: scaler,
+                                                style: style(i == at))))))
+                            : ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(minHeight: 28),
+                                child: Center(
+                                    child: Text(fits ? names[i] : '${i + 1}',
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        textScaler: scaler,
+                                        style: style(i == at))))))),
         ]),
       ]);
     });
@@ -1131,24 +1143,44 @@ extension PhoneCostPart on HouseEditorState {
     ]);
   }
 
-  /// The whole house: its figure, and under it how sure that is and whose
-  /// prices it uses, which opens them.
-  Widget costHead(CostEstimate e) {
+  /// The whole house: what the figure is for, the figure, the four things
+  /// it is made of, what it leaves out, and whose prices it stands on.
+  /// [chosen] is false while the choices themselves are in sight under it.
+  Widget costHead(CostEstimate e, {bool chosen = true, VoidCallback? choose}) {
     final t = Tokens.of(context);
-    final region = history.present.extras.cost.region;
-    final month = [
-      for (final l in e.lines)
-        if (l.source == PriceSource.region && l.quote != null) l.quote!.date
-    ].fold('', (a, b) => b.compareTo(a) > 0 ? b : a);
-    final prices = region == null
-        ? null
-        : [
-            priceRegionName(region),
-            if (month.length >= 7) month.substring(0, 7),
-          ].join(' ');
-    final noFurniture = tr3('不含家具', 'жиһазсыз', 'без мебели',
-        'furniture not included',
-        ky: 'эмеректен башка', uz: 'mebelsiz');
+    final small = TextStyle(fontSize: 13, color: t.muted, fontFeatures: _figures);
+    // One thing to do at a time, so the sheet at rest is not cut: prices
+    // that did not load, then materials without a price, then whose
+    // prices these are.
+    final Widget status = priceBookOld
+        ? InkWell(
+            key: const Key('cost-prices-old'),
+            onTap: retryPrices,
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: Align(
+                    widthFactor: 1,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                        priceBook == null
+                            ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау', 'Цены региона не загрузились, повторить', 'Regional prices did not load. Try again', ky: 'Аймак баасы жүктөлгөн жок, кайталоо', uz: 'Hudud narxi yuklanmadi, qaytarish')
+                            : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту', 'Цены региона с прошлого раза, обновить', 'Regional prices are from last time. Update', ky: 'Аймак баасы мурунку, жаңыртуу', uz: 'Hudud narxi avvalgi, yangilash'),
+                        style: TextStyle(fontSize: 13, color: t.warnText)))))
+        : e.missing.isNotEmpty
+            ? InkWell(
+                key: const Key('cost-gaps'),
+                onTap: () => openCostPage('gaps'),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 32),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                          child: Text(
+                              tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}'),
+                              style: TextStyle(
+                                  fontSize: 13, color: t.warnText))),
+                      Icon(YIcons.chevronRight, size: 16, color: t.warnText),
+                    ])))
+            : sourceLine(e);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 10, children: [
         // Smaller rather than broken between the figure and its millions.
@@ -1174,30 +1206,45 @@ extension PhoneCostPart on HouseEditorState {
                 key: const Key('cost-total-is'),
                 style: TextStyle(
                     fontSize: 14, color: t.muted, fontFeatures: _figures))),
+        // How far the figure may be off, said with it.
+        if (e.missing.isEmpty && e.high > e.low)
+          Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                  '${tr3('建成', 'Құрылысы', 'Стройка', 'To build', ky: 'Куруу', uz: 'Qurish')} ${shortCash(e.low)} – ${shortCash(e.high)}',
+                  key: const Key('cost-range'),
+                  style: small)),
       ]),
-      InkWell(
-          key: const Key('cost-basis'),
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => openCost('basis'),
-          child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 40),
-              child: Row(children: [
-                Flexible(
-                    child: Text(
-                        [
-                          '${tr3('建成', 'Құрылысы', 'Стройка', 'To build', ky: 'Куруу', uz: 'Qurish')} ${shortCash(e.low)} – ${shortCash(e.high)}',
-                          noFurniture,
-                          if (prices != null) prices,
-                        ].join(' · '),
-                        style: TextStyle(
-                            fontSize: 14,
-                            color: t.muted,
-                            fontFeatures: _figures))),
-                Icon(YIcons.chevronRight, size: 18, color: t.muted),
-              ]))),
+      Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            if (chosen)
+              // What the figure is for; a tap shows the other choices,
+              // each with what it comes to.
+              Semantics(
+                  button: true,
+                  child: InkWell(
+                      key: const Key('cost-for'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: choose,
+                      child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 36),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            Flexible(
+                                child: Text(costForText(e),
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: t.ink))),
+                            Icon(YIcons.chevronDown, size: 18, color: t.muted),
+                          ])))),
+            status,
+          ]),
       if (houseRoom case final room?)
         Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(roomText(room),
                 key: const Key('cost-room'),
                 style: TextStyle(
@@ -1205,33 +1252,13 @@ extension PhoneCostPart on HouseEditorState {
                     fontWeight: FontWeight.w600,
                     color: room.over ? t.warnText : t.ok,
                     fontFeatures: _figures))),
-      if (priceBookOld)
-        InkWell(
-            key: const Key('cost-prices-old'),
-            onTap: retryPrices,
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 32),
-                child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                        priceBook == null
-                            ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау', 'Цены региона не загрузились, повторить', 'Regional prices did not load. Try again', ky: 'Аймак баасы жүктөлгөн жок, кайталоо', uz: 'Hudud narxi yuklanmadi, qaytarish')
-                            : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту', 'Цены региона с прошлого раза, обновить', 'Regional prices are from last time. Update', ky: 'Аймак баасы мурунку, жаңыртуу', uz: 'Hudud narxi avvalgi, yangilash'),
-                        style: TextStyle(fontSize: 13, color: t.warnText))))),
-      sourceStrip(e),
-      // One thing to do at a time, so the sheet at rest is not cut.
-      if (!priceBookOld && e.missing.isNotEmpty)
-        InkWell(
-            key: const Key('cost-gaps'),
-            onTap: () => openCostPage('gaps'),
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 32),
-                child: Row(children: [
-              Flexible(child: Text(
-            tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}'),
-            style: TextStyle(fontSize: 13, color: t.warnText))),
-              Icon(YIcons.chevronRight, size: 16, color: t.warnText),
-            ]))),
+      // Pulled up, the sheet is the parts and the choices; what the figure
+      // is made of stays with the sheet at rest.
+      if (chosen) ...[
+        costMadeUp(costMakeup(e), e,
+            key: const Key('cost-basis'), onTap: () => openCost('basis')),
+        Text(costLeftOutText(), key: const Key('cost-left-out'), style: small),
+      ],
     ]);
   }
 
@@ -1519,20 +1546,110 @@ extension PhoneCostPart on HouseEditorState {
         if (!l.service && e.lineLabour(l) > 0) l
     ];
     final self = stages.any(e.selfBuild.contains);
+    final made = costMakeup(e, stages);
+    final small =
+        TextStyle(fontSize: 13, color: t.muted, fontFeatures: _figures);
+    // A product of a work, written as the list writes it.
+    Widget product(CostLine l, KitShare k) => InkWell(
+        key: ValueKey('cost-kit-${l.key}-${k.product.line.id}'),
+        onTap: () => openCostPage(buyId(k.product)),
+        child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 7, 0, 7),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(productName(k.product),
+                        style: TextStyle(fontSize: 14, color: t.ink)),
+                    Text(
+                        [
+                          productSum(k.quantity, k.product),
+                          wasteNote(k.product.line.waste),
+                        ].where((x) => x.isNotEmpty).join(' · '),
+                        style: small),
+                  ])),
+              const SizedBox(width: 12),
+              if (markOf(e, k.product.source) case final s?)
+                Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 3, end: 6),
+                    child: priceMark(s)),
+              Text(groupDigits(k.amount),
+                  style: TextStyle(
+                      fontSize: 14, color: t.ink, fontFeatures: _figures)),
+            ])));
+    // A work: priced whole, it shows its own sum; made of one product,
+    // that product as the list has it; of several, it opens into them.
+    Widget workRow(CostLine l) {
+      final key = ValueKey('cost-line-${l.key}');
+      final name = costLineName(l.key);
+      final kit = kitShares(l)..sort((a, b) => b.amount.compareTo(a.amount));
+      if (kit.isEmpty) {
+        return moneyRow(
+            key: key,
+            name: name,
+            amount: groupDigits(l.total),
+            sum:
+                '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)} $sym',
+            source: markOf(e, l.source),
+            onTap:
+                l.key == 'contract' ? null : () => editPrice(l, e.currency));
+      }
+      if (kit.length == 1) {
+        final k = kit.single;
+        final what = productName(k.product);
+        return moneyRow(
+            key: key,
+            name: name,
+            about: [
+              if (what != name) what,
+              wasteNote(k.product.line.waste),
+            ].where((x) => x.isNotEmpty).join(' · '),
+            amount: groupDigits(l.total),
+            sum: productSum(k.quantity, k.product),
+            source: markOf(e, l.source),
+            // A work priced from its product's price is changed there.
+            onTap: l.recipe
+                ? () => openCostPage(buyId(k.product))
+                : () => editPrice(l, e.currency));
+      }
+      final open = stageOpen.contains(l.key);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+            button: true,
+            expanded: open,
+            child: moneyRow(
+                key: key,
+                name: name,
+                amount: groupDigits(l.total),
+                sum: '${_quantity(l.quantity)} ${unitName(l.unit)}',
+                source: markOf(e, l.source),
+                trailing: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 4),
+                    child: Icon(open ? YIcons.chevronUp : YIcons.chevronDown,
+                        size: 18, color: t.muted)),
+                onTap: () {
+                  Haptic.tick();
+                  update(() =>
+                      open ? stageOpen.remove(l.key) : stageOpen.add(l.key));
+                })),
+        if (open) ...[
+          for (final k in kit) product(l, k),
+          const SizedBox(height: 6),
+        ],
+      ]);
+    }
+
+    Widget sum(String key, String name, double amount) => Padding(
+        key: Key(key),
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(child: Text(name, style: TextStyle(color: t.muted))),
+          Text(costCash(amount.round(), e.currency),
+              style: TextStyle(color: t.ink, fontFeatures: _figures)),
+        ]));
     return [
-      ..._divided([
-        for (final l in lines)
-          moneyRow(
-              key: ValueKey('cost-line-${l.key}'),
-              name: costLineName(l.key),
-              amount: groupDigits(l.total),
-              sum:
-                  '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)} $sym',
-              source: l.source,
-              onTap: l.key == 'contract'
-                  ? null
-                  : () => editPrice(l, e.currency)),
-      ]),
+      ..._divided([for (final l in lines) workRow(l)]),
       ...stageDealRows(step),
       if (step.stage == 'mep') ...serviceRows(),
       if (lines.any((l) => !l.service)) ...[
@@ -1563,6 +1680,24 @@ extension PhoneCostPart on HouseEditorState {
                   onTap: () => editLabour(l, e.currency)),
           ]),
       ],
+      // What a part of the house shows is the sum before the reserve;
+      // the stage is that and its share of the reserve.
+      if (made.reserve > 0) ...[
+        const SizedBox(height: 14),
+        Divider(height: 1, color: t.line),
+        const SizedBox(height: 6),
+        sum(
+            'cost-stage-before',
+            tr3('未含预备费', 'Резервсіз', 'Без резерва', 'Before the reserve',
+                ky: 'Резервсиз', uz: 'Zaxirasiz'),
+            made.before),
+        sum(
+            'cost-stage-reserve',
+            e.reserveOnMaterials
+                ? reserveName
+                : '$reserveName ${e.contingencyPct}%',
+            made.reserve),
+      ],
       _heading(tr3('付款', 'Төлем', 'Оплата', 'Payments',
           ky: 'Төлөм', uz: 'Toʻlovlar')),
       ...costPaidRows(steps, step, e.currency, t),
@@ -1570,30 +1705,116 @@ extension PhoneCostPart on HouseEditorState {
     ];
   }
 
-  /// The list to take to the market: narrowed by the stage it is for, one
-  /// thing a row.
+  /// The list to take to the market: one product a row, however many
+  /// stages it is bought for, narrowed by stage. Its sum is the materials
+  /// of the total, or of that stage.
   Widget shoppingPage() {
     final t = Tokens.of(context);
     final e = estimate;
-    final sym = currencySymbol(e.currency);
     final all = e.purchases;
     final stages = [
       for (final s in costStages)
         if (all.any((c) => c.line.stage == s)) s
     ];
     final stage = stages.contains(shoppingStage) ? shoppingStage : null;
-    final shown = [
+    double of(String? s) => all
+        .where((c) => s == null || c.line.stage == s)
+        .fold(0.0, (a, c) => a + c.total);
+    final groups = mergePurchases([
       for (final c in all)
         if (stage == null || c.line.stage == stage) c
-    ]..sort((a, b) => b.total.compareTo(a.total));
-    Widget pill(String? key, String name, int count) => Btn(
+    ])
+      ..sort((a, b) => b.total.compareTo(a.total));
+    // What the list is a part of: the house, or the stage it is narrowed to.
+    final made = costMakeup(e, stage == null ? null : [stage]);
+    final small =
+        TextStyle(fontSize: 13, color: t.muted, fontFeatures: _figures);
+    Widget pill(String? key, String name) => Btn(
         key: ValueKey('shopping-${key ?? 'all'}'),
-        label: '$name $count',
+        label: '$name ${shortCash(of(key))}',
         selected: stage == key,
         onPressed: () {
           Haptic.tick();
           update(() => shoppingStage = key);
         });
+    Widget row(BuyGroup g) {
+      final c = g.first;
+      final l = c.line;
+      final priced = c.price != null;
+      final about = wasteNote(l.waste);
+      if (!g.merged) {
+        return moneyRow(
+            key: ValueKey('buy-${l.stage}-${l.key}-${l.detail}'),
+            name: productName(c),
+            about: about,
+            amount: priced ? groupDigits(c.total) : awaitingQuoteLabel,
+            sum: priced ? productSum(c.quantity, c) : materialQuantity(l),
+            source: priced ? markOf(e, c.source) : null,
+            onTap: () => openCostPage(buyId(c)));
+      }
+      // Bought the same way for several stages: one row, which opens
+      // into what each stage takes.
+      final open = shoppingOpen.contains(l.id);
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Semantics(
+            button: true,
+            expanded: open,
+            child: moneyRow(
+                key: ValueKey('buy-all-${l.key}-${l.detail}'),
+                name: productName(c),
+                about: about,
+                amount: groupDigits(g.total),
+                sum: productSum(g.quantity, c),
+                source: markOf(e, c.source),
+                trailing: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 4),
+                    child: Icon(open ? YIcons.chevronUp : YIcons.chevronDown,
+                        size: 18, color: t.muted)),
+                onTap: () {
+                  Haptic.tick();
+                  update(() => open
+                      ? shoppingOpen.remove(l.id)
+                      : shoppingOpen.add(l.id));
+                })),
+        if (open) ...[
+          for (final r in g.rows)
+            InkWell(
+                key: ValueKey(
+                    'buy-${r.line.stage}-${r.line.key}-${r.line.detail}'),
+                onTap: () => openCostPage(buyId(r)),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                        padding:
+                            const EdgeInsetsDirectional.only(start: 14),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text(
+                                  [
+                                    costStageShort(r.line.stage),
+                                    for (final part in r.line.parts.keys)
+                                      if (costPartName(part).toLowerCase() !=
+                                          costStageShort(r.line.stage)
+                                              .toLowerCase())
+                                        costPartName(part).toLowerCase(),
+                                  ].join(' · '),
+                                  style:
+                                      TextStyle(fontSize: 14, color: t.ink))),
+                          const SizedBox(width: 12),
+                          Text(productQuantity(r.quantity, r), style: small),
+                          const SizedBox(width: 12),
+                          Text(groupDigits(r.total),
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  color: t.ink,
+                                  fontFeatures: _figures)),
+                          Icon(YIcons.chevronRight, size: 16, color: t.muted),
+                        ])))),
+          const SizedBox(height: 6),
+        ],
+      ]);
+    }
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 8, 0),
@@ -1607,9 +1828,17 @@ extension PhoneCostPart on HouseEditorState {
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                           color: t.ink)),
-                  Text(
-                      costShort(shown.fold(0.0, (s, c) => s + c.total).round(),
-                          e.currency),
+                  // The list's sum, and the sum it is the materials of.
+                  Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                            text: costShort(of(stage).round(), e.currency),
+                            style: TextStyle(
+                                fontWeight: FontWeight.w600, color: t.ink)),
+                        TextSpan(
+                            text:
+                                ' / ${costShort(made.total.round(), e.currency)}'),
+                      ]),
                       key: const Key('cost-sum'),
                       style: TextStyle(
                           fontSize: 14,
@@ -1627,47 +1856,23 @@ extension PhoneCostPart on HouseEditorState {
                 icon: const Icon(YIcons.share, size: 21)),
           ])),
       Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 0, 6),
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+          child: makeupBar(made, only: 0)),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 0, 6),
           child: fadeRow([
             pill(
                 null,
-                tr3('全部', 'Бәрі', 'Все', 'All', ky: 'Баары', uz: 'Hammasi'),
-                all.length),
-            for (final s in stages)
-              pill(s, costStageName(s),
-                  all.where((c) => c.line.stage == s).length),
+                tr3('全部', 'Бәрі', 'Все', 'All', ky: 'Баары', uz: 'Hammasi')),
+            for (final s in stages) pill(s, costStageShort(s)),
           ])),
       Expanded(
           child: ListView(
               key: PageStorageKey('shopping-$stage'),
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
               children: [
-            ..._divided([
-              for (final c in shown)
-                moneyRow(
-                    key: ValueKey(
-                        'buy-${c.line.stage}-${c.line.key}-${c.line.detail}'),
-                    name: buyName(c.line.key),
-                    about: [
-                      if (c.line.detail.isNotEmpty) c.line.detail,
-                      if (c.line.waste > 0)
-                        tr3(
-                            '含损耗 ${c.line.waste}%',
-                            'қалдығы ${c.line.waste}%',
-                            'с запасом ${c.line.waste}%',
-                            '${c.line.waste}% spare',
-                            ky: 'запасы ${c.line.waste}%',
-                            uz: 'zaxirasi ${c.line.waste}%'),
-                    ].join(' · '),
-                    amount: c.price == null
-                        ? awaitingQuoteLabel
-                        : groupDigits(c.total),
-                    sum: c.price == null
-                        ? materialQuantity(c.line)
-                        : '${_quantity(c.quantity)} ${unitName(c.unit)} × ${groupDigits(c.price!)} $sym',
-                    source: c.price == null ? null : c.source,
-                    onTap: () => openCostPage(buyId(c))),
-            ]),
+            sourceLine(e, key: const Key('shopping-sources')),
+            ..._divided([for (final g in groups) row(g)]),
             const SizedBox(height: 12),
             Text(
                 tr3(

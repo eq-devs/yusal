@@ -26,9 +26,14 @@ class Seg<T> extends StatelessWidget {
       required this.items,
       required this.onChanged,
       this.label,
+      this.notes,
       this.fill = false});
   final T value;
   final List<(T, String)> items;
+
+  /// What each choice comes to, said small under its name, in the order
+  /// of [items]; an empty one is left out.
+  final List<String>? notes;
   final ValueChanged<T> onChanged;
   final String? label;
 
@@ -88,7 +93,7 @@ class Seg<T> extends StatelessWidget {
                 radius: 9,
                 shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
                 children: [
-              for (final (v, text) in items)
+              for (final (i, (v, text)) in items.indexed)
                 Semantics(
                     button: true,
                     selected: v == value,
@@ -119,7 +124,7 @@ class Seg<T> extends StatelessWidget {
                                           fontWeight: v == value
                                               ? FontWeight.w700
                                               : FontWeight.w500);
-                                      return Text(text,
+                                      final name = Text(text,
                                           textAlign: width == null
                                               ? null
                                               : TextAlign.center,
@@ -128,6 +133,29 @@ class Seg<T> extends StatelessWidget {
                                               : _fitting(context, text, style,
                                                   width - 12),
                                           style: style);
+                                      final note = notes == null ||
+                                              i >= notes!.length
+                                          ? ''
+                                          : notes![i];
+                                      if (note.isEmpty) return name;
+                                      return Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            name,
+                                            const SizedBox(height: 2),
+                                            FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(note,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                        fontSize: 12,
+                                                        height: 1.2,
+                                                        color: t.muted,
+                                                        fontFeatures: const [
+                                                          FontFeature
+                                                              .tabularFigures()
+                                                        ]))),
+                                          ]);
                                     }))))))
             ])))));
   }

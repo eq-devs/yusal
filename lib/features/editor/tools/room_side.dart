@@ -180,6 +180,7 @@ extension RoomSideToolPart on HouseEditorState {
       update(() {
         changeNote = null;
         costWas = null;
+        changeWas = null;
       });
     });
   }

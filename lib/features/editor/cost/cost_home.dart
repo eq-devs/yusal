@@ -37,10 +37,44 @@ extension CostHomePart on HouseEditorState {
   CostJourney journeyFor(num funds) =>
       costJourney(estimate, funds: funds, paid: paidSoFar);
 
-  /// The total as this page writes it: with something unpriced it can only
-  /// be more.
-  String costFigure(CostEstimate e, [num? v]) =>
-      '${e.missing.isEmpty ? '≈' : '≥'} ${costShort((v ?? e.total).round(), e.currency)}';
+  /// Whether the family asked how far its money goes. Until then the house
+  /// stands whole and no sum is claimed to be theirs.
+  bool get costTrying =>
+      costHeld.value != null || (history.present.extras.cost.funds ?? 0) > 0;
+
+  /// Something in it has no price, so it can only come to more.
+  String atLeast(String sum) => tr3(
+      '至少 $sum', 'кемінде $sum', 'от $sum', 'at least $sum',
+      ky: 'кеминде $sum', uz: 'kamida $sum');
+
+  /// The total as it is written away from this page: with something
+  /// unpriced it can only be more.
+  String costFigure(CostEstimate e, [num? v]) {
+    final sum = costShort((v ?? e.total).round(), e.currency);
+    return e.missing.isEmpty ? '≈ $sum' : atLeast(sum);
+  }
+
+  /// Everything but the reserve: what a part of the house is marked with,
+  /// and what a stage is before its reserve.
+  String get worksName => tr3('工程费用', 'Құрылыс шығыны', 'Сама стройка',
+      'Building cost',
+      ky: 'Курулуш чыгымы', uz: 'Qurilish xarajati');
+
+  /// Under a sum without the reserve: that it is, and what it is with it.
+  String withReserve(double works, CostEstimate e) {
+    final all = shortCash(works * (1 + e.reserveShare));
+    return tr3(
+        '不含预备费，加上是 $all',
+        'Резервсіз. Резервпен $all',
+        'Без резерва. С резервом $all',
+        'Without the reserve. With it, $all',
+        ky: 'Резервсиз. Резерв менен $all',
+        uz: 'Zaxirasiz. Zaxira bilan $all');
+  }
+
+  String get sumsWithoutReserve => tr3('价格不含预备费', 'Бағалар резервсіз',
+      'Цены без резерва', 'Prices without the reserve',
+      ky: 'Баалар резервсиз', uz: 'Narxlar zaxirasiz');
 
   Widget costMain() {
     final t = Tokens.of(context);
@@ -65,11 +99,12 @@ extension CostHomePart on HouseEditorState {
       final scale = MediaQuery.textScalerOf(context).scale(1);
       const rest = PhoneLayoutPart.dockGap;
       const dock = 12 + 56 + rest;
-      // The house keeps a third of the page; with large text the words
-      // need the room more.
+      // The house keeps a quarter of the page, so that the first stages
+      // are on it too; with large text the words need the room more.
       final scene = apart
           ? h - dock
-          : (h * (scale > 1.3 ? 0.24 : 0.34)).clamp(100.0, 260.0);
+          : (h * (scale > 1.3 ? 0.2 : 0.25))
+              .clamp(96.0, 240.0);
       final time = Motion.reduced(context) ? Duration.zero : Motion.enter;
       final Widget body = list
           ? shoppingPage()
@@ -138,6 +173,14 @@ extension CostHomePart on HouseEditorState {
                       bottom: 10, end: 12, child: costApartButton(apart)),
                 if (apart)
                   PositionedDirectional(top: 12, end: 12, child: heatButton()),
+                if (apart && split.estimate.contingency >= 1)
+                  PositionedDirectional(
+                      start: 16,
+                      end: 140,
+                      bottom: 24,
+                      child: Text(sumsWithoutReserve,
+                          key: const Key('cost-apart-basis'),
+                          style: TextStyle(fontSize: 13, color: t.muted))),
                 if (apart && costHeatOn)
                   PositionedDirectional(
                       top: 12,
@@ -199,9 +242,10 @@ extension CostHomePart on HouseEditorState {
       ..layout();
     final apartWidth = math.max(112.0, label.width + 54);
     label.dispose();
-    // By day the house stands in daylight; in a dark app, and taken apart,
+    // By day the house stands in daylight, taken apart too; in a dark app
     // all of it is light on a dark table.
-    final night = Tokens.of(context).dark || apart;
+    final t = Tokens.of(context);
+    final night = t.dark;
     return ValueListenableBuilder<int?>(
         valueListenable: costHeld,
         builder: (context, _, __) {
@@ -225,11 +269,12 @@ extension CostHomePart on HouseEditorState {
                           hour: 11,
                           site: false,
                           furniture: false,
-                          foundation: night || part?.part == 'foundation',
+                          foundation:
+                              night || apart || part?.part == 'foundation',
                           hologram: night,
                           // On the page itself, so nothing is behind the
                           // hologram but paper.
-                          backdrop: night ? null : Tokens.of(context).bg),
+                          backdrop: night ? null : t.bg),
                       walk: false,
                       still: sceneStill,
                       // What the assistant just changed.
@@ -239,8 +284,8 @@ extension CostHomePart on HouseEditorState {
                           render:
                               apart ? CostRender.exploded : CostRender.solid,
                           lift: apart ? 1 : 0,
-                          natural: !night,
-                          opaque: night,
+                          natural: !night && !heat,
+                          opaque: night || apart,
                           ghosts: !apart,
                           colors: heat ? costHeatColors() : null,
                           focus: focus,
@@ -255,28 +300,37 @@ extension CostHomePart on HouseEditorState {
                                     p.part,
                                     costPartName(p.part),
                                     shortCash(p.budget),
-                                    costPartColors[p.part]!)
+                                    night ? costPartColors[p.part]! : t.muted)
                       ],
-                      tagStyle: const SceneTagStyle(
-                          panel: Color(0xff151B26),
-                          ink: Color(0xffFFFFFF),
-                          muted: Color(0xffB8C0CC),
-                          line: Color(0xff3A4352)),
+                      tagStyle: night
+                          ? const SceneTagStyle(
+                              panel: Color(0xff151B26),
+                              ink: Color(0xffFFFFFF),
+                              muted: Color(0xffB8C0CC),
+                              line: Color(0xff3A4352))
+                          : SceneTagStyle(
+                              panel: t.panel,
+                              ink: t.ink,
+                              muted: t.muted,
+                              line: t.line),
                       // The corners the buttons stand in.
                       tagObstacles: [
                         Rect.fromLTWH(box.maxWidth - apartWidth - 12,
                             box.maxHeight - 64, apartWidth + 12, 64),
+                        Rect.fromLTWH(0, box.maxHeight - 40, box.maxWidth, 40),
                         Rect.fromLTWH(box.maxWidth - 60, 8, 60, 52),
                         if (heat) const Rect.fromLTWH(0, 0, 210, 128),
                       ],
-                      tagEvery: true,
+                      // The dearest four; nearer, the rest of them.
+                      tagLeast: heat ? parts.length : 4,
                       onPick: costLens == 'parts' ? pickCostPart : null)));
         });
   }
 
-  /// What stands for the money in hand: all of it once the house is paid
-  /// for, whatever this state of the house leaves out.
-  Set<String>? _standing(CostJourney j) => j.done ? null : j.standing;
+  /// What stands for the money in hand: all of it before that is asked and
+  /// once the house is paid for, whatever this state of the house leaves out.
+  Set<String>? _standing(CostJourney j) =>
+      j.done || !costTrying ? null : j.standing;
 
   /// A tap on the house: the part under the finger opens, and a tap on
   /// nothing goes back.
@@ -299,7 +353,7 @@ extension CostHomePart on HouseEditorState {
           ky: 'Ажыратуу', uz: 'Ajratish');
 
   static const _apartStyle =
-      TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white);
+      TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
 
   /// Takes the house apart, with the page to itself, and puts it back.
   Widget costApartButton(bool apart) {
@@ -308,9 +362,7 @@ extension CostHomePart on HouseEditorState {
         (MediaQuery.sizeOf(context).width < 360 ||
             MediaQuery.textScalerOf(context).scale(1) > 1.3);
     return Material(
-        color: apart
-            ? Colors.white.withValues(alpha: 0.14)
-            : Tokens.mix(Tokens.of(context).ink, 0.07, Tokens.of(context).bg)
+        color: Tokens.mix(Tokens.of(context).ink, 0.07, Tokens.of(context).bg)
                 .withValues(alpha: 0.9),
         shape: const StadiumBorder(),
         clipBehavior: Clip.antiAlias,
@@ -333,14 +385,12 @@ extension CostHomePart on HouseEditorState {
                       Icon(YIcons.layers,
                           size: short ? 20 : 18,
                           semanticLabel: short ? _apartLabel(apart) : null,
-                          color: apart ? Colors.white : Tokens.of(context).ink),
+                          color: Tokens.of(context).ink),
                       if (!short) ...[
                         const SizedBox(width: 8),
                         Text(_apartLabel(apart),
-                            style: apart
-                                ? _apartStyle
-                                : _apartStyle.copyWith(
-                                    color: Tokens.of(context).ink)),
+                            style: _apartStyle.copyWith(
+                                color: Tokens.of(context).ink)),
                       ],
                     ])))));
   }
@@ -360,14 +410,21 @@ extension CostHomePart on HouseEditorState {
           final j = journeyFor(costFunds);
           return ListView(
               key: const PageStorageKey('cost-road'),
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, costFoot),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, costFoot),
               children: [
                 costHead(e),
                 if (e.missing.isNotEmpty) costMissingBanner(e),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 if (j.stops.isNotEmpty) ...[
-                  costMoneyBlock(j, e),
-                  const SizedBox(height: 22),
+                  AnimatedSize(
+                      key: costMoneyKey,
+                      duration: Motion.reduced(context)
+                          ? Duration.zero
+                          : Motion.enter,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: costTrying ? costMoneyBlock(j, e) : costAskMoney(j)),
+                  const SizedBox(height: 14),
                   Semantics(
                       header: true,
                       child: Text(
@@ -375,10 +432,10 @@ extension CostHomePart on HouseEditorState {
                               'The way there',
                               ky: 'Курулуш жолу', uz: 'Qurilish yoʻli'),
                           style: TextStyle(
-                              fontSize: 20,
+                              fontSize: 17,
                               fontWeight: FontWeight.w700,
                               color: t.ink))),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 2),
                   if (costFunds > 0 && j.last < 0) costReach(),
                   for (var i = 0; i < j.stops.length; i++) ...[
                     costStopRow(j, i, e),
@@ -405,7 +462,13 @@ extension CostHomePart on HouseEditorState {
         TextStyle(fontSize: 13, color: t.muted, fontFeatures: _figures);
     final was = costWas;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(_untilName(history.present.extras.cost.details.scope), style: small),
+      Text(
+          e.missing.isEmpty
+              ? _untilName(history.present.extras.cost.details.scope)
+              : tr3('已经有价格的部分', 'Бағасы белгілі бөлігі',
+                  'То, на что есть цена', 'The part that has a price',
+                  ky: 'Баасы белгилүү бөлүгү', uz: 'Narxi maʼlum qismi'),
+          style: small),
       Semantics(
           button: true,
           child: InkWell(
@@ -420,11 +483,12 @@ extension CostHomePart on HouseEditorState {
                     FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(costFigure(e),
+                          Text(
+                              '${e.missing.isEmpty ? '≈ ' : ''}${costShort(e.total.round(), e.currency)}',
                               key: const Key('cost-total'),
                               style: TextStyle(
-                                  fontSize: 40,
-                                  height: 1.2,
+                                  fontSize: 36,
+                                  height: 1.15,
                                   letterSpacing: -0.5,
                                   fontWeight: FontWeight.w700,
                                   color: t.ink,
@@ -493,12 +557,12 @@ extension CostHomePart on HouseEditorState {
           if (e.missing.isEmpty && e.high > e.low)
             Text(
                 tr3(
-                    '多半在 ${shortCash(e.low)}–${shortCash(e.high)}',
-                    '${shortCash(e.low)} – ${shortCash(e.high)} аралығы',
-                    'от ${shortCash(e.low)} до ${shortCash(e.high)}',
-                    '${shortCash(e.low)} to ${shortCash(e.high)}',
-                    ky: '${shortCash(e.low)} – ${shortCash(e.high)} аралыгы',
-                    uz: '${shortCash(e.low)} – ${shortCash(e.high)} oraligʻida'),
+                    '实际可能 ${shortCash(e.low)}–${shortCash(e.high)}',
+                    '${range(e)} болуы мүмкін',
+                    'может быть ${range(e)}',
+                    'could be ${range(e)}',
+                    ky: '${range(e)} болушу мүмкүн',
+                    uz: '${range(e)} boʻlishi mumkin'),
                 key: const Key('cost-range'),
                 style: small),
         ]),
@@ -513,6 +577,15 @@ extension CostHomePart on HouseEditorState {
                     color: room.over ? t.warnText : t.ok,
                     fontFeatures: _figures))),
     ]);
+  }
+
+  /// From the least to the most, the million said once.
+  String range(CostEstimate e) {
+    final (a, b) = (shortCash(e.low), shortCash(e.high));
+    final (x, y) = (a.split(' '), b.split(' '));
+    return x.length == 2 && y.length == 2 && x.last == y.last
+        ? '${x.first}–$b'
+        : '$a–$b';
   }
 
   /// How far the total takes the house.
@@ -590,16 +663,92 @@ extension CostHomePart on HouseEditorState {
                                     color: t.ink)),
                             Text(
                                 tr3(
-                                    '没算进去，实际会更贵',
-                                    'Олар қосылмады. Нақты баға бұдан жоғары',
-                                    'Они не посчитаны. Выйдет дороже',
-                                    'They are not counted. It will cost more',
-                                    ky: 'Алар кошулган жок. Чыныгы баа мындан жогору',
-                                    uz: 'Ular qoʻshilmadi. Aslida qimmatroq'),
+                                    '等报价补上，总价会更高',
+                                    'Бағасы қосылғанда жалпы сома өседі',
+                                    'С их ценой сумма станет больше',
+                                    'With their prices the total will grow',
+                                    ky: 'Баасы кошулганда жалпы сумма өсөт',
+                                    uz: 'Narxi qoʻshilsa, jami summa oshadi'),
                                 style: TextStyle(fontSize: 14, color: t.ink)),
                           ])),
                       Icon(YIcons.chevronRight, size: 18, color: t.muted),
                     ])))));
+  }
+
+  /// The way in: nobody is told what money they have before they say it.
+  Widget costAskMoney(CostJourney j) {
+    final t = Tokens.of(context);
+    return Material(
+        color: Tokens.mix(t.ink, t.dark ? 0.1 : 0.05, t.bg),
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: Semantics(
+            button: true,
+            child: InkWell(
+                key: const Key('cost-try'),
+                onTap: () {
+                  Haptic.tick();
+                  // From the first stage that stands, so there is something to see.
+                  var need = 0.0;
+                  for (final s in j.stops) {
+                    need += s.left;
+                    if (s.step.parts.isNotEmpty) break;
+                  }
+                  final to = _roundFunds(need, j);
+                  update(() {
+                    costTrialStart = to;
+                    costHeld.value = to;
+                  });
+                  // The slider, the house and the stages together: the
+                  // total goes up, it stands in the bar as well.
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    final at = costMoneyKey.currentContext;
+                    if (at == null || !mounted) return;
+                    Scrollable.ensureVisible(at,
+                        duration: Motion.reduced(context)
+                            ? Duration.zero
+                            : Motion.enter,
+                        curve: Curves.easeOutCubic);
+                  });
+                },
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text(
+                                  tr3(
+                                      '我的钱够建到哪里？',
+                                      'Ақшам қай жерге жетеді?',
+                                      'На что хватит моих денег?',
+                                      'How far will my money go?',
+                                      ky: 'Акчам кайсы жерге жетет?',
+                                      uz: 'Pulim qayergacha yetadi?'),
+                                  style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: t.ink))),
+                          Icon(YIcons.chevronRight, size: 18, color: t.muted),
+                        ]))))));
+  }
+
+  /// [v] as a finger can stop on it, never short of what it pays for.
+  int _roundFunds(double v, CostJourney j) {
+    final step = estimate.currency == Currency.kzt ? 100000 : 1000;
+    return (math.min(v, math.max(1.0, j.toPay)) / step).ceil() * step;
+  }
+
+  /// Puts the trial of the money away: the house stands whole again.
+  void clearFunds() {
+    Haptic.tick();
+    costTrialStart = null;
+    costHeld.value = null;
+    if ((history.present.extras.cost.funds ?? 0) > 0) {
+      action('SetCost', {'funds': null});
+    } else {
+      update(() {});
+    }
   }
 
   /// The money in hand: how much, and what it does.
@@ -612,136 +761,191 @@ extension CostHomePart on HouseEditorState {
     int round(double v) => v >= top
         ? (top / step).ceil() * step
         : math.max(0, (v / step).round() * step);
-    final verdict = costVerdict(j);
+    final next = costVerdictNext(j);
     return Container(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 2, 4, 12),
         decoration: BoxDecoration(
             color: Tokens.mix(t.ink, t.dark ? 0.1 : 0.05, t.bg),
-            borderRadius: BorderRadius.circular(18)),
+            borderRadius: BorderRadius.circular(16)),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(
-              button: true,
-              child: InkWell(
-                  key: const Key('cost-funds'),
-                  onTap: () async {
-                    costHeld.value = null;
-                    await editCostFunds();
-                  },
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      child: Row(children: [
-                        Expanded(
-                            child: Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 12,
-                                children: [
-                              Text(
-                                  tr3('手里的钱', 'Қолымда бар ақша',
-                                      'Деньги на руках', 'Money in hand',
-                                      ky: 'Колумдагы акча',
-                                      uz: 'Qoʻlimdagi pul'),
-                                  style: TextStyle(fontSize: 15, color: t.ink)),
-                              Text(costShort(funds, e.currency),
-                                  key: const Key('cost-funds-value'),
-                                  style: TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.w700,
-                                      color: t.ink,
-                                      fontFeatures: _figures)),
-                            ])),
-                        const SizedBox(width: 6),
-                        Icon(YIcons.edit, size: 16, color: t.muted),
-                      ])))),
-          SliderTheme(
-              data: SliderThemeData(
-                  trackHeight: 6,
-                  activeTrackColor: t.accent,
-                  inactiveTrackColor: Tokens.mix(t.ink, 0.16, t.panel),
-                  thumbColor: Colors.white,
-                  overlayColor: t.accent.withValues(alpha: 0.12),
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 13, elevation: 3)),
-              child: SizedBox(
-                  height: 44,
-                  child: Slider(
-                      key: const Key('cost-funds-slider'),
-                      max: top,
-                      value: funds.clamp(0, top).toDouble(),
-                      semanticFormatterCallback: (v) =>
-                          '${costShort(round(v), e.currency)}. ${costVerdict(journeyFor(round(v)))}',
-                      onChanged: (v) {
-                        final to = round(v);
-                        if (to == costFunds) return;
-                        if (journeyFor(to).last != j.last) Haptic.tick();
-                        costHeld.value = to;
-                      },
-                      onChangeEnd: (_) => keepHeldFunds()))),
-          const SizedBox(height: 2),
-          Semantics(
-              liveRegion: true,
-              child: Text(verdict,
-                  key: const Key('cost-verdict'),
-                  style: TextStyle(
-                      fontSize: 15,
-                      height: 1.35,
-                      color: t.ink,
-                      fontFeatures: _figures))),
+          Row(children: [
+            Expanded(
+                child: Semantics(
+                    button: true,
+                    child: InkWell(
+                        key: const Key('cost-funds'),
+                        onTap: editCostFunds,
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Row(children: [
+                              Expanded(
+                                  child: Wrap(
+                                      alignment: WrapAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: 12,
+                                      children: [
+                                    Text(
+                                        tr3('可用资金', 'Ақша болса',
+                                            'Если есть', 'With',
+                                            ky: 'Акча болсо', uz: 'Pul boʻlsa'),
+                                        style: TextStyle(
+                                            fontSize: 15, color: t.ink)),
+                                    Text(costShort(funds, e.currency),
+                                        key: const Key('cost-funds-value'),
+                                        style: TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.w700,
+                                            color: t.ink,
+                                            fontFeatures: _figures)),
+                                  ])),
+                              const SizedBox(width: 6),
+                              Icon(YIcons.edit, size: 16, color: t.muted),
+                            ]))))),
+            IconButton(
+                key: const Key('cost-funds-clear'),
+                tooltip: tr3('清除试算', 'Есепті жабу', 'Убрать расчёт',
+                    'Clear', ky: 'Эсепти жабуу', uz: 'Hisobni yopish'),
+                onPressed: clearFunds,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                icon: Icon(YIcons.close, size: 18, color: t.muted)),
+          ]),
+          Padding(
+              padding: const EdgeInsetsDirectional.only(end: 12),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SliderTheme(
+                        data: SliderThemeData(
+                            trackHeight: 6,
+                            activeTrackColor: t.accent,
+                            inactiveTrackColor:
+                                Tokens.mix(t.ink, 0.16, t.panel),
+                            thumbColor: Colors.white,
+                            overlayColor: t.accent.withValues(alpha: 0.12),
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 13, elevation: 3)),
+                        child: SizedBox(
+                            height: 44,
+                            child: Slider(
+                                key: const Key('cost-funds-slider'),
+                                max: top,
+                                value: funds.clamp(0, top).toDouble(),
+                                semanticFormatterCallback: (v) =>
+                                    '${costShort(round(v), e.currency)}. ${costVerdict(journeyFor(round(v)))}',
+                                onChanged: (v) {
+                                  final to = round(v);
+                                  if (to == costFunds) return;
+                                  if (journeyFor(to).last != j.last) {
+                                    Haptic.tick();
+                                  }
+                                  costTrialStart = null;
+                                  costHeld.value = to;
+                                },
+                                onChangeEnd: (_) => keepHeldFunds()))),
+                    Semantics(
+                        liveRegion: true,
+                        child: Text(costVerdict(j),
+                            key: const Key('cost-verdict'),
+                            style: TextStyle(
+                                fontSize: 16,
+                                height: 1.3,
+                                fontWeight: FontWeight.w600,
+                                color: t.ink))),
+                    if (next.isNotEmpty)
+                      Text(next,
+                          key: const Key('cost-verdict-next'),
+                          style: TextStyle(
+                              fontSize: 14,
+                              height: 1.35,
+                              color: t.ink,
+                              fontFeatures: _figures)),
+                  ])),
         ]));
   }
 
-  /// Keeps the money the slider was let go at.
+  /// Keeps the money the slider was let go at; the page's own start of a
+  /// trial is no money of theirs and is let go of.
   void keepHeldFunds() {
     final to = costHeld.value;
     if (to == null) return;
     costHeld.value = null;
+    if (to == costTrialStart) {
+      costTrialStart = null;
+      return;
+    }
     if (to != (history.present.extras.cost.funds ?? 0)) {
       action('SetCost', {'funds': to == 0 ? null : to});
     }
   }
 
-  /// How far the money goes and what the next stop wants.
+  /// How far the money goes, by the prices there are.
   String costVerdict(CostJourney j) {
-    final cur = estimate.currency;
-    String cash(double v) => costShort(v.round(), cur);
     if (j.done) {
-      final all = tr3('够把整栋房子盖完。', 'Ақшаңыз үйді аяқтауға жетеді.',
-          'Хватает на весь дом.', 'Enough for the whole house.',
-          ky: 'Акчаңыз үйдү бүтүрүүгө жетет.', uz: 'Uyni bitirishga yetadi.');
-      // Too little to be worth a word.
-      return j.over < 50000
-          ? all
-          : '$all ${tr3('还剩 ${cash(j.over)}。', '${cash(j.over)} артылады.', 'Останется ${cash(j.over)}.', '${cash(j.over)} left over.', ky: '${cash(j.over)} артат.', uz: '${cash(j.over)} ortadi.')}';
-    }
-    final next = this.costStageName(j.next!.stage);
-    if (costFunds <= 0 && j.last < 0) {
-      return tr3(
-          '拖一拖，看钱能盖到哪里。',
-          'Жылжытыңыз: ақша қай жерге жететінін көресіз.',
-          'Подвиньте и увидите, до какого места хватит.',
-          'Slide to see how far your money builds.',
-          ky: 'Жылдырыңыз: акча кайсы жерге жетерин көрөсүз.',
-          uz: 'Suring: pul qayergacha yetishini koʻrasiz.');
+      return estimate.missing.isEmpty
+          ? tr3('预计够把整栋房子盖完', 'Үйді аяқтауға жетуі керек',
+              'Должно хватить на весь дом',
+              'Should be enough for the whole house',
+              ky: 'Үйдү бүтүрүүгө жетиши керек',
+              uz: 'Uyni bitirishga yetishi kerak')
+          : tr3('有价格的部分都够了', 'Бағасы белгілі бөлігіне жетеді',
+              'Хватает на всё, у чего есть цена',
+              'Enough for all that has a price',
+              ky: 'Баасы белгилүү бөлүгүнө жетет',
+              uz: 'Narxi maʼlum qismiga yetadi');
     }
     if (j.last < 0) {
-      return tr3(
-          '开始“$next”还差 ${cash(j.short)}。',
-          '«$next» үшін тағы ${cash(j.short)} керек.',
-          'На этап «$next» не хватает ${cash(j.short)}.',
-          '$next needs ${cash(j.short)} more.',
-          ky: '«$next» үчүн дагы ${cash(j.short)} керек.',
-          uz: '«$next» uchun yana ${cash(j.short)} kerak.');
+      final next = this.costStageName(j.next!.stage);
+      return tr3('还不够做完“$next”', '«$next» кезеңіне әлі жетпейді',
+          'Пока не хватает на «$next»', 'Not yet enough for $next',
+          ky: '«$next» этабына азырынча жетпейт',
+          uz: '«$next» uchun hali yetmaydi');
     }
     final done = this.costStageName(j.stops[j.last].stage);
-    return tr3(
-        '能盖完“$done”。“$next”还差 ${cash(j.short)}。',
-        '«$done» бітеді. «$next» үшін тағы ${cash(j.short)} керек.',
-        'Хватает по этап «$done». На «$next» не хватает ${cash(j.short)}.',
-        'Pays through $done. $next needs ${cash(j.short)} more.',
-        ky: '«$done» бүтөт. «$next» үчүн дагы ${cash(j.short)} керек.',
-        uz: '«$done» bitadi. «$next» uchun yana ${cash(j.short)} kerak.');
+    return tr3('预计能盖完“$done”', 'Шамамен «$done» бітеді',
+        'Примерно хватит по этап «$done»', 'Should pay through $done',
+        ky: 'Болжол менен «$done» бүтөт', uz: 'Taxminan «$done» bitadi');
+  }
+
+  /// What is left after that and what the next stage still wants: the two
+  /// together are what that stage costs.
+  String costVerdictNext(CostJourney j) {
+    final cur = estimate.currency;
+    // About is about: no single tenge in it.
+    final step = cur == Currency.kzt ? 10000 : 100;
+    String cash(num v) => costShort((v / step).round() * step, cur)
+        .replaceAll(' ', '\u00a0');
+    final spent = [
+      for (final (i, s) in j.stops.indexed)
+        if (i <= j.last) s
+    ];
+    final left =
+        costFunds - spent.fold(0.0, (sum, s) => sum + s.left);
+    final next = j.next == null ? '' : this.costStageName(j.next!.stage);
+    return [
+      // Too little to be worth a word.
+      if (j.last >= 0 && left >= 50000)
+        tr3('还剩约 ${cash(left)}', 'Шамамен ${cash(left)} қалады',
+            'Останется около ${cash(left)}', 'About ${cash(left)} left',
+            ky: 'Болжол менен ${cash(left)} калат',
+            uz: 'Taxminan ${cash(left)} qoladi'),
+      if (!j.done)
+        tr3(
+            '做完“$next”还差约 ${cash(j.short)}',
+            '«$next» үшін тағы ${cash(j.short)} керек',
+            'На «$next» нужно ещё ${cash(j.short)}',
+            '$next needs ${cash(j.short)} more',
+            ky: '«$next» үчүн дагы ${cash(j.short)} керек',
+            uz: '«$next» uchun yana ${cash(j.short)} kerak'),
+      if (!j.done && spent.any((s) => s.missing.isNotEmpty))
+        tr3('没有价格的材料没算', 'Бағасы жоқ материал қосылмады',
+            'Материалы без цены не учтены',
+            'Materials without a price are not counted',
+            ky: 'Баасы жок материал кошулган жок',
+            uz: 'Narxsiz material qoʻshilmadi'),
+    ].join('\n');
   }
 
   /// The colour of what is not built yet, here and on the house.
@@ -803,6 +1007,7 @@ extension CostHomePart on HouseEditorState {
         ? 0.0
         : s.step.amount - (costJourney(was).of(s.stage)?.step.amount ?? 0);
     final paidInk = Tokens.mix(t.ink, 0.75, t.bg);
+    final reached = costTrying && s.funded;
     final big = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     final name = Text(this.costStageName(s.stage),
         style:
@@ -811,7 +1016,9 @@ extension CostHomePart on HouseEditorState {
       Text(
           s.missing.isNotEmpty && s.step.amount < 1
               ? awaitingQuoteLabel
-              : '${s.missing.isEmpty ? '' : '≥ '}${shortCash(s.step.amount)}',
+              : s.missing.isEmpty
+                  ? shortCash(s.step.amount)
+                  : atLeast(shortCash(s.step.amount)),
           style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w600,
@@ -833,9 +1040,9 @@ extension CostHomePart on HouseEditorState {
             onTap: () => openStop(s.stage),
             child: _railed(
                 ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 64),
+                    constraints: const BoxConstraints(minHeight: 60),
                     child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Row(children: [
                           Expanded(
                               child: Column(
@@ -859,11 +1066,13 @@ extension CostHomePart on HouseEditorState {
                           const SizedBox(width: 4),
                           Icon(YIcons.chevronRight, size: 18, color: t.muted),
                         ]))),
-                above: i == 0 ? null : (s.funded ? paidInk : t.line),
-                below: s.funded ? paidInk : t.line,
+                above: i == 0 ? null : (reached ? paidInk : t.line),
+                below: reached ? paidInk : t.line,
                 dotTop: 16,
                 dot: Semantics(
-                    label: s.funded
+                    label: !costTrying
+                        ? null
+                        : reached
                         ? tr3('钱够', 'ақша жетеді', 'денег хватает', 'paid for',
                             ky: 'акча жетет', uz: 'pul yetadi')
                         : tr3('还没有钱盖', 'ақша жетпейді', 'пока не хватает',
@@ -873,10 +1082,14 @@ extension CostHomePart on HouseEditorState {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                            color: s.funded ? t.ink : t.bg,
+                            color: reached ? t.ink : t.bg,
                             shape: BoxShape.circle,
                             border: Border.all(
-                                color: s.funded ? t.ink : _ghostInk,
+                                color: reached
+                                    ? t.ink
+                                    : costTrying
+                                        ? _ghostInk
+                                        : t.muted,
                                 width: 2)))))));
   }
 
@@ -932,10 +1145,16 @@ extension CostHomePart on HouseEditorState {
                 style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: j.done ? t.ink : t.muted))),
+                    color: costTrying && j.done ? t.ink : t.muted))),
         above: t.line,
         dotTop: 12,
-        dot: Icon(YIcons.home, size: 14, color: j.done ? t.ink : _ghostInk));
+        dot: Icon(YIcons.home,
+            size: 14,
+            color: !costTrying
+                ? t.muted
+                : j.done
+                    ? t.ink
+                    : _ghostInk));
   }
 
   /// Two names at most, and how many more there are.
@@ -980,8 +1199,8 @@ extension CostHomePart on HouseEditorState {
     final names = sums.keys.toList()
       ..sort((a, b) => sums[b]!.compareTo(sums[a]!));
     if (names.isEmpty) return '';
-    // As many as a line and a half holds.
-    var room = 44;
+    // As many as a line holds.
+    var room = appLang == AppLang.zh ? 14 : 28;
     final out = [
       for (final (i, n)
           in names.take(3).takeWhile((n) => (room -= n.length) > 0).indexed)
@@ -1146,6 +1365,83 @@ extension CostHomePart on HouseEditorState {
     if (to != null && mounted) openCostPage(to);
   }
 
+  /// What the last change did to the cost, sum by sum.
+  Future<void> openChange() async {
+    final was = changeWas;
+    if (was == null) return;
+    final now = estimate;
+    final (a, b) = (costMakeup(was), costMakeup(now));
+    final delta = now.total - was.total;
+    final amount = costShort(delta.abs().round(), now.currency)
+        .replaceAll(' ', '\u00a0');
+    final undoAt = history.present;
+    final back = await showMotionSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        builder: (context) {
+          final t = Tokens.of(context);
+          String signed(double v) =>
+              '${v < 0 ? '−' : '+'}${costCash(v.abs().round(), now.currency)}';
+          return SafeArea(
+              child: SingleChildScrollView(
+                  key: const Key('cost-change-sheet'),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                            delta < 0
+                                ? tr3('大约省 $amount', 'Шамамен $amount арзан',
+                                    'Дешевле примерно на $amount',
+                                    'About $amount less',
+                                    ky: 'Болжол менен $amount арзан',
+                                    uz: 'Taxminan $amount arzon')
+                                : tr3('大约多花 $amount', 'Шамамен $amount қымбат',
+                                    'Дороже примерно на $amount',
+                                    'About $amount more',
+                                    ky: 'Болжол менен $amount кымбат',
+                                    uz: 'Taxminan $amount qimmat'),
+                            style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: delta < 0 ? t.ok : t.ink,
+                                fontFeatures: _figures)),
+                        const SizedBox(height: 8),
+                        ...pageRows([
+                          for (final (name, v) in [
+                            (materialsName, b.materials - a.materials),
+                            (labourName, b.labour - a.labour),
+                            (servicesName, b.services - a.services),
+                            (reserveName, b.reserve - a.reserve),
+                          ])
+                            if (v.abs() >= 0.5) factRow(name, signed(v)),
+                          factRow(
+                              tr3('整栋房子', 'Бүкіл үй', 'Весь дом',
+                                  'Whole house',
+                                  ky: 'Бүт үй', uz: 'Butun uy'),
+                              '${shortCash(was.total)} → ${shortCash(now.total)}',
+                              key: const Key('cost-change-total'),
+                              strong: true),
+                        ]),
+                        if (history.canUndo) ...[
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                              key: const Key('cost-change-undo'),
+                              style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 50)),
+                              onPressed: () => Navigator.pop(context, true),
+                              child: Text(_undoText)),
+                        ],
+                      ])));
+        });
+    // Only that change, not one made since.
+    if (back == true && mounted && identical(undoAt, history.present)) undo();
+  }
+
+  String get _undoText => tr3('撤销', 'Қайтару', 'Вернуть', 'Undo',
+      ky: 'Кайтаруу', uz: 'Qaytarish');
+
   /// What the last change did to the total, and the way back.
   Widget costChangeBar() {
     final t = Tokens.of(context);
@@ -1159,8 +1455,10 @@ extension CostHomePart on HouseEditorState {
         clipBehavior: Clip.antiAlias,
         child: Row(children: [
           Expanded(
-              child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
+              child: InkWell(
+                  onTap: changeWas == null ? null : openChange,
+                  child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 8, 16),
                   child: Semantics(
                       liveRegion: true,
                       child: Text(changeNote ?? '',
@@ -1169,7 +1467,8 @@ extension CostHomePart on HouseEditorState {
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: ink,
-                              fontFeatures: _figures))))),
+                              fontFeatures: _figures)))))),
+          if (changeWas != null) Icon(YIcons.chevronRight, size: 16, color: ink),
           if (history.canUndo)
             TextButton(
                 key: const Key('phone-undo'),
@@ -1179,8 +1478,7 @@ extension CostHomePart on HouseEditorState {
                     padding: const EdgeInsets.symmetric(horizontal: 16)),
                 onPressed: undo,
                 child: Text(
-                    tr3('撤销', 'Қайтару', 'Вернуть', 'Undo',
-                        ky: 'Кайтаруу', uz: 'Qaytarish'),
+                    _undoText,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700))),
         ]));
@@ -1188,24 +1486,19 @@ extension CostHomePart on HouseEditorState {
 
   // ------------------------------------------------------------- the bar
 
-  /// The road, what to buy and sending it on, and the assistant beside
-  /// them.
+  /// The budget and what to buy, and the assistant beside them.
   Widget costDock() {
     final t = Tokens.of(context);
     final names = [
-      tr3('造价', 'Жол', 'Путь', 'Costs', ky: 'Жол', uz: 'Yoʻl'),
-      tr3('清单', 'Базар тізімі', 'Список', 'List', ky: 'Базар', uz: 'Bozor'),
-      tr3('发送', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
+      tr3('建房预算', 'Бюджет', 'Бюджет', 'Budget', ky: 'Бюджет', uz: 'Byudjet'),
+      tr3('采购清单', 'Базар тізімі', 'Список покупок', 'Shopping list',
+          ky: 'Базар тизмеси', uz: 'Bozor roʻyxati'),
     ];
-    const keys = ['cost-lens-parts', 'cost-lens-list', 'cost-send'];
-    const icons = [YIcons.home, YIcons.list, YIcons.send];
+    const keys = ['cost-lens-parts', 'cost-lens-list'];
+    const icons = [YIcons.home, YIcons.list];
     final at = costLens == 'list' ? 1 : 0;
     void go(int i) {
       Haptic.tick();
-      if (i == 2) {
-        sendCost();
-        return;
-      }
       final again = at == i;
       keepHeldFunds();
       update(() {

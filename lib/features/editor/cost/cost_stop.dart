@@ -133,7 +133,9 @@ extension CostStopPart on HouseEditorState {
           Transform.translate(
               offset: const Offset(-10, 0),
               child: _head(this.costStageName(stop.stage),
-                  '${stop.missing.isEmpty ? '≈' : '≥'} ${costShort(amount.round(), cur)}',
+                  stop.missing.isEmpty
+                      ? '≈ ${costShort(amount.round(), cur)}'
+                      : atLeast(costShort(amount.round(), cur)),
                   back: tr3(
                       '盖房的路', 'Құрылыс жолы', 'Путь стройки', 'The way there',
                       ky: 'Курулуш жолу', uz: 'Qurilish yoʻli'),
@@ -177,6 +179,10 @@ extension CostStopPart on HouseEditorState {
                   key: const Key('cost-stage-labour')),
             if (made.services > 0)
               factRow(servicesName, costCash(made.services.round(), cur)),
+            // The sum the house taken apart is marked with.
+            if (made.reserve > 0)
+              factRow(worksName, costCash(made.before.round(), cur),
+                  key: const Key('cost-stage-works'), strong: true),
             if (made.reserve > 0)
               factRow(
                   e.reserveOnMaterials
@@ -314,9 +320,17 @@ extension CostStopPart on HouseEditorState {
                       ky: 'Артка', uz: 'Orqaga'),
                   onBack: costBackStep)),
           if (e.total > 0)
-            Text(_share(part.budget, e.total),
+            Text(
+                [
+                  _share(part.budget, e.total),
+                  if (e.contingency >= 1) withReserve(part.budget, e),
+                ].join('\n'),
+                key: const Key('cost-part-basis'),
                 style: TextStyle(
-                    fontSize: 14, color: t.muted, fontFeatures: _figures)),
+                    fontSize: 14,
+                    height: 1.4,
+                    color: t.muted,
+                    fontFeatures: _figures)),
           const SizedBox(height: 12),
           costMadeOf(part, e.currency),
           partCalculation(split, part),

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/constant/tokens.dart';
@@ -93,6 +92,22 @@ extension CostMarketPart on HouseEditorState {
     );
   }
 
+  /// How much of [g] is bought, of how much.
+  String boughtText(BuyGroup g, Map<MaterialCost, double> got,
+      {bool unit = true}) {
+    final now = leftToBuy(g, got);
+    final l = g.first.line;
+    String n(double v) => now.packs
+        ? groupDigits(v)
+        : dec(v == v.roundToDouble()
+            ? v.toStringAsFixed(0)
+            : v.toStringAsFixed(1));
+    final of = '${n(now.all - now.left)} / ${n(now.all)}';
+    return unit
+        ? '$of ${now.packs ? packName(l.pack) : unitName(l.unit)}'
+        : of;
+  }
+
   /// One product: its picture, its name, how much and for how much. With
   /// [got], a tick for having bought it stands before it.
   Widget goodsRow(BuyGroup g,
@@ -101,20 +116,24 @@ extension CostMarketPart on HouseEditorState {
     final c = g.first;
     final l = c.line;
     final done = got != null && boughtAll(g, got);
-    final (count, same) = goodsCount(g);
-    final some = got == null || done
-        ? 0.0
-        : g.rows.fold(0.0, (s, r) => s + (got[r] ?? 0));
+    final here = got != null && !done && g.rows.any((r) => (got[r] ?? 0) > 0);
+    final left = here ? leftToBuy(g, got) : null;
+    final count = left == null
+        ? goodsCount(g).$1
+        : _more(left.packs
+            ? '${groupDigits(left.left)} ${packName(l.pack)}'
+            : goodsQuantity(left.left, l.unit));
+    final due = here ? dueFor(g.rows, got) : g.total;
     final spec = [
       l.detail,
-      if (some > 0)
+      if (here)
         tr3(
-            '已有 ${goodsQuantity(some, l.unit)}',
-            '${goodsQuantity(some, l.unit)} бар',
-            'есть ${goodsQuantity(some, l.unit)}',
-            '${goodsQuantity(some, l.unit)} here',
-            ky: '${goodsQuantity(some, l.unit)} бар',
-            uz: '${goodsQuantity(some, l.unit)} bor'),
+            '已买 ${boughtText(g, got, unit: false)}',
+            '${boughtText(g, got, unit: false)} алынды',
+            'куплено ${boughtText(g, got, unit: false)}',
+            '${boughtText(g, got, unit: false)} bought',
+            ky: '${boughtText(g, got, unit: false)} алынды',
+            uz: '${boughtText(g, got, unit: false)} olindi'),
     ].where((x) => x.isNotEmpty).join(' · ');
     final faint = done ? t.muted : t.ink;
     final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -125,7 +144,7 @@ extension CostMarketPart on HouseEditorState {
           Padding(
               padding: const EdgeInsetsDirectional.only(end: 5),
               child: priceMark(s)),
-      Text(c.price == null ? awaitingQuoteLabel : groupDigits(g.total),
+      Text(c.price == null ? awaitingQuoteLabel : groupDigits(due),
           style: TextStyle(
               fontSize: 14,
               color: c.price == null ? t.warnText : t.muted,
@@ -138,10 +157,6 @@ extension CostMarketPart on HouseEditorState {
               fontWeight: FontWeight.w700,
               color: faint,
               fontFeatures: _figures)),
-      if (same.isNotEmpty)
-        Text(same,
-            style: TextStyle(
-                fontSize: 12, color: t.muted, fontFeatures: _figures)),
       money,
     ];
     final name = [
@@ -216,6 +231,9 @@ extension CostMarketPart on HouseEditorState {
     ]);
   }
 
+  String _more(String much) => tr3('还要 $much', 'тағы $much', 'ещё $much',
+      '$much more', ky: 'дагы $much', uz: 'yana $much');
+
   /// The list, narrowed to a stage of the building, by where each thing is
   /// bought. Its sum is the materials of the total, or of that stage.
   Widget shoppingPage() {
@@ -236,6 +254,12 @@ extension CostMarketPart on HouseEditorState {
     final sum = here.fold(0.0, (a, c) => a + c.total);
     final unpriced = here.any((c) => c.price == null);
     final done = groups.where((g) => boughtAll(g, got)).length;
+    final due = dueFor(here, got);
+    final begun = here.any((c) => (got[c] ?? 0) > 0);
+    String cash(double v) =>
+        costShort(v.round(), e.currency).replaceAll(' ', '\u00a0');
+    final plain = costShort(sum.round(), e.currency);
+    final whole = unpriced ? atLeast(plain) : plain;
     final words = (goodsSearch ?? '').trim().toLowerCase();
     final found = [
       for (final g in groups)
@@ -266,7 +290,12 @@ extension CostMarketPart on HouseEditorState {
                               fontWeight: FontWeight.w700,
                               color: t.ink))),
                   Text(
-                      '${unpriced ? '≥ ' : ''}${costShort(sum.round(), e.currency)}',
+                      begun
+                          ? tr3('还要花 ${cash(due)}', 'Тағы ${cash(due)} керек',
+                              'Осталось ${cash(due)}', '${cash(due)} to go',
+                              ky: 'Дагы ${cash(due)} керек',
+                              uz: 'Yana ${cash(due)} kerak')
+                          : whole,
                       key: const Key('cost-sum'),
                       style: TextStyle(
                           fontSize: 17,
@@ -274,7 +303,7 @@ extension CostMarketPart on HouseEditorState {
                           color: t.ink,
                           fontFeatures: _figures)),
                   Text(
-                      done == 0
+                      !begun
                           ? tr3(
                               '要买 ${groups.length} 样',
                               '${groups.length} зат алу керек',
@@ -283,19 +312,35 @@ extension CostMarketPart on HouseEditorState {
                               ky: '${groups.length} нерсе алуу керек',
                               uz: '${groups.length} ta narsa olish kerak')
                           : tr3(
-                              '买了 $done 样，还剩 ${groups.length - done} 样',
-                              '$done алынды · ${groups.length - done} қалды',
-                              'Куплено $done · осталось ${groups.length - done}',
-                              '$done bought · ${groups.length - done} left',
+                              '买了 $done / ${groups.length} 样 · 一共 $whole',
+                              '$done / ${groups.length} алынды · барлығы $whole',
+                              'Куплено $done / ${groups.length} · всего $whole',
+                              '$done / ${groups.length} bought · $whole in all',
                               ky:
-                                  '$done алынды · ${groups.length - done} калды',
+                                  '$done / ${groups.length} алынды · баары $whole',
                               uz:
-                                  '$done olindi · ${groups.length - done} qoldi'),
+                                  '$done / ${groups.length} olindi · jami $whole'),
                       key: const Key('shopping-left'),
                       style: TextStyle(
                           fontSize: 14,
                           color: t.muted,
                           fontFeatures: _figures)),
+                  if (begun)
+                    Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                            top: 8, end: 12),
+                        child: ExcludeSemantics(
+                            child: ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                    key: const Key('shopping-progress'),
+                                    value: groups.isEmpty
+                                        ? 0
+                                        : done / groups.length,
+                                    minHeight: 6,
+                                    color: t.ok,
+                                    backgroundColor:
+                                        Tokens.mix(t.ink, 0.12, t.bg))))),
                 ])),
             IconButton(
                 key: const Key('shopping-search'),
@@ -336,7 +381,20 @@ extension CostMarketPart on HouseEditorState {
                   const EdgeInsets.fromLTRB(20, 0, 20, CostHomePart.costFoot),
               children: [
             for (final (shop, rows) in byShop(found)) ...[
-              pageHeading(shopName(shop), value: '${rows.length}'),
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(child: pageHeading(shopName(shop))),
+                if (rows.any((g) => !boughtAll(g, got)))
+                  IconButton(
+                      key: ValueKey('shop-send-${shop.name}'),
+                      tooltip:
+                          '${tr3('发给卖家', 'Сатушыға жіберу', 'Отправить продавцу', 'Send to the seller', ky: 'Сатуучуга жөнөтүү', uz: 'Sotuvchiga yuborish')}: ${shopName(shop)}',
+                      onPressed: () => sendCost(shop: shop),
+                      constraints:
+                          const BoxConstraints(minWidth: 44, minHeight: 44),
+                      padding: const EdgeInsets.only(bottom: 3),
+                      alignment: Alignment.bottomCenter,
+                      icon: Icon(YIcons.share, size: 18, color: t.muted)),
+              ]),
               ...pageRows([
                 for (final g in rows)
                   goodsRow(g,
@@ -384,13 +442,17 @@ extension CostMarketPart on HouseEditorState {
 
   /// The list as a seller can answer it: what and how much, and no price
   /// of ours to lean on. What is bought already is left out.
-  String sellerText(String? stage) {
+  String sellerText(String? stage, {Shop? shop, String? item}) {
     final got = goodsGot;
     final groups = [
-      for (final (_, rows) in byShop(mergePurchases([
+      for (final (at, rows) in byShop(mergePurchases([
         for (final c in estimate.purchases)
-          if (stage == null || c.line.stage == stage) c
+          if (item != null
+              ? c.line.id == item
+              : stage == null || c.line.stage == stage)
+            c
       ])))
+        if (shop == null || at == shop)
         for (final g in rows)
           if (!boughtAll(g, got)) g
     ];
@@ -412,25 +474,33 @@ extension CostMarketPart on HouseEditorState {
   }
 
   String _left(BuyGroup g, Map<MaterialCost, double> got) {
-    final here = g.rows.fold(0.0, (s, c) => s + (got[c] ?? 0));
-    if (here > 0) {
-      final need = g.rows.fold(0.0, (s, c) => s + c.ownerNeed);
-      return goodsQuantity(math.max(0, need - here), g.first.line.unit);
+    if (g.rows.any((c) => (got[c] ?? 0) > 0)) {
+      final now = leftToBuy(g, got);
+      return now.packs
+          ? '${groupDigits(now.left)} ${packName(g.first.line.pack)}'
+          : goodsQuantity(now.left, g.first.line.unit);
     }
     final (count, same) = goodsCount(g);
     return same.isEmpty ? count : '$count ($same)';
   }
 
   /// Asks who it is for and shows what will go before it goes.
-  Future<void> sendCost() async {
-    final next = costLens == 'list'
+  /// From the list of a [shop] it is that shop's; from a product's page,
+  /// that product.
+  Future<void> sendCost({Shop? shop}) async {
+    final item = purchaseOf(costOpen ?? '')?.line.id;
+    final next = item != null
+        ? null
+        : costLens == 'list'
         ? shoppingStage
         : costLens == 'stage'
             ? costStep
             : nextStageToBuy();
     final only =
         estimate.purchases.any((c) => c.line.stage == next) ? next : null;
-    var to = 'seller';
+    // The list goes to who sells it, the budget to who pays for it.
+    final goods = item != null || costLens != 'parts';
+    var to = goods ? 'seller' : 'family';
     String? stage = only;
     final done = await showMotionSheet<String>(
         context: context,
@@ -531,6 +601,17 @@ extension CostMarketPart on HouseEditorState {
                                       ky: 'Excel таблицасы',
                                       uz: 'Excel jadvali')),
                             ]),
+                            if (shop == null && item == null)
+                              factRow(
+                                  tr3('请施工方报价、图纸和其他',
+                                      'Құрылысшыдан баға сұрау, сызбалар',
+                                      'Запрос цены строителю, чертежи',
+                                      'Ask a builder, drawings and more',
+                                      ky: 'Куруучудан баа суроо, чиймелер',
+                                      uz: 'Quruvchidan narx soʻrash, chizmalar'),
+                                  '',
+                                  key: const Key('send-more'),
+                                  onTap: () => Navigator.pop(context, 'more')),
                             if (to == 'seller') ...[
                               const SizedBox(height: 8),
                               if (only != null)
@@ -557,7 +638,7 @@ extension CostMarketPart on HouseEditorState {
                                       borderRadius: BorderRadius.circular(14)),
                                   child: SingleChildScrollView(
                                       padding: const EdgeInsets.all(14),
-                                      child: Text(sellerText(stage),
+                                      child: Text(sellerText(stage, shop: shop, item: item),
                                           key: const Key('send-preview'),
                                           style: TextStyle(
                                               fontSize: 15,
@@ -595,13 +676,15 @@ extension CostMarketPart on HouseEditorState {
     if (done == null || !mounted) return;
     switch (done) {
       case 'copy':
-        await Clipboard.setData(ClipboardData(text: sellerText(stage)));
+        await Clipboard.setData(ClipboardData(text: sellerText(stage, shop: shop, item: item)));
         notify(tr3('已复制', 'Көшірілді', 'Скопировано', 'Copied',
             ky: 'Көчүрүлдү', uz: 'Nusxalandi'));
       case 'seller':
-        await shareWords(sellerText(stage));
+        await shareWords(sellerText(stage, shop: shop, item: item));
       case 'crew':
         await exportWorkbook();
+      case 'more':
+        await exportOptions();
       default:
         await sendToFamily();
     }

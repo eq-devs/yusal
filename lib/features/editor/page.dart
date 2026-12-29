@@ -668,9 +668,23 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// told it; null when what is kept with the design counts.
   final costHeld = ValueNotifier<int?>(null);
 
+  /// The sum the trial of the money started from, which is the page's own
+  /// and not the family's: it is not kept until it is moved.
+  int? costTrialStart;
+
+  /// The money block, for the road to be brought up under it.
+  final costMoneyKey = GlobalKey();
+
   /// The estimate before the change just made, while the page says what
   /// that did.
   CostEstimate? costWas;
+
+  /// The same after a change on the plan too, for what the change is made
+  /// of; null when it cost nothing.
+  CostEstimate? changeWas;
+
+  /// The part of the house pointed at on a product's page, after the page.
+  String? buyFocus;
 
   /// What is looked for in the shopping list; null while it is not
   /// searched.
@@ -1341,6 +1355,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
       editor.undo();
       changeNote = null;
       costWas = null;
+      changeWas = null;
       changed();
       dropStaleWallState();
       if (tool == EditorTool.editWall) {
@@ -1364,6 +1379,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
       editor.redo();
       changeNote = null;
       costWas = null;
+      changeWas = null;
       changed();
       dropStaleWallState();
       if (tool == EditorTool.editWall) {
@@ -1412,14 +1428,19 @@ class HouseEditorState extends ConsumerState<HouseEditor>
       final before = derived;
       final was = history.present;
       final notes = phone && (tab == 'plan' || tab == 'cost');
-      final cost = notes ? estimate.total : 0;
-      final priced = phone && tab == 'cost' ? estimate : null;
+      final earlier = notes ? estimate : null;
+      final cost = earlier?.total ?? 0;
+      final priced = tab == 'cost' ? earlier : null;
       setState(() {
         if (editor.commitState(result.newState)) {
           changed();
           if (notes) {
             noteChange(before, cost);
             costWas = changeNote == null ? null : priced;
+            changeWas = changeNote == null ||
+                    (estimate.total - cost).abs() < 1000
+                ? null
+                : earlier;
           }
           if (onlySiteRecords(was, history.present)) {
             // No step of undo: the last one is still the one on top.

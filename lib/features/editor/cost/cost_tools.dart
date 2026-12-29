@@ -339,8 +339,10 @@ extension CostToolsPart on HouseEditorState {
     if (text == null) return;
     final v = parseAmount(text);
     if (text.trim().isEmpty) {
+      costHeld.value = null;
       action('SetCost', {'funds': null});
     } else if (v != null && v > 0) {
+      costHeld.value = null;
       action('SetCost', {'funds': v.round()});
     }
   }

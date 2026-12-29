@@ -73,7 +73,13 @@ void main() {
     final screen = t.getRect(find.byType(HouseEditor));
     final house = t.getRect(find.byType(SceneView));
     final bar = t.getRect(key('cost-lens-parts'));
-    expect(house.height, greaterThan(screen.height / 4));
+    // A quarter of the page under the bar, so the road shows under it too.
+    expect(house.height, greaterThan(screen.height / 5));
+    for (final s in state.journeyFor(0).stops.take(2)) {
+      expect(t.getRect(key('cost-stage-${s.stage}')).bottom,
+          lessThan(bar.top + 4),
+          reason: s.stage);
+    }
     expect(t.getRect(key('cost-total')).top, greaterThan(house.bottom - 1));
     expect(t.getRect(key('cost-total')).bottom, lessThan(bar.top));
     for (final by in [-600.0, 900.0, 300.0, -300.0]) {
@@ -157,15 +163,23 @@ void main() {
     final state = t.state<HouseEditorState>(find.byType(HouseEditor));
     SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
     String verdict() => t.widget<Text>(key('cost-verdict')).data!;
-    // No money yet: nothing stands, all of it is still to come.
-    expect(scene().cost!.ghosts, isTrue);
-    expect(scene().cost!.built, isEmpty);
+    // Nobody said what money there is: the house stands whole, and no sum
+    // is put in their mouth.
+    expect(scene().cost!.built, isNull);
+    expect(key('cost-funds-value'), findsNothing);
     expect(key('cost-reach'), findsNothing);
+    await t.tap(key('cost-try'));
+    await t.pumpAndSettle();
+    // The trial starts where the first thing stands; it is not kept.
+    expect(scene().cost!.ghosts, isTrue);
+    expect(scene().cost!.built, contains('foundation'));
+    expect(scene().cost!.built, isNot(contains('roof')));
+    expect(state.history.present.extras.cost.funds, isNull);
     final track = t.getRect(key('cost-funds-slider'));
     final press =
         await t.startGesture(track.centerLeft + const Offset(15, 0));
     await press.moveBy(const Offset(40, 0));
-    await press.moveBy(Offset(track.width * 0.5 - 40, 0));
+    await press.moveTo(track.centerLeft + Offset(15 + track.width * 0.5, 0));
     await t.pump();
     // Followed while the finger is down; nothing is kept yet.
     expect(scene().cost!.built, contains('foundation'));
@@ -179,7 +193,12 @@ void main() {
     // What the sentence, the road and the house say is one thing.
     final road = state.journeyFor(funds);
     expect(verdict(), contains(state.costStageName(road.stops[road.last].stage)));
-    expect(verdict(), contains(state.costStageName(road.next!.stage)));
+    final more = t.widget<Text>(key('cost-verdict-next')).data!;
+    expect(more, contains(state.costStageName(road.next!.stage)));
+    // What is left and what is wanted are the price of the next stage.
+    final left =
+        funds - road.stops.take(road.last + 1).fold(0.0, (s, x) => s + x.left);
+    expect(left + road.short, closeTo(road.next!.left, 1));
     expect(scene().cost!.built, road.standing);
     // To the end, the house is finished and nothing glows.
     await t.dragFrom(track.center, Offset(track.width, 0));
@@ -193,12 +212,35 @@ void main() {
     state.undo();
     await t.pumpAndSettle();
     expect(state.history.present.extras.cost.funds, isNull);
+    expect(key('cost-try'), findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('a trial of the money left alone is not kept, and one kept is '
+      'cleared', (t) async {
+    await mount(t);
+    final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+    await t.tap(key('cost-try'));
+    await t.pumpAndSettle();
+    await t.tap(key('cost-lens-list'));
+    await t.pumpAndSettle();
+    expect(state.history.present.extras.cost.funds, isNull);
+    await t.tap(key('cost-lens-parts'));
+    await t.pumpAndSettle();
+    state.action('SetCost', {'funds': 9000000});
+    await t.pumpAndSettle();
+    expect(key('cost-funds-value'), findsOneWidget);
+    await tap(t, key('cost-funds-clear'));
+    expect(state.history.present.extras.cost.funds, isNull);
+    expect(key('cost-funds-value'), findsNothing);
     await end(t);
   });
 
   testWidgets('the money can be typed exactly', (t) async {
     await mount(t);
     final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+    await t.tap(key('cost-try'));
+    await t.pumpAndSettle();
     await t.tap(key('cost-funds'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, '7 345 678');
@@ -240,11 +282,11 @@ void main() {
   });
 
   testWidgets(
-      'the bar is three things to ask, a thumb wide and clear of the edge',
+      'the bar is two places to go, a thumb wide and clear of the edge',
       (t) async {
     await mount(t);
     final screen = t.getRect(find.byType(HouseEditor));
-    for (final ask in ['cost-lens-parts', 'cost-lens-list', 'cost-send']) {
+    for (final ask in ['cost-lens-parts', 'cost-lens-list']) {
       final r = t.getRect(key(ask));
       expect(r.height, greaterThanOrEqualTo(44));
       expect(r.left, greaterThanOrEqualTo(16));
@@ -459,7 +501,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(DataTable), findsNothing);
     expect(find.byType(Table), findsNothing);
-    expect(key('cost-send'), findsOneWidget);
+    expect(key('editor-send'), findsOneWidget);
     String sum() => t.widget<Text>(key('cost-sum')).data!;
     await tap(t, key('shopping-all'));
     final all = sum();
@@ -520,7 +562,7 @@ void main() {
     await tap(t, key('cost-stage-more'));
     await tap(t, key('cost-inside-back'));
     await tap(t, key('cost-lens-list'));
-    await tap(t, key('cost-send'));
+    await tap(t, key('editor-send'));
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     await tap(t, key('cost-lens-parts'));

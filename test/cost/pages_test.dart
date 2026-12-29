@@ -22,6 +22,7 @@ import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -912,7 +913,7 @@ void main() {
     await to(t, tick);
     await tap(t, tick);
     expect(bought(), isTrue);
-    expect(t.widget<Text>(at('shopping-left')).data, contains('买了 1 样'));
+    expect(t.widget<Text>(at('shopping-left')).data, contains('买了 1 / '));
     // The goods are in the site book for this stage and no other, and the
     // price of the house is what it was.
     expect(details().events.single.stage, 'found');
@@ -926,6 +927,106 @@ void main() {
     // Taken back, not wiped: both entries stay in the book.
     expect(details().events, hasLength(2));
     expect(editor.sellerText('found'), contains('Ø12'));
+    await end(t);
+  }, skip: lang != AppLang.zh);
+
+  testWidgets('a part of the bars bought leaves the rest on the list',
+      (t) async {
+    await open(t);
+    await tap(t, at('cost-lens-list'));
+    await tap(t, at('shopping-found'));
+    final c = editor.estimate.purchases.firstWhere(
+        (c) => c.line.id == 'rebar/Ø12' && c.line.stage == 'found');
+    final all = editor.groupOf(c);
+    final bars = leftToBuy(all, const {}).all.round();
+    final here = c.line.packs!;
+    editor.openCostPage(editor.buyId(c));
+    await t.pumpAndSettle();
+    await tap(t, at('buy-bought'));
+    await t.enterText(find.byType(TextField).first, '20');
+    await t.pumpAndSettle();
+    await tap(t, find.text('记下'));
+    expect(
+        find.descendant(
+            of: at('buy-bought'), matching: find.textContaining('20 / $bars')),
+        findsOneWidget);
+    editor.openCost(null);
+    await t.pumpAndSettle();
+    final row = find.byKey(const ValueKey('buy-found-rebar-Ø12'));
+    expect(
+        find.descendant(
+            of: row, matching: find.textContaining('还要 ${here - 20} 根')),
+        findsOneWidget);
+    // The seller is asked for the rest alone.
+    expect(editor.sellerText('found'), contains('Ø12 — ${here - 20} 根'));
+    // Corrected to fewer, the book has the fewer.
+    editor.openCostPage(editor.buyId(c));
+    await t.pumpAndSettle();
+    await tap(t, at('buy-bought'));
+    await t.enterText(find.byType(TextField).first, '12');
+    await t.pumpAndSettle();
+    await tap(t, find.text('记下'));
+    expect(
+        find.descendant(
+            of: at('buy-bought'), matching: find.textContaining('12 / $bars')),
+        findsOneWidget);
+    await end(t);
+  }, skip: lang != AppLang.zh);
+
+  testWidgets('one shop is sent what is bought there and nothing else',
+      (t) async {
+    await open(t);
+    await tap(t, at('cost-lens-list'));
+    await tap(t, at('shopping-found'));
+    final shop = find.byKey(const ValueKey('shop-send-metal'));
+    await to(t, shop);
+    await tap(t, shop);
+    final text = t.widget<Text>(at('send-preview')).data!;
+    expect(text, contains('Ø12'));
+    expect(text, isNot(contains(buyName('concrete'))));
+    await end(t);
+  }, skip: lang != AppLang.zh);
+
+  testWidgets('the roof is one sum on the house and one with its reserve, and '
+      'each says which', (t) async {
+    await open(t);
+    final e = editor.estimate;
+    final part = editor.costParts().of('roof')!;
+    final made = costMakeup(e, stageCosts['roof']);
+    expect(made.before, closeTo(part.budget, 1));
+    await tap(t, at('cost-apart'));
+    expect(at('cost-apart-basis'), findsOneWidget);
+    await tap(t, at('cost-apart'));
+    editor.openStop('roof');
+    await t.pumpAndSettle();
+    expect(
+        find.descendant(
+            of: at('cost-stage-works'),
+            matching: find.text(
+                editor.costCash(part.budget.round(), e.currency))),
+        findsOneWidget);
+    editor.openCost('part:roof');
+    await t.pumpAndSettle();
+    expect(t.widget<Text>(at('cost-part-basis')).data,
+        contains(editor.shortCash(made.total)));
+    await end(t);
+  }, skip: lang != AppLang.zh);
+
+  testWidgets('where the bars go is shown on the house', (t) async {
+    await open(t);
+    final c = editor.estimate.purchases
+        .firstWhere((c) => c.line.id == 'rebar/Ø12');
+    editor.openCostPage(editor.buyId(c));
+    await t.pumpAndSettle();
+    SceneView scene() => t.widget<SceneView>(find.byKey(const Key('buy-model')));
+    expect(scene().cost!.focus, isNull);
+    final roof = find.byKey(const ValueKey('buy-for-roof-roof'));
+    await to(t, roof);
+    await tap(t, roof);
+    expect(scene().cost!.focus, 'roof');
+    // A second tap shows all of it again.
+    await tap(t, roof);
+    expect(scene().cost!.focus, isNull);
     await end(t);
   }, skip: lang != AppLang.zh);
 
@@ -966,7 +1067,7 @@ void main() {
         .setMockMethodCallHandler(SystemChannels.platform, null));
     await tap(t, at('cost-lens-list'));
     await tap(t, at('shopping-found'));
-    await tap(t, at('cost-send'));
+    await tap(t, at('editor-send'));
     String preview() => t.widget<Text>(at('send-preview')).data!;
     expect(preview(), contains('Ø12'));
     expect(preview(), isNot(contains('₸')));
@@ -1031,7 +1132,11 @@ void main() {
     await to(t, at('cost-stage-roof'));
     expect(find.byKey(const ValueKey('cost-delta-roof')), findsOneWidget);
     expect(find.byKey(const ValueKey('cost-delta-walls')), findsNothing);
-    await t.tap(at('phone-undo'));
+    // A tap on it says what it is made of, and the way back is there too.
+    await t.tap(at('change-note'));
+    await t.pumpAndSettle();
+    expect(at('cost-change-total'), findsOneWidget);
+    await tap(t, at('cost-change-undo'));
     await t.pumpAndSettle();
     expect(editor.estimate.total, was);
     expect(find.byKey(const ValueKey('cost-delta-roof')), findsNothing);
@@ -1078,7 +1183,10 @@ void main() {
     await t.pumpAndSettle();
     Finder here(Finder f) =>
         find.descendant(of: find.byType(Dialog), matching: f);
-    expect(t.widget<Text>(here(at('cost-total'))).data, startsWith('≥'));
+    // In words, not in a sign: what the sum is, and that it will grow.
+    expect(here(find.text('已经有价格的部分')), findsOneWidget);
+    expect(here(find.textContaining('总价会更高')), findsOneWidget);
+    expect(editor.costFigure(short), startsWith('至少'));
     expect(here(at('cost-range')), findsNothing);
     expect(here(find.textContaining('1 种材料没有价格')), findsOneWidget);
     expect(here(find.textContaining(buyName('boiler'))), findsOneWidget);

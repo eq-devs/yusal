@@ -9,7 +9,7 @@
 | eq-devs/yusal | `claude/project-thread-w8akta` | `e4fe51a` | `6942efa` |
 | eq-devs/yusal-api | `claude/project-thread-w8akta` | `011f7c6` | `049edf7` |
 
-没有合并进 `dev`，没有部署。环境：Linux 云端容器，Flutter 3.47.3，Dart 3.13.3，Go 1.27.5，MongoDB 在 Docker 里。
+2026-12-29 经用户同意合并进 `dev`，没有部署，没有发布。环境：Linux 云端容器，Flutter 3.47.3，Dart 3.13.3，Go 1.27.5，MongoDB 在 Docker 里。
 
 ## 状态
 
@@ -22,7 +22,7 @@
 | V02 | 阻塞 | 真实项目的工程量单、发票、实付金额 |
 | U11 | 部分 | 真机读屏、真机横屏 |
 | G05 | 部分 | 真机帧率、内存、耗电 |
-| V03 | 部分 | 合并、灰度、线上监测，都要用户授权 |
+| V03 | 部分 | 已合并进 `dev`；部署、灰度、线上监测还要用户授权 |
 
 ## 造价怎么算的
 
@@ -88,7 +88,7 @@
 
 ## 下一步
 
-1. 用户在真机上试造价页、热力图、复制房间，再决定是否合并。
+1. 用户在真机上试造价页、热力图、复制房间，再决定是否发布。
 2. 有服务器权限后做 D01：先读 yusal-api 的 `docs/price-sources.md`。
 3. 有报价文件后做 D06：`go run ./cmd/importprices` 先不加 `-write` 看预览。
 4. 有真实项目后做 V02：把实付金额和 `estimateCost` 的结果逐行对。

@@ -274,11 +274,23 @@ class _StandingHouseState extends State<StandingHouse> {
 }
 
 class PlanViewer extends StatefulWidget {
-  const PlanViewer({super.key, required this.snapshot, this.threeD = false});
+  const PlanViewer(
+      {super.key,
+      required this.snapshot,
+      this.threeD = false,
+      this.title,
+      this.restore = false});
   final DesignSnapshot snapshot;
 
   /// Opens on the house standing rather than on its plan.
   final bool threeD;
+
+  /// Said in place of the house's name.
+  final String? title;
+
+  /// An earlier version of one's own house: it can be put back, which
+  /// closes the viewer with true.
+  final bool restore;
   @override
   State<PlanViewer> createState() => _PlanViewerState();
 }
@@ -305,7 +317,7 @@ class _PlanViewerState extends State<PlanViewer> {
     final t = YTokens.of(context);
     return Scaffold(
       appBar: AppBar(
-          title: Text(widget.snapshot.projectName,
+          title: Text(widget.title ?? widget.snapshot.projectName,
               maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
             IconButton(
@@ -405,7 +417,15 @@ class _PlanViewerState extends State<PlanViewer> {
         ])),
         Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-            child: Text(
+            child: widget.restore
+                ? SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                        key: const Key('viewer-restore'),
+                        onPressed: () => Navigator.pop(context, true),
+                        child: Text(tr3('恢复到这一版', 'Осы нұсқаға қайту', 'Вернуть эту версию', 'Go back to this version',
+                            ky: 'Ушул версияга кайтуу', uz: 'Shu versiyaga qaytish'))))
+                : Text(
                 tr3(
                     '设计图不替代专业施工图。',
                     'Бұл кәсіби құрылыс сызбасы емес.',

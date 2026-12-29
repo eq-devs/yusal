@@ -108,15 +108,22 @@ EditResult? _openingsStayHealthy(HouseDocument before, HouseDocument after,
           null, '此尺寸会影响已有门窗，请先调整门窗或保留更多空间', 'HOST_CONFLICT', broken);
     }
   }
-  if (const {'AddOpening', 'MoveOpening', 'ResizeOpening', 'SetOpeningKind'}
-      .contains(kind)) {
+  if (const {
+    'AddOpening',
+    'MoveOpening',
+    'ResizeOpening',
+    'ResizeOpenings',
+    'SetOpeningKind'
+  }.contains(kind)) {
     final existing =
         before.floors.expand((f) => f.openings).map((o) => o.id).toSet();
     final placements = documentOpenings(after);
     for (final candidate in placements) {
       final changed = kind == 'AddOpening'
           ? !existing.contains(candidate.opening.id)
-          : candidate.opening.id == args['openingId'];
+          : kind == 'ResizeOpenings'
+              ? (args['openingIds'] as List).contains(candidate.opening.id)
+              : candidate.opening.id == args['openingId'];
       if (!changed) continue;
       if (candidate.status != 'ok') {
         return const EditResult(null, '门窗超出有效墙面，请换一个位置或调整尺寸');
@@ -355,6 +362,17 @@ HouseDocument _edit(HouseDocument doc, String kind, Map<String, dynamic> args,
               width: args['width'] as int?,
               height: args['height'] as int?,
               sill: args['sill'] as int?));
+    // Several at one size, all or none.
+    case 'ResizeOpenings':
+      return [for (final id in args['openingIds'] as List) id].fold(
+          doc,
+          (d, id) => _editOpening(
+              d,
+              id,
+              (o) => _opening(o,
+                  width: args['width'] as int?,
+                  height: args['height'] as int?,
+                  sill: o is DoorOpening ? null : args['sill'] as int?)));
     case 'FlipDoor':
       return _editOpening(doc, args['openingId'], (o) {
         if (o is! DoorOpening) throw const _Refusal('只有门可以调整开向', 'NOT_A_DOOR');

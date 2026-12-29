@@ -17,6 +17,7 @@ import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 
@@ -54,6 +55,7 @@ extension CostTabPart on HouseEditorState {
       final key = 'snapshot/${identityHashCode(snapshot)}/$region/${currency.name}';
       if (priceBookKey != key) {
         priceBookKey = key;
+        priceBookOld = false;
         final book = snapshot['book'];
         final matches = snapshot['currency'] == currency.name &&
             snapshot['region'] == region && snapshot['as_of'] != null;
@@ -64,17 +66,49 @@ extension CostTabPart on HouseEditorState {
       return;
     }
     final key = region == null ? null : '${currency.name}/$region';
-    if (key == priceBookKey) return;
-    priceBookKey = key;
-    priceBook = null;
-    if (region == null) return;
+    final asked = priceBookAsked;
+    final again = priceBookOld &&
+        (asked == null ||
+            DateTime.now().difference(asked) > const Duration(seconds: 30));
+    if (key == priceBookKey && !again) return;
+    if (key != priceBookKey) {
+      priceBookKey = key;
+      priceBook = null;
+      priceBookOld = false;
+    }
+    if (region != null) _askPrices(region, currency);
+  }
+
+  void _askPrices(String region, Currency currency) {
+    final at = priceBookAsked = DateTime.now();
     ref.read(priceRepositoryProvider).book(region, currency).then((book) {
-      if (!mounted || priceBookKey != key || book == null) return;
+      // Only the last thing asked may answer: another region, currency or
+      // try may have been asked for meanwhile.
+      if (!mounted || !identical(priceBookAsked, at)) return;
+      if (book != null &&
+          (book.region != region || book.currency != currency)) {
+        return;
+      }
+      final old = book == null || book.cached;
+      if (old == priceBookOld && old && priceBook != null) return;
       update(() {
-        priceBook = book;
+        priceBook = book ?? priceBook;
+        priceBookOld = old;
         costChipFor = null;
       });
-    }, onError: (_) {});
+    }, onError: (Object e, StackTrace s) {
+      FirebaseSetup.report(e, s, where: 'price_book.read');
+      if (mounted && identical(priceBookAsked, at)) {
+        update(() => priceBookOld = true);
+      }
+    });
+  }
+
+  /// Reads the price list again now, for a tap on "old prices".
+  void retryPrices() {
+    final spec = history.present.extras.cost;
+    if (spec.region == null || spec.marketSnapshot != null) return;
+    _askPrices(spec.region!, spec.currency ?? languageCurrency);
   }
 
   Future<void> editLabour(CostLine line, Currency currency) async {
@@ -303,9 +337,13 @@ extension CostTabPart on HouseEditorState {
     if (text == null) return;
     final v = parseAmount(text);
     if (text.trim().isEmpty) {
-      action('SetCost', {'priceKey': c.key, 'price': null});
+      action('SetCost',
+          {'priceKey': ownPriceKey(estimate.purchases, c), 'price': null});
     } else if (v != null) {
-      action('SetCost', {'priceKey': c.key, 'price': v.round()});
+      action('SetCost', {
+        'priceKey': ownPriceKey(estimate.purchases, c),
+        'price': v.round()
+      });
     }
   }
 
@@ -355,6 +393,18 @@ extension CostTabPart on HouseEditorState {
 
   Widget costTab(bool wide) {
     if (phone) return phoneCost();
+    if (costPageTitle case final title?) {
+      return Column(children: [
+        Row(children: [
+          BackButton(
+              key: const Key('cost-page-back'), onPressed: costBackStep),
+          Expanded(
+              child: Text(title,
+                  style: Theme.of(context).textTheme.titleMedium)),
+        ]),
+        Expanded(child: costPageBody()),
+      ]);
+    }
     Widget setting(String label, Widget control) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -505,8 +555,15 @@ extension CostTabPart on HouseEditorState {
                       icon: YIcons.location,
                       onPressed: pickRegion),
                 if (e.currency == Currency.kzt)
+                  Btn(key: const Key('cost-check-prices'),
+                      label: gapsTitle, icon: YIcons.check,
+                      onPressed: () => openCostPage('gaps')),
+                Btn(key: const Key('cost-open-site'),
+                    label: siteTitle, icon: YIcons.budget,
+                    onPressed: () => openCostPage('site')),
+                if (e.currency == Currency.kzt)
                   Btn(key: const Key('budget-market-prices'),
-                      label: '${priceRegionName(spec.region ?? 'almaty')} · $marketTitle',
+                      label: marketTitle,
                       icon: YIcons.layers, onPressed: reviewMarketPrices),
                 setting(
                     tr3('人工怎么算', 'Жұмыс ақысы қалай есептеледі',
@@ -782,9 +839,8 @@ extension CostTabPart on HouseEditorState {
                   icon: YIcons.add,
                   onPressed: () => editCostItem(null))),
         ]);
-    final list = materialList(history.present, derived, estimate: e);
-    final priced = priceMaterials(list, e.currency, spec,
-        book: priceBook?.currency == e.currency ? priceBook : null);
+    final priced = e.purchases;
+    final list = [for (final m in priced) m.line];
     final listTotal = priced.fold(0.0, (s, c) => s + c.total);
     final listStages = [
       for (final st in costStages)
@@ -849,7 +905,7 @@ extension CostTabPart on HouseEditorState {
                           '${groupDigits(c.price!)}/${unitName(c.unit)}${c.source == PriceSource.region ? ' ◆' : ''}',
                           numeric: true,
                           highlight: c.source == PriceSource.own,
-                          onTap: () => editMaterialPrice(c, e.currency)),
+                          onTap: () => openCostPage(buyId(c))),
                   TableCellData(groupDigits(c.total), numeric: true),
                 ]
             ]),

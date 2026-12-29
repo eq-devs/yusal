@@ -1,0 +1,542 @@
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_heat.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/repository/price_repository.dart';
+import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/service/storage/project_store.dart';
+
+import '../storage_test.dart' show MemoryFiles;
+import '../ui_shots/editor_shots_test.dart' show loadFont, shotKey;
+
+/// Answers when the test lets it, the last asked last or first.
+class SlowPrices implements PriceRepository {
+  final asked = <(String, void Function(PriceBook?))>[];
+  @override
+  Future<PriceBook?> book(String region, Currency currency) {
+    PriceBook? answer;
+    var done = false;
+    asked.add((
+      region,
+      (b) {
+        answer = b;
+        done = true;
+      }
+    ));
+    return Future.doWhile(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      return !done;
+    }).then((_) => answer);
+  }
+
+  @override
+  Future<void> report(String r, Currency c, List<PriceReport> p) async {}
+}
+
+/// The pages behind the cost: what they say follows the design, and what is
+/// done on them can be undone. With SHOTS_OUT set each is also drawn to a
+/// file for a look.
+void main() {
+  final out = Platform.environment['SHOTS_OUT'];
+  final lang =
+      AppLang.values.byName(Platform.environment['SHOTS_LANG'] ?? 'zh');
+  final width = double.parse(Platform.environment['SHOTS_WIDTH'] ?? '390');
+  final text = double.parse(Platform.environment['SHOTS_TEXT'] ?? '1');
+  final dark = Platform.environment['SHOTS_DARK'] != null;
+
+  if (out != null) {
+    setUpAll(() async {
+      await loadFont('Inter', [
+        for (final w in [400, 500, 600, 700, 800]) 'assets/fonts/Inter-$w.otf'
+      ]);
+      await loadFont('YusalIcons', ['assets/fonts/YusalIcons.ttf']);
+      const cjk = '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc';
+      if (File(cjk).existsSync()) await loadFont('Noto Sans SC', [cjk]);
+    });
+  }
+
+  late HouseEditorState editor;
+  Future<void> open(WidgetTester t,
+      {PriceRepository? prices, Size? size}) async {
+    SharedPreferences.setMockInitialValues({'voice-intro-seen': true});
+    appLang = lang;
+    addTearDown(() => appLang = AppLang.zh);
+    t.view.physicalSize = size ?? Size(width, 844);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = text;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(t.view.reset);
+    var n = 0;
+    final doc = createKazakhTemplate('2026-11-17T00:00:00Z', () => 'id${n++}');
+    await t.pumpWidget(ProviderScope(
+        overrides: [
+          if (prices != null) priceRepositoryProvider.overrideWithValue(prices)
+        ],
+        child: RepaintBoundary(
+            key: shotKey,
+            child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: buildTheme(dark ? Tokens.night : Tokens.light),
+                home: HouseEditor(
+                    entry: ProjectEntry('project', doc),
+                    store: ProjectStore(fileSystem: MemoryFiles()),
+                    initialTab: 'cost')))));
+    await t.pumpAndSettle();
+    editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+  }
+
+  Future<void> snap(WidgetTester t, String name) async {
+    await t.pumpAndSettle();
+    final wrong = t.takeException();
+    if (wrong is FlutterError) debugPrint(wrong.toStringDeep());
+    expect(wrong, isNull);
+    if (out == null) return;
+    Directory(out).createSync(recursive: true);
+    final boundary = t.renderObject<RenderRepaintBoundary>(find.byKey(shotKey));
+    await t.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('$out/$name.png').writeAsBytesSync(data!.buffer.asUint8List());
+    });
+  }
+
+  Finder at(String k) => find.byKey(Key(k));
+  Future<void> to(WidgetTester t, Finder f) async {
+    final scroll = find
+        .descendant(
+            of: find.byWidgetPredicate(
+                (w) => w is ListView && w.key is PageStorageKey),
+            matching: find.byType(Scrollable))
+        .first;
+    await t.scrollUntilVisible(f, 200, scrollable: scroll);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.ensureVisible(f);
+    await t.pumpAndSettle();
+    await t.tap(f);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> end(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+  }
+
+  void gable() => editor.action('SetRoof', {
+        'roof': {
+          'type': 'gable',
+          'ridgeDir': 'H',
+          'pitchDeg': 30,
+          'overhang': 500
+        }
+      });
+
+  CostDetails details() => editor.history.present.extras.cost.details;
+
+  testWidgets('prices to check: from the head in one tap, back in one',
+      (t) async {
+    await open(t);
+    await snap(t, '01_cost');
+    await tap(t, at('cost-gaps'));
+    expect(editor.costOpen, 'gaps');
+    expect(at('source-bar'), findsOneWidget);
+    await snap(t, '02_gaps');
+    editor.costBackStep();
+    await t.pumpAndSettle();
+    expect(editor.costOpen, isNull);
+    await end(t);
+  });
+
+  testWidgets('the roof sheets: count, layout, a size changed and undone',
+      (t) async {
+    await open(t);
+    gable();
+    await t.pumpAndSettle();
+    final c = editor.estimate.purchases.firstWhere(
+        (c) => {'roofSheet', 'profiledSheet', 'seamSheet'}.contains(c.line.key),
+        orElse: () => throw StateError('no sheets'));
+    editor.openCostPage(editor.buyId(c));
+    await t.pumpAndSettle();
+    expect(at('layout-sheets'), findsOneWidget);
+    await snap(t, '03_sheets');
+    final before = editor.estimate.total;
+    await to(t, at('spec-cover'));
+    await snap(t, '04_sheet_sizes');
+    await tap(t, at('spec-cover'));
+    await t.enterText(find.byType(TextField).last, '1000');
+    await t.tap(find.text(okText));
+    await t.pumpAndSettle();
+    expect(details().sheet!.cover, 1000);
+    expect(editor.estimate.total, isNot(before));
+    editor.undo();
+    await t.pumpAndSettle();
+    expect(editor.estimate.total, before);
+    await end(t);
+  });
+
+  testWidgets('E10: from a sum to the plan and back, wall by wall', (t) async {
+    await open(t);
+    editor.action(
+        'CopyFloor', {'floorId': editor.history.present.floors.first.id});
+    await t.pumpAndSettle();
+    final upstairs = editor.history.present.floors.last.id;
+    editor.openCost('part:outerWalls');
+    await t.pumpAndSettle();
+    final place = at('cost-place-$upstairs');
+    await to(t, place);
+    await snap(t, '12_places');
+    await tap(t, place);
+    // The floor above is on the plan, its outside walls marked.
+    expect(editor.tab, 'plan');
+    expect(editor.floor.id, upstairs);
+    expect(editor.highlights, isNotEmpty);
+    // The cost opens where it was left.
+    editor.showTab('cost');
+    await t.pumpAndSettle();
+    expect(editor.costOpen, 'part:outerWalls');
+
+    // One wall, its place, and back to its part.
+    await to(t, at('cost-wall-0'));
+    await tap(t, at('cost-wall-0'));
+    expect(editor.costOpen, startsWith('wall:'));
+    expect(at('cost-main'), findsOneWidget);
+    await snap(t, '13_wall');
+    final wall = editor.wallOfPage(editor.costOpen!)!.wall;
+    await to(t, at('cost-wall-plan'));
+    await tap(t, at('cost-wall-plan'));
+    expect(editor.floor.id, wall.ref.floorId);
+    expect(editor.highlights, hasLength(1));
+
+    // A wall in hand on the plan opens as that wall.
+    editor.update(() => editor.selectedWall = editor
+        .derived.floors.first.base.wallSegments
+        .firstWhere((w) => editor.costFor(w.ref).cost != null));
+    editor.showTab('cost');
+    await t.pumpAndSettle();
+    expect(at('cost-main'), findsOneWidget);
+    final upper = editor.history.present.floors.last;
+    editor.openCost(editor.wallPageOf(editor
+        .derived.floors.last.base.wallSegments
+        .firstWhere((w) => editor.costFor(w.ref).cost != null)
+        .ref));
+    await t.pumpAndSettle();
+    expect(at('cost-main'), findsOneWidget);
+    // Its floor gone, the house is shown and no other wall.
+    editor.action('DeleteFloor', {'floorId': upper.id});
+    await t.pumpAndSettle();
+    expect(at('cost-main'), findsNothing);
+    expect(at('cost-model'), findsOneWidget);
+    // Delivery stands nowhere on the plan.
+    expect(editor.partPlaceRows('general'), isEmpty);
+    await end(t);
+  });
+
+  testWidgets('money for the house: what is left, and one tap to save',
+      (t) async {
+    await open(t);
+    gable();
+    final total = editor.estimate.total.round();
+    editor.action('SetCost', {'target': total + 1000000});
+    await t.pumpAndSettle();
+    expect(editor.houseRoom!.room, 1000000);
+    expect(at('cost-room'), findsOneWidget);
+    await snap(t, '14_budget_left');
+    editor.action('SetCost', {'target': total - 1000000});
+    await t.pumpAndSettle();
+    expect(editor.houseRoom!.over, true);
+    await snap(t, '15_budget_over');
+    editor.openCostPage('savings');
+    await snap(t, '16_savings');
+    final saving = find
+        .byWidgetPredicate((w) =>
+            w.key is ValueKey &&
+            '${(w.key! as ValueKey).value}'.startsWith('saving-choice-'))
+        .first;
+    await tap(t, saving);
+    expect(editor.estimate.total, lessThan(total));
+    editor.undo();
+    await t.pumpAndSettle();
+    expect(editor.estimate.total.round(), total);
+    await end(t);
+  });
+
+  testWidgets('what the figure is, and how the reserve and forms count',
+      (t) async {
+    await open(t);
+    final e = editor.estimate;
+    expect(t.widget<Text>(at('cost-total-is')).data,
+        e.missing.isEmpty ? contains('/ ㎡') : '已计价部分');
+    expect(find.textContaining('建成 '), findsOneWidget);
+    editor.openCost('basis');
+    await t.pumpAndSettle();
+    final list = find
+        .descendant(
+            of: find.byKey(const PageStorageKey('cost-basis')),
+            matching: find.byType(Scrollable))
+        .first;
+    await t.scrollUntilVisible(
+        find.text('只算材料'), 200,
+        scrollable: list);
+    await snap(t, '17_basis');
+    await tap(t, find.text('只算材料'));
+    expect(details().reserveOnMaterials, isTrue);
+    expect(editor.estimate.contingency, lessThan(e.contingency));
+    await t.scrollUntilVisible(
+        find.byKey(const ValueKey('basis-form-uses')), -100,
+        scrollable: list);
+    await tap(t, find.byKey(const ValueKey('basis-form-uses')));
+    await t.enterText(find.byType(TextField).last, '3');
+    await tap(t, find.text('确定'));
+    expect(details().formUses, 3);
+    editor
+      ..undo()
+      ..undo();
+    expect(editor.estimate.total, e.total);
+    await end(t);
+  }, skip: lang != AppLang.zh);
+
+  testWidgets('E10: the house coloured by money, the same as a list',
+      (t) async {
+    await open(t);
+    expect(at('heat-legend'), findsNothing);
+    await tap(t, find.byKey(const ValueKey('cost-heat')));
+    expect(at('heat-legend'), findsOneWidget);
+    await snap(t, '18_heat');
+    await tap(t, at('heat-legend'));
+    expect(editor.costOpen, 'heat');
+    await snap(t, '19_heat_list');
+    // Dearest first, each part its sum; by the metre, what has no area is
+    // said to have none and is not given a colour of the scale.
+    final heat = editor.heatParts();
+    expect(heat.first.value, heat.map((h) => h.value ?? 0).reduce(math.max));
+    editor.update(() => editor.costHeatBy = HeatBy.area);
+    await snap(t, '20_heat_area');
+    expect(
+        editor.heatParts().firstWhere((h) => h.part == 'foundation').level, 0);
+    await tap(t, find.byKey(const ValueKey('heat-roof')));
+    expect(editor.costOpen, 'part:roof');
+    editor.costBackStep();
+    await t.pumpAndSettle();
+    expect(editor.costOpen, 'heat');
+    editor.costBackStep();
+    await t.pumpAndSettle();
+    await tap(t, find.byKey(const ValueKey('cost-heat')));
+    expect(at('heat-legend'), findsNothing);
+    await end(t);
+  });
+
+  testWidgets('timber and blocks show how they are cut and laid', (t) async {
+    await open(t);
+    gable();
+    await t.pumpAndSettle();
+    for (final (key, name) in [
+      ('timber', '05_timber'),
+      ('blockAerated', '06_blocks'),
+    ]) {
+      final c = editor.estimate.purchases.firstWhere((c) => c.line.key == key);
+      editor.openCostPage(editor.buyId(c));
+      await t.pumpAndSettle();
+      await snap(t, name);
+      if (key == 'timber') {
+        // The rafters are longer than the boards sold: said, not joined.
+        if (lang == AppLang.zh) {
+          expect(find.textContaining('8.08'), findsOneWidget);
+        }
+        await tap(t, at('timber-3'));
+        await snap(t, '05_timber_battens');
+      } else {
+        expect(at('layout-blocks'), findsOneWidget);
+      }
+    }
+    await end(t);
+  });
+
+  testWidgets('goods: ordered, come and used; the list asks for the rest',
+      (t) async {
+    await open(t);
+    final c = editor.estimate.purchases
+        .firstWhere((c) => c.line.key == 'cement' || c.line.packs != null);
+    editor.openCostPage(editor.buyId(c));
+    await t.pumpAndSettle();
+    await tap(t, at('buy-record'));
+    // Nothing put in yet: it cannot be written.
+    expect(t.widget<FilledButton>(at('form-ok')).onPressed, isNull);
+    await t.enterText(at('form-quantity'), '2');
+    await t.pumpAndSettle();
+    await snap(t, '07_record');
+    await tap(t, at('form-ok'));
+    expect(details().events.single.kind, SiteEventKind.order);
+    expect(at('buy-still'), findsOneWidget);
+    await snap(t, '08_buy_with_stock');
+
+    editor.openCostPage('site');
+    await t.pumpAndSettle();
+    await tap(t, at('site-pay'));
+    await t.enterText(at('form-amount'), '200 000');
+    await t.pumpAndSettle();
+    await tap(t, at('form-ok'));
+    final book = SiteLedger.of(details().events);
+    expect(book.paid, 200000);
+    await snap(t, '09_site');
+    // Taken back: the money is not counted, the entry stays.
+    final pay = details().events.last;
+    await to(t, at('entry-back-${pay.id}'));
+    await tap(t, at('entry-back-${pay.id}'));
+    expect(SiteLedger.of(details().events).paid, 0);
+    expect(at('entry-${pay.id}'), findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('a supplier quote: gaps said, used only after a yes', (t) async {
+    await open(t);
+    final c = editor.estimate.purchases
+        .firstWhere((c) => c.line.key == 'cement' || c.line.packs != null);
+    editor.openCostPage(editor.buyId(c));
+    await t.pumpAndSettle();
+    await to(t, at('offer-add'));
+    await tap(t, at('offer-add'));
+    // What is seldom said waits behind "More".
+    expect(at('form-pack'), findsNothing);
+    await t.enterText(at('form-vendor'), 'ТОО Мастер');
+    await t.enterText(at('form-price'), '${c.price! ~/ 2}');
+    await t.pumpAndSettle();
+    await snap(t, '10_offer');
+    await tap(t, at('form-ok'));
+    expect(editor.history.present.extras.cost.prices, isEmpty);
+    await tap(t, at('offer-use'));
+    // It is that of this product, not of its other sizes.
+    expect(editor.history.present.extras.cost.prices[c.line.id], c.price! ~/ 2);
+    await to(t, at('offer-${details().offers.single.id}'));
+    await snap(t, '11_offers');
+    await end(t);
+  });
+
+  testWidgets('a stage: given whole to a contractor, held to a limit',
+      (t) async {
+    await open(t);
+    await tap(t, at('cost-lens-stage'));
+    await t.pumpAndSettle(const Duration(seconds: 6));
+    editor
+      ..costStep = 'mep'
+      ..openCost(null);
+    await t.pumpAndSettle();
+    await to(t, at('stage-limit'));
+    await tap(t, at('stage-limit'));
+    await t.enterText(find.byType(TextField).last, '1000');
+    await t.tap(find.text(okText));
+    await t.pumpAndSettle();
+    expect(details().limits['mep'], 1000);
+    await to(t, at('service-electric'));
+    await snap(t, '12_stage');
+    await tap(t, at('service-electric'));
+    await tap(t, at('service-state-none'));
+    expect(details().service(ServiceKind.electric), ServiceState.none);
+    await end(t);
+  });
+
+  testWidgets('E02: the slow answer of the city left behind is not used',
+      (t) async {
+    final prices = SlowPrices();
+    PriceBook book(String region, int cement, {bool cached = false}) =>
+        PriceBook(
+            region: region,
+            currency: Currency.kzt,
+            cached: cached,
+            prices: {
+              'cement': PriceQuote(cement, source: 'stat', date: '2026-10-01')
+            });
+    await open(t, prices: prices);
+    editor.action('SetCost', {'region': 'almaty'});
+    await t.pump();
+    editor.action('SetCost', {'region': 'astana'});
+    await t.pump();
+    expect([for (final a in prices.asked) a.$1], ['almaty', 'astana']);
+    prices.asked[1].$2(book('astana', 61000));
+    await t.pump(const Duration(milliseconds: 20));
+    prices.asked[0].$2(book('almaty', 99000));
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump();
+    expect(editor.priceBook!.region, 'astana');
+    expect(editor.priceBook!.prices['cement']!.price, 61000);
+    expect(at('cost-prices-old'), findsNothing);
+
+    // E01: last time's list is used and said to be; a tap asks again.
+    editor.retryPrices();
+    prices.asked[2].$2(book('astana', 61000, cached: true));
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pumpAndSettle();
+    expect(at('cost-prices-old'), findsOneWidget);
+    await snap(t, '13_old_prices');
+    await tap(t, at('cost-prices-old'));
+    prices.asked[3].$2(book('astana', 62000));
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pumpAndSettle();
+    expect(at('cost-prices-old'), findsNothing);
+    expect(editor.priceBook!.prices['cement']!.price, 62000);
+    await end(t);
+  });
+
+  testWidgets('no city is assumed: market prices ask for it first', (t) async {
+    await open(t);
+    expect(editor.history.present.extras.cost.region, isNull);
+    // ignore: unawaited_futures
+    editor.reviewMarketPrices();
+    await t.pumpAndSettle();
+    expect(find.byType(SimpleDialog), findsOneWidget);
+    await t.tapAt(const Offset(4, 4));
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(editor.history.present.extras.cost.region, isNull);
+    await end(t);
+  });
+
+  testWidgets('a plan kept is compared line by line and taken back', (t) async {
+    await open(t);
+    await editor.storeCostPlans([
+      SavedPlan.of('A', editor.history.present, editor.costParts(),
+          design: encodeHouse(editor.history.present))
+    ]);
+    editor
+      ..action('SetCost', {'outerUnit': MasonryUnit.brick})
+      ..openCostPage('compare:A');
+    await t.pumpAndSettle();
+    expect(at('compare-delta'), findsOneWidget);
+    await snap(t, '14_compare');
+    final brick = editor.estimate.total;
+    await to(t, at('compare-take'));
+    await tap(t, at('compare-take'));
+    expect(editor.estimate.total, isNot(brick));
+    editor.undo();
+    await t.pumpAndSettle();
+    expect(editor.estimate.total, brick);
+    await end(t);
+  });
+
+  testWidgets('a wide screen opens the same pages in place of the budget',
+      (t) async {
+    await open(t, size: const Size(1280, 900));
+    editor.openCostPage('gaps');
+    await t.pumpAndSettle();
+    expect(at('source-bar'), findsOneWidget);
+    await snap(t, '15_wide');
+    await tap(t, at('cost-page-back'));
+    expect(editor.costOpen, isNull);
+    await end(t);
+  });
+}

@@ -34,6 +34,17 @@ void main() {
     expect((outside.x, outside.y), (9000, 9000));
   });
 
+  test('a piece at a wall holds on a little longer than it takes', () {
+    // 200 from the wall: out of reach coming in, still held going out.
+    final near = snapToWalls(bed(300, 600), [room]);
+    expect(near.x, 300);
+    final flush = bed(100, 600);
+    expect(snapToWalls(bed(300, 600), [room], before: flush).x,
+        100);
+    expect(snapToWalls(bed(360, 600), [room], before: flush).x,
+        360);
+  });
+
   test('where the room carries on there is no wall to stick to', () {
     // Top edge of the lower part under the arm: open, so no snap.
     final under = snapToWalls(bed(300, 1050), [room]);

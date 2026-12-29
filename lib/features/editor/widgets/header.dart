@@ -14,7 +14,10 @@ import 'package:yusal/features/editor/editor_parts.dart';
 /// Page header after the drafting-table layout: the design's name and size,
 /// a monospace summary, and the switches (language, theme, floor, history).
 extension EditorHeaderPart on HouseEditorState {
-  Widget editorHeader(bool wide) {
+  Widget editorHeader(bool roomy) {
+    // Text twice as large needs the narrow header's two rows.
+    final wide =
+        roomy && MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     final t = Tokens.of(context);
     final app = ref.watch(settingsProvider);
     final choose = ref.read(settingsProvider.notifier);
@@ -391,6 +394,10 @@ extension EditorHeaderPart on HouseEditorState {
                   'Экспорт чертежей в PDF',
                   'Export drawings to PDF', ky: 'Чиймелерди PDF форматына экспорттоо', uz: 'Chizmalarni PDF ga eksport qilish'))),
           PopupMenuItem(
+              value: 'excel',
+              child: Text(tr3('造价 Excel', 'Смета Excel', 'Смета в Excel',
+                  'Cost as Excel', ky: 'Смета Excel', uz: 'Smeta Excel'))),
+          PopupMenuItem(
               value: 'png',
               child: Text(tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету',
                   'Экспорт плана этажа в PNG',
@@ -398,7 +405,7 @@ extension EditorHeaderPart on HouseEditorState {
           PopupMenuItem(
               value: 'export',
               child: Text(tr3(
-                  '导出 .house', '.house файлын шығару', 'Экспорт .house', 'Export .house', ky: '.house экспорттоо', uz: '.house eksport qilish'))),
+                  '导出 .uisal', '.uisal файлын шығару', 'Экспорт .uisal', 'Export .uisal', ky: '.uisal экспорттоо', uz: '.uisal eksport qilish'))),
           if (prefs) ...[
             if (divider) const PopupMenuDivider(),
             const PopupMenuItem(
@@ -425,7 +432,8 @@ extension EditorHeaderPart on HouseEditorState {
     if (value == 'exterior') chooseExterior();
     if (value == 'settings') settings();
     if (value == 'export') export();
-    if (value == 'pdf') exportDrawings();
+    if (value == 'pdf') openDrawings();
+    if (value == 'excel') exportWorkbook();
     if (value == 'png') exportDrawings(png: true);
     if (value == 'variant') duplicateAsVariant();
     if (value == 'compare') {

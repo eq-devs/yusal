@@ -8,8 +8,9 @@ import 'package:yusal/service/settings/settings.dart';
 /// pick from, and the button that makes the PDF of them all.
 class DrawingsPage extends StatefulWidget {
   const DrawingsPage({super.key, required this.sheets, required this.onExport});
-  final List<DrawingSheet> sheets;
-  final Future<void> Function() onExport;
+  /// The set with what things cost, or without.
+  final List<DrawingSheet> Function(bool prices) sheets;
+  final Future<void> Function(bool prices) onExport;
 
   @override
   State<DrawingsPage> createState() => _DrawingsPageState();
@@ -17,6 +18,10 @@ class DrawingsPage extends StatefulWidget {
 
 class _DrawingsPageState extends State<DrawingsPage> {
   int _shown = 0;
+
+  /// Off until asked for: a set mostly goes to the builders.
+  bool _prices = false;
+  late var _sheets = widget.sheets(_prices);
 
   Widget _paper(DrawingSheet sheet, {required Color edge, double width = 1}) =>
       AspectRatio(
@@ -35,7 +40,7 @@ class _DrawingsPageState extends State<DrawingsPage> {
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final sheets = widget.sheets;
+    final sheets = _sheets;
     final sheet = sheets[_shown];
     return Scaffold(
         appBar: AppBar(
@@ -45,6 +50,17 @@ class _DrawingsPageState extends State<DrawingsPage> {
                 onPressed: () => Navigator.of(context).pop()),
             title: Text(tr3('图纸', 'Сызбалар', 'Чертежи', 'Drawings', ky: 'Чиймелер', uz: 'Chizmalar'))),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SwitchListTile.adaptive(
+              key: const Key('drawings-prices'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+              title: Text(tr3('带价格', 'Бағасымен', 'С ценами', 'With prices',
+                  ky: 'Баасы менен', uz: 'Narxlari bilan')),
+              value: _prices,
+              onChanged: (v) => setState(() {
+                    _prices = v;
+                    _sheets = widget.sheets(v);
+                    _shown = _shown.clamp(0, _sheets.length - 1);
+                  })),
           Expanded(
               child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
@@ -98,7 +114,7 @@ class _DrawingsPageState extends State<DrawingsPage> {
                 key: const Key('drawings-export'),
                 style:
                     FilledButton.styleFrom(minimumSize: const Size(0, 52)),
-                onPressed: widget.onExport,
+                onPressed: () => widget.onExport(_prices),
                 child: Text(tr3('导出 PDF', 'PDF шығару', 'Экспорт в PDF', 'Export PDF', ky: 'PDF чыгаруу', uz: 'PDF eksport')))));
   }
 }

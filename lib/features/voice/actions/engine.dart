@@ -8,6 +8,11 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 
+/// Commands about money and the site's book are written on their own
+/// screens, not by a sentence. The last two do for several what a sentence
+/// asks one by one; the assistant's list grows only with its exam.
+const _byHand = {'SetCostDetails', 'RecordSite', 'CopyRoom', 'ResizeOpenings'};
+
 /// The whole design engine for the assistant: any of its commands by name,
 /// and the facts to choose arguments from. The actions in design.dart stay
 /// the first choice for what they cover, since they take a room by what
@@ -48,7 +53,10 @@ final engineActions = <AppAction>[
     examples: const L3(
         '在这层加一个插座', 'Осы қабатқа розетка қос', 'Добавь розетку на этом этаже', 'Add a socket on this floor', ky: 'Бул кабатка розетка кош', uz: 'Bu qavatga rozetka qoʻsh'),
     params: {
-      'kind': Param.choice([for (final c in commandCatalog) c.kind]),
+      'kind': Param.choice([
+        for (final c in commandCatalog)
+          if (!_byHand.contains(c.kind)) c.kind
+      ]),
       // Written by the command's schema in docs/engine_commands.json; ids
       // come from design.describe, or are aliases from the screen.
       'arguments': const Param.object({'type': 'object'}),

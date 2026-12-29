@@ -9,8 +9,6 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
-import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
@@ -34,6 +32,7 @@ extension PhoneCostPart on HouseEditorState {
     update(() {
       clearCostTrial();
       costOpen = what;
+      costTrail = const [];
       costMore = false;
       costHow = false;
       scenePicked = null;
@@ -53,13 +52,13 @@ extension PhoneCostPart on HouseEditorState {
 
   /// The page opened over the cost page, by name; null on the cost itself.
   String? get costPageTitle =>
-      tab == 'cost' && costOpen == 'basis' ? costBasisTitle : null;
+      costPageName(costOpen);
 
   Widget phoneCost() => Stack(children: [
         costSlide(
-            page: costPageTitle == null ? 'main' : 'basis',
+            page: costPageTitle == null ? 'main' : costOpen!,
             deep: costPageTitle != null,
-            child: costPageTitle == null ? costMain() : costBasisPage()),
+            child: costPageTitle == null ? costMain() : costPageBody()),
         // Where there is no house to stand on, the change is said over the
         // page's foot.
         if (changeNote != null && (costPageTitle != null || costLens == 'list'))
@@ -159,7 +158,19 @@ extension PhoneCostPart on HouseEditorState {
                       ? h * 0.56
                       : up
                           ? h * 0.6
-                          : 48 + 84 * scale + 8 + dock);
+                          : 48 +
+                              (priceBookOld ||
+                                          e.missing.isNotEmpty ||
+                                          e.examplePrices > 0
+                                      ? 100
+                                      : 72) *
+                                  scale +
+                              (houseRoom == null ? 0 : 26 * scale) +
+                              // Narrow, or the text large: the figure and
+                              // what is under it take two lines each.
+                              (box.maxWidth < 330 * scale ? 44 * scale : 0) +
+                              8 +
+                              dock);
       final time = still ? Duration.zero : Motion.enter;
       final Widget body = list
           ? shoppingPage()
@@ -172,6 +183,7 @@ extension PhoneCostPart on HouseEditorState {
                   costMadeOf(part, e.currency),
                   partCalculation(split, part),
                   ...partCostRows(split, part, t, head: false),
+                  ...partPlaceRows(part.part),
                 ])
               : step != null
                   ? costStepBody(steps, step, split)
@@ -220,6 +232,17 @@ extension PhoneCostPart on HouseEditorState {
                               bottom: 28 + 12,
                               end: 12,
                               child: costApartButton(apart)),
+                        if (whole && !up)
+                          PositionedDirectional(
+                              top: 12, end: 12, child: heatButton()),
+                        if (whole && !up && costHeatOn)
+                          PositionedDirectional(
+                              top: 12,
+                              start: 12,
+                              end: 68,
+                              child: Align(
+                                  alignment: AlignmentDirectional.topStart,
+                                  child: heatLegend())),
                       ])))),
         AnimatedPositioned(
             duration: time,
@@ -273,6 +296,8 @@ extension PhoneCostPart on HouseEditorState {
       for (final p in split.parts)
         if (p.budget > 0 && costPartColors.containsKey(p.part)) p
     ]..sort((a, b) => b.budget.compareTo(a.budget));
+    // Coloured by money only as a whole: a part open or a stage has its own.
+    final heat = costHeatOn && part == null && step == null;
     return LayoutBuilder(
         builder: (context, box) => SceneView(
             key: const Key('cost-model'),
@@ -292,6 +317,7 @@ extension PhoneCostPart on HouseEditorState {
                 render: apart ? CostRender.exploded : CostRender.solid,
                 lift: apart && costEntered ? 1 : 0,
                 opaque: true,
+                colors: heat ? costHeatColors() : null,
                 focus: part != null && !_unseen.contains(part.part)
                     ? part.part
                     : null,
@@ -299,6 +325,7 @@ extension PhoneCostPart on HouseEditorState {
             tags: [
               if (apart && costEntered)
                 for (final p in parts)
+                  heat ? heatTag(p.part) :
                   SceneTag(p.part, costPartName(p.part), shortCash(p.budget),
                       costPartColors[p.part]!)
             ],
@@ -309,7 +336,9 @@ extension PhoneCostPart on HouseEditorState {
                 line: Color(0xff3A4352)),
             // The corner the button stands in.
             tagObstacles: [
-              Rect.fromLTWH(box.maxWidth - 124, box.maxHeight - 64, 124, 64)
+              Rect.fromLTWH(box.maxWidth - 124, box.maxHeight - 64, 124, 64),
+              Rect.fromLTWH(box.maxWidth - 60, 8, 60, 52),
+              if (heat) const Rect.fromLTWH(0, 0, 210, 128),
             ],
             tagEvery: true,
             onPick: costLens == 'parts' ? pickCostPart : null));
@@ -326,6 +355,7 @@ extension PhoneCostPart on HouseEditorState {
       return;
     }
     Haptic.tick();
+    if (has && openTappedWall(source, part)) return;
     openCost(has ? 'part:$part' : null);
   }
 
@@ -456,7 +486,7 @@ extension PhoneCostPart on HouseEditorState {
                   Tokens.of(context).line
                 ),
               ])),
-              costSummary(split.estimate),
+              costSummary(split.estimate, toBuy: split.purchase),
             ]));
   }
 
@@ -491,11 +521,8 @@ extension PhoneCostPart on HouseEditorState {
         });
   }
 
-  Widget costSummary(CostEstimate e) {
+  Widget costSummary(CostEstimate e, {required double toBuy}) {
     final t = Tokens.of(context);
-    final review = e.lines.where((l) => !l.custom &&
-        l.source == PriceSource.example && l.total > 0).toList()
-      ..sort((a, b) => b.total.compareTo(a.total));
     final allowance = e.lines.where((l) => l.estimated)
         .fold(0.0, (sum, l) => sum + l.total + e.lineLabour(l));
     Widget entry(String label, double amount) => Padding(
@@ -513,30 +540,24 @@ extension PhoneCostPart on HouseEditorState {
       entry('${tr3('预备费', 'Резерв', 'Резерв', 'Reserve', ky: 'Резерв', uz: 'Zaxira')} · ${e.contingencyPct}%', e.contingency),
       entry(tr3('全屋合计', 'Үйдің жалпы құны', 'Итого за дом', 'House total',
           ky: 'Үйдүн жалпы баасы', uz: 'Uy jami'), e.total),
+      if (toBuy > 0)
+        entry(tr3('其中要买的材料', 'Соның ішінде сатып алатын материал',
+            'Из них закупка материалов', 'Of which materials to buy',
+            ky: 'Анын ичинде сатып алуучу материал',
+            uz: 'Shundan xarid qilinadigan material'), toBuy),
       if (allowance > 0)
         entry(tr3('其中用量暂估', 'Соның ішінде болжамды көлем',
             'Из них по оценке объёма', 'Of which estimated quantities',
             ky: 'Анын ичинде болжолдуу көлөм', uz: 'Shundan taxminiy hajm'), allowance),
-      if (review.isNotEmpty)
-        ExpansionTile(
-          key: const PageStorageKey('cost-review-examples'),
-          tilePadding: EdgeInsets.zero,
-          title: Text(tr3('先核对大额示例价', 'Ірі шығындардың бағасын тексеру',
-              'Проверить крупные расходы', 'Review largest example costs',
-              ky: 'Ири чыгымдарды текшерүү', uz: 'Yirik xarajatlarni tekshirish'),
-              style: TextStyle(fontSize: 14, color: t.ink)),
-          children: [
-            for (final l in review.take(3))
-              moneyRow(
-                key: ValueKey('cost-review-${l.key}'),
-                name: costLineName(l.key),
-                amount: costCash(l.total.round(), e.currency),
-                about: costSourceName(l.source),
-                sum: '${dec(l.quantity.toStringAsFixed(3))} ${unitName(l.unit)} × ${costCash(l.price, e.currency)}',
-                onTap: () => editPrice(l, e.currency),
-              ),
-          ],
-        ),
+      factRow(heatTitle, '',
+          key: const Key('cost-open-heat'),
+          onTap: () => openCostPage('heat')),
+      factRow(gapsTitle, '',
+          key: const Key('cost-check-prices'),
+          onTap: () => openCostPage('gaps')),
+      ...budgetRows(),
+      factRow(siteTitle, '',
+          key: const Key('cost-open-site'), onTap: () => openCostPage('site')),
       const SizedBox(height: 12),
     ]);
   }
@@ -603,7 +624,9 @@ extension PhoneCostPart on HouseEditorState {
             amount: cash(l.total + work),
             sum: sum,
             source: l.source,
-            onTap: l.custom ? null : () => editPrice(l, cur)),
+            onTap: l.custom || l.key == 'contract'
+                ? null
+                : () => editPrice(l, cur)),
         if (work > 0)
           Text(e.labourByWork
               ? '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}'
@@ -620,6 +643,19 @@ extension PhoneCostPart on HouseEditorState {
                     'price': l.price,
                     'includesLabour': v,
                   })),
+        if (!l.custom && l.key != 'contract')
+          Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                  key: ValueKey('skip-${l.key}'),
+                  style:
+                      TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                  onPressed: () => patchCost({
+                        'skipped': [...spec.details.skipped, l.key]
+                      }),
+                  child: Text(tr3('这栋房子不需要', 'Бұл үйге керек емес',
+                      'Этому дому не нужно', 'This house does not need it',
+                      ky: 'Бул үйгө керек эмес', uz: 'Bu uyga kerak emas')))),
       ]);
     }
 
@@ -1044,17 +1080,27 @@ extension PhoneCostPart on HouseEditorState {
         ky: 'эмеректен башка', uz: 'mebelsiz');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 10, children: [
-        Text(costChipText,
-            key: const Key('cost-total'),
-            style: TextStyle(
-                fontSize: 32,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
-                color: t.ink,
-                fontFeatures: _figures)),
+        // Smaller rather than broken between the figure and its millions.
+        FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(costChipText,
+                key: const Key('cost-total'),
+                style: TextStyle(
+                    fontSize: 32,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: t.ink,
+                    fontFeatures: _figures))),
         Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text('${shortCash(e.perArea)} / $unitM2',
+            child: Text(
+                // With something unpriced it is only part of the house.
+                e.missing.isEmpty
+                    ? '${shortCash(e.perArea)} / $unitM2'
+                    : tr3('已计价部分', 'Бағаланған бөлігі', 'Посчитанная часть',
+                        'Priced so far',
+                        ky: 'Бааланган бөлүгү', uz: 'Narxlangan qismi'),
+                key: const Key('cost-total-is'),
                 style: TextStyle(
                     fontSize: 14, color: t.muted, fontFeatures: _figures))),
       ]),
@@ -1068,7 +1114,7 @@ extension PhoneCostPart on HouseEditorState {
                 Flexible(
                     child: Text(
                         [
-                          '${shortCash(e.low)} – ${shortCash(e.high)}',
+                          '${tr3('建成', 'Құрылысы', 'Стройка', 'To build', ky: 'Куруу', uz: 'Qurish')} ${shortCash(e.low)} – ${shortCash(e.high)}',
                           noFurniture,
                           if (prices != null) prices,
                         ].join(' · '),
@@ -1078,13 +1124,47 @@ extension PhoneCostPart on HouseEditorState {
                             fontFeatures: _figures))),
                 Icon(YIcons.chevronRight, size: 18, color: t.muted),
               ]))),
+      if (houseRoom case final room?)
+        Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(roomText(room),
+                key: const Key('cost-room'),
+                style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: room.over ? t.warnText : t.ok,
+                    fontFeatures: _figures))),
       // Example prices are said in full: the figure is only as good as
       // them.
-      if (e.examplePrices > 0)
-        Text(
-            tr3('还有 ${e.examplePrices} 项使用示例单价', 'Үлгі бағалар саны — ${e.examplePrices}', 'Примерных цен — ${e.examplePrices}', 'Example prices still in use · ${e.examplePrices}', ky: 'Үлгү баалар — ${e.examplePrices}', uz: 'Namunaviy narxlar · ${e.examplePrices}'),
+      if (priceBookOld)
+        InkWell(
+            key: const Key('cost-prices-old'),
+            onTap: retryPrices,
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                        priceBook == null
+                            ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау', 'Цены региона не загрузились, повторить', 'Regional prices did not load. Try again', ky: 'Аймак баасы жүктөлгөн жок, кайталоо', uz: 'Hudud narxi yuklanmadi, qaytarish')
+                            : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту', 'Цены региона с прошлого раза, обновить', 'Regional prices are from last time. Update', ky: 'Аймак баасы мурунку, жаңыртуу', uz: 'Hudud narxi avvalgi, yangilash'),
+                        style: TextStyle(fontSize: 13, color: t.warnText))))),
+      // One thing to do at a time, so the sheet at rest is not cut.
+      if (!priceBookOld && (e.missing.isNotEmpty || e.examplePrices > 0))
+        InkWell(
+            key: const Key('cost-gaps'),
+            onTap: () => openCostPage('gaps'),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 32),
+                child: Row(children: [
+              Flexible(child: Text(
+            e.missing.isNotEmpty
+                ? tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}')
+                : tr3('还有 ${e.examplePrices} 项使用示例单价', 'Үлгі бағалар саны — ${e.examplePrices}', 'Примерных цен — ${e.examplePrices}', 'Example prices still in use · ${e.examplePrices}', ky: 'Үлгү баалар — ${e.examplePrices}', uz: 'Namunaviy narxlar · ${e.examplePrices}'),
             key: const Key('cost-example-prices'),
-            style: TextStyle(fontSize: 13, color: t.warnText)),
+            style: TextStyle(fontSize: 13, color: t.warnText))),
+              Icon(YIcons.chevronRight, size: 16, color: t.warnText),
+            ]))),
     ]);
   }
 
@@ -1221,6 +1301,21 @@ extension PhoneCostPart on HouseEditorState {
     final t = Tokens.of(context);
     final small =
         TextStyle(fontSize: 14, color: t.muted, fontFeatures: _figures);
+    final title = Text(name,
+        style: TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w500, color: t.ink));
+    final money = [
+      if (source != null)
+        Padding(
+            padding: const EdgeInsetsDirectional.only(top: 4, end: 6),
+            child: priceMark(source)),
+      Text(amount,
+          style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: t.ink,
+              fontFeatures: _figures)),
+    ];
     return InkWell(
         key: key,
         onTap: onTap,
@@ -1231,29 +1326,26 @@ extension PhoneCostPart on HouseEditorState {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                    Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                              child: Text(name,
-                                  style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                      color: t.ink))),
-                          const SizedBox(width: 12),
-                          if (source != null)
-                            Padding(
-                                padding: const EdgeInsetsDirectional.only(
-                                    top: 4, end: 6),
-                                child: priceMark(source)),
-                          Text(amount,
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: t.ink,
-                                  fontFeatures: _figures)),
-                        ]),
-                    if (about.isNotEmpty && sum.length > 19) ...[
+                    // With large text the amount goes under the name, so
+                    // that no word is cut in two.
+                    if (MediaQuery.textScalerOf(context).scale(1) > 1.3)
+                      Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 12,
+                          children: [
+                            title,
+                            Row(mainAxisSize: MainAxisSize.min, children: money),
+                          ])
+                    else
+                      Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: title),
+                            const SizedBox(width: 12),
+                            ...money,
+                          ]),
+                    if (about.isNotEmpty &&
+                        (sum.length > 19 || about.length > 30)) ...[
                       const SizedBox(height: 3),
                       Text(about, style: small),
                       Text(sum, style: small),
@@ -1371,8 +1463,12 @@ extension PhoneCostPart on HouseEditorState {
               sum:
                   '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)} $sym',
               source: l.source,
-              onTap: () => editPrice(l, e.currency)),
+              onTap: l.key == 'contract'
+                  ? null
+                  : () => editPrice(l, e.currency)),
       ]),
+      ...stageDealRows(step),
+      if (step.stage == 'mep') ...serviceRows(),
       if (lines.any((l) => !l.service)) ...[
         _heading(tr3('人工', 'Жұмыс ақысы', 'Работа', 'Labour',
             ky: 'Иш акысы', uz: 'Ish haqi')),
@@ -1429,11 +1525,7 @@ extension PhoneCostPart on HouseEditorState {
     final t = Tokens.of(context);
     final e = estimate;
     final sym = currencySymbol(e.currency);
-    final all = priceMaterials(
-        materialList(history.present, derived, estimate: e),
-        e.currency,
-        history.present.extras.cost,
-        book: priceBook?.currency == e.currency ? priceBook : null);
+    final all = e.purchases;
     final stages = [
       for (final s in costStages)
         if (all.any((c) => c.line.stage == s)) s
@@ -1479,7 +1571,7 @@ extension PhoneCostPart on HouseEditorState {
                 tooltip: tr3('导出', 'Экспорттау', 'Экспорт', 'Export',
                     ky: 'Экспорттоо', uz: 'Eksport'),
                 onPressed: () => shareMaterials(
-                    materialList(history.present, derived, estimate: e)),
+                    [for (final m in e.purchases) m.line]),
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 icon: const Icon(YIcons.share, size: 21)),
           ])),
@@ -1523,7 +1615,7 @@ extension PhoneCostPart on HouseEditorState {
                         ? materialQuantity(c.line)
                         : '${_quantity(c.quantity)} ${unitName(c.unit)} × ${groupDigits(c.price!)} $sym',
                     source: c.price == null ? null : c.source,
-                    onTap: () => editMaterialPrice(c, e.currency)),
+                    onTap: () => openCostPage(buyId(c))),
             ]),
             const SizedBox(height: 12),
             Text(
@@ -1688,6 +1780,25 @@ extension PhoneCostPart on HouseEditorState {
                   action('SetCost', {'concreteOnSite': v});
                 }
               }),
+              if (spec.details.formUses > 1 ||
+                  e.lines.any((l) => l.key == 'formwork'))
+                row(
+                    'form-uses',
+                    tr3('模板用几次', 'Қалып неше рет қолданылады',
+                        'Сколько раз служит опалубка',
+                        'Times the formwork is used',
+                        ky: 'Калып канча жолу колдонулат',
+                        uz: 'Qolip necha marta ishlatiladi'),
+                    '${spec.details.formUses}', () async {
+                  final v = await askNumber(
+                      tr3('模板用几次', 'Қалып неше рет қолданылады',
+                          'Сколько раз служит опалубка',
+                          'Times the formwork is used',
+                          ky: 'Калып канча жолу колдонулат',
+                          uz: 'Qolip necha marta ishlatiladi'),
+                      spec.details.formUses);
+                  if (v != null && v >= 1) patchCost({'formUses': v.round()});
+                }),
               row(
                   'contingency',
                   tr3('预备费', 'Күтпеген шығын резерві',
@@ -1702,6 +1813,27 @@ extension PhoneCostPart on HouseEditorState {
                     suffix: '%');
                 if (v != null) action('SetCost', {'contingencyPct': v.round()});
               }),
+              if (e.contingencyPct > 0)
+                choice<bool>(
+                    tr3('预备费按什么算', 'Резерв неден есептеледі',
+                        'С чего считать резерв', 'Contingency is a share of',
+                        ky: 'Резерв эмнеден эсептелет',
+                        uz: 'Zaxira nimadan hisoblanadi'),
+                    spec.details.reserveOnMaterials,
+                    [
+                      (
+                        false,
+                        tr3('材料和人工', 'Бәрінен', 'Со всего', 'Everything',
+                            ky: 'Баарынан', uz: 'Hammasidan')
+                      ),
+                      (
+                        true,
+                        tr3('只算材料', 'Материалдан', 'С материалов',
+                            'Materials only',
+                            ky: 'Материалдан', uz: 'Materialdan')
+                      ),
+                    ],
+                    (v) => patchCost({'reserveOnMaterials': v})),
               row(
                   'target',
                   tr3('预算目标', 'Бюджет мақсаты', 'Цель по бюджету',
@@ -1717,6 +1849,20 @@ extension PhoneCostPart on HouseEditorState {
                 '其他费用', 'Басқа шығындар', 'Прочие расходы', 'Other costs',
                 ky: 'Башка чыгымдар', uz: 'Boshqa xarajatlar')),
             ..._divided([
+              for (final k in spec.details.skipped)
+                factRow(
+                    costLineName(k),
+                    tr3('没算进去，点此加回', 'есептелмеген, қайтару',
+                        'не посчитано, вернуть', 'left out, tap to put back',
+                        ky: 'эсептелген эмес, кайтаруу',
+                        uz: 'hisoblanmagan, qaytarish'),
+                    key: ValueKey('unskip-$k'),
+                    onTap: () => patchCost({
+                          'skipped': [
+                            for (final x in spec.details.skipped)
+                              if (x != k) x
+                          ]
+                        })),
               for (final item in spec.items)
                 moneyRow(
                     name: item.name,

@@ -6,6 +6,8 @@ import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/features/editor/widgets/plan_fan.dart';
+import 'package:yusal/features/editor/widgets/plan_viewer.dart';
+import 'package:yusal/features/shared/model/design_snapshot.dart';
 import 'package:yusal/localization/l10n.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/constant/theme.dart';
@@ -639,7 +641,8 @@ class _DamagedRow extends StatelessWidget {
   }
 }
 
-/// The earlier versions of a design, newest first; a tap puts it back.
+/// The earlier versions of a design, newest first; a tap shows it,
+/// and from there it can be put back.
 /// [name] is null for a file that no longer opens.
 Future<void> showVersions(
     BuildContext context, DesignList list, String id, String? name) async {
@@ -666,10 +669,19 @@ Future<void> showVersions(
                   minTileHeight: yTouch,
                   leading: const Icon(YIcons.clock),
                   title: Text(fmtWhen(v.savedAt.toLocal())),
-                  trailing: Text(tr3('恢复', 'Қайтару', 'Вернуть', 'Restore', ky: 'Кайтаруу', uz: 'Tiklash')),
+                  trailing: const Icon(YIcons.chevronRight),
                   onTap: () => Navigator.pop(context, v)),
           ])));
   if (chosen == null || !context.mounted) return;
+  final doc = await list.readVersion(id, chosen);
+  if (doc == null || !context.mounted) return;
+  final back = await Navigator.of(context).push(LightboxRoute<bool>(
+      builder: (_) => PlanViewer(
+          snapshot: buildSnapshot(
+              projectId: id, doc: doc, stages: [], lines: [], summary: ''),
+          title: fmtWhen(chosen.savedAt.toLocal()),
+          restore: true)));
+  if (back != true || !context.mounted) return;
   if (await list.restoreVersion(id, chosen) && context.mounted) {
     showToast(context, tr3('已恢复到 ${fmtWhen(chosen.savedAt.toLocal())} 的样子', '${fmtWhen(chosen.savedAt.toLocal())} күйіне қайтарылды', 'Возвращено к версии ${fmtWhen(chosen.savedAt.toLocal())}', 'Back to ${fmtWhen(chosen.savedAt.toLocal())}', ky: '${fmtWhen(chosen.savedAt.toLocal())} абалына кайтарылды', uz: '${fmtWhen(chosen.savedAt.toLocal())} holatiga qaytarildi'));
   }

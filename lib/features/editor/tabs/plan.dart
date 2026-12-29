@@ -713,7 +713,7 @@ extension PlanTabPart on HouseEditorState {
               Flexible(
                   child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(costChipText,
+                      child: Text(dragCostText ?? costChipText,
                           maxLines: 1,
                           style: const TextStyle(
                               fontSize: 12, fontWeight: FontWeight.w600)))),

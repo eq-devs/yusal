@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_heat.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/changed_places.dart';
@@ -408,12 +411,23 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   PriceBook? priceBook;
   String? priceBookKey;
 
+  /// When the price list was last asked for, and whether it is still the
+  /// old one or none: it is asked for again after a while.
+  DateTime? priceBookAsked;
+  bool priceBookOld = false;
+
   // The estimate shown beside the plan, worked out once per change.
   HouseDocument? costChipFor;
 
   /// The language [costChip] was written in: a switch writes it again.
   AppLang? costChipLang;
   String costChip = '';
+
+  /// The house under the finger last priced, how far it is from the one the
+  /// drag began with, and the pause before the next is priced.
+  HouseDocument? dragCostFor;
+  double dragCost = 0;
+  Timer? dragCostTimer;
 
   /// How many findings of the issues tab ask for a change (严重 and 建议改),
   /// counted once per document for the plan page's reminder.
@@ -591,12 +605,19 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// The parts coloured by how much of the money each takes, not each
   /// in its own colour.
   bool costHeatOn = false;
+  HeatBy costHeatBy = HeatBy.amount;
+
+  /// The parts by dearness, for the split and the measure worked out from.
+  (CostBreakdown, HeatBy, List<PartHeat>)? heatCache;
 
   /// Each kept plan costed at today's prices, for the house and the
   /// price book it was worked out with (see [CostToolsPart.costPlanToday]).
   final costPlanNow =
       <String, (HouseDocument, PriceBook?, SavedPlan, SavedPlan)>{};
   bool costHow = false;
+
+  /// The plan last compared, for the house and prices it was compared with.
+  (SavedPlan, HouseDocument, PriceBook?, CostEstimate)? costCompared;
   bool costHintSeen = false;
 
   /// The building stage the cost view plays up to, or null for the
@@ -606,6 +627,18 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// What a phone's cost page has open: `part:` and its key, or 'basis'
   /// (the prices); null for the whole house.
   String? costOpen;
+
+  /// The pages gone through to [costOpen], for the way back; and what was
+  /// last looked at on one: a slope of the roof, a wall.
+  List<String?> costTrail = const [];
+
+  /// The cost page left to see its place on the plan: the cost opens there
+  /// again.
+  String? costLeft;
+
+  /// The ways to save, and the estimate and design they were found for.
+  (CostEstimate, HouseDocument, List<Saving>)? savingsCache;
+  final costSeen = <String, int>{};
 
   // A press only changes presentation. A choice belongs to the current
   // document + quote list, and cannot be committed after either changes.
@@ -689,7 +722,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     if (value == tab) return;
     budgetDetailsOpen = false;
     modelFromBudget = false;
-    costOpen = null;
+    final from = value == 'cost' ? costFromPlan() : null;
+    costOpen = from;
+    costTrail = const [];
+    costLeft = null;
+    if (from != null) costLens = 'parts';
     listPro(value);
     wallTrial = null;
     Haptic.tick();
@@ -708,8 +745,18 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// deleted as one. Empty when one thing at a time is picked.
   final pickedFurniture = <String>{};
 
+  /// The furniture's names on a phone's plan: they come at 1.6 and go below
+  /// 1.4, so they do not blink while two fingers hold the edge of it.
+  bool get namesAtZoom =>
+      _namesAtZoom = canvasZoom >= (_namesAtZoom ? 1.4 : 1.6);
+  bool _namesAtZoom = false;
+
+  /// Doors and windows picked together, to be sized as one.
+  final pickedOpenings = <String>{};
+
   void clearSelection() {
     pickedFurniture.clear();
+    pickedOpenings.clear();
     panelFull = false;
     roomUses = false;
     selectedRoomId = null;
@@ -1090,6 +1137,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     LastOpenProject.write(null);
     wallHoldTimer?.cancel();
     changeNoteTimer?.cancel();
+    dragCostTimer?.cancel();
     flashTimer?.cancel();
     previewTimer?.cancel();
     costPlay?.cancel();

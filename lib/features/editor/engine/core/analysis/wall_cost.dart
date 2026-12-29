@@ -1,7 +1,9 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/commands/cost_commands.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
@@ -212,16 +214,10 @@ class WallCost {
       .firstOrNull;
 }
 
-/// Thickness of the outside masonry, mm, and the block an aerated wall is
-/// laid of.
-double _blockVolume(double thickness) => 0.6 * 0.2 * thickness / 1000;
-
 /// Pieces of [unit] in [m3] of outside wall [thickness] mm thick.
-int masonryPieces(MasonryUnit unit, double m3, double thickness) =>
-    (unit == MasonryUnit.aerated
-            ? m3 / _blockVolume(thickness)
-            : m3 * unitsPerM3[unit]!)
-        .round();
+int masonryPieces(MasonryUnit unit, double m3, double thickness,
+        [BlockSpec? block]) =>
+    (m3 * piecesPerM3(unit, block ?? BlockSpec.usual(unit), thickness)).round();
 
 /// Masonry of the outside walls without the gables, m³: what the walls of
 /// the floors share. The gables stand above them, under the roof.
@@ -267,7 +263,8 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
       {String detail = '', double? perPriceUnit}) {
     final priceKey = materialPriceKey(key);
     final priceUnit = priceUnitOf(priceKey) ?? unit;
-    final p = productPrice(priceKey, cur, spec, book: book);
+    final p = productPrice(priceKey, cur, spec,
+        book: book, detail: detail, id: detail.isEmpty ? key : '$key/$detail');
     return WallMaterial(
         key: key,
         quantity: quantity,
@@ -285,16 +282,19 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
           if (p.quantity > 0) p
       ]);
 
-  final pieces = masonryPieces(unit, m3, thickness);
-  final main = switch (unit) {
-    MasonryUnit.aerated => item('blockAerated', pieces.toDouble(), 'pcs',
-        detail: '600×200×${thickness.round()}',
-        perPriceUnit: _blockVolume(thickness)),
-    MasonryUnit.brick =>
-      item('brick', pieces.toDouble(), 'pcs', detail: '250×120×65'),
-    MasonryUnit.cinder =>
-      item('blockCinder', pieces.toDouble(), 'pcs', detail: '390×190×188'),
-  };
+  final block = spec.details.block(unit);
+  final pieces = masonryPieces(unit, m3, thickness, block);
+  final main = item(
+      switch (unit) {
+        MasonryUnit.aerated => 'blockAerated',
+        MasonryUnit.brick => 'brick',
+        MasonryUnit.cinder => 'blockCinder',
+      },
+      pieces.toDouble(),
+      'pcs',
+      detail: blockSize(block, thickness),
+      perPriceUnit:
+          unit == MasonryUnit.aerated ? blockVolume(block, thickness) : null);
   final rest = <WallMaterial>[];
   if (unit == MasonryUnit.aerated) {
     rest.add(item('glue', m3 * gluePerM3Aerated, 'kg', perPriceUnit: 1 / 25));
@@ -305,7 +305,7 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
     rest.add(item('rebar', bar * barKgPerM(8), 'kg',
         detail: 'Ø8', perPriceUnit: 0.001));
   } else {
-    final mortar = m3 * mortarPerM3[unit]!;
+    final mortar = mortarIn(unit, block, thickness) * m3;
     rest.add(group('mortar', [
       item('cement', mortar * cementPerM3Mortar, 'kg', perPriceUnit: 0.001),
       item('sand', mortar * sandPerM3Mortar, 'm3'),
@@ -408,8 +408,8 @@ HouseDocument withOuterUnit(HouseDocument doc, MasonryUnit unit) =>
         axes: doc.axes,
         floors: doc.floors,
         roof: doc.roof,
-        extras: doc.extras
-            .copyWith(cost: doc.extras.cost.copyWith(outerUnit: unit)));
+        extras:
+            doc.extras.copyWith(cost: withUnit(doc.extras.cost, outer: unit)));
 
 /// The same design with the inner walls built of [unit].
 HouseDocument withInnerUnit(HouseDocument doc, MasonryUnit unit) =>
@@ -421,8 +421,8 @@ HouseDocument withInnerUnit(HouseDocument doc, MasonryUnit unit) =>
         axes: doc.axes,
         floors: doc.floors,
         roof: doc.roof,
-        extras: doc.extras
-            .copyWith(cost: doc.extras.cost.copyWith(innerUnit: unit)));
+        extras:
+            doc.extras.copyWith(cost: withUnit(doc.extras.cost, inner: unit)));
 
 /// What building every outside wall of [unit] would do: the pieces wall
 /// [ref] would need and the whole estimate after.
@@ -453,7 +453,7 @@ List<UnitSwap> unitSwaps(HouseDocument doc, DerivedHouse derived, WallRef ref,
     for (final u in MasonryUnit.values)
       UnitSwap(
           unit: u,
-          pieces: masonryPieces(u, m3, thickness),
+          pieces: masonryPieces(u, m3, thickness, spec.details.block(u)),
           houseTotal: u == (inner ? spec.innerUnit : spec.outerUnit)
               ? estimateCost(doc, derived, currency: currency, book: book).total
               : estimateCost(

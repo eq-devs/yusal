@@ -72,6 +72,9 @@ final number = ArgType(const {'type': 'number'},
 final flag = ArgType(const {'type': 'boolean'},
     (v, at) => v is bool ? v : _bad(at, 'expected true or false'));
 
+/// An object the command reads field by field.
+const record = ArgType({'type': 'object'}, _object);
+
 /// The id of something in the house: [of] says of what.
 ArgType reference(String of) => ArgType({
       'type': 'string',
@@ -605,6 +608,19 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       [_need('roomId', _room), _need('value', text)]),
   CommandSpec('SetRoomType', 'rooms', 'Set what a room is used as.',
       [_need('roomId', _room), _need('value', choice(RoomType.values))]),
+  CommandSpec(
+      'CopyRoom',
+      'rooms',
+      'Fit out another room as this one: its use, furniture and points, and '
+          'on asking its windows. Whole or not at all.',
+      [
+        _need('roomId', _room),
+        _need('toRoomId', _room),
+        _may('mirror', word(const ['horizontal', 'vertical'])),
+        _may('replace', flag,
+            'Take out what stands there; without it a room in use is refused.'),
+        _may('windows', flag),
+      ]),
   CommandSpec('MergeRooms', 'rooms', 'Join two rooms that share a side.',
       [_need('roomIdA', _room), _need('roomIdB', _room), _confirmHosted]),
   CommandSpec('SplitSpace', 'rooms',
@@ -665,6 +681,13 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     _may('width', integer),
     _may('height', integer),
     _may('sill', integer),
+  ]),
+  CommandSpec('ResizeOpenings', 'openings',
+      'Give several openings one size or sill; all or none change.', [
+    _need('openingIds', listOf(_opening)),
+    _may('width', integer),
+    _may('height', integer),
+    _may('sill', integer, 'Of windows and sliding doors.'),
   ]),
   CommandSpec('MoveOpening', 'openings',
       'Move an opening along its wall or to another.', [
@@ -951,6 +974,23 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
     const CommandArgument('region', text,
         nullable: true, note: 'Where the house is built, for local prices.'),
   ]),
+  CommandSpec(
+      'SetCostDetails',
+      'cost',
+      'Change how things are bought and built: the sheet, timber and blocks '
+          'used, whole packs, what suppliers bring, how far services are '
+          'drawn, stages given to a contractor, spending limits.',
+      [
+        _need('details', record,
+            'Fields to change; null takes one back to its default.')
+      ]),
+  CommandSpec(
+      'RecordSite',
+      'cost',
+      'Write orders, deliveries, use of materials, contracts and payments '
+          'into the book of the site. Entries are never changed; a reverse '
+          'entry takes one back.',
+      [_need('events', listOf(record))]),
   CommandSpec(
       'AddCostItem', 'cost', 'Add a line of your own to the estimate.', [
     _need('name', text),

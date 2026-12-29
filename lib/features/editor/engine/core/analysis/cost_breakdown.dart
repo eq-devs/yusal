@@ -146,9 +146,8 @@ CostBreakdown costBreakdown(HouseDocument doc, DerivedHouse derived,
   for (final l in e.lines) {
     (lines[partOfLine(l, attic: attic)] ??= []).add(l);
   }
-  final priced = priceMaterials(
-      materialList(doc, derived, estimate: e), e.currency, spec,
-      book: book);
+  final priced =
+      priceMaterials(materialList(doc, derived), e.currency, spec, book: book);
   final rows = <String, List<WallMaterial>>{};
   for (final m in priced) {
     final l = m.line;

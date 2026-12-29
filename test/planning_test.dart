@@ -122,7 +122,11 @@ void main() {
           .where((l) => l.service)
           .fold(0.0, (sum, l) => sum + l.total);
       expect(services, greaterThan(0));
-      expect(e.labour, closeTo((e.materials - services) * 0.35, 1));
+      // Work is a share of the thing finished, not of the bare products in it.
+      final worked = e.lines
+          .where((l) => !l.service)
+          .fold(0.0, (sum, l) => sum + (l.labourBase ?? l.total));
+      expect(e.labour, closeTo(worked * 0.35, 1));
       expect(e.total, closeTo((e.materials + e.labour) * 1.10, 1));
       // A village house of 130 m²: roughly 1,500–4,000 ¥ per m².
       expect(e.perArea, inInclusiveRange(1500, 4000));
@@ -141,7 +145,7 @@ void main() {
       final loaded = roundTrip(doc);
       final after = estimateCost(loaded, deriveHouse(loaded));
       expect(after.lines.firstWhere((l) => l.key == 'concrete').total,
-          closeTo(concrete.quantity * 600, 1e-6));
+          (concrete.quantity * 600).round());
       expect(after.labourPct, 40);
       expect(after.stageMaterials('other'), 3000);
       expect(after.stageLabour('other'), 0);

@@ -3,6 +3,23 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-28 A published house carried the names of cost lines the owner wrote in for themselves (a crew, a deal) in its public quantities. → `test/platform/publish_private_test.dart` 'nothing private goes out with a published house'.
+- 2026-12-28 Going back to an earlier version within half an hour of the last one kept lost the design of now, and took back the payments and deliveries written since. The present is always kept first, and what happened on the site stays. → `test/house_safety_test.dart` 'going back keeps what is there now, however recent', 'going back does not undo what was paid and received'.
+- 2026-12-28 A supplier's price for Ø12 bar became the price of every bar: own prices were kept by kind. Taken from a product with several sizes, a price is that size's alone (`ownPriceKey`). → `test/cost/savings_test.dart`.
+- 2026-12-28 Insulation, facade, roof rolls, doors, floors and finishes were still two books: the list priced the products and the budget a rate per square metre, so a new tile price changed nothing and the ground slab was on no list. → `test/cost/surfaces_test.dart` 'everything bought is in the budget, once'.
+- 2026-12-28 150 mm of insulation cost what 100 mm does, and a house on a slab foundation paid for a second ground floor. → `test/cost/surfaces_test.dart`.
+- 2026-12-28 A payment could be written down on the cost page and in the schedule, and neither saw the other nor the book of payments; stage budgets did not add up to the estimate when the reserve is on materials only. → `test/cost/stages_test.dart`.
+- 2026-12-28 Leaving the editor with a finger still on a wall threw when the finger was lifted. → `test/cost/live_test.dart` 'a second finger or leaving the page drops the drag'.
+- 2026-12-28 A slow answer for the city chosen before could take the place of the prices of the city chosen now, and prices that did not load were never asked for again. → `test/cost/pages_test.dart` 'E02'.
+- 2026-12-28 Market prices were taken for Almaty when no city had been said. → `test/cost/pages_test.dart` 'no city is assumed'.
+- 2026-12-28 Goods in the store were taken off in every stage that needs them. They serve the stages in the order they are built. → `test/cost/plan_cases_test.dart` 'I04'.
+- 2026-12-28 The budget and the shopping list were worked out apart, so the same roof cost 3.3 M in one and 1.2 M in the other. The list is the one book now; budget lines are what it buys for them. → `test/cost/ledger_test.dart` 'every way of adding up is the same money'.
+- 2026-12-28 Screws, rolls and bags were listed as whole packs and priced by the piece. → `test/cost/plan_cases_test.dart` 'Q01', 'Q03'.
+- 2026-12-28 Masonry was counted twice at every corner and where walls meet, and a cut-out house had the roof of a whole rectangle. → `test/cost/ledger_test.dart` 'walls and roofs measured once'.
+- 2026-12-28 A price typed for aerated blocks stayed on the wall after it was changed to brick. → `test/cost/details_test.dart` 'E06'.
+- 2026-12-28 Three lorries were charged whatever the suppliers brought. → `test/cost/ledger_test.dart` 'lorries only for what no supplier brings'.
+- 2026-12-28 One real price in a mix made the whole line read as priced for the region. Each line says how much of it is from where. → `test/estimate_materials_test.dart` 'a region and the user price the products'.
+- 2026-12-28 Savings offered together were the sum of each alone, though they share bags and lorries. → `test/cost_choices_test.dart` 'several savings together'.
 - 2026-12-28 A house's picture that failed to load once stayed missing until the app was restarted. → `test/session_end_test.dart` 'a picture that failed to load once'.
 - 2026-12-28 Killed while saving a new sign-in token, or with the keystore locked, the app could come back signed out. → `test/session_end_test.dart` 'killed while saving'.
 - 2026-12-28 Restoring a backup overwrote newer work that sat in the trash. It stays as an earlier version now. → `test/house_safety_test.dart` 'a backup restored over newer work'.

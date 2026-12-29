@@ -240,7 +240,12 @@ extension FurnitureToolPart on HouseEditorState {
         // and it never leaves the house.
         final moved = snapToWalls(
             f.copyWith(x: snap50(f.x + delta.dx), y: snap50(f.y + delta.dy)),
-            [for (final r in base.roomGeometry) r.clearRects]);
+            [for (final r in base.roomGeometry) r.clearRects],
+            // As near on the glass at any zoom.
+            reach: (14 * mmPerPixel(interactionPainter(), size))
+                .round()
+                .clamp(20, 250),
+            before: furnitureDraft);
         furnitureDraft =
             moveOntoFloor(moved, furnitureFloor(history.present, floor.id)) ??
                 furnitureDraft ??

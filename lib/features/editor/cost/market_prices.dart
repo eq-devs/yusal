@@ -13,6 +13,7 @@ import 'package:yusal/localization/l10n.dart' show failureText;
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/cost/cost.dart';
 
 String get marketTitle => tr3('材料与施工报价', 'Материалдар мен жұмыс бағасы',
     'Цены материалов и работ', 'Material and service quotes',
@@ -31,8 +32,11 @@ String _day(DateTime day) => day.toIso8601String().split('T').first;
 DateTime _pricingToday() =>
     DateTime.now().toUtc().add(const Duration(hours: 5));
 
+String marketPartName(MarketLine p) =>
+    p.product == null ? costLineName(p.material) : buyName(p.material);
+
 String _partTitle(MarketLine p) {
-  final name = costLineName(p.material);
+  final name = marketPartName(p);
   final spec = [
     if (p.material != 'concrete_pump') p.grade ?? _specPending,
     if (p.diameter != null) 'Ø${p.diameter}',
@@ -331,12 +335,16 @@ class _PaidDialogState extends State<_PaidDialog> {
 
 extension MarketPriceEditorPart on HouseEditorState {
   Future<void> reviewMarketPrices() async {
+    // Prices belong to a place, so the place comes first; none is assumed.
+    if (history.present.extras.cost.region == null) {
+      await pickRegion();
+      if (!mounted) return;
+    }
     final doc = history.present;
     final spec = doc.extras.cost;
     final current = spec.marketSnapshot;
-    // Almaty has supplier prices; other places get the statistics bureau's
-    // regional or national reference, and say so line by line.
-    final region = spec.region ?? 'almaty';
+    final region = spec.region;
+    if (region == null) return;
     final resolved = await showDialog<Map<String, dynamic>>(
         context: context,
         builder: (ctx) => _MarketReview(

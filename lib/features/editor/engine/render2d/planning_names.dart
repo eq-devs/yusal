@@ -148,6 +148,9 @@ String costLineName(String key) => switch (key) {
       'scaffold' => tr3('脚手架租赁', 'Құрылыс мінбесін жалдау', 'Аренда лесов',
           'Scaffolding hire',
           ky: 'Курулуш тепкичин ижарага алуу', uz: 'Havoza ijarasi'),
+      'contract' => tr3('施工队总包', 'Мердігер, түгел', 'Подрядчик, под ключ',
+          'Contractor, all in',
+          ky: 'Подрядчик, толугу менен', uz: 'Pudratchi, toʻliq'),
       'delivery' => tr3('材料运输 (车次)', 'Материал тасымалы (рейс)',
           'Доставка материалов (рейсы)', 'Material delivery (trips)',
           ky: 'Материал жеткирүү (рейс)', uz: 'Material yetkazish (reys)'),
@@ -264,6 +267,12 @@ String costLineName(String key) => switch (key) {
       'pipe' => tr3('水管与暖气管', 'Су және жылу құбыры',
           'Трубы водоснабжения и отопления', 'Water and heating pipes',
           ky: 'Суу жана жылытуу түтүктөрү', uz: 'Suv va isitish quvurlari'),
+      'floorPipe' => tr3('地暖管', 'Жылы еден құбыры', 'Труба тёплого пола',
+          'Underfloor heating pipe',
+          ky: 'Жылуу пол түтүгү', uz: 'Issiq pol quvuri'),
+      'manifold' => tr3('地暖分集水器', 'Жылы еден коллекторы',
+          'Коллектор тёплого пола', 'Underfloor heating manifold',
+          ky: 'Жылуу пол коллектору', uz: 'Issiq pol kollektori'),
       'radiator' => tr3('暖气片', 'Радиатор', 'Радиатор', 'Radiator',
           ky: 'Радиатор', uz: 'Radiator'),
       'boiler' => tr3(
@@ -431,6 +440,16 @@ String statusName(StageStatus s) => switch (s) {
 /// A line of the shopping list; lines copied from the estimate keep the
 /// estimate's name.
 String buyName(String key) => switch (key) {
+      'waterPipe' => tr3('给水管 (冷热)', 'Су құбыры (суық, ыстық)',
+          'Труба для воды (холодная, горячая)', 'Water pipe (cold and hot)',
+          ky: 'Суу түтүгү (муздак, ысык)', uz: 'Suv quvuri (sovuq, issiq)'),
+      'drainPipe' => tr3(
+          '排水管', 'Кәріз құбыры', 'Канализационная труба', 'Drain pipe',
+          ky: 'Канализация түтүгү', uz: 'Kanalizatsiya quvuri'),
+      'heatPipe' => tr3('暖气管 (供回)', 'Жылу құбыры (беру, қайту)',
+          'Труба отопления (подача, обратка)', 'Heating pipe (flow and return)',
+          ky: 'Жылуулук түтүгү (берүү, кайтуу)',
+          uz: 'Isitish quvuri (uzatish, qaytish)'),
       'concrete' =>
         tr3('混凝土', 'Бетон', 'Бетон', 'Concrete', ky: 'Бетон', uz: 'Beton'),
       'rebar' => tr3('钢筋', 'Арматура', 'Арматура', 'Rebar',
@@ -545,6 +564,27 @@ String buyName(String key) => switch (key) {
       'sandwichPipe' => tr3(
           '不锈钢保温烟管', 'Сэндвич құбыр', 'Сэндвич-труба', 'Insulated chimney pipe',
           ky: 'Сэндвич түтүк', uz: 'Sendvich quvur'),
+      'valley' => tr3('天沟板', 'Шатыр ойығы', 'Ендова', 'Valley trim',
+          ky: 'Чатыр өрөөнү', uz: 'Tom oʻyigʻi'),
+      'vergeTrim' => tr3('山墙与檐口收边', 'Шеткі планка',
+          'Торцевая и карнизная планка', 'Verge and eaves trim',
+          ky: 'Четки планка', uz: 'Chekka planka'),
+      'flashing' => tr3('烟囱泛水', 'Мұржа айналасының планкасы',
+          'Примыкание к трубе', 'Chimney flashing',
+          ky: 'Мор айланасынын планкасы', uz: 'Moʻri atrofi plankasi'),
+      'sealTape' => tr3('屋面密封条', 'Тығыздағыш таспа', 'Уплотнитель кровли',
+          'Roof sealing strip',
+          ky: 'Тыгыздоочу тасма', uz: 'Zichlagich lenta'),
+      'timberBracket' => tr3(
+          '木构连接件', 'Ағаш бекіткіші', 'Крепёж для стропил', 'Rafter bracket',
+          ky: 'Жыгач бекиткич', uz: 'Yogʻoch mahkamlagich'),
+      'woodProtect' => tr3('木材防火防腐剂', 'Ағашты қорғау құрамы',
+          'Огнебиозащита древесины', 'Wood preservative',
+          ky: 'Жыгачты коргоочу каражат', uz: 'Yogʻochni himoya vositasi'),
+      'skirting' => tr3('踢脚线', 'Плинтус', 'Плинтус', 'Skirting board',
+          ky: 'Плинтус', uz: 'Plintus'),
+      'primer' => tr3('底漆', 'Грунтовка', 'Грунтовка', 'Primer',
+          ky: 'Грунтовка', uz: 'Gruntovka'),
       'chimneyCap' => tr3(
           '烟囱帽', 'Мұржа қалпағы', 'Колпак на трубу', 'Chimney cap',
           ky: 'Мор калпагы', uz: 'Moʻri qalpogʻi'),

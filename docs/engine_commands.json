@@ -599,6 +599,44 @@
     }
   },
   {
+    "name": "CopyRoom",
+    "group": "rooms",
+    "summary": "Fit out another room as this one: its use, furniture and points, and on asking its windows. Whole or not at all.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "description": "id of a room"
+        },
+        "toRoomId": {
+          "type": "string",
+          "description": "id of a room"
+        },
+        "mirror": {
+          "type": "string",
+          "enum": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        "replace": {
+          "type": "boolean",
+          "description": "Take out what stands there; without it a room in use is refused."
+        },
+        "windows": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "roomId",
+        "toRoomId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "MergeRooms",
     "group": "rooms",
     "summary": "Join two rooms that share a side.",
@@ -966,6 +1004,38 @@
       },
       "required": [
         "openingId"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "ResizeOpenings",
+    "group": "openings",
+    "summary": "Give several openings one size or sill; all or none change.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "openingIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "description": "id of a opening"
+          }
+        },
+        "width": {
+          "type": "integer"
+        },
+        "height": {
+          "type": "integer"
+        },
+        "sill": {
+          "type": "integer",
+          "description": "Of windows and sliding doors."
+        }
+      },
+      "required": [
+        "openingIds"
       ],
       "additionalProperties": false
     }
@@ -2471,6 +2541,46 @@
         }
       },
       "required": [],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "SetCostDetails",
+    "group": "cost",
+    "summary": "Change how things are bought and built: the sheet, timber and blocks used, whole packs, what suppliers bring, how far services are drawn, stages given to a contractor, spending limits.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "details": {
+          "type": "object",
+          "description": "Fields to change; null takes one back to its default."
+        }
+      },
+      "required": [
+        "details"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "RecordSite",
+    "group": "cost",
+    "summary": "Write orders, deliveries, use of materials, contracts and payments into the book of the site. Entries are never changed; a reverse entry takes one back.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "required": [
+        "events"
+      ],
       "additionalProperties": false
     }
   },

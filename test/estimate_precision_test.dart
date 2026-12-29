@@ -76,9 +76,14 @@ void main() {
           e.lines.singleWhere((l) => l.key == 'masonryExt');
       expect(old.lineLabour(wall(old)), greaterThan(0));
       expect(after.lineLabour(wall(after)), 0);
-      expect(after.materials, old.materials);
+      // The contractor brings the blocks too, so some lorries go.
+      double delivery(CostEstimate e) =>
+          e.lines.singleWhere((l) => l.key == 'delivery').total;
+      final lorries = delivery(old) - delivery(after);
+      expect(lorries, greaterThan(0));
+      expect(old.materials - after.materials, closeTo(lorries, 0.01));
       expect(old.total - after.total,
-          closeTo(old.lineLabour(wall(old)) * 1.1, 0.01));
+          closeTo((old.lineLabour(wall(old)) + lorries) * 1.1, 0.01));
       final split = costBreakdown(saved, deriveHouse(saved));
       expect(split.parts.fold(0.0, (s, p) => s + p.budget) + after.contingency,
           closeTo(after.total, 0.01));

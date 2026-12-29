@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
+import 'package:yusal/features/editor/engine/core/commands/cost_commands.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/furniture_rules.dart';
 
@@ -91,7 +93,7 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
     String kind,
     Map<String, dynamic> args,
     String Function() newId) {
-  final x = state.extras;
+  var x = state.extras;
   ({UndoableDesignState? state, String? error}) ok(HouseExtras next) {
     final problems = next.problems();
     if (problems.isNotEmpty) return (state: null, error: problems.first.$2);
@@ -340,7 +342,9 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
         cost = cost.copyWith(currency: currency);
       } else if (currency != null) {
         if (cost.paid.isNotEmpty ||
+            x.schedule.any((s) => s.spent > 0) ||
             cost.items.isNotEmpty ||
+            cost.details.events.isNotEmpty ||
             cost.labourPrices.isNotEmpty) {
           return fail('请先处理原币种的付款记录、自定义项目和人工报价');
         }
@@ -352,6 +356,8 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
             installedPrices: const [],
             target: () => null,
             funds: () => null,
+            details: cost.details.copyWith(
+                contracts: const {}, limits: const {}, offers: const []),
             paid: const {});
       }
       if (args.containsKey('labourPct')) {
@@ -378,10 +384,10 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
         cost = cost.copyWith(prices: const {}, installedPrices: const []);
       }
       if (args['outerUnit'] != null) {
-        cost = cost.copyWith(outerUnit: args['outerUnit'] as MasonryUnit);
+        cost = withUnit(cost, outer: args['outerUnit'] as MasonryUnit);
       }
       if (args['innerUnit'] != null) {
-        cost = cost.copyWith(innerUnit: args['innerUnit'] as MasonryUnit);
+        cost = withUnit(cost, inner: args['innerUnit'] as MasonryUnit);
       }
       if (args['concreteOnSite'] != null) {
         cost = cost.copyWith(concreteOnSite: args['concreteOnSite'] as bool);
@@ -438,6 +444,13 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
             if (e.key != stage) e.key: e.value,
           if (paid != null && paid > 0) stage: paid
         });
+        // The schedule has a place for the same sum: only one is kept.
+        if (x.schedule.any((s) => s.key == stage && s.spent != 0)) {
+          x = x.copyWith(schedule: [
+            for (final s in x.schedule)
+              s.key == stage ? s.copyWith(spent: 0) : s
+          ]);
+        }
       }
       if (args.containsKey('region')) {
         final region = (args['region'] as String?)?.trim();
@@ -451,6 +464,31 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
         cost = cost.copyWith(marketSnapshot: () => snapshot);
       }
       return ok(x.copyWith(cost: cost));
+    case 'SetCostDetails':
+      final next =
+          patchDetails(x.cost, args['details'] as Map<String, dynamic>);
+      return next == null ? fail('造价设置无效') : ok(x.copyWith(cost: next));
+    case 'RecordSite':
+      final errors = <String>[];
+      final list = args['events'] as List;
+      final events = [
+        for (final (i, e) in list.indexed)
+          SiteEvent.fromJson(
+              e, '/$i', JsonReader((_, at, __) => errors.add(at)))
+      ];
+      if (errors.isNotEmpty || events.isEmpty) return fail('记录无法识别');
+      final (book, problem) = recordEvents(x.cost, events);
+      return book != null
+          ? ok(x.copyWith(cost: book))
+          : fail(switch (problem!) {
+              EntryProblem.repeated => '这个编号已经用过',
+              EntryProblem.nothing => '请填写数量或金额',
+              EntryProblem.noDate => '日期无效',
+              EntryProblem.notInStore => '库存没有这么多',
+              EntryProblem.tooMuchBack => '退回的比付出的多',
+              EntryProblem.noSuchEntry => '找不到要冲销或对应的记录',
+              EntryProblem.needed => '后面的记录还用着它，请先冲销后面的',
+            });
     case 'AddCostItem':
       final name = (args['name'] as String? ?? '').trim();
       if (name.isEmpty) return fail('请填写名称');
@@ -822,7 +860,15 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
           note: (args['note'] as String?)?.trim(),
           name: name);
       stages[index] = stage;
-      return ok(x.copyWith(schedule: stages));
+      return ok(x.copyWith(
+          schedule: stages,
+          // Written down here last, so this is the sum paid for it.
+          cost: args['spent'] != null && x.cost.paid.containsKey(key)
+              ? x.cost.copyWith(paid: {
+                  for (final e in x.cost.paid.entries)
+                    if (e.key != key) e.key: e.value
+                })
+              : null));
     case 'AddStage':
       final name = (args['name'] as String? ?? '').trim();
       if (name.isEmpty) return fail('请填写名称');

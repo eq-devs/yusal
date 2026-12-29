@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
-import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -30,8 +28,7 @@ void main() {
     final e = b.estimate;
     expect(b.parts.fold(0.0, (s, p) => s + p.budget),
         closeTo(e.materials + e.labour, 1e-3));
-    final list = priceMaterials(materialList(doc, derived, estimate: e),
-        e.currency, doc.extras.cost);
+    final list = e.purchases;
     final rows = b.parts
         .expand((p) => p.rows)
         .fold(0.0, (s, r) => s + r.amount);

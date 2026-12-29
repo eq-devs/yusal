@@ -178,6 +178,51 @@ List<(String, Map<String, dynamic>)> commandsFor(HouseDocument doc) {
   add('SetMainEntrance', {'openingId': 'no-such-opening'});
   add('SetMainEntrance', {'openingId': 5});
   add('SetMainEntrance', {});
+  for (final details in <Map<String, dynamic>>[
+    {
+      'timber': {'stock': 4500, 'kerf': 4},
+      'loose': ['screw']
+    },
+    {
+      'blocks': {
+        'aerated': {'length': 600, 'height': 250}
+      }
+    },
+    {
+      'contracts': {'walls': 4000000},
+      'limits': {'roof': 100}
+    },
+    {
+      'services': {
+        'electric': {'state': 'done'}
+      },
+      'formUses': 3
+    },
+    {
+      'sheet': {'total': 100}
+    },
+    {
+      'contracts': {'walls': -1}
+    },
+    {'timber': 'long'},
+    {'events': <Object>[]},
+  ]) {
+    add('SetCostDetails', {'details': details});
+  }
+  for (final (i, event) in <Map<String, dynamic>>[
+    {'kind': 'receive', 'item': 'brick', 'quantity': 5000},
+    {'kind': 'use', 'item': 'brick', 'quantity': 900000},
+    {'kind': 'contract', 'amount': 500000, 'stage': 'walls'},
+    {'kind': 'refund', 'amount': 5},
+    {'kind': 'reverse', 'ref': 'nothing'},
+    {'kind': 'steal', 'amount': 5},
+  ].indexed) {
+    add('RecordSite', {
+      'events': [
+        {'id': 'e$i', 'date': '2026-12-28', ...event}
+      ]
+    });
+  }
   for (final kind in commandCatalog.map((c) => c.kind)) {
     add(kind, {});
     add(kind, {

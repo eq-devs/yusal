@@ -1,5 +1,7 @@
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 
 /// The building schedule: what each built-in stage covers, what to check
 /// before moving on, planned dates and the budget of each stage. Pure
@@ -130,11 +132,51 @@ List<PlannedStage> planStages(List<BuildStage> stages) {
 /// Budget of each schedule stage from the estimate, labour included and
 /// the contingency spread evenly.
 Map<String, double> stageBudgets(CostEstimate estimate) {
-  final share = 1 + estimate.contingencyPct / 100;
+  final share = 1 + estimate.reserveShare;
   return {
     for (final e in stageCosts.entries)
       e.key: e.value.fold(0.0, (s, k) => s + estimate.stageTotal(k)) * share
   };
+}
+
+/// What is paid for each stage of [x] in all: the sum once written down for
+/// it, on the cost page or in the schedule, and the payments in the book.
+Map<String, int> paidByStage(HouseExtras x) {
+  final out = {...writtenAsPaid(x)};
+  for (final e in SiteLedger.of(x.cost.details.events).paidByStage.entries) {
+    out[e.key] = (out[e.key] ?? 0) + e.value;
+  }
+  return out;
+}
+
+/// The one sum written down for each stage before there was a book. The
+/// cost page and the schedule are two places for the same money, so they
+/// are never added together.
+Map<String, int> writtenAsPaid(HouseExtras x) => {
+      for (final s in x.schedule)
+        if (s.spent > 0) s.key: s.spent,
+      ...x.cost.paid,
+    };
+
+/// The products each stage of the schedule needs: how many are all there,
+/// and how many are there in all. A product two stages need is counted for
+/// the earlier first.
+Map<String, ({int here, int all})> goodsByStage(
+    List<MaterialCost> purchases, SiteLedger book) {
+  final before = <String, double>{};
+  final out = <String, ({int here, int all})>{};
+  for (final e in stageCosts.entries) {
+    for (final c in purchases) {
+      if (!e.value.contains(c.line.stage)) continue;
+      final id = c.line.id;
+      final short = book.stillToOrder(id, c.line.quantity,
+          before: before[id] ?? 0, coming: false);
+      before[id] = (before[id] ?? 0) + c.line.quantity;
+      final o = out[e.key] ?? (here: 0, all: 0);
+      out[e.key] = (here: o.here + (short < .005 ? 1 : 0), all: o.all + 1);
+    }
+  }
+  return out;
 }
 
 /// Share of the work done: finished stages count fully, stages under way

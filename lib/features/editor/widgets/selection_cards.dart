@@ -31,6 +31,7 @@ extension SelectionCardsPart on HouseEditorState {
       if (u != null) return utilityCard(u);
     }
     if (pickedFurniture.isNotEmpty) return pickedCard();
+    if (pickedOpenings.isNotEmpty) return pickedOpeningsCard();
     if (selectedFurnitureId != null) {
       final f = history.present.extras.furniture
           .where((f) => f.id == selectedFurnitureId)
@@ -97,6 +98,7 @@ extension SelectionCardsPart on HouseEditorState {
   String get selectionIdentity =>
       selectedUtilityId ??
       selectedFurnitureId ??
+      (pickedOpenings.isEmpty ? null : 'openings') ??
       selectedOpeningId ??
       selectedRoomId ??
       switch (barWall) {
@@ -472,6 +474,12 @@ extension SelectionCardsPart on HouseEditorState {
               uz: 'Keyingi xona bilan birlashtirish'),
           icon: YIcons.join,
           onPressed: () => mergeRoom(room)),
+      if (history.present.floors.fold(0, (s, f) => s + f.rooms.length) > 1)
+        Btn(
+            key: const Key('room-copy'),
+            label: copyRoomLabel,
+            icon: YIcons.copy,
+            onPressed: () => copyRoomTo(room)),
       Btn(
           label: tr3(
               '删除房间', 'Бөлмені жою', 'Удалить комнату', 'Delete the room',
@@ -924,6 +932,7 @@ extension SelectionCardsPart on HouseEditorState {
                     'openingId': o.id,
                     'position': {'type': 'center'}
                   })),
+          pickOpeningsButton(o),
         ],
         children: [
           KvGrid([

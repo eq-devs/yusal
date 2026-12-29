@@ -6,6 +6,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/editor/page.dart';
@@ -46,9 +47,13 @@ extension BuildTabPart on HouseEditorState {
     final e = estimate;
     final sym = currencySymbol(e.currency);
     final budgets = stageBudgets(e);
-    final spent = stages.fold(0, (s, x) => s + x.spent);
-    final budget = budgets.values.fold(0.0, (s, v) => s + v) +
-        e.stageMaterials('other') * (1 + e.contingencyPct / 100);
+    final paid = paidByStage(doc.extras);
+    final spent = paid.values.fold(0, (s, x) => s + x);
+    final budget = e.total;
+    final events = doc.extras.cost.details.events;
+    final goods = events.isEmpty
+        ? const <String, ({int here, int all})>{}
+        : goodsByStage(e.purchases, SiteLedger.of(events));
     final done = progress(stages);
     final days = stages.fold(0, (s, x) => s + x.days);
     final first = plan.map((p) => p.start).whereType<DateTime>().firstOrNull;
@@ -149,6 +154,8 @@ extension BuildTabPart on HouseEditorState {
       final s = p.stage;
       final checks = stageChecks[s.key] ?? const [];
       final b = budgets[s.key];
+      final sum = paid[s.key] ?? 0;
+      final came = goods[s.key];
       final o = offsets[s.key]!;
       final open = expandedStage == s.key;
       return Sheet(
@@ -208,15 +215,17 @@ extension BuildTabPart on HouseEditorState {
                               '${formatDay(p.start!)} → ${formatDay(p.end!)}',
                             if (b != null)
                               '${tr3('预算', 'смета', 'смета', 'estimate', ky: 'смета', uz: 'smeta')} $sym ${groupDigits(b)}',
-                            if (s.spent > 0)
-                              '${tr3('已花', 'жұмсалды', 'потрачено', 'spent', ky: 'жумшалды', uz: 'sarflandi')} $sym ${groupDigits(s.spent)}',
+                            if (sum > 0)
+                              '${tr3('已花', 'жұмсалды', 'потрачено', 'spent', ky: 'жумшалды', uz: 'sarflandi')} $sym ${groupDigits(sum)}',
+                            if (came != null && came.here > 0)
+                              '${tr3('材料到了', 'материал келді', 'материалы', 'materials here', ky: 'материал келди', uz: 'material keldi')} ${came.here}/${came.all}',
                             if (checks.isNotEmpty)
                               '✓ ${s.checks.where((c) => c < checks.length).length}/${checks.length}',
                           ].join(' · '),
                           style: TextStyle(
                               fontSize: 12,
                               color:
-                                  b != null && s.spent > b ? t.crit : t.muted)),
+                                  b != null && sum > b ? t.crit : t.muted)),
                     ])),
             if (open) ...[
               const SizedBox(height: 8),
@@ -261,10 +270,17 @@ extension BuildTabPart on HouseEditorState {
                     action('SetStage', {'stageKey': s.key, 'days': v.round()});
                   }
                 }),
-                Kv('$sym ${groupDigits(s.spent)}',
+                Kv('$sym ${groupDigits(sum)}',
                     tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi'), onTap: () async {
+                  // A stage of the estimate has its payments in the book;
+                  // a sum written down before stays to be corrected.
+                  final once = writtenAsPaid(doc.extras)[s.key] ?? 0;
+                  if (stageCosts.containsKey(s.key) &&
+                      (once == 0 || once != sum)) {
+                    return recordMoney(stage: s.key);
+                  }
                   final v = await askAmount(
-                      '${tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi')} ($sym)', s.spent);
+                      '${tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi')} ($sym)', once);
                   if (v != null) {
                     action('SetStage', {'stageKey': s.key, 'spent': v.round()});
                   }

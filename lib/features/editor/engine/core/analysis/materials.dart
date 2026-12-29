@@ -4,7 +4,14 @@ import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
+import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
+import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
+import 'package:yusal/features/editor/engine/core/analysis/roof_sheets.dart';
+import 'package:yusal/features/editor/engine/core/analysis/roof_timber.dart';
+import 'package:yusal/features/editor/engine/core/analysis/services.dart';
+import 'package:yusal/features/editor/engine/core/analysis/surface_layout.dart';
 
 /// The shopping list of a house: the quantities of the model turned into
 /// what is bought, by a recipe for each part (a cubic metre of block wall
@@ -25,7 +32,9 @@ class MaterialLine {
       this.weight,
       this.estimated = false,
       this.priceFactor = 1,
-      this.parts = const {}});
+      this.packSize,
+      this.parts = const {},
+      this.lines = const {}});
 
   /// What it is, a key of the material names; a line copied from the
   /// estimate keeps the estimate's key.
@@ -63,6 +72,16 @@ class MaterialLine {
   /// house it goes into (one of [materialParts]): the bricks of the
   /// outside walls apart from those of the inner walls.
   final Map<String, double> parts;
+
+  /// How much a whole pack holds, in [unit]; null when it is not packed.
+  final double? packSize;
+
+  /// The same net quantity by the line of the estimate it is part of, for
+  /// the lines the list covers whole.
+  final Map<String, double> lines;
+
+  /// What tells this product and size from every other.
+  String get id => detail.isEmpty ? key : '$key/$detail';
 }
 
 /// The parts of the house a material can go into, from the ground up.
@@ -96,12 +115,6 @@ const chimneyLines = {'chimney', 'chimney_steel', 'stove', 'fireplace'};
 /// Bars come 11.7 m long.
 const barLength = 11.7;
 
-/// Size of each masonry unit, mm; an aerated block is as thick as the
-/// wall. How many go to a cubic metre is in material_prices.dart.
-const _unitSize = {
-  MasonryUnit.brick: '250×120×65',
-  MasonryUnit.cinder: '390×190×188'
-};
 const _unitKey = {
   MasonryUnit.aerated: 'blockAerated',
   MasonryUnit.brick: 'brick',
@@ -120,14 +133,23 @@ class _Raw {
   bool estimated;
   double net = 0;
   final parts = <String, double>{};
+  final lines = <String, double>{};
 }
 
-/// [estimate] is the estimate of the same document when the caller has it.
-List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
-    {CostEstimate? estimate}) {
+/// The rolls turned up inside the parapet of a flat roof, m².
+double parapetFlashing(HouseDocument doc, FloorBase top) {
+  final round = top.edges
+      .where((e) => e.kind == 'exterior')
+      .fold(0.0, (s, e) => s + (e.end.pos - e.start.pos) / 1000);
+  return math.max(0.0, round - 8 * doc.defaults.outerWallThickness / 1000) *
+      0.3;
+}
+
+List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final x = doc.extras;
   final f = x.foundation;
   final spec = x.cost;
+  final skipped = spec.details.skipped.toSet();
   final raw = <(String, String, String), _Raw>{};
   void add(String key, String stage, double net, String unit,
       {int waste = 0,
@@ -137,68 +159,82 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
       double? weightPer,
       bool estimated = false,
       double priceFactor = 1,
-      String? part}) {
-    if (net <= 0) return;
+      String? part,
+      String? line}) {
+    if (net <= 0 || skipped.contains(line)) return;
     final r = raw.putIfAbsent(
         (stage, key, detail),
         () => _Raw(
             unit, waste, packSize, pack, weightPer, estimated, priceFactor));
     r
       ..net += net
-      ..estimated = r.estimated && estimated;
+      // One guess in it makes the whole a guess.
+      ..estimated = r.estimated || estimated;
+    if (line != null) r.lines[line] = (r.lines[line] ?? 0) + net;
     final into = part ?? stageParts[stage] ?? stage;
     r.parts[into] = (r.parts[into] ?? 0) + net;
   }
 
   void bar(String stage, int dia, double mm,
-          {bool estimated = false, String? part}) =>
+          {bool estimated = false, String? part, String? line}) =>
       add('rebar', stage, mm / 1000, 'm',
           part: part,
+          line: line,
           waste: 5,
           detail: 'Ø$dia',
           packSize: barLength,
           pack: 'bar',
           weightPer: barKgPerM(dia),
           estimated: estimated);
-  void cement(String stage, double kg, {String? part}) =>
+  void cement(String stage, double kg, {String? part, String? line}) =>
       add('cement', stage, kg, 'kg',
-          packSize: 50, pack: 'bag', priceFactor: 0.001, part: part);
+          packSize: 50,
+          pack: 'bag',
+          priceFactor: 0.001,
+          part: part,
+          line: line);
   // Bought ready-mixed, or mixed on site from cement, sand and stone.
-  void concrete(String stage, double mm3, {String grade = '', String? part}) {
+  void concrete(String stage, double mm3,
+      {String grade = '', String? part, String? line}) {
     final m3 = mm3 / 1e9 * 1.03;
     if (!spec.concreteOnSite) {
       add('concrete', stage, mm3 / 1e9, 'm3',
-          waste: 3, detail: grade, part: part);
+          waste: 3, detail: grade, part: part, line: line);
       return;
     }
-    cement(stage, m3 * cementPerM3(grade), part: part);
-    add('sand', stage, m3 * sandPerM3Concrete, 'm3', waste: 10, part: part);
+    cement(stage, m3 * cementPerM3(grade), part: part, line: line);
+    add('sand', stage, m3 * sandPerM3Concrete, 'm3',
+        waste: 10, part: part, line: line);
     add('crushedStone', stage, m3 * stonePerM3Concrete, 'm3',
-        waste: 10, part: part);
+        waste: 10, part: part, line: line);
   }
 
   // Foundation.
   final fd = foundationTakeoff(doc, derived);
-  concrete('found', fd.concrete, grade: f.concrete);
-  bar('found', f.barDia, fd.mainBarLength);
-  bar('found', f.partitionBarDia, fd.partitionBarLength);
-  bar('found', f.stirrupDia, fd.stirrupLength);
-  bar('found', f.partitionStirrupDia, fd.partitionStirrupLength);
+  concrete('found', fd.concrete, grade: f.concrete, line: 'concrete');
+  bar('found', f.barDia, fd.mainBarLength, line: 'rebar');
+  bar('found', f.partitionBarDia, fd.partitionBarLength, line: 'rebar');
+  bar('found', f.stirrupDia, fd.stirrupLength, line: 'rebar');
+  bar('found', f.partitionStirrupDia, fd.partitionStirrupLength, line: 'rebar');
   // A basement: walls and floor cast with the foundation's concrete,
   // 12 mm bars both ways in both faces.
   final bs = basementTakeoff(doc);
   if (bs != null) {
-    concrete('found', bs.concrete, grade: f.concrete);
-    bar('found', 12, bs.rebarKg / barKgPerM(12) * 1000);
+    concrete('found', bs.concrete, grade: f.concrete, line: 'concrete');
+    bar('found', 12, bs.rebarKg / barKgPerM(12) * 1000,
+        estimated: true, line: 'rebar');
   }
   add('gravel', 'found', (fd.cushion + (bs?.cushion ?? 0)) / 1e9, 'm3',
-      waste: 15);
-  add('formBoard', 'found', (fd.formwork + (bs?.formwork ?? 0)) / 1e6, 'm2');
+      waste: 15, line: 'cushion');
+  final turns = spec.details.formUses;
+  add('formBoard', 'found', (fd.formwork + (bs?.formwork ?? 0)) / 1e6 / turns,
+      'm2',
+      line: 'formwork');
   add('xps', 'found', (fd.xps + (bs?.xps ?? 0)) / 1e6, 'm2',
-      waste: 5, packSize: 0.72, pack: 'sheet');
+      waste: 5, packSize: 0.72, pack: 'sheet', line: 'xps');
   add('bitumenRoll', 'found',
       (fd.waterproofing + (bs?.waterproofing ?? 0)) / 1e6, 'm2',
-      waste: 10, packSize: 10, pack: 'roll');
+      waste: 10, packSize: 10, pack: 'roll', line: 'dampproof');
 
   // Walls: the outside wall at its structural thickness, inner walls by
   // the thickness drawn.
@@ -208,22 +244,29 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   final outer = structuralThickness(doc);
   void masonry(MasonryUnit unit, double m3, double thickness, String part) {
     if (m3 <= 0) return;
+    final line = part == 'outerWalls' ? 'masonryExt' : 'masonryInt';
+    final b = spec.details.block(unit);
+    final volume = blockVolume(b, thickness);
+    final pieces = m3 * piecesPerM3(unit, b, thickness);
+    add(_unitKey[unit]!, 'walls', pieces, 'pcs',
+        waste: b.spare,
+        detail: blockSize(b, thickness),
+        packSize: b.wholePallets ? b.pallet.toDouble() : null,
+        pack: b.wholePallets ? 'pallet' : '',
+        priceFactor: unit == MasonryUnit.aerated ? volume : 1,
+        part: part,
+        line: line);
     if (unit == MasonryUnit.aerated) {
-      final t = thickness.round();
-      final block = 0.6 * 0.2 * t / 1000;
-      add(_unitKey[unit]!, 'walls', m3 / block, 'pcs',
-          waste: 5, detail: '600×200×$t', priceFactor: block, part: part);
       add('glue', 'walls', m3 * gluePerM3Aerated, 'kg',
-          packSize: 25, pack: 'bag', part: part);
+          packSize: 25, pack: 'bag', part: part, line: line);
       // Two bars in grooves every fourth course.
-      bar('walls', 8, m3 * 1e9 / thickness / 1000 * grooveBarPerM2, part: part);
+      bar('walls', 8, m3 * 1e9 / thickness / 1000 * grooveBarPerM2,
+          part: part, line: line);
     } else {
-      add(_unitKey[unit]!, 'walls', m3 * unitsPerM3[unit]!, 'pcs',
-          waste: 5, detail: _unitSize[unit]!, part: part);
-      final mortar = m3 * mortarPerM3[unit]!;
-      cement('walls', mortar * cementPerM3Mortar, part: part);
+      final mortar = m3 * mortarIn(unit, b, thickness);
+      cement('walls', mortar * cementPerM3Mortar, part: part, line: line);
       add('sand', 'walls', mortar * sandPerM3Mortar, 'm3',
-          waste: 10, part: part);
+          waste: 10, part: part, line: line);
     }
   }
 
@@ -247,16 +290,27 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   }
 
   // Belts and lintels: four bars and a stirrup every 250 mm.
-  concrete('walls', st.beltVolume + st.lintelVolume);
-  bar('walls', 12, (st.beltLength * 1.08 + st.lintelLength) * 4);
   final beltWidth = st.beltLength <= 0
       ? outer
       : st.beltVolume / st.beltLength / ringBeamHeight;
-  bar(
-      'walls',
-      6,
-      ((st.beltLength + st.lintelLength) / 250).ceil() *
-          (2 * (beltWidth - 80 + ringBeamHeight - 80) + 150));
+  for (final (line, volume, length, bars) in [
+    ('ringBeam', st.beltVolume, st.beltLength, st.beltLength * 1.08),
+    ('lintel', st.lintelVolume, st.lintelLength, st.lintelLength),
+  ]) {
+    concrete('walls', volume, line: line);
+    bar('walls', 12, bars * 4, line: line);
+    bar(
+        'walls',
+        6,
+        (length / 250).ceil() *
+            (2 * (beltWidth - 80 + ringBeamHeight - 80) + 150),
+        line: line);
+  }
+
+  // A lintel is cast in boards: under it and on both sides.
+  add('formBoard', 'walls',
+      st.lintelLength * (beltWidth + 2 * lintelHeight) / 1e6 / turns, 'm2',
+      estimated: true, line: 'lintel');
 
   // Slabs between floors and under a flat roof: concrete, an allowance
   // of bar and the deck to pour on.
@@ -268,10 +322,11 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   }
   void slabOf(String stage, double mm2, {String? part}) {
     if (mm2 <= 0) return;
-    concrete(stage, mm2 * slab, part: part);
+    final line = stage == 'roof' ? 'roofSlab' : 'floorSlab';
+    concrete(stage, mm2 * slab, part: part, line: line);
     bar(stage, 12, mm2 * slab / 1e9 * slabBarPerM3 / barKgPerM(12) * 1000,
-        estimated: true, part: part);
-    add('formBoard', stage, mm2 / 1e6, 'm2', part: part);
+        estimated: true, part: part, line: line);
+    add('formBoard', stage, mm2 / 1e6 / turns, 'm2', part: part, line: line);
   }
 
   // Balconies: a slab cast with the floor, a railing round the open sides.
@@ -279,15 +334,16 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   final bt = balconyTakeoff(doc);
   slabOf('walls', upper, part: 'floors');
   slabOf('walls', bt.slab, part: 'balcony');
-  add('railing', 'finish', bt.railing / 1000, 'm', part: 'balcony');
+  add('railing', 'finish', bt.railing / 1000, 'm',
+      part: 'balcony', line: 'railing');
   if (bt.canopy > 0) {
     add('profiledSheet', 'roof', bt.canopy / 1e6, 'm2',
-        waste: 10, part: 'balcony');
+        waste: 10, part: 'balcony', line: 'canopy');
     add('timber', 'roof', bt.canopy / 1e6 * 0.02 + bt.posts * 0.1 * 0.1 * 2.8,
         'm3',
-        waste: 10, part: 'balcony');
+        waste: 10, part: 'balcony', line: 'canopy');
     add('screw', 'roof', bt.canopy / 1e6 * 8, 'pcs',
-        packSize: 250, pack: 'pack', part: 'balcony');
+        packSize: 250, pack: 'pack', part: 'balcony', line: 'canopy');
   }
   // Chimneys: a brick stack laid in cement mortar, or a sandwich pipe
   // with a cap; brick stoves and fireplaces with fire brick and their kit.
@@ -295,22 +351,25 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   if (ch.brick > 0) {
     final m = ch.brick / 1000;
     add('brick', 'mep', m * chimneyBricksPerM, 'pcs',
-        waste: 5, detail: '250×120×65', part: 'chimney');
+        waste: 5, detail: '250×120×65', part: 'chimney', line: 'chimney');
     final mortar = m * chimneyMortarPerM;
-    cement('mep', mortar * cementPerM3Mortar, part: 'chimney');
+    cement('mep', mortar * cementPerM3Mortar, part: 'chimney', line: 'chimney');
     add('sand', 'mep', mortar * sandPerM3Mortar, 'm3',
-        waste: 10, part: 'chimney');
+        waste: 10, part: 'chimney', line: 'chimney');
   }
-  add('sandwichPipe', 'mep', ch.steel / 1000, 'm', waste: 5, part: 'chimney');
-  add('chimneyCap', 'mep', ch.count.toDouble(), 'pcs', part: 'chimney');
+  add('sandwichPipe', 'mep', ch.steel / 1000, 'm',
+      waste: 5, part: 'chimney', line: 'chimney_steel');
+  add('chimneyCap', 'mep', ch.count.toDouble(), 'pcs',
+      part: 'chimney', line: ch.steel > 0 ? 'chimney_steel' : 'chimney');
   for (final stove in const [StoveKind.stove, StoveKind.fireplace]) {
     final n = stove == StoveKind.stove ? ch.stoves : ch.fireplaces;
     if (n == 0) continue;
     add('brick', 'mep', n * stoveBricks[stove]!.toDouble(), 'pcs',
-        waste: 5, detail: '250×120×65', part: 'chimney');
+        waste: 5, detail: '250×120×65', part: 'chimney', line: stove.name);
     add('fireBrick', 'mep', n * stoveFireBricks[stove]!.toDouble(), 'pcs',
-        waste: 5, part: 'chimney');
-    add('stoveKit', 'mep', n.toDouble(), 'pcs', part: 'chimney');
+        waste: 5, part: 'chimney', line: stove.name);
+    add('stoveKit', 'mep', n.toDouble(), 'pcs',
+        part: 'chimney', line: stove.name);
   }
 
   // The outside face: insulation when the build-up has it, then render.
@@ -319,31 +378,43 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
       .where((l) => l.material == LayerMaterial.ins)
       .fold(0, (s, l) => s + l.thickness);
   if (wallIns > 0) {
-    add('insulation', 'walls', net, 'm2', waste: 5, detail: '$wallIns mm');
-    add('adhesive', 'walls', net * 6, 'kg', packSize: 25, pack: 'bag');
-    add('dowel', 'walls', net * 6, 'pcs');
-    add('mesh', 'walls', net, 'm2', waste: 10, packSize: 50, pack: 'roll');
+    add('insulation', 'walls', net, 'm2',
+        waste: 5, detail: '$wallIns mm', line: 'wallIns');
+    add('adhesive', 'walls', net * 6, 'kg',
+        packSize: 25, pack: 'bag', line: 'wallIns');
+    add('dowel', 'walls', net * 6, 'pcs', line: 'wallIns');
+    add('mesh', 'walls', net, 'm2',
+        waste: 10, packSize: 50, pack: 'roll', line: 'wallIns');
   }
+  final face = facadeKey(x.exterior.facade);
   // The finish over it, as chosen for the look of the house.
   switch (x.exterior.facade) {
     case FacadeFinish.render:
-      add('render', 'walls', net * 3.5, 'kg', packSize: 25, pack: 'bag');
-      add('facadePaint', 'walls', net * 0.3, 'l', packSize: 10, pack: 'can');
+      add('render', 'walls', net * 3.5, 'kg',
+          packSize: 25, pack: 'bag', line: face);
+      add('facadePaint', 'walls', net * 0.3, 'l',
+          packSize: 10, pack: 'can', line: face);
     case FacadeFinish.brickTile:
-      add('facadeTile', 'walls', net, 'm2', waste: 10, detail: '240×71');
-      add('tileGlue', 'walls', net * 5, 'kg', packSize: 25, pack: 'bag');
-      add('groutMix', 'walls', net * 3, 'kg', packSize: 25, pack: 'bag');
+      add('facadeTile', 'walls', net, 'm2',
+          waste: 10, detail: '240×71', line: face);
+      add('tileGlue', 'walls', net * 5, 'kg',
+          packSize: 25, pack: 'bag', line: face);
+      add('groutMix', 'walls', net * 3, 'kg',
+          packSize: 25, pack: 'bag', line: face);
     case FacadeFinish.stone:
-      add('facadeStone', 'walls', net, 'm2', waste: 10);
-      add('tileGlue', 'walls', net * 6, 'kg', packSize: 25, pack: 'bag');
+      add('facadeStone', 'walls', net, 'm2', waste: 10, line: face);
+      add('tileGlue', 'walls', net * 6, 'kg',
+          packSize: 25, pack: 'bag', line: face);
     case FacadeFinish.wood:
-      add('woodCladding', 'walls', net, 'm2', waste: 10);
+      add('woodCladding', 'walls', net, 'm2', waste: 10, line: face);
       add('timber', 'walls', net * 2 * 0.025 * 0.05, 'm3',
-          waste: 10, detail: '25×50');
-      add('woodStain', 'walls', net * 0.25, 'l', packSize: 3, pack: 'can');
+          waste: 10, detail: '25×50', line: face);
+      add('woodStain', 'walls', net * 0.25, 'l',
+          packSize: 3, pack: 'can', line: face);
     case FacadeFinish.siding:
-      add('siding', 'walls', net, 'm2', waste: 10);
-      add('subframe', 'walls', net * 2.5, 'm', packSize: 3, pack: 'piece');
+      add('siding', 'walls', net, 'm2', waste: 10, line: face);
+      add('subframe', 'walls', net * 2.5, 'm',
+          packSize: 3, pack: 'piece', line: face);
   }
 
   // Roof.
@@ -359,46 +430,105 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
   if (rt == null) {
     slabOf('roof', topArea * 1e6);
     add('roofRoll', 'roof', innerTop * 2, 'm2',
-        waste: 15, packSize: 10, pack: 'roll');
+        waste: 15, packSize: 10, pack: 'roll', line: 'roofMembrane');
+    // Up the inside of the parapet, as high as the estimate counts it.
+    add('roofRoll', 'roof', parapetFlashing(doc, top) * 2, 'm2',
+        waste: 15, packSize: 10, pack: 'roll', line: 'parapetWp');
+    for (final l in x.roofLayers) {
+      switch (l.material) {
+        // The screed under the rolls, and the fill that gives the fall.
+        case LayerMaterial.plaster:
+          add('screed', 'roof', innerTop * l.thickness * 2, 'kg',
+              packSize: 40, pack: 'bag', line: 'roofMembrane');
+        case LayerMaterial.sand:
+          add('sand', 'roof', innerTop * l.thickness / 1000, 'm3',
+              waste: 10, line: 'roofMembrane');
+        case LayerMaterial.film:
+          add('vaporBarrier', 'roof', innerTop, 'm2',
+              waste: 10,
+              packSize: 75,
+              pack: 'roll',
+              line: roofIns > 0 ? 'roofIns' : 'roofMembrane');
+        default:
+      }
+    }
     if (roofIns > 0) {
       add('insulation', 'roof', innerTop, 'm2',
-          waste: 5, detail: '$roofIns mm');
+          waste: 5, detail: '$roofIns mm', line: 'roofIns');
     }
   } else {
-    add('timber', 'roof', rt.rafterLength * 0.05 * 0.15, 'm3',
-        waste: 10, detail: '50×150');
-    add('timber', 'roof', rt.battenLength * 0.025 * 0.1, 'm3',
-        waste: 10, detail: '25×100');
-    add('timber', 'roof', rt.eaves * 0.15 * 0.15, 'm3',
-        waste: 5, detail: '150×150');
-    add('roofMembrane', 'roof', rt.area, 'm2',
-        waste: 10, packSize: 75, pack: 'roll');
+    // Timber is cut to a plan, so what the cutting loses is in it.
+    final wood = roofTimber(doc)!;
+    for (final g in wood.groups) {
+      add('timber', 'roof', g.bought, 'm3',
+          detail: g.section,
+          estimated: g.plan.impossible.isNotEmpty,
+          line: 'roofFrame');
+    }
+    add('timber', 'roof', wood.other, 'm3',
+        waste: 10, estimated: true, line: 'roofFrame');
+    final rafters = wood.of('rafter')!.needs.length.toDouble();
+    add('timberBracket', 'roof', rafters * 2, 'pcs',
+        estimated: true, line: 'roofFrame');
+    add('roofNails', 'roof', rt.area * 0.15, 'kg',
+        estimated: true, line: 'roofFrame');
+    add('woodProtect', 'roof', rt.area * 0.4, 'l',
+        packSize: 10, pack: 'can', estimated: true, line: 'roofFrame');
+    // Laid in strips along the eaves, laps and all.
+    add('roofMembrane', 'roof',
+        underlayMetres(roofShape(doc)!) * underlayRoll.width / 1000, 'm2',
+        packSize: underlayRoll.width * underlayRoll.length / 1e6,
+        pack: 'roll',
+        line: 'roofFrame');
+    final cover = roofCoverKey(x.exterior.roof);
+    final sheets = roofSheets(doc);
+    void sheeting(String key) {
+      final p = sheets!;
+      add(key, 'roof', p.priced, 'm2',
+          detail: '${p.spec.total}/${p.spec.cover} mm', line: cover);
+    }
+
+    // Trim comes in 2 m lengths, each run cut from its own.
+    double runs(RoofLine kind) => (roofShape(doc)!.lines[kind] ?? const [])
+        .fold(0.0, (s, l) => s + buy(l / 1000 * 1.05, pack: 2).quantity);
+    void trim(String key, double m) =>
+        add(key, 'roof', m, 'm', packSize: 2, pack: 'piece', line: cover);
     switch (x.exterior.roof) {
       case RoofCovering.metalTile:
-        add('roofSheet', 'roof', rt.area, 'm2', waste: 10);
+        sheeting('roofSheet');
       case RoofCovering.profiled:
-        add('profiledSheet', 'roof', rt.area, 'm2', waste: 8);
+        sheeting('profiledSheet');
       case RoofCovering.shingle:
         // On a solid deck of OSB with an underlay.
         add('osb', 'roof', rt.area, 'm2',
-            waste: 8, packSize: 3.125, pack: 'sheet', detail: '9 mm');
+            waste: 8,
+            packSize: 3.125,
+            pack: 'sheet',
+            detail: '9 mm',
+            line: cover);
         add('shingle', 'roof', rt.area, 'm2',
-            waste: 10, packSize: 3, pack: 'pack');
-        add('roofNails', 'roof', rt.area * 0.08, 'kg');
+            waste: 10, packSize: 3, pack: 'pack', line: cover);
+        add('roofNails', 'roof', rt.area * 0.08, 'kg', line: cover);
       case RoofCovering.clayTile:
-        add('clayTile', 'roof', rt.area * 12, 'pcs', waste: 5);
+        add('clayTile', 'roof', rt.area * 12, 'pcs', waste: 5, line: cover);
       case RoofCovering.seam:
-        add('seamSheet', 'roof', rt.area, 'm2', waste: 8);
-        add('seamClip', 'roof', rt.area * 4, 'pcs');
+        sheeting('seamSheet');
+        add('seamClip', 'roof', rt.area * 4, 'pcs', line: cover);
     }
-    add('ridgeCap', 'roof', rt.ridge + rt.hips, 'm',
-        waste: 5, packSize: 2, pack: 'piece');
-    add('gutter', 'roof', rt.eaves, 'm', packSize: 3, pack: 'piece');
+    trim('ridgeCap', runs(RoofLine.ridge) + runs(RoofLine.hip));
+    trim('valley', runs(RoofLine.valley));
+    trim('vergeTrim', runs(RoofLine.verge) + runs(RoofLine.eaves));
+    add('flashing', 'roof', doc.extras.chimneys.length * 2.5, 'm',
+        estimated: true, line: cover);
+    add('gutter', 'roof', rt.eaves, 'm',
+        packSize: 3, pack: 'piece', line: 'gutter');
     add('downpipe', 'roof', 4 * wt.height / 1000, 'm',
-        packSize: 3, pack: 'piece');
+        packSize: 3, pack: 'piece', line: 'gutter');
     if (x.exterior.roof == RoofCovering.metalTile ||
         x.exterior.roof == RoofCovering.profiled) {
-      add('screw', 'roof', rt.area * 8, 'pcs', packSize: 250, pack: 'pack');
+      add('screw', 'roof', rt.area * 8, 'pcs',
+          packSize: 250, pack: 'pack', line: cover);
+      add('sealTape', 'roof', rt.ridge + rt.hips + rt.eaves, 'm', line: cover);
     }
     // A lived-in attic is insulated along the slopes, behind a vapour
     // barrier and plasterboard; a cold one on the ceiling.
@@ -407,131 +537,254 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived,
         : innerTop;
     final attic = doc.roof.attic ? 'attic' : null;
     add('wool', 'roof', insulated * (roofIns > 0 ? roofIns : 200) / 1000, 'm3',
-        waste: 5, part: attic);
+        waste: 5, part: attic, line: 'atticIns');
     if (attic != null) {
       add('vaporBarrier', 'roof', insulated, 'm2',
-          waste: 10, packSize: 75, pack: 'roll', part: attic);
+          waste: 10,
+          packSize: 75,
+          pack: 'roll',
+          part: attic,
+          line: 'atticLining');
       add('gypsumBoard', 'roof', insulated, 'm2',
           waste: 10,
           packSize: 3,
           pack: 'sheet',
           detail: '12.5 mm',
-          part: attic);
+          part: attic,
+          line: 'atticLining');
       add('drywallProfile', 'roof', insulated * 3, 'm',
-          packSize: 3, pack: 'piece', part: attic);
+          packSize: 3, pack: 'piece', part: attic, line: 'atticLining');
     }
   }
 
   // Windows and doors, one line per size.
-  var around = 0.0;
   for (final g in derived.floors) {
     for (final p in g.openings) {
       if (p.status != 'ok') continue;
       final o = p.opening;
-      add(
-          o.kind != OpeningKind.door
-              ? 'window'
-              : p.host?.kind == 'exterior'
-                  ? 'doorEntry'
-                  : 'doorInt',
-          'openings',
-          1,
-          'pcs',
+      final key = o.kind != OpeningKind.door
+          ? 'window'
+          : p.host?.kind == 'exterior'
+              ? 'doorEntry'
+              : 'doorInt';
+      add(key, 'openings', 1, 'pcs',
           detail: '${o.width}×${o.height}',
           priceFactor:
-              o.kind != OpeningKind.door ? o.width * o.height / 1e6 : 1);
-      around += 2 * (o.width + o.height) / 1000;
+              o.kind != OpeningKind.door ? o.width * o.height / 1e6 : 1,
+          line: materialPriceKey(key));
+      // A can of foam to ten metres round the frames.
+      add('foam', 'openings', 2 * (o.width + o.height) / 1000 / 10, 'pcs',
+          estimated: true, line: materialPriceKey(key));
     }
   }
-  add('foam', 'openings', (around / 10).ceilToDouble(), 'pcs', estimated: true);
 
-  // Services are counted in the estimate; wire and pipe get a tenth more.
-  final e = estimate ?? estimateCost(doc, derived);
-  for (final l in e.lines.where((l) => l.stage == 'mep')) {
-    final run = l.unit == 'm';
-    add(l.key, 'mep', l.quantity, l.unit,
-        waste: run ? 10 : 0,
-        packSize: l.key == 'cable' ? 100 : null,
-        pack: l.key == 'cable' ? 'coil' : '',
-        estimated: l.estimated,
-        part: chimneyLines.contains(l.key) ? 'chimney' : 'mep');
+  // Services: the runs already have their bends and drops in them.
+  final services = houseServices(doc, derived);
+  for (final l in services.lines) {
+    for (final g in services.goods[l.key] ??
+        [
+          (key: l.key, size: '', quantity: l.quantity, estimated: l.estimated)
+        ]) {
+      add(g.key, 'mep', g.quantity, l.unit,
+          detail: g.size,
+          packSize: l.key == 'cable' ? 100 : null,
+          pack: l.key == 'cable' ? 'coil' : '',
+          estimated: g.estimated,
+          line: l.key);
+    }
   }
 
   // Inside: plaster and paint on the walls, screed and a floor covering.
   var clear = 0.0;
   var wet = 0.0;
+  // Along the walls of the dry rooms, less their doorways.
+  var skirting = 0.0;
+  // Bathroom walls, tiled from floor to ceiling.
+  var wetWalls = 0.0;
+  final tiled = <List<PlanRect>>[];
+  final boarded = <List<PlanRect>>[];
   for (var i = 0; i < doc.floors.length; i++) {
     final g = derived.floors[i].base;
     for (final r in doc.floors[i].rooms) {
       final area = (g.roomsById[r.id]?.clearArea ?? 0) / 1e6;
       clear += area;
+      final cells = g.roomsById[r.id]?.cells ?? const {};
+      bool beside(UnitEdge e) =>
+          cells.contains(e.negative) != cells.contains(e.positive);
+      final round = g.edges
+          .where((e) => e.hasWall && beside(e))
+          .fold(0.0, (s, e) => s + (e.end.pos - e.start.pos) / 1000);
+      final holes = [
+        for (final p in derived.floors[i].openings)
+          if (p.status == 'ok' && (p.host?.edges.any(beside) ?? false))
+            p.opening
+      ];
+      (usesTileFinish(r.type) ? tiled : boarded)
+          .add(g.roomsById[r.id]?.clearRects ?? const []);
       if (usesTileFinish(r.type)) {
         wet += area;
+        if (r.type == RoomType.bathroom) {
+          wetWalls += math.max(
+              0.0,
+              round * doc.floors[i].height / 1000 -
+                  holes.fold(0.0, (s, o) => s + o.width * o.height / 1e6));
+        }
+        continue;
       }
+      skirting += round -
+          holes
+              .where((o) => o is! WindowOpening)
+              .fold(0.0, (s, o) => s + o.width / 1000);
     }
   }
   int layer(List<Layer> layers, LayerMaterial m, int usual) => layers
       .lastWhere((l) => l.material == m, orElse: () => Layer('', '', usual, m))
       .thickness;
   final faces = net + 2 * innerFace;
+  // The ground floor under its screed, layer by layer; a slab foundation is
+  // that floor already.
+  final ground = derived.floors.first.base;
+  final under = f.type == FoundationType.slab
+      ? 0.0
+      : math.max(
+          0.0,
+          footprintArea(ground) / 1e6 -
+              wallsOf(ground, f)
+                  .where((wall) => wall.role == WallRole.exterior)
+                  .fold(0.0, (s, wall) => s + wall.rect.area / 1e6));
+  if (under > 0) {
+    var bed = 'sand';
+    for (final l in x.floorLayers) {
+      switch (l.material) {
+        case LayerMaterial.conc:
+          concrete('finish', under * l.thickness * 1e6, line: 'groundFloor');
+          // A mesh of 6 mm bar at 200 mm both ways.
+          bar('finish', 6, under * 10 * 1000,
+              estimated: true, line: 'groundFloor');
+        case LayerMaterial.ins:
+          // In sheets of 50 mm, one on another.
+          add('xps', 'finish', under * (l.thickness / 50).ceil(), 'm2',
+              waste: 5, packSize: 0.72, pack: 'sheet', line: 'groundFloor');
+        case LayerMaterial.film:
+          add('bitumenRoll', 'finish', under, 'm2',
+              waste: 10, packSize: 10, pack: 'roll', line: 'groundFloor');
+        case LayerMaterial.sand:
+          // The upper bed is sand, one below it stone.
+          add(bed, 'finish', under * l.thickness / 1000, 'm3',
+              waste: 10, line: 'groundFloor');
+          bed = 'crushedStone';
+        default:
+      }
+    }
+  }
   if (clear > 0) {
-    add('plaster', 'finish',
+    // What walls and floors of dry and tiled rooms take is shared between
+    // the two lines of the estimate by floor area.
+    void inside(String key, double q, String unit,
+        {double? packSize, String pack = ''}) {
+      for (final (line, share) in [
+        ('finishArea', (clear - wet) / clear),
+        ('finishTileArea', wet / clear)
+      ]) {
+        add(key, 'finish', q * share, unit,
+            packSize: packSize, pack: pack, line: line);
+      }
+    }
+
+    final painted = math.max(0.0, faces - wetWalls);
+    inside('plaster',
         faces * layer(x.wallLayers, LayerMaterial.plaster, 15) * 0.85, 'kg',
         packSize: 30, pack: 'bag');
-    add('putty', 'finish', faces * 1.2, 'kg', packSize: 20, pack: 'bag');
-    add('paint', 'finish', (faces + clear) * 0.3, 'l',
-        packSize: 10, pack: 'can');
-    add('screed', 'finish',
+    inside('primer', (faces + clear) * 0.15, 'l', packSize: 10, pack: 'can');
+    inside('putty', painted * 1.2, 'kg', packSize: 20, pack: 'bag');
+    // Two coats together.
+    inside('paint', (painted + clear) * 0.3, 'l', packSize: 10, pack: 'can');
+    inside('screed',
         clear * layer(x.floorLayers, LayerMaterial.plaster, 50) * 2, 'kg',
         packSize: 40, pack: 'bag');
-    add('tile', 'finish', wet, 'm2', waste: 10);
-    add('tileGlue', 'finish', wet * 5, 'kg', packSize: 25, pack: 'bag');
-    add('laminate', 'finish', clear - wet, 'm2', waste: 7);
+    // Floors as they are laid out, walls by their face; whole boxes for the
+    // house together.
+    final fs = spec.details.floor;
+    final tile = fs.tileWidth * fs.tileLength / 1e6;
+    final board = fs.boardWidth * fs.boardLength / 1e6;
+    add('tile', 'finish', layTiles(tiled, fs).tiles * tile, 'm2',
+        waste: fs.spare,
+        packSize: tile * fs.tileBox,
+        pack: 'pack',
+        detail: '${fs.tileWidth}×${fs.tileLength}',
+        line: 'finishTileArea');
+    add('tile', 'finish', wetWalls * 1.05, 'm2',
+        waste: fs.spare,
+        packSize: tile * fs.tileBox,
+        pack: 'pack',
+        detail: '${fs.tileWidth}×${fs.tileLength}',
+        estimated: true,
+        line: 'finishTileArea');
+    add('tileGlue', 'finish', (wet + wetWalls) * 5, 'kg',
+        packSize: 25, pack: 'bag', line: 'finishTileArea');
+    add('laminate', 'finish', layBoards(boarded, fs) * board, 'm2',
+        waste: fs.spare,
+        packSize: board * fs.boardBox,
+        pack: 'pack',
+        detail: '${fs.boardLength}×${fs.boardWidth}',
+        line: 'finishArea');
+    add('skirting', 'finish', skirting, 'm',
+        waste: 5,
+        packSize: 2.5,
+        pack: 'piece',
+        estimated: true,
+        line: 'finishArea');
   }
 
   final out = <MaterialLine>[];
-  final wire = <String, Map<String, double>>{};
+  final wire = <String, (Map<String, double>, Map<String, double>)>{};
   for (final entry in raw.entries) {
     final (stage, key, detail) = entry.key;
     final r = entry.value;
-    final quantity = r.net * (1 + r.waste / 100);
-    final packs =
-        r.packSize == null ? null : (quantity / r.packSize! - 1e-9).ceil();
+    var need = r.net * (100 + r.waste) / 100;
+    if (r.unit == 'pcs') need = ceilWhole(need).toDouble();
+    final packs = r.packSize == null ? null : buy(need, pack: r.packSize).packs;
     // Whole bars are bought, so their weight is that of whole bars.
     final weight = r.weightPer == null
         ? null
-        : (r.pack == 'bar' ? packs! * r.packSize! : quantity) * r.weightPer!;
+        : (r.pack == 'bar' ? packs! * r.packSize! : need) * r.weightPer!;
     if (key == 'rebar') {
       // Tying wire goes where the bar goes.
-      final w = wire.putIfAbsent(stage, () => {});
-      for (final p in r.parts.entries) {
-        w[p.key] = (w[p.key] ?? 0) + weight! * p.value / r.net;
+      final (parts, lines) = wire.putIfAbsent(stage, () => ({}, {}));
+      for (final (from, into) in [(r.parts, parts), (r.lines, lines)]) {
+        for (final p in from.entries) {
+          into[p.key] = (into[p.key] ?? 0) + weight! * p.value / r.net;
+        }
       }
     }
     out.add(MaterialLine(
         key: key,
         stage: stage,
-        quantity: r.unit == 'pcs' ? quantity.ceilToDouble() : quantity,
+        quantity: need,
         unit: r.unit,
         waste: r.waste,
         detail: detail,
         packs: packs,
+        packSize: r.packSize,
         pack: r.pack,
         weight: weight,
         estimated: r.estimated,
         priceFactor: r.priceFactor,
+        lines: Map.unmodifiable(r.lines),
         parts: Map.unmodifiable(r.parts)));
   }
   // Tying wire: about ten kilograms to a tonne of bar.
-  for (final w in wire.entries) {
-    final kg = w.value.values.fold(0.0, (s, v) => s + v);
+  for (final e in wire.entries) {
+    final (parts, lines) = e.value;
+    final kg = parts.values.fold(0.0, (s, v) => s + v);
     out.add(MaterialLine(
         key: 'tieWire',
-        stage: w.key,
+        stage: e.key,
         quantity: (kg * 0.01 * 10).ceil() / 10,
         unit: 'kg',
         estimated: true,
-        parts: {for (final p in w.value.entries) p.key: p.value * 0.01}));
+        lines: {for (final p in lines.entries) p.key: p.value * 0.01},
+        parts: {for (final p in parts.entries) p.key: p.value * 0.01}));
   }
   int order(MaterialLine l) => costStages.indexOf(l.stage);
   final index = {for (final (i, l) in out.indexed) l: i};

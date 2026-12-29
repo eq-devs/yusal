@@ -283,7 +283,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
   final events = cost.details.events;
   String back(SiteEvent x) =>
       book.reversed.contains(x.id) ? input.eventName(SiteEventKind.reverse) : '';
-  final orders = XlsxSheet(
+  final ordersSheet = XlsxSheet(
       tr3('订单', 'Тапсырыстар', 'Заказы', 'Orders', ky: 'Буйрутмалар', uz: 'Buyurtmalar'),
       [
         [_date, tr3('事项', 'Не болды', 'Событие', 'What', ky: 'Окуя', uz: 'Voqea'), _material, _size, _quantity, _unit, _vendor, null],
@@ -336,7 +336,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           null
         ],
       ]);
-  return [first, parts, buy, cuts, stages, sources, orders, spent];
+  return [first, parts, buy, cuts, stages, sources, ordersSheet, spent];
 }
 
 String _scheduleStage(String key) =>

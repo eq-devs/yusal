@@ -12,5 +12,8 @@ final _estimates = DerivedCache<(PriceBook?, Currency), CostEstimate>(8);
 /// the design has none of its own.
 CostEstimate houseEstimate(HouseDocument doc,
         {required PriceBook? book, required Currency currency}) =>
-    _estimates.get(doc, (book, currency),
-        () => estimateCost(doc, deriveHouse(doc), currency: currency, book: book));
+    _estimates.get(
+        doc,
+        (book, currency),
+        () => estimateCost(doc, deriveHouse(doc),
+            currency: currency, book: book));

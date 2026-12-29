@@ -349,9 +349,8 @@ Map<String, Purchase> ownerOrders(List<MaterialCost> list, SiteLedger book) {
     orders['${l.stage}:${l.id}'] = Purchase(
         need: last.need - first.need,
         quantity: last.quantity - first.quantity,
-        packs: l.packSize == null
-            ? null
-            : (last.packs ?? 0) - (first.packs ?? 0));
+        packs:
+            l.packSize == null ? null : (last.packs ?? 0) - (first.packs ?? 0));
   }
   return orders;
 }
@@ -395,14 +394,15 @@ List<MaterialCost> priceMaterials(
                 book: book, detail: l.detail, id: l.id);
         final net = l.lines.values.fold(0.0, (s, v) => s + v);
         final all = math.max(net, l.parts.values.fold(0.0, (s, v) => s + v));
-        final covered = d.contracts.containsKey(l.stage) && stageInScope(d.scope, l.stage)
-            ? 1.0
-            : all <= 0
-                ? 0.0
-                : l.lines.entries
-                        .where((e) => contracted(e.key))
-                        .fold(0.0, (s, e) => s + e.value) /
-                    all;
+        final covered =
+            d.contracts.containsKey(l.stage) && stageInScope(d.scope, l.stage)
+                ? 1.0
+                : all <= 0
+                    ? 0.0
+                    : l.lines.entries
+                            .where((e) => contracted(e.key))
+                            .fold(0.0, (s, e) => s + e.value) /
+                        all;
         return MaterialCost(
             line: l,
             key: key,
@@ -413,7 +413,7 @@ List<MaterialCost> priceMaterials(
             quote: p?.quote,
             divisible: loose,
             includesLabour: matched != null && installedProducts.contains(id),
-            covered: covered.clamp(0.0, 1.0).toDouble());
+            covered: covered.clamp(0.0, 1.0));
       }()
   ];
 }

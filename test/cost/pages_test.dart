@@ -226,8 +226,9 @@ void main() {
     await pick('cost-who', 1);
     expect(editor.estimate.labour, 0);
     expect(editor.estimate.total, lessThan(shell));
-    editor.undo();
-    editor.undo();
+    editor
+      ..undo()
+      ..undo();
     await t.pumpAndSettle();
     expect(editor.estimate.total, whole);
     await end(t);

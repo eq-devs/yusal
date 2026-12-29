@@ -171,8 +171,7 @@ void main() {
   });
 
   test('site entries survive undo, redo and edits after undo', () {
-    final h = DesignHistory(kz);
-    h.commit(set(kz, {'formUses': 2}));
+    final h = DesignHistory(kz)..commit(set(kz, {'formUses': 2}));
     h.commit(book(h.present, [event('p', SiteEventKind.pay, amount: 200000)]));
     expect(h.undoDepth, 1);
     h.undo();

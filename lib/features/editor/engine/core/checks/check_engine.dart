@@ -202,8 +202,8 @@ List<CheckResult> runChecks(HouseDocument doc, DerivedHouse derived) {
         if (p.status != 'ok' ||
             p.host?.kind != 'exterior' ||
             p.opening.kind == OpeningKind.window ||
-            balconies.any(
-                (b) => opensOnto(doc, g, p, b.$1, b.$2, whole: true))) {
+            balconies
+                .any((b) => opensOnto(doc, g, p, b.$1, b.$2, whole: true))) {
           continue;
         }
         add('R16', 'important', floor.id, [p.opening.id],

@@ -832,8 +832,8 @@ class CostDetails {
           for (var i = 0; i < events.length; i++)
             SiteEvent.fromJson(events[i], '$p/events/$i', r)
         ],
-        scope: r.en(
-            m['scope'], '$p/scope', CostScope.values, CostScope.simple));
+        scope:
+            r.en(m['scope'], '$p/scope', CostScope.values, CostScope.simple));
   }
 
   /// What is wrong with these numbers, by path; empty when nothing is.

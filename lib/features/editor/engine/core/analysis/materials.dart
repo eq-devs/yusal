@@ -258,12 +258,12 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final outer = structuralThickness(doc);
   final neighbours = <int, List<WallInfo>>{};
   int mothers(LaidWall w) => layoutForWall(doc, derived, w,
-          keepCourses: false,
-          neighbours: neighbours.putIfAbsent(
-              w.floor, () => wallsOf(derived.floors[w.floor].base, f)))
-      .mothers;
-  void masonry(MasonryUnit unit, double m3, double thickness, String part,
-      int count, {double extra = 0, bool estimated = false}) {
+      keepCourses: false,
+      neighbours: neighbours.putIfAbsent(
+          w.floor, () => wallsOf(derived.floors[w.floor].base, f))).mothers;
+  void masonry(
+      MasonryUnit unit, double m3, double thickness, String part, int count,
+      {double extra = 0, bool estimated = false}) {
     if (m3 <= 0) return;
     final line = part == 'outerWalls' ? 'masonryExt' : 'masonryInt';
     final b = spec.details.block(unit);

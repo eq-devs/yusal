@@ -7,6 +7,7 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
@@ -373,7 +374,7 @@ List<_Sheet> _sheets(DrawingInput input) {
   final x = doc.extras;
   final sheets = <_Sheet>[];
   final multi = doc.floors.length > 1;
-  final cost = estimateCost(doc, derived,
+  final cost = houseEstimate(doc,
       currency: languageCurrency, book: input.book);
   final loss = heatLoss(doc, derived);
   final sym = currencySymbol(cost.currency);

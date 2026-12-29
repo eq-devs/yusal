@@ -98,6 +98,21 @@ void main() {
     expect(odd, isEmpty);
   });
 
+  test('pages ask for a cost in one way', () {
+    // houseEstimate keeps one estimate a design, price list and currency,
+    // and makes the caller say which list: two pages once showed two sums
+    // for one house because one of them left the list out.
+    final odd = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            !f.path.startsWith('lib/features/editor/engine/') &&
+            RegExp(r'\bestimateCost\(').hasMatch(f.readAsStringSync()))
+          f.path
+    ];
+    expect(odd, isEmpty);
+  });
+
   test('part files only go down', () {
     // A part shares every private name with its library, so the layer
     // rules above cannot see inside it. The editor has none left; these

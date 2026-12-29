@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/render3d/house_still.dart';
@@ -62,6 +64,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
 
   /// The house worked out once per design, for the figures.
   HouseDocument? _of;
+  PriceBook? _book;
   HouseFigures? _figures;
 
   /// The steps left for later, once read; no step shows before that.
@@ -114,9 +117,11 @@ class _MyHomeState extends ConsumerState<MyHome> {
   }
 
   void _read(HouseDocument doc) {
-    if (identical(doc, _of)) return;
+    final book = priceBookOf(ref, doc.extras.cost, languageCurrency);
+    if (identical(doc, _of) && identical(book, _book)) return;
     _of = doc;
-    _figures = HouseFigures.of(doc);
+    _book = book;
+    _figures = HouseFigures.of(doc, book: book);
   }
 
   /// What to do next in [entry]'s design, unless it was left for later.

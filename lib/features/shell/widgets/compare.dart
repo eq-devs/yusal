@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/design_summary.dart';
@@ -7,6 +8,7 @@ import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -18,7 +20,7 @@ import 'package:yusal/service/storage/project_store.dart';
 
 /// Two of my designs side by side: their plans, what each costs, how big
 /// it is and how it is laid out. The other one can be changed or opened.
-class ComparePage extends StatefulWidget {
+class ComparePage extends ConsumerStatefulWidget {
   const ComparePage({super.key, required this.list, required this.first});
   final DesignList list;
 
@@ -26,10 +28,10 @@ class ComparePage extends StatefulWidget {
   final ProjectEntry first;
 
   @override
-  State<ComparePage> createState() => _ComparePageState();
+  ConsumerState<ComparePage> createState() => _ComparePageState();
 }
 
-class _ComparePageState extends State<ComparePage> {
+class _ComparePageState extends ConsumerState<ComparePage> {
   late String? _otherId = _others.firstOrNull?.id;
 
   List<ProjectEntry> get _others => [
@@ -63,8 +65,8 @@ class _ComparePageState extends State<ComparePage> {
     final others = _others;
     final other =
         others.where((p) => p.id == _otherId).firstOrNull ?? others.firstOrNull;
-    final a = _Side.of(widget.first.document);
-    final b = other == null ? null : _Side.of(other.document);
+    final a = _Side.of(widget.first.document, ref);
+    final b = other == null ? null : _Side.of(other.document, ref);
     String m(double mm) =>
         '${dec((mm / 1000).toStringAsFixed(mm % 1000 == 0 ? 0 : 1))} $unitM';
     String through(_Side s) => s.summary.bedroomsThroughLiving.isEmpty
@@ -206,8 +208,9 @@ class _Side {
   final double? total;
   final Currency currency;
 
-  static _Side of(HouseDocument doc) {
-    final e = HouseFigures.of(doc)?.estimate;
+  static _Side of(HouseDocument doc, WidgetRef ref) {
+    final book = priceBookOf(ref, doc.extras.cost, languageCurrency);
+    final e = HouseFigures.of(doc, book: book)?.estimate;
     return _Side(
         summarizeDesign(doc, deriveHouse(doc), nameOf: roomLabel),
         e == null || e.total <= 0 ? null : e.total,

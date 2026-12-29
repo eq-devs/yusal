@@ -13,6 +13,7 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
@@ -260,7 +261,7 @@ extension CostToolsPart on HouseEditorState {
       for (final c in set) {
         doc = withChoice(doc, c.group, c.value);
       }
-      return estimateCost(doc, derived, currency: cur, book: priceBook).total -
+      return houseEstimate(doc, currency: cur, book: priceBook).total -
           estimate.total;
     });
     if (combo == null) return const [];

@@ -1,7 +1,7 @@
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
-import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/shared/model/models.dart';
 
 /// Builds the frozen design extract attached to a contract demand. It only
@@ -51,8 +51,7 @@ class DesignExtract {
 /// user wrote in are left out: their names may hold a person or a deal.
 DesignExtract extractDesign(HouseDocument doc, List<String> stages,
     {String Function(String key)? nameOf, PriceBook? book}) {
-  final derived = deriveHouse(doc);
-  final estimate = estimateCost(doc, derived, currency: Currency.kzt, book: book);
+  final estimate = houseEstimate(doc, currency: Currency.kzt, book: book);
   final wanted = stages.isEmpty ? snapshotStages.toSet() : stages.toSet();
   final lines = [
     for (final l in estimate.lines)

@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-29 The home page left the region's price list out and showed another sum than the cost page for the same house. Pages ask `houseEstimate`, which makes them say which list. → `test/platform/one_estimate_test.dart`, `test/architecture_test.dart` 'pages ask for a cost in one way'.
 - 2026-12-29 A door in the outside wall upstairs with no balcony, and a room entered only from the street, passed every check. R16 and R17. → `test/layout_checks_test.dart`.
 - 2026-12-29 Every door to the outside was priced as a front door, a boiler room's too. → `test/estimate_materials_test.dart` 'only the way in is priced as a front door'.
 - 2026-12-29 Every room of a ready-made house had a door in the outer wall and none inside; upstairs they opened into the air, and the stairs took the bathroom's place. → `test/templates_test.dart` '… template is a house one can live in'.

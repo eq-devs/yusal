@@ -1,5 +1,6 @@
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
@@ -8,8 +9,7 @@ import 'package:yusal/features/editor/util/next_step.dart';
 /// What the home page says about one design: what the house costs, which
 /// parts of it take the money, how many findings wait in its issue list
 /// and the one thing to do next. Worked out from the design the way the
-/// design tool does, with the built-in example prices (a region's price
-/// list is read only once the design is open).
+/// design tool does, from the same prices.
 class HouseFigures {
   const HouseFigures(
       {required this.estimate,
@@ -25,13 +25,15 @@ class HouseFigures {
   final int warn;
   final NextStep? next;
 
-  static HouseFigures? of(HouseDocument doc) {
+  /// [book] is the price list of the design's region ([priceBookOf]), null
+  /// when it has none or the list has not come.
+  static HouseFigures? of(HouseDocument doc, {required PriceBook? book}) {
     try {
       final derived = deriveHouse(doc);
       final estimate =
-          estimateCost(doc, derived, currency: languageCurrency);
+          houseEstimate(doc, book: book, currency: languageCurrency);
       final split = costBreakdown(doc, derived,
-          currency: estimate.currency, estimate: estimate);
+          currency: estimate.currency, book: book, estimate: estimate);
       final findings = findingsOf(doc, derived);
       final crit = findings.where((f) => f.level == IssueLevel.crit).length;
       return HouseFigures(

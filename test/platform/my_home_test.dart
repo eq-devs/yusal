@@ -159,7 +159,8 @@ void main() {
     // Not published yet: the way to ask for reviews.
     expect(find.byKey(const Key('home-ask')), findsOneWidget);
     final figures =
-        HouseFigures.of((await store.listProjects()).single.document)!;
+        HouseFigures.of((await store.listProjects()).single.document,
+            book: null)!;
     expect(figures.estimate.total, greaterThan(0));
     expect(t.takeException(), isNull);
   });

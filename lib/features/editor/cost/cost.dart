@@ -10,6 +10,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
@@ -27,20 +28,8 @@ import 'package:yusal/features/editor/editor_parts.dart';
 extension CostTabPart on HouseEditorState {
   CostEstimate get estimate {
     syncPrices();
-    // One estimate for one design, price list and currency: every page
-    // and panel reads the same figures, worked out once.
-    final doc = history.present;
-    final c = estimateCache;
-    if (c != null &&
-        identical(c.$1, doc) &&
-        identical(c.$2, priceBook) &&
-        c.$3 == languageCurrency) {
-      return c.$4;
-    }
-    final e = estimateCost(doc, derived,
-        currency: languageCurrency, book: priceBook);
-    estimateCache = (doc, priceBook, languageCurrency, e);
-    return e;
+    return houseEstimate(history.present,
+        book: priceBook, currency: languageCurrency);
   }
 
   /// Reads the price list of the design's region when the region or the
@@ -89,6 +78,9 @@ extension CostTabPart on HouseEditorState {
           (book.region != region || book.currency != currency)) {
         return;
       }
+      // The home page prices the same house from the same list.
+      final home = regionPricesProvider((region, currency));
+      if (book != null && ref.exists(home)) ref.invalidate(home);
       final old = book == null || book.cached;
       if (old == priceBookOld && old && priceBook != null) return;
       update(() {
@@ -954,10 +946,9 @@ extension CostTabPart on HouseEditorState {
     // The same house priced without my prices.
     final plain = spec.prices.isEmpty
         ? e
-        : estimateCost(
+        : houseEstimate(
             withExtras(doc,
                 doc.extras.copyWith(cost: spec.copyWith(prices: const {}))),
-            derived,
             currency: languageCurrency,
             book: priceBook);
     final reference = {

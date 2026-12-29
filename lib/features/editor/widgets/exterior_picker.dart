@@ -4,7 +4,7 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -37,7 +37,7 @@ extension ExteriorPickerPart on HouseEditorState {
           floors: doc.floors,
           roof: doc.roof,
           extras: doc.extras.copyWith(exterior: e));
-      return (estimateCost(next, derived,
+      return (houseEstimate(next,
                       currency: now.currency, book: priceBook)
                   .total -
               now.total)

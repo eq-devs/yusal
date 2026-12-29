@@ -31,9 +31,11 @@ Cyrillic letters that look Latin, and the cross in a size (`x`, `х`, `*`,
 | `gypsumBoard` | m2 | thickness, mm | `12.5` |
 | `osb` | m2 | thickness, mm, and class | `9 OSB-3` |
 
-A sheet is priced by the square metre of its overall width unless the design
-says "by cover width" (`byCover`); a list on the other basis is another price
-and must be converted by the supplier, not here.
+Sheet supplier CSV uses `price_basis=gross` (default) or `cover`. Gross
+keeps the original grade. Effective-width requests and imported grades
+carry the prefix `cover:`, for example `cover:1180×1100 0.5 PE`. Exact
+quotes never cross bases. Generic examples and regional rates are gross
+per m², scaled by total width / cover width for effective-area billing.
 
 `insulation` in a region's list is the price of 100 mm; the app scales it to
 the thickness drawn.

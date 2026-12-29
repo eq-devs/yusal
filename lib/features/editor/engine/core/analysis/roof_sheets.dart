@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/linear_cut.dart';
-import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 
@@ -117,14 +116,12 @@ int sheetRows(double width, double cover, {double? first}) {
 /// Lengths that cover a slope [length] long, each at most [SheetSpec.longest]
 /// with the lap over the one below, going up by the maker's step.
 List<int> sheetLengths(double length, SheetSpec s) {
-  int up(double l) => ceilWhole(l / s.step) * s.step;
-  if (up(length) <= s.longest) return [up(length)];
-  final n = segmentCount(length.ceil(), s.longest, s.lap);
-  final each = (length + (n - 1) * s.lap) / n;
-  // Rounding up may pass the longest: one more sheet then.
-  final l = up(each);
-  if (l <= s.longest) return List.filled(n, l);
-  return List.filled(n + 1, up((length + n * s.lap) / (n + 1)));
+  if (s.problem != null) throw ArgumentError.value(s.toJson(), 'spec');
+  final limit = s.longest ~/ s.step * s.step;
+  if (length <= 0) return [0];
+  final n = segmentCount(length.ceil(), limit, s.lap);
+  final required = length + (n - 1) * s.lap;
+  return List.filled(n, (required / (n * s.step)).ceil() * s.step);
 }
 
 /// Lays [faces] with [spec]. Each slope is tried from both ends and, when

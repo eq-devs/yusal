@@ -256,6 +256,12 @@ void main() {
       expect(rebar.length, greaterThan(1));
       final e = estimateCost(doc, derived, currency: Currency.kzt);
       final line = e.lines.firstWhere((l) => l.key == 'rebar');
+      final steel = e.purchases.where(
+          (m) => m.line.stage == 'found' && m.line.key == 'rebar');
+      expect(line.quantity, closeTo(
+          steel.fold(0.0, (s, c) => s + c.line.weight! / 1000), 1e-9));
+      expect(steel.every((c) => c.line.packs! * c.line.packSize! >=
+          c.line.quantity - 1e-6), isTrue);
       expect(rebar.fold(0.0, (a, r) => a + (r['quantity'] as double)),
           closeTo(line.quantity, 1e-9));
     });

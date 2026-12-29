@@ -94,16 +94,24 @@ double blocksPerM3(BlockSpec b, double thickness) {
 double blockVolume(BlockSpec b, double thickness) =>
     b.length * b.height * (b.width == 0 ? thickness : b.width) / 1e9;
 
+bool _usualGeometry(MasonryUnit unit, BlockSpec b) {
+  final usual = BlockSpec.usual(unit);
+  return b.length == usual.length &&
+      b.width == usual.width &&
+      b.height == usual.height &&
+      b.joint == usual.joint;
+}
+
 /// Pieces and mortar in a cubic metre of wall: the usual figures for the
 /// usual brick, worked out from its size for any other.
 double piecesPerM3(MasonryUnit unit, BlockSpec b, double thickness) =>
-    b == BlockSpec.usual(unit) && unit != MasonryUnit.aerated
+    _usualGeometry(unit, b) && unit != MasonryUnit.aerated
         ? unitsPerM3[unit]!
         : blocksPerM3(b, thickness);
 double mortarIn(MasonryUnit unit, BlockSpec b, double thickness) =>
     unit == MasonryUnit.aerated
         ? 0
-        : b == BlockSpec.usual(unit)
+        : _usualGeometry(unit, b)
             ? mortarPerM3[unit]!
             : math.max(
                 0, 1 - blocksPerM3(b, thickness) * blockVolume(b, thickness));
@@ -144,7 +152,8 @@ class WallLayout {
 /// Lays a wall [length] × [height] with [gaps] (openings with what stands
 /// in the masonry over them) left out.
 WallLayout layWall(double length, double height, List<PlanRect> gaps,
-    BlockSpec b, double thickness) {
+    BlockSpec b, double thickness,
+    {bool keepCourses = true}) {
   final block = b.length.toDouble();
   final joint = b.joint.toDouble();
   final shortest = math.min(100.0, block / 4);
@@ -154,12 +163,16 @@ WallLayout layWall(double length, double height, List<PlanRect> gaps,
   final courses = <Course>[];
   final offcuts = <double>[];
   var mothers = 0;
+  final runsBySize = <(double, double), RunLayout>{};
   for (var z = 0.0, i = 0; z < height - 1; z += b.height + joint, i++) {
     final h = math.min(b.height.toDouble(), height - z);
-    // Where the course is broken: any gap it touches.
+    // A partial-height notch still consumes a block. Only a void
+    // spanning the course can remove a run of whole blocks.
+    double limit(double x) => x.clamp(0.0, length).toDouble();
     final cuts = [
       for (final g in gaps)
-        if (g.bottom < z + h - 0.01 && g.top > z + 0.01) (g.left, g.right)
+        if (g.bottom <= z + 0.01 && g.top >= z + h - 0.01)
+          (limit(g.left), limit(g.right))
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     final runs = <(double, double)>[];
     var at = 0.0;
@@ -170,11 +183,24 @@ WallLayout layWall(double length, double height, List<PlanRect> gaps,
     if (at < length - 0.01) runs.add((at, length));
     final laid = <LaidBlock>[];
     for (final (a, e) in runs) {
-      laid.addAll(layRun(e - a, block, joint,
-              from: a, offset: i.isOdd ? block / 2 : 0, shortest: shortest)
-          .blocks);
+      final offset = i.isOdd ? block / 2 : 0.0;
+      if (keepCourses) {
+        laid.addAll(layRun(e - a, block, joint,
+                from: a, offset: offset, shortest: shortest)
+            .blocks);
+      } else {
+        RunLayout build() =>
+            layRun(e - a, block, joint, offset: offset, shortest: shortest);
+        final run = runsBySize.putIfAbsent((e - a, offset), build);
+        mothers += run.whole;
+        if (run.blocks.isEmpty) continue;
+        final first = run.blocks.first;
+        final last = run.blocks.last;
+        if (!first.whole) laid.add(first);
+        if (!last.whole && !identical(first, last)) laid.add(last);
+      }
     }
-    courses.add(Course(z, h, List.unmodifiable(laid)));
+    if (keepCourses) courses.add(Course(z, h, List.unmodifiable(laid)));
     for (final p in laid) {
       if (p.whole) {
         mothers++;
@@ -207,31 +233,67 @@ WallLayout? wallLayout(HouseDocument doc, DerivedHouse derived, WallRef ref) {
   for (final outside in [true, false]) {
     for (final w in laidWallsOf(doc, derived, exterior: outside)) {
       if (w.wall.segment.ref != ref) continue;
-      final spec = doc.extras.cost;
-      final unit = outside ? spec.outerUnit : spec.innerUnit;
-      final belt = outside || w.wall.role == WallRole.bearing
-          ? ringBeamHeight.toDouble()
-          : 0.0;
-      final height = math.max(0.0, w.height - belt);
-      final start = w.wall.segment.start.pos.toDouble();
-      final gaps = <PlanRect>[];
-      for (final p in derived.floors[w.floor].openings) {
-        if (p.status != 'ok' || p.host?.ref != ref) continue;
-        final o = p.opening;
-        final top = (o.sill + o.height).toDouble();
-        gaps
-          ..add(
-              PlanRect(p.start - start, o.sill.toDouble(), p.end - start, top))
-          // The lintel rests on the wall on both sides.
-          ..add(PlanRect(
-              math.max(0, p.start - start - lintelBearing),
-              top,
-              math.min(w.length, p.end - start + lintelBearing),
-              math.min(height, top + lintelHeight)));
-      }
-      return layWall(w.length, height, gaps, spec.details.block(unit),
-          outside ? structuralThickness(doc) : w.wall.thickness);
+      return layoutForWall(doc, derived, w);
     }
   }
   return null;
+}
+
+/// Shared by the drawing and the shopping list. At an outside corner
+/// horizontal walls run through. At a junction the stronger wall wins.
+WallLayout layoutForWall(HouseDocument doc, DerivedHouse derived, LaidWall w,
+    {bool keepCourses = true, List<WallInfo>? neighbours}) {
+  final wall = w.wall;
+  final outside = wall.role == WallRole.exterior;
+  final spec = doc.extras.cost;
+  final unit = outside ? spec.outerUnit : spec.innerUnit;
+  final belt = wall.carriesLoad ? ringBeamHeight.toDouble() : 0.0;
+  final height = math.max(0.0, w.height - belt);
+  final start = wall.segment.start.pos.toDouble();
+  final thickness = outside ? structuralThickness(doc) : wall.thickness;
+  final floor = derived.floors[w.floor];
+  final gaps = <PlanRect>[];
+  final walls = neighbours ?? wallsOf(floor.base, doc.extras.foundation);
+  final index = walls.indexWhere((x) => x.segment.ref == wall.segment.ref);
+  for (final (j, other) in walls.indexed) {
+    if (other.horizontal == wall.horizontal ||
+        other.role == WallRole.temporary) {
+      continue;
+    }
+    final first = outside
+        ? !wall.horizontal && other.role == WallRole.exterior
+        : other.role.index < wall.role.index ||
+            (other.role == wall.role &&
+                (other.thickness > wall.thickness ||
+                    (other.thickness == wall.thickness && j < index)));
+    if (!first) continue;
+    final r = other.rect;
+    final axis = wall.segment.axis.pos;
+    if (wall.horizontal
+        ? axis < r.left || axis > r.right
+        : axis < r.bottom || axis > r.top) {
+      continue;
+    }
+    var left = (wall.horizontal ? r.left : r.bottom) - start;
+    var right = (wall.horizontal ? r.right : r.top) - start;
+    if (right <= 0 || left >= w.length) continue;
+    if (outside) {
+      if (left <= 0) right = thickness;
+      if (right >= w.length) left = w.length - thickness;
+    }
+    gaps.add(PlanRect(left, 0, right, height));
+  }
+  for (final p in floor.openings) {
+    if (p.status != 'ok' || p.host?.ref != wall.segment.ref) continue;
+    final o = p.opening;
+    final top = (o.sill + o.height).toDouble();
+    final cap = math.min(height, top + lintelHeight);
+    gaps.add(PlanRect(p.start - start, o.sill.toDouble(), p.end - start, cap));
+    if (cap > top) {
+      gaps.add(PlanRect(math.max(0, p.start - start - lintelBearing), top,
+          math.min(w.length, p.end - start + lintelBearing), cap));
+    }
+  }
+  return layWall(w.length, height, gaps, spec.details.block(unit), thickness,
+      keepCourses: keepCourses);
 }

@@ -169,9 +169,10 @@ Map<String, ({int here, int all})> goodsByStage(
     for (final c in purchases) {
       if (!e.value.contains(c.line.stage)) continue;
       final id = c.line.id;
-      final short = book.stillToOrder(id, c.line.quantity,
+      if (c.ownerNeed <= 0) continue;
+      final short = book.stillToOrder(id, c.ownerNeed,
           before: before[id] ?? 0, coming: false);
-      before[id] = (before[id] ?? 0) + c.line.quantity;
+      before[id] = (before[id] ?? 0) + c.ownerNeed;
       final o = out[e.key] ?? (here: 0, all: 0);
       out[e.key] = (here: o.here + (short < .005 ? 1 : 0), all: o.all + 1);
     }

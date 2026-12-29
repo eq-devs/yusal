@@ -20,6 +20,19 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 /// The 32 worked cases of the plan (section 10.1), by their ids, each
 /// asked of the code the app runs.
 void main() {
+  test('sheet lengths respect both maximum and step after laps', () {
+    const s = SheetSpec(longest: 1450, step: 500, lap: 200);
+    expect(sheetLengths(6000, s), List.filled(8, 1000));
+    for (var span = 1; span <= 14000; span += 37) {
+      final pieces = sheetLengths(span.toDouble(), s);
+      expect(pieces.every((l) => l <= s.longest && l % s.step == 0), isTrue);
+      expect(pieces.reduce((a, b) => a + b - s.lap), greaterThanOrEqualTo(span));
+    }
+    const bad = SheetSpec(longest: 500, step: 1000);
+    expect(bad.problem, isNotNull);
+    expect(() => sheetLengths(6000, bad), throwsArgumentError);
+  });
+
   CostEstimate estimate(List<CostLine> lines,
           {int labour = 35, int reserve = 0, bool onMaterials = false}) =>
       CostEstimate(
@@ -145,7 +158,42 @@ void main() {
     });
   });
 
+  test('contract stock is separate and owner packs round only once', () {
+    MaterialCost row(String stage, double need, double covered) =>
+        MaterialCost(
+            line: MaterialLine(
+                key: 'brick', stage: stage, quantity: need, unit: 'pcs',
+                packSize: 50, pack: 'pallet'),
+            key: 'brick',
+            unit: 'pcs',
+            quantity: need,
+            covered: covered);
+    final store = SiteLedger.of([
+      const SiteEvent(id: 'r', kind: SiteEventKind.receive, date: '2026-12-28',
+          item: 'brick', quantity: 3000)
+    ]);
+    final orders = ownerOrders([
+      row('found', 100, 1),
+      row('walls', 60, 0.5),
+      row('roof', 10, 0),
+      row('finish', 20, 0),
+    ], store);
+    expect(orders.values.map((o) => o.quantity), [0, 0, 50, 0]);
+  });
+
   group('blocks', () {
+    test('partial top course, offcuts and commercial attributes', () {
+      const spec = BlockSpec(length: 600, height: 200, joint: 0, spare: 0);
+      for (final draw in [false, true]) {
+        expect(layWall(6000, 2850, const [], spec, 300,
+            keepCourses: draw).mothers, 150);
+      }
+      const b = BlockSpec(length: 250, height: 65, width: 120,
+          quality: 'M125 solid', pallet: 500);
+      expect(piecesPerM3(MasonryUnit.brick, b, 380), 394);
+      expect(mortarIn(MasonryUnit.brick, b, 380), 0.24);
+    });
+
     for (final (id, height, net, bought) in [
       ('B01', 200, 200, 210),
       ('B02', 250, 160, 168)

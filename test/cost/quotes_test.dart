@@ -37,7 +37,7 @@ void main() {
       buildMarketRequestLines(d, deriveHouse(d),
           rebarGrade: 'A500C', concreteGrade: 'B25');
   HouseDocument answered(HouseDocument d, Map<String, int> prices,
-      {String delivery = 'no'}) {
+      {String delivery = 'no', bool installed = false}) {
     final requests = ask(d);
     return run(d, 'SetCost', {
       'marketSnapshot': {
@@ -57,6 +57,7 @@ void main() {
                 'unit': r['unit'],
                 'date': '2026-12-20',
                 'vendor': 'Yard',
+                'includes_labour': installed,
                 'delivery': delivery,
                 'delivery_included': delivery == 'yes',
               }
@@ -89,6 +90,38 @@ void main() {
     expect(grades.values, contains('1180×1100 0.5 PE'));
     expect(grades['product:timber/50×150'], '50×150 2 dry');
     expect(grades.values, anyElement(endsWith(' D500')));
+  });
+
+  test('covered area cannot reuse a gross quote or a previous width', () {
+    final spec = {...sheet, 'quality': '0.5 PE'};
+    var d = details(house(), {'sheet': spec});
+    final id = ask(d).firstWhere((r) => r['material'] == 'roofSheet')['id'];
+    d = answered(d, {id as String: 4200});
+    d = details(d, {
+      'sheet': {...spec, 'byCover': true}
+    });
+    final r = ask(d).firstWhere((r) => r['material'] == 'roofSheet');
+    expect(r['grade'], 'cover:1180×1100 0.5 PE');
+    final m = cost(d).purchases.firstWhere((c) => c.line.key == 'roofSheet');
+    expect(m.quote, isNull);
+    d = run(d, 'SetCost', {'priceKey': 'roofSheet', 'price': 4500});
+    d = details(d, {
+      'sheet': {...spec, 'byCover': true, 'total': 1200}
+    });
+    expect(d.extras.cost.prices.containsKey('roofSheet'), isFalse);
+  });
+
+  test('supply and installation is not charged labour again', () {
+    final d = details(house(), {
+      'sheet': {...sheet, 'quality': '0.5 PE'}
+    });
+    final id = ask(d).firstWhere((r) => r['material'] == 'roofSheet')['id'];
+    final e = cost(answered(d, {id as String: 4321}, installed: true));
+    final l = e.lines.singleWhere((l) => l.key == 'roofCover');
+    final sheetPart = l.kit.singleWhere((p) => p.product.key == 'roofSheet');
+    expect(sheetPart.product.includesLabour, isTrue);
+    expect(l.labourBase, l.total - sheetPart.amount);
+    expect(l.labourQuantity, 0);
   });
 
   test('a quote prices that product alone, and every sum still agrees', () {

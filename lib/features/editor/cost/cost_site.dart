@@ -91,6 +91,17 @@ extension CostSitePart on HouseEditorState {
     String unitOf(String item) =>
         events.firstWhere((x) => itemOf(x) == item).unit;
     return costPageList('site', [
+      for (final i in book.items.entries)
+        if (i.value.needsReview)
+          ListTile(
+              leading: const Icon(Icons.warning_amber_rounded),
+              title: Text(i.key),
+              subtitle: Text(tr3('请核对到货记录，暂不计入在途数量',
+                  'Жеткізуді тексеріңіз. Жолдағысы есептелмеді',
+                  'Проверьте приход. В пути пока не учтено',
+                  'Check receipts. Pending orders are excluded for now.',
+                  ky: 'Келген товарды текшериңиз. Жолдогу товар эсептелген жок',
+                  uz: 'Kirimni tekshiring. Yoʻldagi mahsulot hisoblanmadi'))),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr3('盖完预计', 'Біткенде шамамен', 'К концу стройки', 'When finished',
             ky: 'Бүткөндө болжол менен', uz: 'Tugaganda taxminan'),
@@ -246,11 +257,14 @@ extension CostSitePart on HouseEditorState {
     final l = c.line;
     final events = history.present.extras.cost.details.events;
     final book = SiteLedger.of(events);
+    final choose = tr3('选择订单或未关联订单', 'Тапсырысты таңдаңыз',
+        'Выберите заказ или «Без заказа»', 'Choose an order or No order',
+        ky: 'Заказды тандаңыз', uz: 'Buyurtmani tanlang');
     final open = [
       for (final x in events)
         if (x.kind == SiteEventKind.order &&
             itemOf(x) == l.id &&
-            !book.reversed.contains(x.id))
+            book.openOrders.containsKey(x.id) && x.unit == l.unit)
           x
     ];
     final packed = l.packSize != null && l.packs != null;
@@ -260,6 +274,8 @@ extension CostSitePart on HouseEditorState {
         ((parseAmount(text) ?? 0) * (packed ? l.packSize! : 1) * 100).round();
     SiteEvent entry(Map<String, String> v) {
       final kind = SiteEventKind.values.byName(v['kind']!);
+      final ref = kind == SiteEventKind.receive ? v['order'] ?? '' : '';
+      final vendor = open.where((x) => x.id == ref).firstOrNull?.vendor;
       return SiteEvent(
           id: id,
           kind: kind,
@@ -268,9 +284,8 @@ extension CostSitePart on HouseEditorState {
           detail: l.detail,
           unit: l.unit,
           quantity: hundredths(v['quantity']!),
-          vendor: v['vendor']!,
-          // A delivery belongs to the last order that is still open.
-          ref: kind == SiteEventKind.receive ? open.lastOrNull?.id ?? '' : '');
+          vendor: v['vendor']!.isEmpty ? vendor ?? '' : v['vendor']!,
+          ref: ref);
     }
 
     final v = await askCostForm(context,
@@ -283,6 +298,19 @@ extension CostSitePart on HouseEditorState {
                 for (final k in SiteEventKind.values)
                   if (goodsEvents.contains(k)) (k.name, siteKindName(k))
               ]),
+          if (open.isNotEmpty)
+            CostField('order',
+                tr3('到货对应订单', 'Қабылдау тапсырысы', 'Заказ поставки',
+                    'Order for receipt', ky: 'Заказ', uz: 'Buyurtma'),
+                initial: open.length == 1 ? open.single.id : '@choose',
+                choices: [
+                  if (open.length > 1) ('@choose', choose),
+                  ('', tr3('未关联订单', 'Тапсырыссыз', 'Без заказа',
+                      'No order', ky: 'Заказсыз', uz: 'Buyurtmasiz')),
+                  for (final (index, order) in open.indexed)
+                    (order.id,
+                      '#${index + 1} ${order.date} · ${book.openOrders[order.id]! / 100} ${unitName(order.unit)} · ${order.vendor}')
+                ]),
           CostField('quantity', tr3('数量', 'Мөлшері', 'Количество', 'How much', ky: 'Саны', uz: 'Miqdori'),
               number: true, suffix: unit),
           CostField('vendor', tr3('哪家', 'Кім', 'Поставщик', 'Supplier', ky: 'Ким', uz: 'Kim')),
@@ -290,8 +318,18 @@ extension CostSitePart on HouseEditorState {
               day: true, initial: dayText(DateTime.now())),
         ],
         problem: (v) {
+          if (v['kind'] == SiteEventKind.receive.name &&
+              v['order'] == '@choose') return choose;
+          final receipt = entry(v);
           final p = entryProblem(
-              history.present.extras.cost.details.events, entry(v));
+              history.present.extras.cost.details.events, receipt);
+          if (receipt.kind == SiteEventKind.receive &&
+              p == EntryProblem.noSuchEntry) {
+            return tr3('请核对订单、供应商和未收数量', 'Тапсырысты, сатушыны және қалдықты тексеріңіз',
+                'Проверьте заказ, поставщика и остаток', 'Check order, supplier and remaining quantity',
+                ky: 'Заказды, сатуучуну жана калдыкты текшериңиз',
+                uz: 'Buyurtma, yetkazib beruvchi va qoldiqni tekshiring');
+          }
           return p == null ? null : entryProblemText(p);
         });
     if (v != null) _write(entry(v));

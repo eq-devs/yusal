@@ -27,6 +27,10 @@ CostSpec? patchDetails(CostSpec cost, Map<String, dynamic> patch) {
   final details =
       CostDetails.fromJson(next, '', JsonReader((_, at, __) => errors.add(at)));
   if (errors.isNotEmpty || details.problems('').isNotEmpty) return null;
+  return withDesignDetails(cost, details);
+}
+
+CostSpec withDesignDetails(CostSpec cost, CostDetails details) {
   var out = cost.copyWith(details: details);
   // A price was for the block it was given for.
   for (final u in MasonryUnit.values) {
@@ -49,12 +53,19 @@ CostSpec? patchDetails(CostSpec cost, Map<String, dynamic> patch) {
     });
   }
   // A square metre of sheet is no longer the same square metre.
-  if ((cost.details.sheet?.byCover ?? false) !=
+  if (cost.details.sheet?.total != details.sheet?.total ||
+      cost.details.sheet?.cover != details.sheet?.cover ||
+      (cost.details.sheet?.byCover ?? false) !=
           (details.sheet?.byCover ?? false) ||
       _other(cost.details.sheet?.quality ?? '', details.sheet?.quality ?? '')) {
     out = withoutPrices(out, {'roofSheet', 'profiledSheet', 'seamSheet'});
   }
-  if (_other(cost.details.timber.quality, details.timber.quality)) {
+  final old = cost.details.timber;
+  final next = details.timber;
+  if (old.stock != next.stock ||
+      old.rafterWidth != next.rafterWidth ||
+      old.rafterDepth != next.rafterDepth ||
+      _other(old.quality, next.quality)) {
     out = withoutPrices(out, {'timber'});
   }
   return out;

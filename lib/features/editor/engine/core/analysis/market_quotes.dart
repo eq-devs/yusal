@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -37,7 +38,8 @@ String? productGrade(MaterialLine l, CostDetails d, RoofCovering roof) {
   switch (l.key) {
     case 'roofSheet' || 'profiledSheet' || 'seamSheet':
       final s = d.sheet ?? SheetSpec.usual(roof);
-      return said(s.quality, '${s.total}×${s.cover}');
+      final grade = said(s.quality, '${s.total}×${s.cover}');
+      return s.byCover && grade.isNotEmpty ? 'cover:$grade' : grade;
     case 'timber':
       return l.detail.isEmpty ? null : said(d.timber.quality, l.detail);
     case 'brick':
@@ -71,34 +73,23 @@ List<Map<String, dynamic>> buildMarketRequestLines(
     HouseDocument doc, DerivedHouse derived,
     {required String rebarGrade, required String concreteGrade}) {
   final fd = foundationTakeoff(doc, derived);
-  final f = doc.extras.foundation;
+  final x = doc.extras;
+  final plain = estimateCost(
+      withExtras(
+          doc, x.copyWith(cost: x.cost.copyWith(marketSnapshot: () => null))),
+      derived);
   final bs = basementTakeoff(doc);
-  final rebar = <(String, int?, double)>[
-    (
-      'rebar_main',
-      f.barDia,
-      fd.mainBarLength / 1000 * barKgPerM(f.barDia) / 1000
-    ),
-    (
-      'rebar_partition',
-      f.partitionBarDia,
-      fd.partitionBarLength / 1000 * barKgPerM(f.partitionBarDia) / 1000
-    ),
-    (
-      'rebar_stirrups',
-      f.stirrupDia,
-      fd.stirrupLength / 1000 * barKgPerM(f.stirrupDia) / 1000
-    ),
-    (
-      'rebar_partition_stirrups',
-      f.partitionStirrupDia,
-      fd.partitionStirrupLength / 1000 * barKgPerM(f.partitionStirrupDia) / 1000
-    ),
-    // Basement reinforcement has a reliable mass estimate, but no specified
-    // grade or diameter. Keep it visible as missing instead of claiming a
-    // comparable supplier quote.
-    ('rebar_basement', null, (bs?.rebarKg ?? 0) / 1000),
-  ];
+  final book = SiteLedger.of(x.cost.details.events);
+  final orders = ownerOrders(plain.purchases, book);
+  final rebar = <(String, int?, double)>[];
+  for (final c in plain.purchases) {
+    final l = c.line;
+    if (l.stage != 'found' || l.key != 'rebar') continue;
+    final diameter = int.tryParse(l.detail.substring(1));
+    final id = diameter == null ? 'rebar_basement' : 'rebar_$diameter';
+    final order = orders['found:${l.id}']!;
+    rebar.add((id, diameter, c.inPriceUnits(order.quantity)));
+  }
   final out = <Map<String, dynamic>>[
     for (final (id, diameter, quantity) in rebar)
       if (quantity > 0)
@@ -112,7 +103,10 @@ List<Map<String, dynamic>> buildMarketRequestLines(
           'delivery_required': false,
         },
   ];
-  if (!doc.extras.cost.concreteOnSite) {
+  if (!x.cost.concreteOnSite &&
+      !x.cost.details.contracts.containsKey('found') &&
+      !x.cost.installedPrices.contains('concrete') &&
+      !x.cost.details.skipped.contains('concrete')) {
     final volume = (fd.concrete + (bs?.concrete ?? 0)) * 1.03 / 1e9;
     if (volume > 0) {
       out
@@ -141,14 +135,11 @@ List<Map<String, dynamic>> buildMarketRequestLines(
   // Phase 2 materials: one line each, priced only from supplier files or
   // shared invoices with the same material key, grade word and unit (see
   // docs/price-spec-dictionary.md). Quantities are the estimate's own.
-  final x = doc.extras;
-  final plain = estimateCost(
-      withExtras(
-          doc, x.copyWith(cost: x.cost.copyWith(marketSnapshot: () => null))),
-      derived);
   for (final key in marketExtraKeys) {
     final l = plain.lines.where((l) => l.key == key && !l.custom).firstOrNull;
-    if (l == null || l.quantity <= 0) continue;
+    if (l == null || l.quantity <= 0 || x.cost.installedPrices.contains(key)) {
+      continue;
+    }
     out.add({
       'id': key,
       'material': key,
@@ -169,12 +160,13 @@ List<Map<String, dynamic>> buildMarketRequestLines(
   for (final c in plain.purchases) {
     final l = c.line;
     final grade = productGrade(l, x.cost.details, x.exterior.roof);
-    if (grade == null || c.quantity <= 0) continue;
+    final needed = c.inPriceUnits(orders['${l.stage}:${l.id}']!.quantity);
+    if (grade == null || needed <= 0) continue;
     products[l.id] = (
       l.key,
       grade,
       c.unit,
-      (products[l.id]?.$4 ?? 0) + c.quantity,
+      (products[l.id]?.$4 ?? 0) + needed,
     );
   }
   for (final MapEntry(:key, value: (material, grade, unit, quantity))

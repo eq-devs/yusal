@@ -36,8 +36,8 @@ class DesignHistory {
     final current = _present.extras.cost;
     final events = next.extras.cost.details.events;
     if (events.length > current.details.events.length) {
-      final added = current.copyWith(
-          details: current.details.copyWith(events: events));
+      final added =
+          current.copyWith(details: current.details.copyWith(events: events));
       final onlyLedger =
           withExtras(_present, _present.extras.copyWith(cost: added));
       if (extractDesignState(next) == extractDesignState(onlyLedger)) {

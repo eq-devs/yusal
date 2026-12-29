@@ -517,8 +517,8 @@ class SavedPlan {
   /// facts about the world, not about the plan.
   static HouseDocument restored(HouseDocument was, HouseDocument now) {
     final then = was.extras.cost;
-    final live = withUnit(now.extras.cost,
-        outer: then.outerUnit, inner: then.innerUnit);
+    final live =
+        withUnit(now.extras.cost, outer: then.outerUnit, inner: then.innerUnit);
     final design = then.details;
     final details = live.details.copyWith(
         sheet: () => design.sheet,

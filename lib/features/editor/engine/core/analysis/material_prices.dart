@@ -348,9 +348,8 @@ Map<String, Purchase> ownerOrders(List<MaterialCost> list, SiteLedger book) {
     orders['${l.stage}:${l.id}'] = Purchase(
         need: last.need - first.need,
         quantity: last.quantity - first.quantity,
-        packs: l.packSize == null
-            ? null
-            : (last.packs ?? 0) - (first.packs ?? 0));
+        packs:
+            l.packSize == null ? null : (last.packs ?? 0) - (first.packs ?? 0));
   }
   return orders;
 }
@@ -412,7 +411,7 @@ List<MaterialCost> priceMaterials(
             quote: p?.quote,
             divisible: loose,
             includesLabour: matched != null && installedProducts.contains(id),
-            covered: covered.clamp(0.0, 1.0).toDouble());
+            covered: covered.clamp(0.0, 1.0));
       }()
   ];
 }

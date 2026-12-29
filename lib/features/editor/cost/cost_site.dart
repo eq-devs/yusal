@@ -319,7 +319,9 @@ extension CostSitePart on HouseEditorState {
         ],
         problem: (v) {
           if (v['kind'] == SiteEventKind.receive.name &&
-              v['order'] == '@choose') return choose;
+              v['order'] == '@choose') {
+            return choose;
+          }
           final receipt = entry(v);
           final p = entryProblem(
               history.present.extras.cost.details.events, receipt);

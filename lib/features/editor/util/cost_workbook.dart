@@ -75,7 +75,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
   final owner = paper == CostPaper.owner;
   final inquiry = paper == CostPaper.inquiry;
   final book = SiteLedger.of(cost.details.events);
-  final orders = ownerOrders(e.purchases, book);
+  final toBuy = ownerOrders(e.purchases, book);
   String orderKey(MaterialCost c) => '${c.line.stage}:${c.line.id}';
   String money(String s) => '$s, $cur';
 
@@ -182,20 +182,20 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           ],
         ],
         for (final c in e.purchases)
-          if (!inquiry || orders[orderKey(c)]!.quantity > 0) [
+          if (!inquiry || toBuy[orderKey(c)]!.quantity > 0) [
             costStageName(c.line.stage),
             buyName(c.line.key),
             c.line.detail,
-            _r(inquiry ? orders[orderKey(c)]!.quantity : c.line.quantity),
+            _r(inquiry ? toBuy[orderKey(c)]!.quantity : c.line.quantity),
             unitName(c.line.unit),
             inquiry && c.line.packs != null
-                ? orders[orderKey(c)]!.packs
+                ? toBuy[orderKey(c)]!.packs
                 : c.line.packs,
             c.line.packs == null ? null : packName(c.line.pack),
             if (inquiry) ...[
               null,
               unitName(c.unit),
-              c.inPriceUnits(orders[orderKey(c)]!.quantity),
+              c.inPriceUnits(toBuy[orderKey(c)]!.quantity),
             ],
             if (owner) ...[
               c.price,

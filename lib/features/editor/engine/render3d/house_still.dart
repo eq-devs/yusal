@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -55,6 +56,11 @@ class _Kept {
   Future<void>? working;
   (Size, SceneSettings)? key;
   ui.Image? image;
+
+  /// The card [image] was drawn for, and the picture's own size: the card's
+  /// with room to spare on every side.
+  Size drawnFor = Size.zero;
+  Size drawnSize = Size.zero;
 }
 
 class _HouseStillState extends State<HouseStill> {
@@ -72,13 +78,49 @@ class _HouseStillState extends State<HouseStill> {
     }
   }
 
-  /// The painter of [model] as a card shows it.
+  /// The picture goes this much of the card past each of its sides, so a
+  /// card that changes size has sky and ground to show there: more above
+  /// and below, as a card on a page mostly changes in height.
+  static const _spareAcross = 0.2;
+  static const _spareUp = 0.35;
+
+  /// Where a card's picture is taken from: the same place whatever the
+  /// card's size, so one house at two sizes is the same picture, larger or
+  /// smaller.
+  static Camera _camera(SceneModel model) {
+    final pose = viewPose(model, 'iso', aspect: 1.3);
+    return orbitCamera(pose.target, pose.yaw, pose.pitch, pose.distance);
+  }
+
+  /// How large a card of [size] shows the house, as the focal length in
+  /// logical pixels: the largest at which all of it is on the card, with
+  /// [viewPose]'s margin.
+  static double _houseScale(SceneModel model, Size size) {
+    final camera = _camera(model);
+    final (lo, hi) = model.bounds;
+    var across = 0.0;
+    var up = 0.0;
+    for (final x in [lo.x, hi.x]) {
+      for (final y in [lo.y, hi.y]) {
+        for (final z in [lo.z, hi.z]) {
+          final c = camera.toCamera(Vec3(x, y, z));
+          across = math.max(across, c.x.abs() / c.z);
+          up = math.max(up, c.y.abs() / c.z);
+        }
+      }
+    }
+    return 0.86 / 2 * math.min(size.width / across, size.height / up);
+  }
+
+  /// The painter of [model] as a card of [size] shows it, on a picture of
+  /// [full] around that card.
   static ScenePainter _painter(HouseDocument doc, SceneModel model, Size size,
-      SceneSettings settings, double ratio) {
-    final pose = viewPose(model, 'iso', aspect: size.aspectRatio);
+      Size full, SceneSettings settings, double ratio) {
+    final from = _camera(model);
+    final fov = 2 * math.atan(full.height / 2 / _houseScale(model, size));
     return ScenePainter(
       model: model,
-      camera: orbitCamera(pose.target, pose.yaw, pose.pitch, pose.distance),
+      camera: Camera(from.eye, from.forward, fov, upHint: from.up),
       settings: settings,
       northAngleDeg: doc.footprint.northAngleDeg,
       walk: false,
@@ -166,8 +208,9 @@ class _HouseStillState extends State<HouseStill> {
     final key = (size, widget.settings);
     if (kept.key == key) return;
     kept.key = key;
-    // While its card changes size the last picture stretches; the new one
-    // is taken once, at the size the card comes to rest at.
+    // While its card changes size the last picture grows or shrinks with
+    // it, its proportions kept; the new one is taken once, at the size the
+    // card comes to rest at.
     await SchedulerBinding.instance.endOfFrame;
     await SchedulerBinding.instance.endOfFrame;
     // Nor while the cards are moving: drawing it takes frames' worth of
@@ -183,18 +226,26 @@ class _HouseStillState extends State<HouseStill> {
         kept.key = null;
         return;
       }
-      final painter = _painter(widget.doc, model, size, widget.settings, ratio);
+      // Whole pixels to spare, so the card's own part stays sharp.
+      double whole(double spare) => (spare * ratio).round() / ratio;
+      final full = Size(size.width + 2 * whole(size.width * _spareAcross),
+          size.height + 2 * whole(size.height * _spareUp));
+      final painter =
+          _painter(widget.doc, model, size, full, widget.settings, ratio);
       if (kept.edges case final edges?) painter.keepEdges(edges);
       // Shown at the screen's own pixels: drawing it finer first would cost
       // four times the GPU's work for nothing anyone could see on a card.
       final image = await painter.still(
-        size,
-        longSide: (size.longestSide * ratio).round(),
+        full,
+        longSide: (full.longestSide * ratio).round(),
         sharpen: 1,
       );
       if (kept.key != key) return image.dispose();
       // The one before goes with its last listener.
-      kept.image = image;
+      kept
+        ..image = image
+        ..drawnFor = size
+        ..drawnSize = full;
       if (mounted) setState(() {});
     } finally {
       _done();
@@ -245,9 +296,22 @@ class _HouseStillState extends State<HouseStill> {
         if (kept.key != (size, widget.settings) || image == null) {
           _take(model, size, ratio);
         }
-        return image == null
-            ? const SizedBox.shrink()
-            : RawImage(image: image, fit: BoxFit.fill);
+        if (image == null) return const SizedBox.shrink();
+        // The house as large as this card fits it, never stretched; and
+        // never so small that the picture leaves a side of the card bare.
+        final full = kept.drawnSize;
+        final scale = [
+          _houseScale(model, size) / _houseScale(model, kept.drawnFor),
+          size.width / full.width,
+          size.height / full.height,
+        ].reduce(math.max);
+        return RawImage(
+          image: image,
+          width: size.width,
+          height: size.height,
+          scale: image.width / (full.width * scale),
+          fit: BoxFit.none,
+        );
       },
     );
   }

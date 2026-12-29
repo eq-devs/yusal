@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-29 A cold attic had insulation and nothing for it to lie on: no beams, no boards. Walk down the section of each part when listing what to buy. → `test/cost/plan_cases_test.dart` C01–C03.
 - 2026-12-29 The estimate was always a finished house built by hired hands; a family that stops at the bare house or builds it itself had no figure. A new field of the design raises `currentSchemaVersion`, and `schemaVersionOf` writes the oldest version that holds the design. → `test/cost/scope_test.dart`.
 - 2026-12-29 Labour was a share of the materials or a rate for the work, by a switch, and one house had two totals. It is by the work; the share is only for a line without a rate. → `test/estimate_materials_test.dart` 'the old switch and share leave the sum as it is'.
 - 2026-12-29 The home page left the region's price list out and showed another sum than the cost page for the same house. Pages ask `houseEstimate`, which makes them say which list. → `test/platform/one_estimate_test.dart`, `test/architecture_test.dart` 'pages ask for a cost in one way'.

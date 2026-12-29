@@ -33,7 +33,7 @@ const costStages = [
 
 /// Lines the price lists of the back end have no key for yet: priced by the
 /// example or the user, and not sent as a price report.
-const ownPriceKeys = {'doorOuter'};
+const ownPriceKeys = {'doorOuter', 'atticFloor'};
 
 /// Example unit prices per currency.
 const defaultPrices = <Currency, Map<String, int>>{
@@ -57,6 +57,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'parapetWp': 60,
     'roofCover': 120,
     'roofFrame': 160,
+    'atticFloor': 95,
     'atticIns': 70,
     'atticLining': 75,
     'railing': 450,
@@ -114,6 +115,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'parapetWp': 4500,
     'roofCover': 9000,
     'roofFrame': 12000,
+    'atticFloor': 5500,
     'atticIns': 5000,
     'atticLining': 5500,
     'railing': 30000,
@@ -178,6 +180,7 @@ const costUnits = {
   'parapetWp': 'm2',
   'roofCover': 'm2',
   'roofFrame': 'm2',
+  'atticFloor': 'm2',
   'atticIns': 'm2',
   'atticLining': 'm2',
   'railing': 'm',
@@ -358,6 +361,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'parapetWp': 20,
     'roofCover': 45,
     'roofFrame': 40,
+    'atticFloor': 45,
     'atticIns': 12,
     'atticLining': 45,
     'railing': 80,
@@ -409,6 +413,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'parapetWp': 1500,
     'roofCover': 3500,
     'roofFrame': 3000,
+    'atticFloor': 3500,
     'atticIns': 1000,
     'atticLining': 3500,
     'railing': 6000,
@@ -625,11 +630,6 @@ class CostEstimate {
   double stageMaterials(String stage) =>
       lines.where((l) => l.stage == stage).fold(0.0, (s, l) => s + l.total);
 
-  /// Labour of one line, by the work done and, only where there is no rate
-  /// for it, as a share of its materials; the user's own lines and services are taken as
-  /// quoted, and nothing is charged on a stage the family builds itself.
-  double lineLabour(CostLine l) =>
-      l.custom || l.service || selfBuild.contains(l.stage)
   /// Whether the family does all the work itself; null when only some of it.
   bool? get allSelf {
     final work = {
@@ -644,6 +644,11 @@ class CostEstimate {
             : null;
   }
 
+  /// Labour of one line, by the work done and, only where there is no rate
+  /// for it, as a share of its materials; the user's own lines and services are taken as
+  /// quoted, and nothing is charged on a stage the family builds itself.
+  double lineLabour(CostLine l) =>
+      l.custom || l.service || selfBuild.contains(l.stage)
           ? 0
           : l.labourByShare
               ? (l.labourBase ?? l.total) * labourPct / 100
@@ -803,15 +808,15 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
           )
       });
   final kits = lineKits(priced);
+  final contracts = {
+    for (final e in details.contracts.entries)
+      if (stageInScope(details.scope, e.key)) e.key: e.value
+  };
   final lines = <CostLine>[];
   void line(String key, String stage, double quantity,
       {bool estimated = false, MasonryUnit unit = MasonryUnit.aerated}) {
     if (quantity <= 0 ||
         details.skipped.contains(key) ||
-  final contracts = {
-    for (final e in details.contracts.entries)
-      if (stageInScope(details.scope, e.key)) e.key: e.value
-  };
         contracts.containsKey(stage) ||
         !inScope(details.scope, stage, key)) {
       return;
@@ -1019,6 +1024,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       line('atticIns', 'roof', slopes);
       line('atticLining', 'roof', slopes);
     } else {
+      // Under a cold attic the ceiling hangs on beams of its own.
+      line('atticFloor', 'roof', innerTop);
       line('atticIns', 'roof', innerTop);
     }
     line('gutter', 'roof', rt.eaves);

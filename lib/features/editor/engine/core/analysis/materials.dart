@@ -491,8 +491,12 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     for (final g in wood.groups) {
       add('timber', 'roof', g.bought, 'm3',
           detail: g.section,
-          estimated: g.plan.impossible.isNotEmpty,
-          line: 'roofFrame');
+          estimated: g.plan.impossible.isNotEmpty || g.key == 'ceiling',
+          line: g.key == 'ceiling' ? 'atticFloor' : 'roofFrame');
+    }
+    if (!doc.roof.attic) {
+      add('timber', 'roof', innerTop * ceilingBoard / 1000, 'm3',
+          waste: 10, detail: '$ceilingBoard×150', line: 'atticFloor');
     }
     add('timber', 'roof', wood.other, 'm3',
         waste: 10, estimated: true, line: 'roofFrame');

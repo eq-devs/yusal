@@ -247,6 +247,10 @@ String costLineName(String key) => switch (key) {
           'Attic lining (vapour barrier and plasterboard)',
           ky: 'Мансарданы каптоо',
           uz: 'Mansarda qoplamasi'),
+      'atticFloor' => tr3('顶棚梁和顶棚板', 'Төбе арқалықтары мен тақтайы',
+          'Балки и подшивка потолка', 'Ceiling beams and boards',
+          ky: 'Шыптын устундары жана тактайы',
+          uz: 'Shift toʻsinlari va taxtasi'),
       'atticIns' => tr3(
           '顶棚保温', 'Төбе жылытқышы', 'Утеплитель потолка', 'Ceiling insulation',
           ky: 'Шыпты жылуулоо', uz: 'Shiftni issiqlik izolyatsiyalash'),

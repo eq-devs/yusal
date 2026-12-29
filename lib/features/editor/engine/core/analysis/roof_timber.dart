@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/linear_cut.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 
 /// The timber of a pitched roof piece by piece, and how to cut it from the
 /// lengths the yard sells. Rafters, battens and plates are measured from
@@ -17,7 +21,7 @@ class TimberGroup {
       required this.needs,
       required this.plan});
 
-  /// rafter, hip, batten, counter or plate.
+  /// rafter, hip, batten, counter, plate or ceiling.
   final String key;
   final int width;
   final int depth;
@@ -49,6 +53,86 @@ class RoofTimber {
 
   /// Pieces that need a longer length or a designer's word on a joint.
   int get impossible => groups.fold(0, (s, g) => s + g.plan.impossible.length);
+}
+
+/// The ceiling under a cold attic, mm: beams this wide and no further apart
+/// than the step, resting this far on the walls that carry, a span no more
+/// than so many depths; boards this thick under them. A rule of thumb to
+/// count with; the designer of the roof has the last word.
+const ceilingBeamWidth = 50;
+const ceilingBeamStep = 600;
+const ceilingBearing = 100;
+const ceilingSpanDepths = 24;
+const ceilingDepths = [150, 200, 250];
+const ceilingBoard = 25;
+
+/// The beams over [cells], the plan of the floor, between the walls that
+/// carry: the way across that leaves the shorter longest span.
+List<CutNeed> ceilingBeams(List<PlanRect> cells, List<PlanRect> walls) {
+  if (cells.isEmpty || walls.isEmpty) return const [];
+  List<CutNeed> run(bool upright) {
+    // Along the beam and across it, whichever way it lies.
+    (double, double) along(PlanRect r) =>
+        upright ? (r.bottom, r.top) : (r.left, r.right);
+    (double, double) across(PlanRect r) =>
+        upright ? (r.left, r.right) : (r.bottom, r.top);
+    final from = cells.map((r) => across(r).$1).reduce(math.min);
+    final to = cells.map((r) => across(r).$2).reduce(math.max);
+    final n = membersAlong(to - from, ceilingBeamStep);
+    final out = <CutNeed>[];
+    for (var i = 0; i < n; i++) {
+      final u = from + (to - from) * i / (n - 1);
+      bool on(PlanRect r) => across(r).$1 < u && u < across(r).$2;
+      final rests = [
+        for (final w in walls)
+          if (on(w)) along(w)
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+      if (rests.isEmpty) continue;
+      var end = rests.first.$2;
+      for (final (a, b) in rests.skip(1)) {
+        final mid = (end + a) / 2;
+        // A gap of the outline has no ceiling to carry.
+        final inside = cells.any((c) =>
+            across(c).$1 <= u &&
+            u <= across(c).$2 &&
+            along(c).$1 < mid &&
+            mid < along(c).$2);
+        if (a - end >= 200 && inside) {
+          out.add(CutNeed('k/${i + 1}/${out.length}',
+              (a - end).ceil() + 2 * ceilingBearing));
+        }
+        end = math.max(end, b);
+      }
+    }
+    return out;
+  }
+
+  int longest(List<CutNeed> l) => l.fold(0, (m, n) => math.max(m, n.length));
+  final a = run(false);
+  final b = run(true);
+  if (a.isEmpty || b.isEmpty) return a.isEmpty ? b : a;
+  return longest(b) < longest(a) ? b : a;
+}
+
+/// How deep a beam [length] long is counted, its bearings aside.
+int ceilingDepth(int length) => ceilingDepths.firstWhere(
+    (d) => length - 2 * ceilingBearing <= d * ceilingSpanDepths,
+    orElse: () => ceilingDepths.last);
+
+List<CutNeed> _ceiling(HouseDocument doc) {
+  final base = deriveHouse(doc).floors.last.base;
+  return ceilingBeams([
+    for (final c in base.owners.keys)
+      if (!base.outside.contains(c))
+        PlanRect(
+            base.axes.v[c.i].pos.toDouble(),
+            base.axes.h[c.j].pos.toDouble(),
+            base.axes.v[c.i + 1].pos.toDouble(),
+            base.axes.h[c.j + 1].pos.toDouble())
+  ], [
+    for (final w in wallsOf(base, doc.extras.foundation))
+      if (w.carriesLoad) w.rect
+  ]);
 }
 
 final _timber = Expando<RoofTimber>('roofTimber');
@@ -104,6 +188,7 @@ RoofTimber _build(HouseDocument doc, RoofShape shape) {
       if (f.width - 2 * o > 200)
         CutNeed('p/${f.id}', (f.width - 2 * o).ceil(), splice: true, from: f.id)
   ];
+  final beams = doc.roof.attic ? const <CutNeed>[] : _ceiling(doc);
   TimberGroup group(String key, int w, int d, List<CutNeed> needs) =>
       TimberGroup(
           key: key,
@@ -117,5 +202,9 @@ RoofTimber _build(HouseDocument doc, RoofShape shape) {
     group('plate', 150, 150, plates),
     group('counter', 50, 50, counters),
     group('batten', 25, 100, battens),
+    // One depth for the whole ceiling, so it is level.
+    if (beams.isNotEmpty)
+      group('ceiling', ceilingBeamWidth,
+          ceilingDepth(beams.map((n) => n.length).reduce(math.max)), beams),
   ]));
 }

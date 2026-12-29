@@ -85,7 +85,8 @@ void main() {
       quote(c, low, delivery: null),
       quote(c, low, tax: null),
       quote(c, low, delivery: 100000000),
-      quote(c, c.price! + 1),
+      // Dearer by more than the lorry it saves.
+      quote(c, (c.price! * 1.2).round()),
     ]) {
       expect(savings(offered([q])).where((s) => s.kind == SavingKind.offer),
           isEmpty);

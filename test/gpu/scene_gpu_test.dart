@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu_frame.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
@@ -138,6 +139,50 @@ void main() {
         // orders by hand fall where depth puts them; the picture is the
         // same house from the same place.
         expect(differing(a, b), lessThan(0.04), reason: name);
+      }
+    });
+  });
+
+  testWidgets('a house coloured by its cost is drawn anew, whole and apart',
+      (t) async {
+    await t.runAsync(() async {
+      SceneGpu.reset();
+      await SceneGpu.prepare();
+      final gpu = SceneGpu.instance;
+      if (gpu == null) return;
+      final derived = deriveHouse(doc);
+      final camera = lookingAt(model, 0.6, 0.5, 30);
+      Future<Uint8List> draw(CostLook look, String name, {bool gpuOn = true}) {
+        final p = ScenePainter(
+            model: costScene(model, doc, derived, look),
+            camera: camera,
+            settings: const SceneSettings(hologram: true, foundation: true),
+            northAngleDeg: 0,
+            walk: false,
+            labels: false,
+            gpu: gpuOn ? gpu : null);
+        return pixels(p, name);
+      }
+
+      for (final lift in [0.0, 1.0]) {
+        CostLook look(Map<String, Color>? colors) => CostLook(
+            render: lift > 0 ? CostRender.exploded : CostRender.solid,
+            lift: lift,
+            opaque: true,
+            colors: colors);
+        final heat = look({
+          for (final part in costPartColors.keys)
+            part: costHeat(part == 'roof' ? 1 : 0.12)
+        });
+        final plain = await draw(look(null), 'cost $lift');
+        final hot = await draw(heat, 'heat $lift');
+        final again = await draw(look(null), 'cost again $lift');
+        expect(SceneGpu.reason, isNull);
+        expect(differing(plain, hot), greaterThan(0.05));
+        expect(differing(plain, again), 0);
+        expect(
+            differing(hot, await draw(heat, 'heat canvas $lift', gpuOn: false)),
+            lessThan(0.04));
       }
     });
   });

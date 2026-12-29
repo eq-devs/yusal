@@ -15,6 +15,10 @@ LoadResult loadImported(List<int> bytes) =>
         // ignore: avoid_redundant_argument_values, stays when the current moves
         : loadHouse(bytes, newest: _lastPlainVersion);
 
+/// Whether [r] failed only because a later version of the app wrote it.
+bool needsNewerApp(LoadResult r) =>
+    r.failure?.errors.first.code == 'UNSUPPORTED_NEWER_VERSION';
+
 Future<LoadResult> loadHouseStream(Stream<List<int>> source,
     {int? length}) async {
   LoadResult tooLarge() => const LoadResult.failure(LoadFailure(

@@ -260,6 +260,14 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     }
   }
 
+  String _importProblem(LoadResult read) => needsNewerApp(read)
+      ? corruptReason(newerFile)
+      : tr3('这个文件的内容有误，无法打开', 'Файлдың мазмұны қате, ашу мүмкін емес',
+          'Файл повреждён, открыть нельзя',
+          "The file is damaged and can't be opened",
+          ky: 'Файл бузулган, аны ачуу мүмкүн эмес',
+          uz: 'Fayl buzilgan, uni ochib boʻlmaydi');
+
   Future<void> receiveFile(Object? payload) async {
     if (!mounted || payload is! Map) return;
     if (payload['bytes'] is! Uint8List) {
@@ -274,9 +282,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     }
     final loaded = loadImported(payload['bytes'] as Uint8List);
     if (!loaded.isSuccess) {
-      message(tr3('这个文件的内容有误，无法打开', 'Файлдың мазмұны қате, ашу мүмкін емес',
-          'Файл повреждён, открыть нельзя',
-          "The file is damaged and can't be opened", ky: 'Файл бузулган, аны ачуу мүмкүн эмес', uz: 'Fayl buzilgan, uni ochib boʻlmaydi'));
+      message(_importProblem(loaded));
       return;
     }
     try {
@@ -739,9 +745,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       final loaded = await loadHouseStream(file.openRead(0, maxHouseBytes + 1),
           length: await file.length());
       if (!loaded.isSuccess) {
-        message(tr3('这个文件的内容有误，无法打开', 'Файлдың мазмұны қате, ашу мүмкін емес',
-            'Файл повреждён, открыть нельзя',
-            "The file is damaged and can't be opened", ky: 'Файл бузулган, аны ачуу мүмкүн эмес', uz: 'Fayl buzilgan, uni ochib boʻlmaydi'));
+        message(_importProblem(loaded));
         return;
       }
       final id = await store.createProject(loaded.document!);
@@ -1129,7 +1133,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                         title: Text(entry.key),
                                         subtitle: Text(
                                             corruptReason(entry.value)),
-                                        trailing: IconButton(
+                                        trailing: entry.value == newerFile ? null : IconButton(
                                             tooltip: tr3(
                                                 '删除损坏的设计',
                                                 'Бүлінген жобаны жою',

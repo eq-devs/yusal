@@ -36,7 +36,7 @@ void main() {
     expect(await store.readVersion('home', kept.single),
         loadHouse(utf8.encode(flat)).document);
     expect(await store.readSide('home', 'trace-f1.jpg'), photo);
-    expect(store.trash.single.entry.id, 'binned');
+    expect(store.trash.single.id, 'binned');
     expect(store.trash.single.deletedAt, binned);
     expect(store.corruptProjects, {'broken': 'INVALID'});
   }

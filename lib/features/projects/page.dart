@@ -586,6 +586,8 @@ class _DamagedRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
+    // Whole, only of a later version: there is nothing to mend or give up.
+    final newer = list.corruptProjects[id] == newerFile;
     Future<void> run(String action, BuildContext anchor) async {
       switch (action) {
         case 'version':
@@ -622,20 +624,26 @@ class _DamagedRow extends StatelessWidget {
               Builder(
                   builder: (anchor) => PopupMenuButton<String>(
                       key: Key('design-damaged-menu-$id'),
-                      tooltip: tr3('找回', 'Қалпына келтіру', 'Восстановить', 'Recover', ky: 'Калыбына келтирүү', uz: 'Tiklash'),
+                      tooltip: newer
+                          ? tr3('更多', 'Тағы', 'Ещё', 'More', ky: 'Дагы', uz: 'Yana')
+                          : tr3('找回', 'Қалпына келтіру', 'Восстановить', 'Recover', ky: 'Калыбына келтирүү', uz: 'Tiklash'),
                       icon: Icon(YIcons.more, color: t.muted),
                       onSelected: (action) => run(action, anchor),
                       itemBuilder: (_) => [
+                            if (!newer) ...[
                             _DesignCard._item('version', YIcons.clock,
                                 tr3('恢复以前的版本', 'Бұрынғы нұсқаны қайтару', 'Вернуть прежнюю версию', 'Restore an earlier version', ky: 'Мурунку версияны кайтаруу', uz: 'Oldingi versiyani tiklash')),
                             _DesignCard._item('backup', YIcons.cloud,
                                 tr3('从备份恢复', 'Көшірмеден қайтару', 'Восстановить из копии', 'Restore from backup', ky: 'Көчүрмөдөн калыбына келтирүү', uz: 'Zaxiradan tiklash')),
+                            ],
                             _DesignCard._item('export', YIcons.download,
                                 tr3('导出文件', 'Файлды экспорттау', 'Экспорт файла', 'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
+                            if (!newer) ...[
                             const PopupMenuDivider(),
                             _DesignCard._item('delete', YIcons.delete,
                                 deleteText,
                                 color: t.crit),
+                            ],
                           ])),
             ])));
   }
@@ -747,29 +755,29 @@ class _TrashSheetState extends State<_TrashSheet> {
                 style: YText.label.copyWith(color: t.muted))),
       for (final item in trash)
         ListTile(
-            key: Key('trash-${item.entry.id}'),
+            key: Key('trash-${item.id}'),
             minTileHeight: yTouch,
-            leading: _PlanThumb(preview: item.entry.preview, size: 44),
-            title: Text(item.entry.document.meta.name,
+            leading: _PlanThumb(preview: item.entry?.preview, size: 44),
+            title: Text(item.entry?.document.meta.name ?? corruptReason(item.problem ?? ''),
                 maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
                 tr3('${item.daysLeft} 天后彻底删除', '${item.daysLeft} күннен кейін біржола жойылады', 'Удалится навсегда через ${item.daysLeft} дн.', 'Gone for good in ${item.daysLeft} days', ky: '${item.daysLeft} күндөн кийин биротоло өчөт', uz: '${item.daysLeft} kundan keyin butunlay oʻchadi'),
                 style: YText.caption.copyWith(color: t.muted)),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               TextButton(
-                  key: Key('trash-restore-${item.entry.id}'),
+                  key: Key('trash-restore-${item.id}'),
                   onPressed: () async {
-                    await widget.list.restore(item.entry.id);
+                    await widget.list.restore(item.id);
                     if (mounted) setState(() {});
                   },
                   child: Text(tr3('恢复', 'Қайтару', 'Вернуть', 'Restore', ky: 'Кайтаруу', uz: 'Tiklash'))),
               IconButton(
-                  key: Key('trash-purge-${item.entry.id}'),
+                  key: Key('trash-purge-${item.id}'),
                   tooltip: tr3('彻底删除', 'Біржола жою', 'Удалить навсегда', 'Delete for good', ky: 'Биротоло өчүрүү', uz: 'Butunlay oʻchirish'),
                   color: t.crit,
                   icon: const Icon(YIcons.delete),
                   onPressed: () async {
-                    await widget.list.purge(item.entry.id);
+                    await widget.list.purge(item.id);
                     if (mounted) setState(() {});
                   }),
             ])),

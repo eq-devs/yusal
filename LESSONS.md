@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-29 The landing of a U stair was as deep as half its place is wide, so in a wide, shallow place it stood out through the wall while the stair "fitted". It takes what the run leaves, at least the least width. → `test/templates_test.dart` 'the stairs stay inside their own place'.
 - 2026-12-29 The automatic backup met another device's version and said nothing, so a house looked safe in the account when it was not. What it cannot send is in `ProjectStore.notBackedUp`, shown on the card and beside the save state. → `test/platform/not_backed_up_test.dart`.
 - 2026-12-29 Two phones writing in the book of one house: whichever was put in place of the other took its entries away. A whole document that replaces another first takes in its entries by id (`withEventsOf`): saves, older versions, copies from the account. → `test/auto_backup_test.dart` 'two devices, one book'.
 - 2026-12-29 Undo of a wall took "marked as paid" back with it: undo kept the ledger alone while an older version kept every record. What the site wrote down is defined once, `withSiteRecords`; writing it is no undo step, so wiping it asks first. → `test/cost/site_records_test.dart`.

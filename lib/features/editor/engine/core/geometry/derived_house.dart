@@ -250,7 +250,9 @@ DerivedHouse _deriveHouse(HouseDocument doc) {
           }
           final v = (k - 1) * t;
           if (stair.type == StairType.U) {
-            landings.add((rect: local(0, v, b, v + w), height: k * riser));
+            // As deep as the flights are wide, or what their run leaves.
+            final deep = math.max(minWidth, math.min(w, a - v));
+            landings.add((rect: local(0, v, b, v + deep), height: k * riser));
             for (var i = k + 1; i < n; i++) {
               final u = leftTurn ? 0.0 : b - w;
               final start = v - (i - k) * t;

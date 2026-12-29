@@ -108,6 +108,17 @@ void main() {
       });
 
       if (kind == 'two') {
+        test('the stairs stay inside their own place', () {
+          final stair = derived.floors.first.stairs.single;
+          final place = stair.opening;
+          for (final p in [...stair.steps, ...stair.landings]) {
+            expect(p.rect.left, greaterThanOrEqualTo(place.left));
+            expect(p.rect.right, lessThanOrEqualTo(place.right));
+            expect(p.rect.bottom, greaterThanOrEqualTo(place.bottom));
+            expect(p.rect.top, lessThanOrEqualTo(place.top));
+          }
+        });
+
         test('the stairs come up at a door, not at a wall', () {
           final steps = derived.floors.first.stairs.single.steps;
           final top = steps.reduce((a, b) => a.height > b.height ? a : b).rect;

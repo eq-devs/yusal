@@ -1,4 +1,5 @@
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/document/site_records.dart';
 
 /// Undo and redo over whole-document snapshots.
 ///
@@ -31,19 +32,11 @@ class DesignHistory {
   /// nothing, when [next] designs the same house.
   bool commit(HouseDocument next) {
     if (extractDesignState(next) == extractDesignState(_present)) return false;
-    // The ledger is append-only. Recording an event is not an undo
-    // step and must preserve redo, even after an intervening undo.
-    final current = _present.extras.cost;
-    final events = next.extras.cost.details.events;
-    if (events.length > current.details.events.length) {
-      final added = current.copyWith(
-          details: current.details.copyWith(events: events));
-      final onlyLedger =
-          withExtras(_present, _present.extras.copyWith(cost: added));
-      if (extractDesignState(next) == extractDesignState(onlyLedger)) {
-        _present = next;
-        return true;
-      }
+    // What happened on the site is not a change to the house: writing it
+    // down is no undo step, and redo is kept.
+    if (onlySiteRecords(_present, next)) {
+      _present = next;
+      return true;
     }
     final grouped = _grouping && !_groupPaused;
     if (!(grouped && _groupStepped)) {
@@ -116,18 +109,9 @@ class DesignHistory {
     _present = _withCurrentMeta(_future.removeLast());
   }
 
-  /// Replaying a drawing must not rewind payments or stock movements.
+  /// Going back in the drawing does not take back what the site wrote down.
   HouseDocument _withCurrentMeta(HouseDocument doc) {
-    var restored = doc;
-    final now = _present.extras.cost;
-    final then = doc.extras.cost;
-    final events = now.details.events;
-    if (events.isNotEmpty) {
-      final cost = now.currency == then.currency
-          ? then.copyWith(details: then.details.copyWith(events: events))
-          : now;
-      restored = withExtras(doc, doc.extras.copyWith(cost: cost));
-    }
+    final restored = withSiteRecords(doc, _present);
     return restored.meta == _present.meta
         ? restored
         : composeDocument(_present.meta, extractDesignState(restored));

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_heat.dart';
+import 'package:yusal/features/editor/engine/core/document/site_records.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/commands/drawn_wall_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/changed_places.dart';
@@ -1399,7 +1400,12 @@ class HouseEditorState extends ConsumerState<HouseEditor>
         if (editor.commitState(result.newState)) {
           changed();
           if (notes) noteChange(before, cost);
-          if (kind != 'RecordSite') {
+          if (onlySiteRecords(was, history.present)) {
+            // No step of undo: the last one is still the one on top.
+            if (steps.lastOrNull case final top? when identical(top.doc, was)) {
+              steps.last = (doc: history.present, kind: top.kind);
+            }
+          } else {
             steps.add((doc: history.present, kind: kind));
             if (steps.length > 200) steps.removeAt(0);
             undone.clear();

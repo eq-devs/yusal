@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/widgets.dart' show confirmDialog;
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 
@@ -93,7 +94,25 @@ extension BuildTabPart on HouseEditorState {
             visualDensity: VisualDensity.compact,
             onPressed: doc.extras.schedule.isEmpty
                 ? null
-                : () => action('ResetSchedule', {}),
+                : () async {
+                    // What was written down does not come back by undo.
+                    if (await confirmDialog(
+                        context,
+                        tr3('恢复默认阶段？', 'Әдепкі кезеңдер қайтарылсын ба?',
+                            'Вернуть этапы по умолчанию?',
+                            'Restore the default stages?',
+                            ky: 'Демейки этаптар калыбына келтирилсинби?',
+                            uz: 'Standart bosqichlar tiklansinmi?'),
+                        body: tr3('进度、花费和备注都会清空。',
+                            'Барысы, шығыны мен жазбалары өшеді.',
+                            'Ход работ, траты и заметки сотрутся.',
+                            'Progress, spending and notes are cleared.',
+                            ky: 'Жүрүшү, чыгымдар жана эскертмелер өчөт.',
+                            uz: 'Bajarilishi, xarajatlar va izohlar oʻchadi.'),
+                        danger: true)) {
+                      action('ResetSchedule', {});
+                    }
+                  },
             icon: const Icon(YIcons.refresh, size: 18)),
         children: [
           const SizedBox(height: 10),
@@ -310,8 +329,17 @@ extension BuildTabPart on HouseEditorState {
                       label: tr3('删除阶段', 'Кезеңді жою', 'Удалить этап', 'Delete the stage', ky: 'Этапты өчүрүү', uz: 'Bosqichni oʻchirish'),
                       icon: YIcons.delete,
                       danger: true,
-                      onPressed: () =>
-                          action('DeleteStage', {'stageKey': s.key})),
+                      onPressed: () async {
+                        if (await confirmDialog(
+                            context,
+                            tr3('删除“${s.name}”？', '«${s.name}» жойылсын ба?',
+                                'Удалить «${s.name}»?', 'Delete “${s.name}”?',
+                                ky: '«${s.name}» өчүрүлсүнбү?',
+                                uz: '«${s.name}» oʻchirilsinmi?'),
+                            danger: true)) {
+                          action('DeleteStage', {'stageKey': s.key});
+                        }
+                      }),
               ]),
               if (s.note.isNotEmpty) Note(s.note),
             ],

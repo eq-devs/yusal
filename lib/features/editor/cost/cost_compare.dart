@@ -4,9 +4,9 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/plan_compare.dart';
 import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
-import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
@@ -44,7 +44,7 @@ extension CostComparePart on HouseEditorState {
       then = kept.$4;
     } else {
       final doc = SavedPlan.restored(was, history.present);
-      then = estimateCost(doc, deriveHouse(doc),
+      then = houseEstimate(doc,
           currency: cur, book: priceBook);
       costCompared = (plan, history.present, priceBook, then);
     }

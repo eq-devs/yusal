@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/commands/cost_commands.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -401,6 +402,13 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
         cost = cost.copyWith(
             labourPrices: {...cost.labourPrices, key: price ?? 0}
               ..removeWhere((k, _) => k == key && price == null));
+      }
+      if (args['selfAll'] != null) {
+        cost = cost.copyWith(selfBuild: [
+          if (args['selfAll'] as bool)
+            for (final s in costStages)
+              if (s != 'general' && s != 'other') s
+        ]);
       }
       if (args['selfStage'] != null) {
         final stage = args['selfStage'] as String;

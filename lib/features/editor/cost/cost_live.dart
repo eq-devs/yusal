@@ -1,8 +1,7 @@
 import 'dart:async';
 
 import 'package:yusal/features/editor/editor_parts.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 
@@ -25,7 +24,7 @@ extension CostLivePart on HouseEditorState {
     }
     if (dragCostTimer == null && !identical(dragCostFor, doc)) {
       dragCostFor = doc;
-      dragCost = estimateCost(doc, deriveHouse(doc),
+      dragCost = houseEstimate(doc,
                   currency: languageCurrency, book: priceBook)
               .total -
           estimate.total;

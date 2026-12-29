@@ -34,8 +34,13 @@
 4. `analysis/cost_estimate.dart` 把它们加成预算。清单、阶段、导出、热力图都从这份结果里读。
 
 - 同一种材料的不同规格各有自己的价，键是 `key/规格`（`ownPriceKey`）。
+- 界面只从 `houseEstimate` 拿估价，带缓存；架构测试不许别处直接调用 `estimateCost`。
+- 人工按工作量算。百分比只用于没有工价的行。
+- 造到哪一步存在 `CostDetails.scope`：主体、毛坯、简装，哪些行算进去写在 `analysis/cost_scope.dart`。文件只有改过范围才写成第 6 版，其余仍是第 5 版，旧应用能打开。
+- 冷阁楼有顶棚梁和顶棚板（`roof_timber.dart`）。梁高按跨度的 1/24 取，是经验值，不是结构计算。
+- 示例价里的 `doorOuter`（其他外门）和 `atticFloor`（顶棚板）是占位数，服务端价目表还没有这两个键。
 - 旧的整项单价只剩：土方、脚手架、散水、楼梯、围栏、水井、化粪池、接入费。
-- 采购、收货、付款是 `CostDetails.events` 里的流水，只追加；写错了用冲销。恢复旧版本不会动它们（`document/site_records.dart`）。
+- 采购、收货、付款是 `CostDetails.events` 里的流水，只追加；写错了用冲销。撤销和恢复旧版本都不会动它们（`document/site_records.dart`）。整份文档互相替换时，先按编号取并集（`withEventsOf`）。
 - 新命令 `SetCostDetails`、`RecordSite`、`CopyRoom`、`ResizeOpenings` 不在语音助手的列表里。要放进去，先过 yusal-api 的考试。
 
 ## 数字变了多少
@@ -53,6 +58,10 @@
 清单变高，是因为以前漏了东西，或和预算用了两套价。没有统一降价。这些不是市场价，也没有和真实项目比过。
 
 估价一次：普通房子 0.07 变 0.83 毫秒，大房子（72 间）0.18 变 2.43 毫秒。慢在每次都真的排版。云端电脑测的，不是手机。
+
+上面是 2026-12-28 的数。2026-12-29 又改了门、人工和顶棚，现在的数看 `PRINT_HOUSES=1 flutter test test/cost/benchmark_houses_test.dart`。
+
+五栋基准房每个阶段的上下限还没有外部依据，全部待校准。找到依据就填进同一个测试，连同出处。
 
 ## 算例和场景
 

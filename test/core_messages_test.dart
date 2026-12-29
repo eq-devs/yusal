@@ -13,6 +13,9 @@ void main() {
     '厨房没有窗，白天也要开灯，做饭的油烟也散不出去。可以在外墙上加一扇窗。',
     '这扇门宽 0.60 米，偏窄，建议不小于 0.70 米。',
     '入户门宽 0.80 米，偏窄，建议不小于 0.90 米。',
+    // A door into the air upstairs, a room shut off from the house.
+    '二楼外墙上的这扇门外面没有阳台，会踩空。可以加阳台，或把门换成窗。',
+    '厨房只能从外面进，和屋里不通。可以在内墙上加一扇门。',
     // Cutting a corner off the outline.
     '缺角长宽至少 0.60 米，并给房子留出至少 1.50 米',
     '缺角的边与已有墙线过近，请对齐或留出至少 0.30 米',
@@ -67,6 +70,8 @@ void main() {
     '入户门要在一楼的外墙上',
     // A wall drawn against another (T9).
     '离旁边的墙太近了，至少隔开 0.30 米',
+    // Money and amounts over what a file holds.
+    '数字太大了，最多 21 亿',
   ];
   tearDown(() => appLang = AppLang.zh);
 

@@ -59,6 +59,22 @@ extension CostGapsPart on HouseEditorState {
             l.total > 0)
           l
     ]..sort((a, b) => b.total.compareTo(a.total));
+    // The five that move the total most, whichever kind they are.
+    final top = ([
+      for (final c in examples) (c.total + 0.0, c as Object),
+      for (final l in works) (l.total + 0.0, l as Object),
+    ]..sort((a, b) => b.$1.compareTo(a.$1)))
+        .take(5)
+        .toList();
+    final first = {for (final (_, o) in top) o};
+    examples.removeWhere(first.contains);
+    works.removeWhere(first.contains);
+    Widget work(CostLine l) => moneyRow(
+        key: ValueKey('gap-line-${l.key}'),
+        name: l.name ?? costLineName(l.key),
+        amount: costCash(l.total.round(), cur),
+        sum: '${costCash(l.price, cur)}/${unitName(l.unit)}',
+        onTap: () => editPrice(l, cur));
     Widget product(MaterialCost c) => moneyRow(
         key: ValueKey('gap-${buyId(c)}'),
         name: buyName(c.line.key),
@@ -80,6 +96,25 @@ extension CostGapsPart on HouseEditorState {
     return costPageList('gaps', [
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         sourceBar(e),
+        ...group(
+            top.length == 1
+                ? tr3('这一项还在用示例价', 'Осы бір жол әлі үлгі бағамен',
+                    'Одна позиция ещё по примерной цене',
+                    'One item still at an example price',
+                    ky: 'Бир сап дагы эле үлгү баада',
+                    uz: 'Bitta qator hali namuna narxda')
+                : tr3(
+                    '金额最大的 ${top.length} 项还在用示例价',
+                    'Ең қымбат ${top.length} жол әлі үлгі бағамен',
+                    'Самые дорогие по примерной цене: ${top.length}',
+                    'The ${top.length} biggest still at example prices',
+                    ky: 'Эң кымбат ${top.length} сап дагы эле үлгү баада',
+                    uz: 'Eng qimmat ${top.length} qator hali namuna narxda'),
+            [
+              for (final (_, o) in top)
+                o is MaterialCost ? product(o) : work(o as CostLine)
+            ],
+            top.fold(0.0, (s, x) => s + x.$1)),
         ...group(
             tr3('还没有价格', 'Бағасы жоқ', 'Нет цены', 'No price yet',
                 ky: 'Баасы жок', uz: 'Narxi yoʻq'),
@@ -107,32 +142,26 @@ extension CostGapsPart on HouseEditorState {
             [for (final c in old) product(c)],
             old.fold(0.0, (s, c) => s + c.total)),
         ...group(
-            tr3('材料用的示例价', 'Үлгі бағалы материалдар',
-                'Материалы по примерной цене', 'Materials at example prices',
-                ky: 'Үлгү баадагы материалдар',
-                uz: 'Namuna narxdagi materiallar'),
+            tr3('其它示例价材料', 'Үлгі бағалы басқа материалдар',
+                'Другие материалы по примерной цене',
+                'Other materials at example prices',
+                ky: 'Үлгү баадагы башка материалдар',
+                uz: 'Namuna narxdagi boshqa materiallar'),
             [for (final c in examples) product(c)],
             examples.fold(0.0, (s, c) => s + c.total)),
         ...group(
-            tr3('整项用的示例价', 'Үлгі бағалы қызметтер',
-                'Работы по примерной цене', 'Whole items at example prices',
-                ky: 'Үлгү баадагы кызматтар', uz: 'Namuna narxdagi xizmatlar'),
-            [
-              for (final l in works)
-                moneyRow(
-                    key: ValueKey('gap-line-${l.key}'),
-                    name: l.name ?? costLineName(l.key),
-                    amount: costCash(l.total.round(), cur),
-                    sum: '${costCash(l.price, cur)}/${unitName(l.unit)}',
-                    onTap: () => editPrice(l, cur))
-            ],
+            tr3('其它示例价整项', 'Үлгі бағалы басқа қызметтер',
+                'Другие работы по примерной цене',
+                'Other whole items at example prices',
+                ky: 'Үлгү баадагы башка кызматтар',
+                uz: 'Namuna narxdagi boshqa xizmatlar'),
+            [for (final l in works) work(l)],
             works.fold(0.0, (s, l) => s + l.total)),
         if (none.isEmpty &&
             waiting.isEmpty &&
             delivery.isEmpty &&
             old.isEmpty &&
-            examples.isEmpty &&
-            works.isEmpty)
+            top.isEmpty)
           Padding(
               padding: const EdgeInsets.only(top: 24),
               child: Text(
@@ -147,14 +176,82 @@ extension CostGapsPart on HouseEditorState {
     ]);
   }
 
-  /// How much of the materials and services is priced from whom.
+  /// The sum of the materials and services priced from each source, those
+  /// that have one.
+  List<(PriceSource, double)> _sourceSums(CostEstimate e) => [
+        for (final s in PriceSource.values)
+          if (e.lines.fold(0.0, (a, l) => a + l.from(s)) case final v
+              when v > 0)
+            (s, v)
+      ];
+
+  /// How much of the total comes from whose prices, one line under the
+  /// figure; a tap lists what to price first.
+  Widget sourceStrip(CostEstimate e) {
+    final t = Tokens.of(context);
+    final shown = _sourceSums(e);
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return InkWell(
+        key: const Key('cost-sources'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => openCostPage('gaps'),
+        child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sourceStripes(shown, 6),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 12, runSpacing: 2, children: [
+                    for (final (s, v) in shown)
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        ExcludeSemantics(child: priceMark(s)),
+                        const SizedBox(width: 4),
+                        Flexible(
+                            child: Text('${costSourceName(s)} ${shortCash(v)}',
+                                style: TextStyle(
+                                    fontSize: 13,
+                                    color: t.muted,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ]))),
+                      ]),
+                  ]),
+                ])));
+  }
+
+  Widget _sourceStripes(List<(PriceSource, double)> shown, double height) {
+    final t = Tokens.of(context);
+    final all = shown.fold(0.0, (a, s) => a + s.$2);
+    Color colour(PriceSource s) => switch (s) {
+          PriceSource.own => t.ink,
+          PriceSource.region => t.muted,
+          PriceSource.example => t.line,
+        };
+    return ExcludeSemantics(
+        child: ClipRRect(
+            borderRadius: BorderRadius.circular(height / 2),
+            child: SizedBox(
+                height: height,
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final (i, (s, v)) in shown.indexed) ...[
+                        if (i > 0) const SizedBox(width: 2),
+                        Expanded(
+                            flex: (v / all * 1000).ceil(),
+                            child: ColoredBox(color: colour(s))),
+                      ]
+                    ]))));
+  }
+
+  /// The same with each share and sum on a line of its own.
   Widget sourceBar(CostEstimate e) {
     final t = Tokens.of(context);
-    final sums = [
-      for (final s in PriceSource.values)
-        (s, e.lines.fold(0.0, (a, l) => a + l.from(s)))
-    ];
-    final all = sums.fold(0.0, (a, s) => a + s.$2);
+    final shown = _sourceSums(e);
+    final all = shown.fold(0.0, (a, s) => a + s.$2);
     if (all <= 0) {
       return Text(
           tr3('还没有可以核算的金额', 'Есептелетін сома жоқ', 'Пока нечего считать',
@@ -162,34 +259,11 @@ extension CostGapsPart on HouseEditorState {
               ky: 'Эсептеле турган сумма жок', uz: 'Hisoblanadigan summa yoʻq'),
           style: TextStyle(color: t.muted));
     }
-    final shown = [
-      for (final s in sums)
-        if (s.$2 > 0) s
-    ];
-    Color colour(PriceSource s) => switch (s) {
-          PriceSource.own => t.ink,
-          PriceSource.region => t.muted,
-          PriceSource.example => t.line,
-        };
     return Column(
         key: const Key('source-bar'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ExcludeSemantics(
-              child: ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
-                  child: SizedBox(
-                      height: 10,
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final (i, (s, v)) in shown.indexed) ...[
-                              if (i > 0) const SizedBox(width: 2),
-                              Expanded(
-                                  flex: (v / all * 1000).ceil(),
-                                  child: ColoredBox(color: colour(s))),
-                            ]
-                          ])))),
+          _sourceStripes(shown, 10),
           const SizedBox(height: 6),
           for (final (s, v) in shown)
               Row(children: [

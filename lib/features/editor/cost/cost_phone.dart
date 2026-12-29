@@ -467,7 +467,8 @@ extension PhoneCostPart on HouseEditorState {
             16,
             [head(_tight(context, c)), const SizedBox(height: 4)],
             [
-              // The parts first, so pulling the sheet up shows them; how
+              costScopeRows(split.estimate),
+              // Then the parts, so pulling the sheet up shows them; how
               // the total is made up follows.
               Column(children: splitRows([
               for (final p in parts)
@@ -488,6 +489,67 @@ extension PhoneCostPart on HouseEditorState {
               ])),
               costSummary(split.estimate, toBuy: split.purchase),
             ]));
+  }
+
+  /// How far the house is built for this sum, and who does the work.
+  Widget costScopeRows(CostEstimate e, {bool fill = true}) {
+    final rows = [
+      Seg<CostScope>(
+          key: const Key('cost-scope'),
+          fill: fill,
+          label: tr3('造到哪一步', 'Қай кезеңге дейін', 'До какой готовности',
+              'How far to build',
+              ky: 'Кайсы баскычка чейин', uz: 'Qaysi bosqichgacha'),
+          value: history.present.extras.cost.details.scope,
+          items: [
+            (
+              CostScope.shell,
+              tr3('主体', 'Қорап', 'Коробка', 'Shell',
+                  ky: 'Коробка', uz: 'Korobka')
+            ),
+            (
+              CostScope.rough,
+              tr3('毛坯', 'Әрлеусіз', 'Без отделки', 'Unfinished',
+                  ky: 'Жасалгасыз', uz: 'Pardozsiz')
+            ),
+            (
+              CostScope.simple,
+              tr3('简装', 'Әрленген', 'С отделкой', 'Finished',
+                  ky: 'Жасалгаланган', uz: 'Pardozlangan')
+            ),
+          ],
+          onChanged: (v) {
+            if (v != history.present.extras.cost.details.scope) {
+              patchCost({'scope': v.name});
+            }
+          }),
+      Seg<bool?>(
+          key: const Key('cost-who'),
+          fill: fill,
+          label: tr3('谁来干', 'Кім салады', 'Кто строит', 'Who builds',
+              ky: 'Ким курат', uz: 'Kim quradi'),
+          value: e.allSelf,
+          items: [
+            (
+              false,
+              tr3('请人', 'Жалдаймыз', 'Нанимаем', 'Hired',
+                  ky: 'Жалдайбыз', uz: 'Yollaymiz')
+            ),
+            (
+              true,
+              tr3('自家干', 'Өзіміз', 'Сами', 'Ourselves',
+                  ky: 'Өзүбүз', uz: 'Oʻzimiz')
+            ),
+          ],
+          onChanged: (v) {
+            if (v != e.allSelf) action('SetCost', {'selfAll': v});
+          }),
+    ];
+    return fill
+        ? Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Column(spacing: 8, children: rows))
+        : Wrap(spacing: 12, runSpacing: 8, children: rows);
   }
 
   /// Whether a sheet this tall is too short for its head to stay put.
@@ -628,9 +690,9 @@ extension PhoneCostPart on HouseEditorState {
                 ? null
                 : () => editPrice(l, cur)),
         if (work > 0)
-          Text(e.labourByWork
-              ? '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}'
-              : '$labourName  ${cash(chargeable)} × ${e.labourPct}% → ${cash(work)}',
+          Text(l.labourByShare
+              ? '$labourName  ${cash(chargeable)} × ${e.labourPct}% → ${cash(work)}'
+              : '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}',
               style: TextStyle(color: t.muted, fontSize: 13)),
         if (own && !serviceLines.contains(l.key))
           SwitchListTile.adaptive(
@@ -1134,8 +1196,6 @@ extension PhoneCostPart on HouseEditorState {
                     fontWeight: FontWeight.w600,
                     color: room.over ? t.warnText : t.ok,
                     fontFeatures: _figures))),
-      // Example prices are said in full: the figure is only as good as
-      // them.
       if (priceBookOld)
         InkWell(
             key: const Key('cost-prices-old'),
@@ -1149,8 +1209,9 @@ extension PhoneCostPart on HouseEditorState {
                             ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау', 'Цены региона не загрузились, повторить', 'Regional prices did not load. Try again', ky: 'Аймак баасы жүктөлгөн жок, кайталоо', uz: 'Hudud narxi yuklanmadi, qaytarish')
                             : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту', 'Цены региона с прошлого раза, обновить', 'Regional prices are from last time. Update', ky: 'Аймак баасы мурунку, жаңыртуу', uz: 'Hudud narxi avvalgi, yangilash'),
                         style: TextStyle(fontSize: 13, color: t.warnText))))),
+      sourceStrip(e),
       // One thing to do at a time, so the sheet at rest is not cut.
-      if (!priceBookOld && (e.missing.isNotEmpty || e.examplePrices > 0))
+      if (!priceBookOld && e.missing.isNotEmpty)
         InkWell(
             key: const Key('cost-gaps'),
             onTap: () => openCostPage('gaps'),
@@ -1158,10 +1219,7 @@ extension PhoneCostPart on HouseEditorState {
                 constraints: const BoxConstraints(minHeight: 32),
                 child: Row(children: [
               Flexible(child: Text(
-            e.missing.isNotEmpty
-                ? tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}')
-                : tr3('还有 ${e.examplePrices} 项使用示例单价', 'Үлгі бағалар саны — ${e.examplePrices}', 'Примерных цен — ${e.examplePrices}', 'Example prices still in use · ${e.examplePrices}', ky: 'Үлгү баалар — ${e.examplePrices}', uz: 'Namunaviy narxlar · ${e.examplePrices}'),
-            key: const Key('cost-example-prices'),
+            tr3('另有 ${e.missing.length} 种材料没有价格', 'Бағасы жоқ материалдар — ${e.missing.length}', 'Материалов без цены — ${e.missing.length}', 'Materials without a price · ${e.missing.length}', ky: 'Баасы жок материалдар — ${e.missing.length}', uz: 'Narxsiz materiallar · ${e.missing.length}'),
             style: TextStyle(fontSize: 13, color: t.warnText))),
               Icon(YIcons.chevronRight, size: 16, color: t.warnText),
             ]))),
@@ -1451,7 +1509,6 @@ extension PhoneCostPart on HouseEditorState {
       for (final l in lines)
         if (!l.service && e.lineLabour(l) > 0) l
     ];
-    final labourBase = work.fold(0.0, (sum, l) => sum + (l.labourBase ?? l.total));
     final self = stages.any(e.selfBuild.contains);
     return [
       ..._divided([
@@ -1484,39 +1541,24 @@ extension PhoneCostPart on HouseEditorState {
                 action('SetCost', {'selfStage': s, 'self': v});
               }
             }),
-        if (!self && e.labourByWork)
+        if (!self)
           ..._divided([
             for (final l in work)
               moneyRow(
                   key: ValueKey('cost-work-${l.key}'),
                   name: costLineName(l.key),
                   amount: groupDigits(e.lineLabour(l)),
-                  sum:
-                      '${_quantity(l.labourQuantity ?? l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)} $sym',
+                  sum: l.labourByShare
+                      ? '${costCash((l.labourBase ?? l.total).round(), e.currency)} × ${e.labourPct}%'
+                      : '${_quantity(l.labourQuantity ?? l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)} $sym',
                   onTap: () => editLabour(l, e.currency)),
-          ])
-        else if (!self)
-          moneyRow(
-              name: '${costCash(labourBase.round(), e.currency)} × ${e.labourPct}%',
-              amount:
-                  groupDigits(stages.fold(0.0, (s, k) => s + e.stageLabour(k))),
-              onTap: askLabourShare),
+          ]),
       ],
       _heading(tr3('付款', 'Төлем', 'Оплата', 'Payments',
           ky: 'Төлөм', uz: 'Toʻlovlar')),
       ...costPaidRows(steps, step, e.currency, t),
       ...costFundsRows(steps, e.currency, t),
     ];
-  }
-
-  Future<void> askLabourShare() async {
-    final v = await askNumber(
-        tr3('人工占材料的百分比', 'Жұмыс ақысы, материалдан %',
-            'Работа, % от материалов', 'Labour, % of materials',
-            ky: 'Жумуш, материалдардын %', uz: 'Ish haqi, materiallarning %'),
-        estimate.labourPct,
-        suffix: '%');
-    if (v != null) action('SetCost', {'labourPct': v.round()});
   }
 
   /// The list to take to the market: narrowed by the stage it is for, one
@@ -1728,36 +1770,6 @@ extension PhoneCostPart on HouseEditorState {
                         (c, currencyName(c))
                     ],
                     setCostCurrency),
-              choice<bool>(
-                  tr3('人工怎么算', 'Жұмыс ақысы қалай есептеледі',
-                      'Как считать работу', 'How labour is priced',
-                      ky: 'Жумуш кантип эсептелет',
-                      uz: 'Ish haqi qanday hisoblanadi'),
-                  e.labourByWork,
-                  [
-                    (
-                      false,
-                      tr3('按材料比例', 'Материалдан %', '% от материалов',
-                          '% of materials',
-                          ky: 'Материалдардын %', uz: 'Materiallarning %')
-                    ),
-                    (
-                      true,
-                      tr3('按工程量', 'Көлем бойынша', 'По объёму', 'By work done',
-                          ky: 'Көлөм боюнча', uz: 'Hajm boʻyicha')
-                    ),
-                  ], (v) {
-                if (v != e.labourByWork) action('SetCost', {'labourByWork': v});
-              }),
-              if (!e.labourByWork)
-                row(
-                    'labour',
-                    tr3('人工占材料的百分比', 'Жұмыс ақысы, материалдан %',
-                        'Работа, % от материалов', 'Labour, % of materials',
-                        ky: 'Жумуш, материалдардын %',
-                        uz: 'Ish haqi, materiallarning %'),
-                    '${e.labourPct}%',
-                    askLabourShare),
               choice<bool>(
                   tr3('混凝土怎么来', 'Бетон қайдан', 'Откуда бетон',
                       'Where the concrete comes from',

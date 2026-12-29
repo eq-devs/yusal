@@ -82,7 +82,7 @@ void main() {
     final copy = await store.createProject(house('backup'), id: id);
     expect(copy, isNot(id));
     expect((await store.listProjects()).single.id, copy);
-    expect(store.trash.single.entry.document.meta.name, 'newer');
+    expect(store.trash.single.entry!.document.meta.name, 'newer');
   });
 
   test('a deleted house waits in the trash with its photo, and comes back',
@@ -94,7 +94,7 @@ void main() {
     await store.listProjects();
     await store.deleteProject(id);
     expect(await store.listProjects(), isEmpty);
-    expect(store.trash.single.entry.id, id);
+    expect(store.trash.single.id, id);
     expect(store.trash.single.daysLeft, ProjectStore.trashDays);
     await store.restoreProject(id);
     expect((await store.listProjects()).single.id, id);
@@ -116,7 +116,7 @@ void main() {
         .toIso8601String());
     await store.listProjects();
     expect(files.documents.containsKey(old), isFalse);
-    expect([for (final t in store.trash) t.entry.id], [fresh]);
+    expect([for (final t in store.trash) t.id], [fresh]);
     await store.purgeProject(fresh);
     expect(files.documents, isEmpty);
     expect(store.trash, isEmpty);
@@ -237,6 +237,92 @@ void main() {
     final versions = await store.versions(id);
     expect(await store.restoreVersion(id, versions.first), isTrue);
     expect((await store.listProjects()).single.document.meta.name, '好的');
+  });
+
+  test('a damaged file goes to the trash with all it holds, and comes back',
+      () async {
+    final files = MemoryFiles();
+    final store = ProjectStore(fileSystem: files);
+    final id = await store.createProject(house());
+    await store.writeSide(id, 'trace-0', [1]);
+    files.documents[id] = '{broken';
+    await store.listProjects();
+    await store.deleteProject(id);
+    await store.listProjects();
+    expect(store.corruptProjects, isEmpty);
+    expect(files.documents[id], '{broken');
+    expect(store.trash.single.id, id);
+    expect(store.trash.single.entry, isNull);
+    expect(corruptReason(store.trash.single.problem!), isNotEmpty);
+    expect(await store.readSide(id, 'trace-0'), [1]);
+    await store.restoreProject(id);
+    await store.listProjects();
+    expect(store.corruptProjects, {id: 'INVALID'});
+  });
+
+  test('a file of a later version is kept whole and asks for an update',
+      () async {
+    final files = MemoryFiles();
+    final store = ProjectStore(fileSystem: files);
+    final id = await store.createProject(house('第一版'));
+    await store.listProjects();
+    await store.saveProject(id, house('第二版'));
+    final newer = files.documents[id]!.replaceFirst(
+        '"schemaVersion":5',
+        '"schemaVersion":${currentSchemaVersion + 1}');
+    files.documents[id] = newer;
+    await store.listProjects();
+    expect(store.corruptProjects, {id: newerFile});
+    expect(corruptReason(newerFile), '需要更新应用');
+    await expectLater(
+        store.deleteProject(id), throwsA(isA<StorageFailure>()));
+    final version = (await store.versions(id)).single;
+    await expectLater(
+        store.restoreVersion(id, version), throwsA(isA<StorageFailure>()));
+    expect(files.documents[id], newer);
+    expect(files.sides.keys, isNot(contains('$id/trashed')));
+  });
+
+  testWidgets('My houses offers no delete for a file of a later version',
+      (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final files = MemoryFiles();
+    final store = ProjectStore(fileSystem: files);
+    await store.createProject(house());
+    files.documents['later'] = '{"schemaVersion":${currentSchemaVersion + 1}}';
+    files.documents['broken'] = '{';
+    await t.pumpWidget(testApp(backend(), store: store));
+    await t.pumpAndSettle();
+    await openMyHouses(t);
+    expect(find.text('需要更新应用'), findsOneWidget);
+    Future<void> menu(String id) async {
+      final button = find.byKey(Key('design-damaged-menu-$id'));
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
+      await t.tap(button);
+      await t.pumpAndSettle();
+    }
+
+    await menu('later');
+    expect(find.text('导出文件'), findsOneWidget);
+    expect(find.text('删除'), findsNothing);
+    expect(find.text('恢复以前的版本'), findsNothing);
+    await t.tapAt(Offset.zero);
+    await t.pumpAndSettle();
+    await menu('broken');
+    expect(find.text('删除'), findsOneWidget);
+    await t.tap(find.text('删除'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('删除').last);
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('designs-trash')), 200,
+        scrollable: find.byType(Scrollable).last);
+    await t.tap(find.byKey(const Key('designs-trash')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('trash-broken')), findsOneWidget);
   });
 
   test('why a file is damaged is said in the app language, never a code',

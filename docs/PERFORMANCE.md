@@ -39,6 +39,18 @@ To record a baseline: open a project, long press the meter, drag a wall
 for a few seconds, turn the 3D view, then tap the meter and keep the JSON
 with the device's name and the date.
 
+Or run every benchmark by itself and keep the numbers, with the device and
+the date, in `docs/perf/`:
+
+```bash
+scripts/perf.sh <device id>
+```
+
+The iOS Simulator has no profile mode. Its files are named `simulator` and
+hold debug figures from the computer's processor: they show that the
+benchmark works and whether a change made something slower on the same
+simulator, not what a phone does.
+
 ## On a computer
 
 ```bash

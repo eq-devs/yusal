@@ -5,7 +5,13 @@ import 'package:yusal/features/editor/engine/core/validation/document_validator.
 
 /// The version every file is written with. Files of versions 1 to 4 load
 /// with the same decoder: each version only added fields.
-const currentSchemaVersion = 5;
+/// 6 added how far the estimate goes (`CostDetails.scope`).
+const currentSchemaVersion = 6;
+
+/// The version [d] is written as: the oldest that holds everything in it,
+/// so an app not updated yet still opens the designs it can.
+int schemaVersionOf(HouseDocument d) =>
+    d.extras.cost.details.scope == CostScope.simple ? 5 : currentSchemaVersion;
 const maxHouseBytes = 10485760;
 
 class LoadError {
@@ -681,7 +687,8 @@ class _Decoder {
       );
 }
 
-LoadResult loadHouse(List<int> bytes) {
+/// [newest] is the last version taken; a later one needs a newer app.
+LoadResult loadHouse(List<int> bytes, {int newest = currentSchemaVersion}) {
   if (bytes.length > maxHouseBytes) {
     return const LoadResult.failure(
       LoadFailure('file', [LoadError('FILE_TOO_LARGE', '', '文件超过 10 MiB')]),
@@ -737,7 +744,7 @@ LoadResult loadHouse(List<int> bytes) {
       ]),
     );
   }
-  if (version > currentSchemaVersion) {
+  if (version > newest) {
     return const LoadResult.failure(
       LoadFailure('envelope', [
         LoadError('UNSUPPORTED_NEWER_VERSION', '/schemaVersion', '文件版本高于当前版本'),
@@ -793,7 +800,7 @@ String encodeHouse(HouseDocument d, {bool compact = false}) {
         FromEndPosition(:final d) => {'type': 'fromEnd', 'd': d},
       };
   final root = <String, Object?>{
-    'schemaVersion': currentSchemaVersion,
+    'schemaVersion': schemaVersionOf(d),
     'meta': {
       'name': d.meta.name,
       'createdAt': d.meta.createdAt,
@@ -945,4 +952,46 @@ String encodeHouse(HouseDocument d, {bool compact = false}) {
   };
   if (compact) return jsonEncode(root);
   return '${const JsonEncoder.withIndent('  ').convert(root)}\n';
+}
+
+/// [d] as [encodeHouse] writes it, read back to be sure it comes back the
+/// same. [at] names the first field that does not; the text is then null.
+({String? text, String at}) encodeChecked(HouseDocument d) {
+  final broken = validateHouse(d).firstOrNull;
+  if (broken != null) return (text: null, at: '${broken.path} ${broken.code}');
+  final text = encodeHouse(d, compact: true);
+  final bytes = utf8.encode(text);
+  final read = loadHouse(bytes);
+  if (read.failure case final failure?) {
+    final e = failure.errors.first;
+    return (text: null, at: '${e.path} ${e.code}');
+  }
+  // What the disk holds, not [text]: half an emoji is written as a mark.
+  final stored = utf8.decode(bytes);
+  final again = encodeHouse(read.document!, compact: true);
+  if (again == stored) return (text: text, at: '');
+  return (
+    text: null,
+    at: '${_firstDifference(jsonDecode(stored), jsonDecode(again), '')} CHANGED'
+  );
+}
+
+/// The path of the first thing [a] and [b] do not share; null when equal.
+String? _firstDifference(Object? a, Object? b, String at) {
+  if (a is Map && b is Map) {
+    for (final k in {...a.keys, ...b.keys}) {
+      if (!a.containsKey(k) || !b.containsKey(k)) return '$at/$k';
+      final inside = _firstDifference(a[k], b[k], '$at/$k');
+      if (inside != null) return inside;
+    }
+    return null;
+  }
+  if (a is List && b is List && a.length == b.length) {
+    for (var i = 0; i < a.length; i++) {
+      final inside = _firstDifference(a[i], b[i], '$at/$i');
+      if (inside != null) return inside;
+    }
+    return null;
+  }
+  return a == b ? null : at;
 }

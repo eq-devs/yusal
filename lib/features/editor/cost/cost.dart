@@ -10,6 +10,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
@@ -27,20 +28,8 @@ import 'package:yusal/features/editor/editor_parts.dart';
 extension CostTabPart on HouseEditorState {
   CostEstimate get estimate {
     syncPrices();
-    // One estimate for one design, price list and currency: every page
-    // and panel reads the same figures, worked out once.
-    final doc = history.present;
-    final c = estimateCache;
-    if (c != null &&
-        identical(c.$1, doc) &&
-        identical(c.$2, priceBook) &&
-        c.$3 == languageCurrency) {
-      return c.$4;
-    }
-    final e = estimateCost(doc, derived,
-        currency: languageCurrency, book: priceBook);
-    estimateCache = (doc, priceBook, languageCurrency, e);
-    return e;
+    return houseEstimate(history.present,
+        book: priceBook, currency: languageCurrency);
   }
 
   /// Reads the price list of the design's region when the region or the
@@ -89,6 +78,9 @@ extension CostTabPart on HouseEditorState {
           (book.region != region || book.currency != currency)) {
         return;
       }
+      // The home page prices the same house from the same list.
+      final home = regionPricesProvider((region, currency));
+      if (book != null && ref.exists(home)) ref.invalidate(home);
       final old = book == null || book.cached;
       if (old == priceBookOld && old && priceBook != null) return;
       update(() {
@@ -176,7 +168,8 @@ extension CostTabPart on HouseEditorState {
     final spec = history.present.extras.cost;
     final region = spec.region;
     if (region == null) return;
-    final known = examplePrices(Currency.kzt).keys.toSet();
+    final known =
+        examplePrices(Currency.kzt).keys.toSet().difference(ownPriceKeys);
     // Brick and cinder block are listed apart from the default masonry.
     String bookKey(String key) {
       final unit = key == 'masonryExt'
@@ -492,29 +485,10 @@ extension CostTabPart on HouseEditorState {
                 cash(e.materials),
                 tr3('材料', 'Материалдар', 'Материалы', 'Materials',
                     ky: 'Материалдар', uz: 'Materiallar')),
-            if (e.labourByWork)
-              Kv(
-                  cash(e.labour),
-                  tr3('人工 (按工程量)', 'Жұмыс ақысы (көлем бойынша)',
-                      'Работа (по объёму)', 'Labour (by work done)',
-                      ky: 'Жумуш (көлөм боюнча)',
-                      uz: 'Ish haqi (hajm boʻyicha)'))
-            else
-              Kv(
-                  '${cash(e.labour)} · ${e.labourPct}%',
-                  tr3('人工 (按材料比例)', 'Жұмыс ақысы (материалдан %)',
-                      'Работа (% от материалов)', 'Labour (% of materials)',
-                      ky: 'Жумуш (материалдардын %)',
-                      uz: 'Ish haqi (materiallarning %)'), onTap: () async {
-                final v = await askNumber(
-                    tr3('人工占材料的百分比', 'Жұмыс ақысы, материалдан %',
-                        'Работа, % от материалов', 'Labour, % of materials',
-                        ky: 'Жумуш, материалдардын %',
-                        uz: 'Ish haqi, materiallarning %'),
-                    e.labourPct,
-                    suffix: '%');
-                if (v != null) action('SetCost', {'labourPct': v.round()});
-              }),
+            Kv(
+                cash(e.labour),
+                tr3('人工', 'Жұмыс ақысы', 'Работа', 'Labour',
+                    ky: 'Жумуш', uz: 'Ish haqi')),
             Kv(
                 '${cash(e.contingency)} · ${e.contingencyPct}%',
                 tr3('预备费', 'Күтпеген шығын резерві',
@@ -536,6 +510,7 @@ extension CostTabPart on HouseEditorState {
                     ky: 'Жалпы аянт (бардык кабаттар)',
                     uz: 'Umumiy maydon (barcha qavatlar)')),
           ], minWidth: 150),
+          sourceStrip(e),
           Wrap(
               spacing: 12,
               runSpacing: 8,
@@ -565,32 +540,7 @@ extension CostTabPart on HouseEditorState {
                   Btn(key: const Key('budget-market-prices'),
                       label: marketTitle,
                       icon: YIcons.layers, onPressed: reviewMarketPrices),
-                setting(
-                    tr3('人工怎么算', 'Жұмыс ақысы қалай есептеледі',
-                        'Как считать работу', 'How labour is priced',
-                        ky: 'Жумуш кантип эсептелет',
-                        uz: 'Ish haqi qanday hisoblanadi'),
-                    Seg<bool>(
-                        value: e.labourByWork,
-                        items: [
-                          (
-                            false,
-                            tr3('按材料比例', 'Материалдан %', '% от материалов',
-                                '% of materials',
-                                ky: 'Материалдардын %', uz: 'Materiallarning %')
-                          ),
-                          (
-                            true,
-                            tr3('按工程量', 'Көлем бойынша', 'По объёму',
-                                'By work done',
-                                ky: 'Көлөм боюнча', uz: 'Hajm boʻyicha')
-                          ),
-                        ],
-                        onChanged: (v) {
-                          if (v != e.labourByWork) {
-                            action('SetCost', {'labourByWork': v});
-                          }
-                        })),
+                costScopeRows(e, fill: false),
                 setting(
                     tr3('外墙用什么砌', 'Сыртқы қабырға неден қаланады',
                         'Из чего наружные стены', 'Outer walls are built of',
@@ -756,7 +706,7 @@ extension CostTabPart on HouseEditorState {
               tr3('数量', 'Мөлшері', 'Количество', 'Quantity',
                   ky: 'Саны', uz: 'Miqdori'),
               tr3('单价', 'Бағасы', 'Цена', 'Price', ky: 'Баасы', uz: 'Narxi'),
-              if (e.labourByWork && !self)
+              if (!self)
                 tr3('人工单价', 'Жұмыс', 'Работа', 'Labour',
                     ky: 'Жумуш', uz: 'Ish'),
               tr3('金额', 'Сомасы', 'Сумма', 'Amount',
@@ -774,7 +724,7 @@ extension CostTabPart on HouseEditorState {
                       numeric: true,
                       highlight: spec.prices.containsKey(l.key),
                       onTap: () => editPrice(l, e.currency)),
-                  if (e.labourByWork && !self)
+                  if (!self)
                     l.service
                         ? const TableCellData('—', numeric: true, muted: true)
                         : TableCellData(groupDigits(l.labourRate),
@@ -783,7 +733,7 @@ extension CostTabPart on HouseEditorState {
                             onTap: () => editLabour(l, e.currency)),
                   TableCellData(
                       groupDigits(
-                          l.total + e.lineLabour(l) * (e.labourByWork ? 1 : 0)),
+                          l.total + e.lineLabour(l)),
                       numeric: true),
                 ]
             ]),
@@ -953,10 +903,9 @@ extension CostTabPart on HouseEditorState {
     // The same house priced without my prices.
     final plain = spec.prices.isEmpty
         ? e
-        : estimateCost(
+        : houseEstimate(
             withExtras(doc,
                 doc.extras.copyWith(cost: spec.copyWith(prices: const {}))),
-            derived,
             currency: languageCurrency,
             book: priceBook);
     final reference = {

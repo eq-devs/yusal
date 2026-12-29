@@ -239,7 +239,7 @@ void main() {
       // The bin keeps it.
       await t.tap(find.byKey(const Key('designs-trash')));
       await t.pumpAndSettle();
-      final id = store.trash.single.entry.id;
+      final id = store.trash.single.id;
       await t.tap(find.byKey(Key('trash-restore-$id')));
       await t.pumpAndSettle();
       expect((await store.listProjects()).single.id, id);

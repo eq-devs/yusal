@@ -42,7 +42,7 @@ void main() {
       'examples, and its rows add up to it with the reserve', (t) async {
     await mount(t);
     expect(find.textContaining('不含家具'), findsOneWidget);
-    expect(key('cost-example-prices'), findsOneWidget);
+    expect(key('cost-sources'), findsOneWidget);
     // Pull the sheet up to see every row.
     await t.drag(key('cost-total'), const Offset(0, -600));
     await t.pumpAndSettle();

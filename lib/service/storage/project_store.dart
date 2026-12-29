@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:yusal/service/storage/design_file.dart';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -7,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/document/site_records.dart';
 import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
+import 'package:yusal/service/storage/house_import.dart' show needsNewerApp;
 import 'package:yusal/service/storage/project_file_system.dart';
 export 'project_file_system.dart';
 import 'package:yusal/service/storage/project_files_web.dart'
@@ -14,11 +16,23 @@ import 'package:yusal/service/storage/project_files_web.dart'
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/settings/settings.dart' show tr3;
 
+/// The code of a file a later version of the app wrote. It is whole: here
+/// it can only be kept.
+const newerFile = 'NEWER';
+
+/// A design whose last save is on this device only.
+String get notBackedUpText => tr3(
+    '未备份', 'Сақтық көшірмесі жоқ', 'Нет копии', 'Not backed up',
+    ky: 'Резервдик көчүрмө жок', uz: 'Zaxira nusxa yoʻq');
+
 /// Why a design file could not be read, in the app's language.
 String corruptReason(String code) => switch (code) {
       'MISSING' => tr3('文件缺失或太大', 'Файл жоқ немесе тым үлкен',
           'Файл пропал или слишком большой', 'The file is missing or too big',
           ky: 'Файл жок же өтө чоң', uz: 'Fayl yoʻq yoki juda katta'),
+      newerFile => tr3('需要更新应用', 'Қолданбаны жаңарту керек',
+          'Нужно обновить приложение', 'Update the app to open it',
+          ky: 'Колдонмону жаңыртуу керек', uz: 'Ilovani yangilash kerak'),
       'INVALID' => tr3('文件坏了，打不开', 'Файл бүлінген, ашылмайды',
           'Файл повреждён и не открывается', "The file is damaged and won't open",
           ky: 'Файл бузулган, ачылбайт', uz: 'Fayl buzilgan, ochilmaydi'),
@@ -115,6 +129,18 @@ class ProjectStore {
   void Function(String id, HouseDocument saved)? onSaved;
   void Function(List<ProjectEntry> mine)? onListed;
 
+  /// Designs whose last save the account did not take: it holds another
+  /// device's version, or refused this one. The automatic backup says so,
+  /// and the design's card and the editor show it.
+  ValueListenable<Set<String>> get notBackedUp => _notBackedUp;
+  final _notBackedUp = ValueNotifier<Set<String>>(const {});
+  void setBackedUp(String id, bool done) {
+    if (_notBackedUp.value.contains(id) != done) return;
+    _notBackedUp.value = done
+        ? {for (final x in _notBackedUp.value) if (x != id) x}
+        : {..._notBackedUp.value, id};
+  }
+
   /// Whether design [id] belongs to [account].
   Future<bool> ownedBy(String id, String account) async =>
       owners == null || (await owners!.load())?[id] == account;
@@ -182,19 +208,18 @@ class ProjectStore {
     return files.read(id);
   }
 
-  HouseDocument? _decode(String id, Object source) {
+  LoadResult _decode(String id, Object source) {
     final known = _parsed[id];
     if (known != null) {
       final old = known.$1;
       if (old == source ||
           (old is Uint8List && source is Uint8List && _sameBytes(old, source))) {
-        return known.$2.document;
+        return LoadResult.success(known.$2.document);
       }
     }
-    final result = source is Uint8List
+    return source is Uint8List
         ? loadDesignFile(source)
         : loadHouse(utf8.encode(source as String));
-    return result.isSuccess ? result.document : null;
   }
 
   Future<Uint8List?> recoveryBytes(String id) async {
@@ -214,7 +239,7 @@ class ProjectStore {
     if (source == null) {
       throw const StorageFailure('NOT_FOUND', 'Project document is missing');
     }
-    final document = _decode(id, source);
+    final document = _decode(id, source).document;
     if (document == null) {
       throw const StorageFailure('IO_ERROR', 'Project document is invalid');
     }
@@ -225,8 +250,11 @@ class ProjectStore {
     try {
       final source = await _readSource(id);
       if (source == null) return (null, 'MISSING');
-      final document = _decode(id, source);
-      if (document == null) return (null, 'INVALID');
+      final read = _decode(id, source);
+      final document = read.document;
+      if (document == null) {
+        return (null, needsNewerApp(read) ? newerFile : 'INVALID');
+      }
       final known = _parsed[id];
       List<int>? preview;
       try {
@@ -321,8 +349,8 @@ class ProjectStore {
     }
     final binned = <TrashedProject>[];
     for (final MapEntry(key: id, value: at) in trashed.entries) {
-      final (entry, _) = await _readEntry(id);
-      if (entry != null) binned.add(TrashedProject(entry, at));
+      final (entry, problem) = await _readEntry(id);
+      binned.add(TrashedProject(id, entry, at, problem: problem));
     }
     if (registry != null && stored != null) {
       if (me != currentOwner?.call()) {
@@ -341,7 +369,7 @@ class ProjectStore {
       });
       corruptProjects
           .removeWhere((id, _) => owned[id] != null && owned[id] != me);
-      binned.removeWhere((t) => owned[t.entry.id] != me);
+      binned.removeWhere((t) => owned[t.id] != me);
       if (claimed) await registry.save(owned);
     }
     binned.sort((a, b) => b.deletedAt.compareTo(a.deletedAt));
@@ -378,7 +406,9 @@ class ProjectStore {
   Future<String> createProject(HouseDocument doc, {String? id}) =>
       _serial(() => _createProject(doc, id));
 
-  Future<String> _createProject(HouseDocument doc, String? id) async {
+  Future<String> _createProject(HouseDocument made, String? id) async {
+    var doc = made;
+    _checked(doc);
     final me = currentOwner?.call();
     final registry = owners;
     final owned = await registry?.load();
@@ -393,8 +423,22 @@ class ProjectStore {
         RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(id) &&
         (owned?[id] == null || owned?[id] == me)) {
       final taken = (await files.ids()).contains(id);
-      fromTrash =
-          taken && await _trashedAt(id) != null && await _keepReplaced(id, doc);
+      if (taken && await _trashedAt(id) != null) {
+        final (old, _) = await _readEntry(id);
+        if (old != null && await _keepReplaced(id, old.document, doc)) {
+          fromTrash = true;
+          final whole = withEventsOf(doc, old.document);
+          // With more in it than the copy it came from, it is newer.
+          if (!identical(whole, doc)) {
+            doc = composeDocument(
+                Meta(
+                    name: doc.meta.name,
+                    createdAt: doc.meta.createdAt,
+                    updatedAt: DateTime.now().toUtc().toIso8601String()),
+                extractDesignState(whole));
+          }
+        }
+      }
       if (!taken || fromTrash) projectId = id;
     }
     if (me != currentOwner?.call()) {
@@ -403,10 +447,10 @@ class ProjectStore {
     if (me != null && registry != null && owned != null) {
       await registry.save({...owned, projectId: me});
     }
-    await files.write(projectId, encodeHouse(doc, compact: true));
+    await files.write(projectId, _checked(doc));
     if (fromTrash) {
       await files.writeSide(projectId, _trashMark, null);
-      trash = [for (final t in trash) if (t.entry.id != projectId) t];
+      trash = [for (final t in trash) if (t.id != projectId) t];
     }
     final preview = await _preview(projectId, doc);
     _entries.add(ProjectEntry(projectId, doc, preview: preview));
@@ -415,15 +459,12 @@ class ProjectStore {
     return projectId;
   }
 
-  /// Keeps what design [id] holds in the trash as an earlier version of
-  /// [next], about to replace it. False when it could not be kept, so it
+  /// Keeps [old], what design [id] holds in the trash, as an earlier
+  /// version of [next], about to replace it. False when it could not be kept, so it
   /// must not be replaced.
-  Future<bool> _keepReplaced(String id, HouseDocument next) async {
-    final (entry, _) = await _readEntry(id);
-    if (entry == null) return false;
-    return entry.document == next ||
-        await _keepVersion(id, entry.document, always: true);
-  }
+  Future<bool> _keepReplaced(
+          String id, HouseDocument old, HouseDocument next) async =>
+      old == next || await _keepVersion(id, old, always: true);
 
   static const _orderKey = 'project-order';
 
@@ -473,18 +514,47 @@ class ProjectStore {
     return meta != null && meta.updatedAt == meta.createdAt;
   }
 
+  /// [doc] as it is written, once it is sure to open again. Nothing has
+  /// been touched when it is not: the last save stays.
+  static String _checked(HouseDocument doc) {
+    final (:text, :at) = encodeChecked(doc);
+    if (text == null) throw StorageFailure('INVALID_DOCUMENT', at);
+    return text;
+  }
+
+  /// [doc] in place of design [id], with the entries of its book that
+  /// [doc] lacks (another device's, brought in meanwhile).
   Future<HouseDocument> saveProject(String id, HouseDocument doc) async {
     await _checkOwner(id);
-    final timestamp = DateTime.now().toUtc().toIso8601String();
-    final saved = composeDocument(
-        Meta(
-            name: doc.meta.name,
-            createdAt: doc.meta.createdAt,
-            updatedAt: timestamp),
-        extractDesignState(doc));
+    final before = _entries.where((e) => e.id == id).firstOrNull;
+    final whole = before == null ? doc : withEventsOf(doc, before.document);
+    return _write(
+        id,
+        composeDocument(
+            Meta(
+                name: doc.meta.name,
+                createdAt: doc.meta.createdAt,
+                updatedAt: DateTime.now().toUtc().toIso8601String()),
+            extractDesignState(whole)));
+  }
+
+  /// Takes the account's copy [doc] of design [id] as it is, its time
+  /// included. False, changing nothing, when the design here was saved
+  /// since [over].
+  Future<bool> takeCopy(String id, HouseDocument doc,
+      {required String over}) async {
+    await _checkOwner(id);
+    final now = _entries.where((e) => e.id == id).firstOrNull?.document;
+    if (now == null || now.meta.updatedAt != over) return false;
+    await _write(id, doc);
+    return true;
+  }
+
+  Future<HouseDocument> _write(String id, HouseDocument saved) async {
+    final text = _checked(saved);
     final before = _entries.where((e) => e.id == id).firstOrNull;
     if (before != null) await _keepVersion(id, before.document);
-    await files.write(id, encodeHouse(saved, compact: true));
+    await files.write(id, text);
     _entries.removeWhere((e) => e.id == id);
     // The preview is the ground floor's plan: drawing and compressing it
     // again on every save is the slow part of saving, so keep it while
@@ -623,13 +693,18 @@ class ProjectStore {
   /// received since; what it is now is kept as a version in turn, or
   /// nothing changes. Works on a file that no longer opens, too.
   Future<bool> restoreVersion(String id, ProjectVersion version) async {
+    _notNewer(id);
     final doc = await readVersion(id, version);
     if (doc == null) return false;
     final now = _entries.where((e) => e.id == id).firstOrNull?.document;
     if (now != null && !await _keepVersion(id, now, always: true)) {
       throw StateError('The current design was not kept');
     }
-    await saveProject(id, now == null ? doc : withSiteRecords(doc, now));
+    await saveProject(
+        id,
+        now == null
+            ? doc
+            : withEventsOf(withSiteRecords(doc, now), doc));
     corruptProjects.remove(id);
     return true;
   }
@@ -647,17 +722,22 @@ class ProjectStore {
     }
   }
 
+  /// A file of a later version of the app is whole: nothing here takes it
+  /// away or writes over it.
+  void _notNewer(String id) {
+    if (corruptProjects[id] == newerFile) {
+      throw const StorageFailure(newerFile, 'Written by a later version');
+    }
+  }
+
   /// Moves design [id] to the trash: it leaves the list, keeps its id,
   /// its photos and its versions, and is removed for good after
-  /// [trashDays] days. A file that cannot be read is removed at once.
+  /// [trashDays] days. So does a file that cannot be read.
   Future<void> deleteProject(String id) async {
     await _checkOwner(id);
-    if (corruptProjects.containsKey(id)) {
-      await files.delete(id);
-    } else {
-      await files.writeSide(id, _trashMark,
-          utf8.encode(DateTime.now().toUtc().toIso8601String()));
-    }
+    _notNewer(id);
+    await files.writeSide(id, _trashMark,
+        utf8.encode(DateTime.now().toUtc().toIso8601String()));
     _entries.removeWhere((e) => e.id == id);
     corruptProjects.remove(id);
     await _index();
@@ -667,14 +747,14 @@ class ProjectStore {
   Future<void> restoreProject(String id) async {
     await _checkOwner(id);
     await files.writeSide(id, _trashMark, null);
-    trash = [for (final t in trash) if (t.entry.id != id) t];
+    trash = [for (final t in trash) if (t.id != id) t];
   }
 
   /// Removes a design in the trash for good.
   Future<void> purgeProject(String id) async {
     await _checkOwner(id);
     await files.delete(id);
-    trash = [for (final t in trash) if (t.entry.id != id) t];
+    trash = [for (final t in trash) if (t.id != id) t];
   }
 
   /// Hands the designs of [account] back to being signed out, for an
@@ -706,8 +786,13 @@ class ProjectVersion {
 
 /// A design in the trash and when it went there.
 class TrashedProject {
-  const TrashedProject(this.entry, this.deletedAt);
-  final ProjectEntry entry;
+  const TrashedProject(this.id, this.entry, this.deletedAt, {this.problem});
+  final String id;
+
+  /// Null when the file does not open; [problem] says why, as a code of
+  /// [corruptReason].
+  final ProjectEntry? entry;
+  final String? problem;
   final DateTime deletedAt;
 
   /// Days left before it is removed for good.

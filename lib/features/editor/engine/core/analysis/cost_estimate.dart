@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_scope.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/market_quotes.dart';
 import 'package:yusal/features/editor/engine/core/analysis/deliveries.dart';
@@ -30,6 +31,10 @@ const costStages = [
   'other'
 ];
 
+/// Lines the price lists of the back end have no key for yet: priced by the
+/// example or the user, and not sent as a price report.
+const ownPriceKeys = {'doorOuter', 'atticFloor'};
+
 /// Example unit prices per currency.
 const defaultPrices = <Currency, Map<String, int>>{
   Currency.cny: {
@@ -52,6 +57,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'parapetWp': 60,
     'roofCover': 120,
     'roofFrame': 160,
+    'atticFloor': 95,
     'atticIns': 70,
     'atticLining': 75,
     'railing': 450,
@@ -63,6 +69,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'fireplace': 12000,
     'windows': 650,
     'doorEntry': 3000,
+    'doorOuter': 1500,
     'doorsInt': 900,
     'elecPoint': 60,
     'cable': 6,
@@ -108,6 +115,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'parapetWp': 4500,
     'roofCover': 9000,
     'roofFrame': 12000,
+    'atticFloor': 5500,
     'atticIns': 5000,
     'atticLining': 5500,
     'railing': 30000,
@@ -119,6 +127,7 @@ const defaultPrices = <Currency, Map<String, int>>{
     'fireplace': 900000,
     'windows': 45000,
     'doorEntry': 200000,
+    'doorOuter': 100000,
     'doorsInt': 60000,
     'elecPoint': 4500,
     'cable': 450,
@@ -171,6 +180,7 @@ const costUnits = {
   'parapetWp': 'm2',
   'roofCover': 'm2',
   'roofFrame': 'm2',
+  'atticFloor': 'm2',
   'atticIns': 'm2',
   'atticLining': 'm2',
   'railing': 'm',
@@ -182,6 +192,7 @@ const costUnits = {
   'fireplace': 'pcs',
   'windows': 'm2',
   'doorEntry': 'pcs',
+  'doorOuter': 'pcs',
   'doorsInt': 'pcs',
   'elecPoint': 'pcs',
   'cable': 'm',
@@ -350,6 +361,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'parapetWp': 20,
     'roofCover': 45,
     'roofFrame': 40,
+    'atticFloor': 45,
     'atticIns': 12,
     'atticLining': 45,
     'railing': 80,
@@ -362,6 +374,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'gutter': 20,
     'windows': 80,
     'doorEntry': 250,
+    'doorOuter': 200,
     'doorsInt': 150,
     'elecPoint': 35,
     'cable': 3,
@@ -400,6 +413,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'parapetWp': 1500,
     'roofCover': 3500,
     'roofFrame': 3000,
+    'atticFloor': 3500,
     'atticIns': 1000,
     'atticLining': 3500,
     'railing': 6000,
@@ -412,6 +426,7 @@ const defaultLabour = <Currency, Map<String, int>>{
     'gutter': 1500,
     'windows': 6000,
     'doorEntry': 20000,
+    'doorOuter': 15000,
     'doorsInt': 12000,
     'elecPoint': 2500,
     'cable': 250,
@@ -508,10 +523,12 @@ class CostLine {
   final PriceSource source;
   final PriceQuote? quote;
 
-  /// Labour per unit when labour is priced by the work, and whether the
-  /// user set that rate.
+  /// Labour per unit of the work done, and whether the user set that rate.
   final int labourRate;
   final bool ownLabour;
+
+  /// Nobody has a labour rate for it: labour is a share of the materials.
+  bool get labourByShare => labourRate == 0 && !ownLabour;
 
   /// Bought as a service or a fee: no labour is added.
   final bool service;
@@ -566,7 +583,6 @@ class CostEstimate {
       required this.labourPct,
       required this.contingencyPct,
       required this.buildingArea,
-      this.labourByWork = false,
       this.selfBuild = const {},
       this.region,
       this.marketSubtotal,
@@ -584,9 +600,7 @@ class CostEstimate {
   /// Floor area over all floors, m².
   final double buildingArea;
 
-  /// Labour by the work done rather than as a share of the materials, the
-  /// stages the family builds itself, and the region of the prices used.
-  final bool labourByWork;
+  /// The stages the family builds itself, and the region of the prices used.
   final Set<String> selfBuild;
   final String? region;
 
@@ -616,14 +630,29 @@ class CostEstimate {
   double stageMaterials(String stage) =>
       lines.where((l) => l.stage == stage).fold(0.0, (s, l) => s + l.total);
 
-  /// Labour of one line; the user's own lines and services are taken as
+  /// Whether the family does all the work itself; null when only some of it.
+  bool? get allSelf {
+    final work = {
+      for (final l in lines)
+        if (!l.service && !l.custom) l.stage
+    };
+    final own = work.where(selfBuild.contains).length;
+    return own == 0
+        ? false
+        : own == work.length
+            ? true
+            : null;
+  }
+
+  /// Labour of one line, by the work done and, only where there is no rate
+  /// for it, as a share of its materials; the user's own lines and services are taken as
   /// quoted, and nothing is charged on a stage the family builds itself.
   double lineLabour(CostLine l) =>
       l.custom || l.service || selfBuild.contains(l.stage)
           ? 0
-          : labourByWork
-              ? (l.labourQuantity ?? l.quantity) * l.labourRate
-              : (l.labourBase ?? l.total) * labourPct / 100;
+          : l.labourByShare
+              ? (l.labourBase ?? l.total) * labourPct / 100
+              : (l.labourQuantity ?? l.quantity) * l.labourRate;
   double stageLabour(String stage) => lines
       .where((l) => l.stage == stage)
       .fold(0.0, (s, l) => s + lineLabour(l));
@@ -648,7 +677,7 @@ class CostEstimate {
     var s = 0.0;
     for (final l in lines) {
       s += l.total * (l.custom ? 0.05 : l.uncertainty);
-      s += lineLabour(l) * (labourByWork && l.ownLabour ? 0.05 : 0.25);
+      s += lineLabour(l) * (l.ownLabour ? 0.05 : 0.25);
     }
     return s * (1 + reserveShare);
   }
@@ -779,12 +808,17 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
           )
       });
   final kits = lineKits(priced);
+  final contracts = {
+    for (final e in details.contracts.entries)
+      if (stageInScope(details.scope, e.key)) e.key: e.value
+  };
   final lines = <CostLine>[];
   void line(String key, String stage, double quantity,
       {bool estimated = false, MasonryUnit unit = MasonryUnit.aerated}) {
     if (quantity <= 0 ||
         details.skipped.contains(key) ||
-        details.contracts.containsKey(stage)) {
+        contracts.containsKey(stage) ||
+        !inScope(details.scope, stage, key)) {
       return;
     }
     final fromMarket = marketLine(key, stage, quantity, estimated: estimated);
@@ -916,7 +950,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             fixedTotal: (concreteQuantity * pumpPrice).roundToDouble(),
             source: PriceSource.own,
             service: true);
-    if (pump != null && !details.contracts.containsKey('found')) {
+    if (pump != null && !contracts.containsKey('found')) {
       lines.add(pump);
     }
   }
@@ -990,6 +1024,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       line('atticIns', 'roof', slopes);
       line('atticLining', 'roof', slopes);
     } else {
+      // Under a cold attic the ceiling hangs on beams of its own.
+      line('atticFloor', 'roof', innerTop);
       line('atticIns', 'roof', innerTop);
     }
     line('gutter', 'roof', rt.eaves);
@@ -998,13 +1034,21 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   // Doors and windows.
   var glass = 0.0;
   var entry = 0;
+  var outer = 0;
   var inner = 0;
   for (final g in derived.floors) {
     for (final p in g.openings) {
       // One that does not fit its wall is an error, not a purchase.
       if (p.status != 'ok') continue;
       if (p.opening.kind == OpeningKind.door) {
-        p.host?.kind == 'exterior' ? entry++ : inner++;
+        switch (doorKey(doc, p)) {
+          case 'doorEntry':
+            entry++;
+          case 'doorOuter':
+            outer++;
+          default:
+            inner++;
+        }
       } else {
         glass += p.opening.width * p.opening.height / 1e6;
       }
@@ -1012,6 +1056,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   }
   line('windows', 'openings', glass);
   line('doorEntry', 'openings', entry.toDouble());
+  line('doorOuter', 'openings', outer.toDouble());
   line('doorsInt', 'openings', inner.toDouble());
 
   var clear = 0.0;
@@ -1091,7 +1136,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   }
 
   // A stage given away whole costs what was agreed, materials and work.
-  for (final e in details.contracts.entries) {
+  for (final e in contracts.entries) {
     lines.add(CostLine(
         key: 'contract',
         stage: e.key,
@@ -1148,7 +1193,6 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       labourPct: spec.labourPct,
       contingencyPct: spec.contingencyPct,
       buildingArea: area,
-      labourByWork: spec.labourByWork,
       selfBuild: spec.selfBuild.toSet(),
       region: regional?.region ?? spec.region,
       marketSubtotal: marketSubtotal,

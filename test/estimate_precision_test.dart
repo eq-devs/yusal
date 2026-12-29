@@ -117,10 +117,14 @@ void main() {
     const l = CostLine(key: 'rebar', stage: 'found', quantity: 3, unit: 't',
         price: 400000, fixedTotal: 1180000, labourRate: 60000,
         labourBase: 780000, labourQuantity: 2);
-    CostEstimate estimate(bool work) => CostEstimate(
-        currency: Currency.kzt, lines: const [l], labourPct: 30,
-        contingencyPct: 0, buildingArea: 60, labourByWork: work);
-    expect(estimate(true).labour, 120000);
-    expect(estimate(false).labour, 234000);
+    // Nobody has a rate for this one.
+    const none = CostLine(key: 'rebar', stage: 'found', quantity: 3, unit: 't',
+        price: 400000, fixedTotal: 1180000,
+        labourBase: 780000, labourQuantity: 2);
+    double labour(CostLine l) => CostEstimate(
+        currency: Currency.kzt, lines: [l], labourPct: 30,
+        contingencyPct: 0, buildingArea: 60).labour;
+    expect(labour(l), 120000);
+    expect(labour(none), 234000);
   });
 }

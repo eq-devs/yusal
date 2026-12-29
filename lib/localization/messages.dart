@@ -298,6 +298,32 @@ final _patterns = <(
         '${_name(m[1]!)}: deraza yoʻq, yorugʻlik va shamollatish yomon boʻladi. Tashqi devorga deraza qoʻshing.'
   ),
   (
+    RegExp(r'^(.+)只能从外面进，和屋里不通。可以在内墙上加一扇门。$'),
+    (m) =>
+        '${_name(m[1]!)}: тек сырттан кіреді, үйдің ішімен байланысы жоқ. Ішкі қабырғаға есік қосыңыз.',
+    (m) =>
+        '${_name(m[1]!)}: вход только с улицы, из дома не попасть. Добавьте дверь во внутренней стене.',
+    (m) =>
+        "${_name(m[1]!)}: it can only be entered from outside, not from the house. Add a door in an inside wall.",
+    (m) =>
+        '${_name(m[1]!)}: сырттан гана кирилет, үйдүн ичи менен байланышпайт. Ички дубалга эшик кошуңуз.',
+    (m) =>
+        '${_name(m[1]!)}: faqat tashqaridan kiriladi, uy ichidan oʻtib boʻlmaydi. Ichki devorga eshik qoʻshing.'
+  ),
+  (
+    RegExp(r'^(.+)外墙上的这扇门外面没有阳台，会踩空。可以加阳台，或把门换成窗。$'),
+    (m) =>
+        '${_name(m[1]!)}: сыртқы қабырғадағы есіктің арғы жағында балкон жоқ, құлап кетуге болады. Балкон қосыңыз не есікті терезеге ауыстырыңыз.',
+    (m) =>
+        '${_name(m[1]!)}: за дверью в наружной стене нет балкона, можно упасть. Добавьте балкон или замените дверь окном.',
+    (m) =>
+        "${_name(m[1]!)}: there's no balcony behind this door in the outside wall, so someone could fall. Add a balcony or make the door a window.",
+    (m) =>
+        '${_name(m[1]!)}: сырткы дубалдагы эшиктин артында балкон жок, кулап кетүүгө болот. Балкон кошуңуз же эшикти терезеге алмаштырыңыз.',
+    (m) =>
+        '${_name(m[1]!)}: tashqi devordagi eshik ortida balkon yoʻq, yiqilib tushish mumkin. Balkon qoʻshing yoki eshikni derazaga almashtiring.'
+  ),
+  (
     RegExp(r'^(.+)还没有门，进不去。可以在墙上加一扇门，或把一段墙设为开放。$'),
     (m) =>
         '${_name(m[1]!)}: есігі жоқ, кіру мүмкін емес. Есік қосыңыз немесе қабырғаның бір бөлігін ашық етіңіз.',
@@ -699,6 +725,13 @@ String coreMessage(String zh) {
         'This spot is taken; pick another.',
         ky: 'Бул орун ээленген; башкасын тандаңыз.',
         uz: 'Bu joy band; boshqasini tanlang.');
+  }
+  if (zh == '数字太大了，最多 21 亿') {
+    return tr3(zh, 'Сан тым үлкен, ең көбі 2,1 млрд',
+        'Слишком большое число, не больше 2,1 млрд',
+        'The number is too big; 2.1 billion at most',
+        ky: 'Сан өтө чоң, эң көбү 2,1 млрд',
+        uz: 'Son juda katta, koʻpi bilan 2,1 mlrd');
   }
   if (zh == '请填写楼层名称') {
     return tr3(zh, 'Қабат атауын жазыңыз', 'Введите название этажа',

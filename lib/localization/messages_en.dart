@@ -146,6 +146,8 @@ const _enByKk = <String, String>{
   'Есік-терезе орны жарамсыз': 'Invalid window or door position',
   'Есік-терезе тұрған жерде қабырға жоқ.':
       "There's no wall where the window or door is.",
+  'Есіктің сыртында балкон жоқ': 'No balcony outside the door',
+  'Тек сырттан кіреді': 'Entered only from outside',
   'Есік-терезе қабаттасады': 'Windows and doors overlap',
   'Есік-терезе қабаттың таза биіктігінен биік.':
       'A window or door is taller than the clear floor height.',

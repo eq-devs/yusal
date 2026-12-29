@@ -243,5 +243,13 @@ String actionFor(String rule) => switch (rule) {
       'R15' => tr3('把家具挪进房间', 'Жиһазды бөлмеге жылжыту',
           'Передвинуть мебель в комнату', 'Move the furniture into a room',
           ky: 'Эмеректи бөлмөгө жылдыруу', uz: 'Mebelni xonaga surish'),
+      'R16' => tr3('加阳台或换成窗', 'Балкон қосу не терезеге ауыстыру',
+          'Добавить балкон или заменить на окно',
+          'Add a balcony or make it a window',
+          ky: 'Балкон кошуу же терезеге алмаштыруу',
+          uz: 'Balkon qoʻshish yoki derazaga almashtirish'),
+      'R17' => tr3('加一扇内门', 'Ішкі есік қосу', 'Добавить внутреннюю дверь',
+          'Add an inside door',
+          ky: 'Ички эшик кошуу', uz: 'Ichki eshik qoʻshish'),
       _ => throw ArgumentError.value(rule, 'rule'),
     };

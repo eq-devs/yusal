@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -71,7 +72,7 @@ void main() {
 
   late HouseEditorState editor;
   Future<void> open(WidgetTester t,
-      {PriceRepository? prices, Size? size}) async {
+      {PriceRepository? prices, Size? size, MemoryFiles? files}) async {
     SharedPreferences.setMockInitialValues({'voice-intro-seen': true});
     appLang = lang;
     addTearDown(() => appLang = AppLang.zh);
@@ -93,7 +94,7 @@ void main() {
                 theme: buildTheme(dark ? Tokens.night : Tokens.light),
                 home: HouseEditor(
                     entry: ProjectEntry('project', doc),
-                    store: ProjectStore(fileSystem: MemoryFiles()),
+                    store: ProjectStore(fileSystem: files ?? MemoryFiles()),
                     initialTab: 'cost')))));
     await t.pumpAndSettle();
     editor = t.state<HouseEditorState>(find.byType(HouseEditor));
@@ -126,11 +127,11 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Future<void> tap(WidgetTester t, Finder f) async {
+  Future<void> tap(WidgetTester t, Finder f, {bool settle = true}) async {
     await t.ensureVisible(f);
     await t.pumpAndSettle();
     await t.tap(f);
-    await t.pumpAndSettle();
+    settle ? await t.pumpAndSettle() : await t.pump();
   }
 
   Future<void> end(WidgetTester t) async {
@@ -153,13 +154,83 @@ void main() {
       (t) async {
     await open(t);
     await snap(t, '01_cost');
-    await tap(t, at('cost-gaps'));
+    await tap(t, at('cost-sources'));
     expect(editor.costOpen, 'gaps');
     expect(at('source-bar'), findsOneWidget);
     await snap(t, '02_gaps');
     editor.costBackStep();
     await t.pumpAndSettle();
     expect(editor.costOpen, isNull);
+    await end(t);
+  });
+
+  testWidgets('whose prices the total stands on, and the five to price first',
+      (t) async {
+    await open(t);
+    final e = editor.estimate;
+    double from(PriceSource s) => e.lines.fold(0.0, (a, l) => a + l.from(s));
+    expect(
+        find.descendant(
+            of: at('cost-sources'),
+            matching: find.text(
+                '示例价 ${editor.shortCash(from(PriceSource.example))}')),
+        findsOneWidget);
+    await tap(t, at('cost-sources'));
+    expect(find.text('金额最大的 5 项还在用示例价'), findsOneWidget);
+    // The dearest comes first and takes a price on the spot.
+    final biggest = [
+      for (final c in e.purchases)
+        if (c.price != null && c.source == PriceSource.example) c.total + 0.0,
+      for (final l in e.lines)
+        if (!l.custom && l.kit.isEmpty && l.source == PriceSource.example)
+          l.total + 0.0,
+    ].reduce((a, b) => a > b ? a : b);
+    final rows = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('gap-'));
+    expect(
+        find.descendant(
+            of: rows.first,
+            matching: find.text(editor.costCash(biggest.round(), e.currency))),
+        findsOneWidget);
+    await tap(t, rows.first);
+    await t.enterText(find.byType(TextField).first, '7');
+    await t.testTextInput.receiveAction(TextInputAction.done);
+    await t.pumpAndSettle();
+    final after = editor.estimate;
+    expect(after.lines.fold(0.0, (a, l) => a + l.from(PriceSource.own)),
+        greaterThan(0));
+    await end(t);
+  });
+
+  testWidgets('how far to build and who does it change the sum at once',
+      (t) async {
+    await open(t);
+    editor.update(() => editor.costUp = true);
+    await t.pumpAndSettle();
+    final whole = editor.estimate.total;
+    await snap(t, 'scope');
+    Future<void> pick(String key, int i) async {
+      await to(t, at(key));
+      await tap(
+          t,
+          find
+              .descendant(of: at(key), matching: find.byType(InkWell))
+              .at(i));
+    }
+
+    await pick('cost-scope', 0);
+    expect(details().scope, CostScope.shell);
+    final shell = editor.estimate.total;
+    expect(shell, lessThan(whole));
+    await pick('cost-who', 1);
+    expect(editor.estimate.labour, 0);
+    expect(editor.estimate.total, lessThan(shell));
+    editor
+      ..undo()
+      ..undo();
+    await t.pumpAndSettle();
+    expect(editor.estimate.total, whole);
     await end(t);
   });
 
@@ -400,6 +471,49 @@ void main() {
     await tap(t, at('entry-back-${pay.id}'));
     expect(SiteLedger.of(details().events).paid, 0);
     expect(at('entry-${pay.id}'), findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('an entry is on disk when the form closes, or the form says not',
+      (t) async {
+    final files = MemoryFiles();
+    await open(t, files: files);
+    editor.openCostPage('site');
+    await t.pumpAndSettle();
+    int onDisk() => SiteLedger.of(
+            loadHouse(utf8.encode(files.documents['project'] ?? ''))
+                    .document
+                    ?.extras
+                    .cost
+                    .details
+                    .events ??
+                const [])
+        .paid;
+    await tap(t, at('site-pay'));
+    await t.enterText(at('form-amount'), '1000');
+    await t.pump();
+    files.failWrites = true;
+    await tap(t, at('form-ok'), settle: false);
+    await t.pump(const Duration(milliseconds: 100));
+    // Not written: the form stays with what was put in, and says so.
+    expect(at('form-ok'), findsOneWidget);
+    expect(find.textContaining('没记上'), findsOneWidget);
+    expect(find.text('1000'), findsOneWidget);
+    expect(details().events, isEmpty);
+    files.failWrites = false;
+    // The same entry, once.
+    await tap(t, at('form-ok'), settle: false);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(onDisk(), 1000);
+    expect(details().events, hasLength(1));
+    await t.pumpAndSettle();
+    expect(at('form-ok'), findsNothing);
+    // Taking back is kept at once too.
+    final pay = details().events.single;
+    await to(t, at('entry-back-${pay.id}'));
+    await tap(t, at('entry-back-${pay.id}'), settle: false);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(onDisk(), 0);
     await end(t);
   });
 

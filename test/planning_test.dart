@@ -122,11 +122,11 @@ void main() {
           .where((l) => l.service)
           .fold(0.0, (sum, l) => sum + l.total);
       expect(services, greaterThan(0));
-      // Work is a share of the thing finished, not of the bare products in it.
-      final worked = e.lines
-          .where((l) => !l.service)
-          .fold(0.0, (sum, l) => sum + (l.labourBase ?? l.total));
-      expect(e.labour, closeTo(worked * 0.35, 1));
+      // Labour is the work done at its rate.
+      final worked = e.lines.where((l) => !l.service).fold(
+          0.0,
+          (sum, l) => sum + (l.labourQuantity ?? l.quantity) * l.labourRate);
+      expect(e.labour, closeTo(worked, 1));
       expect(e.total, closeTo((e.materials + e.labour) * 1.10, 1));
       // A village house of 130 m²: roughly 1,500–4,000 ¥ per m².
       expect(e.perArea, inInclusiveRange(1500, 4000));

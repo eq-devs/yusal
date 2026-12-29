@@ -85,7 +85,7 @@ void main() {
     // screen and its parts read `history`, and change it through
     // EditorController.
     final change = RegExp(
-        r'\bhistory\s*\.\s*(commit|undo|redo|rename|reset|beginGroup|endGroup)\(');
+        r'\bhistory\s*\.\s*(commit|undo|redo|rename|reset|dropEvent|beginGroup|endGroup)\(');
     final odd = [
       for (final f in Directory('lib/features').listSync(recursive: true))
         if (f is File &&
@@ -94,6 +94,21 @@ void main() {
             f.path != 'lib/features/editor/state/editor_controller.dart')
           for (final m in change.allMatches(f.readAsStringSync()))
             '${f.path}: ${m[0]}'
+    ];
+    expect(odd, isEmpty);
+  });
+
+  test('pages ask for a cost in one way', () {
+    // houseEstimate keeps one estimate a design, price list and currency,
+    // and makes the caller say which list: two pages once showed two sums
+    // for one house because one of them left the list out.
+    final odd = [
+      for (final f in Directory('lib').listSync(recursive: true))
+        if (f is File &&
+            f.path.endsWith('.dart') &&
+            !f.path.startsWith('lib/features/editor/engine/') &&
+            RegExp(r'\bestimateCost\(').hasMatch(f.readAsStringSync()))
+          f.path
     ];
     expect(odd, isEmpty);
   });

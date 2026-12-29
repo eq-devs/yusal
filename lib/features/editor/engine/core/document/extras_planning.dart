@@ -496,8 +496,8 @@ class CostSpec {
   final MasonryUnit outerUnit;
   final MasonryUnit innerUnit;
 
-  /// Labour priced per unit of work done instead of as a share of the
-  /// materials, with the user's own rates in [labourPrices].
+  /// A switch of older designs, kept as it was read: labour is always
+  /// priced by the work, with the user's own rates in [labourPrices].
   final bool labourByWork;
   final Map<String, int> labourPrices;
 

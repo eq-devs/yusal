@@ -5,10 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
-import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/design.dart';
@@ -146,7 +145,7 @@ extension VoiceWallPreviewPart on HouseEditorState {
     final lo = wall.start.pos.toDouble();
     final hi = wall.end.pos.toDouble();
     final before = estimate;
-    final after = estimateCost(next, deriveHouse(next),
+    final after = houseEstimate(next,
         currency: before.currency, book: priceBook);
     final delta = after.total.round() - before.total.round();
     final symbol = currencySymbol(before.currency);

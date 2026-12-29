@@ -38,6 +38,7 @@ void main() {
       // The products of the shopping list, priced by their own unit.
       ...materialPriceUnits.keys,
     };
-    expect((doc['keys'] as List).toSet(), lines);
+    expect((doc['keys'] as List).toSet(), lines.difference(ownPriceKeys));
+    expect(lines, containsAll(ownPriceKeys));
   });
 }

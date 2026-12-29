@@ -176,6 +176,15 @@ class EditorController extends ChangeNotifier {
     }
   }
 
+  /// Keeps site entry [id], just added to the house, on disk now. When that
+  /// fails the entry is out of the house again, and the answer is false.
+  Future<bool> keepEntry(String id) async {
+    await save();
+    if (status != SaveStatus.failed) return true;
+    history.dropEvent(id);
+    return false;
+  }
+
   Future<void> _saveOnce() async {
     final doc = document;
     var failed = false;
@@ -190,6 +199,7 @@ class EditorController extends ChangeNotifier {
       if (first) Funnel.designFirstSaved();
       if (!_disposed) {
         dirty = document != doc;
+        history.takeEvents(saved);
         status = dirty
             ? SaveStatus.unsaved
             : store.indexWarning != null

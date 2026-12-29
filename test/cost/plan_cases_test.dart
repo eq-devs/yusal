@@ -4,6 +4,7 @@ import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/budget_watch.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/deliveries.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/linear_cut.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
@@ -14,6 +15,9 @@ import 'package:yusal/features/editor/engine/core/analysis/roof_sheets.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_timber.dart';
 import 'package:yusal/features/editor/engine/core/analysis/services.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
+import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 
@@ -155,6 +159,95 @@ void main() {
       expect(p.feasible, false);
       expect(p.bars, isEmpty);
       expect(p.impossible.single.id, 'a');
+    });
+  });
+
+  group('the ceiling under a cold attic', () {
+    // 10 × 8 m to the axes of 400 walls, a 200 wall along the middle.
+    const cell = PlanRect(0, 0, 10000, 8000);
+    const walls = [
+      PlanRect(-200, -200, 10200, 200),
+      PlanRect(-200, 7800, 10200, 8200),
+      PlanRect(-200, 200, 200, 7800),
+      PlanRect(9800, 200, 10200, 7800),
+      PlanRect(200, 3900, 9800, 4100),
+    ];
+    test('C01 beams by hand', () {
+      final beams = ceilingBeams([cell], walls);
+      // Across the house, wall to wall: 3900 − 200 = 3700 clear, and 100 on
+      // each wall. 10 m at 600 is 17 gaps, 18 lines; the first and the last
+      // lie in the end walls and are not needed: 16 lines, two beams each.
+      expect(beams.length, 32);
+      expect({for (final b in beams) b.length}, {3900});
+      // 3700 / 24 = 154, so 200 deep.
+      expect(ceilingDepth(3900), 200);
+      final g = TimberGroup(
+          key: 'ceiling',
+          width: 50,
+          depth: 200,
+          needs: beams,
+          plan: cutLengths(beams, [6000]));
+      // 32 × 3.9 × 0.05 × 0.2, and one beam out of each 6 m length.
+      expect(g.net, closeTo(1.248, 1e-9));
+      expect(g.bought, closeTo(1.92, 1e-9));
+    });
+    test('C02 no wall between: one long span, the deepest beam', () {
+      final beams = ceilingBeams([cell], walls.sublist(0, 4));
+      expect(beams.length, 16);
+      expect({for (final b in beams) b.length}, {7800});
+      expect(ceilingDepth(7800), 250);
+      // Longer than any length sold: said, not joined.
+      expect(cutLengths(beams, [6000]).impossible.length, 16);
+    });
+    test('C03 beams and boards are in the list and the estimate', () {
+      var n = 0;
+      final ctx = CommandContext(
+          newId: () => 'c${n++}', now: () => '2026-12-29T00:00:00Z');
+      HouseDocument run(
+              HouseDocument doc, String kind, Map<String, dynamic> args) =>
+          composeDocument(
+              doc.meta,
+              (executeCommand(extractDesignState(doc),
+                      DesignCommand(kind, args), ctx) as Applied)
+                  .newState);
+      HouseDocument gable(HouseDocument doc) => run(doc, 'SetRoof', {
+            'roof': {
+              'type': 'gable', 'ridgeDir': 'H', 'pitchDeg': 40, 'overhang': 500
+            }
+          });
+      final flat = createKazakhTemplate(ctx.now(), ctx.newId);
+      double inner(HouseDocument d) {
+        final base = deriveHouse(d).floors.last.base;
+        return (footprintArea(base) -
+                wallsOf(base, d.extras.foundation)
+                    .where((w) => w.role == WallRole.exterior)
+                    .fold(0.0, (s, w) => s + w.rect.area)) /
+            1e6;
+      }
+
+      Iterable<String> keys(HouseDocument d) =>
+          estimateCost(d, deriveHouse(d)).lines.map((l) => l.key);
+      expect(keys(flat), isNot(contains('atticFloor')));
+      final cold = gable(flat);
+      expect(cold.roof.attic, isFalse);
+      final e = estimateCost(cold, deriveHouse(cold));
+      final l = e.lines.singleWhere((l) => l.key == 'atticFloor');
+      expect(l.quantity, closeTo(inner(cold), 1e-6));
+      final bought = [
+        for (final k in l.kit) (k.product.line.detail, k.product.quantity)
+      ];
+      final beams = roofTimber(cold)!.of('ceiling')!;
+      expect(bought, hasLength(2));
+      expect(
+          bought.firstWhere((b) => b.$1 == '25×150').$2,
+          closeTo(inner(cold) * 0.025 * 1.1, 1e-6));
+      expect(bought.firstWhere((b) => b.$1 == beams.section).$2,
+          closeTo(beams.bought, 1e-6));
+      // A lived-in attic has its lining along the slopes instead.
+      final two = gable(createTemplate('two', ctx.now(), ctx.newId));
+      expect(keys(two), contains('atticFloor'));
+      expect(keys(run(two, 'SetAttic', {'knee': 1200})),
+          isNot(contains('atticFloor')));
     });
   });
 

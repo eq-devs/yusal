@@ -3,6 +3,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_scope.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
@@ -145,6 +146,15 @@ double parapetFlashing(HouseDocument doc, FloorBase top) {
       0.3;
 }
 
+/// What a door is bought as: the way in, another door to the outside (a
+/// boiler room, a terrace) or one between rooms.
+String doorKey(HouseDocument doc, OpeningPlacement p) =>
+    p.host?.kind != 'exterior'
+        ? 'doorInt'
+        : p.opening.id == doc.mainEntranceOpeningId
+            ? 'doorEntry'
+            : 'doorOuter';
+
 List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final x = doc.extras;
   final f = x.foundation;
@@ -161,7 +171,11 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
       double priceFactor = 1,
       String? part,
       String? line}) {
-    if (net <= 0 || skipped.contains(line)) return;
+    if (net <= 0 ||
+        skipped.contains(line) ||
+        !inScope(spec.details.scope, stage, line ?? key)) {
+      return;
+    }
     final r = raw.putIfAbsent(
         (stage, key, detail),
         () => _Raw(
@@ -477,8 +491,12 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     for (final g in wood.groups) {
       add('timber', 'roof', g.bought, 'm3',
           detail: g.section,
-          estimated: g.plan.impossible.isNotEmpty,
-          line: 'roofFrame');
+          estimated: g.plan.impossible.isNotEmpty || g.key == 'ceiling',
+          line: g.key == 'ceiling' ? 'atticFloor' : 'roofFrame');
+    }
+    if (!doc.roof.attic) {
+      add('timber', 'roof', innerTop * ceilingBoard / 1000, 'm3',
+          waste: 10, detail: '$ceilingBoard×150', line: 'atticFloor');
     }
     add('timber', 'roof', wood.other, 'm3',
         waste: 10, estimated: true, line: 'roofFrame');
@@ -578,11 +596,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     for (final p in g.openings) {
       if (p.status != 'ok') continue;
       final o = p.opening;
-      final key = o.kind != OpeningKind.door
-          ? 'window'
-          : p.host?.kind == 'exterior'
-              ? 'doorEntry'
-              : 'doorInt';
+      final key = o.kind != OpeningKind.door ? 'window' : doorKey(doc, p);
       add(key, 'openings', 1, 'pcs',
           detail: '${o.width}×${o.height}',
           priceFactor:

@@ -1,21 +1,16 @@
 // Undo and redo over random command sequences: n undos give back the
-// start exactly, n redos the end, and a commit after undo drops redo.
+// start, n redos the end, and a commit after undo drops redo. What the site
+// wrote down is no step and stays.
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/document/site_records.dart';
 import 'package:yusal/features/editor/engine/core/history/design_history.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 
 import 'support/command_samples.dart';
-
-/// [state] without the site's book, which undo leaves as it is now.
-UndoableDesignState drawn(UndoableDesignState state) {
-  final cost = state.extras.cost;
-  return state.withExtras(state.extras.copyWith(
-      cost: cost.copyWith(details: cost.details.copyWith(events: const []))));
-}
 
 void main() {
   for (final seed in [1, 2, 3, 4, 5, 6]) {
@@ -26,9 +21,9 @@ void main() {
       final start = createKazakhTemplate(ctx.now(), ctx.newId);
       final history = DesignHistory(start, limit: 1000);
       final rng = Random(seed);
-      final states = [extractDesignState(start)];
+      final steps = [start];
       var tries = 0;
-      while (states.length < 25 && tries++ < 400) {
+      while (steps.length < 25 && tries++ < 400) {
         final doc = history.present;
         final samples = commandsFor(doc);
         final (kind, args) = samples[rng.nextInt(samples.length)];
@@ -42,19 +37,22 @@ void main() {
         expect(extractDesignState(loaded.document!), r.newState,
             reason: '$kind $args');
         final depth = history.undoDepth;
-        if (!history.commit(next)) continue;
-        // What happened on the site is written down, not a step to undo.
-        if (history.undoDepth == depth) states.removeLast();
-        states.add(r.newState);
+        if (history.commit(next)) {
+          history.undoDepth > depth ? steps.add(next) : steps.last = next;
+        }
       }
-      expect(states.length, greaterThan(10), reason: 'too few edits applied');
+      expect(steps.length, greaterThan(10), reason: 'too few edits applied');
       final end = extractDesignState(history.present);
-      for (var i = states.length - 2; i >= 0; i--) {
+      for (var i = steps.length - 2; i >= 0; i--) {
+        final now = history.present;
         history.undo();
-        expect(drawn(extractDesignState(history.present)), drawn(states[i]));
-        // The site's book stays as it is now.
-        expect(history.present.extras.cost.details.events,
-            end.extras.cost.details.events);
+        final back = history.present;
+        expect(back, withSiteRecords(steps[i], now));
+        expect(back.floors, steps[i].floors);
+        expect(back.axes, steps[i].axes);
+        expect(back.roof, steps[i].roof);
+        expect(back.footprint, steps[i].footprint);
+        expect(back.extras.cost.paid, now.extras.cost.paid);
       }
       expect(history.canUndo, isFalse);
       while (history.canRedo) {

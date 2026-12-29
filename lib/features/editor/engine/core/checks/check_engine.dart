@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -112,6 +113,25 @@ List<CheckResult> runChecks(HouseDocument doc, DerivedHouse derived) {
         add('R04', 'important', floor.id, [room.id],
             '${room.name}还没有门，进不去。可以在墙上加一扇门，或把一段墙设为开放。');
       }
+      // Only from the outside. A boiler room may be; a floor of one room
+      // has no inside to lead to.
+      final inside = g.openings.any((p) =>
+              p.status == 'ok' &&
+              p.host?.kind != 'exterior' &&
+              p.opening.kind != OpeningKind.window &&
+              touches(p, room.id)) ||
+          g.base.edges.any((e) =>
+              e.kind == 'open' &&
+              {g.base.owners[e.negative], g.base.owners[e.positive]}
+                  .containsAll([room.id]) &&
+              g.base.owners[e.negative] != g.base.owners[e.positive]);
+      if (access &&
+          !inside &&
+          room.type != RoomType.boiler &&
+          floor.rooms.length + floor.stairs.length > 1) {
+        add('R17', 'suggestion', floor.id, [room.id],
+            '${room.name}只能从外面进，和屋里不通。可以在内墙上加一扇门。');
+      }
       if (room.type == RoomType.bedroom &&
           !g.openings.any((p) =>
               p.status == 'ok' &&
@@ -170,6 +190,24 @@ List<CheckResult> runChecks(HouseDocument doc, DerivedHouse derived) {
               'noWall' => '门窗所在位置没有墙。',
               _ => '门窗高度超过了本层净高。'
             }}可以删除它，或移到其他墙上。');
+      }
+    }
+    // A door in the outside wall upstairs with nothing to step onto.
+    if (f > 0) {
+      final balconies = [
+        for (final (b, r) in balconiesOn(doc, floor.id))
+          if (b.kind == BalconyKind.balcony) (b, r)
+      ];
+      for (final p in g.openings) {
+        if (p.status != 'ok' ||
+            p.host?.kind != 'exterior' ||
+            p.opening.kind == OpeningKind.window ||
+            balconies
+                .any((b) => opensOnto(doc, g, p, b.$1, b.$2, whole: true))) {
+          continue;
+        }
+        add('R16', 'important', floor.id, [p.opening.id],
+            '${floor.name}外墙上的这扇门外面没有阳台，会踩空。可以加阳台，或把门换成窗。');
       }
     }
     // A door too narrow for a person with a bag, or for furniture.

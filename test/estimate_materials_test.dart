@@ -39,6 +39,24 @@ void main() {
     expect(line(cost(own), 'finishArea').price, 18000);
   });
 
+  test('only the way in is priced as a front door', () {
+    // The boiler room has a door to the outside too.
+    final doc = kz();
+    final e = cost(doc);
+    expect(line(e, 'doorEntry').quantity, 1);
+    expect(line(e, 'doorOuter').quantity, 1);
+    expect(line(e, 'doorsInt').quantity, 5);
+    final bought = {
+      for (final c in e.purchases)
+        if (c.line.stage == 'openings') c.line.key: c.line.quantity
+    };
+    expect(bought['doorEntry'], 1);
+    expect(bought['doorOuter'], 1);
+    final none = cost(run(doc, 'SetMainEntrance', {'openingId': null}));
+    expect(none.lines.any((l) => l.key == 'doorEntry'), isFalse);
+    expect(line(none, 'doorOuter').quantity, 2);
+  });
+
   group('lines the estimate used to miss', () {
     test('belts, lintels, gutters, scaffolding, delivery and connections', () {
       final e = cost(kz());
@@ -75,9 +93,8 @@ void main() {
 
   group('labour', () {
     test('by the work done uses a rate per line, own rates win', () {
-      var doc = run(kz(), 'SetCost', {'labourByWork': true});
+      var doc = kz();
       final e = cost(doc);
-      expect(e.labourByWork, true);
       final concrete = line(e, 'concrete');
       expect(
           e.lineLabour(concrete),
@@ -85,7 +102,6 @@ void main() {
               1e-6));
       // Hired services have no labour on top.
       expect(e.lineLabour(line(e, 'delivery')), 0);
-      // The two ways of pricing labour land in the same region.
       final share = e.labour / e.materials;
       expect(share, inInclusiveRange(0.2, 0.55));
 
@@ -96,6 +112,24 @@ void main() {
       expect(own.ownLabour, true);
       doc = run(doc, 'SetCost', {'labourKey': 'concrete', 'labourPrice': null});
       expect(line(cost(doc), 'concrete').ownLabour, false);
+    });
+
+    test('the old switch and share leave the sum as it is', () {
+      // Every line of the estimate has a rate, so nothing is left for the
+      // share: 35% of a dear front door is not the work of hanging it.
+      final doc = kz();
+      final e = cost(doc);
+      expect(e.lines.where((l) => !l.service && !l.custom && l.labourByShare),
+          isEmpty);
+      for (final args in [
+        {'labourByWork': true},
+        {'labourByWork': false},
+        {'labourPct': 60},
+      ]) {
+        final other = cost(run(doc, 'SetCost', args));
+        expect((other.total - e.total).abs() / e.total, lessThan(0.05),
+            reason: '$args');
+      }
     });
 
     test('a stage the family builds itself has no labour', () {

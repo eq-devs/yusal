@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/shared/ui/scope.dart'
@@ -374,7 +375,8 @@ extension MarketPriceEditorPart on HouseEditorState {
                           region: () => region,
                           currency: Currency.kzt,
                           marketSnapshot: () => snapshot)));
-              return estimateCost(next, derived, currency: Currency.kzt);
+              // The answer brings its own price list.
+              return houseEstimate(next, book: null, currency: Currency.kzt);
             }));
     if (!mounted || resolved == null || !identical(doc, history.present)) {
       return;

@@ -451,25 +451,10 @@ List<ConstructionIssue> constructionChecks(
     final r = balconyRect(doc, b);
     if (f < 0 || r == null) continue;
     final g = derived.floors[f];
-    final front = b.side == HouseSide.front || b.side == HouseSide.back;
-    final edge = switch (b.side) {
-      HouseSide.front || HouseSide.left => 0.0,
-      HouseSide.back => doc.footprint.depth.toDouble(),
-      HouseSide.right => doc.footprint.width.toDouble(),
-    };
-    final a0 = front ? r.left : r.bottom;
-    final a1 = front ? r.right : r.top;
-    final reached = g.openings.any((p) {
-      if (p.status != 'ok' || p.opening.kind != OpeningKind.door) return false;
-      final k = g.base.wallSegments.indexWhere((s) => s.ref == p.host?.ref);
-      if (k < 0) return false;
-      final w = g.base.wallRects[k];
-      final near = front
-          ? (w.bottom - edge).abs() < 1000 || (w.top - edge).abs() < 1000
-          : (w.left - edge).abs() < 1000 || (w.right - edge).abs() < 1000;
-      final horizontal = g.base.wallSegments[k].axis.dir == AxisDir.H;
-      return near && horizontal == front && p.end > a0 && p.start < a1;
-    });
+    final reached = g.openings.any((p) =>
+        p.status == 'ok' &&
+        p.opening.kind == OpeningKind.door &&
+        opensOnto(doc, g, p, b, r));
     if (!reached) {
       out.add(ConstructionIssue(
           'C13',

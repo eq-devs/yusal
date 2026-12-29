@@ -592,7 +592,8 @@ void main() {
     expect(plan.repriced(was, doc).total, closeTo(plan.total, 0.5));
     // Labour got dearer and the walls changed: the plan's house at the
     // new rate differs from the house now by the walls alone.
-    var now = run(doc, 'SetCost', {'labourPct': 50});
+    var now = run(
+        doc, 'SetCost', {'labourKey': 'finishArea', 'labourPrice': 30000});
     final dearer = costBreakdown(now, deriveHouse(now));
     final same = plan.repriced(was, now);
     expect(same.total, closeTo(dearer.estimate.total, 0.5));

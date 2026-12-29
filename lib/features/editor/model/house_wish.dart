@@ -4,7 +4,7 @@ import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_wish.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_spec.dart'
     show houseSpecMaxSide, houseSpecMinSide;
-import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
@@ -415,8 +415,10 @@ class _WishPreview extends StatelessWidget {
     if (plan == null) return const SizedBox(key: Key('wish-preview-none'));
     final small = _bedroomsSmall(plan);
     final doc = plan.document;
-    final derived = deriveHouse(doc);
-    final estimate = estimateCost(doc, derived, currency: languageCurrency);
+    final estimate = houseEstimate(doc,
+        // Not yet anywhere: no region, so no list.
+        book: null,
+        currency: languageCurrency);
     final rooms = doc.floors.fold(0, (n, f) => n + f.rooms.length);
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(

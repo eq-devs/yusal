@@ -217,14 +217,28 @@ void main() {
     expect(result.failure!.stage, 'file');
     expect(result.failure!.errors.single.code, 'FILE_TOO_LARGE');
   });
-  test('stream imports enforce the hard limit and reject plain JSON',
+  test('stream imports enforce the hard limit and take old plain JSON',
       () async {
     final oversized = await loadHouseStream(
         Stream.value(List<int>.filled(maxHouseBytes + 1, 0)));
     expect(oversized.failure!.errors.single.code, 'FILE_TOO_LARGE');
     final json = encodeHouse(doc, compact: true);
-    final raw = await loadHouseStream(Stream.value(utf8.encode(json)));
-    expect(raw.isSuccess, isFalse);
+    Future<LoadResult> plain(String text) =>
+        loadHouseStream(Stream.value(utf8.encode(text)));
+    expect((await plain(json)).document, doc);
+    final old = json.replaceFirst('"schemaVersion":5',
+        '"schemaVersion":2');
+    expect((await plain(old)).document, doc);
+    final newer = await plain(json.replaceFirst(
+        '"schemaVersion":5', '"schemaVersion":${currentSchemaVersion + 1}'));
+    expect(newer.failure!.errors.single.code, 'UNSUPPORTED_NEWER_VERSION');
+    // As strict as ever: an unknown field, a key twice, half a file.
+    expect((await plain('${json.substring(0, json.length - 1)},"x":1}'))
+        .failure!.errors.single.code, 'FIELD_NOT_ALLOWED');
+    expect((await plain('{"schemaVersion":5,"schemaVersion":5}'))
+        .failure!.errors.single.code, 'DUPLICATE_JSON_KEY');
+    expect((await plain(json.substring(0, json.length ~/ 2))).isSuccess,
+        isFalse);
     final loaded = await loadHouseStream(Stream.value(packDesign(json)));
     expect(loaded.document, doc);
   });

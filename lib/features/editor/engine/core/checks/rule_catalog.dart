@@ -50,4 +50,8 @@ const ruleCatalog = <RuleSpec>[
       'A drawn wall stops short of the next wall, so the room is not enclosed.'),
   RuleSpec('R15', 'suggestion', 'floor',
       'Furniture stands in a wall, on a stair or outside the house.'),
+  RuleSpec('R16', 'important', 'opening',
+      'A door in the outside wall upstairs has no balcony behind it.'),
+  RuleSpec('R17', 'suggestion', 'room',
+      'A room is entered only from outside, not from the rest of the house.'),
 ];

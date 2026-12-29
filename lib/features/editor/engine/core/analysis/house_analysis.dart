@@ -1067,6 +1067,31 @@ List<(Balcony, PlanRect)> balconiesOn(HouseDocument doc, String floorId) => [
           if (balconyRect(doc, b) case final r?) (b, r)
     ];
 
+/// Whether [p], in the outside wall of floor [g], opens onto balcony [b],
+/// which lies at [r]: at least a part of it, or [whole]ly.
+bool opensOnto(HouseDocument doc, DerivedFloor g, OpeningPlacement p, Balcony b,
+    PlanRect r,
+    {bool whole = false}) {
+  final front = b.side == HouseSide.front || b.side == HouseSide.back;
+  final edge = switch (b.side) {
+    HouseSide.front || HouseSide.left => 0.0,
+    HouseSide.back => doc.footprint.depth.toDouble(),
+    HouseSide.right => doc.footprint.width.toDouble(),
+  };
+  final k = g.base.wallSegments.indexWhere((s) => s.ref == p.host?.ref);
+  if (k < 0) return false;
+  final w = g.base.wallRects[k];
+  final near = front
+      ? (w.bottom - edge).abs() < 1000 || (w.top - edge).abs() < 1000
+      : (w.left - edge).abs() < 1000 || (w.right - edge).abs() < 1000;
+  final horizontal = g.base.wallSegments[k].axis.dir == AxisDir.H;
+  final a0 = front ? r.left : r.bottom;
+  final a1 = front ? r.right : r.top;
+  return near &&
+      horizontal == front &&
+      (whole ? p.start >= a0 && p.end <= a1 : p.end > a0 && p.start < a1);
+}
+
 /// Where a pitched roof starts, mm over the top of the ground floor slab:
 /// the top of the walls, or of the knee walls of a lived-in attic.
 double roofSpring(HouseDocument doc) {

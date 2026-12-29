@@ -113,4 +113,78 @@ void main() {
       expect(found, isNot(contains('R13')), reason: kind);
     }
   });
+
+  test('a door upstairs needs a balcony behind the whole of it', () {
+    var n = 0;
+    HouseDocument run(HouseDocument d, String kind, Map<String, dynamic> a) =>
+        composeDocument(
+            d.meta,
+            (executeCommand(
+                    extractDesignState(d),
+                    DesignCommand(kind, a),
+                    CommandContext(newId: () => 'b${n++}', now: () => 'unused'))
+                as Applied)
+                .newState);
+    Iterable<CheckResult> found(HouseDocument d) =>
+        runChecks(d, deriveHouse(d)).where((c) => c.ruleId == 'R16');
+    final two = createTemplate('two', '2026-12-29T00:00:00Z', () => 'b${n++}');
+    expect(found(two), isEmpty);
+    // The window at the front upstairs, 4.8 to 7.2 m, made a door.
+    final f = deriveHouse(two).floors[1];
+    final window = f.openings
+        .firstWhere((p) => p.axis.id == '@bottom')
+        .opening
+        .id;
+    final door = run(two, 'SetOpeningKind',
+        {'openingId': window, 'kind': OpeningKind.door});
+    expect(found(door).single.level, 'important');
+    expect(found(door).single.objectIds, [window]);
+    final at = deriveHouse(door)
+        .floors[1]
+        .openings
+        .firstWhere((p) => p.opening.id == window);
+    final balcony = run(door, 'AddBalcony', {
+      'kind': BalconyKind.balcony,
+      'floorId': two.floors[1].id,
+      'side': HouseSide.front
+    });
+    HouseDocument span(int from, int to) => run(balcony, 'UpdateBalcony', {
+          'balconyId': balcony.extras.balconies.single.id,
+          'offset': from,
+          'length': to - from
+        });
+    expect(found(span(at.start.floor() - 300, at.end.ceil() + 300)), isEmpty);
+    // Half of it opens onto nothing.
+    expect(found(span(at.start.floor() - 1500, at.end.ceil() - 200)),
+        hasLength(1));
+  });
+
+  test('a room entered only from outside is pointed out', () {
+    Map<String, dynamic> shut(String type) {
+      final s = spec(bathDoorTo: 'cor');
+      final floor = (s['floors'] as List).single as Map<String, dynamic>;
+      ((floor['rooms'] as List)[1] as Map)['type'] = type;
+      floor['doors'] = [
+        {'room': 'hall', 'side': 'south', 'main': true},
+        {'room': 'kit', 'side': 'north'},
+        {'room': 'bath', 'to': 'cor'},
+        {'room': 'hall', 'to': 'kit'},
+        {'room': 'cor', 'side': 'north'},
+      ];
+      return s;
+    }
+
+    // The corridor and the bath are joined to each other; close the hall.
+    expect(rules(shut('kitchen')), isNot(contains('R17')));
+    Map<String, dynamic> closed(String type) {
+      final s = shut(type);
+      final floor = (s['floors'] as List).single as Map<String, dynamic>;
+      (floor['doors'] as List).removeWhere((d) => (d as Map)['to'] == 'kit');
+      return s;
+    }
+
+    // The hall and the kitchen both have a door to the street only.
+    expect(rules(closed('kitchen')).where((r) => r == 'R17'), hasLength(2));
+    expect(rules(closed('boiler')).where((r) => r == 'R17'), hasLength(1));
+  });
 }

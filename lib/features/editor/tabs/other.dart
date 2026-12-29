@@ -1219,6 +1219,8 @@ extension OtherTabsPart on HouseEditorState {
       'R13': ('门偏窄', 'Есік тар'),
       'R14': ('墙没有接上', 'Қабырға жалғанбаған'),
       'R15': ('家具被压住了', 'Жиһаз қысылып қалды'),
+      'R16': ('门外没有阳台', 'Есіктің сыртында балкон жоқ'),
+      'R17': ('只能从外面进', 'Тек сырттан кіреді'),
     };
     // Which floor and which room a finding is about: several rooms are
     // often all called "房间", and their messages then read the same.
@@ -1564,6 +1566,12 @@ extension OtherTabsPart on HouseEditorState {
               ...roomWalls(index, r.objectIds.first, outside: false),
               ...roomWalls(index, r.objectIds.first, outside: true),
             ], OpeningKind.door) != null);
+      case 'R17' when index >= 0 && r.objectIds.isNotEmpty:
+        return () => done(putOn(
+                floorId!,
+                roomWalls(index, r.objectIds.first, outside: false),
+                OpeningKind.door) !=
+            null);
       case 'R05' || 'R12' when index >= 0 && r.objectIds.isNotEmpty:
         return () => done(putOn(
                 floorId!,

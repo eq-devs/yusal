@@ -73,8 +73,8 @@ void main() {
           final next = <String, Set<String>>{
             for (final r in floor.rooms) r.id: {}
           };
-          void join(Set<String> pair) {
-            pair = pair.where(next.containsKey).toSet();
+          void join(Set<String> both) {
+            final pair = both.where(next.containsKey).toSet();
             if (pair.length != 2) return;
             next[pair.first]!.add(pair.last);
             next[pair.last]!.add(pair.first);

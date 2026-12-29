@@ -517,11 +517,22 @@ class SavedPlan {
   /// facts about the world, not about the plan.
   static HouseDocument restored(HouseDocument was, HouseDocument now) {
     final then = was.extras.cost;
+    final live = withUnit(now.extras.cost,
+        outer: then.outerUnit, inner: then.innerUnit);
+    final design = then.details;
+    final details = live.details.copyWith(
+        sheet: () => design.sheet,
+        timber: design.timber,
+        floor: design.floor,
+        blocks: design.blocks,
+        warmFloors: design.warmFloors,
+        services: design.services,
+        formUses: design.formUses);
     return _with(
         was,
         was.extras.copyWith(
-            cost: now.extras.cost.copyWith(
-                outerUnit: then.outerUnit, innerUnit: then.innerUnit)));
+            cost: withDesignDetails(live, details),
+            schedule: now.extras.schedule));
   }
 
   /// This plan as [was], its house, comes to with what is known in

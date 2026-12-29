@@ -57,6 +57,7 @@ class SheetSpec {
           lap * 2 > longest ||
           step < 1 ||
           step > 1000 ||
+          longest ~/ step * step <= lap ||
           quality.length > 40
       ? '屋面板尺寸无效'
       : null;

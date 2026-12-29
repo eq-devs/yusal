@@ -362,27 +362,20 @@ extension CostBuyPart on HouseEditorState {
   /// The same product may be needed in several stages; the store serves
   /// them in the order they are built.
   double _stillToBuy(MaterialCost c, SiteLedger book) {
-    var before = 0.0;
-    for (final o in estimate.purchases) {
-      if (o.line.stage == c.line.stage && o.line.id == c.line.id) break;
-      if (o.line.id == c.line.id) before += o.line.quantity;
-    }
-    return book.stillToOrder(c.line.id, c.line.quantity, before: before);
+    final orders = ownerOrders(estimate.purchases, book);
+    return orders['${c.line.stage}:${c.line.id}']?.quantity ?? 0;
   }
 
-  // ------------------------------------------------------------ offers
-
-  /// What is still needed, in the unit the product is priced by, before
-  /// any supplier's packs.
+  /// The seller's tier applies to the entire remaining order of this SKU.
   double needInUnit(MaterialCost c, SiteLedger book) {
-    final l = c.line;
-    if (l.quantity <= 0) return 0;
-    final all = c.unit == 'bag'
-        ? l.quantity / l.packSize!
-        : c.unit == 't' && l.weight != null
-            ? l.weight! / 1000
-            : l.quantity * l.priceFactor;
-    return all * _stillToBuy(c, book) / l.quantity;
+    if (c.ownerNeed <= 0) return 0;
+    final orders = ownerOrders(estimate.purchases, book);
+    var units = 0.0;
+    for (final p in estimate.purchases) {
+      if (p.line.id != c.line.id) continue;
+      units += orders['${p.line.stage}:${p.line.id}']!.quantity;
+    }
+    return c.inPriceUnits(units);
   }
 
   List<Widget> _offerRows(MaterialCost c, SiteLedger book) {

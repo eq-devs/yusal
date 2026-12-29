@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -72,6 +73,10 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
   final cost = doc.extras.cost;
   final cur = e.currency.name.toUpperCase();
   final owner = paper == CostPaper.owner;
+  final inquiry = paper == CostPaper.inquiry;
+  final book = SiteLedger.of(cost.details.events);
+  final orders = ownerOrders(e.purchases, book);
+  String orderKey(MaterialCost c) => '${c.line.stage}:${c.line.id}';
   String money(String s) => '$s, $cur';
 
   final first = XlsxSheet(
@@ -165,6 +170,8 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
                 ky: 'Баа күнү', uz: 'Narx sanasi'),
           ],
           if (paper == CostPaper.inquiry) ...[
+            tr3('计价数量', 'Төленетін мөлшер', 'К оплате', 'Paid for',
+                ky: 'Төлөнүүчү саны', uz: 'Toʻlanadigan miqdor'),
             money(_amount),
             tr3('含税', 'Салықпен', 'С налогом', 'Tax included',
                 ky: 'Салык менен', uz: 'Soliq bilan'),
@@ -175,15 +182,21 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           ],
         ],
         for (final c in e.purchases)
-          [
+          if (!inquiry || orders[orderKey(c)]!.quantity > 0) [
             costStageName(c.line.stage),
             buyName(c.line.key),
             c.line.detail,
-            _r(c.line.quantity),
+            _r(inquiry ? orders[orderKey(c)]!.quantity : c.line.quantity),
             unitName(c.line.unit),
-            c.line.packs,
+            inquiry && c.line.packs != null
+                ? orders[orderKey(c)]!.packs
+                : c.line.packs,
             c.line.packs == null ? null : packName(c.line.pack),
-            if (paper == CostPaper.inquiry) ...[null, unitName(c.unit)],
+            if (inquiry) ...[
+              null,
+              unitName(c.unit),
+              c.inPriceUnits(orders[orderKey(c)]!.quantity),
+            ],
             if (owner) ...[
               c.price,
               unitName(c.unit),
@@ -219,7 +232,6 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
       [r.group, r.name, r.count, r.length, r.pieces, r.offcut],
   ]);
 
-  final book = SiteLedger.of(cost.details.events);
   final paid = paidByStage(doc.extras);
   final budgets = stageBudgets(e);
   final stages = XlsxSheet(
@@ -250,7 +262,8 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           ],
       ]);
   if (!owner) {
-    return [first, buy, cuts, if (paper == CostPaper.crew) stages];
+    // A full-project cutting list can include contractor-supplied stock.
+    return [first, buy, if (!inquiry) ...[cuts, stages]];
   }
 
   final sources = XlsxSheet(

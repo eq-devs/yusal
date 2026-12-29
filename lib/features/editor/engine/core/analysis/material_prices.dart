@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
+import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 
 /// Prices of the things on the shopping list, each in the unit it is sold
@@ -256,8 +257,14 @@ UnitPrice? productPrice(String key, Currency currency, CostSpec spec,
   if (own != null) return (price: own, source: PriceSource.own, quote: null);
   final mm =
       key == 'insulation' ? int.tryParse(detail.split(' ').first) ?? 100 : 100;
-  int sized(int price) =>
-      mm == 100 ? price : math.max(1, (price * mm / 100).round());
+  // Generic books and examples are per gross square metre. Only an
+  // exact offer or an explicit user price uses the selected basis.
+  final sheet = spec.details.sheet;
+  const sheets = {'roofSheet', 'profiledSheet', 'seamSheet'};
+  final scale = sheet != null && sheet.byCover && sheets.contains(key)
+      ? sheet.total / sheet.cover
+      : mm / 100;
+  int sized(int price) => math.max(1, (price * scale).round());
   final quote =
       book != null && book.currency == currency ? book.prices[key] : null;
   if (quote != null) {
@@ -284,6 +291,8 @@ class MaterialCost {
       this.price,
       this.source = PriceSource.example,
       this.quote,
+      this.includesLabour = false,
+      this.divisible = false,
       this.covered = 0});
   final MaterialLine line;
 
@@ -300,6 +309,19 @@ class MaterialCost {
   /// The share a contractor brings for the price agreed with them, 0 to 1:
   /// needed on the site, not bought by the family.
   final double covered;
+  final bool includesLabour;
+  final bool divisible;
+
+  double get ownerNeed => line.quantity * (1 - covered);
+
+  double inPriceUnits(double units) {
+    if (unit == 'bag') return units / line.packSize!;
+    if (unit == 't' && line.weight != null) {
+      final length = line.packs! * line.packSize!;
+      return length > 0 ? units / length * line.weight! / 1000 : 0;
+    }
+    return units * line.priceFactor;
+  }
 
   /// What it comes to, whoever buys it, and what of that the family does:
   /// whole money, so every sum of lines is the sum of what is shown.
@@ -307,12 +329,43 @@ class MaterialCost {
   double get total => full - roundMoney(full * covered);
 }
 
+/// Allocate stock, deliveries and surplus from earlier packs only to the
+/// owner's share. Difference of cumulative purchases rounds each SKU once.
+Map<String, Purchase> ownerOrders(List<MaterialCost> list, SiteLedger book) {
+  final before = <String, double>{};
+  final orders = <String, Purchase>{};
+  for (final c in list) {
+    final l = c.line;
+    final prior = before[l.id] ?? 0.0;
+    final total = prior + c.ownerNeed;
+    before[l.id] = total;
+    Purchase order(double need) => buy(book.stillToOrder(l.id, need),
+        pack: l.packSize,
+        divisible: c.divisible,
+        step: l.unit == 'pcs' ? 1 : 0);
+    final first = order(prior);
+    final last = order(total);
+    orders['${l.stage}:${l.id}'] = Purchase(
+        need: last.need - first.need,
+        quantity: last.quantity - first.quantity,
+        packs: l.packSize == null
+            ? null
+            : (last.packs ?? 0) - (first.packs ?? 0));
+  }
+  return orders;
+}
+
+String quoteKey(MaterialLine l) =>
+    l.key == 'rebar' ? '${l.stage}:${l.id}' : l.id;
+
 /// Prices every line of [list] by what is paid for: whole packs, unless the
 /// supplier opens one; the weight of whole bars; pieces and measures of
 /// everything else.
 List<MaterialCost> priceMaterials(
     List<MaterialLine> list, Currency currency, CostSpec spec,
-    {PriceBook? book, Map<String, UnitPrice> quotes = const {}}) {
+    {PriceBook? book,
+    Map<String, UnitPrice> quotes = const {},
+    Set<String> installedProducts = const {}}) {
   final d = spec.details;
   bool contracted(String line) =>
       spec.installedPrices.contains(line) && spec.prices.containsKey(line);
@@ -331,9 +384,12 @@ List<MaterialCost> priceMaterials(
                 : bought.quantity * l.priceFactor;
         // A quote for this very product, by its id on the list, comes before
         // a region's price of the kind; the user's own before either.
-        final p = (spec.prices.containsKey(key) || spec.prices.containsKey(l.id)
+        final id = quoteKey(l);
+        final matched =
+            spec.prices.containsKey(key) || spec.prices.containsKey(l.id)
                 ? null
-                : quotes[l.id]) ??
+                : quotes[id];
+        final p = matched ??
             productPrice(key, currency, spec,
                 book: book, detail: l.detail, id: l.id);
         final net = l.lines.values.fold(0.0, (s, v) => s + v);
@@ -354,7 +410,9 @@ List<MaterialCost> priceMaterials(
             price: p?.price,
             source: p?.source ?? PriceSource.example,
             quote: p?.quote,
-            covered: covered);
+            divisible: loose,
+            includesLabour: matched != null && installedProducts.contains(id),
+            covered: covered.clamp(0.0, 1.0).toDouble());
       }()
   ];
 }

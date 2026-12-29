@@ -149,17 +149,6 @@ const defaultPrices = <Currency, Map<String, int>>{
 bool usesTileFinish(RoomType type) =>
     type == RoomType.kitchen || type == RoomType.bathroom;
 
-/// Lines whose work is a share of the whole thing finished, which is what
-/// the share was set against, not of the bare products that go into it.
-bool _wholeWork(String key) =>
-    key.startsWith('roofCover') ||
-    key.startsWith('facade') ||
-    const {
-      'roofFrame', 'roofMembrane', 'roofIns', 'parapetWp', 'atticIns', //
-      'atticLining', 'wallIns', 'railing', 'canopy', 'chimney_steel', //
-      'stove', 'fireplace', 'groundFloor', 'finishArea', 'finishTileArea',
-    }.contains(key);
-
 /// Unit of each line: m, m2, m3, t or pcs.
 const costUnits = {
   'concrete_pump': 'm3',
@@ -726,6 +715,9 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   CostLine? marketLine(String key, String stage, double quantity,
       {bool estimated = false}) {
     if (market == null || spec.prices.containsKey(key)) return null;
+    // Foundation steel is priced per diameter in the kit, including
+    // tying wire, even when the market knows only some diameters.
+    if (key == 'rebar') return null;
     if (key == 'concrete' && spec.concreteOnSite) return null;
     final parts = market.of(key).toList();
     if (parts.isEmpty || parts.any((p) => !p.priced)) return null;
@@ -767,13 +759,20 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final details = spec.details;
   final quoted = {
     for (final p in market?.lines ?? const <MarketLine>[])
-      if (p.product != null && p.priced) p.product!: p
+      if (p.product != null && p.priced)
+        p.product!: p
+      else if (p.material == 'rebar' && p.diameter != null && p.priced)
+        'found:rebar/Ø${p.diameter}': p
   };
   final priced = priceMaterials(materialList(doc, derived), cur, spec,
       book: regional,
+      installedProducts: {
+        for (final e in quoted.entries)
+          if (e.value.includesLabour) e.key
+      },
       quotes: {
-        for (final p in quoted.values)
-          p.product!: (
+        for (final MapEntry(:key, value: p) in quoted.entries)
+          key: (
             price: p.price!,
             source: PriceSource.region,
             quote: PriceQuote(p.price!, source: p.status, date: p.date ?? '')
@@ -817,6 +816,18 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         !installed &&
         (product || own == null && quote == null);
     final sum = parts.fold(0, (s, p) => s + p.amount);
+    final bundled = parts
+        .where((p) => p.product.includesLabour)
+        .fold(0, (s, p) => s + p.amount);
+    // An installed sheet covers the roof area; trim cannot add that
+    // area a second time. Steel work is measured in tonnes per diameter.
+    final measured = parts.where((p) =>
+        p.product.key == key ||
+        const {'roofSheet', 'profiledSheet', 'seamSheet'}
+            .contains(p.product.key));
+    final installedMeasure = measured
+        .where((p) => p.product.includesLabour)
+        .fold(0.0, (s, p) => s + p.product.quantity);
     final mix = <PriceSource, int>{};
     if (kit) {
       for (final p in parts) {
@@ -859,7 +870,14 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             ? null
             : quote ?? (kit && dated.isNotEmpty ? dated.first : null),
         recipe: kit && !product,
-        labourBase: kit && _wholeWork(key) ? quantity * example : null,
+        labourBase: kit ? (sum - bundled).toDouble() : null,
+        labourQuantity: !kit || bundled == 0
+            ? null
+            : key == 'rebar'
+                ? math.max(0.0, quantity - installedMeasure)
+                : installedMeasure > 0
+                    ? 0.0
+                    : quantity * (sum - bundled) / sum,
         labourRate: spec.labourPrices[key] ??
             spec.labourPrices[inherited] ??
             regional?.labour[key]?.price ??
@@ -868,18 +886,17 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             0,
         ownLabour: spec.labourPrices.containsKey(key) ||
             spec.labourPrices.containsKey(inherited),
-        service: serviceLines.contains(key) || installed,
+        service: serviceLines.contains(key) ||
+            installed ||
+            (kit && bundled > 0 && bundled == sum),
         estimated: estimated));
   }
 
   final fd = foundationTakeoff(doc, derived);
   final wt = wallTakeoff(doc, derived);
-  final f = x.foundation;
-  final rebar = (fd.mainBarLength / 1000 * barKgPerM(f.barDia) +
-          fd.partitionBarLength / 1000 * barKgPerM(f.partitionBarDia) +
-          fd.stirrupLength / 1000 * barKgPerM(f.stirrupDia) +
-          fd.partitionStirrupLength / 1000 * barKgPerM(f.partitionStirrupDia)) /
-      1000;
+  final rebar = priced
+      .where((c) => c.line.stage == 'found' && c.line.key == 'rebar')
+      .fold(0.0, (s, c) => s + c.quantity);
   // A basement is dug, cast and waterproofed with the foundation.
   final bs = basementTakeoff(doc);
   line('excavation', 'found', (fd.excavation + (bs?.excavation ?? 0)) / 1e9);
@@ -903,7 +920,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       lines.add(pump);
     }
   }
-  line('rebar', 'found', rebar + (bs?.rebarKg ?? 0) / 1000);
+  line('rebar', 'found', rebar);
   line('formwork', 'found', (fd.formwork + (bs?.formwork ?? 0)) / 1e6);
   line('xps', 'found', (fd.xps + (bs?.xps ?? 0)) / 1e6);
   line('dampproof', 'found',
@@ -1063,8 +1080,8 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         if (m.covered < 1 &&
             (m.line.lines.isEmpty ||
                 !m.line.lines.keys.every(delivered.contains)) &&
-            !(quoted[m.line.id]?.delivery == 'yes' &&
-                !quoted[m.line.id]!.deliveryPending &&
+            !(quoted[quoteKey(m.line)]?.delivery == 'yes' &&
+                !quoted[quoteKey(m.line)]!.deliveryPending &&
                 m.source == PriceSource.region))
           m.line
     ], details.delivered.toSet());

@@ -181,7 +181,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
           part: part,
           line: line,
           waste: 5,
-          detail: 'Ø$dia',
+          detail: estimated && stage == 'found' ? 'Ø?' : 'Ø$dia',
           packSize: barLength,
           pack: 'bar',
           weightPer: barKgPerM(dia),
@@ -242,14 +242,22 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final st = structureTakeoff(doc, derived);
   final volumes = masonryVolumes(doc, wt, st);
   final outer = structuralThickness(doc);
-  void masonry(MasonryUnit unit, double m3, double thickness, String part) {
+  final neighbours = <int, List<WallInfo>>{};
+  int mothers(LaidWall w) => layoutForWall(doc, derived, w,
+          keepCourses: false,
+          neighbours: neighbours.putIfAbsent(
+              w.floor, () => wallsOf(derived.floors[w.floor].base, f)))
+      .mothers;
+  void masonry(MasonryUnit unit, double m3, double thickness, String part,
+      int count, {double extra = 0, bool estimated = false}) {
     if (m3 <= 0) return;
     final line = part == 'outerWalls' ? 'masonryExt' : 'masonryInt';
     final b = spec.details.block(unit);
     final volume = blockVolume(b, thickness);
-    final pieces = m3 * piecesPerM3(unit, b, thickness);
+    final pieces = count + extra * piecesPerM3(unit, b, thickness);
     add(_unitKey[unit]!, 'walls', pieces, 'pcs',
         waste: b.spare,
+        estimated: estimated || extra > 0,
         detail: blockSize(b, thickness),
         packSize: b.wholePallets ? b.pallet.toDouble() : null,
         pack: b.wholePallets ? 'pallet' : '',
@@ -270,10 +278,15 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     }
   }
 
-  masonry(spec.outerUnit, volumes.exterior, outer, 'outerWalls');
+  final outerCount = laidWallsOf(doc, derived, exterior: true)
+      .fold(0, (n, w) => n + mothers(w));
+  masonry(spec.outerUnit, volumes.exterior, outer, 'outerWalls', outerCount,
+      extra: st.gableArea * outer / 1e9);
+  final innerCount = <int, int>{};
   final inner = <int, double>{};
   for (final w in laidWallsOf(doc, derived, exterior: false)) {
     final t = w.wall.thickness.round();
+    innerCount[t] = (innerCount[t] ?? 0) + mothers(w);
     inner[t] =
         (inner[t] ?? 0) + (w.length * w.height - w.openings) * w.wall.thickness;
   }
@@ -285,7 +298,9 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
         spec.innerUnit,
         innerSum <= 0 ? 0 : e.value / 1e9 * volumes.interior / innerSum,
         e.key.toDouble(),
-        'innerWalls');
+        'innerWalls',
+        innerCount[e.key]!,
+        estimated: doc.roof.attic);
     innerFace += e.value / e.key / 1e6;
   }
 
@@ -484,8 +499,9 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     final sheets = roofSheets(doc);
     void sheeting(String key) {
       final p = sheets!;
+      final size = '${p.spec.total}/${p.spec.cover} mm';
       add(key, 'roof', p.priced, 'm2',
-          detail: '${p.spec.total}/${p.spec.cover} mm', line: cover);
+          detail: p.spec.byCover ? '$size cover' : size, line: cover);
     }
 
     // Trim comes in 2 m lengths, each run cut from its own.

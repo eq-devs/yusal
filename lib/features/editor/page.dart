@@ -1400,9 +1400,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
         if (editor.commitState(result.newState)) {
           changed();
           if (notes) noteChange(before, cost);
-          steps.add((doc: history.present, kind: kind));
-          if (steps.length > 200) steps.removeAt(0);
-          undone.clear();
+          if (kind != 'RecordSite') {
+            steps.add((doc: history.present, kind: kind));
+            if (steps.length > 200) steps.removeAt(0);
+            undone.clear();
+          }
         }
       });
       if (!quiet &&

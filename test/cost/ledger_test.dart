@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
@@ -94,6 +95,17 @@ void main() {
             true);
       });
     }
+  });
+
+  test('flat template purchases use the blocks in the wall drawings', () {
+    final g = deriveHouse(flat);
+    final net = laidWallsOf(flat, g, exterior: true).fold(
+        0, (n, w) => n + wallLayout(flat, g, w.wall.segment.ref)!.mothers);
+    final blocks = cost(flat).purchases
+        .where((m) => m.line.key == 'blockAerated')
+        .fold(0.0, (s, m) => s + (m.line.parts['outerWalls'] ?? 0));
+    expect(blocks, net);
+    expect(blocks, greaterThan(0));
   });
 
   test('a price of steel moves the budget and the list by the same sum', () {

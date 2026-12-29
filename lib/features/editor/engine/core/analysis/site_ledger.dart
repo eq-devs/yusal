@@ -20,6 +20,7 @@ class StoreItem {
 
   /// Ordered and not here yet.
   int onTheWay = 0;
+  bool needsReview = false;
 
   int get onHand => received + putBack + leftover - used - sentBack - spoiled;
 
@@ -60,7 +61,7 @@ enum EntryProblem {
 }
 
 class SiteLedger {
-  SiteLedger._(this.items, this.contracts, this.reversed);
+  SiteLedger._(this.items, this.contracts, this.reversed, this.openOrders);
 
   factory SiteLedger.of(List<SiteEvent> events) {
     final seen = <String>{};
@@ -75,7 +76,11 @@ class SiteLedger {
     final items = <String, StoreItem>{};
     final contracts = <String, ContractState>{};
     // Orders by id: the product and what of it has not come.
-    final waiting = <String, (String, int)>{};
+    final waiting = {
+      for (final e in once)
+        if (e.kind == SiteEventKind.order && !reversed.contains(e.id)) e.id: e
+    };
+    final disputed = <String>{};
     final came = <String, int>{};
     for (final e in once) {
       if (reversed.contains(e.id) || e.kind == SiteEventKind.reverse) continue;
@@ -86,10 +91,19 @@ class SiteLedger {
         switch (e.kind) {
           case SiteEventKind.order:
             i.ordered += q;
-            waiting[e.id] = (key, q);
           case SiteEventKind.receive:
             i.received += q;
-            if (e.ref.isNotEmpty) came[e.ref] = (came[e.ref] ?? 0) + q;
+            if (e.ref.isNotEmpty) {
+              final order = waiting[e.ref];
+              final received = (came[e.ref] ?? 0) + q;
+              if (order == null ||
+                  !_matches(order, e) ||
+                  received > order.quantity) {
+                disputed.add(key);
+                if (order != null) disputed.add(itemOf(order));
+              }
+              came[e.ref] = received;
+            }
           case SiteEventKind.sendBack:
             i.sentBack += q;
           case SiteEventKind.use:
@@ -123,12 +137,22 @@ class SiteLedger {
         default:
       }
     }
-    for (final e in waiting.entries) {
-      final (key, q) = e.value;
-      items[key]!.onTheWay += math.max(0, q - (came[e.key] ?? 0));
+    final open = <String, int>{};
+    // A legacy receipt may have been attached to a completed order.
+    // Do not promise stock on another order until it is reconciled.
+    for (final id in disputed) {
+      items[id]!.needsReview = true;
+    }
+    for (final e in waiting.values) {
+      final key = itemOf(e);
+      final left = e.quantity - (came[e.id] ?? 0);
+      if (left > 0 && !disputed.contains(key)) {
+        open[e.id] = left;
+        items[key]!.onTheWay += left;
+      }
     }
     return SiteLedger._(Map.unmodifiable(items), Map.unmodifiable(contracts),
-        Set.unmodifiable(reversed));
+        Set.unmodifiable(reversed), Map.unmodifiable(open));
   }
 
   /// By product and size, and by contract.
@@ -137,6 +161,9 @@ class SiteLedger {
 
   /// Entries taken back.
   final Set<String> reversed;
+
+  /// Order id to undelivered quantity, in hundredths of its original unit.
+  final Map<String, int> openOrders;
 
   int get paid => contracts.values.fold(0, (s, c) => s + c.netPaid);
   int get outstanding => contracts.values
@@ -170,6 +197,14 @@ class SiteLedger {
             onTheWay: coming ? i.onTheWay / 100 : 0);
   }
 }
+
+bool _matches(SiteEvent order, SiteEvent receipt) =>
+    order.kind == SiteEventKind.order &&
+    itemOf(order) == itemOf(receipt) &&
+    order.unit == receipt.unit &&
+    (order.vendor.isEmpty ||
+        receipt.vendor.isEmpty ||
+        order.vendor.trim() == receipt.vendor.trim());
 
 /// The product an entry is about, as the shopping list calls it.
 String itemOf(SiteEvent e) =>
@@ -211,6 +246,16 @@ EntryProblem? entryProblem(List<SiteEvent> events, SiteEvent e) {
       (e.ref.isNotEmpty || e.kind == SiteEventKind.change) &&
       (now.reversed.contains(e.ref) || !events.any((x) => x.id == e.ref))) {
     return EntryProblem.noSuchEntry;
+  }
+  if (named && e.ref.isNotEmpty) {
+    final target = events.firstWhere((x) => x.id == e.ref);
+    if (e.kind == SiteEventKind.receive) {
+      if (!_matches(target, e) || e.quantity > (now.openOrders[e.ref] ?? 0)) {
+        return EntryProblem.noSuchEntry;
+      }
+    } else if (target.kind != SiteEventKind.contract) {
+      return EntryProblem.noSuchEntry;
+    }
   }
   // What the book would say with it in.
   final then = SiteLedger.of([...events, e]);

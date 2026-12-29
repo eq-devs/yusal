@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/history/design_history.dart';
 import 'package:yusal/features/editor/engine/core/analysis/offers.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
@@ -142,6 +144,114 @@ void main() {
         expect(m.line.packs! * 60, greaterThanOrEqualTo(m.line.quantity));
       }
     });
+  });
+
+  test('old design brings back its materials but keeps current accounts', () {
+    final was = set(kz, {
+      'sheet': {'total': 1200, 'cover': 1100},
+      'timber': {'stock': 4500, 'rafterDepth': 180},
+      'blocks': {
+        'aerated': {'height': 250}
+      }
+    });
+    var now = set(kz, {
+      'sheet': {'total': 1200, 'cover': 1150},
+    });
+    now = run(now, 'SetCost', {'priceKey': 'roofSheet', 'price': 2900});
+    now = book(now, [event('paid', SiteEventKind.pay, amount: 120000)]);
+    final restored = SavedPlan.restored(was, now);
+    final reopened = loadHouse(utf8.encode(encodeHouse(restored))).document!;
+    final cost = reopened.extras.cost;
+    expect(cost.details.sheet?.cover, 1100);
+    expect(cost.details.timber.stock, 4500);
+    expect(cost.details.timber.rafterDepth, 180);
+    expect(cost.details.block(MasonryUnit.aerated).height, 250);
+    expect(cost.prices.containsKey('roofSheet'), isFalse);
+    expect(SiteLedger.of(cost.details.events).paid, 120000);
+  });
+
+  test('site entries survive undo, redo and edits after undo', () {
+    final h = DesignHistory(kz);
+    h.commit(set(kz, {'formUses': 2}));
+    h.commit(book(h.present, [event('p', SiteEventKind.pay, amount: 200000)]));
+    expect(h.undoDepth, 1);
+    h.undo();
+    expect(h.present.extras.cost.details.formUses, 1);
+    h.commit(book(h.present, [event('r', SiteEventKind.receive, quantity: 20)]));
+    expect(h.canRedo, isTrue);
+    h.redo();
+    expect(h.present.extras.cost.details.formUses, 2);
+    h.undo();
+    h.commit(set(h.present, {'formUses': 3}));
+    final reopened = loadHouse(utf8.encode(encodeHouse(h.present))).document!;
+    final ledger = SiteLedger.of(reopened.extras.cost.details.events);
+    expect(ledger.paid, 200000);
+    expect(ledger.items['brick']!.onHand, 20);
+  });
+
+  test('two receipts close two orders, not the same one twice', () {
+    final d = book(kz, [
+      event('a', SiteEventKind.order, quantity: 5000),
+      event('b', SiteEventKind.order, quantity: 5000),
+      event('b1', SiteEventKind.receive, quantity: 5000, ref: 'b'),
+    ]);
+    final ledger = SiteLedger.of(d.extras.cost.details.events);
+    expect(ledger.openOrders, {'a': 5000});
+    for (final bad in [
+      event('r', SiteEventKind.receive, quantity: 1, ref: 'b'),
+      event('r', SiteEventKind.receive, quantity: 5001, ref: 'a'),
+      event('r', SiteEventKind.receive, quantity: 1, ref: 'b1'),
+      {...event('r', SiteEventKind.receive, quantity: 1, ref: 'a'), 'item': 'sand'},
+    ]) {
+      expect(tryRun(d, 'RecordSite', {'events': [bad]}), refused);
+    }
+    final done = book(d, [
+      event('a1', SiteEventKind.receive, quantity: 5000, ref: 'a'),
+    ]);
+    final finalBook = SiteLedger.of(done.extras.cost.details.events);
+    expect(finalBook.stillToOrder('brick', 130), 30);
+    expect(finalBook.openOrders, isEmpty);
+  });
+
+  test('partial deliveries respect supplier, unit and reversals', () {
+    final d = book(kz, [
+      {...event('a', SiteEventKind.order, quantity: 5000),
+        'unit': 'pcs', 'vendor': 'A'},
+      {...event('b', SiteEventKind.receive, ref: 'a', quantity: 2000),
+        'unit': 'pcs', 'vendor': 'A'},
+    ]);
+    final current = SiteLedger.of(d.extras.cost.details.events);
+    expect(current.openOrders, {'a': 3000});
+    for (final (unit, vendor) in [('kg', 'A'), ('pcs', 'B')]) {
+      expect(tryRun(d, 'RecordSite', {
+        'events': [
+          {...event('c', SiteEventKind.receive, ref: 'a', quantity: 50),
+            'unit': unit, 'vendor': vendor}
+        ]
+      }), refused);
+    }
+    final undo = book(d, [event('r', SiteEventKind.reverse, ref: 'b')]);
+    final reopened = SiteLedger.of(undo.extras.cost.details.events);
+    expect(reopened.openOrders, {'a': 5000});
+  });
+
+  test('legacy over-receipt does not promise a second delivery', () {
+    SiteEvent row(String id, String ref) => SiteEvent(
+        id: id,
+        kind: ref.isEmpty ? SiteEventKind.order : SiteEventKind.receive,
+        date: '2026-12-28',
+        item: 'brick',
+        quantity: 5000,
+        ref: ref);
+    final l = SiteLedger.of([
+      row('a', ''),
+      row('b', ''),
+      row('b1', 'b'),
+      row('b2', 'b'),
+    ]);
+    expect(l.items['brick']!.needsReview, isTrue);
+    expect(l.items['brick']!.onHand, 10000);
+    expect(l.stillToOrder('brick', 130), 30);
   });
 
   group('E13 the book of the site', () {

@@ -122,6 +122,31 @@ void main() {
     expect(store.trash, isEmpty);
   });
 
+  test('a house gone for good and back from its backup starts its versions anew',
+      () async {
+    for (final byHand in [true, false]) {
+      final files = MemoryFiles();
+      final store = ProjectStore(fileSystem: files);
+      final id = await store.createProject(house('first'));
+      await store.saveProject(id, house('second'));
+      expect(await store.versions(id), hasLength(1));
+      await store.deleteProject(id);
+      if (byHand) {
+        await store.purgeProject(id);
+      } else {
+        files.sides['$id/trashed'] = utf8.encode('2026-01-01T00:00:00Z');
+        await store.listProjects();
+      }
+      expect(files.documents, isEmpty);
+      await store.createProject(house('backup'), id: id);
+      expect(await store.versions(id), isEmpty);
+      // The next save keeps the copy that came back.
+      await store.saveProject(id, house('later'));
+      final kept = (await store.versions(id)).single;
+      expect((await store.readVersion(id, kept))!.meta.name, 'backup');
+    }
+  });
+
   test('a house restored from its backup over the trash is in the list again',
       () async {
     final store = ProjectStore(fileSystem: MemoryFiles());

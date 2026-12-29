@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-30 A house removed from the trash for good and brought back from its backup listed the earlier versions that had gone with it: none opened, and for half an hour no new one was kept. The versions remembered in memory go with the files. → `test/house_safety_test.dart` 'a house gone for good and back from its backup'.
 - 2026-12-29 On phones drawing with OpenGL ES the house was missing in 3D: `DeviceBuffer.flush()` without a length reaches the driver as -1 and the vertices are refused, with no error the app sees. Vulkan and Metal take it, so every GPU test passed. The length is said, and the renderer now draws a trial face at start and gives way to the canvas when it does not show. → `test/emulator_findings_test.dart`.
 - 2026-12-29 First run on an Android emulator: the colours' key covered the total in landscape, large text cut the top bar (phones enlarge small text more than large, so sizes are scaled one by one), screen readers heard Chinese in every language, and a share was of two different totals. → `test/emulator_findings_test.dart`.
 - 2026-12-29 The landing of a U stair was as deep as half its place is wide, so in a wide, shallow place it stood out through the wall while the stair "fitted". It takes what the run leaves, at least the least width. → `test/templates_test.dart` 'the stairs stay inside their own place'.

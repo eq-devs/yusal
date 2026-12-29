@@ -195,7 +195,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
             if (inquiry) ...[
               null,
               unitName(c.unit),
-              c.inPriceUnits(toBuy[orderKey(c)]!.quantity),
+              _r(c.inPriceUnits(toBuy[orderKey(c)]!.quantity)),
             ],
             if (owner) ...[
               c.price,

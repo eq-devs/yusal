@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -71,7 +72,7 @@ void main() {
 
   late HouseEditorState editor;
   Future<void> open(WidgetTester t,
-      {PriceRepository? prices, Size? size}) async {
+      {PriceRepository? prices, Size? size, MemoryFiles? files}) async {
     SharedPreferences.setMockInitialValues({'voice-intro-seen': true});
     appLang = lang;
     addTearDown(() => appLang = AppLang.zh);
@@ -93,7 +94,7 @@ void main() {
                 theme: buildTheme(dark ? Tokens.night : Tokens.light),
                 home: HouseEditor(
                     entry: ProjectEntry('project', doc),
-                    store: ProjectStore(fileSystem: MemoryFiles()),
+                    store: ProjectStore(fileSystem: files ?? MemoryFiles()),
                     initialTab: 'cost')))));
     await t.pumpAndSettle();
     editor = t.state<HouseEditorState>(find.byType(HouseEditor));
@@ -126,11 +127,11 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  Future<void> tap(WidgetTester t, Finder f) async {
+  Future<void> tap(WidgetTester t, Finder f, {bool settle = true}) async {
     await t.ensureVisible(f);
     await t.pumpAndSettle();
     await t.tap(f);
-    await t.pumpAndSettle();
+    settle ? await t.pumpAndSettle() : await t.pump();
   }
 
   Future<void> end(WidgetTester t) async {
@@ -400,6 +401,49 @@ void main() {
     await tap(t, at('entry-back-${pay.id}'));
     expect(SiteLedger.of(details().events).paid, 0);
     expect(at('entry-${pay.id}'), findsOneWidget);
+    await end(t);
+  });
+
+  testWidgets('an entry is on disk when the form closes, or the form says not',
+      (t) async {
+    final files = MemoryFiles();
+    await open(t, files: files);
+    editor.openCostPage('site');
+    await t.pumpAndSettle();
+    int onDisk() => SiteLedger.of(
+            loadHouse(utf8.encode(files.documents['project'] ?? ''))
+                    .document
+                    ?.extras
+                    .cost
+                    .details
+                    .events ??
+                const [])
+        .paid;
+    await tap(t, at('site-pay'));
+    await t.enterText(at('form-amount'), '1000');
+    await t.pump();
+    files.failWrites = true;
+    await tap(t, at('form-ok'), settle: false);
+    await t.pump(const Duration(milliseconds: 100));
+    // Not written: the form stays with what was put in, and says so.
+    expect(at('form-ok'), findsOneWidget);
+    expect(find.textContaining('没记上'), findsOneWidget);
+    expect(find.text('1000'), findsOneWidget);
+    expect(details().events, isEmpty);
+    files.failWrites = false;
+    // The same entry, once.
+    await tap(t, at('form-ok'), settle: false);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(onDisk(), 1000);
+    expect(details().events, hasLength(1));
+    await t.pumpAndSettle();
+    expect(at('form-ok'), findsNothing);
+    // Taking back is kept at once too.
+    final pay = details().events.single;
+    await to(t, at('entry-back-${pay.id}'));
+    await tap(t, at('entry-back-${pay.id}'), settle: false);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(onDisk(), 0);
     await end(t);
   });
 

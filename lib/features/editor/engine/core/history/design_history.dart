@@ -57,6 +57,20 @@ class DesignHistory {
     return true;
   }
 
+  /// Takes entry [id] out of the book of the site: it was never written
+  /// down. One that was is taken back by another entry instead.
+  void dropEvent(String id) {
+    final cost = _present.extras.cost;
+    _present = withExtras(
+        _present,
+        _present.extras.copyWith(
+            cost: cost.copyWith(
+                details: cost.details.copyWith(events: [
+          for (final e in cost.details.events)
+            if (e.id != id) e
+        ]))));
+  }
+
   /// Changes the design's name and dates without an undo step.
   void rename(Meta meta) =>
       _present = composeDocument(meta, extractDesignState(_present));

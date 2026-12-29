@@ -233,24 +233,33 @@ extension CostSitePart on HouseEditorState {
         ]));
   }
 
-  bool _write(SiteEvent e) {
+  /// Writes [e] in the book and on disk; the answer is why it is not there.
+  Future<String?> _write(SiteEvent e) async {
     final problem = entryProblem(
         history.present.extras.cost.details.events, e);
-    if (problem != null) {
-      notify(entryProblemText(problem));
-      return false;
-    }
+    if (problem != null) return entryProblemText(problem);
     action('RecordSite', {
       'events': [e.toJson()]
     });
-    return true;
+    if (await editor.keepEntry(e.id)) return null;
+    if (mounted) update(() {});
+    return tr3(
+        '没记上，请检查存储空间后再试',
+        'Жазылмады. Жадты тексеріп, қайталаңыз',
+        'Не записано. Проверьте место и повторите',
+        'Not recorded. Check storage space and try again',
+        ky: 'Жазылган жок. Эстутумду текшерип, кайталаңыз',
+        uz: 'Yozilmadi. Xotirani tekshirib, qayta urining');
   }
 
-  void takeBack(SiteEvent x) => _write(SiteEvent(
-      id: const Uuid().v4(),
-      kind: SiteEventKind.reverse,
-      date: dayText(DateTime.now()),
-      ref: x.id));
+  Future<void> takeBack(SiteEvent x) async {
+    final why = await _write(SiteEvent(
+        id: const Uuid().v4(),
+        kind: SiteEventKind.reverse,
+        date: dayText(DateTime.now()),
+        ref: x.id));
+    if (why != null && mounted) notify(why);
+  }
 
   /// Writes down something that happened to the goods of [c].
   Future<void> recordGoods(MaterialCost c) async {
@@ -288,7 +297,9 @@ extension CostSitePart on HouseEditorState {
           ref: ref);
     }
 
-    final v = await askCostForm(context,
+    // Put away while it was being written, the form can't say it failed.
+    var shown = true;
+    await askCostForm(context,
         title: buyName(l.key),
         ok: tr3('记下', 'Жазу', 'Записать', 'Record', ky: 'Жазуу', uz: 'Yozish'),
         fields: [
@@ -317,6 +328,11 @@ extension CostSitePart on HouseEditorState {
           CostField('date', tr3('日期', 'Күні', 'Дата', 'Day', ky: 'Күнү', uz: 'Sana'),
               day: true, initial: dayText(DateTime.now())),
         ],
+        submit: (v) async {
+          final why = await _write(entry(v));
+          if (why != null && !shown && mounted) notify(why);
+          return why;
+        },
         problem: (v) {
           if (v['kind'] == SiteEventKind.receive.name &&
               v['order'] == '@choose') return choose;
@@ -332,7 +348,7 @@ extension CostSitePart on HouseEditorState {
           }
           return p == null ? null : entryProblemText(p);
         });
-    if (v != null) _write(entry(v));
+    shown = false;
   }
 
   /// Writes down a contract, a payment or a refund; [contract] is the one
@@ -353,7 +369,9 @@ extension CostSitePart on HouseEditorState {
         vendor: deal?.vendor ?? v['vendor']!,
         ref: contract ?? '',
         note: v['note']!);
-    final v = await askCostForm(context,
+    // Put away while it was being written, the form can't say it failed.
+    var open = true;
+    await askCostForm(context,
         title: deal == null
             ? stage == null
                 ? siteTitle
@@ -387,12 +405,17 @@ extension CostSitePart on HouseEditorState {
               day: true, initial: dayText(DateTime.now())),
           CostField('note', tr3('备注', 'Ескерту', 'Примечание', 'Note', ky: 'Эскертүү', uz: 'Izoh')),
         ],
+        submit: (v) async {
+          final why = await _write(entry(v));
+          if (why != null && !open && mounted) notify(why);
+          return why;
+        },
         problem: (v) {
           final p = entryProblem(
               history.present.extras.cost.details.events, entry(v));
           return p == null ? null : entryProblemText(p);
         });
-    if (v != null) _write(entry(v));
+    open = false;
   }
 
   /// A stage under a contractor, and the most the family means to spend on

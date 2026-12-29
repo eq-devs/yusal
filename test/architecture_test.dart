@@ -85,7 +85,7 @@ void main() {
     // screen and its parts read `history`, and change it through
     // EditorController.
     final change = RegExp(
-        r'\bhistory\s*\.\s*(commit|undo|redo|rename|reset|beginGroup|endGroup)\(');
+        r'\bhistory\s*\.\s*(commit|undo|redo|rename|reset|dropEvent|beginGroup|endGroup)\(');
     final odd = [
       for (final f in Directory('lib/features').listSync(recursive: true))
         if (f is File &&

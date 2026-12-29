@@ -33,11 +33,14 @@ String dayText(DateTime d) => d.toIso8601String().split('T').first;
 /// Asks [fields] in one sheet and answers with what was put in, by key; null
 /// when it was put away. [problem] says what is still wrong, shown as soon
 /// as something has been put in and in the way of [ok] until it is right.
+/// [submit] does what [ok] says before the form closes; what it answers is
+/// why it could not, and the form stays with it.
 Future<Map<String, String>?> askCostForm(BuildContext context,
         {required String title,
         required List<CostField> fields,
         required String ok,
         String? Function(Map<String, String> v)? problem,
+        Future<String?> Function(Map<String, String> v)? submit,
         String? remove}) =>
     showMotionSheet<Map<String, String>>(
         context: context,
@@ -46,14 +49,16 @@ Future<Map<String, String>?> askCostForm(BuildContext context,
             child: Padding(
                 padding: EdgeInsets.only(
                     bottom: MediaQuery.viewInsetsOf(context).bottom),
-                child: _CostForm(title, fields, ok, problem, remove))));
+                child: _CostForm(title, fields, ok, problem, submit, remove))));
 
 class _CostForm extends StatefulWidget {
-  const _CostForm(this.title, this.fields, this.ok, this.problem, this.remove);
+  const _CostForm(this.title, this.fields, this.ok, this.problem, this.submit,
+      this.remove);
   final String title;
   final List<CostField> fields;
   final String ok;
   final String? Function(Map<String, String>)? problem;
+  final Future<String?> Function(Map<String, String>)? submit;
   final String? remove;
   @override
   State<_CostForm> createState() => _CostFormState();
@@ -62,11 +67,33 @@ class _CostForm extends StatefulWidget {
 class _CostFormState extends State<_CostForm> {
   late final values = {for (final f in widget.fields) f.key: f.initial};
   bool touched = false;
+
+  /// Whether [ok] is being done, and why it could not be the last time.
+  bool busy = false;
+  String? failed;
+
+  Future<void> send() async {
+    final submit = widget.submit;
+    if (submit == null) return Navigator.pop(context, values);
+    setState(() {
+      busy = true;
+      failed = null;
+    });
+    final why = await submit(values);
+    if (!mounted) return;
+    if (why == null) return Navigator.pop(context, values);
+    setState(() {
+      busy = false;
+      failed = why;
+    });
+  }
+
   late bool all = !widget.fields.any((f) => f.more) ||
       widget.fields.any((f) => f.more && f.initial.isNotEmpty);
 
   void put(String key, String v) => setState(() {
         touched = true;
+        failed = null;
         values[key] = v.trim();
       });
 
@@ -80,7 +107,10 @@ class _CostFormState extends State<_CostForm> {
         ? tr3('数字没看懂', 'Сан түсініксіз', 'Число не распознано',
             'That number cannot be read',
             ky: 'Сан түшүнүксүз', uz: 'Raqam tushunarsiz')
-        : widget.problem?.call(values);
+        : busy
+            ? null
+            : widget.problem?.call(values);
+    final said = touched && problem != null ? problem : failed;
     Widget field(CostField f) {
       if (f.choices.isNotEmpty) {
         return DropdownButtonFormField<String>(
@@ -152,12 +182,12 @@ class _CostFormState extends State<_CostForm> {
                         onPressed: () => setState(() => all = true),
                         child: Text(tr3('更多', 'Тағы', 'Ещё', 'More',
                             ky: 'Дагы', uz: 'Yana')))),
-              if (touched && problem != null)
+              if (said != null)
                 Padding(
                     padding: const EdgeInsets.only(top: 10),
                     child: Semantics(
                         liveRegion: true,
-                        child: Text(problem,
+                        child: Text(said,
                             key: const Key('form-problem'),
                             style: TextStyle(fontSize: 14, color: t.warnText)))),
               const SizedBox(height: 14),
@@ -179,9 +209,7 @@ class _CostFormState extends State<_CostForm> {
                     child: Text(cancelText)),
                 FilledButton(
                     key: const Key('form-ok'),
-                    onPressed: problem != null
-                        ? null
-                        : () => Navigator.pop(context, values),
+                    onPressed: problem != null || busy ? null : send,
                     child: Text(widget.ok)),
               ]),
             ]));

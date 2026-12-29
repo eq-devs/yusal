@@ -76,6 +76,7 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
     final current = await _stored(to, 'document.uisal');
     final next = fromLegacy(await _stored(from, 'document.house'), current);
     final made = !to.existsSync();
+    var done = false;
     try {
       await Directory('${to.path}/side').create(recursive: true);
       for (final MapEntry(key: name, value: bytes) in next.sides.entries) {
@@ -89,10 +90,10 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
       if (next.document case final document?) {
         await _replace(File('${to.path}/document.uisal'), document);
       }
-    } catch (_) {
+      done = true;
+    } finally {
       // Nothing half done is left in the list; the caller reports it.
-      if (made && to.existsSync()) await to.delete(recursive: true);
-      rethrow;
+      if (!done && made && to.existsSync()) await to.delete(recursive: true);
     }
   }
 

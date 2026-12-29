@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/budget_watch.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart' show marketDay;
 import 'package:yusal/features/editor/cost/cost_form.dart';
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
@@ -36,7 +37,7 @@ extension CostSavingsPart on HouseEditorState {
     final list = findSavings(history.present, derived, estimate,
         choices: costChoiceList(),
         need: (c) => needInUnit(c, book),
-        today: dayText(DateTime.now()),
+        today: marketDay(),
         book: priceBook);
     savingsCache = (estimate, history.present, list);
     return list;

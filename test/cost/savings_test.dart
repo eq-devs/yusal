@@ -85,6 +85,7 @@ void main() {
       quote(c, low, delivery: null),
       quote(c, low, tax: null),
       quote(c, low, delivery: 100000000),
+      {...quote(c, low), 'minimum': (c.quantity * 300).ceil()},
       // Dearer by more than the lorry it saves.
       quote(c, (c.price! * 1.2).round()),
     ]) {

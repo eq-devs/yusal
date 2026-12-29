@@ -2,6 +2,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/offers.dart';
+import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_timber.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -74,7 +75,10 @@ List<Saving> findSavings(
       state = r.newState;
     }
     final then = composeDocument(doc.meta, state);
-    return (then, estimateCost(then, derived, currency: cur, book: book));
+    return (
+      then,
+      estimateCost(then, derived, currency: cur, book: book, today: today)
+    );
   }
 
   final out = <Saving>[];
@@ -91,12 +95,22 @@ List<Saving> findSavings(
             o.unit == c.unit)
           o
     ];
-    final best = compareOffers(need(c), mine, today).firstOrNull;
+    if (mine.isEmpty) continue;
+    final raw = need(c);
+    final best = compareOffers(raw, mine, today, defaultPack: c.defaultPack)
+        .firstOrNull;
     if (best == null || !best.complete || best.price == c.price) continue;
     final commands = offerCommands(doc, now, c, best);
     final e = after(commands)?.$2;
     if (e == null || !fair(e)) continue;
-    final delta = e.total - now.total + (best.offer.delivery ?? 0);
+    // Repricing the original packs alone misses the supplier minimum,
+    // extra packs needed for a discount and the one-off delivery charge.
+    final usual = buy(raw, pack: c.defaultPack).quantity;
+    final difference = best.total - roundMoney(usual * best.price);
+    if (c.price != null && best.total >= roundMoney(usual * c.price!)) {
+      continue;
+    }
+    final delta = e.total - now.total + difference;
     if (delta < -0.5) {
       out.add(Saving(
           kind: SavingKind.offer,

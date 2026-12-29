@@ -51,6 +51,11 @@ String get _specPending => tr3('规格待确认', 'Сипаттамасы нақ
 
 String _partDetail(MarketLine p) {
   if (!p.priced) {
+    if (p.reason == 'expired') {
+      final label = tr3('报价过期', 'Мерзімі өткен', 'Срок истёк', 'Quote expired',
+          ky: 'Мөөнөтү өткөн', uz: 'Muddati tugagan');
+      return '$pendingQuote · $label ${p.validUntil}';
+    }
     return [pendingQuote, if (p.reason != null) p.reason!].join(' · ');
   }
   final kind = switch (p.status) {

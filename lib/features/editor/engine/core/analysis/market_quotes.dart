@@ -266,11 +266,19 @@ bool _sameNumber(Object? a, Object? b) {
       (x - y).abs() <= math.max(1e-8, x.abs() * 1e-8);
 }
 
+/// The quote calendar is shared with the Almaty resolver.
+String marketDay() => DateTime.now()
+    .toUtc()
+    .add(const Duration(hours: 5))
+    .toIso8601String()
+    .substring(0, 10);
+
 /// Prices the current takeoff from the saved result. A saved line counts
 /// only while its request is unchanged; when the house changed, the line is
 /// pending again and the old result stays stored for comparison.
 MarketAnswer? readMarketAnswer(Map<String, dynamic> root, String? region,
-    Currency currency, List<Map<String, dynamic>> requests) {
+    Currency currency, List<Map<String, dynamic>> requests,
+    {String? today}) {
   final asOf = textOf(root['as_of']);
   final valid = asOf != null &&
       textOf(root['region']) == region &&
@@ -302,7 +310,10 @@ MarketAnswer? readMarketAnswer(Map<String, dynamic> root, String? region,
         _sameNumber(old['quantity'], req['quantity']);
     final row = same ? results[id] : null;
     final quantity = (req['quantity'] as num).toDouble();
-    final price = row == null ? null : _usableMarketPrice(row, req, asOf!);
+    final price =
+        row == null ? null : _usableMarketPrice(row, req, asOf!, today);
+    final until = textOf(row?['valid_until']);
+    final expired = until != null && until.compareTo(today ?? asOf!) < 0;
     out.add(MarketLine(
         id: id,
         material: req['material'] as String,
@@ -318,14 +329,16 @@ MarketAnswer? readMarketAnswer(Map<String, dynamic> root, String? region,
         date: textOf(row?['date']),
         geography: textOf(row?['geography']),
         vendor: textOf(row?['vendor']),
-        validUntil: textOf(row?['valid_until']),
+        validUntil: until,
         delivery: textOf(row?['delivery']) ??
             (row?['delivery_included'] == true ? 'yes' : 'unknown'),
         deliveryPending: price != null && row!['delivery_pending'] == true,
         includesLabour: price != null && row!['includes_labour'] == true,
         reason: !same
             ? (old == null ? 'not priced yet' : 'quantity or spec changed')
-            : textOf(row?['reason'])));
+            : expired
+                ? 'expired'
+                : textOf(row?['reason'])));
   }
   return MarketAnswer(List.unmodifiable(out));
 }
@@ -359,8 +372,8 @@ List<MarketLine> priceMarketRequests(Map<String, dynamic> saved, String? region,
         Currency currency, List<Map<String, dynamic>> requests) =>
     readMarketAnswer(saved, region, currency, requests)!.lines;
 
-int? _usableMarketPrice(
-    Map<String, dynamic> row, Map<String, dynamic> request, String asOf) {
+int? _usableMarketPrice(Map<String, dynamic> row, Map<String, dynamic> request,
+    String asOf, String? today) {
   if (!{'supplier', 'official', 'project'}.contains(row['status'])) return null;
   final price = _number(row['price']);
   final date = textOf(row['date']);
@@ -380,9 +393,16 @@ int? _usableMarketPrice(
       row['delivery_pending'] != true) {
     return null;
   }
-  if (row['status'] == 'project') {
-    final validUntil = textOf(row['valid_until']);
-    if (validUntil == null || validUntil.compareTo(asOf) < 0) return null;
+  final until = textOf(row['valid_until']);
+  if (row['status'] == 'project' && until == null) return null;
+  if (until != null) {
+    final parsed = DateTime.tryParse(until);
+    if (parsed == null ||
+        parsed.toIso8601String().substring(0, 10) != until ||
+        until.compareTo(asOf) < 0 ||
+        (today != null && until.compareTo(today) < 0)) {
+      return null;
+    }
   }
   return price.round();
 }

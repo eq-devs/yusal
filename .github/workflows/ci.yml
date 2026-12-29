@@ -25,7 +25,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Format of the engine
-        run: dart format --output=none --set-exit-if-changed lib/features/editor/engine
+        run: |
+          dart format lib/features/editor/engine
+          git diff --exit-code -- lib/features/editor/engine
       # Tests first: their build hook compiles the GPU shaders into
       # build/shaderbundles, an asset pubspec.yaml lists, which the
       # analyzer reports as missing on a fresh checkout.

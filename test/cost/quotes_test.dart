@@ -154,6 +154,34 @@ void main() {
     expect(l.labourQuantity, 0);
   });
 
+  test('an order for part of the roof still needs its own installation', () {
+    var d = details(house(), {
+      'sheet': {...sheet, 'quality': '0.5 PE'}
+    });
+    final m = cost(d).purchases.firstWhere((c) => c.line.key == 'roofSheet');
+    final prior = (m.line.quantity * 40).floor();
+    d = run(d, 'RecordSite', {
+      'events': [
+        SiteEvent(
+            id: 'first',
+            kind: SiteEventKind.order,
+            item: m.line.key,
+            detail: m.line.detail,
+            unit: m.line.unit,
+            quantity: prior,
+            date: '2026-12-27').toJson()
+      ]
+    });
+    final id = ask(d).firstWhere((r) => r['material'] == 'roofSheet')['id'];
+    final e = cost(answered(d, {id as String: 4321}, installed: true));
+    final l = e.lines.singleWhere((l) => l.key == 'roofCover');
+    final part = l.kit.singleWhere((p) => p.product.key == 'roofSheet');
+    final fraction = prior / 100 / m.line.quantity;
+    expect(l.labourQuantity, closeTo(l.quantity * fraction, 1e-6));
+    expect(l.labourBase, closeTo(l.total - part.amount * (1 - fraction), .01));
+    expect(l.service, isFalse);
+  });
+
   test('a quote prices that product alone, and every sum still agrees', () {
     var d = details(house(), {
       'sheet': {...sheet, 'quality': '0.5 PE'},

@@ -225,9 +225,9 @@ void main() {
   testWidgets('wall preview prices the same floor finish and a kitchen substitution', (t) async {
     await open(t);
     await say('design.split_room', {'room': 'r1', 'wall': 'north_south'});
-    Future<Map> quote() async {
+    Future<Map> quote([int distance = 300]) async {
       final r = await say('design.preview_wall_move',
-          {'grow': 'r1', 'shrink': 'r2', 'distance_mm': 300});
+          {'grow': 'r1', 'shrink': 'r2', 'distance_mm': distance});
       expect(r.ok, isTrue);
       return r.say['estimate']! as Map;
     }
@@ -235,7 +235,9 @@ void main() {
     expect(same['delta'], 0);
     expect(same['finish_changes'], isEmpty);
     await say('design.set_room_type', {'room': 'r1', 'type': 'kitchen'});
-    final mixed = await quote();
+    // Far enough that the tiles outweigh the blocks and whole packs that
+    // come and go with where the wall stands.
+    final mixed = await quote(1500);
     expect(mixed['delta'], greaterThan(0));
     final changes = mixed['finish_changes'] as Map;
     expect(changes['finishTileArea']['area_change_m2'], greaterThan(0));

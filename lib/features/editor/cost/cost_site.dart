@@ -94,7 +94,7 @@ extension CostSitePart on HouseEditorState {
       for (final i in book.items.entries)
         if (i.value.needsReview)
           ListTile(
-              leading: const Icon(Icons.warning_amber_rounded),
+              leading: const Icon(YIcons.alert),
               title: Text(i.key),
               subtitle: Text(tr3('请核对到货记录，暂不计入在途数量',
                   'Жеткізуді тексеріңіз. Жолдағысы есептелмеді',

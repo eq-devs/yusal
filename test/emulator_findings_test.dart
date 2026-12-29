@@ -128,7 +128,7 @@ void main() {
         theme: buildTheme(Tokens.light),
         builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(2)),
+                .copyWith(textScaler: const PhoneScaler()),
             child: child!),
         home: Scaffold(
             body: SizedBox(
@@ -142,9 +142,12 @@ void main() {
                       (2, 'С отделкой')
                     ],
                     onChanged: (_) {})))));
-    final text = t.renderObject<RenderParagraph>(find.text('Коробка'));
-    expect(text.getMinIntrinsicWidth(double.infinity),
-        lessThanOrEqualTo(text.constraints.maxWidth));
+    for (final word in ['Коробка', 'Без отделки', 'С отделкой']) {
+      final text = t.renderObject<RenderParagraph>(find.text(word));
+      expect(text.getMinIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(text.constraints.maxWidth),
+          reason: word);
+    }
   });
 
   testWidgets("a screen reader hears the saved state in the app's language",

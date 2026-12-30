@@ -22,3 +22,5 @@ Branch `night/optimize`, from `dev` at `00171e0`. Newest last. Each line: what w
 | 16 | Not cut: the mock-ups of coming features | The owner's own rule asks for demos with real interaction, and these are that | `CLAUDE.md`, four product rules |
 | 17 | `interrogate` was not run | Only the owner can start it. A reviewer with no knowledge of my reasoning read the full diff instead | see MORNING.md |
 | 18 | Something emptied `.dart_tool` and part of `build/` in both split worktrees at about 01:30 | Neither agent nor I ran a clean. Cause unknown; the packages were fetched again and the tests rerun | agents' reports |
+| 19 | Everything the reviewer confirmed was fixed, except the two notes on commits that mix things | `perf.sh` could still reach the real app when `adb` was missing: the most important of them. The welcome's price had been compared with an empty shell. Commits already made were not rewritten | `08647fc`, `21c4830`, `a24144a`, `8bc067a` |
+| 20 | Old and new builds were measured in turn at the end | Earlier runs showed slow raster only in new builds. In turn, both builds show it now and then, so it is not from the changes | `build/bench/ab-*.json` |

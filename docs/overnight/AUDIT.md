@@ -2,6 +2,23 @@
 
 Branch `night/optimize`, read at `ca3af48`. Pictures are in `docs/overnight/shots/before/`; line numbers are of that commit.
 
+## 0. What became of the ten problems
+
+| No. | Now |
+| --- | --- |
+| 1 | Fixed, `c22fc33` |
+| 2 | Proposal `night/cut-foundation-step` |
+| 3 | Fixed, `3936a20` |
+| 4 | Partly: `≈` before the total; the figure is not rounded |
+| 5 | Fixed, `de98547` and `8bc067a` |
+| 6 | Fixed, `de6a347` |
+| 7 | Fixed, `0d21983` |
+| 8 | Fixed, `eb75d69` and `a24144a`. In large text the names in one bar can still differ in size |
+| 9 | Fixed, `9362d2e` |
+| 10 | Proposal `night/add-payments-row` |
+
+Not touched: publishing fills in Almaty, shows the cost by default and does not say the design becomes public.
+
 ## 1. How it was done, and what was not checked
 
 A temporary widget test walked the real app over the repo's mock backend and in-memory storage, with the real fonts. House: the app's own "Kazakh village house" template, 10 × 13 m.

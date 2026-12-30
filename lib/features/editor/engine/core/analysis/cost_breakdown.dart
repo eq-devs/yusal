@@ -24,10 +24,17 @@ const costParts = [
 String partOfLine(CostLine l, {required bool attic}) {
   if (l.custom) return 'other';
   if (chimneyLines.contains(l.key)) return 'chimney';
+  if (l.key == 'wallIns' || l.key.startsWith('facade')) return 'outerWalls';
   switch (l.key) {
     case 'masonryInt':
       return 'innerWalls';
-    case 'floorSlab' || 'stair':
+    case 'excavation':
+      return 'foundation';
+    case 'groundFloor' || 'floorScreed':
+      return 'finish';
+    case 'doorsInt':
+      return 'openings';
+    case 'floorSlab' || 'stair' || 'beam':
       return 'floors';
     case 'railing' || 'canopy':
       return 'balcony';
@@ -39,12 +46,13 @@ String partOfLine(CostLine l, {required bool attic}) {
 }
 
 /// The material that leads a part, the one never folded away.
-const _mainOf = {
+final _masonry = [for (final k in masonryCatalog.values) k.key];
+final _mainOf = {
   'foundation': ['concrete', 'cement'],
   'floors': ['concrete', 'cement'],
   'balcony': ['concrete', 'cement'],
-  'outerWalls': ['blockAerated', 'brick', 'blockCinder'],
-  'innerWalls': ['blockAerated', 'brick', 'blockCinder'],
+  'outerWalls': _masonry,
+  'innerWalls': _masonry,
   'roof': [
     'roofSheet',
     'profiledSheet',

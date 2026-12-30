@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
+import 'package:yusal/features/editor/engine/core/analysis/work_packages.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
@@ -458,7 +460,26 @@ extension PhoneCostPart on HouseEditorState {
               style: TextStyle(color: t.ink, fontFeatures: _figures)),
         ]));
     return [
-      ..._divided([for (final l in lines) workRow(l)]),
+      ..._divided([
+        for (final p in workPackages(history.present, e))
+          if (p.stage == step.stage) ...[
+            for (final l in p.lines)
+              if (!l.custom) workRow(l),
+            if (p.gap != null || p.lines.isEmpty)
+              factRow(
+                  workPackageName(p.id),
+                  p.state == WorkState.notNeeded
+                      ? notNeededName
+                      : p.gap == null
+                          ? noDataName
+                          : structureGapText(p.gap!),
+                  key: ValueKey('work-${p.id}'),
+                  color: p.gap == null ? null : t.warnText,
+                  onTap: p.gap == null
+                      ? null
+                      : () => openCostPage('structure')),
+          ]
+      ]),
       ...stageDealRows(step),
       if (step.stage == 'mep') ...serviceRows(),
       if (!self && work.isNotEmpty) ...[

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
@@ -20,6 +21,7 @@ extension CostPagesPart on HouseEditorState {
         'savings' => savingsTitle,
         'saving' => savingPlanTitle,
         'heat' => heatTitle,
+        'structure' => structureTitle,
         _ when what.startsWith('buy:') => purchaseOf(what) == null
             ? shoppingTitle
             : buyName(purchaseOf(what)!.line.key),
@@ -37,6 +39,7 @@ extension CostPagesPart on HouseEditorState {
         'savings' => savingsPage(),
         'saving' => savingPlanPage(),
         'heat' => heatPage(),
+        'structure' => structurePage(),
         final String w when w.startsWith('buy:') => buyPage(w),
         final String w when wallOfPage(w) != null => wallPage(wallOfPage(w)!),
         final String w when w.startsWith('works:') =>

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
@@ -381,14 +382,23 @@ extension SceneDockPart on HouseEditorState {
   List<Widget> partChoices(String part) {
     final extras = history.present.extras;
     List<Widget> units(MasonryUnit now, String field) => [
+          // The rest of the catalogue has no price yet: it is behind the last.
           for (final u in MasonryUnit.values)
-            Btn(
+            if (u == now || masonryPriced(u))
+              Btn(
                 key: ValueKey('part-unit-${u.name}'),
                 label: masonryUnitName(u),
                 selected: u == now,
                 onPressed: () {
                   if (u != now) action('SetCost', {field: u});
                 }),
+          Btn(
+              key: const Key('part-unit-more'),
+              icon: YIcons.chevronRight,
+              label: tr3('更多材料', 'Басқа материал', 'Другие материалы',
+                  'More materials',
+                  ky: 'Башка материалдар', uz: 'Boshqa materiallar'),
+              onPressed: () => pickHouseMasonry(inner: field == 'innerUnit')),
         ];
     final look = Btn(
         key: const Key('scene-exterior'),

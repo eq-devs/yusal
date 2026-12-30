@@ -56,11 +56,11 @@ List<(bool, LaidWall)> wallsLaidFrom(
         HouseDocument doc, DerivedHouse derived, MasonryUnit unit) =>
     [
       for (final outside in [true, false])
-        if ((outside
-                ? doc.extras.cost.outerUnit
-                : doc.extras.cost.innerUnit) ==
-            unit)
-          for (final w in laidWallsOf(doc, derived, exterior: outside))
+        for (final w in laidWallsOf(doc, derived, exterior: outside))
+          if (doc.extras.cost
+                  .wallProduct(wallId(w.wall.segment.ref), outside: outside)
+                  .unit ==
+              unit)
             (outside, w)
     ];
 

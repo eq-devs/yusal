@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
@@ -94,7 +95,9 @@ void main() {
     final shares = innerWallShares(doc, derived);
     expect(shares, isNotEmpty);
     expect(shares.fold(0.0, (s, w) => s + w.share), closeTo(1, 1e-9));
-    final total = innerWallMasonry(doc, derived);
+    final total = masonryVolumes(doc, wallTakeoff(doc, derived),
+            structureTakeoff(doc, derived))
+        .interior;
     final costs = [for (final s in shares) wallCost(doc, derived, s.ref)!];
     expect(costs.fold(0.0, (s, c) => s + c.masonry), closeTo(total, 1e-6));
     final c = costs.first;
@@ -103,7 +106,8 @@ void main() {
     expect(c.masonryBudget?.key, 'masonryInt');
     expect(c.materials.any((m) => m.key == 'insulation'), false);
     final swaps = unitSwaps(doc, derived, c.wall.ref);
-    expect(swaps.length, MasonryUnit.values.length);
+    expect(swaps.map((s) => s.unit),
+        [MasonryUnit.aerated, MasonryUnit.brick, MasonryUnit.cinder]);
     final other =
         swaps.firstWhere((s) => s.unit != doc.extras.cost.innerUnit);
     final changed = run(doc, 'SetCost', {'innerUnit': other.unit});

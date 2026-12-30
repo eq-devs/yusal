@@ -84,7 +84,8 @@ void main() {
       for (final k in d.extras.cost.details.toJson().keys)
         if (k != 'events') k: null
     });
-    expect(clean.extras.cost.details.toJson().keys, ['events']);
+    // The entry, and the stages it was written down by.
+    expect(clean.extras.cost.details.toJson().keys, ['sevenStages', 'events']);
   });
 
   test('what cannot be is refused and changes nothing', () {

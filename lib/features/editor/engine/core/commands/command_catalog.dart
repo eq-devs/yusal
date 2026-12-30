@@ -889,6 +889,17 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
       removes: true),
 
   // -------------------------------------------------------- structure
+  CommandSpec(
+      'SetStructure',
+      'structure',
+      'Say what carries the house: the system (confined, frame, bearing), '
+          'the sections and places of columns, tie columns and beams, the '
+          'concrete and steel, and what the project does without. Sizes come '
+          'from the project; never make them up.',
+      [
+        _need('structure', record,
+            'Fields to change; null takes one back to not said.')
+      ]),
   CommandSpec('SetFoundation', 'structure', 'Change the foundation.', [
     _may(
         'field',

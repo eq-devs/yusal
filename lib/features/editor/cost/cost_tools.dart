@@ -104,6 +104,13 @@ extension CostToolsPart on HouseEditorState {
                     ky: '{n} кабаттуу үйгө бул блоктон көтөрүүчү дубалды инженер эсептеши керек.',
                     uz: '{n} qavatli uy uchun bu blokdan yuk koʻtaruvchi devorni muhandis hisoblashi kerak.')
                 .replaceAll('{n}', '${c.from.round()}'),
+            ChoiceRisk.papers => tr3(
+                '能不能承重，要看产品证书和设计。',
+                'Жүк көтере ме, оны өнім паспорты мен жоба айтады.',
+                'Может ли нести нагрузку, скажут паспорт изделия и проект.',
+                'Only its papers and the project can say whether it may carry load.',
+                ky: 'Жүк көтөрөбү, аны буюмдун паспорту менен долбоор айтат.',
+                uz: 'Yuk koʻtara oladimi, buni mahsulot pasporti va loyiha aytadi.'),
             ChoiceRisk.roofPitch => tr3('屋面坡度 {a}°，这种屋面一般要 {b}° 以上，否则容易漏水。',
                     'Шатыр еңісі {a}°, бұл жабынға әдетте {b}° және одан жоғары керек, әйтпесе су өтуі мүмкін.',
                     'Уклон крыши {a}°, для этого покрытия обычно нужно от {b}°, иначе возможны протечки.',
@@ -140,7 +147,11 @@ extension CostToolsPart on HouseEditorState {
   }
 
   /// The name of each stage of the building.
-  String costStageName(String key) => switch (key) {
+  String costStageName(String key) =>
+      (estimate.sevenStages ? sevenStageName(key) : null) ??
+      _costStageName(key);
+
+  String _costStageName(String key) => switch (key) {
         'prep' => tr3('准备与手续', 'Дайындық және құжаттар',
             'Подготовка и документы', 'Preparation and papers',
             ky: 'Даярдык жана документтер', uz: 'Tayyorgarlik va hujjatlar'),

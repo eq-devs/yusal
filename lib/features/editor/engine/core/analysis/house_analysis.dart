@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/geometry/solids.dart';
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
@@ -596,6 +598,11 @@ class StructureTakeoff {
       required this.lintelVolume,
       this.outerDisplaced = 0,
       this.innerDisplaced = 0,
+      this.displaced = const {},
+      this.lintelByOpening = const {},
+      this.laidOutside,
+      this.laidInside,
+      this.members = const MemberTakeoff([], [], {}),
       required this.gableArea});
 
   /// Length of the belt over outside and over inner load-bearing walls on
@@ -617,13 +624,39 @@ class StructureTakeoff {
   final double outerDisplaced;
   final double innerDisplaced;
 
+  /// The same by the wall the lintels are in.
+  final Map<WallRef, double> displaced;
+
+  /// Length of the lintel over each opening, mm, by the opening's id.
+  final Map<String, double> lintelByOpening;
+
+  /// Masonry of the outside and the inner walls among columns and beams,
+  /// mm³, the gables apart; null when there are none and the walls are
+  /// measured the plain way.
+  final double? laidOutside;
+  final double? laidInside;
+
+  /// The columns and beams of the project.
+  final MemberTakeoff members;
+
   /// Wall above the eaves under a gable roof, mm²; zero for other roofs.
   final double gableArea;
 }
 
-StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
+final _structures = Expando<StructureTakeoff>('structureTakeoff');
+
+/// [_structureTakeoff] of [doc], worked out once per document.
+StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) =>
+    _structures[doc] ??= _structureTakeoff(doc, derived);
+
+StructureTakeoff _structureTakeoff(HouseDocument doc, DerivedHouse derived) {
   final spec = doc.extras.foundation;
   final outer = structuralThickness(doc);
+  final belted = hasBelt(doc);
+  final spanned = !doc.extras.structure.notNeeded.contains('lintel');
+  final members = memberTakeoff(doc, derived);
+  double? laidOutside;
+  double? laidInside;
   var be = 0.0;
   var bb = 0.0;
   var bbv = 0.0;
@@ -632,16 +665,29 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
   var lv = 0.0;
   var outside = 0.0;
   var inside = 0.0;
+  final displaced = <WallRef, double>{};
+  final byOpening = <String, double>{};
   for (final (index, g) in derived.floors.indexed) {
     final roles = <WallRef, WallRole>{};
-    for (final wall in wallsOf(g.base, spec)) {
+    final walls = wallsOf(g.base, spec);
+    final own = ownShare(walls);
+    for (final (i, wall) in walls.indexed) {
       roles[wall.segment.ref] = wall.role;
+      if (members.walls[wall.segment.ref] case final laid?) {
+        if (wall.role == WallRole.exterior) {
+          laidOutside = (laidOutside ?? 0) + laid;
+        } else {
+          laidInside = (laidInside ?? 0) + laid;
+        }
+      }
+      if (!belted) continue;
       final along = wall.segment.end.pos - wall.segment.start.pos.toDouble();
       if (wall.role == WallRole.exterior) {
         be += along;
       } else if (wall.role == WallRole.bearing) {
         bb += along;
-        bbv += along * wall.thickness * ringBeamHeight;
+        // Its bars run into the outside belt; its concrete stops there.
+        bbv += along * own[i] * wall.thickness * ringBeamHeight;
       }
     }
     final byWall = <WallRef, List<OpeningPlacement>>{};
@@ -653,14 +699,17 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
     }
     for (final p in g.openings) {
       final host = p.host;
-      if (p.status != 'ok' || host == null || host.kind == 'temporary') {
+      if (!spanned ||
+          p.status != 'ok' ||
+          host == null ||
+          host.kind == 'temporary') {
         continue;
       }
       final length = p.opening.width + 2.0 * lintelBearing;
       // The lintel is also bought separately. Only deduct the clear
       // span, not the uncertain masonry overlap at its two bearings.
       final role = roles[host.ref];
-      final belt = role == WallRole.partition ? 0 : ringBeamHeight;
+      final belt = role == WallRole.partition || !belted ? 0 : ringBeamHeight;
       final floor = doc.floors[index];
       final attic = doc.roof.attic &&
           doc.floors.length > 1 &&
@@ -680,12 +729,17 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
       }
       final depth = roomAbove.clamp(0, lintelHeight).toDouble();
       final span = p.opening.width * depth;
+      var gone = 0.0;
       if (role == WallRole.exterior) {
-        outside += span * outer;
+        gone = span * outer;
+        outside += gone;
       } else if (!attic &&
           (role == WallRole.bearing || role == WallRole.partition)) {
-        inside += span * host.thickness;
+        gone = span * host.thickness;
+        inside += gone;
       }
+      displaced[host.ref] = (displaced[host.ref] ?? 0) + gone;
+      byOpening[p.opening.id] = length;
       n++;
       ll += length;
       lv += length *
@@ -701,20 +755,73 @@ StructureTakeoff structureTakeoff(HouseDocument doc, DerivedHouse derived) {
             .toDouble();
     gable = span * span / 2 * math.tan(roof.pitchDeg! * math.pi / 180);
   }
+  // A tie column goes up through the belt and has that part of it.
+  final (tiedOutside, tiedInside) =
+      belted ? _tiedBelt(doc, derived, members) : (0.0, 0.0);
   return StructureTakeoff(
       beltExterior: be,
       beltBearing: bb,
-      beltExteriorVolume:
-          math.max(0.0, be - 4 * outer * derived.floors.length) *
-              outer *
-              ringBeamHeight,
-      beltBearingVolume: bbv,
+      beltExteriorVolume: belted
+          ? math.max(
+              0.0,
+              math.max(0.0, be - 4 * outer * derived.floors.length) *
+                      outer *
+                      ringBeamHeight -
+                  tiedOutside)
+          : 0,
+      beltBearingVolume: math.max(0.0, bbv - tiedInside),
+      laidOutside: laidOutside,
+      laidInside: laidInside,
+      members: members,
       lintels: n,
       lintelLength: ll,
       lintelVolume: lv,
       outerDisplaced: outside,
       innerDisplaced: inside,
+      displaced: Map.unmodifiable(displaced),
+      lintelByOpening: Map.unmodifiable(byOpening),
       gableArea: gable);
+}
+
+/// Belt that is inside columns, over outside walls and over inner ones, mm³.
+(double, double) _tiedBelt(
+    HouseDocument doc, DerivedHouse derived, MemberTakeoff members) {
+  var outside = 0.0;
+  var inside = 0.0;
+  for (final (f, g) in derived.floors.indexed) {
+    final here = [
+      for (final m in members.members)
+        if (m.floor == f) m.body
+    ];
+    if (here.isEmpty) continue;
+    final top = wallHeight(doc, f);
+    Solid belt(WallInfo w) {
+      final (lo, hi) = masonryBand(doc, w);
+      final (a, b) = (
+        w.segment.start.pos.toDouble(),
+        w.segment.end.pos.toDouble(),
+      );
+      return w.horizontal
+          ? Solid(a, b, lo, hi, top - ringBeamHeight, top)
+          : Solid(lo, hi, a, b, top - ringBeamHeight, top);
+    }
+
+    final walls = wallsOf(g.base, doc.extras.foundation);
+    double met(WallRole role) => unionVolume([
+          for (final w in walls)
+            if (w.role == role)
+              for (final m in here) belt(w).meet(m)
+        ]);
+    final outer = met(WallRole.exterior);
+    outside += outer;
+    inside += unionVolume([
+          for (final w in walls)
+            if (w.carriesLoad)
+              for (final m in here) belt(w).meet(m)
+        ]) -
+        outer;
+  }
+  return (outside, inside);
 }
 
 /// A pitched roof measured for its timber and trim; lengths in metres,
@@ -765,6 +872,14 @@ RoofTakeoff? roofTakeoff(HouseDocument doc) {
 ({double exterior, double interior}) masonryVolumes(
     HouseDocument doc, WallTakeoff wt, StructureTakeoff st) {
   final net = math.max(0.0, wt.exteriorGross - wt.exteriorOpenings);
+  if (st.laidOutside != null || st.laidInside != null) {
+    return (
+      exterior:
+          ((st.laidOutside ?? 0) + st.gableArea * structuralThickness(doc)) /
+              1e9,
+      interior: (st.laidInside ?? 0) / 1e9
+    );
+  }
   return (
     exterior: math.max(
         0.0,
@@ -783,6 +898,132 @@ RoofTakeoff? roofTakeoff(HouseDocument doc) {
                 st.innerDisplaced) /
             1e9)
   );
+}
+
+/// What one wall is laid of: its masonry, m³, from its own length, height,
+/// openings, belt and lintels.
+typedef WallMasonry = ({LaidWall wall, double masonry});
+
+/// How much longer or shorter each outside wall of a floor is than drawn
+/// from axis to axis, mm. Outside walls are drawn along their outer faces,
+/// so the square of a corner is on two walls: the horizontal one has it.
+/// At a corner turned inwards neither has it, and the horizontal one gets
+/// it too.
+Map<WallRef, double> outsideCorners(List<WallInfo> walls, double thickness) {
+  final outer = [
+    for (final w in walls)
+      if (w.role == WallRole.exterior) w
+  ];
+  final out = <WallRef, double>{};
+  void add(WallInfo w, double by) =>
+      out[w.segment.ref] = (out[w.segment.ref] ?? 0) + by;
+  for (final v in outer) {
+    if (v.horizontal) continue;
+    final (from, to) = (v.segment.start.pos, v.segment.end.pos);
+    for (final h in outer) {
+      if (!h.horizontal) continue;
+      final y = h.segment.axis.pos;
+      if (y != from && y != to) continue;
+      final x = v.segment.axis.pos;
+      if (h.segment.start.pos != x && h.segment.end.pos != x) continue;
+      final middle = (h.rect.bottom + h.rect.top) / 2;
+      if (middle > from && middle < to) {
+        add(v, -thickness);
+      } else {
+        add(h, thickness);
+      }
+    }
+  }
+  return out;
+}
+
+/// The masonry of every outside or every inner wall, wall by wall. They add
+/// up to [masonryVolumes], the gables apart: those stand over the walls.
+List<WallMasonry> wallMasonry(HouseDocument doc, DerivedHouse derived,
+    {required bool exterior}) {
+  final done = _masonry[doc] ??= {};
+  return done[exterior] ??=
+      List.unmodifiable(_wallMasonry(doc, derived, exterior: exterior));
+}
+
+final _masonry = Expando<Map<bool, List<WallMasonry>>>('wallMasonry');
+
+/// What tells one wall, opening or part of the house from every other in
+/// the take-off.
+String wallElement(WallRef r) => 'wall:${wallId(r)}';
+String wallId(WallRef r) =>
+    '${r.floorId}/${r.carrierId}/${r.startAxisId}/${r.endAxisId}';
+String openingElement(String id) => 'opening:$id';
+
+List<WallMasonry> _wallMasonry(HouseDocument doc, DerivedHouse derived,
+    {required bool exterior}) {
+  final st = structureTakeoff(doc, derived);
+  final volumes = masonryVolumes(doc, wallTakeoff(doc, derived), st);
+  final outer = structuralThickness(doc);
+  final whole = exterior
+      ? math.max(0.0, volumes.exterior - st.gableArea * outer / 1e9)
+      : volumes.interior;
+  final spec = doc.extras.foundation;
+  final floors = [for (final g in derived.floors) wallsOf(g.base, spec)];
+  final corners = [
+    for (final f in floors)
+      exterior ? outsideCorners(f, outer) : const <WallRef, double>{}
+  ];
+  final shares = [
+    for (final f in floors)
+      if (exterior)
+        const <WallRef, double>{}
+      else
+        {
+          for (final (i, s) in ownShare(f).indexed) f[i].segment.ref: s,
+        }
+  ];
+  final out = <WallMasonry>[];
+  for (final w in laidWallsOf(doc, derived, exterior: exterior)) {
+    final ref = w.wall.segment.ref;
+    if (st.members.walls[ref] case final laid?) {
+      out.add((wall: w, masonry: laid / 1e9));
+      continue;
+    }
+    final attic = doc.roof.attic &&
+        doc.floors.length > 1 &&
+        w.floor == doc.floors.length - 1;
+    final thick = exterior ? outer : w.wall.thickness;
+    final length = w.length + (corners[w.floor][ref] ?? 0);
+    final face = exterior
+        ? length * w.height
+        : (!attic
+                ? w.length * w.height
+                : atticWallFace(
+                    doc,
+                    w.wall.horizontal,
+                    w.wall.segment.axis.pos.toDouble(),
+                    w.wall.segment.start.pos.toDouble(),
+                    w.wall.segment.end.pos.toDouble(),
+                    w.height)) *
+            (shares[w.floor][ref] ?? 1);
+    final belt = w.wall.carriesLoad
+        ? (exterior ? length : w.length * (shares[w.floor][ref] ?? 1)) *
+            ringBeamHeight *
+            thick
+        : 0.0;
+    out.add((
+      wall: w,
+      masonry: math.max(
+              0.0,
+              math.max(0.0, face - w.openings) * thick -
+                  belt -
+                  (st.displaced[ref] ?? 0)) /
+          1e9
+    ));
+  }
+  // A wall shorter than its own corners cannot be less than nothing: what
+  // that leaves over is spread, so that the walls stay the house.
+  final sum = out.fold(0.0, (s, w) => s + w.masonry);
+  if (sum <= 0 || (sum - whole).abs() <= 1e-9 * math.max(1, whole)) return out;
+  return [
+    for (final w in out) (wall: w.wall, masonry: w.masonry * whole / sum)
+  ];
 }
 
 /// Clear height counted in a lived-in attic, mm: floor area under a lower

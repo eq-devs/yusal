@@ -1,4 +1,7 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/seven_stages.dart';
+import 'package:yusal/features/editor/engine/core/analysis/structure_gaps.dart';
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
@@ -218,6 +221,10 @@ const costUnits = {
   'scaffold': 'm2',
   'delivery': 'pcs',
   'connection': 'pcs',
+  'column': 'm3',
+  'tieColumn': 'm3',
+  'beam': 'm3',
+  'floorScreed': 'm2',
   'facade_brickTile': 'm2',
   'facade_stone': 'm2',
   'facade_wood': 'm2',
@@ -596,7 +603,9 @@ class CostEstimate {
       this.reserveOnMaterials = false,
       this.purchases = const [],
       this.trips = const [],
-      this.serviceChanged = const {}});
+      this.serviceChanged = const {},
+      this.gaps = const {},
+      this.sevenStages = true});
   final Currency currency;
   final List<CostLine> lines;
   final int labourPct;
@@ -702,6 +711,24 @@ class CostEstimate {
   /// The share of the materials and services priced from [s], 0 to 1.
   double coverage(PriceSource s) =>
       materials <= 0 ? 0 : lines.fold(0.0, (a, l) => a + l.from(s)) / materials;
+
+  /// What holds the house up and is not counted, by the line it belongs to:
+  /// the total is short of it.
+  final Map<String, StructureGap> gaps;
+
+  /// The lines are grouped by [costStageOf].
+  final bool sevenStages;
+
+  /// The gaps of [stage].
+  Map<String, StructureGap> gapsIn(String stage) => {
+        for (final e in gaps.entries)
+          if (costStageOf(e.key, bearingStage(e.key), seven: sevenStages) ==
+              stage)
+            e.key: e.value
+      };
+
+  /// Everything the house needs is counted and has a price.
+  bool get complete => missing.isEmpty && gaps.isEmpty;
 
   /// Products without any price: the total is short of them.
   Set<String> get missing => {for (final l in lines) ...l.missing};
@@ -862,14 +889,32 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       if (stageInScope(details.scope, e.key)) e.key: e.value
   };
   final lines = <CostLine>[];
-  void line(String key, String stage, double quantity,
+  final structure = x.structure;
+  final seven = bySevenStages(x);
+  final gaps = <String, StructureGap>{};
+  for (final e in memberGaps(doc, derived).entries) {
+    if (!contracts.containsKey('walls')) gaps[e.key] = e.value;
+  }
+  void line(String key, String was, double quantity,
       {bool estimated = false, MasonryUnit unit = MasonryUnit.aerated}) {
+    final stage = costStageOf(key, was, seven: seven);
     if (quantity <= 0 ||
-        details.skipped.contains(key) ||
         contracts.containsKey(stage) ||
-        !inScope(details.scope, stage, key)) {
+        structure.notNeeded.contains(key) ||
+        !inScope(details.scope, was, key)) {
       return;
     }
+    if (details.skipped.contains(key)) {
+      // A frame carries by itself; what fills it does not.
+      if (bearingLines.contains(key) &&
+          !(key == 'masonryExt' && structure.system == StructureSystem.frame)) {
+        gaps[key] = StructureGap.leftOut;
+      }
+      return;
+    }
+    // Walls of several kinds are what the list buys for them: no price of
+    // one cubic metre is right for all.
+    final mixed = key.startsWith('masonry') && details.walls.isNotEmpty;
     final fromMarket = marketLine(key, stage, quantity, estimated: estimated);
     if (fromMarket != null) {
       lines.add(fromMarket);
@@ -877,15 +922,19 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     }
     // Existing all-room finish quotes also cover tiles until priced separately.
     final inherited = key == 'finishTileArea' ? 'finishArea' : key;
-    final own = spec.prices[key] ?? spec.prices[inherited];
+    final own = mixed ? null : spec.prices[key] ?? spec.prices[inherited];
     final bookKey = unit == MasonryUnit.aerated ? key : 'masonry_${unit.name}';
     // Concrete mixed on site is not the ready-mix the list prices.
-    final quote = key == 'concrete' && spec.concreteOnSite
+    final ready = key == 'lintel' && structure.lintels == LintelKind.precast;
+    final quote = key == 'concrete' && spec.concreteOnSite || mixed || ready
         ? null
         : regional?.prices[bookKey] ??
             (key == 'finishTileArea' ? regional?.prices[inherited] : null);
-    final example =
-        unit == MasonryUnit.aerated ? prices[key]! : masonryPrices[cur]![unit]!;
+    final example = ready
+        ? null
+        : unit == MasonryUnit.aerated
+            ? prices[key]
+            : masonryPrices[cur]![unit];
     final installed = own != null &&
         spec.installedPrices
             .contains(spec.prices.containsKey(key) ? key : inherited);
@@ -893,7 +942,10 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
     // them, so the two are one sum and a price of cement or brick reaches
     // both. A price of the whole line comes first, unless it is the price
     // of the very product the list buys.
-    final parts = kits[key] ?? const <KitPart>[];
+    final parts = [
+      for (final p in kits[key] ?? const <KitPart>[])
+        if (p.product.key != 'screed' || p.product.line.stage == stage) p
+    ];
     final product = parts.any((p) => p.product.key == key);
     final kit = parts.isNotEmpty &&
         !installed &&
@@ -937,17 +989,19 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
             quote?.price ??
             (product
                 ? parts.firstWhere((p) => p.product.key == key).product.price ??
-                    example
+                    example ??
+                    0
                 : kit
                     ? (sum / quantity).round()
-                    : example),
+                    : example ?? 0),
         fixedTotal: kit ? sum + 0.0 : null,
         kit: kit ? List.unmodifiable(parts) : const [],
         mix: mix,
         missing: [
           if (kit)
             for (final p in parts)
-              if (p.product.price == null) p.product.key
+              if (p.product.price == null) p.product.key,
+          if (!kit && own == null && quote == null && example == null) key,
         ],
         source: kit
             ? mix.entries.reduce((a, b) => b.value > a.value ? b : a).key
@@ -968,7 +1022,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
                 : quantity * (sum - bundled) / sum,
         labourRate: spec.labourPrices[key] ??
             spec.labourPrices[inherited] ??
-            regional?.labour[key]?.price ??
+            (ready ? null : regional?.labour[key]?.price) ??
             regional?.labour[inherited]?.price ??
             labour[key] ??
             0,
@@ -984,7 +1038,12 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   final wt = wallTakeoff(doc, derived);
   final rebar = priced
       .where((c) => c.line.stage == 'found' && c.line.key == 'rebar')
-      .fold(0.0, (s, c) => s + c.quantity);
+      .fold(0.0, (s, c) {
+    // The mesh of the ground floor is a line of its own.
+    final uses = c.line.lines;
+    final all = uses.values.fold(0.0, (s, v) => s + v);
+    return s + (all <= 0 ? 1 : (uses['rebar'] ?? 0) / all) * c.quantity;
+  });
   // A basement is dug, cast and waterproofed with the foundation.
   final bs = basementTakeoff(doc);
   line('excavation', 'found', (fd.excavation + (bs?.excavation ?? 0)) / 1e9);
@@ -1029,6 +1088,10 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   line('masonryInt', 'walls', masonry.interior, unit: spec.innerUnit);
   line('ringBeam', 'walls', st.beltVolume / 1e9);
   line('lintel', 'walls', st.lintelLength / 1000);
+  for (final k in MemberKind.values) {
+    line(memberLines[k]!, 'walls',
+        st.members.of(k).fold(0.0, (s, m) => s + m.volume) / 1e9);
+  }
   if (x.wallLayers.any((l) => l.material == LayerMaterial.ins)) {
     line('wallIns', 'walls', net);
   }
@@ -1148,6 +1211,40 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       clear > 0 ? clear - tileArea : groundArea - outerGround);
 
   line('finishTileArea', 'finish', tileArea);
+  // The screed under it is laid over the pipes and paid with them. Laying it
+  // is in the rate of the finishing, and a price of the whole floor has it.
+  if (seven && !contracts.containsKey('mep')) {
+    final laid = [
+      for (final key in ['finishArea', 'finishTileArea'])
+        if (spec.prices[key] == null &&
+            spec.prices['finishArea'] == null &&
+            regional?.prices[key] == null &&
+            regional?.prices['finishArea'] == null &&
+            !details.skipped.contains(key))
+          for (final p in kits[key] ?? const <KitPart>[])
+            if (p.product.key == 'screed') (key, p)
+    ];
+    final sum = laid.fold(0, (s, p) => s + p.$2.amount);
+    if (laid.isNotEmpty) {
+      final product = laid.first.$2.product;
+      final area = {for (final p in laid) p.$1}.fold(
+          0.0, (s, k) => s + (k == 'finishArea' ? clear - tileArea : tileArea));
+      lines.add(CostLine(
+          key: 'floorScreed',
+          stage: 'mep',
+          quantity: area,
+          unit: 'm2',
+          price: area <= 0 ? 0 : (sum / area).round(),
+          fixedTotal: sum + 0.0,
+          kit: [(product: product, amount: sum)],
+          mix: {product.source: sum},
+          missing: [if (product.price == null) product.key],
+          source: product.source,
+          quote: product.quote,
+          recipe: true,
+          ownLabour: true));
+    }
+  }
 
   // The plot.
   final site = x.site;
@@ -1269,5 +1366,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       purchases: List.unmodifiable(priced),
       trips: trips,
       serviceChanged: services.changed,
+      gaps: Map.unmodifiable(gaps),
+      sevenStages: seven,
       marketLines: asked);
 }

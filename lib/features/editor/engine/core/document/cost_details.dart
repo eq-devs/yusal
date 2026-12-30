@@ -199,7 +199,8 @@ class BlockSpec {
       this.pallet = 0,
       this.wholePallets = false,
       this.spare = 5,
-      this.quality = ''});
+      this.quality = '',
+      this.passport = const ProductPassport()});
   final int length;
   final int height;
   final int width;
@@ -217,14 +218,10 @@ class BlockSpec {
   /// a price list cannot be matched. Empty when nobody has said.
   final String quality;
 
-  static const aerated = BlockSpec(length: 600, height: 200, joint: 0);
-  static const brick = BlockSpec(length: 250, height: 65, width: 120);
-  static const cinder = BlockSpec(length: 390, height: 188, width: 190);
-  static BlockSpec usual(MasonryUnit u) => switch (u) {
-        MasonryUnit.aerated => aerated,
-        MasonryUnit.brick => brick,
-        MasonryUnit.cinder => cinder,
-      };
+  /// What the maker's papers say, as the user copied it.
+  final ProductPassport passport;
+
+  static BlockSpec usual(MasonryUnit u) => masonryCatalog[u]!.sizes.first;
 
   String? get problem => length < 50 ||
           length > 2000 ||
@@ -241,7 +238,7 @@ class BlockSpec {
           spare > 30 ||
           quality.length > 40
       ? '砌块尺寸无效'
-      : null;
+      : passport.problem;
 
   Json toJson() => {
         'length': length,
@@ -252,6 +249,7 @@ class BlockSpec {
         if (wholePallets) 'wholePallets': true,
         'spare': spare,
         if (quality.isNotEmpty) 'quality': quality,
+        if (!passport.isEmpty) 'passport': passport.toJson(),
       };
   static BlockSpec fromJson(Object? v, String p, JsonReader r, BlockSpec d) {
     final m = r.obj(v, p);
@@ -264,7 +262,10 @@ class BlockSpec {
         pallet: i('pallet', 0),
         wholePallets: r.flag(m['wholePallets'], '$p/wholePallets', false),
         spare: i('spare', d.spare),
-        quality: r.text(m['quality'], '$p/quality'));
+        quality: r.text(m['quality'], '$p/quality'),
+        passport: m['passport'] == null
+            ? const ProductPassport()
+            : ProductPassport.fromJson(m['passport'], '$p/passport', r));
   }
 
   @override
@@ -277,10 +278,115 @@ class BlockSpec {
       pallet == other.pallet &&
       wholePallets == other.wholePallets &&
       spare == other.spare &&
-      quality == other.quality;
+      quality == other.quality &&
+      passport == other.passport;
   @override
-  int get hashCode => Object.hash(
-      length, height, width, joint, pallet, wholePallets, spare, quality);
+  int get hashCode => Object.hash(length, height, width, joint, pallet,
+      wholePallets, spare, quality, passport);
+}
+
+/// What the maker's papers say of a product, each figure apart. Zero and
+/// empty are not said. None of it is a permission to carry a load.
+@immutable
+class ProductPassport {
+  const ProductPassport(
+      {this.maker = '',
+      this.strength = '',
+      this.frost = '',
+      this.density = 0,
+      this.voids = 0,
+      this.lambda = 0,
+      this.glue = 0});
+  final String maker;
+
+  /// Strength class or mark as printed: B2.5, M100.
+  final String strength;
+  final String frost;
+
+  /// kg/m³, percent, thousandths of W/(m·K).
+  final int density;
+  final int voids;
+  final int lambda;
+
+  /// Dry glue to a cubic metre of masonry, kg.
+  final int glue;
+
+  bool get isEmpty => toJson().isEmpty;
+  String? get problem => maker.length > 60 ||
+          strength.length > 20 ||
+          frost.length > 20 ||
+          density < 0 ||
+          density > 4000 ||
+          voids < 0 ||
+          voids > 80 ||
+          lambda < 0 ||
+          lambda > 3000 ||
+          glue < 0 ||
+          glue > 200
+      ? '产品资料无效'
+      : null;
+
+  Json toJson() => {
+        if (maker.isNotEmpty) 'maker': maker,
+        if (strength.isNotEmpty) 'strength': strength,
+        if (frost.isNotEmpty) 'frost': frost,
+        if (density != 0) 'density': density,
+        if (voids != 0) 'voids': voids,
+        if (lambda != 0) 'lambda': lambda,
+        if (glue != 0) 'glue': glue,
+      };
+  static ProductPassport fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    int i(String k) => r.integer(m[k], '$p/$k', 0);
+    return ProductPassport(
+        maker: r.text(m['maker'], '$p/maker'),
+        strength: r.text(m['strength'], '$p/strength'),
+        frost: r.text(m['frost'], '$p/frost'),
+        density: i('density'),
+        voids: i('voids'),
+        lambda: i('lambda'),
+        glue: i('glue'));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ProductPassport &&
+      maker == other.maker &&
+      strength == other.strength &&
+      frost == other.frost &&
+      density == other.density &&
+      voids == other.voids &&
+      lambda == other.lambda &&
+      glue == other.glue;
+  @override
+  int get hashCode =>
+      Object.hash(maker, strength, frost, density, voids, lambda, glue);
+}
+
+/// What one wall is laid from when it is not what the others are.
+@immutable
+class WallProduct {
+  const WallProduct(this.unit, [this.block]);
+  final MasonryUnit unit;
+
+  /// Null for the size the house has for [unit].
+  final BlockSpec? block;
+
+  Json toJson() => {
+        'unit': unit.name,
+        if (block != null) 'block': block!.toJson(),
+      };
+  static WallProduct fromJson(Object? v, String p, JsonReader r) {
+    final m = r.obj(v, p);
+    final unit =
+        r.en(m['unit'], '$p/unit', MasonryUnit.values, MasonryUnit.aerated);
+    return WallProduct(
+        unit,
+        m['block'] == null
+            ? null
+            : BlockSpec.fromJson(
+                m['block'], '$p/block', r, BlockSpec.usual(unit)));
+  }
 }
 
 /// The tiles and boards of the floors as sold, mm: what covers a wet room
@@ -374,17 +480,8 @@ const sheetQualities = [
   '0.5 Zn',
 ];
 const timberQualities = ['1 dry', '1 wet', '2 dry', '2 wet', '3 wet'];
-const blockQualities = {
-  MasonryUnit.aerated: ['D400', 'D500', 'D600'],
-  MasonryUnit.brick: [
-    'M75 hollow',
-    'M100 hollow',
-    'M125 hollow',
-    'M100 solid',
-    'M125 solid',
-    'M150 solid',
-  ],
-  MasonryUnit.cinder: ['M35', 'M50', 'M75', 'M100'],
+final blockQualities = {
+  for (final e in masonryCatalog.entries) e.key: e.value.marks
 };
 
 /// The services drawn apart from each other.
@@ -649,6 +746,8 @@ class CostDetails {
       this.timber = const TimberSpec(),
       this.floor = const FloorSpec(),
       Map<MasonryUnit, BlockSpec> blocks = const {},
+      Map<String, WallProduct> walls = const {},
+      this.sevenStages = false,
       List<String> loose = const [],
       List<String> delivered = const [],
       List<String> skipped = const [],
@@ -662,6 +761,7 @@ class CostDetails {
       List<SiteEvent> events = const [],
       this.scope = CostScope.simple})
       : blocks = Map.unmodifiable(blocks),
+        walls = Map.unmodifiable(walls),
         loose = List.unmodifiable(loose),
         delivered = List.unmodifiable(delivered),
         skipped = List.unmodifiable(skipped),
@@ -677,6 +777,14 @@ class CostDetails {
   final TimberSpec timber;
   final FloorSpec floor;
   final Map<MasonryUnit, BlockSpec> blocks;
+
+  /// Walls laid from something of their own, by `floor/carrier/start/end`.
+  final Map<String, WallProduct> walls;
+
+  /// Money, orders and limits of this design were written down by the seven
+  /// stages ([costStageOf]); one with such records and without this was
+  /// kept by the older grouping and stays with it.
+  final bool sevenStages;
 
   /// Shopping-list keys the supplier opens a pack of, and keys whose price
   /// already brings them to the site.
@@ -716,6 +824,8 @@ class CostDetails {
           TimberSpec? timber,
           FloorSpec? floor,
           Map<MasonryUnit, BlockSpec>? blocks,
+          Map<String, WallProduct>? walls,
+          bool? sevenStages,
           List<String>? loose,
           List<String>? delivered,
           List<String>? skipped,
@@ -733,6 +843,8 @@ class CostDetails {
           timber: timber ?? this.timber,
           floor: floor ?? this.floor,
           blocks: blocks ?? this.blocks,
+          walls: walls ?? this.walls,
+          sevenStages: sevenStages ?? this.sevenStages,
           loose: loose ?? this.loose,
           delivered: delivered ?? this.delivered,
           skipped: skipped ?? this.skipped,
@@ -758,6 +870,11 @@ class CostDetails {
             for (final u in MasonryUnit.values)
               if (blocks[u] != null) u.name: blocks[u]!.toJson()
           },
+        if (walls.isNotEmpty)
+          'walls': {
+            for (final k in walls.keys.toList()..sort()) k: walls[k]!.toJson()
+          },
+        if (sevenStages) 'sevenStages': true,
         if (loose.isNotEmpty) 'loose': [...loose]..sort(),
         if (delivered.isNotEmpty) 'delivered': [...delivered]..sort(),
         if (skipped.isNotEmpty) 'skipped': [...skipped]..sort(),
@@ -809,6 +926,11 @@ class CostDetails {
               u: BlockSpec.fromJson(
                   blocks[u.name], '$p/blocks/${u.name}', r, BlockSpec.usual(u))
         },
+        walls: {
+          for (final e in part('walls').entries)
+            e.key: WallProduct.fromJson(e.value, '$p/walls/${e.key}', r)
+        },
+        sevenStages: r.flag(m['sevenStages'], '$p/sevenStages', false),
         loose: texts('loose'),
         delivered: texts('delivered'),
         skipped: texts('skipped'),
@@ -843,6 +965,9 @@ class CostDetails {
     if (floor.problem case final m?) yield ('$p/floor', m);
     for (final e in blocks.entries) {
       if (e.value.problem case final m?) yield ('$p/blocks/${e.key.name}', m);
+    }
+    for (final e in walls.entries) {
+      if (e.value.block?.problem case final m?) yield ('$p/walls/${e.key}', m);
     }
     for (final (name, map) in [('contracts', contracts), ('limits', limits)]) {
       for (final e in map.entries) {

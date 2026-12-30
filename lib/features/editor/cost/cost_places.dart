@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
@@ -80,7 +81,14 @@ extension CostPlacesPart on HouseEditorState {
       ...(part == 'innerWalls'
           ? innerWallShares(doc, derived)
           : exteriorWallShares(doc, derived))
-    ]..sort((a, b) => b.share.compareTo(a.share));
+    ];
+    final sums = {
+      for (final w in walls)
+        if (costFor(w.ref).cost case final c?) w: c.purchase + c.budgetLabour
+    };
+    walls.sort((a, b) => (sums[b] ?? 0).compareTo(sums[a] ?? 0));
+    // Belts, lintels and gables are no one wall's.
+    final rest = whole - sums.values.fold(0.0, (s, v) => s + v);
     return [
       if (walls.isNotEmpty)
         pageHeading(tr3('每面墙', 'Әр қабырға', 'Каждая стена', 'Each wall',
@@ -93,9 +101,16 @@ extension CostPlacesPart on HouseEditorState {
                   displayFloorName(doc.floors[w.floor].name),
                 costQty(w.length / 1000, 'm'),
               ].join(' · '),
-              costCash((whole * w.share).round(), split.estimate.currency),
+              costCash((sums[w] ?? 0).round(), split.estimate.currency),
               key: ValueKey('cost-wall-$i'),
               onTap: () => openCostPage(wallPageOf(w.ref))),
+        if (rest >= 500)
+          factRow(
+              tr3('整栋墙共用的', 'Барлық қабырғаға ортақ', 'Общее на все стены',
+                  'Shared by all walls',
+                  ky: 'Бардык дубалга орток', uz: 'Barcha devorlarga umumiy'),
+              costCash(rest.round(), split.estimate.currency),
+              key: const Key('cost-walls-shared')),
       ]),
     ];
   }
@@ -104,27 +119,17 @@ extension CostPlacesPart on HouseEditorState {
     final ref = c.wall.ref;
     final place = wallPlace(derived, ref)!;
     final cur = c.currency;
-    final whole = (costParts()
-                .of(c.wall.inner ? 'innerWalls' : 'outerWalls')
-                ?.budget ??
-            0) *
-        c.wall.share;
     return costPageList(wallPageOf(ref), [
       ...wallCostRows(c, costFor(ref).swaps, Tokens.of(context)),
       const SizedBox(height: 8),
       // The same sum the wall has in its part's list.
       factRow(
-          tr3('圈梁、过梁和整包差额', 'Белдеу, маңдайша, бүтін қаптама',
-              'Пояса, перемычки, целые упаковки', 'Belts, lintels, whole packs',
-              ky: 'Белдем, перемычка, бүтүн таңгак',
-              uz: 'Kamar, peremichka, butun qadoq'),
-          costCash((whole - c.purchase - c.budgetLabour).round(), cur)),
-      factRow(
           tr3('这面墙一共', 'Осы қабырға барлығы', 'Вся стена', 'This wall in all',
               ky: 'Бул дубал баары', uz: 'Shu devor jami'),
-          costCash(whole.round(), cur),
+          costCash((c.purchase + c.budgetLabour).round(), cur),
           key: const Key('cost-wall-total'),
           strong: true),
+      if (wallAt(wallPageOf(ref)) case final w?) ...wallMasonryRows(w),
       factRow(_onPlan, '',
           key: const Key('cost-wall-plan'),
           onTap: () => _toPlan(place.floorId, [place.rect])),

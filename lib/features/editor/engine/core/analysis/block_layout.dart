@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/purchase.dart';
@@ -105,16 +106,20 @@ bool _usualGeometry(MasonryUnit unit, BlockSpec b) {
 /// Pieces and mortar in a cubic metre of wall: the usual figures for the
 /// usual brick, worked out from its size for any other.
 double piecesPerM3(MasonryUnit unit, BlockSpec b, double thickness) =>
-    _usualGeometry(unit, b) && unit != MasonryUnit.aerated
+    _usualGeometry(unit, b) && unitsPerM3.containsKey(unit)
         ? unitsPerM3[unit]!
         : blocksPerM3(b, thickness);
 double mortarIn(MasonryUnit unit, BlockSpec b, double thickness) =>
-    unit == MasonryUnit.aerated
+    onGlue(unit, b)
         ? 0
-        : _usualGeometry(unit, b)
+        : _usualGeometry(unit, b) && mortarPerM3.containsKey(unit)
             ? mortarPerM3[unit]!
             : math.max(
                 0, 1 - blocksPerM3(b, thickness) * blockVolume(b, thickness));
+
+/// Whether [unit] is laid on glue in a thin joint rather than on mortar.
+bool onGlue(MasonryUnit unit, BlockSpec b) =>
+    unit == MasonryUnit.aerated || b.joint <= thinJoint;
 
 /// Its size as written on the list.
 String blockSize(BlockSpec b, double thickness) => b.width == 0
@@ -246,8 +251,11 @@ WallLayout layoutForWall(HouseDocument doc, DerivedHouse derived, LaidWall w,
   final wall = w.wall;
   final outside = wall.role == WallRole.exterior;
   final spec = doc.extras.cost;
-  final unit = outside ? spec.outerUnit : spec.innerUnit;
-  final belt = wall.carriesLoad ? ringBeamHeight.toDouble() : 0.0;
+  final block =
+      spec.wallProduct(wallId(wall.segment.ref), outside: outside).block;
+  final belt =
+      wall.carriesLoad && hasBelt(doc) ? ringBeamHeight.toDouble() : 0.0;
+  final spanned = !doc.extras.structure.notNeeded.contains('lintel');
   final height = math.max(0.0, w.height - belt);
   final start = wall.segment.start.pos.toDouble();
   final thickness = outside ? structuralThickness(doc) : wall.thickness;
@@ -287,13 +295,27 @@ WallLayout layoutForWall(HouseDocument doc, DerivedHouse derived, LaidWall w,
     if (p.status != 'ok' || p.host?.ref != wall.segment.ref) continue;
     final o = p.opening;
     final top = (o.sill + o.height).toDouble();
-    final cap = math.min(height, top + lintelHeight);
+    final cap = spanned ? math.min(height, top + lintelHeight) : top;
     gaps.add(PlanRect(p.start - start, o.sill.toDouble(), p.end - start, cap));
     if (cap > top) {
       gaps.add(PlanRect(math.max(0, p.start - start - lintelBearing), top,
           math.min(w.length, p.end - start + lintelBearing), cap));
     }
   }
-  return layWall(w.length, height, gaps, spec.details.block(unit), thickness,
+  // A column or beam as thick as most of the wall breaks the courses; one
+  // that only bites into it is cut round, and takes no whole block away.
+  for (final m in memberTakeoff(doc, derived).members) {
+    if (m.floor != w.floor) continue;
+    final (lo, hi) = masonryBand(doc, wall);
+    final b = m.body;
+    final (a0, a1) = wall.horizontal ? (b.y0, b.y1) : (b.x0, b.x1);
+    if (math.min(a1, hi) - math.max(a0, lo) < (hi - lo) / 2) continue;
+    final (l0, l1) = wall.horizontal ? (b.x0, b.x1) : (b.y0, b.y1);
+    final left = math.max(0.0, l0 - start);
+    final right = math.min(w.length, l1 - start);
+    if (right <= left || b.z0 >= height) continue;
+    gaps.add(PlanRect(left, b.z0, right, math.min(height, b.z1)));
+  }
+  return layWall(w.length, height, gaps, block, thickness,
       keepCourses: keepCourses);
 }

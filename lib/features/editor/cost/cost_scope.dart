@@ -63,7 +63,7 @@ extension CostScopePart on HouseEditorState {
                                 key: const Key('cost-plan-total'),
                                 name: tr3('一共', 'Барлығы', 'Всего', 'In all',
                                     ky: 'Баары', uz: 'Jami'),
-                                value: e.missing.isEmpty
+                                value: e.complete
                                     ? costCash(e.total.round(), e.currency)
                                     : atLeast(costCash(
                                         e.total.round(), e.currency))),
@@ -71,7 +71,7 @@ extension CostScopePart on HouseEditorState {
                             Text(
                                 [
                                   costLeftOutText(),
-                                  if (e.missing.isEmpty)
+                                  if (e.complete)
                                     '${shortCash(e.perArea)} / $unitM2',
                                 ].join('\n'),
                                 key: const Key('cost-left-out'),
@@ -125,7 +125,7 @@ extension CostScopePart on HouseEditorState {
     final least = goods.where((g) => !g.priced).length;
     final guessed = goods.where((g) => rough.contains(g.id)).length;
     return [
-      if (e.missing.isEmpty && e.high > e.low)
+      if (e.complete && e.high > e.low)
         QuoteRow(
             key: const Key('cost-range'),
             name: tr3('大概在', 'Шамамен', 'Примерно', 'About',

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 
 /// Lorries for what is not already brought by its supplier: what is
@@ -100,6 +101,7 @@ List<LorryLoad> deliveries(List<MaterialLine> list, Set<String> brought,
           l.priceFactor * 1.05
         ),
       'blockCinder' => (Lorry.flatbed, 17.0, 0.0146),
+      _ when masonryUnitOf.containsKey(l.key) => _blocks(l),
       _ => _freight[l.key] ?? (Lorry.van, -1.0, 0.0),
     };
     if (w < 0) continue;
@@ -117,4 +119,14 @@ List<LorryLoad> deliveries(List<MaterialLine> list, Set<String> brought,
             m.values.fold(0.0, (s, v) => s + v) / 1000,
             volume[lorry]!)
   ];
+}
+
+/// A block by its size and the usual weight of its kind.
+(Lorry, double, double) _blocks(MaterialLine l) {
+  final size = [
+    for (final m in RegExp(r'\d+').allMatches(l.detail).take(3))
+      int.parse(m.group(0)!)
+  ];
+  final m3 = size.length < 3 ? 0.0 : size.fold(1.0, (s, v) => s * v) / 1e9;
+  return (Lorry.flatbed, m3 * masonryUnitOf[l.key]!.kind.density, m3 * 1.05);
 }

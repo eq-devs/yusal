@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/quote_parts.dart';
 import 'package:yusal/features/editor/cost/quote_steps.dart';
@@ -10,11 +12,13 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_journey.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
 import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/voice/state/reply_reader.dart';
@@ -118,13 +122,14 @@ extension CostQuotePagesPart on HouseEditorState {
     final amount = quoteCash(stop.step.amount);
     final paid = paidSoFar[s] ?? 0;
     return [
-      quoteHead(
-          this.costStageName(s), stop.missing.isEmpty ? amount : atLeast(amount),
+      quoteHead(this.costStageName(s),
+          stop.complete ? amount : atLeast(amount),
           trailing: _readAloud(stop, made)),
       quoteUnder(
-          tr3('盖到这一步累计', 'Осы кезең біткенше барлығы',
-              'Всего к концу этапа', 'In all by the end of it',
-              ky: 'Ушул баскыч бүткүчө баары', uz: 'Shu bosqich oxirigacha jami'),
+          tr3('盖到这一步累计', 'Осы кезең біткенше барлығы', 'Всего к концу этапа',
+              'In all by the end of it',
+              ky: 'Ушул баскыч бүткүчө баары',
+              uz: 'Shu bosqich oxirigacha jami'),
           quoteCash(stop.step.due),
           key: const Key('cost-stage-due')),
       if (paid > 0)
@@ -134,6 +139,8 @@ extension CostQuotePagesPart on HouseEditorState {
             quoteCash(paid.toDouble()),
             key: const Key('cost-stage-paid'),
             color: Tokens.of(context).ok),
+      if (stop.gaps.isNotEmpty)
+        structureNotice(stop.gaps, key: const Key('cost-stage-structure')),
       if (stop.missing.isNotEmpty)
         QuoteNotice(
             key: const Key('cost-stage-gaps'),
@@ -153,9 +160,17 @@ extension CostQuotePagesPart on HouseEditorState {
             QuoteRow(
                 key: ValueKey('quote-part-$p'),
                 name: costPartName(p),
-                value: quoteSum(_partSum(split, p)),
+                value: quoteSum(sumInStage(s, p)),
                 arrow: true,
                 onTap: () => openCostPage('part:$p')),
+        for (final l in linesOf(s))
+          if (memberLines.containsValue(l.key))
+            QuoteRow(
+                key: ValueKey('quote-member-${l.key}'),
+                name: costLineName(l.key),
+                value: quoteSum(lineSum(l)),
+                arrow: true,
+                onTap: () => openCostPage('line:$s/${l.key}')),
         const SizedBox(height: 10),
       ],
       ...goodsRows(quoteGoods(e, s), stage: s, first: s == 'openings' ? 99 : 5),
@@ -169,6 +184,7 @@ extension CostQuotePagesPart on HouseEditorState {
       ..._handsOf(s, made, e),
       const SizedBox(height: 14),
       ...pageRows([
+        if (s == 'walls') structureRow(),
         factRow(worksTitle, '',
             key: const Key('cost-stage-more'),
             onTap: () => openCostPage('works:$s')),
@@ -180,12 +196,11 @@ extension CostQuotePagesPart on HouseEditorState {
   }
 
   String get worksTitle => tr3(
-      '每项工程和付款', 'Жұмыстар мен төлем', 'Работы и оплата',
-      'Works and payments',
+      '每项工程和付款', 'Жұмыстар мен төлем', 'Работы и оплата', 'Works and payments',
       ky: 'Иштер жана төлөм', uz: 'Ishlar va toʻlov');
-  String get marketStageTitle => tr3(
-      '去采购', 'Сатып алуға өту', 'К закупке', 'To the shopping list',
-      ky: 'Сатып алууга өтүү', uz: 'Xaridga oʻtish');
+  String get marketStageTitle =>
+      tr3('去采购', 'Сатып алуға өту', 'К закупке', 'To the shopping list',
+          ky: 'Сатып алууга өтүү', uz: 'Xaridga oʻtish');
 
   /// The shopping list at a stage of the building.
   void openMarket(String stage) => update(() {
@@ -213,7 +228,8 @@ extension CostQuotePagesPart on HouseEditorState {
     final stages = stageCosts[s] ?? const <String>[];
     final self = stages.any(e.selfBuild.contains);
     if (made.labour <= 0 && !self) return const [];
-    final other = totalIf('SetCost', {'selfStage': stages.first, 'self': !self});
+    final other =
+        totalIf('SetCost', {'selfStage': stages.first, 'self': !self});
     return [
       const SizedBox(height: 8),
       SwitchListTile.adaptive(
@@ -253,8 +269,8 @@ extension CostQuotePagesPart on HouseEditorState {
         ? ways
         : ways.take(4).toList();
     return [
-      pageHeading(tr3('换个做法', 'Басқаша салсақ', 'Построить иначе',
-          'Build it another way',
+      pageHeading(tr3(
+          '换个做法', 'Басқаша салсақ', 'Построить иначе', 'Build it another way',
           ky: 'Башкача курсак', uz: 'Boshqacha qursak')),
       for (final c in shown)
         QuoteRow(
@@ -290,7 +306,8 @@ extension CostQuotePagesPart on HouseEditorState {
         reader: reader,
         text: [
           '${this.costStageName(stop.stage)}: ${shortCash(stop.step.amount)}.',
-          if (made.materials > 0) '$materialsName ${shortCash(made.materials)}.',
+          if (made.materials > 0)
+            '$materialsName ${shortCash(made.materials)}.',
           if (made.labour > 0) '$labourName ${shortCash(made.labour)}.',
           if (made.services > 0) '$servicesName ${shortCash(made.services)}.',
           if (made.reserve > 0) '$reserveName ${shortCash(made.reserve)}.',
@@ -321,7 +338,7 @@ extension CostQuotePagesPart on HouseEditorState {
             key: ValueKey('quote-line-${k.product.line.id}'),
             name: buyName(k.product.line.key),
             note: k.product.line.detail,
-            amount: '≈\u00a0${quoteCount(_round(k.quantity), k.product.unit)}',
+            amount: _about(k.quantity, k.product.unit),
             value: quoteSum(k.amount.toDouble()),
             onTap: () => openCostPage('mat:$stage/${k.product.line.id}')),
       const SizedBox(height: 8),
@@ -350,42 +367,76 @@ extension CostQuotePagesPart on HouseEditorState {
 
   List<Widget> _wallsRows(CostBreakdown split, String part) {
     final whole = _partSum(split, part);
-    final walls =
-        houseWalls(history.present, derived, inner: part == 'innerWalls')
-          ..sort((a, b) => b.share.compareTo(a.share));
+    final reserve = 1 + split.estimate.reserveShare;
+    final walls = [
+      for (final w
+          in houseWalls(history.present, derived, inner: part == 'innerWalls'))
+        (w, quoteWallCost(w).before * reserve)
+    ]..sort((a, b) => b.$2.compareTo(a.$2));
+    // Belts, lintels, columns and gables are no one wall's.
+    final rest = whole - walls.fold(0.0, (s, w) => s + w.$2);
     return [
       quoteHead(costPartName(part), quoteCash(whole)),
-      for (final (i, w) in walls.indexed)
+      // What of it is built later than the walls themselves.
+      for (final s in journeyFor(0).stops)
+        if (s.stage != 'walls' && sumInStage(s.stage, part) >= 500)
+          quoteUnder(
+              tr3(
+                  '其中在「${this.costStageName(s.stage)}」阶段',
+                  'Оның ішінде «${this.costStageName(s.stage)}» кезеңінде',
+                  'Из них на этапе «${this.costStageName(s.stage)}»',
+                  'Of it, at "${this.costStageName(s.stage)}"',
+                  ky: 'Анын ичинде «${this.costStageName(s.stage)}» баскычында',
+                  uz: 'Shundan «${this.costStageName(s.stage)}» bosqichida'),
+              quoteCash(sumInStage(s.stage, part)),
+              key: ValueKey('cost-walls-later-${s.stage}')),
+      for (final (i, (w, sum)) in walls.indexed)
         QuoteRow(
             key: ValueKey('cost-wall-$i'),
             name: wallName(w),
             note: '${quoteNumber(w.length / 1000)} × '
                 '${quoteNumber(w.height / 1000)} $unitM',
             amount: '${quoteNumber(w.net)}\u00a0$unitM2',
-            value: quoteSum(whole * w.share),
+            value: quoteSum(sum),
             onTap: () => openCostPage(wallPageOf(w.ref))),
+      if (rest >= 500)
+        QuoteRow(
+            key: const Key('cost-walls-shared'),
+            name: _sharedName(split.of(part)!),
+            note: tr3('整栋一起算', 'Бүкіл үйге ортақ', 'Общее на весь дом',
+                'For the whole house',
+                ky: 'Бүт үйгө орток', uz: 'Butun uy uchun umumiy'),
+            value: quoteSum(rest)),
       ..._waysOf({
         for (final c in costChoiceList())
           if (c.part == part) c
       }),
       const SizedBox(height: 14),
-      ...pageRows(partPlaceRows(part)),
+      ...pageRows([
+        houseMasonryRow(inner: part == 'innerWalls'),
+        ...partPlaceRows(part)
+      ]),
     ];
   }
+
+  /// What the walls of [p] have in common, by its lines.
+  String _sharedName(PartCost p) => [
+        for (final l in p.lines)
+          if (const {'ringBeam', 'lintel', 'column', 'tieColumn'}
+              .contains(l.key))
+            workPackageName(l.key),
+        if (p.part == 'outerWalls' && history.present.roof.pitched)
+          tr3('山墙', 'Маңдай қабырға', 'Фронтоны', 'Gables',
+              ky: 'Маңдай дубал', uz: 'Peshtoq devor'),
+      ].join(', ');
 
   List<Widget> _wall(CostBreakdown split, HouseWall w) {
     final e = split.estimate;
     final cost = quoteWallCost(w);
-    final part = split.of(w.inner ? 'innerWalls' : 'outerWalls');
-    final of = w.share;
-    final unit = w.inner
-        ? history.present.extras.cost.innerUnit
-        : history.present.extras.cost.outerUnit;
-    final block = switch (unit) {
-      MasonryUnit.brick => 'brick',
-      MasonryUnit.aerated => 'blockAerated',
-      MasonryUnit.cinder => 'blockCinder',
-    };
+    final block = history.present.extras.cost
+        .wallProduct(wallId(w.ref), outside: !w.inner)
+        .unit
+        .key;
     Widget good(WallMaterial m) {
       final layer = w.inner ? null : wallLayerOf(m.key);
       final laid = m.key == block;
@@ -395,7 +446,7 @@ extension CostQuotePagesPart on HouseEditorState {
           note: m.detail,
           amount: laid
               ? quoteCount(cost.blocks.toDouble(), 'pcs')
-              : '≈\u00a0${quoteCount(_round(m.quantity), m.unit)}',
+              : _about(m.quantity, m.unit),
           on: layer == null || !quoteLayers ? null : true,
           onTap: layer != null
               ? () => update(() => quoteLayers = true)
@@ -405,9 +456,7 @@ extension CostQuotePagesPart on HouseEditorState {
     }
 
     return [
-      quoteHead(
-          wallName(w),
-          quoteCash((part?.budget ?? 0) * (1 + e.reserveShare) * of)),
+      quoteHead(wallName(w), quoteCash(cost.before * (1 + e.reserveShare))),
       _area(w),
       for (final m in cost.goods)
         if (m.key != 'other' && m.parts.isEmpty) good(m),
@@ -415,39 +464,25 @@ extension CostQuotePagesPart on HouseEditorState {
         if (m.key != 'other' && m.parts.isNotEmpty)
           for (final p in m.parts) good(p),
       const SizedBox(height: 8),
-      QuoteRow(
-          name: materialsName,
-          value: quoteSum((part?.materials ?? 0) * of),
-          low: true),
-      if ((part?.labour ?? 0) > 0)
-        QuoteRow(
-            name: labourName,
-            value: quoteSum((part?.labour ?? 0) * of),
-            low: true),
+      QuoteRow(name: materialsName, value: quoteSum(cost.materials), low: true),
+      if (cost.labour > 0)
+        QuoteRow(name: labourName, value: quoteSum(cost.labour), low: true),
       if (e.reserveShare > 0)
         QuoteRow(
             name: e.reserveOnMaterials
                 ? reserveName
                 : '$reserveName ${e.contingencyPct}%',
-            value: quoteSum((part?.budget ?? 0) * e.reserveShare * of),
+            value: quoteSum(cost.before * e.reserveShare),
             low: true),
-      _note(
-          [
-            tr3(
-                '按面积从所有${costPartName(w.inner ? 'innerWalls' : 'outerWalls')}的总价里分出来的。',
-                'Қабырғалардың жалпы бағасынан ауданына қарай бөлінді.',
-                'Доля от цены всех таких стен, по площади.',
-                'A share of the price of all such walls, by area.',
-                ky: 'Дубалдардын жалпы баасынан аянтына жараша бөлүндү.',
-                uz: 'Devorlarning umumiy narxidan maydoniga qarab ajratildi.'),
-            if (quoteLayers)
-              tr3('图上把各层拉开了画。', 'Қабаттар сызбада алшақ көрсетілген.',
-                  'Слои на рисунке раздвинуты.',
-                  'The layers are drawn apart.',
-                  ky: 'Катмарлар сүрөттө ажыратылып көрсөтүлгөн.',
-                  uz: 'Qatlamlar rasmda ajratib koʻrsatilgan.'),
-          ].join(' '),
-          key: const Key('quote-wall-share')),
+      if (quoteLayers)
+        _note(
+            tr3('图上把各层拉开了画。', 'Қабаттар сызбада алшақ көрсетілген.',
+                'Слои на рисунке раздвинуты.', 'The layers are drawn apart.',
+                ky: 'Катмарлар сүрөттө ажыратылып көрсөтүлгөн.',
+                uz: 'Qatlamlar rasmda ajratib koʻrsatilgan.'),
+            key: const Key('quote-wall-layers')),
+      ...wallMasonryRows(w),
+      Divider(height: 1, color: Tokens.of(context).line),
       ...pageRows([
         factRow(
             tr3('在平面图上看', 'Жоспарда көру', 'Показать на плане',
@@ -459,6 +494,11 @@ extension CostQuotePagesPart on HouseEditorState {
       ]),
     ];
   }
+
+  /// A share of what is bought; less than a tonne is said in kilos.
+  String _about(double v, String unit) => unit == 't' && v < 1
+      ? _about(v * 1000, 'kg')
+      : '≈\u00a0${quoteCount(_round(v), unit)}';
 
   static double _round(double v) =>
       v >= 10 ? v.roundToDouble() : (v * 10).round() / 10;
@@ -486,8 +526,7 @@ extension CostQuotePagesPart on HouseEditorState {
         padding: const EdgeInsets.only(top: 6, bottom: 10),
         child: Wrap(spacing: 10, runSpacing: 6, children: [
           figure(
-              tr3('整面墙', 'Қабырға', 'Стена', 'Wall',
-                  ky: 'Дубал', uz: 'Devor'),
+              tr3('整面墙', 'Қабырға', 'Стена', 'Wall', ky: 'Дубал', uz: 'Devor'),
               quoteNumber(w.gross)),
           if (w.open > 0) ...[
             sign('−'),
@@ -524,8 +563,8 @@ extension CostQuotePagesPart on HouseEditorState {
     final begun = here.rows.any((r) => (got[r] ?? 0) > 0);
     final buying = leftToBuy(here.group, got);
     final left = buying.left;
-    String buys(double v) => quoteCount(
-        v, buying.packs ? c.line.pack : c.line.unit);
+    String buys(double v) =>
+        quoteCount(v, buying.packs ? c.line.pack : c.line.unit);
     final bought = buys(buying.all - left);
     return [
       Padding(
@@ -592,16 +631,15 @@ extension CostQuotePagesPart on HouseEditorState {
             amount: quoteCount(g.count, g.unit),
             more: true,
             onTap: () => swapCost('mat:/${g.id}')),
-      pageHeading(tr3('怎么算出来的', 'Қалай шықты', 'Как посчитано',
-          'How it is worked out',
+      pageHeading(tr3(
+          '怎么算出来的', 'Қалай шықты', 'Как посчитано', 'How it is worked out',
           ky: 'Кантип чыкты', uz: 'Qanday hisoblandi')),
       if (used > 0)
         QuoteStep(
             key: const Key('quote-step-drawn'),
             kind: StepKind.drawn,
             form: form,
-            name: tr3('按图纸要用', 'Сызба бойынша', 'По чертежу',
-                'By the drawings',
+            name: tr3('按图纸要用', 'Сызба бойынша', 'По чертежу', 'By the drawings',
                 ky: 'Чийме боюнча', uz: 'Chizma boʻyicha'),
             value: '${est ? '≈\u00a0' : ''}${quoteCount(used, c.line.unit)}'),
       if (waste > 0 && need - used > 0.005)

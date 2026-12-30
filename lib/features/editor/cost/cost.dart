@@ -1,3 +1,5 @@
+import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -282,7 +284,7 @@ extension CostTabPart on HouseEditorState {
         stage = l.stage;
         out
           ..writeln()
-          ..writeln('${costStageName(l.stage)}:');
+          ..writeln('${costStageName(l.stage, seven: estimate.sevenStages)}:');
       }
       final packs = materialPacks(l);
       out.writeln(
@@ -553,7 +555,7 @@ extension CostTabPart on HouseEditorState {
     final summary = InfoCard(
         title: '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства',
                 'Construction estimate',
-                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
+                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${e.complete ? cash(e.total) : atLeast(cash(e.total))}',
         // Prices are Kazakhstan's: said in words where ₸ is not known.
         subtitle: (e.currency == Currency.kzt &&
                     (appLang == AppLang.zh || appLang == AppLang.en)
@@ -575,7 +577,7 @@ extension CostTabPart on HouseEditorState {
                 child: Align(alignment: Alignment.centerLeft, child: currency)),
           KvGrid([
             Kv(
-                cash(e.total),
+                e.complete ? cash(e.total) : atLeast(cash(e.total)),
                 tr3(
                     '合计 (含人工和预备费)',
                     'Барлығы (жұмыс пен резервпен)',
@@ -659,38 +661,24 @@ extension CostTabPart on HouseEditorState {
                       label: marketTitle,
                       icon: YIcons.layers, onPressed: reviewMarketPrices),
                 costScopeRows(e, fill: false),
+                if (e.gaps.isNotEmpty)
+                  structureNotice(e.gaps,
+                      key: const Key('cost-structure-gaps')),
                 setting(
-                    tr3('外墙用什么砌', 'Сыртқы қабырға неден қаланады',
-                        'Из чего наружные стены', 'Outer walls are built of',
-                        ky: 'Сырткы дубал эмнеден тургузулат',
-                        uz: 'Tashqi devor nimadan teriladi'),
-                    Seg<MasonryUnit>(
-                        value: spec.outerUnit,
-                        items: [
-                          for (final u in MasonryUnit.values)
-                            (u, masonryUnitName(u))
-                        ],
-                        onChanged: (u) {
-                          if (u != spec.outerUnit) {
-                            action('SetCost', {'outerUnit': u});
-                          }
-                        })),
-                setting(
-                    tr3('内墙用什么砌', 'Ішкі қабырға неден қаланады',
-                        'Из чего внутренние стены', 'Inner walls are built of',
-                        ky: 'Ички дубал эмнеден тургузулат',
-                        uz: 'Ichki devor nimadan teriladi'),
-                    Seg<MasonryUnit>(
-                        value: spec.innerUnit,
-                        items: [
-                          for (final u in MasonryUnit.values)
-                            (u, masonryUnitName(u))
-                        ],
-                        onChanged: (u) {
-                          if (u != spec.innerUnit) {
-                            action('SetCost', {'innerUnit': u});
-                          }
-                        })),
+                    structureTitle,
+                    Btn(
+                        key: const Key('cost-structure'),
+                        label: structureSystemName(
+                            history.present.extras.structure.system),
+                        onPressed: () => openCostPage('structure'))),
+                for (final inner in const [false, true])
+                  setting(
+                      houseMasonryTitle(inner: inner),
+                      Btn(
+                          key: Key(
+                              'house-masonry-${inner ? 'inner' : 'outer'}'),
+                          label: houseMasonryNow(inner: inner),
+                          onPressed: () => pickHouseMasonry(inner: inner))),
                 setting(
                     tr3('混凝土怎么来', 'Бетон қайдан', 'Откуда бетон',
                         'Where the concrete comes from',
@@ -737,7 +725,7 @@ extension CostTabPart on HouseEditorState {
           ShareBars([
             for (final s in stages)
               (
-                costStageName(s),
+                costStageName(s, seven: estimate.sevenStages),
                 e.stageTotal(s),
                 '${cash(e.stageTotal(s))} · ${(e.stageTotal(s) / math.max(1, e.materials + e.labour) * 100).round()}%'
               )
@@ -786,7 +774,7 @@ extension CostTabPart on HouseEditorState {
           .where(modeled.contains);
       final hasLabour = lines.any((l) => !l.service);
       return InfoCard(
-          title: '${costStageName(stage)} · ${cash(e.stageMaterials(stage))}',
+          title: '${costStageName(stage, seven: estimate.sevenStages)} · ${cash(e.stageMaterials(stage))}',
           subtitle: !hasLabour
               ? null
               : self
@@ -943,7 +931,7 @@ extension CostTabPart on HouseEditorState {
           for (final st in listStages) ...[
             Padding(
                 padding: const EdgeInsets.only(top: 12, bottom: 4),
-                child: Text(costStageName(st),
+                child: Text(costStageName(st, seven: estimate.sevenStages),
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w600))),
             PlainTable(header: [

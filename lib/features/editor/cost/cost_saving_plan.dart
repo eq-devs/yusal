@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -212,6 +213,8 @@ extension CostSavingPlanPart on HouseEditorState {
                   ky: 'Дубал менен чатыр бир мезгилге батпайт, кышка чейин жабылбайт.',
                   uz: 'Devor va tom bir mavsumga sigʻmaydi, qishgacha yopilmaydi.'),
               key: const Key('saving-open-winter')),
+        if (estimate.gaps.isNotEmpty)
+          structureNotice(estimate.gaps, key: const Key('saving-structure')),
         if (missing > 0)
           warnLine(
               tr3('$missing 样还没有价格，没算进去',

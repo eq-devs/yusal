@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -107,7 +108,26 @@ IconData siteIcon(SiteKind kind) => switch (kind) {
       SiteKind.custom => YIcons.grid,
     };
 
-String costStageName(String stage) => switch (stage) {
+/// The stages that hold something else in the seven-stage building: the
+/// floors are cast with the roof, the facade goes on with the windows.
+String? sevenStageName(String stage) => switch (stage) {
+      'walls' => tr3(
+          '墙体与骨架', 'Қабырға және қаңқа', 'Стены и каркас', 'Walls and frame',
+          ky: 'Дубал жана каркас', uz: 'Devor va karkas'),
+      'roof' => tr3(
+          '楼板与屋顶', 'Жабын және шатыр', 'Перекрытия и крыша', 'Floors and roof',
+          ky: 'Жабуу жана чатыр', uz: 'Yopma va tom'),
+      'openings' => tr3('门窗与外墙面', 'Терезе, есік, қасбет', 'Окна, двери, фасад',
+          'Windows, doors, facade',
+          ky: 'Терезе, эшик, фасад', uz: 'Deraza, eshik, fasad'),
+      _ => null,
+    };
+
+/// The name of [stage]; [seven] in a design that goes by the seven stages.
+String costStageName(String stage, {bool seven = false}) =>
+    (seven ? sevenStageName(stage) : null) ?? _costStageName(stage);
+
+String _costStageName(String stage) => switch (stage) {
       'found' => tr3('基础', 'Іргетас', 'Фундамент', 'Foundation',
           ky: 'Пайдубал', uz: 'Poydevor'),
       'walls' => tr3('墙体与楼板', 'Қабырға және плиталар', 'Стены и перекрытия',
@@ -126,9 +146,9 @@ String costStageName(String stage) => switch (stage) {
       'site' => tr3('院子与附属', 'Аула және қосалқы құрылыс', 'Двор и хозпостройки',
           'Yard and outbuildings',
           ky: 'Короо жана чарба курулуштары', uz: 'Hovli va xoʻjalik binolari'),
-      'general' => tr3('运输与杂项', 'Тасымал және басқа', 'Доставка и прочее',
-          'Delivery and sundries',
-          ky: 'Жеткирүү жана башкалар', uz: 'Yetkazib berish va boshqalar'),
+      'general' => tr3('准备与运输', 'Дайындық және тасымал',
+          'Подготовка и доставка', 'Preparation and delivery',
+          ky: 'Даярдык жана жеткирүү', uz: 'Tayyorgarlik va yetkazib berish'),
       _ => tr3('其他', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa'),
     };
 
@@ -136,6 +156,10 @@ String costLineName(String key) => switch (key) {
       'concrete_pump' => tr3(
           '混凝土泵送', 'Бетон сорғысы', 'Подача бетононасосом', 'Concrete pumping',
           ky: 'Бетон насосу', uz: 'Beton nasosi'),
+      'column' => memberName(MemberKind.column),
+      'tieColumn' => memberName(MemberKind.tie),
+      'beam' => memberName(MemberKind.beam),
+      'floorScreed' => workPackageName('screed'),
       'ringBeam' => tr3('圈梁 (含钢筋)', 'Арматураланған белдеу',
           'Армопояс (с арматурой)', 'Reinforced belt (with rebar)',
           ky: 'Арматураланган кур', uz: 'Armaturali belbogʻ'),
@@ -641,6 +665,11 @@ String buyName(String key) => switch (key) {
           ky: 'Плитка желими', uz: 'Plitka yelimi'),
       'laminate' => tr3('地板', 'Ламинат', 'Ламинат', 'Laminate flooring',
           ky: 'Ламинат', uz: 'Laminat'),
+      'lintelPrecast' => tr3(
+          '预制过梁', 'Дайын маңдайша', 'Готовая перемычка', 'Precast lintel',
+          ky: 'Даяр маңдайча', uz: 'Tayyor peremichka'),
+      _ when masonryUnitOf.containsKey(key) =>
+        masonryUnitName(masonryUnitOf[key]!),
       _ => costLineName(key),
     };
 
@@ -665,6 +694,26 @@ String masonryUnitName(MasonryUnit unit) => switch (unit) {
       MasonryUnit.cinder => tr3(
           '炉渣砌块', 'Шлакоблок', 'Шлакоблок', 'Cinder block',
           ky: 'Шлакоблок', uz: 'Shlakoblok'),
+      MasonryUnit.silicate => tr3(
+          '灰砂砖', 'Силикат кірпіш', 'Силикатный кирпич', 'Sand-lime brick',
+          ky: 'Силикат кирпич', uz: 'Silikat gʻisht'),
+      MasonryUnit.concreteBrick => tr3(
+          '混凝土砖', 'Бетон кірпіш', 'Бетонный кирпич', 'Concrete brick',
+          ky: 'Бетон кирпич', uz: 'Beton gʻisht'),
+      MasonryUnit.foam => tr3('泡沫混凝土块', 'Көбікблок', 'Пеноблок', 'Foam block',
+          ky: 'Пеноблок', uz: 'Penoblok'),
+      MasonryUnit.sandCement => tr3(
+          '水泥砂砌块', 'Құмцемент блок', 'Пескоцементный блок', 'Sand-cement block',
+          ky: 'Кумцемент блок', uz: 'Qumsement blok'),
+      MasonryUnit.claydite => tr3('陶粒混凝土块', 'Керамзитбетон блок',
+          'Керамзитобетонный блок', 'Expanded clay block',
+          ky: 'Керамзитбетон блок', uz: 'Keramzitbeton blok'),
+      MasonryUnit.polystyrene => tr3('聚苯混凝土块', 'Полистиролбетон блок',
+          'Полистиролбетонный блок', 'Polystyrene concrete block',
+          ky: 'Полистиролбетон блок', uz: 'Polistirolbeton blok'),
+      MasonryUnit.ceramicBlock => tr3('大型陶土砌块', 'Ірі керамикалық блок',
+          'Керамический блок', 'Large ceramic block',
+          ky: 'Ири керамикалык блок', uz: 'Yirik keramik blok'),
     };
 
 String foundationTypeName(FoundationType type) => switch (type) {

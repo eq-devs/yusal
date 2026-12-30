@@ -2202,6 +2202,25 @@
     }
   },
   {
+    "name": "SetStructure",
+    "group": "structure",
+    "summary": "Say what carries the house: the system (confined, frame, bearing), the sections and places of columns, tie columns and beams, the concrete and steel, and what the project does without. Sizes come from the project; never make them up.",
+    "risk": "edit",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "structure": {
+          "type": "object",
+          "description": "Fields to change; null takes one back to not said."
+        }
+      },
+      "required": [
+        "structure"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "SetFoundation",
     "group": "structure",
     "summary": "Change the foundation.",
@@ -2453,7 +2472,14 @@
           "enum": [
             "aerated",
             "brick",
-            "cinder"
+            "cinder",
+            "silicate",
+            "concreteBrick",
+            "foam",
+            "sandCement",
+            "claydite",
+            "polystyrene",
+            "ceramicBlock"
           ],
           "description": "What the outside walls are laid from."
         },
@@ -2462,7 +2488,14 @@
           "enum": [
             "aerated",
             "brick",
-            "cinder"
+            "cinder",
+            "silicate",
+            "concreteBrick",
+            "foam",
+            "sandCement",
+            "claydite",
+            "polystyrene",
+            "ceramicBlock"
           ],
           "description": "What the inside walls are laid from."
         },

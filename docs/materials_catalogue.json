@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "units": [
+    {
+      "id": "brick",
+      "group": "brick",
+      "key": "brick",
+      "sold_by": "pcs",
+      "density": 1800,
+      "lambda": 700,
+      "marks": [
+        "M75 hollow",
+        "M100 hollow",
+        "M125 hollow",
+        "M100 solid",
+        "M125 solid",
+        "M150 solid"
+      ],
+      "sizes": [
+        {
+          "length": 250,
+          "width": 120,
+          "height": 65,
+          "joint": 10
+        },
+        {
+          "length": 250,
+          "width": 120,
+          "height": 88,
+          "joint": 10
+        },
+        {
+          "length": 250,
+          "width": 120,
+          "height": 140,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "silicate",
+      "group": "brick",
+      "key": "brickSilicate",
+      "sold_by": "pcs",
+      "density": 1850,
+      "lambda": 870,
+      "marks": [
+        "M100",
+        "M125",
+        "M150",
+        "M200"
+      ],
+      "sizes": [
+        {
+          "length": 250,
+          "width": 120,
+          "height": 65,
+          "joint": 10
+        },
+        {
+          "length": 250,
+          "width": 120,
+          "height": 88,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "concreteBrick",
+      "group": "brick",
+      "key": "brickConcrete",
+      "sold_by": "pcs",
+      "density": 2000,
+      "lambda": 930,
+      "marks": [
+        "M100",
+        "M150",
+        "M200"
+      ],
+      "sizes": [
+        {
+          "length": 250,
+          "width": 120,
+          "height": 65,
+          "joint": 10
+        },
+        {
+          "length": 250,
+          "width": 120,
+          "height": 88,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "aerated",
+      "group": "block",
+      "key": "blockAerated",
+      "sold_by": "m3",
+      "density": 600,
+      "marks": [
+        "D400",
+        "D500",
+        "D600",
+        "D700"
+      ],
+      "sizes": [
+        {
+          "length": 600,
+          "height": 200,
+          "joint": 0
+        },
+        {
+          "length": 600,
+          "height": 250,
+          "joint": 0
+        },
+        {
+          "length": 600,
+          "height": 300,
+          "joint": 0
+        }
+      ]
+    },
+    {
+      "id": "foam",
+      "group": "block",
+      "key": "blockFoam",
+      "sold_by": "pcs",
+      "density": 700,
+      "lambda": 260,
+      "marks": [
+        "D500",
+        "D600",
+        "D700",
+        "D800"
+      ],
+      "sizes": [
+        {
+          "length": 600,
+          "height": 300,
+          "joint": 10
+        },
+        {
+          "length": 600,
+          "height": 200,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "sandCement",
+      "group": "block",
+      "key": "blockSand",
+      "sold_by": "pcs",
+      "density": 1500,
+      "lambda": 800,
+      "marks": [
+        "M50",
+        "M75",
+        "M100"
+      ],
+      "sizes": [
+        {
+          "length": 390,
+          "width": 190,
+          "height": 188,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "claydite",
+      "group": "block",
+      "key": "blockClaydite",
+      "sold_by": "pcs",
+      "density": 1000,
+      "lambda": 410,
+      "marks": [
+        "M35",
+        "M50",
+        "M75"
+      ],
+      "sizes": [
+        {
+          "length": 390,
+          "width": 190,
+          "height": 188,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "polystyrene",
+      "group": "block",
+      "key": "blockPolystyrene",
+      "sold_by": "pcs",
+      "density": 500,
+      "lambda": 200,
+      "marks": [
+        "D400",
+        "D500",
+        "D600"
+      ],
+      "sizes": [
+        {
+          "length": 500,
+          "width": 300,
+          "height": 200,
+          "joint": 10
+        },
+        {
+          "length": 600,
+          "height": 300,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "ceramicBlock",
+      "group": "block",
+      "key": "blockCeramic",
+      "sold_by": "pcs",
+      "density": 850,
+      "lambda": 220,
+      "marks": [
+        "M75",
+        "M100",
+        "M125",
+        "M150"
+      ],
+      "sizes": [
+        {
+          "length": 250,
+          "height": 219,
+          "joint": 10
+        }
+      ]
+    },
+    {
+      "id": "cinder",
+      "group": "special",
+      "key": "blockCinder",
+      "sold_by": "pcs",
+      "density": 1220,
+      "lambda": 500,
+      "marks": [
+        "M35",
+        "M50",
+        "M75",
+        "M100"
+      ],
+      "sizes": [
+        {
+          "length": 390,
+          "width": 190,
+          "height": 188,
+          "joint": 10
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/quote_column.dart';
 import 'package:yusal/features/editor/cost/quote_parts.dart';
@@ -209,7 +210,7 @@ extension CostQuotePart on HouseEditorState {
     final notices = !home
         ? 0
         : [
-            split.estimate.missing.isNotEmpty,
+            !split.estimate.complete,
             priceBookOld,
             quoteNews,
             costHeld.value != null,
@@ -473,7 +474,7 @@ extension CostQuotePart on HouseEditorState {
                                       [
                                         scopeName(history.present.extras.cost
                                             .details.scope),
-                                        if (e.missing.isEmpty && e.high > e.low)
+                                        if (e.complete && e.high > e.low)
                                           range(e),
                                       ].join(', '),
                                       key: const Key('cost-scope-line'),
@@ -485,6 +486,8 @@ extension CostQuotePart on HouseEditorState {
                                   size: 16, color: t.muted),
                             ])),
                       ])))),
+      if (e.gaps.isNotEmpty)
+        structureNotice(e.gaps, key: const Key('cost-structure-gaps')),
       if (e.missing.isNotEmpty)
         QuoteNotice(
             key: const Key('cost-gaps'),
@@ -572,7 +575,7 @@ extension CostQuotePart on HouseEditorState {
               number: stageNumber(s),
               name: this.costStageName(s),
               share: stop.step.amount / top,
-              value: stop.missing.isEmpty
+              value: stop.complete
                   ? shortCash(stop.step.amount)
                   : stop.step.amount < 1
                       ? awaitingQuoteLabel

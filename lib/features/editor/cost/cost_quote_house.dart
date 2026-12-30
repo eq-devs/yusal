@@ -216,7 +216,8 @@ extension CostQuoteHousePart on HouseEditorState {
             case final p?)
           p
       };
-      if (line.line.key == 'rebar' && study != null) {
+      if ((line.line.key == 'rebar' || memberOfLine != null) &&
+          study != null) {
         only = const {};
         built = null;
       }

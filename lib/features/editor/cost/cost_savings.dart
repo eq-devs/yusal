@@ -139,31 +139,31 @@ extension CostSavingsPart on HouseEditorState {
   /// of what has a price, while something has none.
   BudgetRoom? get houseRoom => switch (history.present.extras.cost.target) {
         final int target => budgetRoom(target, estimate.total,
-            missing: estimate.missing.length),
+            missing: estimate.missing.length, gaps: estimate.gaps.length),
         _ => null,
       };
 
   String roomText(BudgetRoom r, {bool short = true}) {
     final cur = estimate.currency;
     final v = short ? costShort(r.room.abs(), cur) : costCash(r.room.abs(), cur);
-    final known = r.missing > 0;
+    final known = r.missing > 0 || r.gaps > 0;
     if (r.over) {
       return known
-          ? tr3('只算有价格的，已超预算 $v', 'Бағасы барлары ғана: бюджеттен $v асты',
-              'Только по известным ценам: сверх бюджета $v',
-              'Priced part alone: over budget by $v',
-              ky: 'Баасы барлары гана: бюджеттен $v ашты',
-              uz: 'Faqat narxi borlari: byudjetdan $v oshdi')
+          ? tr3('只算已知的，已超预算 $v', 'Белгілісі ғана: бюджеттен $v асты',
+              'Только известное: сверх бюджета $v',
+              'Known part alone: over budget by $v',
+              ky: 'Белгилүүсү гана: бюджеттен $v ашты',
+              uz: 'Faqat maʼlumi: byudjetdan $v oshdi')
           : tr3('超出预算 $v', 'Бюджеттен $v асты', 'Сверх бюджета $v',
               'Over budget by $v',
               ky: 'Бюджеттен $v ашты', uz: 'Byudjetdan $v oshdi');
     }
     return known
-        ? tr3('只算有价格的，预算还剩 $v', 'Бағасы барлары ғана: бюджетте $v қалды',
-            'Только по известным ценам: остаётся $v',
-            'Priced part alone: $v left of the budget',
-            ky: 'Баасы барлары гана: бюджетте $v калды',
-            uz: 'Faqat narxi borlari: byudjetda $v qoldi')
+        ? tr3('只算已知的，预算还剩 $v', 'Белгілісі ғана: бюджетте $v қалды',
+            'Только известное: остаётся $v',
+            'Known part alone: $v left of the budget',
+            ky: 'Белгилүүсү гана: бюджетте $v калды',
+            uz: 'Faqat maʼlumi: byudjetda $v qoldi')
         : tr3('预算还剩 $v', 'Бюджетте $v қалды', 'Остаётся $v от бюджета',
             '$v left of the budget',
             ky: 'Бюджетте $v калды', uz: 'Byudjetda $v qoldi');

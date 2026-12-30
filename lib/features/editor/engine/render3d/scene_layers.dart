@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show Color;
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
 import 'package:yusal/features/editor/engine/core/analysis/linear_cut.dart';
@@ -232,6 +233,84 @@ List<HouseLayer> groundBuildUp(HouseDocument doc, DerivedHouse derived) {
   return out;
 }
 
+/// The columns, tie columns or beams of the project where they stand, by the
+/// line of the estimate they are counted in.
+HouseLayer? memberLayer(
+    HouseDocument doc, DerivedHouse derived, MemberKind kind) {
+  final deep = derived.depth / 1000;
+  final all = memberTakeoff(doc, derived).of(kind);
+  if (all.isEmpty) return null;
+  return HouseLayer(memberLines[kind]!, 0, [
+    for (final m in all)
+      ..._box(
+          m.body.x0 / 1000,
+          _ground(doc, m.floor) + m.body.z0 / 1000,
+          deep - m.body.y1 / 1000,
+          m.body.x1 / 1000,
+          _ground(doc, m.floor) + m.body.z1 / 1000,
+          deep - m.body.y0 / 1000,
+          _concrete)
+  ]);
+}
+
+/// How high floor [f] stands, metres.
+double _ground(HouseDocument doc, int f) => [
+      for (final x in doc.floors.take(f)) x.height / 1000
+    ].fold(0, (a, b) => a + b);
+
+/// The main bars and stirrups of [dia] mm in the members of the project.
+List<(Vec3, Vec3)> _memberBars(
+    HouseDocument doc, DerivedHouse derived, int dia) {
+  final deep = derived.depth / 1000;
+  final out = <(Vec3, Vec3)>[];
+  for (final m in memberTakeoff(doc, derived).members) {
+    final g = m.group;
+    if (g.bars == 0 || dia != g.barDia && dia != g.stirrupDia) continue;
+    final b = m.body;
+    final c = g.cover.toDouble();
+    final up = _ground(doc, m.floor);
+    final beam = g.kind == MemberKind.beam;
+    final alongX = beam && b.x1 - b.x0 > b.y1 - b.y0;
+    // Along the member, and the two ways across it.
+    final (from, to) = !beam
+        ? (b.z0, b.z1)
+        : alongX
+            ? (b.x0, b.x1)
+            : (b.y0, b.y1);
+    final (p0, p1) = alongX ? (b.y0 + c, b.y1 - c) : (b.x0 + c, b.x1 - c);
+    final (q0, q1) = beam ? (b.z0 + c, b.z1 - c) : (b.y0 + c, b.y1 - c);
+    Vec3 at(double a, double p, double q) {
+      final (x, y, z) = !beam
+          ? (p, q, a)
+          : alongX
+              ? (a, p, q)
+              : (p, a, q);
+      return Vec3(x / 1000, up + z / 1000, deep - y / 1000);
+    }
+
+    final corners = [(p0, q0), (p1, q0), (p1, q1), (p0, q1)];
+    if (dia == g.barDia) {
+      // Evenly round the section: a corner each, the rest between them.
+      for (var i = 0; i < g.bars; i++) {
+        final t = i * 4 / g.bars;
+        final (a, b) = (corners[t.floor() % 4], corners[(t.floor() + 1) % 4]);
+        final k = t - t.floor();
+        final (p, q) = (a.$1 + (b.$1 - a.$1) * k, a.$2 + (b.$2 - a.$2) * k);
+        out.add((at(from, p, q), at(to, p, q)));
+      }
+    }
+    if (dia == g.stirrupDia) {
+      for (var a = from + c; a < to; a += g.stirrupStep) {
+        for (var i = 0; i < 4; i++) {
+          final (s, e) = (corners[i], corners[(i + 1) % 4]);
+          out.add((at(a, s.$1, s.$2), at(a, e.$1, e.$2)));
+        }
+      }
+    }
+  }
+  return out;
+}
+
 /// The bars of [dia] mm that [stage] takes, where the design counts them: in
 /// the strips of the foundation, and in the belts and over the openings. The
 /// bars of a slab are an allowance and stand nowhere, so there are none.
@@ -285,7 +364,12 @@ List<(Vec3, Vec3)> barLines(
       }
     }
   }
+  if (stage == 'walls') out.addAll(_memberBars(doc, derived, dia));
   if (stage == 'walls' && dia == 12) {
+    final spec = doc.extras.structure;
+    final belt = hasBelt(doc);
+    final cast =
+        spec.lintels == LintelKind.cast && !spec.notNeeded.contains('lintel');
     final bearing = {
       for (final f in derived.floors)
         for (final w in wallsOf(f.base, doc.extras.foundation))
@@ -323,10 +407,10 @@ List<(Vec3, Vec3)> barLines(
         }
       }
 
-      if (!w.inner || w.rects.any(bearing.contains)) {
+      if (belt && (!w.inner || w.rects.any(bearing.contains))) {
         run(0.05, long - 0.05, ground + w.height / 1000 - 0.18, 0.14);
       }
-      for (final h in w.holes) {
+      for (final h in cast ? w.holes : const []) {
         run(math.max(0, h.from - 0.25), math.min(long, h.to + 0.25),
             ground + h.head + 0.05, 0.1);
       }

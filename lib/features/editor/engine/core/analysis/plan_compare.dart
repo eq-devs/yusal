@@ -28,7 +28,15 @@ class PlanRow {
 }
 
 /// Something that makes the two sums not the same thing.
-enum PlanGap { currency, area, missingPrices, region }
+enum PlanGap {
+  currency,
+  area,
+  missingPrices,
+
+  /// Something that holds the house up is not counted in the plan.
+  structure,
+  region
+}
 
 class PlanComparison {
   const PlanComparison(
@@ -98,5 +106,6 @@ PlanComparison comparePlans(CostEstimate a, CostEstimate b) {
         if (a.region != b.region) PlanGap.region,
         if ((a.buildingArea - b.buildingArea).abs() > 0.05) PlanGap.area,
         if (b.missing.difference(a.missing).isNotEmpty) PlanGap.missingPrices,
+        if (b.gaps.keys.any((k) => !a.gaps.containsKey(k))) PlanGap.structure,
       });
 }

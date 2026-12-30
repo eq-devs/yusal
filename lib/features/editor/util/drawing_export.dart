@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -462,7 +463,7 @@ List<_Sheet> _sheets(DrawingInput input) {
       if (input.prices)
         (
         tr3('预算合计', 'Смета барлығы', 'Итого по смете', 'Estimate total', ky: 'Сметанын жыйынтыгы', uz: 'Smeta jami'),
-        '$sym ${groupDigits(cost.total)}'
+        '${cost.complete ? '' : '≥ '}$sym ${groupDigits(cost.total)}'
       ),
       (
         tr3('设计热负荷', 'Жылу жүктемесі', 'Тепловая нагрузка', 'Heat load', ky: 'Жылуулук жүгү', uz: 'Issiqlik yuklamasi'),
@@ -790,11 +791,20 @@ List<_Sheet> _sheets(DrawingInput input) {
 
   // 7. Budget.
   final costRows = <List<_Cell>>[];
+  // What holds the house up and is not in the sum, before the sum.
+  for (final g in cost.gaps.entries) {
+    costRows.add([
+      _Cell('$noDataName: ${costLineName(g.key)}', bold: true),
+      const _Cell(''),
+      const _Cell(''),
+      _Cell(structureGapText(g.value), numeric: true),
+    ]);
+  }
   for (final stage in costStages) {
     final lines = cost.lines.where((l) => l.stage == stage).toList();
     if (lines.isEmpty) continue;
     costRows.add([
-      _Cell(costStageName(stage), bold: true),
+      _Cell(costStageName(stage, seven: cost.sevenStages), bold: true),
       const _Cell(''),
       const _Cell(''),
       _Cell(groupDigits(cost.stageMaterials(stage)), numeric: true, bold: true),
@@ -845,7 +855,8 @@ List<_Sheet> _sheets(DrawingInput input) {
       _Cell('${tr3('总计', 'Барлығы', 'Итого', 'Total', ky: 'Бардыгы', uz: 'Jami')} ($sym)', bold: true),
       _Cell('${groupDigits(cost.perArea)} $sym/$unitM2', numeric: true, muted: true),
       const _Cell(''),
-      _Cell(groupDigits(cost.total), numeric: true, bold: true)
+      _Cell('${cost.complete ? '' : '≥ '}${groupDigits(cost.total)}',
+          numeric: true, bold: true)
     ],
     [
       _Cell(tr3('可能的区间', 'Ықтимал аралық', 'Возможный диапазон', 'Likely range', ky: 'Мүмкүн болгон аралык', uz: 'Ehtimoliy oraliq'), muted: true),
@@ -900,7 +911,7 @@ List<_Sheet> _sheets(DrawingInput input) {
     if (l.stage != buyStage) {
       buyStage = l.stage;
       buyRows.add([
-        _Cell(costStageName(l.stage), bold: true),
+        _Cell(costStageName(l.stage, seven: cost.sevenStages), bold: true),
         const _Cell(''),
         const _Cell(''),
       ]);

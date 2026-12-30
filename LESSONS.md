@@ -3,6 +3,9 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-30 One wall's masonry was its share of the house by area, so a wall with a big window was off by up to a fifth. Each wall is laid by its own length, openings, lintels and belt now. → `test/structure_takeoff_test.dart` 'walls add up to the house'.
+- 2026-12-30 A belt on an inner bearing wall was counted twice where it runs into another wall. → `test/structure_takeoff_test.dart` 'a belt is cast once where two walls meet'.
+- 2026-12-30 A belt or a foundation taken out of the estimate only made the house cheaper. It is missing now, and the total says so. → `test/structure_takeoff_test.dart` 'left out, it is missing and not saved'.
 - 2026-12-30 Opening a supplier's quote and saving it kept only its first and last price and dropped the days to deliver: the form knew one better price and built the quote anew without the rest. → `test/cost/pages_test.dart` 'a quote with several price steps keeps them all when edited'.
 - 2026-12-30 A house removed from the trash for good and brought back from its backup listed the earlier versions that had gone with it: none opened, and for half an hour no new one was kept. The versions remembered in memory go with the files. → `test/house_safety_test.dart` 'a house gone for good and back from its backup'.
 - 2026-12-29 On phones drawing with OpenGL ES the house was missing in 3D: `DeviceBuffer.flush()` without a length reaches the driver as -1 and the vertices are refused, with no error the app sees. Vulkan and Metal take it, so every GPU test passed. The length is said, and the renderer now draws a trial face at start and gives way to the canvas when it does not show. → `test/emulator_findings_test.dart`.
@@ -154,3 +157,5 @@ The exams and the loops that use this file: yusal-api `exams/README.md`.
 - 2026-12-30 Editing a supplier's quote kept only its first and last price step and dropped the delivery days. → `test/cost/pages_test.dart` 'a quote with several price steps keeps them all when edited', which also holds a long form clear of the status bar.
 - 2026-12-30 Turned by hand while whole, the house opened out of the picture. → `test/cost/quotation_test.dart` 'turned by hand whole, the house opens in full view'.
 - 2026-12-30 On an emulator with OpenGL ES the app froze on its first 3D view: Flutter GPU's draw and the raster thread waited for each other. Flutter GPU is not used on OpenGL ES now. No test on the Mac covers it; look on such a device.
+- 2026-12-30 Undo dropped the mark that a design keeps its payments by the seven stages, so paid money moved to another stage. The mark is kept with the records now. → `test/cost/details_test.dart`.
+- 2026-12-30 A stage of the walls listed the outside walls at more than the whole stage, their insulation and facade being paid at a later one; and a share of steel under 50 kg read "≈ 0 t". → `test/cost/structure_pages_test.dart` 'the parts of a stage come to no more than the stage'.

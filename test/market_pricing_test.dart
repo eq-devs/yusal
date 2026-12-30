@@ -278,12 +278,20 @@ void main() {
       final line = e.lines.firstWhere((l) => l.key == 'rebar');
       final steel = e.purchases.where(
           (m) => m.line.stage == 'found' && m.line.key == 'rebar');
-      expect(line.quantity, closeTo(
-          steel.fold(0.0, (s, c) => s + c.line.weight! / 1000), 1e-9));
+      // The floor on the ground is cast in the same stage, on a mesh of its
+      // own: the foundation has its part of each bar, the floor the rest.
+      double tonnes(String key) => steel.fold(0.0, (s, c) {
+            final uses = c.line.lines;
+            final all = uses.values.fold(0.0, (a, v) => a + v);
+            return s + c.line.weight! / 1000 * (uses[key] ?? 0) / all;
+          });
+      expect(line.quantity, closeTo(tonnes('rebar'), 1e-9));
+      expect({for (final c in steel) ...c.line.lines.keys},
+          {'rebar', 'groundFloor'});
       expect(steel.every((c) => c.line.packs! * c.line.packSize! >=
           c.line.quantity - 1e-6), isTrue);
       expect(rebar.fold(0.0, (a, r) => a + (r['quantity'] as double)),
-          closeTo(line.quantity, 1e-9));
+          closeTo(tonnes('rebar') + tonnes('groundFloor'), 1e-9));
     });
 
     test('saved result reopens to the same total; the budget line matches', () {

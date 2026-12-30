@@ -91,6 +91,7 @@ List<Saving> findSavings(
   };
   bool fair(CostEstimate e) =>
       e.missing.length <= now.missing.length &&
+      e.gaps.length <= now.gaps.length &&
       !e.purchases.any((c) =>
           c.source == PriceSource.example &&
           (c.price ?? 0) < (given[quoteKey(c.line)] ?? 0));

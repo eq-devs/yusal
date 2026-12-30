@@ -30,7 +30,7 @@ extension CostHomePart on HouseEditorState {
   /// unpriced it can only be more.
   String costFigure(CostEstimate e, [num? v]) {
     final sum = costShort((v ?? e.total).round(), e.currency);
-    return e.missing.isEmpty ? '≈ $sum' : atLeast(sum);
+    return e.complete ? '≈ $sum' : atLeast(sum);
   }
 
   /// From the least to the most, the million said once.
@@ -45,7 +45,7 @@ extension CostHomePart on HouseEditorState {
   /// How far the money goes, by the prices there are.
   String costVerdict(CostJourney j) {
     if (j.done) {
-      return estimate.missing.isEmpty
+      return estimate.complete
           ? tr3('预计够把整栋房子盖完', 'Үйді аяқтауға жетуі керек',
               'Должно хватить на весь дом',
               'Should be enough for the whole house',

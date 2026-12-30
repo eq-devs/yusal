@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -92,8 +93,19 @@ extension PickingPart on HouseEditorState {
       });
       return;
     }
+    final i = base.axes.v.indexWhere((a) => a.pos > x) - 1;
+    final j = base.axes.h.indexWhere((a) => a.pos > y) - 1;
+    final id = base.owners[Cell(i, j)];
+    final room = floor.rooms.where((r) => r.id == id).firstOrNull;
+    // A rug is part of the floor: it covers most of a room, so the first
+    // tap picks the room and the next one the rug.
+    final asFloor = piece != null &&
+        isFlatFurniture(piece.kind) &&
+        room != null &&
+        room.id != selectedRoomId &&
+        piece.id != selectedFurnitureId;
     // A tap on a piece picks the piece: it is what the finger is on.
-    if (piece != null && tool != EditorTool.selectWall) {
+    if (piece != null && !asFloor && tool != EditorTool.selectWall) {
       update(() {
         clearSelection();
         clearWallSelection();
@@ -229,10 +241,6 @@ extension PickingPart on HouseEditorState {
       });
       return;
     }
-    final i = base.axes.v.indexWhere((a) => a.pos > x) - 1;
-    final j = base.axes.h.indexWhere((a) => a.pos > y) - 1;
-    final id = base.owners[Cell(i, j)];
-    final room = floor.rooms.where((r) => r.id == id).firstOrNull;
     if (room != null) {
       update(() {
         clearSelection();

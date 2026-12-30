@@ -96,6 +96,33 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('a tap on a rug picks the room, a second tap picks the rug',
+      (t) async {
+    final doc = plain();
+    var n = 0;
+    final done = executeCommand(
+        extractDesignState(doc),
+        DesignCommand('AddFurniture', {
+          'floorId': doc.floors.first.id,
+          'kind': FurnitureKind.rug,
+          'x': 5000,
+          'y': 4000
+        }),
+        CommandContext(
+            newId: () => 'rug${n++}', now: () => '2026-12-31T00:00:00Z'));
+    final laid = composeDocument(doc.meta, (done as Applied).newState);
+    await mount(t, laid);
+    final rug = laid.extras.furniture.single;
+    final spot = at(t, rug.x + rug.width / 2, rug.y + rug.depth / 2);
+    await t.tapAt(spot);
+    await t.pumpAndSettle();
+    expect(painter(t).selectedRoom, isNotNull);
+    expect(painter(t).selectedFurniture, isNull);
+    await t.tapAt(spot);
+    await t.pumpAndSettle();
+    expect(painter(t).selectedFurniture, rug.id);
+  });
+
   testWidgets(
       'furniture is placed from the palette, dragged, turned and deleted',
       (t) async {

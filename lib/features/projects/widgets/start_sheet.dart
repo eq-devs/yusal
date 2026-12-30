@@ -364,9 +364,9 @@ class _SizePreviewPainter extends CustomPainter {
 
     String m(double v) =>
         v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
-    label('${m(w)} m', Offset(rect.center.dx, rect.top - 9));
-    label('${m(d)} m', Offset(rect.left - 10, rect.center.dy), vertical: true);
-    label('${(w * d).toStringAsFixed(0)} m²', rect.center, size: 13);
+    label('${m(w)} $unitM', Offset(rect.center.dx, rect.top - 9));
+    label('${m(d)} $unitM', Offset(rect.left - 10, rect.center.dy), vertical: true);
+    label('${(w * d).toStringAsFixed(0)} $unitM2', rect.center, size: 13);
   }
 
   @override

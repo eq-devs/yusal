@@ -639,7 +639,9 @@ extension PlanTabPart on HouseEditorState {
       ],
       if (tool == EditorTool.drawWall)
         IconButton(
-            tooltip: '输入墙长',
+            tooltip: tr3('输入墙长', 'Ұзындығын енгізу', 'Ввести длину',
+                'Enter the length',
+                ky: 'Узундугун киргизүү', uz: 'Uzunligini kiritish'),
             onPressed: drawingOrigin == null ? null : addWallByLength,
             icon: const YusalIcon(YIcon.measure, size: 18)),
       if (tool == EditorTool.drawWall ||

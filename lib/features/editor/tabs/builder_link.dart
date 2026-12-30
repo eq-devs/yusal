@@ -116,7 +116,7 @@ extension BuilderLinkPart on HouseEditorState {
             projectId: widget.entry.id,
             name: doc.meta.name,
             summary:
-                '${(footprint.width / 1000).toStringAsFixed(1)} × ${(footprint.depth / 1000).toStringAsFixed(1)} m · ${doc.floors.length} ${tr3('层', 'қабат', 'эт.', 'fl.', ky: 'каб.', uz: 'qav.')} · ${e.buildingArea.toStringAsFixed(0)} m²',
+                '${(footprint.width / 1000).toStringAsFixed(1)} × ${(footprint.depth / 1000).toStringAsFixed(1)} $unitM · ${doc.floors.length} ${tr3('层', 'қабат', 'эт.', 'fl.', ky: 'каб.', uz: 'qav.')} · ${e.buildingArea.toStringAsFixed(0)} $unitM2',
             currency: e.currency.name,
             lang: appLang.name,
             designUpdatedAt: revision,

@@ -165,7 +165,6 @@ void main() {
   test('a sum over the limit is refused with a reason', () {
     for (final (kind, args) in [
       ('SetCost', {'target': 3000000000}),
-      ('SetCost', {'funds': 3000000000}),
       ('SetCost', {'paidStage': 'walls', 'paid': 3000000000}),
       ('AddCostItem', {'name': 'x', 'quantity': 3000000000}),
     ]) {

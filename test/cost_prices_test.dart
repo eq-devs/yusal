@@ -164,9 +164,7 @@ void main() {
     for (final k in ['cost-try', 'cost-funds', 'cost-funds-slider']) {
       expect(key(k), findsNothing);
     }
-    // Money kept with the design from before changes nothing here either.
-    state.action('SetCost', {'funds': 9000000});
-    await t.pumpAndSettle();
+    final doc = state.history.present;
     expect(scene().cost!.built, isNull);
     expect(key('quote-reach'), findsNothing);
     // Asked how far a sum goes, the assistant shows it on the house.
@@ -183,7 +181,7 @@ void main() {
     await t.tap(key('quote-reach'));
     await t.pumpAndSettle();
     expect(scene().cost!.built, isNull);
-    expect(state.history.present.extras.cost.funds, 9000000);
+    expect(state.history.present, same(doc));
     await end(t);
   });
 

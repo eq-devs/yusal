@@ -8,6 +8,7 @@ import 'package:yusal/features/shared/motion/sheet_scroll.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
+import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -1042,6 +1043,11 @@ extension CostPanelPart on HouseEditorState {
         }));
   }
 
+  /// Blocks or bricks taken off the pallet for one wall of [doc], the cut
+  /// ones among them: what the shopping list counts too.
+  int laidBlocks(WallRef ref, HouseDocument doc) =>
+      wallLayout(doc, derived, ref)!.mothers;
+
   List<Widget> wallCostRows(WallCost c, List<UnitSwap> swaps, Tokens t) {
     final doc = history.present;
     final w = c.wall;
@@ -1115,7 +1121,7 @@ extension CostPanelPart on HouseEditorState {
       const SizedBox(height: 6),
       // The blocks or bricks always come first and are never folded away.
       row('${masonryUnitName(c.unit)}${main.detail.isEmpty ? '' : ' ${main.detail}'}',
-          '$about ${groupDigits(c.pieces)} ${unitName('pcs')}', amountOf(main),
+          '${groupDigits(laidBlocks(c.wall.ref, history.present))} ${unitName('pcs')}', amountOf(main),
           strong: true, key: const ValueKey('cost-main')),
     ];
     void add(Widget w) => rows.add(w);
@@ -1214,7 +1220,7 @@ extension CostPanelPart on HouseEditorState {
       add(row(
           tr3('这面墙', 'Осы қабырға', 'Эта стена', 'This wall',
               ky: 'Бул дубал', uz: 'Shu devor'),
-          '$about ${groupDigits(preview.pieces)} ${unitName('pcs')}',
+          '${groupDigits(laidBlocks(c.wall.ref, withChoice(history.present, w.inner ? 'innerUnit' : 'outerUnit', preview.unit)))} ${unitName('pcs')}',
           '',
           key: const ValueKey('cost-preview-pieces')));
       add(row(

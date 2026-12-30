@@ -227,7 +227,7 @@ void main() {
 
     test('accepting default tenge prices preserves user money', () {
       var doc = run(kz(), 'SetCost', {
-        'target': 20000000, 'funds': 7500000, 'paidStage': 'found',
+        'target': 20000000, 'paidStage': 'found',
         'paid': 1000000, 'priceKey': 'concrete', 'price': 35000,
       });
       expect(doc.extras.cost.currency, isNull);
@@ -237,7 +237,6 @@ void main() {
       });
       final cost = doc.extras.cost;
       expect(cost.paid['found'], 1000000);
-      expect(cost.funds, 7500000);
       expect(cost.target, 20000000);
       expect(cost.prices['concrete'], 35000);
     });

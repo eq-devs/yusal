@@ -377,4 +377,37 @@ void main() {
     expect(t.widget<Text>(at('cost-left-out')).data, contains('装修'));
     await end(t);
   }, skip: lang != AppLang.zh);
+
+  testWidgets('a wall counts the same blocks on its card and on the list',
+      (t) async {
+    await open(t);
+    var laid = 0;
+    for (final wall in editor.derived.floors.first.base.wallSegments) {
+      final c = editor.costFor(wall.ref);
+      if (c.cost == null) continue;
+      final n = editor.laidBlocks(wall.ref, editor.history.present);
+      if (!c.cost!.wall.inner) laid += n;
+      // ignore: unawaited_futures
+      showDialog<void>(
+          context: editor.context,
+          builder: (context) => Dialog(
+              child: SingleChildScrollView(
+                  child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: editor.wallCostRows(
+                          c.cost!, c.swaps, Tokens.of(context))))));
+      await t.pumpAndSettle();
+      expect(
+          find.descendant(
+              of: at('cost-main'), matching: find.textContaining('$n ')),
+          findsOneWidget);
+      await back(t);
+    }
+    final need = editor.estimate.purchases
+        .where((c) =>
+            c.line.key == 'blockAerated' && c.line.detail.endsWith('270'))
+        .fold(0.0, (s, c) => s + c.line.quantity / (1 + c.line.waste / 100));
+    expect(laid, closeTo(need, 1));
+    await end(t);
+  });
 }

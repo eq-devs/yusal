@@ -592,6 +592,73 @@ void main() {
     await end(t);
   });
 
+  testWidgets('a quote with several price steps keeps them all when edited',
+      (t) async {
+    await open(t);
+    final c = editor.estimate.purchases
+        .firstWhere((c) => c.line.key == 'cement' || c.line.packs != null);
+    final asked = Offer(
+        id: 'steps',
+        vendor: 'Yard',
+        item: c.line.key,
+        detail: c.line.detail,
+        unit: c.unit,
+        prices: const {0: 2000, 1000: 1900, 5000: 1800, 20050: 1700},
+        delivery: 0,
+        taxIncluded: true,
+        days: 3);
+    editor.patchCost({
+      'offers': [asked.toJson()]
+    });
+    editor.openCostPage(editor.buyId(c));
+    await t.pumpAndSettle();
+    Future<void> edit() async {
+      await to(t, at('offer-steps'));
+      expect(find.textContaining('3 天送到'), findsOneWidget);
+      await tap(t, at('offer-steps'));
+    }
+
+    Future<void> put(String field, String v) async {
+      await t.ensureVisible(at('form-$field'));
+      await t.enterText(at('form-$field'), v);
+      await t.pumpAndSettle();
+    }
+
+    Future<void> save() async {
+      await t.ensureVisible(at('form-ok'));
+      await tap(t, at('form-ok'));
+      if (at('offer-use').evaluate().isNotEmpty) {
+        await tap(t, find.text(cancelText).last);
+      }
+    }
+
+    // Only the seller's name is changed: nothing else is.
+    await edit();
+    await put('vendor', 'Yard 2');
+    await save();
+    expect(details().offers.single.toJson(),
+        {...asked.toJson(), 'vendor': 'Yard 2'});
+
+    // A step is changed, one is taken out and one is added.
+    await edit();
+    await put('bulk0', '1950');
+    await put('from1', '');
+    await put('bulk1', '');
+    expect(at('form-from4'), findsNothing);
+    await put('from3', '10');
+    await put('bulk3', '1600');
+    // The same quantity twice cannot be kept.
+    expect(find.byKey(const Key('form-problem')), findsOneWidget);
+    await put('from3', '300');
+    expect(find.byKey(const Key('form-problem')), findsNothing);
+    expect(at('form-from4'), findsOneWidget);
+    await save();
+    expect(details().offers.single.prices,
+        {0: 2000, 1000: 1950, 20050: 1700, 30000: 1600});
+    expect(details().offers.single.days, 3);
+    await end(t);
+  });
+
   testWidgets('a stage: given whole to a contractor, held to a limit',
       (t) async {
     await open(t);

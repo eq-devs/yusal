@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 On a 320 pt phone the house on My home shrank to a strip, or to nothing, and with larger text the main button ran under the bar: the picture took only what the rest left. It keeps a least height and the page scrolls. → `test/platform/my_home_test.dart` 'on a tiny phone with larger text the house is still there'.
 - 2026-12-31 A tap almost anywhere in a bedroom picked the rug under the bed, not the room. A rug is part of the floor: the first tap picks the room, the next one the rug; what stands on the floor is still picked at once. → `test/website_ui_test.dart` 'a tap on a rug picks the room, a second tap picks the rug'.
 - 2026-12-31 A living room 5.2 m wide was called narrow, 1.40 m: the open doorway to the corridor, inside the wall's own thickness, was measured as part of the room. It is left out of the span, not of the area. → `test/geometry_test.dart` 'an open doorway at the edge of a room is not its narrowest part'.
 - 2026-12-31 The floors sheet said the foundation was strips whatever the house had: the word was written into the row. It asks the house now. → `test/phone_editor_test.dart` 'the floor sheet names the foundation the house has'.

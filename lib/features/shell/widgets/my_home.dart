@@ -18,6 +18,7 @@ import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/features/shared/state/session.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/features/shared/ui/fit_middle.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
@@ -54,6 +55,10 @@ class _MyHomeState extends ConsumerState<MyHome> {
   static const _gap = 4.0;
   static const _maxWidth = 560.0;
 
+  /// The house is still a picture at this height; on a phone too small for
+  /// it the page scrolls.
+  static const _leastPicture = 120.0;
+
   /// The card in the middle stands on the page's own margins, whatever the
   /// width; the next one shows beside it.
   late PageController _pages;
@@ -89,9 +94,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
       final old = _share == null ? null : _pages;
       _pages = PageController(
           viewportFraction: share,
-          initialPage: old != null && old.hasClients
-              ? old.page?.round() ?? 0
-              : 0);
+          initialPage:
+              old != null && old.hasClients ? old.page?.round() ?? 0 : 0);
       _share = share;
       if (old != null) {
         // Still held by the view until it has taken the new one.
@@ -141,10 +145,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
     Haptic.tap();
     final later = {
       ...?_later,
-      entry.id: (
-        step: next.id,
-        until: DateTime.now().add(NextStepLater.rest)
-      ),
+      entry.id: (step: next.id, until: DateTime.now().add(NextStepLater.rest)),
     };
     setState(() => _later = later);
     NextStepLater.write(later);
@@ -187,78 +188,112 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                         child: _Start(list: list)))
                               else ...[
                                 Expanded(
-                                    child: PageView.builder(
-                                        key: const Key('home-pages'),
-                                        controller: _pages,
-                                        physics: const AccordionPagePhysics(),
-                                        // The next house is drawn before it
-                                        // is reached.
-                                        allowImplicitScrolling: true,
-                                        itemCount: projects.length + 1,
-                                        onPageChanged: (i) {
-                                          Haptic.tick();
-                                          setState(() {
-                                            _onNew = i >= projects.length;
-                                            if (!_onNew) {
-                                              _shownId = projects[i].id;
-                                            }
-                                          });
-                                        },
-                                        itemBuilder: (context, i) => AccordionPage(
-                                            controller: _pages,
-                                            index: i,
-                                            child: Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                                _gap, YSpace.sm, _gap, 0),
-                                            child: i >= projects.length
-                                                ? _newCard(context)
-                                                : _card(
-                                                    context,
-                                                    projects[i],
-                                                    !_onNew &&
-                                                        projects[i].id ==
-                                                            entry.id))))),
-                                _Dots(
-                                    count: projects.length + 1,
-                                    at: _onNew ? projects.length : shown),
-                                // What is said of one house goes before
-                                // what is said of the next comes.
-                                AnimatedBuilder(
-                                    animation: _pages,
-                                    builder: (context, child) {
-                                      final at = _pages.pageOr(0);
-                                      return Opacity(
-                                          opacity: Motion.reduced(context)
-                                              ? 1
-                                              : 1 -
-                                                  2 *
-                                                      (at - at.roundToDouble())
-                                                          .abs(),
-                                          child: child);
-                                    },
-                                    // Both are laid out, the one not
-                                    // shown kept invisible: what is under
-                                    // the cards is as tall for a house as
-                                    // for a new one, so the cards keep
-                                    // their height through the swipe.
-                                    child: Stack(children: [
-                                      _shownIf(
-                                          !_onNew,
-                                          Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                _read0(entry),
-                                                ..._house(context, entry),
-                                              ])),
-                                      _shownIf(
-                                          _onNew,
-                                          Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children:
-                                                  _newHouse(context))),
-                                    ])),
+                                    child: LayoutBuilder(
+                                        builder:
+                                            (context, room) =>
+                                                SingleChildScrollView(
+                                                    primary: false,
+                                                    child: FitMiddle(
+                                                        high: room.maxHeight,
+                                                        least: _leastPicture,
+                                                        children: [
+                                                          const SizedBox
+                                                              .shrink(),
+                                                          PageView.builder(
+                                                              key: const Key(
+                                                                  'home-pages'),
+                                                              controller:
+                                                                  _pages,
+                                                              physics:
+                                                                  const AccordionPagePhysics(),
+                                                              // The next house is drawn before it
+                                                              // is reached.
+                                                              allowImplicitScrolling:
+                                                                  true,
+                                                              itemCount: projects.length +
+                                                                  1,
+                                                              onPageChanged:
+                                                                  (i) {
+                                                                Haptic.tick();
+                                                                setState(() {
+                                                                  _onNew = i >=
+                                                                      projects
+                                                                          .length;
+                                                                  if (!_onNew) {
+                                                                    _shownId =
+                                                                        projects[i]
+                                                                            .id;
+                                                                  }
+                                                                });
+                                                              },
+                                                              itemBuilder: (context, i) => AccordionPage(
+                                                                  controller:
+                                                                      _pages,
+                                                                  index: i,
+                                                                  child: Padding(
+                                                                      padding: const EdgeInsets
+                                                                          .fromLTRB(
+                                                                          _gap,
+                                                                          YSpace
+                                                                              .sm,
+                                                                          _gap,
+                                                                          0),
+                                                                      child: i >= projects.length
+                                                                          ? _newCard(
+                                                                              context)
+                                                                          : _card(
+                                                                              context,
+                                                                              projects[i],
+                                                                              !_onNew && projects[i].id == entry.id)))),
+                                                          Column(
+                                                              crossAxisAlignment:
+                                                                  CrossAxisAlignment
+                                                                      .stretch,
+                                                              children: [
+                                                                _Dots(
+                                                                    count: projects
+                                                                            .length +
+                                                                        1,
+                                                                    at: _onNew
+                                                                        ? projects
+                                                                            .length
+                                                                        : shown),
+                                                                // What is said of one house goes before
+                                                                // what is said of the next comes.
+                                                                AnimatedBuilder(
+                                                                    animation:
+                                                                        _pages,
+                                                                    builder:
+                                                                        (context,
+                                                                            child) {
+                                                                      final at =
+                                                                          _pages
+                                                                              .pageOr(0);
+                                                                      return Opacity(
+                                                                          opacity: Motion.reduced(context)
+                                                                              ? 1
+                                                                              : 1 - 2 * (at - at.roundToDouble()).abs(),
+                                                                          child: child);
+                                                                    },
+                                                                    // Both are laid out, the one not
+                                                                    // shown kept invisible: what is under
+                                                                    // the cards is as tall for a house as
+                                                                    // for a new one, so the cards keep
+                                                                    // their height through the swipe.
+                                                                    child: Stack(
+                                                                        children: [
+                                                                          _shownIf(
+                                                                              !_onNew,
+                                                                              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                                                                _read0(entry),
+                                                                                ..._house(context, entry),
+                                                                              ])),
+                                                                          _shownIf(
+                                                                              _onNew,
+                                                                              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _newHouse(context))),
+                                                                        ])),
+                                                              ]),
+                                                        ])))),
                               ],
                             ]))))));
   }
@@ -362,8 +397,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
           child: TextButton(
               key: const Key('home-more'),
               onPressed: list.createFromTemplate,
-              child: Text(tr3('其它方式', 'Басқа жолдар', 'Другие способы',
-                  'Other ways',
+              child: Text(tr3(
+                  '其它方式', 'Басқа жолдар', 'Другие способы', 'Other ways',
                   ky: 'Башка жолдор', uz: 'Boshqa yoʻllar')))),
     ];
   }
@@ -377,9 +412,11 @@ class _MyHomeState extends ConsumerState<MyHome> {
     final choice = await showGeneralDialog<String>(
         context: context,
         barrierDismissible: true,
-        barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+        barrierLabel:
+            MaterialLocalizations.of(context).modalBarrierDismissLabel,
         barrierColor: YTokens.of(context).scrim,
-        transitionDuration: Motion.reduced(context) ? Duration.zero : Motion.enter,
+        transitionDuration:
+            Motion.reduced(context) ? Duration.zero : Motion.enter,
         transitionBuilder: (context, a, _, child) => FadeTransition(
             opacity: a,
             child: ScaleTransition(
@@ -403,8 +440,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
                       child: Row(children: [
                         Expanded(
                             child: Text(text,
-                                style: YText.bodyStrong.copyWith(
-                                    color: danger ? t.crit : t.ink))),
+                                style: YText.bodyStrong
+                                    .copyWith(color: danger ? t.crit : t.ink))),
                         Icon(icon, size: 20, color: danger ? t.crit : t.ink),
                       ])));
           return SafeArea(
@@ -421,7 +458,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                     color: t.surface,
                                     elevation: 12,
                                     shadowColor: t.shadow,
-                                    borderRadius: BorderRadius.circular(YRadius.sheet),
+                                    borderRadius:
+                                        BorderRadius.circular(YRadius.sheet),
                                     clipBehavior: Clip.antiAlias,
                                     child: AspectRatio(
                                         aspectRatio: 1.05,
@@ -430,7 +468,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                             Positioned.fill(
                                                 child: Padding(
                                                     padding:
-                                                        const EdgeInsets.all(28),
+                                                        const EdgeInsets.all(
+                                                            28),
                                                     child: Image.memory(
                                                         imageBytes(preview),
                                                         fit: BoxFit.contain,
@@ -455,7 +494,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                         color: t.card,
                                         elevation: 8,
                                         shadowColor: t.shadow,
-                                        borderRadius: BorderRadius.circular(YRadius.bubble),
+                                        borderRadius: BorderRadius.circular(
+                                            YRadius.bubble),
                                         clipBehavior: Clip.antiAlias,
                                         child: Column(
                                             mainAxisSize: MainAxisSize.min,
@@ -470,7 +510,9 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                               row(
                                                   'copy',
                                                   YIcons.copy,
-                                                  tr3('复制一份', 'Көшірме жасау',
+                                                  tr3(
+                                                      '复制一份',
+                                                      'Көшірме жасау',
                                                       'Сделать копию',
                                                       'Make a copy',
                                                       ky: 'Көчүрмө жасоо',
@@ -490,17 +532,16 @@ class _MyHomeState extends ConsumerState<MyHome> {
                                                 row(
                                                     'all',
                                                     YIcons.grid,
-                                                    tr3('排顺序', 'Ретін өзгерту',
+                                                    tr3(
+                                                        '排顺序',
+                                                        'Ретін өзгерту',
                                                         'Изменить порядок',
                                                         'Arrange',
                                                         ky: 'Тартибин өзгөртүү',
                                                         uz: 'Tartiblash')),
-                                              row(
-                                                  'delete',
-                                                  YIcons.delete,
+                                              row('delete', YIcons.delete,
                                                   deleteText,
-                                                  danger: true,
-                                                  last: true),
+                                                  danger: true, last: true),
                                             ]))),
                               ])))));
         });
@@ -546,20 +587,19 @@ class _MyHomeState extends ConsumerState<MyHome> {
       Padding(
           padding: const EdgeInsets.fromLTRB(
               YSpace.gutter, YSpace.md, YSpace.gutter, 0),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(entry.document.meta.name,
-                    key: const Key('home-name'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: YText.heading.copyWith(color: t.ink)),
-                Text(sizeLine(entry.document),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: YText.label.copyWith(
-                        color: t.muted, fontFeatures: YText.tabular)),
-              ])),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(entry.document.meta.name,
+                key: const Key('home-name'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: YText.heading.copyWith(color: t.ink)),
+            Text(sizeLine(entry.document),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: YText.label
+                    .copyWith(color: t.muted, fontFeatures: YText.tabular)),
+          ])),
       // What the house costs, what to look at, what others said: three
       // figures side by side, each opening its page.
       Padding(
@@ -595,8 +635,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
                         ky: 'пикир', uz: 'fikr'),
                     onTap: () => pushPage<void>(
                         context,
-                        (_) => pageFor(ToCritiques(post,
-                            onEdit: () => list.open(entry)))))
+                        (_) => pageFor(
+                            ToCritiques(post, onEdit: () => list.open(entry)))))
                 : Figure(
                     key: const Key('home-ask'),
                     icon: YIcons.chat,
@@ -624,8 +664,8 @@ class _MyHomeState extends ConsumerState<MyHome> {
             Expanded(
                 child: FilledButton(
                     key: const Key('home-edit'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 52)),
+                    style:
+                        FilledButton.styleFrom(minimumSize: const Size(0, 52)),
                     onPressed: () => list.open(entry),
                     child: Text(tr3('继续设计', 'Жобалауды жалғастыру',
                         'Продолжить', 'Keep designing',
@@ -698,7 +738,8 @@ class _NextStepCard extends StatelessWidget {
                                     style: TextButton.styleFrom(
                                         foregroundColor: t.muted),
                                     onPressed: onLater,
-                                    child: Text(tr3('稍后', 'Кейін', 'Позже', 'Later',
+                                    child: Text(tr3(
+                                        '稍后', 'Кейін', 'Позже', 'Later',
                                         ky: 'Кийин', uz: 'Keyinroq'))),
                                 // The page's one orange button stays the
                                 // design's own.
@@ -707,8 +748,8 @@ class _NextStepCard extends StatelessWidget {
                                     style: OutlinedButton.styleFrom(
                                         backgroundColor: t.card),
                                     onPressed: onStart,
-                                    child: Text(tr3('开始', 'Бастау', 'Начать',
-                                        'Start',
+                                    child: Text(tr3(
+                                        '开始', 'Бастау', 'Начать', 'Start',
                                         ky: 'Баштоо', uz: 'Boshlash'))),
                               ])),
                     ]))));
@@ -750,19 +791,17 @@ class _Dots extends StatelessWidget {
     return ExcludeSemantics(
         child: Padding(
             padding: const EdgeInsets.only(top: YSpace.sm),
-            child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < count; i++)
-                    AnimatedContainer(
-                        duration: Motion.fast,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        width: i == at ? 18 : 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                            color: i == at ? t.ink : t.line,
-                            borderRadius: BorderRadius.circular(YRadius.pill))),
-                ])));
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (var i = 0; i < count; i++)
+                AnimatedContainer(
+                    duration: Motion.fast,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: i == at ? 18 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                        color: i == at ? t.ink : t.line,
+                        borderRadius: BorderRadius.circular(YRadius.pill))),
+            ])));
   }
 }
 
@@ -772,8 +811,8 @@ String sizeLine(HouseDocument doc) {
       .toStringAsFixed(mm % 1000 == 0 ? 0 : (mm % 100 == 0 ? 1 : 2)));
   final floors = doc.floors.length;
   return '${m(doc.footprint.width)} × ${m(doc.footprint.depth)} $unitM · ${switch (floors) {
-    1 => tr3('一层', 'бір қабат', '1 этаж', '1 floor',
-        ky: '1 кабат', uz: '1 qavat'),
+    1 =>
+      tr3('一层', 'бір қабат', '1 этаж', '1 floor', ky: '1 кабат', uz: '1 qavat'),
     2 => tr3('两层', 'екі қабат', '2 этажа', '2 floors',
         ky: '2 кабат', uz: '2 qavat'),
     final n => tr3('$n 层', '$n қабат', 'этажей: $n', 'floors: $n',
@@ -793,7 +832,8 @@ class _Start extends StatelessWidget {
         key: const Key('home-start'),
         padding: const EdgeInsets.fromLTRB(
             YSpace.gutter, YSpace.sm, YSpace.gutter, 0),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (list.hiddenForAccount > 0 &&
               context.session.currentAccount == null) ...[
             SignInForHouses(count: list.hiddenForAccount),
@@ -813,15 +853,15 @@ class _Start extends StatelessWidget {
               style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
               // The questions first: how big, how many floors and rooms.
               onPressed: () => list.createFromTemplate('wizard'),
-              child: Text(tr3('开始设计', 'Жобалауды бастау',
-                  'Начать проект', 'Start designing',
+              child: Text(tr3('开始设计', 'Жобалауды бастау', 'Начать проект',
+                  'Start designing',
                   ky: 'Долбоорду баштоо', uz: 'Loyihani boshlash'))),
           Align(
               child: TextButton(
                   key: const Key('home-more'),
                   onPressed: list.createFromTemplate,
-                  child: Text(tr3('其它方式', 'Басқа жолдар', 'Другие способы',
-                      'Other ways',
+                  child: Text(tr3(
+                      '其它方式', 'Басқа жолдар', 'Другие способы', 'Other ways',
                       ky: 'Башка жолдор', uz: 'Boshqa yoʻllar')))),
         ]));
   }

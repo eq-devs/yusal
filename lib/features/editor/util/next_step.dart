@@ -95,21 +95,6 @@ NextStep? nextStep(HouseDocument doc, List<Finding> findings) {
     final missing = first((f) => f.code == code);
     if (missing != null) return missing;
   }
-  if (_foundationUnset(doc.extras.foundation)) {
-    return NextStep(
-        id: 'foundation',
-        title: tr3('填地基', 'Іргетасты толтыру', 'Указать фундамент',
-            'Fill in the foundation',
-            ky: 'Пайдубалды толтуруу', uz: 'Poydevorni kiritish'),
-        reason: tr3(
-            '地基还没填，造价先按示例算',
-            'Іргетас толтырылмаған, құны үлгі бойынша есептелді',
-            'Фундамент не указан, стоимость посчитана по примеру',
-            "It isn't set yet, so the cost uses an example",
-            ky: 'Пайдубал толтурула элек, наркы үлгү боюнча эсептелди',
-            uz: 'Poydevor kiritilmagan, narx namuna boʻyicha hisoblangan'),
-        tab: 'det');
-  }
   final cost = doc.extras.cost;
   if (cost.region == null &&
       cost.prices.isEmpty &&
@@ -134,16 +119,6 @@ NextStep? nextStep(HouseDocument doc, List<Finding> findings) {
         tab: 'cost');
   }
   return findings.firstOrNull?.step;
-}
-
-/// Nobody has touched it: every size is the one a new design starts with.
-bool _foundationUnset(FoundationSpec f) {
-  const start = FoundationSpec();
-  final sizes = start.ints;
-  return f.type == start.type &&
-      f.partitions == start.partitions &&
-      f.concrete == start.concrete &&
-      f.ints.entries.every((e) => sizes[e.key] == e.value);
 }
 
 /// The first sentence alone, without its full stop: the rest is advice

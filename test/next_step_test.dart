@@ -25,13 +25,8 @@ NextStep? _next(HouseDocument doc) => nextStep(doc, _found(doc));
 
 /// The one thing My home says to do next.
 void main() {
-  test('a foundation nobody filled in comes first, then the prices', () {
+  test('the prices come first; the usual foundation asks for nothing', () {
     var doc = _house();
-    expect(_next(doc)!.id, 'foundation');
-    expect(_next(doc)!.title, '填地基');
-    expect(_next(doc)!.reason, '地基还没填，造价先按示例算');
-    expect(_next(doc)!.tab, 'det');
-    doc = _do(doc, 'SetFoundation', {'field': 'height', 'value': 1200});
     expect(_next(doc)!.id, 'prices');
     expect(_next(doc)!.tab, 'cost');
     // Then what could be better, from the checks.
@@ -47,7 +42,7 @@ void main() {
     expect(next.areas, isNotEmpty);
   });
 
-  test('a plan not yet divided into rooms goes before its foundation', () {
+  test('a plan not yet divided into rooms goes before its prices', () {
     var n = 0;
     final doc = createHouse(
         name: 'a',

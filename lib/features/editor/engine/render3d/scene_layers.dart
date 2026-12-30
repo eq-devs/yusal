@@ -87,8 +87,8 @@ List<HouseLayer> roofBuildUp(HouseDocument doc, DerivedHouse derived) {
   final wall = doc.defaults.outerWallThickness.toDouble();
   List<Face3> plate(List<PlanRect> rects, double y0, double y1, Color c) => [
         for (final r in rects)
-          ...boxFaces(r.left / 1000, y0, deep - r.top / 1000, r.right / 1000, y1,
-              deep - r.bottom / 1000, c)
+          ...boxFaces(r.left / 1000, y0, deep - r.top / 1000, r.right / 1000,
+              y1, deep - r.bottom / 1000, c)
       ];
   final whole = insideRects(base);
   final inner = _inside(base, wall);

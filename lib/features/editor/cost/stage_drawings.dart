@@ -59,10 +59,11 @@ class _Strip extends CustomPainter {
     final ground = size.height - bed * k;
     final x = (size.width - w) / 2 - 14;
     final y = ground - h;
-    canvas.drawRect(Rect.fromLTWH(x - 100 * k, ground, w + 200 * k, bed * k),
-        Paint()..color = const Color(0xffc4a97e));
-    canvas.drawRect(
-        Rect.fromLTWH(x, y, w, h), Paint()..color = const Color(0xffa9aba6));
+    canvas
+      ..drawRect(Rect.fromLTWH(x - 100 * k, ground, w + 200 * k, bed * k),
+          Paint()..color = const Color(0xffc4a97e))
+      ..drawRect(
+          Rect.fromLTWH(x, y, w, h), Paint()..color = const Color(0xffa9aba6));
     final c = s.cover * k;
     final cage = Rect.fromLTWH(x + c, y + c, w - 2 * c, h - 2 * c);
     canvas.drawRRect(

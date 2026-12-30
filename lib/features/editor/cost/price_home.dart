@@ -504,6 +504,7 @@ class _RenderFit extends RenderBox
   _RenderFit(this._high);
   static const least = 250.0;
   double _high;
+  double get high => _high;
   set high(double v) {
     if (v == _high) return;
     _high = v;

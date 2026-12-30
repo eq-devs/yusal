@@ -150,16 +150,15 @@ extension CostQuoteChangePart on HouseEditorState {
               key: ValueKey(
                   'cost-caution-${trial.group}-${trial.value.name}-$i'),
               padding: const EdgeInsets.only(top: 10),
-              child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(YIcons.warning, size: 18, color: t.warnText),
-                    const SizedBox(width: 10),
-                    Expanded(
-                        child: Text(text,
-                            style: TextStyle(
-                                fontSize: 15, height: 1.35, color: t.ink))),
-                  ])),
+              child:
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(YIcons.warning, size: 18, color: t.warnText),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text(text,
+                        style: TextStyle(
+                            fontSize: 15, height: 1.35, color: t.ink))),
+              ])),
       ],
       const SizedBox(height: 10),
       Container(
@@ -253,8 +252,7 @@ extension CostQuoteChangePart on HouseEditorState {
   Widget _seen() => _two(
         (
           const Key('quote-revert'),
-          tr3('改回原来', 'Бұрынғысын қайтару', 'Вернуть как было',
-              'Put it back',
+          tr3('改回原来', 'Бұрынғысын қайтару', 'Вернуть как было', 'Put it back',
               ky: 'Мурункусун кайтаруу', uz: 'Avvalgisini qaytarish'),
           revertQuote
         ),

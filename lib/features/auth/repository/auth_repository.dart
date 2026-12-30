@@ -119,8 +119,8 @@ final class HttpAuthRepository implements AuthRepository {
   /// when it cannot be asked: the way in is then simply not offered.
   Future<bool> canResetPassword() async {
     try {
-      final data = await api.request('GET', '/auth/password/reset',
-          auth: false);
+      final data =
+          await api.request('GET', '/auth/password/reset', auth: false);
       return data is Map && data['on'] == true;
     } on ApiFailure {
       // Offline, or a server from before it could.

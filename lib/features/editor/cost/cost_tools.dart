@@ -48,7 +48,9 @@ extension CostToolsPart on HouseEditorState {
     final doc = history.present;
     final e = estimate;
     final c = costChoicesCache;
-    if (c != null && identical(c.doc, doc) && identical(c.book, priceBook) &&
+    if (c != null &&
+        identical(c.doc, doc) &&
+        identical(c.book, priceBook) &&
         identical(c.estimate, e)) {
       return c.choices;
     }
@@ -65,11 +67,10 @@ extension CostToolsPart on HouseEditorState {
         'innerUnit' => tr3('内墙材料', 'Ішкі қабырға материалы',
             'Материал внутренних стен', 'Inner wall material',
             ky: 'Ички дубал материалы', uz: 'Ichki devor materiali'),
-        'facade' => tr3('外饰面', 'Қасбет әрлеуі', 'Отделка фасада',
-            'Facade finish',
+        'facade' => tr3(
+            '外饰面', 'Қасбет әрлеуі', 'Отделка фасада', 'Facade finish',
             ky: 'Фасад жасалгасы', uz: 'Fasad pardozi'),
-        _ => tr3('屋面', 'Шатыр жабыны', 'Кровельное покрытие',
-            'Roof covering',
+        _ => tr3('屋面', 'Шатыр жабыны', 'Кровельное покрытие', 'Roof covering',
             ky: 'Чатыр жабуусу', uz: 'Tom qoplamasi'),
       };
 
@@ -97,14 +98,23 @@ extension CostToolsPart on HouseEditorState {
                 .replaceAll('{a}', dec(c.from.toStringAsFixed(2)))
                 .replaceAll('{b}', dec(c.to.toStringAsFixed(2)))
                 .replaceAll('{mm}', '${c.extra}'),
-            ChoiceRisk.storeys => tr3('{n} 层的房子用这种砌块承重，需要结构师核算。',
+            ChoiceRisk.storeys => tr3(
+                    '{n} 层的房子用这种砌块承重，需要结构师核算。',
                     '{n} қабатты үйге бұл блоктан көтергіш қабырғаны конструктор есептеуі керек.',
                     'Для дома в {n} эт. несущие стены из этого блока должен рассчитать конструктор.',
                     'For a house of {n} storeys, have an engineer check walls of this block for the load.',
                     ky: '{n} кабаттуу үйгө бул блоктон көтөрүүчү дубалды инженер эсептеши керек.',
                     uz: '{n} qavatli uy uchun bu blokdan yuk koʻtaruvchi devorni muhandis hisoblashi kerak.')
                 .replaceAll('{n}', '${c.from.round()}'),
-            ChoiceRisk.roofPitch => tr3('屋面坡度 {a}°，这种屋面一般要 {b}° 以上，否则容易漏水。',
+            ChoiceRisk.papers => tr3(
+                '能不能承重，要看产品证书和设计。',
+                'Жүк көтере ме, оны өнім паспорты мен жоба айтады.',
+                'Может ли нести нагрузку, скажут паспорт изделия и проект.',
+                'Only its papers and the project can say whether it may carry load.',
+                ky: 'Жүк көтөрөбү, аны буюмдун паспорту менен долбоор айтат.',
+                uz: 'Yuk koʻtara oladimi, buni mahsulot pasporti va loyiha aytadi.'),
+            ChoiceRisk.roofPitch => tr3(
+                    '屋面坡度 {a}°，这种屋面一般要 {b}° 以上，否则容易漏水。',
                     'Шатыр еңісі {a}°, бұл жабынға әдетте {b}° және одан жоғары керек, әйтпесе су өтуі мүмкін.',
                     'Уклон крыши {a}°, для этого покрытия обычно нужно от {b}°, иначе возможны протечки.',
                     'The roof slopes {a}°; this covering usually needs {b}° or more, or it may leak.',
@@ -112,7 +122,8 @@ extension CostToolsPart on HouseEditorState {
                     uz: 'Tom qiyaligi {a}°, bu qoplamaga odatda {b}° va undan yuqori kerak, aks holda suv oʻtishi mumkin.')
                 .replaceAll('{a}', '${c.from.round()}')
                 .replaceAll('{b}', '${c.to.round()}'),
-            ChoiceRisk.roofWeight => tr3('比金属屋面重得多（约 45 kg/m²），椽子和墙要按这个重量核算。',
+            ChoiceRisk.roofWeight => tr3(
+                '比金属屋面重得多（约 45 kg/m²），椽子和墙要按这个重量核算。',
                 'Металл жабыннан әлдеқайда ауыр (шамамен 45 кг/м²): итарқа мен қабырғаны осы салмаққа есептеу керек.',
                 'Намного тяжелее металла (около 45 кг/м²): стропила и стены нужно рассчитать на этот вес.',
                 'Much heavier than metal (about 45 kg/m²): the rafters and walls must be sized for it.',
@@ -146,13 +157,12 @@ extension CostToolsPart on HouseEditorState {
             ky: 'Даярдык жана документтер', uz: 'Tayyorgarlik va hujjatlar'),
         'found' => tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
             ky: 'Пайдубал', uz: 'Poydevor'),
-        'walls' => tr3('墙体与楼板', 'Қабырға және плиталар',
-            'Стены и перекрытия', 'Walls and floors',
+        'walls' => tr3('墙体与楼板', 'Қабырға және плиталар', 'Стены и перекрытия',
+            'Walls and floors',
             ky: 'Дубалдар жана жабуулар', uz: 'Devorlar va yopmalar'),
-        'roof' =>
-          tr3('屋顶', 'Шатыр', 'Кровля', 'Roof', ky: 'Чатыр', uz: 'Tom'),
-        'openings' => tr3('门窗', 'Есік-терезе', 'Окна и двери',
-            'Windows and doors',
+        'roof' => tr3('屋顶', 'Шатыр', 'Кровля', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+        'openings' => tr3(
+            '门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors',
             ky: 'Эшик-терезе', uz: 'Eshik-derazalar'),
         'mep' => tr3('水电暖', 'Су, электр, жылу', 'Вода, свет, тепло',
             'Water, power, heating',
@@ -160,8 +170,8 @@ extension CostToolsPart on HouseEditorState {
         'finish' => tr3('地面与装修', 'Еден және әрлеу', 'Полы и отделка',
             'Floors and finishing',
             ky: 'Пол жана жасалга', uz: 'Pol va pardoz'),
-        _ => tr3('院子与附属', 'Аула және қосалқы құрылыс',
-            'Участок и постройки', 'Plot and outbuildings',
+        _ => tr3('院子与附属', 'Аула және қосалқы құрылыс', 'Участок и постройки',
+            'Plot and outbuildings',
             ky: 'Короо жана кошумча курулуштар',
             uz: 'Hovli va yordamchi binolar'),
       };
@@ -172,18 +182,16 @@ extension CostToolsPart on HouseEditorState {
             ky: 'Даярдык', uz: 'Tayyorlov'),
         'found' => tr3('基础', 'Іргетас', 'Фундамент', 'Footing',
             ky: 'Пайдубал', uz: 'Poydevor'),
-        'walls' => tr3('墙体', 'Қабырға', 'Стены', 'Walls',
-            ky: 'Дубал', uz: 'Devor'),
-        'roof' =>
-          tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+        'walls' =>
+          tr3('墙体', 'Қабырға', 'Стены', 'Walls', ky: 'Дубал', uz: 'Devor'),
+        'roof' => tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
         'openings' => tr3('门窗', 'Есік-терезе', 'Окна, двери', 'Openings',
             ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
         'mep' => tr3('水电', 'Желілер', 'Сети', 'Utilities',
             ky: 'Тармактар', uz: 'Tarmoqlar'),
-        'finish' => tr3('装修', 'Әрлеу', 'Отделка', 'Finish',
-            ky: 'Жасалга', uz: 'Pardoz'),
-        'site' =>
-          tr3('院子', 'Аула', 'Двор', 'Yard', ky: 'Короо', uz: 'Hovli'),
+        'finish' =>
+          tr3('装修', 'Әрлеу', 'Отделка', 'Finish', ky: 'Жасалга', uz: 'Pardoz'),
+        'site' => tr3('院子', 'Аула', 'Двор', 'Yard', ky: 'Короо', uz: 'Hovli'),
         _ => costStageName(key),
       };
 
@@ -193,7 +201,9 @@ extension CostToolsPart on HouseEditorState {
     final e = estimate;
     final now = history.present.extras.cost.target;
     final text = await promptText(context,
-        title: tr3('你打算花多少钱盖这栋房子？', 'Үйге қанша жұмсамақсыз?',
+        title: tr3(
+            '你打算花多少钱盖这栋房子？',
+            'Үйге қанша жұмсамақсыз?',
             'Сколько вы планируете потратить на дом?',
             'How much do you mean to spend on the house?',
             ky: 'Үйгө канча коротууну пландап жатасыз?',
@@ -227,22 +237,23 @@ extension CostToolsPart on HouseEditorState {
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-        Text(
-                    over > 0.5
-                        ? '${tr3('超出目标', 'Мақсаттан асты', 'Сверх цели', 'Over the target', ky: 'Максаттан ашты', uz: 'Maqsaddan oshdi')} ${costCash(over.round(), cur)}'
-                        : '${tr3('离目标还剩', 'Мақсатқа дейін қалды', 'До цели осталось', 'Left under the target', ky: 'Максатка чейин калды', uz: 'Maqsadgacha qoldi')} ${costCash((-over).round(), cur)}',
-                    key: const ValueKey('cost-target-state'),
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                        color: over > 0.5 ? t.warn : t.ok)),
-        TextButton(
-            key: const ValueKey('cost-target-edit'),
-            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            onPressed: editCostTarget,
-            child: Text(
-                '${tr3('目标', 'Мақсат', 'Цель', 'Target', ky: 'Максат', uz: 'Maqsad')} ${costCash(target, cur)}')),
-      ]),
+            Text(
+                over > 0.5
+                    ? '${tr3('超出目标', 'Мақсаттан асты', 'Сверх цели', 'Over the target', ky: 'Максаттан ашты', uz: 'Maqsaddan oshdi')} ${costCash(over.round(), cur)}'
+                    : '${tr3('离目标还剩', 'Мақсатқа дейін қалды', 'До цели осталось', 'Left under the target', ky: 'Максатка чейин калды', uz: 'Maqsadgacha qoldi')} ${costCash((-over).round(), cur)}',
+                key: const ValueKey('cost-target-state'),
+                style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: over > 0.5 ? t.warn : t.ok)),
+            TextButton(
+                key: const ValueKey('cost-target-edit'),
+                style:
+                    TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                onPressed: editCostTarget,
+                child: Text(
+                    '${tr3('目标', 'Мақсат', 'Цель', 'Target', ky: 'Максат', uz: 'Maqsad')} ${costCash(target, cur)}')),
+          ]),
       ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
@@ -256,9 +267,8 @@ extension CostToolsPart on HouseEditorState {
   /// The choices that together bring the house inside the target, as one
   /// tap; or, when no set of them does, how far the materials can take it.
   List<Widget> costCombinationRows(double over, Currency cur, Tokens t) {
-    final combo =
-        bestCombination(costChoiceList(), over, doc: history.present,
-            together: (set) {
+    final combo = bestCombination(costChoiceList(), over, doc: history.present,
+        together: (set) {
       var doc = history.present;
       for (final c in set) {
         doc = withChoice(doc, c.group, c.value);
@@ -271,15 +281,15 @@ extension CostToolsPart on HouseEditorState {
     if (!combo.reaches) {
       return [
         Text(
-            tr3('材料全换成最省的，最多省 {a}，离目标还差 {b}：要再省，得改房子的大小。',
+            tr3(
+                    '材料全换成最省的，最多省 {a}，离目标还差 {b}：要再省，得改房子的大小。',
                     'Материалдарды түгел ауыстырса да ең көбі {a} үнемделеді, мақсатқа {b} жетпейді: үйдің өлшемін өзгерту керек.',
                     'Даже при замене всех материалов экономия не больше {a}, до цели не хватает {b}: нужно менять размер дома.',
                     'Changing every material saves {a} at most, {b} short of the target: to save more, change the size of the house.',
                     ky: 'Бардык материалдарды алмаштырса да эң көбү {a} үнөмдөлөт, максатка {b} жетпейт: үйдүн өлчөмүн өзгөртүү керек.',
                     uz: 'Barcha materiallar almashtirilsa ham koʻpi bilan {a} tejaladi, maqsadga {b} yetmaydi: uy oʻlchamini oʻzgartirish kerak.')
                 .replaceAll('{a}', costCash((-combo.delta).round(), cur))
-                .replaceAll(
-                    '{b}', costCash((over + combo.delta).round(), cur)),
+                .replaceAll('{b}', costCash((over + combo.delta).round(), cur)),
             key: const ValueKey('cost-combo-short'),
             style: muted)
       ];
@@ -297,14 +307,15 @@ extension CostToolsPart on HouseEditorState {
             }
             endUndoGroup();
           },
-          child: Text(
-              tr3('一起换这 {n} 处，进目标（共省 {a}）', 'Осы {n} жерді бірге ауыстыру (барлығы {a} үнем)',
-                      'Заменить эти {n} вместе и уложиться (экономия {a})',
-                      'Change these {n} together to fit the target (saves {a})',
-                      ky: 'Ушул {n} жерди чогуу алмаштыруу (жалпы {a} үнөм)',
-                      uz: 'Shu {n} joyni birga almashtirish (jami {a} tejam)')
-                  .replaceAll('{n}', '${combo.changes.length}')
-                  .replaceAll('{a}', costCash((-combo.delta).round(), cur)))),
+          child: Text(tr3(
+                  '一起换这 {n} 处，进目标（共省 {a}）',
+                  'Осы {n} жерді бірге ауыстыру (барлығы {a} үнем)',
+                  'Заменить эти {n} вместе и уложиться (экономия {a})',
+                  'Change these {n} together to fit the target (saves {a})',
+                  ky: 'Ушул {n} жерди чогуу алмаштыруу (жалпы {a} үнөм)',
+                  uz: 'Shu {n} joyni birga almashtirish (jami {a} tejam)')
+              .replaceAll('{n}', '${combo.changes.length}')
+              .replaceAll('{a}', costCash((-combo.delta).round(), cur)))),
       Padding(
           padding: const EdgeInsets.only(top: 2, bottom: 4),
           child: Text(
@@ -359,7 +370,9 @@ extension CostToolsPart on HouseEditorState {
           children: [
             Text(
                 here == 0
-                    ? tr3('这一阶段还没记付款', 'Бұл кезеңге төлем жазылмаған',
+                    ? tr3(
+                        '这一阶段还没记付款',
+                        'Бұл кезеңге төлем жазылмаған',
                         'За этот этап оплат не записано',
                         'Nothing written down as paid for this stage',
                         ky: 'Бул этапка төлөм жазылган эмес',
@@ -449,8 +462,8 @@ extension CostToolsPart on HouseEditorState {
                 await SharePlus.instance.share(ShareParams(text: text));
               }
             },
-            child: Text(tr3('发清单', 'Тізімді жіберу', 'Отправить список',
-                'Send the list',
+            child: Text(tr3(
+                '发清单', 'Тізімді жіберу', 'Отправить список', 'Send the list',
                 ky: 'Тизмени жөнөтүү', uz: 'Roʻyxatni yuborish'))),
       ]),
       for (final m in list.take(most))
@@ -480,7 +493,9 @@ extension CostToolsPart on HouseEditorState {
             ])),
       if (list.length > most)
         Text(
-            tr3('还有 {n} 项，在发出的清单里', 'тағы {n} жол жіберілетін тізімде',
+            tr3(
+                    '还有 {n} 项，在发出的清单里',
+                    'тағы {n} жол жіберілетін тізімде',
                     'ещё {n} поз. в отправляемом списке',
                     '{n} more, in the list you send',
                     ky: 'дагы {n} сап жөнөтүлүүчү тизмеде',
@@ -503,7 +518,10 @@ extension CostToolsPart on HouseEditorState {
     return [
       if (ideas.isNotEmpty) ...[
         Text(
-            tr3('能省钱的地方', 'Үнемдеуге болатын жерлер', 'Где можно сэкономить', 'Where money can be saved', ky: 'Үнөмдөөгө боло турган жерлер', uz: 'Tejash mumkin boʻlgan joylar'),
+            tr3('能省钱的地方', 'Үнемдеуге болатын жерлер', 'Где можно сэкономить',
+                'Where money can be saved',
+                ky: 'Үнөмдөөгө боло турган жерлер',
+                uz: 'Tejash mumkin boʻlgan joylar'),
             style: muted),
         for (final c in ideas) ...[
           InkWell(
@@ -536,7 +554,8 @@ extension CostToolsPart on HouseEditorState {
         ],
         ...costCombinationRows(over, cur, t),
         Text(
-            tr3('提醒按常用数值粗算，不是结构和热工计算；动工前请施工方确认。',
+            tr3(
+                '提醒按常用数值粗算，不是结构和热工计算；动工前请施工方确认。',
                 'Ескертулер әдеттегі мәндермен шамаланған, есеп емес; бастар алдында құрылысшыдан нақтылаңыз.',
                 'Предупреждения оценены по типовым значениям, это не расчёт; перед стройкой уточните у строителя.',
                 'The cautions are rough, from the usual figures, not a calculation; check with your builder before building.',
@@ -546,7 +565,13 @@ extension CostToolsPart on HouseEditorState {
             style: muted),
       ] else
         Text(
-            tr3('材料已经是最省的：要再省，得改房子的大小。', 'Материалдар ең арзаны: одан әрі үнемдеу үшін үйдің өлшемін өзгертіңіз.', 'Материалы уже самые недорогие: дальше экономит только размер дома.', 'The materials are already the cheapest: to save more, change the size of the house.', ky: 'Материалдар эң арзаны: дагы үнөмдөө үчүн үйдүн өлчөмүн өзгөртүңүз.', uz: 'Materiallar eng arzoni: yana tejash uchun uy oʻlchamini oʻzgartiring.'),
+            tr3(
+                '材料已经是最省的：要再省，得改房子的大小。',
+                'Материалдар ең арзаны: одан әрі үнемдеу үшін үйдің өлшемін өзгертіңіз.',
+                'Материалы уже самые недорогие: дальше экономит только размер дома.',
+                'The materials are already the cheapest: to save more, change the size of the house.',
+                ky: 'Материалдар эң арзаны: дагы үнөмдөө үчүн үйдүн өлчөмүн өзгөртүңүз.',
+                uz: 'Materiallar eng arzoni: yana tejash uchun uy oʻlchamini oʻzgartiring.'),
             style: muted),
     ];
   }
@@ -588,7 +613,11 @@ extension CostToolsPart on HouseEditorState {
     }
     if (kept || !mounted) return;
     update(() => costPlans = before);
-    showToast(context, tr3('方案没有存下来，请再试一次', 'Нұсқа сақталмады, қайталап көріңіз',
+    showToast(
+        context,
+        tr3(
+            '方案没有存下来，请再试一次',
+            'Нұсқа сақталмады, қайталап көріңіз',
             'Вариант не сохранён, попробуйте ещё раз',
             "The plan wasn't kept; try again",
             ky: 'Вариант сакталган жок, кайра аракет кылыңыз',
@@ -604,7 +633,9 @@ extension CostToolsPart on HouseEditorState {
       n++;
     }
     final name = await promptText(context,
-        title: tr3('把现在的房子和总价存成方案', 'Қазіргі үй мен бағаны нұсқа етіп сақтау',
+        title: tr3(
+            '把现在的房子和总价存成方案',
+            'Қазіргі үй мен бағаны нұсқа етіп сақтау',
             'Сохранить нынешний дом и итог как вариант',
             'Keep the house as it is now, and the total, as a plan',
             ky: 'Азыркы үйдү жана жыйынтыкты вариант катары сактоо',
@@ -629,7 +660,11 @@ extension CostToolsPart on HouseEditorState {
       if (was != null) {
         replaceDesign(SavedPlan.restored(was, history.present));
         update(() => costPlanOpen = null);
-        showToast(context, tr3('已回到“{n}”的房子，可以撤销', '«{n}» үйіне оралдық, қайтаруға болады',
+        showToast(
+            context,
+            tr3(
+                    '已回到“{n}”的房子，可以撤销',
+                    '«{n}» үйіне оралдық, қайтаруға болады',
                     'Дом возвращён к «{n}»; это можно отменить',
                     'The house is back to "{n}"; this can be undone',
                     ky: 'Үй «{n}» вариантына кайтты; артка кайтарса болот',
@@ -697,7 +732,9 @@ extension CostToolsPart on HouseEditorState {
     final rows = <Widget>[
       const SizedBox(height: 8),
       Text(
-          tr3('存下的方案，和现在比', 'Сақталған нұсқалар, қазіргімен салыстыру',
+          tr3(
+              '存下的方案，和现在比',
+              'Сақталған нұсқалар, қазіргімен салыстыру',
               'Сохранённые варианты против текущего',
               'Plans kept, against the house now',
               ky: 'Сакталган варианттар, азыркы менен салыштыруу',
@@ -750,7 +787,8 @@ extension CostToolsPart on HouseEditorState {
             key: const ValueKey('cost-plan-repriced'),
             padding: const EdgeInsets.only(left: 12, bottom: 2),
             child: Text(
-                tr3('存的时候是 {a}，价格变了：这里按今天的价格算。',
+                tr3(
+                        '存的时候是 {a}，价格变了：这里按今天的价格算。',
                         'Сақталғанда {a} болған, бағалар өзгерді: мұнда бүгінгі бағамен есептелген.',
                         'При сохранении было {a}, цены изменились: здесь посчитано по сегодняшним.',
                         "It came to {a} when kept and prices have changed since: here it is at today's prices.",
@@ -765,8 +803,24 @@ extension CostToolsPart on HouseEditorState {
             padding: const EdgeInsets.only(left: 12, bottom: 2),
             child: Text(
                 (p.design != null
-                        ? tr3('存方案时房子是 {a}，之后改过大小。回到这个方案会把房型也换回去。', 'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Нұсқаға оралсаңыз, жоспар да қайтады.', 'При сохранении дом был {a}, потом размер менялся. Возврат к варианту вернёт и планировку.', 'The house was {a} when this was kept and has changed size since. Going back to the plan brings its layout back too.', ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Вариантка кайтсаңыз, план да кайтат.', uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Variantga qaytsangiz, reja ham qaytadi.')
-                        : tr3('存方案时房子是 {a}，之后改过大小。这个旧方案只记了材料，没记房型。', 'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Бұл ескі нұсқа тек материалдарды сақтаған.', 'При сохранении дом был {a}, потом размер менялся. Этот старый вариант хранит только материалы, не планировку.', 'The house was {a} when this was kept and has changed size since. This older plan kept the materials only, not the layout.', ky: 'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Бул эски вариант материалдарды гана сактаган.', uz: 'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Bu eski variant faqat materiallarni saqlagan.'))
+                        ? tr3(
+                            '存方案时房子是 {a}，之后改过大小。回到这个方案会把房型也换回去。',
+                            'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Нұсқаға оралсаңыз, жоспар да қайтады.',
+                            'При сохранении дом был {a}, потом размер менялся. Возврат к варианту вернёт и планировку.',
+                            'The house was {a} when this was kept and has changed size since. Going back to the plan brings its layout back too.',
+                            ky:
+                                'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Вариантка кайтсаңыз, план да кайтат.',
+                            uz:
+                                'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Variantga qaytsangiz, reja ham qaytadi.')
+                        : tr3(
+                            '存方案时房子是 {a}，之后改过大小。这个旧方案只记了材料，没记房型。',
+                            'Нұсқа сақталғанда үй {a} болған, кейін өлшемі өзгерді. Бұл ескі нұсқа тек материалдарды сақтаған.',
+                            'При сохранении дом был {a}, потом размер менялся. Этот старый вариант хранит только материалы, не планировку.',
+                            'The house was {a} when this was kept and has changed size since. This older plan kept the materials only, not the layout.',
+                            ky:
+                                'Сакталганда үй {a} болгон, кийин өлчөмү өзгөргөн. Бул эски вариант материалдарды гана сактаган.',
+                            uz:
+                                'Saqlanganda uy {a} edi, keyin oʻlchami oʻzgargan. Bu eski variant faqat materiallarni saqlagan.'))
                     .replaceAll('{a}',
                         '${dec(p.area!.toStringAsFixed(1))} ${unitName('m2')}'),
                 style: TextStyle(color: t.warn, fontSize: 13))));
@@ -816,7 +870,9 @@ extension CostToolsPart on HouseEditorState {
               TextButton(
                   key: const ValueKey('cost-plan-restore'),
                   onPressed: () => restoreCostPlan(p),
-                  child: Text(tr3('回到这个方案的房子', 'Осы нұсқаның үйіне оралу',
+                  child: Text(tr3(
+                      '回到这个方案的房子',
+                      'Осы нұсқаның үйіне оралу',
                       'Вернуть дом этого варианта',
                       "Go back to this plan's house",
                       ky: 'Ушул варианттын үйүнө кайтуу',
@@ -825,15 +881,17 @@ extension CostToolsPart on HouseEditorState {
               TextButton(
                   key: const ValueKey('cost-plan-restore'),
                   onPressed: () => restoreCostPlan(p),
-                  child: Text(tr3('换回这个方案的材料', 'Осы нұсқаның материалдарына оралу',
+                  child: Text(tr3(
+                      '换回这个方案的材料',
+                      'Осы нұсқаның материалдарына оралу',
                       'Вернуть материалы этого варианта',
                       "Go back to this plan's materials",
                       ky: 'Ушул варианттын материалдарына кайтуу',
                       uz: 'Shu variant materiallariga qaytish'))),
             TextButton(
                 key: const ValueKey('cost-plan-delete'),
-                onPressed: () => storeCostPlans(
-                    [...plans.where((x) => x.name != p.name)]),
+                onPressed: () =>
+                    storeCostPlans([...plans.where((x) => x.name != p.name)]),
                 child: Text(deleteText)),
           ])));
     }
@@ -877,7 +935,9 @@ extension CostToolsPart on HouseEditorState {
       Row(children: [
         Expanded(
             child: Text(
-                tr3('到这一步预计累计花费', 'Осы кезеңнің соңына дейінгі болжамды шығын',
+                tr3(
+                    '到这一步预计累计花费',
+                    'Осы кезеңнің соңына дейінгі болжамды шығын',
                     'Расчётные затраты к концу этапа',
                     'Estimated cost by the end of this stage',
                     ky: 'Ушул этаптын аягына чейинки болжолдуу чыгым',
@@ -1023,7 +1083,9 @@ extension CostToolsPart on HouseEditorState {
         if (m.quantity > 0 && split.buyShare(m.key) > 0)
           '- ${costMaterialName(m.key)}${m.detail.isEmpty ? '' : ' ${m.detail}'}: ${costQty(m.quantity * split.buyShare(m.key), m.unit)}',
       '',
-      tr3('请分别报材料价和人工价，谢谢。', 'Материал мен жұмыс бағасын бөлек жазыңызшы, рақмет.',
+      tr3(
+          '请分别报材料价和人工价，谢谢。',
+          'Материал мен жұмыс бағасын бөлек жазыңызшы, рақмет.',
           'Пожалуйста, укажите отдельно цену материалов и работы. Спасибо.',
           'Please quote the materials and the labour separately. Thank you.',
           ky: 'Материал менен иштин баасын өзүнчө жазыңызчы, рахмат.',
@@ -1098,8 +1160,7 @@ extension CostToolsPart on HouseEditorState {
         'amount': p.budget.round(),
         'labour': p.labour.round(),
         'materials_to_buy': split.toBuy(p).round(),
-        'share_percent':
-            e.total <= 0 ? 0 : (p.budget / e.total * 100).round(),
+        'share_percent': e.total <= 0 ? 0 : (p.budget / e.total * 100).round(),
       } else
         'parts': {for (final x in split.parts) x.part: x.budget.round()},
       if (history.present.extras.cost.target != null)

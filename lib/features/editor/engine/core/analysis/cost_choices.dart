@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -85,8 +86,17 @@ HouseDocument withChoice(HouseDocument doc, String group, Enum value) {
       });
 }
 
-List<Enum> _values(String group) => switch (group) {
-      'outerUnit' || 'innerUnit' => MasonryUnit.values,
+/// Units something is known to cost: what a house of any other would come to
+/// cannot be said.
+bool unitPriced(MasonryUnit u, Currency cur, CostSpec spec, PriceBook? book) =>
+    productPrice(u.key, cur, spec, book: book) != null;
+
+List<Enum> _values(String group, bool Function(MasonryUnit) priced) =>
+    switch (group) {
+      'outerUnit' || 'innerUnit' => [
+          for (final u in MasonryUnit.values)
+            if (priced(u)) u
+        ],
       'facade' => FacadeFinish.values,
       _ => RoofCovering.values,
     };
@@ -104,8 +114,11 @@ List<CostChoice> costChoices(HouseDocument doc, DerivedHouse derived,
   final out = <CostChoice>[];
   for (final group in choiceGroups.keys) {
     final current = choiceNow(doc, group);
+    final spec = doc.extras.cost;
+    final region = regionalBook(spec, cur, book);
     final list = [
-      for (final v in _values(group))
+      for (final v in _values(
+          group, (u) => u == current || unitPriced(u, cur, spec, region)))
         () {
           final total = v == current
               ? now
@@ -133,6 +146,10 @@ enum ChoiceRisk {
   /// The block carries a house of this many storeys only if an engineer
   /// says so.
   storeys,
+
+  /// Whether it may carry, and how much, only its papers and the project
+  /// can say.
+  papers,
 
   /// The roof is too shallow for the covering.
   roofPitch,
@@ -188,6 +205,10 @@ List<ChoiceCaution> choiceCautions(
     if (value == MasonryUnit.cinder && storeys >= 2 ||
         value == MasonryUnit.aerated && storeys >= 3) {
       out.add(ChoiceCaution(ChoiceRisk.storeys, from: storeys + 0.0));
+    }
+    if (!const {MasonryUnit.aerated, MasonryUnit.brick, MasonryUnit.cinder}
+        .contains(value)) {
+      out.add(const ChoiceCaution(ChoiceRisk.papers));
     }
   } else if (value is RoofCovering && doc.roof.pitched) {
     final pitch = doc.roof.pitchDeg ?? 0;
@@ -400,6 +421,13 @@ const _stageBuilds = {
 /// what it is estimated to have cost by then. The last step's
 /// [BuildStep.due] is the estimate's total. The user's own lines are paid with the finishing.
 List<BuildStep> buildSteps(CostEstimate estimate) {
+  final builds = estimate.sevenStages
+      ? {
+          ..._stageBuilds,
+          'walls': const ['outerWalls', 'innerWalls'],
+          'roof': const ['floors', 'balcony', 'roof', 'attic', 'chimney'],
+        }
+      : _stageBuilds;
   final budgets = stageBudgets(estimate);
   final known = {for (final l in stageCosts.values) ...l};
   final share = 1 + estimate.reserveShare;
@@ -413,7 +441,7 @@ List<BuildStep> buildSteps(CostEstimate estimate) {
   var due = 0.0;
   for (final stage in stageCosts.keys) {
     final amount = (budgets[stage] ?? 0) + (stage == 'finish' ? rest : 0);
-    standing.addAll(_stageBuilds[stage] ?? const []);
+    standing.addAll(builds[stage] ?? const []);
     due += amount;
     out.add(BuildStep(
         stage: stage, parts: {...standing}, amount: amount, due: due));
@@ -557,7 +585,7 @@ class SavedPlan {
   List<(String, Map<String, dynamic>)> commandsFor(HouseDocument doc) => [
         for (final g in choiceGroups.keys)
           if (choices[g] != null && choices[g] != choiceNow(doc, g).name)
-            for (final v in _values(g))
+            for (final v in _values(g, (_) => true))
               if (v.name == choices[g])
                 CostChoice(
                         group: g,

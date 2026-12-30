@@ -58,8 +58,8 @@ Future<Map<String, String>?> askCostForm(BuildContext context,
                 child: _CostForm(title, fields, ok, problem, submit, remove))));
 
 class _CostForm extends StatefulWidget {
-  const _CostForm(this.title, this.fields, this.ok, this.problem, this.submit,
-      this.remove);
+  const _CostForm(
+      this.title, this.fields, this.ok, this.problem, this.submit, this.remove);
   final String title;
   final List<CostField> fields;
   final String ok;
@@ -108,7 +108,9 @@ class _CostFormState extends State<_CostForm> {
     final t = Tokens.of(context);
     // A number that cannot be read is wrong whatever else is said.
     final unread = widget.fields.any((f) =>
-        f.number && values[f.key]!.isNotEmpty && parseAmount(values[f.key]!) == null);
+        f.number &&
+        values[f.key]!.isNotEmpty &&
+        parseAmount(values[f.key]!) == null);
     final problem = unread
         ? tr3('数字没看懂', 'Сан түсініксіз', 'Число не распознано',
             'That number cannot be read',
@@ -158,8 +160,7 @@ class _CostFormState extends State<_CostForm> {
           keyboardType: f.number
               ? const TextInputType.numberWithOptions(decimal: true)
               : null,
-          decoration:
-              InputDecoration(labelText: f.label, suffixText: f.suffix),
+          decoration: InputDecoration(labelText: f.label, suffixText: f.suffix),
           onChanged: (v) => put(f.key, v));
     }
 
@@ -171,9 +172,7 @@ class _CostFormState extends State<_CostForm> {
             children: [
               Text(widget.title,
                   style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: t.ink)),
+                      fontSize: 18, fontWeight: FontWeight.w700, color: t.ink)),
               for (final f in widget.fields)
                 if ((all || !f.more) && (f.when?.call(values) ?? true))
                   Padding(
@@ -195,7 +194,8 @@ class _CostFormState extends State<_CostForm> {
                         liveRegion: true,
                         child: Text(said,
                             key: const Key('form-problem'),
-                            style: TextStyle(fontSize: 14, color: t.warnText)))),
+                            style:
+                                TextStyle(fontSize: 14, color: t.warnText)))),
               const SizedBox(height: 14),
               OverflowBar(
                   alignment: MainAxisAlignment.end,
@@ -203,21 +203,21 @@ class _CostFormState extends State<_CostForm> {
                   spacing: 8,
                   overflowSpacing: 4,
                   children: [
-                if (widget.remove != null)
-                  TextButton(
-                      key: const Key('form-remove'),
-                      style: TextButton.styleFrom(foregroundColor: t.crit),
-                      onPressed: () =>
-                          Navigator.pop(context, const {'remove': 'yes'}),
-                      child: Text(widget.remove!)),
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(cancelText)),
-                FilledButton(
-                    key: const Key('form-ok'),
-                    onPressed: problem != null || busy ? null : send,
-                    child: Text(widget.ok)),
-              ]),
+                    if (widget.remove != null)
+                      TextButton(
+                          key: const Key('form-remove'),
+                          style: TextButton.styleFrom(foregroundColor: t.crit),
+                          onPressed: () =>
+                              Navigator.pop(context, const {'remove': 'yes'}),
+                          child: Text(widget.remove!)),
+                    TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(cancelText)),
+                    FilledButton(
+                        key: const Key('form-ok'),
+                        onPressed: problem != null || busy ? null : send,
+                        child: Text(widget.ok)),
+                  ]),
             ]));
   }
 }

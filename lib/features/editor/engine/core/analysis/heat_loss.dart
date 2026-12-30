@@ -171,14 +171,20 @@ Map<String, double> _ownerAreas(FloorBase base) {
 /// Thermal conductivity of masonry of each unit, thousandths of W/(m·K):
 /// solid ceramic brick and hollow cinder block on cement mortar. Aerated
 /// block keeps the figure of the wall's own block layer.
-const unitLambda = {MasonryUnit.brick: 700, MasonryUnit.cinder: 500};
+final unitLambda = {
+  for (final e in masonryCatalog.entries)
+    if (e.value.lambda != null) e.key: e.value.lambda!
+};
 
 /// U of the outside wall of [doc], W/(m²·K), laid from [unit] (what the
 /// estimate says it is laid from when null): the block layer of the
 /// build-up conducts as that unit does. A conductivity the user typed in
 /// for the layer is theirs and stays.
 double outerWallU(HouseDocument doc, [MasonryUnit? unit]) {
-  final lambda = unitLambda[unit ?? doc.extras.cost.outerUnit];
+  final of = unit ?? doc.extras.cost.outerUnit;
+  // The maker's own figure comes before the handbook's.
+  final said = doc.extras.cost.details.block(of).passport.lambda;
+  final lambda = said > 0 ? said : unitLambda[of];
   return wallU([
     for (final l in doc.extras.wallLayers)
       l.material == LayerMaterial.block && l.lambda == null && lambda != null

@@ -37,7 +37,8 @@ class _TypewriterState extends State<Typewriter>
 
   void _start() {
     final n = widget.text.characters.length;
-    final ms = math.min(widget.cap.inMilliseconds, widget.perChar.inMilliseconds * n);
+    final ms =
+        math.min(widget.cap.inMilliseconds, widget.perChar.inMilliseconds * n);
     _c.duration = Duration(milliseconds: math.max(1, ms));
     if (Motion.reduced(context) || n == 0) {
       _c.value = 1;
@@ -181,8 +182,7 @@ class Marquee extends StatefulWidget {
   State<Marquee> createState() => _MarqueeState();
 }
 
-class _MarqueeState extends State<Marquee>
-    with SingleTickerProviderStateMixin {
+class _MarqueeState extends State<Marquee> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this);
 
   @override
@@ -362,7 +362,8 @@ class _GlitchState extends State<Glitch> with SingleTickerProviderStateMixin {
       builder: (context, child) {
         final v = _c.value;
         if (v >= 1) return child!;
-        final dx = _steps[(v * _steps.length).floor().clamp(0, _steps.length - 1)];
+        final dx =
+            _steps[(v * _steps.length).floor().clamp(0, _steps.length - 1)];
         Widget ghost(Color c, double shift) => Transform.translate(
             offset: Offset(shift, 0),
             child: Opacity(
@@ -523,8 +524,8 @@ class _InkTrailState extends State<InkTrail>
 }
 
 class _InkPainter extends CustomPainter {
-  _InkPainter(Listenable frame, this.ink, this.now, this.point, this.color,
-      this.life)
+  _InkPainter(
+      Listenable frame, this.ink, this.now, this.point, this.color, this.life)
       : super(repaint: frame);
   final List<(Offset, double)> ink;
   final double Function() now;
@@ -603,8 +604,8 @@ class _KineticTextState extends State<KineticText>
 
   void _play() {
     _c
-      ..duration = Duration(
-          milliseconds: (_units.length * _step + _land).round())
+      ..duration =
+          Duration(milliseconds: (_units.length * _step + _land).round())
       ..forward(from: 0);
   }
 
@@ -650,8 +651,8 @@ class _KineticTextState extends State<KineticText>
                           WidgetSpan(
                               alignment: PlaceholderAlignment.baseline,
                               baseline: TextBaseline.alphabetic,
-                              child: _word(
-                                  unit, ((ms - i * _step) / _land).clamp(0, 1))),
+                              child: _word(unit,
+                                  ((ms - i * _step) / _land).clamp(0, 1))),
                       ]),
                       style: widget.style,
                       maxLines: widget.maxLines,
@@ -715,8 +716,7 @@ class _FlipState extends State<Flip> with SingleTickerProviderStateMixin {
 
   /// How far off its new place it was last, in the frame being painted.
   Offset _moved(RenderBox box) {
-    final seats =
-        context.getInheritedWidgetOfExactType<_FlipSeats>()?.seats;
+    final seats = context.getInheritedWidgetOfExactType<_FlipSeats>()?.seats;
     if (seats == null) return Offset.zero;
     // Where it sits in the scrolled content, so scrolling is not a move.
     final scroll = Scrollable.maybeOf(context);
@@ -768,8 +768,7 @@ class _FlipBox extends SingleChildRenderObjectWidget {
       _RenderFlip(clock, moved);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderFlip box) =>
-      box.look();
+  void updateRenderObject(BuildContext context, _RenderFlip box) => box.look();
 }
 
 /// Looks for its new place while painting, when the whole list is laid
@@ -806,8 +805,7 @@ class _RenderFlip extends RenderProxyBox {
   }
 
   Offset get _shift =>
-      _from *
-      (_waiting ? 1 : 1 - Curves.easeOutCubic.transform(_clock.value));
+      _from * (_waiting ? 1 : 1 - Curves.easeOutCubic.transform(_clock.value));
 
   @override
   void paint(PaintingContext context, Offset offset) {

@@ -18,7 +18,9 @@ class CritiquesPage extends StatelessWidget {
   /// Opens the design; without it there is no button.
   final VoidCallback? onEdit;
 
-  String _title(int n) => tr3('$n 条点评', '$n пікір', 'Отзывы: $n', n == 1 ? '1 review' : '$n reviews', ky: '$n пикир', uz: '$n ta fikr');
+  String _title(int n) => tr3(
+      '$n 条点评', '$n пікір', 'Отзывы: $n', n == 1 ? '1 review' : '$n reviews',
+      ky: '$n пикир', uz: '$n ta fikr');
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +63,10 @@ class CritiquesPage extends StatelessWidget {
                             Navigator.of(context).pop();
                             edit();
                           },
-                          child: Text(tr3('去改设计', 'Жобаны түзету', 'Править проект', 'Edit the design', ky: 'Долбоорду оңдоо', uz: 'Loyihani tuzatish')))));
+                          child: Text(tr3('去改设计', 'Жобаны түзету',
+                              'Править проект', 'Edit the design',
+                              ky: 'Долбоорду оңдоо',
+                              uz: 'Loyihani tuzatish')))));
         });
   }
 }

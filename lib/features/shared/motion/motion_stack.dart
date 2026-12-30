@@ -26,11 +26,11 @@ class _MotionIndexedStackState extends State<MotionIndexedStack>
 
   /// The page left and the page shown; the same one at rest.
   late int _from = widget.index;
-  late final _way = AnimationController(
-      vsync: this, duration: Motion.enter, value: 1)
-    ..addStatusListener((s) {
-      if (s.isCompleted) setState(() => _from = widget.index);
-    });
+  late final _way =
+      AnimationController(vsync: this, duration: Motion.enter, value: 1)
+        ..addStatusListener((s) {
+          if (s.isCompleted) setState(() => _from = widget.index);
+        });
 
   @override
   void didUpdateWidget(MotionIndexedStack old) {
@@ -89,9 +89,8 @@ class _MotionIndexedStackState extends State<MotionIndexedStack>
                                 final here =
                                     i == to ? _way.value : 1 - _way.value;
                                 return Opacity(
-                                    opacity: to != _from && i == above
-                                        ? here
-                                        : 1,
+                                    opacity:
+                                        to != _from && i == above ? here : 1,
                                     child: Transform.scale(
                                         scale: lerpDouble(
                                             Motion.tabScale, 1, here),

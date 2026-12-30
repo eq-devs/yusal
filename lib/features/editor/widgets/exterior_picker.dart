@@ -37,8 +37,7 @@ extension ExteriorPickerPart on HouseEditorState {
           floors: doc.floors,
           roof: doc.roof,
           extras: doc.extras.copyWith(exterior: e));
-      return (houseEstimate(next,
-                      currency: now.currency, book: priceBook)
+      return (houseEstimate(next, currency: now.currency, book: priceBook)
                   .total -
               now.total)
           .round();

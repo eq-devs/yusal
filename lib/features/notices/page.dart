@@ -96,7 +96,10 @@ class _NoticesCardState extends ConsumerState<NoticesCard> {
                     children: [
                       Row(children: [
                         Expanded(
-                            child: Text(tr3('通知', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'),
+                            child: Text(
+                                tr3('通知', 'Хабарламалар', 'Уведомления',
+                                    'Notifications',
+                                    ky: 'Билдирмелер', uz: 'Bildirishnomalar'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: YText.bodyStrong)),
@@ -114,8 +117,7 @@ class _NoticesCardState extends ConsumerState<NoticesCard> {
                                   width: 6,
                                   height: 6,
                                   decoration: BoxDecoration(
-                                      color: t.accent,
-                                      shape: BoxShape.circle)),
+                                      color: t.accent, shape: BoxShape.circle)),
                               const SizedBox(width: YSpace.sm),
                               Expanded(
                                   child: Text(noticeLine(n),
@@ -124,8 +126,8 @@ class _NoticesCardState extends ConsumerState<NoticesCard> {
                                       style: YText.label)),
                               const SizedBox(width: YSpace.sm),
                               Text(ago(n.createdAt, context.now),
-                                  style: YText.caption
-                                      .copyWith(color: t.muted)),
+                                  style:
+                                      YText.caption.copyWith(color: t.muted)),
                             ])),
                     ]))));
   }
@@ -135,7 +137,8 @@ class _NoticesCardState extends ConsumerState<NoticesCard> {
 enum NoticeGroup { comments, interactions, system }
 
 NoticeGroup noticeGroup(NoticeKind k) => switch (k) {
-      NoticeKind.postCommented || NoticeKind.commentReplied =>
+      NoticeKind.postCommented ||
+      NoticeKind.commentReplied =>
         NoticeGroup.comments,
       NoticeKind.postLiked ||
       NoticeKind.commentHelpful ||
@@ -145,9 +148,13 @@ NoticeGroup noticeGroup(NoticeKind k) => switch (k) {
     };
 
 String noticeGroupName(NoticeGroup g) => switch (g) {
-      NoticeGroup.comments => tr3('评论', 'Пікірлер', 'Комментарии', 'Comments', ky: 'Комментарийлер', uz: 'Izohlar'),
-      NoticeGroup.interactions => tr3('互动', 'Белсенділік', 'Активность', 'Activity', ky: 'Активдүүлүк', uz: 'Faollik'),
-      NoticeGroup.system => tr3('系统', 'Жүйе', 'Система', 'System', ky: 'Система', uz: 'Tizim'),
+      NoticeGroup.comments => tr3('评论', 'Пікірлер', 'Комментарии', 'Comments',
+          ky: 'Комментарийлер', uz: 'Izohlar'),
+      NoticeGroup.interactions => tr3(
+          '互动', 'Белсенділік', 'Активность', 'Activity',
+          ky: 'Активдүүлүк', uz: 'Faollik'),
+      NoticeGroup.system =>
+        tr3('系统', 'Жүйе', 'Система', 'System', ky: 'Система', uz: 'Tizim'),
     };
 
 IconData _groupIcon(NoticeGroup g) => switch (g) {
@@ -164,7 +171,9 @@ String noticeLine(AppNotification n) => n.actorName.isNotEmpty &&
     ? '${n.actorName}${appLang == AppLang.zh ? '：' : ': '}${n.text}'
     : noticeEvent(n);
 
-String _unreadLabel(int n) => tr3('$n 条未读', '$n оқылмаған', 'Непрочитанных: $n', '$n unread', ky: '$n окулбаган', uz: '$n ta oʻqilmagan');
+String _unreadLabel(int n) =>
+    tr3('$n 条未读', '$n оқылмаған', 'Непрочитанных: $n', '$n unread',
+        ky: '$n окулбаган', uz: '$n ta oʻqilmagan');
 
 /// The unread count on a row, read out as "3 unread".
 Widget _countBadge(YTokens t, int unread) => Semantics(
@@ -181,10 +190,17 @@ class _SignInFirst extends StatelessWidget {
   @override
   Widget build(BuildContext context) => EmptyState(
       icon: YIcons.bell,
-      title: tr3('登录后查看通知', 'Хабарламаларды көру үшін кіріңіз', 'Войдите, чтобы увидеть уведомления', 'Sign in to see your notifications', ky: 'Билдирмелерди көрүү үчүн кириңиз', uz: 'Bildirishnomalarni koʻrish uchun kiring'),
+      title: tr3(
+          '登录后查看通知',
+          'Хабарламаларды көру үшін кіріңіз',
+          'Войдите, чтобы увидеть уведомления',
+          'Sign in to see your notifications',
+          ky: 'Билдирмелерди көрүү үчүн кириңиз',
+          uz: 'Bildirishnomalarni koʻrish uchun kiring'),
       action: FilledButton(
           onPressed: () => requireLogin(context),
-          child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))));
+          child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in',
+              ky: 'Кирүү', uz: 'Kirish'))));
 }
 
 /// The message center: every notice newest first, narrowed by a pill to
@@ -240,13 +256,13 @@ class _NoticesPageState extends State<NoticesPage> {
 
   @override
   // Rebuilt on sign-in and sign-out.
-  Widget build(BuildContext context) =>
-      OnChange(builder: _build);
+  Widget build(BuildContext context) => OnChange(builder: _build);
 
   Widget _build(BuildContext context) {
     watchLang(context);
     final t = YTokens.of(context);
-    final title = Text(tr3('通知', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'));
+    final title = Text(tr3('通知', 'Хабарламалар', 'Уведомления', 'Notifications',
+        ky: 'Билдирмелер', uz: 'Bildirishnomalar'));
     if (context.session.currentAccount == null) {
       return Scaffold(appBar: AppBar(title: title), body: const _SignInFirst());
     }
@@ -282,7 +298,9 @@ class _NoticesPageState extends State<NoticesPage> {
                                     badge: g == null
                                         ? YIcons.bell
                                         : _groupIcon(g)),
-                                title: tr3('还没有通知', 'Хабар жоқ', 'Пока пусто', 'Nothing yet', ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
+                                title: tr3('还没有通知', 'Хабар жоқ', 'Пока пусто',
+                                    'Nothing yet',
+                                    ky: 'Азырынча бош', uz: 'Hozircha boʻsh')))
                       else
                         for (final (i, n) in shown.indexed)
                           AccordionItem(
@@ -311,13 +329,16 @@ class _NoticesPageState extends State<NoticesPage> {
                             _readingAll = true;
                             final Object? done;
                             try {
-                            done = await attempt(context, () async {
-                              await context
-                                  .read(notificationRepositoryProvider)
-                                  .markAllRead();
-                              return true;
-                            },
-                                success: tr3('已全部标为已读', 'Барлығы оқылды', 'Все прочитаны', 'All marked read', ky: 'Баары окулду', uz: 'Hammasi oʻqildi'));
+                              done = await attempt(context, () async {
+                                await context
+                                    .read(notificationRepositoryProvider)
+                                    .markAllRead();
+                                return true;
+                              },
+                                  success: tr3('已全部标为已读', 'Барлығы оқылды',
+                                      'Все прочитаны', 'All marked read',
+                                      ky: 'Баары окулду',
+                                      uz: 'Hammasi oʻqildi'));
                             } finally {
                               _readingAll = false;
                             }
@@ -327,7 +348,10 @@ class _NoticesPageState extends State<NoticesPage> {
                           },
                     // Off with nothing unread; a long label would not fit
                     // the bar at large text sizes.
-                    tooltip: tr3('全部标为已读', 'Бәрін оқылды деп белгілеу', 'Отметить все прочитанными', 'Mark all read', ky: 'Баарын окулду деп белгилөө', uz: 'Hammasini oʻqildi deb belgilash'),
+                    tooltip: tr3('全部标为已读', 'Бәрін оқылды деп белгілеу',
+                        'Отметить все прочитанными', 'Mark all read',
+                        ky: 'Баарын окулду деп белгилөө',
+                        uz: 'Hammasini oʻqildi deb belgilash'),
                     icon: const Icon(YIcons.check)),
                 const SizedBox(width: YSpace.xs),
               ]),
@@ -341,19 +365,24 @@ class _NoticesPageState extends State<NoticesPage> {
                         padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
                         child: Row(spacing: YSpace.sm, children: [
                           for (final (i, g) in _kinds.indexed)
-                            KeyedSubtree(key: _pills[i], child: _GroupPill(
-                                key: Key('notice-group-${g?.name ?? 'all'}'),
-                                label: g == null
-                                    ? tr3('全部', 'Барлығы', 'Все', 'All', ky: 'Баары', uz: 'Hammasi')
-                                    : noticeGroupName(g),
-                                unread: g == null
-                                    ? 0
-                                    : list
-                                        .where((n) =>
-                                            !n.read && noticeGroup(n.kind) == g)
-                                        .length,
-                                selected: _at == i,
-                                onTap: () => _show(i))),
+                            KeyedSubtree(
+                                key: _pills[i],
+                                child: _GroupPill(
+                                    key:
+                                        Key('notice-group-${g?.name ?? 'all'}'),
+                                    label: g == null
+                                        ? tr3('全部', 'Барлығы', 'Все', 'All',
+                                            ky: 'Баары', uz: 'Hammasi')
+                                        : noticeGroupName(g),
+                                    unread: g == null
+                                        ? 0
+                                        : list
+                                            .where((n) =>
+                                                !n.read &&
+                                                noticeGroup(n.kind) == g)
+                                            .length,
+                                    selected: _at == i,
+                                    onTap: () => _show(i))),
                         ])),
                     // Each kind is a page: a swipe goes to the next one.
                     Expanded(
@@ -442,94 +471,97 @@ class _NoticeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final row = Semantics(
-      button: true,
-      label: n.read ? null : tr3('未读', 'Оқылмаған', 'Не прочитано', 'Unread', ky: 'Окулбаган', uz: 'Oʻqilmagan'),
-      child: InkWell(
-          key: Key('notice-${n.id}'),
-          onTap: () => showNotice(context, n),
-          child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: YSpace.md),
-              child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                        width: 36,
-                        child: Stack(clipBehavior: Clip.none, children: [
-                          // Who did it; a moderator's decision has no face.
-                          if (n.actorName.isNotEmpty)
-                            ExcludeSemantics(
-                                child: Avatar(n.actorName, size: 36))
-                          else
-                            Container(
-                                width: 36,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                    color: t.surface, shape: BoxShape.circle),
-                                child: Icon(noticeIcon(n.kind),
-                                    size: 18, color: t.ink)),
-                          if (!n.read)
-                            Positioned(
-                                right: 0,
-                                top: -2,
-                                child: Container(
-                                    key: Key('notice-unread-${n.id}'),
-                                    width: 8,
-                                    height: 8,
-                                    decoration: BoxDecoration(
-                                        color: t.accent,
-                                        shape: BoxShape.circle))),
-                        ])),
-                    const SizedBox(width: YSpace.md),
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          // All of it is in the sheet the row opens.
-                          Text(noticeEvent(n),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: YFont.body,
-                                  fontWeight: n.read
-                                      ? FontWeight.w400
-                                      : FontWeight.w700)),
-                          if (n.text.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(_said(n),
-                                maxLines: 4,
+        button: true,
+        label: n.read
+            ? null
+            : tr3('未读', 'Оқылмаған', 'Не прочитано', 'Unread',
+                ky: 'Окулбаган', uz: 'Oʻqilmagan'),
+        child: InkWell(
+            key: Key('notice-${n.id}'),
+            onTap: () => showNotice(context, n),
+            child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: YSpace.md),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                          width: 36,
+                          child: Stack(clipBehavior: Clip.none, children: [
+                            // Who did it; a moderator's decision has no face.
+                            if (n.actorName.isNotEmpty)
+                              ExcludeSemantics(
+                                  child: Avatar(n.actorName, size: 36))
+                            else
+                              Container(
+                                  width: 36,
+                                  height: 36,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                      color: t.surface, shape: BoxShape.circle),
+                                  child: Icon(noticeIcon(n.kind),
+                                      size: 18, color: t.ink)),
+                            if (!n.read)
+                              Positioned(
+                                  right: 0,
+                                  top: -2,
+                                  child: Container(
+                                      key: Key('notice-unread-${n.id}'),
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                          color: t.accent,
+                                          shape: BoxShape.circle))),
+                          ])),
+                      const SizedBox(width: YSpace.md),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            // All of it is in the sheet the row opens.
+                            Text(noticeEvent(n),
+                                maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
-                                style: YText.body.copyWith(color: t.muted)),
-                          ],
-                          const SizedBox(height: 2),
-                          // The time first: a long house name gives way.
-                          Text(
-                              [
-                                ago(n.createdAt, context.now),
-                                // A removed comment's title is its own
-                                // words, already quoted above.
-                                if (n.title.isNotEmpty &&
-                                    n.kind != NoticeKind.accountRestricted &&
-                                    !(n.kind == NoticeKind.contentRemoved &&
-                                        n.commentId.isNotEmpty))
-                                  noticeGroup(n.kind) == NoticeGroup.system
-                                      ? reasonText(n.title)
-                                      : n.title,
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: YText.caption.copyWith(color: t.muted)),
-                        ])),
-                    // The house it is about, as its drawing; at large text
-                    // the words get the whole row.
-                    if (n.refType == RefType.post &&
-                        n.kind != NoticeKind.contentRemoved &&
-                        MediaQuery.textScalerOf(context).scale(1) <= 1.3)
-                      Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                              start: YSpace.md),
-                          child: _HousePicture(n.refId, size: 52)),
-                  ]))));
+                                style: TextStyle(
+                                    fontSize: YFont.body,
+                                    fontWeight: n.read
+                                        ? FontWeight.w400
+                                        : FontWeight.w700)),
+                            if (n.text.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(_said(n),
+                                  maxLines: 4,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: YText.body.copyWith(color: t.muted)),
+                            ],
+                            const SizedBox(height: 2),
+                            // The time first: a long house name gives way.
+                            Text(
+                                [
+                                  ago(n.createdAt, context.now),
+                                  // A removed comment's title is its own
+                                  // words, already quoted above.
+                                  if (n.title.isNotEmpty &&
+                                      n.kind != NoticeKind.accountRestricted &&
+                                      !(n.kind == NoticeKind.contentRemoved &&
+                                          n.commentId.isNotEmpty))
+                                    noticeGroup(n.kind) == NoticeGroup.system
+                                        ? reasonText(n.title)
+                                        : n.title,
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: YText.caption.copyWith(color: t.muted)),
+                          ])),
+                      // The house it is about, as its drawing; at large text
+                      // the words get the whole row.
+                      if (n.refType == RefType.post &&
+                          n.kind != NoticeKind.contentRemoved &&
+                          MediaQuery.textScalerOf(context).scale(1) <= 1.3)
+                        Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                                start: YSpace.md),
+                            child: _HousePicture(n.refId, size: 52)),
+                    ]))));
     return row;
   }
 }
@@ -558,7 +590,8 @@ class _HousePictureState extends State<_HousePicture> {
       _image = MemoryImage(Uint8List.fromList(bytes));
     }
 
-    final found = context.read(postRepositoryProvider).postPreview(widget.postId);
+    final found =
+        context.read(postRepositoryProvider).postPreview(widget.postId);
     if (found is! Future<List<int>?>) {
       take(found);
     } else {
@@ -585,9 +618,9 @@ class _HousePictureState extends State<_HousePicture> {
                 borderRadius: BorderRadius.circular(
                     widget.height != null ? YRadius.card : YRadius.control)),
             child: Image(
-                    image: image,
-                    fit: widget.height != null ? BoxFit.contain : BoxFit.cover,
-                    gaplessPlayback: true)));
+                image: image,
+                fit: widget.height != null ? BoxFit.contain : BoxFit.cover,
+                gaplessPlayback: true)));
   }
 }
 
@@ -600,9 +633,7 @@ IconData noticeIcon(NoticeKind k) => switch (k) {
       NoticeKind.accountRestricted =>
         YIcons.shield,
       NoticeKind.reportResolved => YIcons.flag,
-      NoticeKind.accountRestored ||
-      NoticeKind.appealAnswered =>
-        YIcons.gavel,
+      NoticeKind.accountRestored || NoticeKind.appealAnswered => YIcons.gavel,
       _ => YIcons.bell,
     };
 
@@ -676,7 +707,8 @@ Future<void> openPush(BuildContext context, Map<String, dynamic> data) async {
   }
 }
 
-Future<void> _openTapped(BuildContext context, Map<String, dynamic> data) async {
+Future<void> _openTapped(
+    BuildContext context, Map<String, dynamic> data) async {
   final id = data['notice_id'];
   // The same notice tapped again while its page is open.
   final route = id is String
@@ -690,9 +722,8 @@ Future<void> _openTapped(BuildContext context, Map<String, dynamic> data) async 
   if (id is String) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _opening.remove(id));
   }
-  final Destination to = id is String && id.isNotEmpty
-      ? ToNotice(id)
-      : const ToNotices();
+  final Destination to =
+      id is String && id.isNotEmpty ? ToNotice(id) : const ToNotices();
   await pushPage<void>(context, (_) => pageFor(to));
 }
 
@@ -780,8 +811,7 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
 
   @override
   // Rebuilt on sign-in and sign-out.
-  Widget build(BuildContext context) =>
-      OnChange(builder: _build);
+  Widget build(BuildContext context) => OnChange(builder: _build);
 
   Widget _build(BuildContext context) {
     watchLang(context);
@@ -794,35 +824,44 @@ class _NoticeDetailPageState extends State<NoticeDetailPage> {
       _fetch(known: null);
     }
     return PageScaffold(
-        title: tr3('通知', 'Хабарлама', 'Уведомление', 'Notification', ky: 'Билдирме', uz: 'Bildirishnoma'),
+        title: tr3('通知', 'Хабарлама', 'Уведомление', 'Notification',
+            ky: 'Билдирме', uz: 'Bildirishnoma'),
         body: context.session.currentAccount == null
             ? const _SignInFirst()
             : FutureBuilder<AppNotification>(
-            // A new fetch (retry, another account) starts from loading,
-            // not from the last answer.
-            key: ObjectKey(_notice),
-            future: _notice,
-            builder: (context, snap) {
-              final e = snap.error;
-              if (e is ApiFailure && e.code == ApiCodes.notFound) {
-                return EmptyState(
-                    icon: YIcons.bell,
-                    title: tr3('这条通知已不存在', 'Бұл хабарлама жоқ', 'Этого уведомления больше нет', 'This notification is gone', ky: 'Бул билдирме жок', uz: 'Bu bildirishnoma yoʻq'));
-              }
-              if (e != null) {
-                // Offline or the server failed: say so, and try again.
-                return EmptyState(
-                    icon: YIcons.bell,
-                    title: failureText(e),
-                    action: OutlinedButton(
-                        key: const Key('notice-detail-retry'),
-                        onPressed: () => setState(() => _fetch(known: null)),
-                        child: Text(retryText)));
-              }
-              final n = snap.data;
-              if (n == null) return const SkeletonList(count: 2);
-              return _NoticeDetail(n, key: ValueKey('${n.id}/$_fetchedFor'));
-            }));
+                // A new fetch (retry, another account) starts from loading,
+                // not from the last answer.
+                key: ObjectKey(_notice),
+                future: _notice,
+                builder: (context, snap) {
+                  final e = snap.error;
+                  if (e is ApiFailure && e.code == ApiCodes.notFound) {
+                    return EmptyState(
+                        icon: YIcons.bell,
+                        title: tr3(
+                            '这条通知已不存在',
+                            'Бұл хабарлама жоқ',
+                            'Этого уведомления больше нет',
+                            'This notification is gone',
+                            ky: 'Бул билдирме жок',
+                            uz: 'Bu bildirishnoma yoʻq'));
+                  }
+                  if (e != null) {
+                    // Offline or the server failed: say so, and try again.
+                    return EmptyState(
+                        icon: YIcons.bell,
+                        title: failureText(e),
+                        action: OutlinedButton(
+                            key: const Key('notice-detail-retry'),
+                            onPressed: () =>
+                                setState(() => _fetch(known: null)),
+                            child: Text(retryText)));
+                  }
+                  final n = snap.data;
+                  if (n == null) return const SkeletonList(count: 2);
+                  return _NoticeDetail(n,
+                      key: ValueKey('${n.id}/$_fetchedFor'));
+                }));
   }
 }
 
@@ -854,7 +893,8 @@ class _NoticeDetailState extends State<_NoticeDetail> {
     // An appeal already waiting on this decision: say so, not "Appeal".
     context.read(moderationRepositoryProvider).myAppeals().then((list) {
       if (n.kind == NoticeKind.appealAnswered && mounted) {
-        setState(() => _answer = list.where((a) => a.id == n.refId).firstOrNull);
+        setState(
+            () => _answer = list.where((a) => a.id == n.refId).firstOrNull);
       }
       final waiting = list.any((a) =>
           a.status == AppealStatus.open &&
@@ -923,7 +963,9 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           () => context
               .read(postRepositoryProvider)
               .comment(n.refId, text, parentId: c.parentId ?? c.id),
-          success: tr3('已回复', 'Жауап жіберілді', 'Ответ отправлен', 'Reply sent', ky: 'Жооп жөнөтүлдү', uz: 'Javob yuborildi'));
+          success: tr3(
+              '已回复', 'Жауап жіберілді', 'Ответ отправлен', 'Reply sent',
+              ky: 'Жооп жөнөтүлдү', uz: 'Javob yuborildi'));
       if (sent != null && mounted) {
         _reply.clear();
         FocusScope.of(context).unfocus();
@@ -937,8 +979,10 @@ class _NoticeDetailState extends State<_NoticeDetail> {
     final c = _comment;
     if (c == null) return;
     Haptic.tick();
-    final done = await attempt(context,
-        () => context.read(postRepositoryProvider).markHelpful(c.id, !c.helpful));
+    final done = await attempt(
+        context,
+        () =>
+            context.read(postRepositoryProvider).markHelpful(c.id, !c.helpful));
     if (done != null && mounted) setState(() => _comment = done);
   }
 
@@ -972,9 +1016,14 @@ class _NoticeDetailState extends State<_NoticeDetail> {
     // has no appeal of its own yet.
     final canAppeal = restricted || (removed && !_aboutComment);
     final openLabel = switch (to) {
-      ToPost() when _aboutComment && !removed => tr3('查看这条评论', 'Пікірді ашу', 'Открыть комментарий', 'Open the comment', ky: 'Комментарийди ачуу', uz: 'Izohni ochish'),
-      ToPost() => tr3('查看房子', 'Үйді ашу', 'Открыть дом', 'Open the house', ky: 'Үйдү ачуу', uz: 'Uyni ochish'),
-      ToAppeals() => tr3('查看我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
+      ToPost() when _aboutComment && !removed => tr3(
+          '查看这条评论', 'Пікірді ашу', 'Открыть комментарий', 'Open the comment',
+          ky: 'Комментарийди ачуу', uz: 'Izohni ochish'),
+      ToPost() => tr3('查看房子', 'Үйді ашу', 'Открыть дом', 'Open the house',
+          ky: 'Үйдү ачуу', uz: 'Uyni ochish'),
+      ToAppeals() => tr3(
+          '查看我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals',
+          ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
       _ => tr3('打开', 'Ашу', 'Открыть', 'Open', ky: 'Ачуу', uz: 'Ochish'),
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -982,21 +1031,19 @@ class _NoticeDetailState extends State<_NoticeDetail> {
         Icon(noticeIcon(n.kind), color: t.accent, size: 28),
         const SizedBox(width: YSpace.md),
         Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              // Who did it, when known, then the house it is about.
-              Text(_named ? noticeEvent(n) : noticeText(n),
-                  key: const Key('notice-detail-text'),
-                  style: YText.bodyStrong),
-              if (_named && n.title.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(quoteTitle(n.title), style: YText.body),
-              ],
-              const SizedBox(height: YSpace.xs),
-              Text(ago(n.createdAt, context.now),
-                  style: YText.caption.copyWith(color: t.muted)),
-            ])),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Who did it, when known, then the house it is about.
+          Text(_named ? noticeEvent(n) : noticeText(n),
+              key: const Key('notice-detail-text'), style: YText.bodyStrong),
+          if (_named && n.title.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(quoteTitle(n.title), style: YText.body),
+          ],
+          const SizedBox(height: YSpace.xs),
+          Text(ago(n.createdAt, context.now),
+              style: YText.caption.copyWith(color: t.muted)),
+        ])),
       ]),
       if (n.actorName.isNotEmpty && !_named) ...[
         const SizedBox(height: YSpace.lg),
@@ -1005,8 +1052,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           const SizedBox(width: YSpace.sm),
           Expanded(
               child: Text(n.actorName,
-                  key: const Key('notice-detail-actor'),
-                  style: YText.body)),
+                  key: const Key('notice-detail-actor'), style: YText.body)),
         ]),
       ],
       if (n.text.isNotEmpty) ...[
@@ -1016,7 +1062,9 @@ class _NoticeDetailState extends State<_NoticeDetail> {
           Padding(
               padding: const EdgeInsets.only(bottom: YSpace.xs),
               child: Text(
-                  tr3('你的评论', 'Сіздің пікіріңіз', 'Ваш комментарий', 'Your comment', ky: 'Сиздин комментарийиңиз', uz: 'Sizning izohingiz'),
+                  tr3('你的评论', 'Сіздің пікіріңіз', 'Ваш комментарий',
+                      'Your comment',
+                      ky: 'Сиздин комментарийиңиз', uz: 'Sizning izohingiz'),
                   style: YText.caption.copyWith(color: t.muted))),
         // A moderator's reason or outcome is labelled, not quoted like
         // someone's words.
@@ -1072,7 +1120,13 @@ class _NoticeDetailState extends State<_NoticeDetail> {
                   onSubmitted: (_) => _sendReply(),
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
-                      hintText: tr3('回复 ${n.actorName}', '${n.actorName} — жауап', 'Ответить ${n.actorName}', 'Reply to ${n.actorName}', ky: '${n.actorName} — жооп', uz: '${n.actorName}ga javob')))),
+                      hintText: tr3(
+                          '回复 ${n.actorName}',
+                          '${n.actorName} — жауап',
+                          'Ответить ${n.actorName}',
+                          'Reply to ${n.actorName}',
+                          ky: '${n.actorName} — жооп',
+                          uz: '${n.actorName}ga javob')))),
           const SizedBox(width: YSpace.sm),
           IconButton.filled(
               key: const Key('notice-detail-send'),
@@ -1093,8 +1147,12 @@ class _NoticeDetailState extends State<_NoticeDetail> {
                   icon: Icon(YIcons.thumb,
                       size: 18, color: c.helpful ? t.accent : null),
                   label: Text(c.helpful
-                      ? tr3('已标为有用', 'Пайдалы деп белгіленді', 'Отмечено полезным', 'Marked useful', ky: 'Пайдалуу деп белгиленди', uz: 'Foydali deb belgilandi')
-                      : tr3('有用', 'Пайдалы', 'Полезно', 'Useful', ky: 'Пайдалуу', uz: 'Foydali')))),
+                      ? tr3('已标为有用', 'Пайдалы деп белгіленді',
+                          'Отмечено полезным', 'Marked useful',
+                          ky: 'Пайдалуу деп белгиленди',
+                          uz: 'Foydali deb belgilandi')
+                      : tr3('有用', 'Пайдалы', 'Полезно', 'Useful',
+                          ky: 'Пайдалуу', uz: 'Foydali')))),
         ],
       ],
       if (_answer case final a?) ...[
@@ -1125,16 +1183,19 @@ class _NoticeDetailState extends State<_NoticeDetail> {
                     setState(() => _sending = true);
                     var sent = false;
                     try {
-                      sent = await appealDecision(
-                          context, _appealTarget, n.refId);
+                      sent =
+                          await appealDecision(context, _appealTarget, n.refId);
                     } finally {
                       if (mounted) setState(() => _sending = false);
                     }
                     if (sent && mounted) setState(() => _appealed = true);
                   },
             child: Text(_appealed
-                ? tr3('已申诉', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi')
-                : tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya berish'))),
+                ? tr3('已申诉', 'Апелляция жіберілді', 'Обжалование отправлено',
+                    'Appeal sent',
+                    ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi')
+                : tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal',
+                    ky: 'Даттануу', uz: 'Apellyatsiya berish'))),
       if (to != null) ...[
         if (canAppeal) const SizedBox(height: YSpace.sm),
         if (canAppeal)
@@ -1147,8 +1208,7 @@ class _NoticeDetailState extends State<_NoticeDetail> {
         else
           FilledButton(
               key: const Key('notice-detail-open'),
-              style:
-                  FilledButton.styleFrom(minimumSize: const Size(0, yTouch)),
+              style: FilledButton.styleFrom(minimumSize: const Size(0, yTouch)),
               onPressed: () => pushPage<void>(context, (_) => pageFor(to)),
               child: Text(openLabel)),
       ],

@@ -440,20 +440,36 @@ ThemeData _buildPlatformTheme(YTokens t) {
           selectedIconTheme: IconThemeData(size: 24, color: t.ink),
           unselectedIconTheme: IconThemeData(size: 24, color: t.muted),
           selectedLabelTextStyle: TextStyle(
-              fontFamily: fontBody, fontFamilyFallback: bodyFallback,
+              fontFamily: fontBody,
+              fontFamilyFallback: bodyFallback,
               fontSize: YFont.caption,
               fontWeight: FontWeight.w700,
               color: t.ink),
           unselectedLabelTextStyle: TextStyle(
-              fontFamily: fontBody, fontFamilyFallback: bodyFallback,
+              fontFamily: fontBody,
+              fontFamilyFallback: bodyFallback,
               fontSize: YFont.caption,
               fontWeight: FontWeight.w500,
               color: t.muted)),
       // A toast floats like a sheet: the elevated surface with ink text.
-      filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: t.accent, foregroundColor: t.accentInk, disabledBackgroundColor: t.line, disabledForegroundColor: t.muted, minimumSize: const Size(64, yButton), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), textStyle: const TextStyle(fontFamily: fontBody, fontFamilyFallback: bodyFallback, fontSize: YFont.button, fontWeight: FontWeight.w700), shape: pill)),
+      filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+              backgroundColor: t.accent,
+              foregroundColor: t.accentInk,
+              disabledBackgroundColor: t.line,
+              disabledForegroundColor: t.muted,
+              minimumSize: const Size(64, yButton),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              textStyle: const TextStyle(
+                  fontFamily: fontBody,
+                  fontFamilyFallback: bodyFallback,
+                  fontSize: YFont.button,
+                  fontWeight: FontWeight.w700),
+              shape: pill)),
       outlinedButtonTheme: OutlinedButtonThemeData(
           // The quiet second action: a soft pill with no outline.
-          style: OutlinedButton.styleFrom(foregroundColor: t.ink, backgroundColor: t.surface, minimumSize: const Size(48, yTouch), side: BorderSide.none, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), textStyle: const TextStyle(fontFamily: fontBody, fontFamilyFallback: bodyFallback, fontSize: YFont.label, fontWeight: FontWeight.w600), shape: pill)),
+          style:
+              OutlinedButton.styleFrom(foregroundColor: t.ink, backgroundColor: t.surface, minimumSize: const Size(48, yTouch), side: BorderSide.none, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8), textStyle: const TextStyle(fontFamily: fontBody, fontFamilyFallback: bodyFallback, fontSize: YFont.label, fontWeight: FontWeight.w600), shape: pill)),
       // Plain buttons are ink with no underline: the accent is kept for
       // the screen's one main action, and on a phone an underline reads as
       // a web link, not as something to press.

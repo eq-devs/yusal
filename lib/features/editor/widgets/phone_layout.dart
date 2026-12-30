@@ -11,8 +11,7 @@ import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/routes.dart';
-import 'package:yusal/features/shared/ui/scope.dart'
-    show pushPage;
+import 'package:yusal/features/shared/ui/scope.dart' show pushPage;
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 
@@ -93,8 +92,8 @@ extension PhoneLayoutPart on HouseEditorState {
                 clipBehavior: Clip.antiAlias,
                 child: IconButton(
                     key: const Key('walk-close'),
-                    tooltip: tr3('回到外面', 'Сыртқа шығу', 'Выйти наружу',
-                        'Back outside',
+                    tooltip: tr3(
+                        '回到外面', 'Сыртқа шығу', 'Выйти наружу', 'Back outside',
                         ky: 'Сыртка чыгуу', uz: 'Tashqariga chiqish'),
                     onPressed: () => showTab('ext'),
                     constraints:
@@ -108,7 +107,9 @@ extension PhoneLayoutPart on HouseEditorState {
                   // Running under the bar at the top as well puts the house
                   // over the middle, clear of what opens at the bottom.
                   top: topBar -
-                      (tab == 'ext' && !costView ? PhoneLayoutPart.sceneRise : 0),
+                      (tab == 'ext' && !costView
+                          ? PhoneLayoutPart.sceneRise
+                          : 0),
                   // The drawing runs to the floating tools, not to the
                   // gap under them; the house in 3D runs under everything.
                   bottom: tab == 'ext' && !costView
@@ -155,8 +156,7 @@ extension PhoneLayoutPart on HouseEditorState {
     final planOpen = selected ? null : openPlanPanel;
     final hint =
         tab == 'plan' && !selected && planOpen == null ? phoneHint() : null;
-    final panel =
-        planOpen == null ? scenePanelOpen() : planPanelCard(planOpen);
+    final panel = planOpen == null ? scenePanelOpen() : planPanelCard(planOpen);
     final planBody = planPanelBody(planOpen);
     // The assistant has a place of its own beside the bar; once the
     // sheet rises it takes the whole width and the assistant rides on it.
@@ -170,93 +170,93 @@ extension PhoneLayoutPart on HouseEditorState {
             padding: const EdgeInsets.fromLTRB(
                 PhoneLayoutPart.sideGap, 0, PhoneLayoutPart.sideGap, 12),
             child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: sceneFit()))
+                alignment: AlignmentDirectional.centerEnd, child: sceneFit()))
         : tab != 'plan'
-        ? null
-        : Padding(
-            // Undo stands on the assistant's centre line.
-            padding: const EdgeInsets.fromLTRB(
-                PhoneLayoutPart.sideGap, 0, PhoneLayoutPart.sideGap + 4, 12),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(
-                  child: hint ??
-                      // Nothing in hand: the house in 3D stands in the
-                      // corner, one tap from the 3D view.
-                      (selected || planOpen != null
-                          ? const SizedBox.shrink()
-                          : Align(
-                              alignment: Alignment.bottomLeft,
-                              child: ScenePeek(
-                                  key: const Key('plan-3d-peek'),
-                                  doc: history.present,
-                                  derived: derived,
-                                  roomName: displayRoomName,
-                                  settings: sceneSettings.copyWith(
-                                      dark: t.dark),
-                                  label: tr3('看 3D', '3D көру',
-                                      'Смотреть в 3D', 'See it in 3D',
-                                      ky: '3D көрүү', uz: '3D koʻrish'),
-                                  onTap: () => showTab('ext'))))),
-              // With the sheet up the assistant rides here too, beside
-              // undo and never in its place.
-              ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width -
-                          2 * PhoneLayoutPart.sideGap -
-                          (hint == null && !selected && planOpen == null
-                              ? 128
-                              : 20)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(child: undoRedo()),
-                    if (raised) ...[
-                      const SizedBox(width: 8),
-                      const VoiceSlot(size: 52, beside: true),
-                    ],
-                  ])),
-            ]));
+            ? null
+            : Padding(
+                // Undo stands on the assistant's centre line.
+                padding: const EdgeInsets.fromLTRB(PhoneLayoutPart.sideGap, 0,
+                    PhoneLayoutPart.sideGap + 4, 12),
+                child:
+                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  Expanded(
+                      child: hint ??
+                          // Nothing in hand: the house in 3D stands in the
+                          // corner, one tap from the 3D view.
+                          (selected || planOpen != null
+                              ? const SizedBox.shrink()
+                              : Align(
+                                  alignment: Alignment.bottomLeft,
+                                  child: ScenePeek(
+                                      key: const Key('plan-3d-peek'),
+                                      doc: history.present,
+                                      derived: derived,
+                                      roomName: displayRoomName,
+                                      settings:
+                                          sceneSettings.copyWith(dark: t.dark),
+                                      label: tr3('看 3D', '3D көру',
+                                          'Смотреть в 3D', 'See it in 3D',
+                                          ky: '3D көрүү', uz: '3D koʻrish'),
+                                      onTap: () => showTab('ext'))))),
+                  // With the sheet up the assistant rides here too, beside
+                  // undo and never in its place.
+                  ConstrainedBox(
+                      constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width -
+                              2 * PhoneLayoutPart.sideGap -
+                              (hint == null && !selected && planOpen == null
+                                  ? 128
+                                  : 20)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Flexible(child: undoRedo()),
+                        if (raised) ...[
+                          const SizedBox(width: 8),
+                          const VoiceSlot(size: 52, beside: true),
+                        ],
+                      ])),
+                ]));
     // One sheet: with something selected it holds that thing's card in
     // place of the tools, which are back when it is let go.
     final sheetRoom = math.max(200.0, room);
     final sheet = DockSheet(
-            contentKey: selected
-                ? 'sel:$selectionIdentity'
-                : planOpen != null
-                    ? 'plan:${planOpen.name}:${heldPanel == null}'
-                    : panel != null
-                        ? scenePanelKey
-                        : 'bar:$tab',
-            gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
-            detent: detent,
-            maxHeight: sheetRoom,
-            // Undo rides on the sheet at its top stop too, clear of the bar
-            // at the top on the smallest phone.
-            largeFraction: tab == 'plan'
-                ? math.min(
-                    0.88, (room - down - PhoneLayoutPart.dockGap - 68) / sheetRoom)
-                : 0.88,
-            color: t.panel,
-            gripColor: t.line,
-            // The bar opens nothing by itself, so it has no grip.
-            grip: panel != null || selected,
-            reduceMotion: Motion.reduced(context),
-            onDetent: (d) => update(() {
-                  if (selected) {
-                    panelCollapsed = d == DockDetent.small;
-                    panelFull = d == DockDetent.large;
-                  } else {
-                    dockDetent = d;
-                    // Pulled down off the furniture: back to the bar.
-                    if (d == DockDetent.small) planPanel = null;
-                  }
-                }),
-            onDismiss: planOpen != null
-                ? closePlanPanel
-                : panel == null
-                    ? null
-                    : closeScenePanel,
-            header: selected ? parts.header : panel ?? phoneToolbar(),
-            body: selected ? parts.body : planBody);
+        contentKey: selected
+            ? 'sel:$selectionIdentity'
+            : planOpen != null
+                ? 'plan:${planOpen.name}:${heldPanel == null}'
+                : panel != null
+                    ? scenePanelKey
+                    : 'bar:$tab',
+        gripKey: Key(selected ? 'selection-grip' : 'dock-grip'),
+        detent: detent,
+        maxHeight: sheetRoom,
+        // Undo rides on the sheet at its top stop too, clear of the bar
+        // at the top on the smallest phone.
+        largeFraction: tab == 'plan'
+            ? math.min(
+                0.88, (room - down - PhoneLayoutPart.dockGap - 68) / sheetRoom)
+            : 0.88,
+        color: t.panel,
+        gripColor: t.line,
+        // The bar opens nothing by itself, so it has no grip.
+        grip: panel != null || selected,
+        reduceMotion: Motion.reduced(context),
+        onDetent: (d) => update(() {
+              if (selected) {
+                panelCollapsed = d == DockDetent.small;
+                panelFull = d == DockDetent.large;
+              } else {
+                dockDetent = d;
+                // Pulled down off the furniture: back to the bar.
+                if (d == DockDetent.small) planPanel = null;
+              }
+            }),
+        onDismiss: planOpen != null
+            ? closePlanPanel
+            : panel == null
+                ? null
+                : closeScenePanel,
+        header: selected ? parts.header : panel ?? phoneToolbar(),
+        body: selected ? parts.body : planBody);
     return Column(
         key: barsKey,
         mainAxisSize: MainAxisSize.min,
@@ -286,44 +286,39 @@ extension PhoneLayoutPart on HouseEditorState {
           // The tools float over the drawing, a card of their own with
           // the page showing around it; a selection's card rises in it.
           Padding(
-              padding: EdgeInsets.fromLTRB(
-                  PhoneLayoutPart.sideGap,
-                  0,
-                  PhoneLayoutPart.sideGap,
-                  down + PhoneLayoutPart.dockGap),
-              child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                        child: DecoratedBox(
-                            decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(
-                                    PhoneLayoutPart.barRadius),
-                                boxShadow: [
-                                  BoxShadow(
-                                      color: Colors.black.withValues(
-                                          alpha: t.dark ? 0.32 : 0.12),
-                                      blurRadius: 18,
-                                      offset: const Offset(0, 4))
-                                ]),
-                            child: ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                    PhoneLayoutPart.barRadius),
-                                child: sheet))),
-                    // On the tools' centre line, a gap away when it shows.
-                    if (!raised)
-                      ValueListenableBuilder<int>(
-                          valueListenable: VoiceSlot.revision,
-                          builder: (context, _, slot) => Padding(
-                              padding: EdgeInsetsDirectional.only(
-                                  start: VoiceSlot.wanted() ? 12 : 0),
-                              child: slot),
-                          child: const SizedBox(
-                              height: 64,
-                              child: Center(
-                                  widthFactor: 1,
-                                  child: VoiceSlot(size: 52, beside: true)))),
-                  ])),
+              padding: EdgeInsets.fromLTRB(PhoneLayoutPart.sideGap, 0,
+                  PhoneLayoutPart.sideGap, down + PhoneLayoutPart.dockGap),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Expanded(
+                    child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                                PhoneLayoutPart.barRadius),
+                            boxShadow: [
+                              BoxShadow(
+                                  color: Colors.black
+                                      .withValues(alpha: t.dark ? 0.32 : 0.12),
+                                  blurRadius: 18,
+                                  offset: const Offset(0, 4))
+                            ]),
+                        child: ClipRRect(
+                            borderRadius: BorderRadius.circular(
+                                PhoneLayoutPart.barRadius),
+                            child: sheet))),
+                // On the tools' centre line, a gap away when it shows.
+                if (!raised)
+                  ValueListenableBuilder<int>(
+                      valueListenable: VoiceSlot.revision,
+                      builder: (context, _, slot) => Padding(
+                          padding: EdgeInsetsDirectional.only(
+                              start: VoiceSlot.wanted() ? 12 : 0),
+                          child: slot),
+                      child: const SizedBox(
+                          height: 64,
+                          child: Center(
+                              widthFactor: 1,
+                              child: VoiceSlot(size: 52, beside: true)))),
+              ])),
         ]);
   }
 
@@ -347,12 +342,13 @@ extension PhoneLayoutPart on HouseEditorState {
   Widget frostedBar({required Widget child, required bool top}) {
     final t = Tokens.of(context);
     // Flat: the bar is the page's own colour, solid.
-    return DecoratedBox(
-        decoration: BoxDecoration(color: t.bg), child: child);
+    return DecoratedBox(decoration: BoxDecoration(color: t.bg), child: child);
   }
 
-  String get _undoTip => '撤销'.trKey('Болдырмау', 'Отменить', 'Undo', 'Артка кайтаруу', 'Bekor qilish');
-  String get _redoTip => '重做'.trKey('Қайталау', 'Повторить', 'Redo', 'Кайра аткаруу', 'Qaytarish');
+  String get _undoTip => '撤销'
+      .trKey('Болдырмау', 'Отменить', 'Undo', 'Артка кайтаруу', 'Bekor qilish');
+  String get _redoTip =>
+      '重做'.trKey('Қайталау', 'Повторить', 'Redo', 'Кайра аткаруу', 'Qaytarish');
 
   /// Back through the changes, under the thumb: there once something was
   /// changed, and forward again once something was undone. For a moment
@@ -381,18 +377,18 @@ extension PhoneLayoutPart on HouseEditorState {
                 child: InkWell(
                     onTap: quoteWas == null ? null : openChange,
                     child: Padding(
-                    padding: const EdgeInsetsDirectional.only(
-                        start: 16, top: 12, bottom: 12),
-                    child: Semantics(
-                        liveRegion: true,
-                        child: Text(note,
-                            key: const Key('change-note'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: t.ink)))))),
+                        padding: const EdgeInsetsDirectional.only(
+                            start: 16, top: 12, bottom: 12),
+                        child: Semantics(
+                            liveRegion: true,
+                            child: Text(note,
+                                key: const Key('change-note'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.ink)))))),
           if (note != null && changeWas != null)
             Icon(YIcons.chevronRight, size: 16, color: t.muted),
           if (history.canUndo)
@@ -408,14 +404,14 @@ extension PhoneLayoutPart on HouseEditorState {
     final labels = {for (final (key, label) in editorTabs) key: label};
     Widget icon(String tip, IconData data, VoidCallback? onTap, {Key? key}) =>
         IconButton(
-        key: key,
-        tooltip: tip,
-        onPressed: onTap,
-        visualDensity: VisualDensity.compact,
-        // 36 wide, 44 tall: room for the view switch beside them.
-        constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
-        padding: EdgeInsets.zero,
-        icon: Icon(data, size: 21));
+            key: key,
+            tooltip: tip,
+            onPressed: onTap,
+            visualDensity: VisualDensity.compact,
+            // 36 wide, 44 tall: room for the view switch beside them.
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
+            padding: EdgeInsets.zero,
+            icon: Icon(data, size: 21));
     final title = mainTab
         ? Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -426,8 +422,8 @@ extension PhoneLayoutPart on HouseEditorState {
                     onTap: renameProject,
                     // The pencil says the name can be changed here.
                     child: Tooltip(
-                        message: tr3('改名', 'Атын өзгерту', 'Переименовать',
-                            'Rename',
+                        message: tr3(
+                            '改名', 'Атын өзгерту', 'Переименовать', 'Rename',
                             ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish'),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Flexible(
@@ -444,53 +440,58 @@ extension PhoneLayoutPart on HouseEditorState {
                         ]))),
                 const SizedBox(height: 2),
                 LayoutBuilder(builder: (context, c) {
-                // Narrow, the floor keeps the line; the save state
-                // waits for room.
-                final roomy = c.maxWidth >= 120;
-                return Row(children: [
-                  // The floor being drawn; a tap lists the floors. It
-                  // gives way to the view switch on a narrow phone.
-                  Flexible(
-                      child: Material(
-                      color: softFill(t),
-                      shape: const StadiumBorder(),
-                      child: InkWell(
-                          key: const Key('floor-pill'),
-                          customBorder: const StadiumBorder(),
-                          onTap: floorOptions,
-                          child: Padding(
-                              padding: const EdgeInsets.fromLTRB(9, 2, 4, 2),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                        child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                            maxWidth: 110),
-                                        child: Text(
-                                            displayFloorName(floor.name),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600,
-                                                color: t.ink)))),
-                                    Icon(YIcons.chevronDown,
-                                        size: 16, color: t.muted)
-                                  ]))))),
-                  if (roomy) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                      child: DefaultTextStyle.merge(
-                          style: TextStyle(color: t.muted),
-                          child: IconTheme.merge(
-                              data: IconThemeData(color: t.muted),
-                              child: saveIndicator()))),
-                  ] else ...[
-                    const SizedBox(width: 4),
-                    saveIndicator(brief: true),
-                  ],
-                ]);
+                  // Narrow, the floor keeps the line; the save state
+                  // waits for room.
+                  final roomy = c.maxWidth >= 120;
+                  return Row(children: [
+                    // The floor being drawn; a tap lists the floors. It
+                    // gives way to the view switch on a narrow phone.
+                    Flexible(
+                        child: Material(
+                            color: softFill(t),
+                            shape: const StadiumBorder(),
+                            child: InkWell(
+                                key: const Key('floor-pill'),
+                                customBorder: const StadiumBorder(),
+                                onTap: floorOptions,
+                                child: Padding(
+                                    padding:
+                                        const EdgeInsets.fromLTRB(9, 2, 4, 2),
+                                    child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Flexible(
+                                              child: ConstrainedBox(
+                                                  constraints:
+                                                      const BoxConstraints(
+                                                          maxWidth: 110),
+                                                  child: Text(
+                                                      displayFloorName(
+                                                          floor.name),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: t.ink)))),
+                                          Icon(YIcons.chevronDown,
+                                              size: 16, color: t.muted)
+                                        ]))))),
+                    if (roomy) ...[
+                      const SizedBox(width: 8),
+                      Flexible(
+                          child: DefaultTextStyle.merge(
+                              style: TextStyle(color: t.muted),
+                              child: IconTheme.merge(
+                                  data: IconThemeData(color: t.muted),
+                                  child: saveIndicator()))),
+                    ] else ...[
+                      const SizedBox(width: 4),
+                      saveIndicator(brief: true),
+                    ],
+                  ]);
                 }),
               ])
         : Text(
@@ -511,42 +512,43 @@ extension PhoneLayoutPart on HouseEditorState {
             child: Column(children: [
               Expanded(
                   child: Row(children: [
-              BackButton(
-                  color: t.ink,
-                  style: IconButton.styleFrom(
-                      minimumSize: const Size(40, 44),
-                      padding: EdgeInsets.zero)),
-              Expanded(child: title),
-              // Over the plan undo and redo sit above the sheet, under the
-              // thumb; every other page keeps them here, but for the lists
-              // over the cost, which need the room for their name.
-              if (tab != 'plan' && costPageTitle == null) ...[
-                icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
-                icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
-              ],
-              if (switchTab ||
-                  tab == 'cost' && (costOpen ?? '').startsWith('buy:'))
+                BackButton(
+                    color: t.ink,
+                    style: IconButton.styleFrom(
+                        minimumSize: const Size(40, 44),
+                        padding: EdgeInsets.zero)),
+                Expanded(child: title),
+                // Over the plan undo and redo sit above the sheet, under the
+                // thumb; every other page keeps them here, but for the lists
+                // over the cost, which need the room for their name.
+                if (tab != 'plan' && costPageTitle == null) ...[
+                  icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
+                  icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
+                ],
+                if (switchTab ||
+                    tab == 'cost' && (costOpen ?? '').startsWith('buy:'))
+                  IconButton(
+                      key: const Key('editor-send'),
+                      tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
+                          ky: 'Жөнөтүү', uz: 'Yuborish'),
+                      // What is on the page is what goes.
+                      onPressed: tab == 'cost' ? sendCost : exportOptions,
+                      constraints:
+                          const BoxConstraints(minWidth: 44, minHeight: 44),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(YIcons.share, size: 21)),
                 IconButton(
-                    key: const Key('editor-send'),
-                    tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
-                        ky: 'Жөнөтүү', uz: 'Yuborish'),
-                    // What is on the page is what goes.
-                    onPressed: tab == 'cost' ? sendCost : exportOptions,
+                    key: const Key('editor-more'),
+                    tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия',
+                        'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
+                    onPressed: phoneMore,
                     constraints:
                         const BoxConstraints(minWidth: 44, minHeight: 44),
                     padding: EdgeInsets.zero,
-                    icon: const Icon(YIcons.share, size: 21)),
-              IconButton(
-                  key: const Key('editor-more'),
-                  tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
-                  onPressed: phoneMore,
-                  constraints:
-                      const BoxConstraints(minWidth: 44, minHeight: 44),
-                  padding: EdgeInsets.zero,
-                  // Upright, as the last thing in a bar.
-                  icon: const RotatedBox(
-                      quarterTurns: 1, child: Icon(YIcons.more, size: 22))),
-            ])),
+                    // Upright, as the last thing in a bar.
+                    icon: const RotatedBox(
+                        quarterTurns: 1, child: Icon(YIcons.more, size: 22))),
+              ])),
               // Plan, 3D and the cost: one switch at the top, where the
               // eye starts, the same on each of them.
               if (switchTab)
@@ -565,8 +567,7 @@ extension PhoneLayoutPart on HouseEditorState {
     // The house priced part by part belongs to the cost, though it is
     // drawn by the 3D view.
     final priced = tab == 'ext' && costView;
-    final scaler =
-        MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
     TextStyle labelStyle(bool on) => TextStyle(
         fontSize: 14,
         height: 1.2,
@@ -595,8 +596,7 @@ extension PhoneLayoutPart on HouseEditorState {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Icon(icon,
-                                      size: 20,
-                                      color: on ? t.ink : t.muted),
+                                      size: 20, color: on ? t.ink : t.muted),
                                   const SizedBox(width: 6),
                                   // Shrunk a little rather than cut: a
                                   // price with its end cut off misleads.
@@ -614,15 +614,15 @@ extension PhoneLayoutPart on HouseEditorState {
         child: Padding(
             padding: const EdgeInsets.all(2),
             child: LayoutBuilder(builder: (context, c) {
-              final plan = tr3('平面', 'Жоспар', 'План', 'Plan',
-                  ky: 'План', uz: 'Reja');
+              final plan =
+                  tr3('平面', 'Жоспар', 'План', 'Plan', ky: 'План', uz: 'Reja');
               final cost = tr3('造价', 'Құны', 'Стоимость', 'Cost',
                   ky: 'Наркы', uz: 'Narxi');
               // The cost itself says the sum, once.
               final costLabel = tab == 'cost'
                   ? priceName
                   : dragCostText ??
-                  (costChipText.isEmpty ? cost : costChipText);
+                      (costChipText.isEmpty ? cost : costChipText);
               // Three equal parts while each label fits its third; on a
               // narrow phone each part is as wide as its label needs, the
               // price first among them.
@@ -634,17 +634,16 @@ extension PhoneLayoutPart on HouseEditorState {
                           textDirection: Directionality.of(context))
                         ..layout())
                       .width +
-                  20 + 6 + 16;
+                  20 +
+                  6 +
+                  16;
               final needs = [need(plan), need('3D'), need(costLabel)];
               final third = c.maxWidth / 3;
               final total = needs.fold(0.0, (a, b) => a + b);
               final widths = needs.every((n) => n <= third)
                   ? [third, third, third]
                   : total <= c.maxWidth
-                      ? [
-                          for (final n in needs)
-                            n + (c.maxWidth - total) / 3
-                        ]
+                      ? [for (final n in needs) n + (c.maxWidth - total) / 3]
                       : [for (final n in needs) n * c.maxWidth / total];
               return ThumbRow(
                   selected: flat
@@ -652,28 +651,21 @@ extension PhoneLayoutPart on HouseEditorState {
                       : priced
                           ? 2
                           : tab == 'ext' || tab == 'walk'
-                          ? 1
-                          : tab == 'cost'
-                              ? 2
-                              : -1,
+                              ? 1
+                              : tab == 'cost'
+                                  ? 2
+                                  : -1,
                   color: t.panel,
                   radius: 999,
-                  shadow:
-                      Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
+                  shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
                   children: [
-                    segment('quick-2d', plan, plan, flat, 'plan',
-                        YIcons.plan, widths[0]),
+                    segment('quick-2d', plan, plan, flat, 'plan', YIcons.plan,
+                        widths[0]),
                     segment('quick-3d', '3D', '3D', tab == 'ext' && !priced,
                         'ext', YIcons.cube, widths[1],
                         go: priced ? leaveCostView : null),
-                    segment(
-                        'quick-cost',
-                        costLabel,
-                        cost,
-                        tab == 'cost',
-                        'cost',
-                        YIcons.tag,
-                        widths[2],
+                    segment('quick-cost', costLabel, cost, tab == 'cost',
+                        'cost', YIcons.tag, widths[2],
                         // From a part, back to the whole estimate.
                         go: priced ? backFromCost : null),
                   ]);
@@ -691,8 +683,8 @@ extension PhoneLayoutPart on HouseEditorState {
 
   /// One tool of the bar: what it is over what it is called, a finger
   /// wide and tall.
-  Widget dockButton(String key, IconData icon, String label, bool on,
-      VoidCallback onTap,
+  Widget dockButton(
+      String key, IconData icon, String label, bool on, VoidCallback onTap,
       {bool accent = false}) {
     final t = Tokens.of(context);
     final shape = RoundedRectangleBorder(
@@ -721,14 +713,14 @@ extension PhoneLayoutPart on HouseEditorState {
                               const SizedBox(height: 4),
                               // A long word is drawn smaller, not cut.
                               Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 2),
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 2),
                                   child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Text(label,
-                                          textScaler: MediaQuery.textScalerOf(
-                                                  context)
-                                              .clamp(maxScaleFactor: 1.2),
+                                          textScaler:
+                                              MediaQuery.textScalerOf(context)
+                                                  .clamp(maxScaleFactor: 1.2),
                                           style: TextStyle(
                                               fontSize: 12,
                                               height: 1.2,
@@ -751,7 +743,11 @@ extension PhoneLayoutPart on HouseEditorState {
       for (final c in hintChildren(t, coach))
         if (!_stateKeys.contains(c.key) && c.key != const Key('plan-cost')) c
     ];
-    if (idle) children = [for (final c in children) if (c is! Expanded) c];
+    if (idle)
+      children = [
+        for (final c in children)
+          if (c is! Expanded) c
+      ];
     if (children.isEmpty) return null;
     // A first-time hint takes its own line; the issue and cost chips go
     // under it, where they never push it off a small screen.
@@ -783,7 +779,8 @@ extension PhoneLayoutPart on HouseEditorState {
                       child: SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
                               child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: chips)))),
@@ -796,8 +793,8 @@ extension PhoneLayoutPart on HouseEditorState {
             color: t.panel.withValues(alpha: 0.96),
             elevation: 2,
             shadowColor: Colors.black.withValues(alpha: 0.12),
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
             child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
                 child: ConstrainedBox(
@@ -915,71 +912,107 @@ extension PhoneLayoutPart on HouseEditorState {
         isScrollControlled: true,
         // The professional switch lists its pages in place.
         builder: (context) => StatefulBuilder(builder: (context, setSheet) {
-          Widget group(String name) => Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
-              child: Text(name,
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: t.muted)));
-          Widget row(String value, IconData icon, String text) => ListTile(
-              key: value.startsWith('tab:')
-                  ? ValueKey('tab-${value.substring(4)}')
-                  : ValueKey('more-$value'),
-              contentPadding: tilePad,
-              dense: true,
-              visualDensity: VisualDensity.compact,
-              leading: Icon(icon, size: 22),
-              title: Text(text, style: const TextStyle(fontSize: 15)),
-              onTap: () => Navigator.pop(context, value));
-          return SafeArea(
-              child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                      maxHeight: MediaQuery.sizeOf(context).height * 0.82),
-                  // Not built lazily: the last rows are as real as the first.
-                  child: SingleChildScrollView(
-                      child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                    group(tr3('页面', 'Беттер', 'Страницы', 'Pages', ky: 'Барактар', uz: 'Sahifalar')),
-                    for (final key in pageIcons.keys)
-                      if (listedTab(key))
-                        row('tab:$key', pageIcons[key]!, labels[key]!),
-                    SwitchListTile.adaptive(
-                        key: const ValueKey('pro-pages'),
-                        contentPadding: tilePad,
-                        dense: true,
-                        visualDensity: VisualDensity.compact,
-                        title: Text(proPagesLabel,
-                            style: const TextStyle(fontSize: 15)),
-                        subtitle: Text(proPagesHint),
-                        value: proPages,
-                        onChanged: (on) {
-                          setProPages(on);
-                          setSheet(() {});
-                        }),
-                    group(tr3('房屋', 'Үй', 'Дом', 'House', ky: 'Үй', uz: 'Uy')),
-                    row('roof', YIcons.roof,
-                        tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi')),
-                    // The issue list, also opened from the hint on the plan.
-                    row('checks', YIcons.contract,
-                        tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish')),
-                    row('settings', YIcons.filter,
-                        tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar')),
-                    group(tr3('方案与导出', 'Нұсқалар мен экспорт', 'Варианты и экспорт', 'Options and export', ky: 'Варианттар жана экспорт', uz: 'Variantlar va eksport')),
-                    row('variant', YIcons.copy,
-                        tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру', 'Копировать как новый вариант', 'Copy as a new option', ky: 'Жаңы вариант катары көчүрүү', uz: 'Yangi variant sifatida nusxalash')),
-                    row('compare', YIcons.swap,
-                        tr3('方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish')),
-                    // PDF, PNG and the .uisal file: one row, then which.
-                    row('exports', YIcons.share,
-                        tr3('发出去…', 'Жіберу…', 'Отправить…', 'Send out…', ky: 'Жөнөтүү…', uz: 'Yuborish…')),
-                    group(tr3('应用', 'Қолданба', 'Приложение', 'App', ky: 'Колдонмо', uz: 'Ilova')),
-                    row('lang', YIcons.globe, 'Тіл / Язык / 语言 / Language'),
-                    const SizedBox(height: 8),
-                  ]))));
-        }));
+              Widget group(String name) => Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                  child: Text(name,
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: t.muted)));
+              Widget row(String value, IconData icon, String text) => ListTile(
+                  key: value.startsWith('tab:')
+                      ? ValueKey('tab-${value.substring(4)}')
+                      : ValueKey('more-$value'),
+                  contentPadding: tilePad,
+                  dense: true,
+                  visualDensity: VisualDensity.compact,
+                  leading: Icon(icon, size: 22),
+                  title: Text(text, style: const TextStyle(fontSize: 15)),
+                  onTap: () => Navigator.pop(context, value));
+              return SafeArea(
+                  child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                          maxHeight: MediaQuery.sizeOf(context).height * 0.82),
+                      // Not built lazily: the last rows are as real as the first.
+                      child: SingleChildScrollView(
+                          child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                            group(tr3('页面', 'Беттер', 'Страницы', 'Pages',
+                                ky: 'Барактар', uz: 'Sahifalar')),
+                            for (final key in pageIcons.keys)
+                              if (listedTab(key))
+                                row('tab:$key', pageIcons[key]!, labels[key]!),
+                            SwitchListTile.adaptive(
+                                key: const ValueKey('pro-pages'),
+                                contentPadding: tilePad,
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                title: Text(proPagesLabel,
+                                    style: const TextStyle(fontSize: 15)),
+                                subtitle: Text(proPagesHint),
+                                value: proPages,
+                                onChanged: (on) {
+                                  setProPages(on);
+                                  setSheet(() {});
+                                }),
+                            group(tr3('房屋', 'Үй', 'Дом', 'House',
+                                ky: 'Үй', uz: 'Uy')),
+                            row(
+                                'roof',
+                                YIcons.roof,
+                                tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши',
+                                    'Roof type',
+                                    ky: 'Чатырдын түрү', uz: 'Tom turi')),
+                            // The issue list, also opened from the hint on the plan.
+                            row(
+                                'checks',
+                                YIcons.contract,
+                                tr3('设计检查', 'Жобаны тексеру',
+                                    'Проверка проекта', 'Design check',
+                                    ky: 'Долбоорду текшерүү',
+                                    uz: 'Loyihani tekshirish')),
+                            row(
+                                'settings',
+                                YIcons.filter,
+                                tr3('设置', 'Баптаулар', 'Настройки', 'Settings',
+                                    ky: 'Жөндөөлөр', uz: 'Sozlamalar')),
+                            group(tr3('方案与导出', 'Нұсқалар мен экспорт',
+                                'Варианты и экспорт', 'Options and export',
+                                ky: 'Варианттар жана экспорт',
+                                uz: 'Variantlar va eksport')),
+                            row(
+                                'variant',
+                                YIcons.copy,
+                                tr3(
+                                    '复制为新方案',
+                                    'Жаңа нұсқа ретінде көшіру',
+                                    'Копировать как новый вариант',
+                                    'Copy as a new option',
+                                    ky: 'Жаңы вариант катары көчүрүү',
+                                    uz: 'Yangi variant sifatida nusxalash')),
+                            row(
+                                'compare',
+                                YIcons.swap,
+                                tr3('方案对比', 'Нұсқаларды салыстыру',
+                                    'Сравнение вариантов', 'Compare options',
+                                    ky: 'Варианттарды салыштыруу',
+                                    uz: 'Variantlarni solishtirish')),
+                            // PDF, PNG and the .uisal file: one row, then which.
+                            row(
+                                'exports',
+                                YIcons.share,
+                                tr3('发出去…', 'Жіберу…', 'Отправить…',
+                                    'Send out…',
+                                    ky: 'Жөнөтүү…', uz: 'Yuborish…')),
+                            group(tr3('应用', 'Қолданба', 'Приложение', 'App',
+                                ky: 'Колдонмо', uz: 'Ilova')),
+                            row('lang', YIcons.globe,
+                                'Тіл / Язык / 语言 / Language'),
+                            const SizedBox(height: 8),
+                          ]))));
+            }));
     if (choice == null || !mounted) return;
     if (choice == 'exports') return exportOptions();
     menuAction(choice);
@@ -1009,49 +1042,76 @@ extension PhoneLayoutPart on HouseEditorState {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-              sheetTitle(tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
-                  ky: 'Жөнөтүү', uz: 'Yuborish')),
-              group(tr3('给盖房的人', 'Құрылысшыларға', 'Строителям',
-                  'For the builders',
-                  ky: 'Куруучуларга', uz: 'Quruvchilarga')),
-              row('link', YIcons.link,
-                  tr3('请施工方报价', 'Құрылысшыдан баға сұрау',
-                      'Узнать цены у строителя', 'Ask a builder for prices',
-                      ky: 'Куруучудан баа суроо',
-                      uz: 'Quruvchidan narx soʻrash')),
-              row('pdf', YIcons.doc,
-                  tr3('图纸 PDF', 'Сызбалар PDF', 'Чертежи в PDF', 'Drawings as PDF', ky: 'Чиймелер PDF', uz: 'Chizmalar PDF')),
-              row('materials', YIcons.list,
-                  tr3('材料清单', 'Материалдар тізімі', 'Список материалов',
-                      'Materials list',
-                      ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati')),
-              row('excel', YIcons.list,
-                  tr3('造价 Excel', 'Смета Excel', 'Смета в Excel',
-                      'Cost as Excel',
-                      ky: 'Смета Excel', uz: 'Smeta Excel')),
-              group(tr3('给家里人', 'Отбасыға', 'Семье', 'For family',
-                  ky: 'Үй-бүлөгө', uz: 'Oilaga')),
-              if (tab == 'ext')
-                row('image3d', YIcons.camera,
-                    tr3('这个 3D 画面', 'Осы 3D көрініс', 'Этот вид в 3D',
-                        'This 3D view',
-                        ky: 'Бул 3D көрүнүш', uz: 'Bu 3D koʻrinish')),
-              row('png', YIcons.image,
-                  tr3('本层平面图 PNG', 'Қабат жоспары PNG', 'План этажа в PNG', 'This floor plan as PNG', ky: 'Кабат планы PNG', uz: 'Qavat rejasi PNG')),
-              row('export', YIcons.share,
-                  tr3('设计文件 .uisal', 'Жоба файлы .uisal', 'Файл проекта .uisal', 'Design file .uisal', ky: 'Долбоор файлы .uisal', uz: 'Loyiha fayli .uisal')),
-              group(tr3('给大家', 'Барлығына', 'Всем', 'For everyone',
-                  ky: 'Баарына', uz: 'Hammaga')),
-              row('post', YIcons.people,
-                  tr3('发到社区，听听意见', 'Қауымдастыққа жариялау',
-                      'Показать сообществу', 'Post it and hear what others think',
-                      ky: 'Коомчулукка жарыялоо', uz: 'Hamjamiyatga joylash')),
-              const SizedBox(height: 8),
-            ]))));
+                  sheetTitle(tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
+                      ky: 'Жөнөтүү', uz: 'Yuborish')),
+                  group(tr3('给盖房的人', 'Құрылысшыларға', 'Строителям',
+                      'For the builders',
+                      ky: 'Куруучуларга', uz: 'Quruvchilarga')),
+                  row(
+                      'link',
+                      YIcons.link,
+                      tr3('请施工方报价', 'Құрылысшыдан баға сұрау',
+                          'Узнать цены у строителя', 'Ask a builder for prices',
+                          ky: 'Куруучудан баа суроо',
+                          uz: 'Quruvchidan narx soʻrash')),
+                  row(
+                      'pdf',
+                      YIcons.doc,
+                      tr3('图纸 PDF', 'Сызбалар PDF', 'Чертежи в PDF',
+                          'Drawings as PDF',
+                          ky: 'Чиймелер PDF', uz: 'Chizmalar PDF')),
+                  row(
+                      'materials',
+                      YIcons.list,
+                      tr3('材料清单', 'Материалдар тізімі', 'Список материалов',
+                          'Materials list',
+                          ky: 'Материалдардын тизмеси',
+                          uz: 'Materiallar roʻyxati')),
+                  row(
+                      'excel',
+                      YIcons.list,
+                      tr3('造价 Excel', 'Смета Excel', 'Смета в Excel',
+                          'Cost as Excel',
+                          ky: 'Смета Excel', uz: 'Smeta Excel')),
+                  group(tr3('给家里人', 'Отбасыға', 'Семье', 'For family',
+                      ky: 'Үй-бүлөгө', uz: 'Oilaga')),
+                  if (tab == 'ext')
+                    row(
+                        'image3d',
+                        YIcons.camera,
+                        tr3('这个 3D 画面', 'Осы 3D көрініс', 'Этот вид в 3D',
+                            'This 3D view',
+                            ky: 'Бул 3D көрүнүш', uz: 'Bu 3D koʻrinish')),
+                  row(
+                      'png',
+                      YIcons.image,
+                      tr3('本层平面图 PNG', 'Қабат жоспары PNG', 'План этажа в PNG',
+                          'This floor plan as PNG',
+                          ky: 'Кабат планы PNG', uz: 'Qavat rejasi PNG')),
+                  row(
+                      'export',
+                      YIcons.share,
+                      tr3('设计文件 .uisal', 'Жоба файлы .uisal',
+                          'Файл проекта .uisal', 'Design file .uisal',
+                          ky: 'Долбоор файлы .uisal',
+                          uz: 'Loyiha fayli .uisal')),
+                  group(tr3('给大家', 'Барлығына', 'Всем', 'For everyone',
+                      ky: 'Баарына', uz: 'Hammaga')),
+                  row(
+                      'post',
+                      YIcons.people,
+                      tr3(
+                          '发到社区，听听意见',
+                          'Қауымдастыққа жариялау',
+                          'Показать сообществу',
+                          'Post it and hear what others think',
+                          ky: 'Коомчулукка жарыялоо',
+                          uz: 'Hamjamiyatga joylash')),
+                  const SizedBox(height: 8),
+                ]))));
     if (choice == null || !mounted) return;
     if (choice == 'materials') {
-      return shareMaterials(
-          [for (final m in estimate.purchases) m.line]);
+      return shareMaterials([for (final m in estimate.purchases) m.line]);
     }
     if (choice == 'link') return openBuilderLinks();
     if (choice == 'pdf') return openDrawings();

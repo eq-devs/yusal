@@ -33,7 +33,9 @@ const marketExtraKeys = [
 String? productGrade(MaterialLine l, CostDetails d, RoofCovering roof) {
   String said(String quality, String size) =>
       quality.isEmpty || size.isEmpty ? '' : '$size $quality';
-  String block(MasonryUnit u) => said(d.block(u).quality, l.detail);
+  // A wall's own product has its mark in the size already.
+  String block(MasonryUnit u) =>
+      l.detail.contains(' ') ? l.detail : said(d.block(u).quality, l.detail);
   switch (l.key) {
     case 'roofSheet' || 'profiledSheet' || 'seamSheet':
       final s = d.sheet ?? SheetSpec.usual(roof);
@@ -41,12 +43,8 @@ String? productGrade(MaterialLine l, CostDetails d, RoofCovering roof) {
       return s.byCover && grade.isNotEmpty ? 'cover:$grade' : grade;
     case 'timber':
       return l.detail.isEmpty ? null : said(d.timber.quality, l.detail);
-    case 'brick':
-      return block(MasonryUnit.brick);
-    case 'blockAerated':
-      return block(MasonryUnit.aerated);
-    case 'blockCinder':
-      return block(MasonryUnit.cinder);
+    case _ when masonryUnitOf.containsKey(l.key):
+      return block(masonryUnitOf[l.key]!);
     // The recipes count with these very ones.
     case 'cement':
       return 'CEM I 42.5';
@@ -82,7 +80,11 @@ List<Map<String, dynamic>> buildMarketRequestLines(
   final rebar = <(String, int?, double)>[];
   for (final c in plain.purchases) {
     final l = c.line;
-    if (l.stage != 'found') continue;
+    // The floor on the ground is cast on its own, of another mix.
+    if (l.stage != 'found' ||
+        (l.key == 'concrete' && !l.lines.containsKey('concrete'))) {
+      continue;
+    }
     final order = orders['found:${l.id}']!;
     final needed = c.inPriceUnits(order.quantity);
     if (l.key == 'concrete') volume += needed;
@@ -140,6 +142,8 @@ List<Map<String, dynamic>> buildMarketRequestLines(
     if (l == null || l.quantity <= 0 || x.cost.installedPrices.contains(key)) {
       continue;
     }
+    // Walls of several kinds have no price of one cubic metre.
+    if (key.startsWith('masonry') && x.cost.details.walls.isNotEmpty) continue;
     out.add({
       'id': key,
       'material': key,

@@ -87,9 +87,9 @@ class ActionExecutor {
     final caution = voice ? _caution(action, ctx, args) : null;
     if (caution != null) {
       final heed = await (warn ??
-          (a, args, _) async =>
-              await confirm(a, args) ? Heed.proceed : Heed.cancel)(
-          action, args, caution);
+          (a, args, _) async => await confirm(a, args)
+              ? Heed.proceed
+              : Heed.cancel)(action, args, caution);
       if (heed == Heed.cancel) {
         return const ActionResult.fail(ActionCodes.declined);
       }

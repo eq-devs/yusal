@@ -31,7 +31,9 @@ extension BuildTabPart on HouseEditorState {
           '日期格式应为 2027-04-01',
           'Күн пішімі 2027-04-01 сияқты болуы керек',
           'Дата должна быть в формате 2027-04-01',
-          'Use the date format 2027-04-01', ky: 'Күндү 2027-04-01 форматында жазыңыз', uz: 'Sanani 2027-04-01 formatida yozing'));
+          'Use the date format 2027-04-01',
+          ky: 'Күндү 2027-04-01 форматында жазыңыз',
+          uz: 'Sanani 2027-04-01 formatida yozing'));
       return;
     }
     action('SetStage', {
@@ -86,11 +88,17 @@ extension BuildTabPart on HouseEditorState {
                 '给第一个阶段填开工日期后，会排出每个阶段的日期。',
                 'Бірінші кезеңге басталу күнін жазсаңыз, әр кезеңнің күні есептеледі.',
                 'Укажите дату начала первого этапа, и даты всех этапов будут рассчитаны.',
-                'Set the start date of the first stage and all stage dates are calculated.', ky: 'Биринчи этаптын башталган күнүн коюңуз, бардык этаптардын күндөрү эсептелет.', uz: 'Birinchi bosqich boshlanish sanasini kiriting, barcha bosqich sanalari hisoblanadi.')
+                'Set the start date of the first stage and all stage dates are calculated.',
+                ky:
+                    'Биринчи этаптын башталган күнүн коюңуз, бардык этаптардын күндөрү эсептелет.',
+                uz:
+                    'Birinchi bosqich boshlanish sanasini kiriting, barcha bosqich sanalari hisoblanadi.')
             : '${formatDay(first)} → ${last == null ? '?' : formatDay(last)}',
         trailing: IconButton(
-            tooltip:
-                tr3('恢复默认阶段', 'Әдепкі кезеңдер', 'Вернуть этапы по умолчанию', 'Restore the default stages', ky: 'Демейки этаптарды калыбына келтирүү', uz: 'Standart bosqichlarni tiklash'),
+            tooltip: tr3('恢复默认阶段', 'Әдепкі кезеңдер',
+                'Вернуть этапы по умолчанию', 'Restore the default stages',
+                ky: 'Демейки этаптарды калыбына келтирүү',
+                uz: 'Standart bosqichlarni tiklash'),
             visualDensity: VisualDensity.compact,
             onPressed: doc.extras.schedule.isEmpty
                 ? null
@@ -98,12 +106,15 @@ extension BuildTabPart on HouseEditorState {
                     // What was written down does not come back by undo.
                     if (await confirmDialog(
                         context,
-                        tr3('恢复默认阶段？', 'Әдепкі кезеңдер қайтарылсын ба?',
+                        tr3(
+                            '恢复默认阶段？',
+                            'Әдепкі кезеңдер қайтарылсын ба?',
                             'Вернуть этапы по умолчанию?',
                             'Restore the default stages?',
                             ky: 'Демейки этаптар калыбына келтирилсинби?',
                             uz: 'Standart bosqichlar tiklansinmi?'),
-                        body: tr3('进度、花费和备注都会清空。',
+                        body: tr3(
+                            '进度、花费和备注都会清空。',
                             'Барысы, шығыны мен жазбалары өшеді.',
                             'Ход работ, траты и заметки сотрутся.',
                             'Progress, spending and notes are cleared.',
@@ -134,37 +145,57 @@ extension BuildTabPart on HouseEditorState {
           KvGrid([
             Kv(
                 '$days ${tr3('天', 'күн', 'дн.', 'd', ky: 'к', uz: 'k')}',
-                tr3('总工期 (各阶段相加)', 'Жалпы мерзім (кезеңдер қосындысы)',
+                tr3(
+                    '总工期 (各阶段相加)',
+                    'Жалпы мерзім (кезеңдер қосындысы)',
                     'Общий срок (сумма этапов)',
-                    'Total duration (sum of stages)', ky: 'Жалпы мөөнөт (этаптардын суммасы)', uz: 'Umumiy muddat (bosqichlar yigʻindisi)')),
-            Kv('${stages.where((s) => s.status == StageStatus.done).length} / ${stages.length}',
-                tr3('完成阶段', 'Аяқталған кезең', 'Завершено этапов', 'Stages finished', ky: 'Бүткөн этаптар', uz: 'Tugagan bosqichlar')),
-            Kv('$sym ${groupDigits(spent)}', tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi'),
+                    'Total duration (sum of stages)',
+                    ky: 'Жалпы мөөнөт (этаптардын суммасы)',
+                    uz: 'Umumiy muddat (bosqichlar yigʻindisi)')),
+            Kv(
+                '${stages.where((s) => s.status == StageStatus.done).length} / ${stages.length}',
+                tr3('完成阶段', 'Аяқталған кезең', 'Завершено этапов',
+                    'Stages finished',
+                    ky: 'Бүткөн этаптар', uz: 'Tugagan bosqichlar')),
+            Kv(
+                '$sym ${groupDigits(spent)}',
+                tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent',
+                    ky: 'Жумшалды', uz: 'Sarflandi'),
                 color: spent > budget ? t.crit : null),
             Kv(
                 '$sym ${groupDigits(budget)}',
                 tr3('预算 (见“预算”页)', 'Смета («Смета» беті)',
-                    'Смета (см. раздел «Смета»)',
-                    'Estimate (see “Estimate”)', ky: 'Смета («Смета» бөлүмүн караңыз)', uz: 'Smeta (“Smeta” boʻlimiga qarang)')),
+                    'Смета (см. раздел «Смета»)', 'Estimate (see “Estimate”)',
+                    ky: 'Смета («Смета» бөлүмүн караңыз)',
+                    uz: 'Smeta (“Smeta” boʻlimiga qarang)')),
           ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             Btn(
-                label: tr3('添加阶段', 'Кезең қосу', 'Добавить этап', 'Add a stage', ky: 'Этап кошуу', uz: 'Bosqich qoʻshish'),
+                label: tr3('添加阶段', 'Кезең қосу', 'Добавить этап', 'Add a stage',
+                    ky: 'Этап кошуу', uz: 'Bosqich qoʻshish'),
                 icon: YIcons.add,
                 onPressed: () async {
                   final name = await askText(
-                      tr3('阶段名称 (如：打井)', 'Кезең атауы (мысалы: құдық қазу)',
+                      tr3(
+                          '阶段名称 (如：打井)',
+                          'Кезең атауы (мысалы: құдық қазу)',
                           'Название этапа (например: копка колодца)',
-                          'Stage name (e.g. digging a well)', ky: 'Этаптын аталышы (мис., кудук казуу)', uz: 'Bosqich nomi (masalan, quduq qazish)'),
+                          'Stage name (e.g. digging a well)',
+                          ky: 'Этаптын аталышы (мис., кудук казуу)',
+                          uz: 'Bosqich nomi (masalan, quduq qazish)'),
                       '');
                   if (name == null || name.trim().isEmpty || !mounted) return;
                   final d = await askNumber(
-                      tr3('工期 (天)', 'Мерзімі (күн)', 'Длительность (дней)', 'Duration (days)', ky: 'Мөөнөтү (күн)', uz: 'Muddati (kun)'), 7);
+                      tr3('工期 (天)', 'Мерзімі (күн)', 'Длительность (дней)',
+                          'Duration (days)',
+                          ky: 'Мөөнөтү (күн)', uz: 'Muddati (kun)'),
+                      7);
                   if (d == null) return;
                   action('AddStage', {'name': name.trim(), 'days': d.round()});
                 }),
             Btn(
-                label: tr3('预算', 'Смета', 'Смета', 'Estimate', ky: 'Смета', uz: 'Smeta'),
+                label: tr3('预算', 'Смета', 'Смета', 'Estimate',
+                    ky: 'Смета', uz: 'Smeta'),
                 icon: YIcons.budget,
                 onPressed: () => showTab('cost')),
           ]),
@@ -243,8 +274,7 @@ extension BuildTabPart on HouseEditorState {
                           ].join(' · '),
                           style: TextStyle(
                               fontSize: 12,
-                              color:
-                                  b != null && sum > b ? t.crit : t.muted)),
+                              color: b != null && sum > b ? t.crit : t.muted)),
                     ])),
             if (open) ...[
               const SizedBox(height: 8),
@@ -274,23 +304,36 @@ extension BuildTabPart on HouseEditorState {
                 Kv(
                     s.start ?? (p.start == null ? '—' : formatDay(p.start!)),
                     s.start == null
-                        ? tr3('开工 (跟随上一阶段)', 'Басталуы (алдыңғыдан кейін)',
+                        ? tr3(
+                            '开工 (跟随上一阶段)',
+                            'Басталуы (алдыңғыдан кейін)',
                             'Начало (после предыдущего)',
-                            'Start (after the previous one)', ky: 'Башталышы (мурункусунан кийин)', uz: 'Boshlanishi (oldingisidan keyin)')
-                        : tr3('开工日期', 'Басталу күні', 'Дата начала', 'Start date', ky: 'Башталган күнү', uz: 'Boshlanish sanasi'),
+                            'Start (after the previous one)',
+                            ky: 'Башталышы (мурункусунан кийин)',
+                            uz: 'Boshlanishi (oldingisidan keyin)')
+                        : tr3(
+                            '开工日期', 'Басталу күні', 'Дата начала', 'Start date',
+                            ky: 'Башталган күнү', uz: 'Boshlanish sanasi'),
                     onTap: () => editStageStart(s, p.start)),
-                Kv('${s.days}',
-                    tr3('工期 (天)', 'Мерзімі (күн)', 'Длительность (дней)', 'Duration (days)', ky: 'Мөөнөтү (күн)', uz: 'Muddati (kun)'),
-                    onTap: () async {
+                Kv(
+                    '${s.days}',
+                    tr3('工期 (天)', 'Мерзімі (күн)', 'Длительность (дней)',
+                        'Duration (days)',
+                        ky: 'Мөөнөтү (күн)',
+                        uz: 'Muddati (kun)'), onTap: () async {
                   final v = await askNumber(
-                      tr3('工期 (天)', 'Мерзімі (күн)', 'Длительность (дней)', 'Duration (days)', ky: 'Мөөнөтү (күн)', uz: 'Muddati (kun)'),
+                      tr3('工期 (天)', 'Мерзімі (күн)', 'Длительность (дней)',
+                          'Duration (days)',
+                          ky: 'Мөөнөтү (күн)', uz: 'Muddati (kun)'),
                       s.days);
                   if (v != null) {
                     action('SetStage', {'stageKey': s.key, 'days': v.round()});
                   }
                 }),
-                Kv('$sym ${groupDigits(sum)}',
-                    tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi'), onTap: () async {
+                Kv(
+                    '$sym ${groupDigits(sum)}',
+                    tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent',
+                        ky: 'Жумшалды', uz: 'Sarflandi'), onTap: () async {
                   // A stage of the estimate has its payments in the book;
                   // a sum written down before stays to be corrected.
                   final once = writtenAsPaid(doc.extras)[s.key] ?? 0;
@@ -299,7 +342,8 @@ extension BuildTabPart on HouseEditorState {
                     return recordMoney(stage: s.key);
                   }
                   final v = await askAmount(
-                      '${tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi')} ($sym)', once);
+                      '${tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi')} ($sym)',
+                      once);
                   if (v != null) {
                     action('SetStage', {'stageKey': s.key, 'spent': v.round()});
                   }
@@ -308,8 +352,12 @@ extension BuildTabPart on HouseEditorState {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 Btn(
                     label: s.note.isEmpty
-                        ? tr3('写备注', 'Жазба қосу', 'Добавить заметку', 'Add a note', ky: 'Эскертме кошуу', uz: 'Izoh qoʻshish')
-                        : tr3('改备注', 'Жазбаны өзгерту', 'Изменить заметку', 'Edit the note', ky: 'Эскертмени түзөтүү', uz: 'Izohni tahrirlash'),
+                        ? tr3('写备注', 'Жазба қосу', 'Добавить заметку',
+                            'Add a note',
+                            ky: 'Эскертме кошуу', uz: 'Izoh qoʻshish')
+                        : tr3('改备注', 'Жазбаны өзгерту', 'Изменить заметку',
+                            'Edit the note',
+                            ky: 'Эскертмени түзөтүү', uz: 'Izohni tahrirlash'),
                     icon: YIcons.edit,
                     onPressed: () async {
                       final v = await askText(
@@ -317,7 +365,9 @@ extension BuildTabPart on HouseEditorState {
                               '备注 (施工队、电话、问题…)',
                               'Жазба (құрылысшы, телефон, мәселе…)',
                               'Заметка (бригада, телефон, проблема…)',
-                              'Note (crew, phone, problem…)', ky: 'Эскертме (бригада, телефон, көйгөй…)', uz: 'Izoh (brigada, telefon, muammo…)'),
+                              'Note (crew, phone, problem…)',
+                              ky: 'Эскертме (бригада, телефон, көйгөй…)',
+                              uz: 'Izoh (brigada, telefon, muammo…)'),
                           s.note,
                           multiline: true);
                       if (v != null) {
@@ -326,7 +376,9 @@ extension BuildTabPart on HouseEditorState {
                     }),
                 if (s.custom)
                   Btn(
-                      label: tr3('删除阶段', 'Кезеңді жою', 'Удалить этап', 'Delete the stage', ky: 'Этапты өчүрүү', uz: 'Bosqichni oʻchirish'),
+                      label: tr3('删除阶段', 'Кезеңді жою', 'Удалить этап',
+                          'Delete the stage',
+                          ky: 'Этапты өчүрүү', uz: 'Bosqichni oʻchirish'),
                       icon: YIcons.delete,
                       danger: true,
                       onPressed: () async {
@@ -349,7 +401,13 @@ extension BuildTabPart on HouseEditorState {
     return page([
       summary,
       for (var i = 0; i < plan.length; i++) stageCard(plan[i], i),
-      Note(tr3('隐蔽工程 (钢筋、水管、电线) 封闭前一定拍照留底。', 'Жасырын жұмыстарды (арматура, құбыр, сым) жаппас бұрын міндетті түрде суретке түсіріңіз.', 'Скрытые работы (арматура, трубы, проводка) обязательно сфотографируйте до закрытия.', "Always photograph hidden work (rebar, pipes, wiring) before it's covered.", ky: 'Жашыруун иштерди (арматура, түтүктөр, зымдар) жабылганга чейин сөзсүз сүрөткө тартыңыз.', uz: 'Yashirin ishlarni (armatura, quvurlar, simlar) yopilishidan oldin albatta suratga oling.')),
+      Note(tr3(
+          '隐蔽工程 (钢筋、水管、电线) 封闭前一定拍照留底。',
+          'Жасырын жұмыстарды (арматура, құбыр, сым) жаппас бұрын міндетті түрде суретке түсіріңіз.',
+          'Скрытые работы (арматура, трубы, проводка) обязательно сфотографируйте до закрытия.',
+          "Always photograph hidden work (rebar, pipes, wiring) before it's covered.",
+          ky: 'Жашыруун иштерди (арматура, түтүктөр, зымдар) жабылганга чейин сөзсүз сүрөткө тартыңыз.',
+          uz: 'Yashirin ishlarni (armatura, quvurlar, simlar) yopilishidan oldin albatta suratga oling.')),
     ]);
   }
 }

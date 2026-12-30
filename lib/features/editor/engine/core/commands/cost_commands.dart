@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 
@@ -45,12 +46,13 @@ CostSpec withDesignDetails(CostSpec cost, CostDetails details) {
     out = withoutPrices(out, {
       if (cost.outerUnit == u) 'masonryExt',
       if (cost.innerUnit == u) 'masonryInt',
-      switch (u) {
-        MasonryUnit.aerated => 'blockAerated',
-        MasonryUnit.brick => 'brick',
-        MasonryUnit.cinder => 'blockCinder'
-      }
+      u.key,
     });
+  }
+  // The price of a cubic metre laid was for walls of one kind.
+  if (jsonEncode(cost.details.toJson()['walls']) !=
+      jsonEncode(details.toJson()['walls'])) {
+    out = withoutPrices(out, {'masonryExt', 'masonryInt'});
   }
   // A square metre of sheet is no longer the same square metre.
   if (cost.details.sheet?.total != details.sheet?.total ||
@@ -109,4 +111,20 @@ CostSpec withUnit(CostSpec cost, {MasonryUnit? outer, MasonryUnit? inner}) =>
     events.add(e);
   }
   return (cost.copyWith(details: cost.details.copyWith(events: events)), null);
+}
+
+/// [was] with [patch] laid over it, key by key; null takes a key away. Null
+/// when what comes out is not valid.
+StructureSpec? patchStructure(StructureSpec was, Map<String, dynamic> patch) {
+  final next = <String, Object?>{...was.toJson(), ...patch}
+    ..removeWhere((_, v) => v == null);
+  final errors = <String>[];
+  final out = StructureSpec.fromJson(
+      next, '', JsonReader((_, at, __) => errors.add(at)));
+  if (errors.isNotEmpty || out.problems('').isNotEmpty) return null;
+  // Another system, or other sizes, is not what the engineer looked at.
+  final touched = patch.keys.any((k) => k == 'system' || k == 'members');
+  return touched && !patch.containsKey('approved')
+      ? out.copyWith(approved: false)
+      : out;
 }

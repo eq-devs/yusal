@@ -11,346 +11,517 @@ const String _f = 'YusalIcons';
 abstract final class YIcons {
   /// 我的家
   static const IconData home = IconData(0xe000, fontFamily: _f);
+
   /// 发现
   static const IconData discover = IconData(0xe001, fontFamily: _f);
+
   /// 消息
   static const IconData chat = IconData(0xe002, fontFamily: _f);
+
   /// 我的
   static const IconData profile = IconData(0xe003, fontFamily: _f);
+
   /// 社区
   static const IconData people = IconData(0xe004, fontFamily: _f);
+
   /// 设计
   static const IconData design = IconData(0xe005, fontFamily: _f);
+
   /// 找师傅
   static const IconData hire = IconData(0xe006, fontFamily: _f);
+
   /// 合作
   static const IconData coop = IconData(0xe007, fontFamily: _f);
+
   /// 新建房子
   static const IconData houseAdd = IconData(0xe008, fontFamily: _f);
+
   /// 户型图
   static const IconData plan = IconData(0xe009, fontFamily: _f);
+
   /// 3D 查看
   static const IconData cube = IconData(0xe00a, fontFamily: _f);
+
   /// 楼层
   static const IconData layers = IconData(0xe00b, fontFamily: _f);
+
   /// 测量
   static const IconData measure = IconData(0xe00c, fontFamily: _f);
+
   /// 尺子
   static const IconData ruler = IconData(0xe00d, fontFamily: _f);
+
   /// 房间
   static const IconData room = IconData(0xe00e, fontFamily: _f);
+
   /// 门
   static const IconData door = IconData(0xe00f, fontFamily: _f);
+
   /// 窗
   static const IconData window = IconData(0xe010, fontFamily: _f);
+
   /// 楼梯
   static const IconData stairs = IconData(0xe011, fontFamily: _f);
+
   /// 家具
   static const IconData chair = IconData(0xe012, fontFamily: _f);
+
   /// 材料
   static const IconData material = IconData(0xe013, fontFamily: _f);
+
   /// 分类
   static const IconData grid = IconData(0xe014, fontFamily: _f);
+
   /// 预算 · 报价
   static const IconData budget = IconData(0xe015, fontFamily: _f);
+
   /// 合同
   static const IconData contract = IconData(0xe016, fontFamily: _f);
+
   /// 文档
   static const IconData doc = IconData(0xe017, fontFamily: _f);
+
   /// 工程进度
   static const IconData progress = IconData(0xe018, fontFamily: _f);
+
   /// 工具
   static const IconData tools = IconData(0xe019, fontFamily: _f);
+
   /// 灵感
   static const IconData idea = IconData(0xe01a, fontFamily: _f);
+
   /// AI 助手
   static const IconData ai = IconData(0xe01b, fontFamily: _f);
+
   /// 采光
   static const IconData light = IconData(0xe01c, fontFamily: _f);
+
   /// 水电
   static const IconData water = IconData(0xe01d, fontFamily: _f);
+
   /// 电路
   static const IconData bolt = IconData(0xe01e, fontFamily: _f);
+
   /// 庭院
   static const IconData tree = IconData(0xe01f, fontFamily: _f);
+
   /// 适应屏幕
   static const IconData fit = IconData(0xe020, fontFamily: _f);
+
   /// 镜像
   static const IconData flip = IconData(0xe021, fontFamily: _f);
+
   /// 移动
   static const IconData move = IconData(0xe022, fontFamily: _f);
+
   /// 旋转
   static const IconData rotate = IconData(0xe023, fontFamily: _f);
+
   /// 标签 · 价格
   static const IconData tag = IconData(0xe024, fontFamily: _f);
+
   /// 搜索
   static const IconData search = IconData(0xe025, fontFamily: _f);
+
   /// 通知
   static const IconData bell = IconData(0xe026, fontFamily: _f);
+
   /// 日程
   static const IconData calendar = IconData(0xe027, fontFamily: _f);
+
   /// 预约
   static const IconData calendarCheck = IconData(0xe028, fontFamily: _f);
+
   /// 时间
   static const IconData clock = IconData(0xe029, fontFamily: _f);
+
   /// 附近
   static const IconData location = IconData(0xe02a, fontFamily: _f);
+
   /// 拍照
   static const IconData camera = IconData(0xe02b, fontFamily: _f);
+
   /// 图片
   static const IconData image = IconData(0xe02c, fontFamily: _f);
+
   /// 语音
   static const IconData mic = IconData(0xe02d, fontFamily: _f);
+
   /// 收藏
   static const IconData heart = IconData(0xe02e, fontFamily: _f);
+
   /// 已收藏
   static const IconData heartFill = IconData(0xe02f, fontFamily: _f);
+
   /// 评分
   static const IconData star = IconData(0xe030, fontFamily: _f);
+
   /// 已评分
   static const IconData starFill = IconData(0xe031, fontFamily: _f);
+
   /// 点赞
   static const IconData thumb = IconData(0xe032, fontFamily: _f);
+
   /// 已点赞
   static const IconData thumbFill = IconData(0xe033, fontFamily: _f);
+
   /// 举报
   static const IconData flag = IconData(0xe034, fontFamily: _f);
+
   /// 已认证
   static const IconData verified = IconData(0xe035, fontFamily: _f);
+
   /// 隐私
   static const IconData lock = IconData(0xe036, fontFamily: _f);
+
   /// 可见
   static const IconData eye = IconData(0xe037, fontFamily: _f);
+
   /// 隐藏
   static const IconData eyeOff = IconData(0xe038, fontFamily: _f);
+
   /// 说明
   static const IconData info = IconData(0xe039, fontFamily: _f);
+
   /// 帮助
   static const IconData help = IconData(0xe03a, fontFamily: _f);
+
   /// 出错
   static const IconData alert = IconData(0xe03b, fontFamily: _f);
+
   /// 注意
   static const IconData warning = IconData(0xe03c, fontFamily: _f);
+
   /// 完成
   static const IconData checkCircle = IconData(0xe03d, fontFamily: _f);
+
   /// 设置
   static const IconData settings = IconData(0xe03e, fontFamily: _f);
+
   /// 筛选
   static const IconData filter = IconData(0xe03f, fontFamily: _f);
+
   /// 分享
   static const IconData share = IconData(0xe040, fontFamily: _f);
+
   /// 下载
   static const IconData download = IconData(0xe041, fontFamily: _f);
+
   /// 打开
   static const IconData openExternal = IconData(0xe042, fontFamily: _f);
+
   /// 保存
   static const IconData save = IconData(0xe043, fontFamily: _f);
+
   /// 退出
   static const IconData logout = IconData(0xe044, fontFamily: _f);
+
   /// 邮件
   static const IconData mail = IconData(0xe045, fontFamily: _f);
+
   /// 清单
   static const IconData list = IconData(0xe046, fontFamily: _f);
+
   /// 新建
   static const IconData add = IconData(0xe047, fontFamily: _f);
+
   /// 减少
   static const IconData remove = IconData(0xe048, fontFamily: _f);
+
   /// 关闭
   static const IconData close = IconData(0xe049, fontFamily: _f);
+
   /// 确认
   static const IconData check = IconData(0xe04a, fontFamily: _f);
+
   /// 进入
   static const IconData chevronRight = IconData(0xe04b, fontFamily: _f);
+
   /// 返回
   static const IconData chevronLeft = IconData(0xe04c, fontFamily: _f);
+
   /// 展开
   static const IconData chevronDown = IconData(0xe04d, fontFamily: _f);
+
   /// 收起
   static const IconData chevronUp = IconData(0xe04e, fontFamily: _f);
+
   /// 后退
   static const IconData arrowLeft = IconData(0xe04f, fontFamily: _f);
+
   /// 前进
   static const IconData arrowRight = IconData(0xe050, fontFamily: _f);
+
   /// 向上
   static const IconData arrowUp = IconData(0xe051, fontFamily: _f);
+
   /// 向下
   static const IconData arrowDown = IconData(0xe052, fontFamily: _f);
+
   /// 更多
   static const IconData more = IconData(0xe053, fontFamily: _f);
+
   /// 撤销
   static const IconData undo = IconData(0xe054, fontFamily: _f);
+
   /// 重做
   static const IconData redo = IconData(0xe055, fontFamily: _f);
+
   /// 重置
   static const IconData refresh = IconData(0xe056, fontFamily: _f);
+
   /// 全屏
   static const IconData expand = IconData(0xe057, fontFamily: _f);
+
   /// 对调
   static const IconData swap = IconData(0xe058, fontFamily: _f);
+
   /// 复制
   static const IconData copy = IconData(0xe059, fontFamily: _f);
+
   /// 链接
   static const IconData link = IconData(0xe05a, fontFamily: _f);
+
   /// 编辑
   static const IconData edit = IconData(0xe05b, fontFamily: _f);
+
   /// 删除
   static const IconData delete = IconData(0xe05c, fontFamily: _f);
+
   /// 屏蔽
   static const IconData block = IconData(0xe05d, fontFamily: _f);
+
   /// 发送
   static const IconData send = IconData(0xe05e, fontFamily: _f);
+
   /// 语言
   static const IconData globe = IconData(0xe05f, fontFamily: _f);
+
   /// 云同步
   static const IconData cloud = IconData(0xe060, fontFamily: _f);
+
   /// 收件箱
   static const IconData inbox = IconData(0xe061, fontFamily: _f);
+
   /// 电话
   static const IconData phone = IconData(0xe062, fontFamily: _f);
+
   /// 床
   static const IconData bed = IconData(0xe063, fontFamily: _f);
+
   /// 浴缸
   static const IconData bath = IconData(0xe064, fontFamily: _f);
+
   /// 淋浴
   static const IconData shower = IconData(0xe065, fontFamily: _f);
+
   /// 卫生间
   static const IconData toilet = IconData(0xe066, fontFamily: _f);
+
   /// 冰箱
   static const IconData fridge = IconData(0xe067, fontFamily: _f);
+
   /// 台面
   static const IconData counter = IconData(0xe068, fontFamily: _f);
+
   /// 炉灶 · 火
   static const IconData flame = IconData(0xe069, fontFamily: _f);
+
   /// 水池
   static const IconData sink = IconData(0xe06a, fontFamily: _f);
+
   /// 洗衣机
   static const IconData washer = IconData(0xe06b, fontFamily: _f);
+
   /// 锅炉
   static const IconData boiler = IconData(0xe06c, fontFamily: _f);
+
   /// 暖气片
   static const IconData radiator = IconData(0xe06d, fontFamily: _f);
+
   /// 椅子
   static const IconData seat = IconData(0xe06e, fontFamily: _f);
+
   /// 桌子
   static const IconData table = IconData(0xe06f, fontFamily: _f);
+
   /// 电视
   static const IconData tv = IconData(0xe070, fontFamily: _f);
+
   /// 置物架
   static const IconData shelf = IconData(0xe071, fontFamily: _f);
+
   /// 衣柜
   static const IconData wardrobe = IconData(0xe072, fontFamily: _f);
+
   /// 地毯
   static const IconData rug = IconData(0xe073, fontFamily: _f);
+
   /// 靠垫
   static const IconData cushion = IconData(0xe074, fontFamily: _f);
+
   /// 挂钩
   static const IconData hanger = IconData(0xe075, fontFamily: _f);
+
   /// 露台
   static const IconData deck = IconData(0xe076, fontFamily: _f);
+
   /// 仓房
   static const IconData barn = IconData(0xe077, fontFamily: _f);
+
   /// 浴房
   static const IconData sauna = IconData(0xe078, fontFamily: _f);
+
   /// 车库
   static const IconData garage = IconData(0xe079, fontFamily: _f);
+
   /// 棚子
   static const IconData shed = IconData(0xe07a, fontFamily: _f);
+
   /// 化粪池
   static const IconData tank = IconData(0xe07b, fontFamily: _f);
+
   /// 菜园 · 草地
   static const IconData grass = IconData(0xe07c, fontFamily: _f);
+
   /// 场地
   static const IconData terrain = IconData(0xe07d, fontFamily: _f);
+
   /// 围栏 · 大门
   static const IconData fence = IconData(0xe07e, fontFamily: _f);
+
   /// 屋顶
   static const IconData roof = IconData(0xe07f, fontFamily: _f);
+
   /// 基础
   static const IconData foundation = IconData(0xe080, fontFamily: _f);
+
   /// 推拉门
   static const IconData slidingDoor = IconData(0xe081, fontFamily: _f);
+
   /// 插座
   static const IconData socket = IconData(0xe082, fontFamily: _f);
+
   /// 开关
   static const IconData toggle = IconData(0xe083, fontFamily: _f);
+
   /// 通风
   static const IconData wind = IconData(0xe084, fontFamily: _f);
+
   /// 排水
   static const IconData drain = IconData(0xe085, fontFamily: _f);
+
   /// 保温 · 温度
   static const IconData thermometer = IconData(0xe086, fontFamily: _f);
+
   /// 漫游
   static const IconData walk = IconData(0xe087, fontFamily: _f);
+
   /// 点选
   static const IconData tap = IconData(0xe088, fontFamily: _f);
+
   /// 浏览
   static const IconData hand = IconData(0xe089, fontFamily: _f);
+
   /// 手绘
   static const IconData sketch = IconData(0xe08a, fontFamily: _f);
+
   /// 墙厚
   static const IconData thickness = IconData(0xe08b, fontFamily: _f);
+
   /// 分房
   static const IconData split = IconData(0xe08c, fontFamily: _f);
+
   /// 墙体
   static const IconData wall = IconData(0xe08d, fontFamily: _f);
+
   /// 切角
   static const IconData crop = IconData(0xe08e, fontFamily: _f);
+
   /// 居中
   static const IconData alignCenter = IconData(0xe08f, fontFamily: _f);
+
   /// 合并
   static const IconData join = IconData(0xe090, fontFamily: _f);
+
   /// 右上
   static const IconData arrowNe = IconData(0xe091, fontFamily: _f);
+
   /// 左上
   static const IconData arrowNw = IconData(0xe092, fontFamily: _f);
+
   /// 右下
   static const IconData arrowSe = IconData(0xe093, fontFamily: _f);
+
   /// 左下
   static const IconData arrowSw = IconData(0xe094, fontFamily: _f);
+
   /// 配色
   static const IconData palette = IconData(0xe095, fontFamily: _f);
+
   /// 外观
   static const IconData theme = IconData(0xe096, fontFamily: _f);
+
   /// 已选
   static const IconData radioOn = IconData(0xe097, fontFamily: _f);
+
   /// 未选
   static const IconData radioOff = IconData(0xe098, fontFamily: _f);
+
   /// 圆点
   static const IconData dot = IconData(0xe099, fontFamily: _f);
+
   /// 朗读
   static const IconData speaker = IconData(0xe09a, fontFamily: _f);
+
   /// 停止
   static const IconData stop = IconData(0xe09b, fontFamily: _f);
+
   /// 停止录音
   static const IconData stopFill = IconData(0xe09c, fontFamily: _f);
+
   /// 播放
   static const IconData play = IconData(0xe09d, fontFamily: _f);
+
   /// 速度 · 上限
   static const IconData speed = IconData(0xe09e, fontFamily: _f);
+
   /// 排序
   static const IconData sort = IconData(0xe09f, fontFamily: _f);
+
   /// 裁决
   static const IconData gavel = IconData(0xe0a0, fontFamily: _f);
+
   /// 安全
   static const IconData shield = IconData(0xe0a1, fontFamily: _f);
+
   /// 提醒
   static const IconData bellRing = IconData(0xe0a2, fontFamily: _f);
+
   /// 免打扰
   static const IconData bellOff = IconData(0xe0a3, fontFamily: _f);
+
   /// 夜间
   static const IconData moon = IconData(0xe0a4, fontFamily: _f);
+
   /// 公告
   static const IconData megaphone = IconData(0xe0a5, fontFamily: _f);
+
   /// 注册
   static const IconData personAdd = IconData(0xe0a6, fontFamily: _f);
+
   /// 已注销
   static const IconData personOff = IconData(0xe0a7, fontFamily: _f);
+
   /// 找人
   static const IconData personSearch = IconData(0xe0a8, fontFamily: _f);
+
   /// 取消链接
   static const IconData linkOff = IconData(0xe0a9, fontFamily: _f);
+
   /// 图片损坏
   static const IconData imageOff = IconData(0xe0aa, fontFamily: _f);
+
   /// 离线
   static const IconData offline = IconData(0xe0ab, fontFamily: _f);
 }
@@ -358,349 +529,643 @@ abstract final class YIcons {
 /// The Üisal icons with their layers, for [YusalIcon].
 enum YIcon {
   /// 我的家
-  home(YIcons.home, IconData(0xe400, fontFamily: _f), IconData(0xe800, fontFamily: _f)),
+  home(YIcons.home, IconData(0xe400, fontFamily: _f),
+      IconData(0xe800, fontFamily: _f)),
+
   /// 发现
-  discover(YIcons.discover, IconData(0xe401, fontFamily: _f), IconData(0xe801, fontFamily: _f)),
+  discover(YIcons.discover, IconData(0xe401, fontFamily: _f),
+      IconData(0xe801, fontFamily: _f)),
+
   /// 消息
-  chat(YIcons.chat, IconData(0xe402, fontFamily: _f), IconData(0xe802, fontFamily: _f)),
+  chat(YIcons.chat, IconData(0xe402, fontFamily: _f),
+      IconData(0xe802, fontFamily: _f)),
+
   /// 我的
-  profile(YIcons.profile, IconData(0xe403, fontFamily: _f), IconData(0xe803, fontFamily: _f)),
+  profile(YIcons.profile, IconData(0xe403, fontFamily: _f),
+      IconData(0xe803, fontFamily: _f)),
+
   /// 社区
-  people(YIcons.people, IconData(0xe404, fontFamily: _f), IconData(0xe804, fontFamily: _f)),
+  people(YIcons.people, IconData(0xe404, fontFamily: _f),
+      IconData(0xe804, fontFamily: _f)),
+
   /// 设计
-  design(YIcons.design, IconData(0xe405, fontFamily: _f), IconData(0xe805, fontFamily: _f)),
+  design(YIcons.design, IconData(0xe405, fontFamily: _f),
+      IconData(0xe805, fontFamily: _f)),
+
   /// 找师傅
-  hire(YIcons.hire, IconData(0xe406, fontFamily: _f), IconData(0xe806, fontFamily: _f)),
+  hire(YIcons.hire, IconData(0xe406, fontFamily: _f),
+      IconData(0xe806, fontFamily: _f)),
+
   /// 合作
-  coop(YIcons.coop, IconData(0xe407, fontFamily: _f), IconData(0xe807, fontFamily: _f)),
+  coop(YIcons.coop, IconData(0xe407, fontFamily: _f),
+      IconData(0xe807, fontFamily: _f)),
+
   /// 新建房子
-  houseAdd(YIcons.houseAdd, IconData(0xe408, fontFamily: _f), IconData(0xe808, fontFamily: _f)),
+  houseAdd(YIcons.houseAdd, IconData(0xe408, fontFamily: _f),
+      IconData(0xe808, fontFamily: _f)),
+
   /// 户型图
-  plan(YIcons.plan, IconData(0xe409, fontFamily: _f), IconData(0xe809, fontFamily: _f)),
+  plan(YIcons.plan, IconData(0xe409, fontFamily: _f),
+      IconData(0xe809, fontFamily: _f)),
+
   /// 3D 查看
-  cube(YIcons.cube, IconData(0xe40a, fontFamily: _f), IconData(0xe80a, fontFamily: _f)),
+  cube(YIcons.cube, IconData(0xe40a, fontFamily: _f),
+      IconData(0xe80a, fontFamily: _f)),
+
   /// 楼层
-  layers(YIcons.layers, IconData(0xe40b, fontFamily: _f), IconData(0xe80b, fontFamily: _f)),
+  layers(YIcons.layers, IconData(0xe40b, fontFamily: _f),
+      IconData(0xe80b, fontFamily: _f)),
+
   /// 测量
-  measure(YIcons.measure, IconData(0xe40c, fontFamily: _f), IconData(0xe80c, fontFamily: _f)),
+  measure(YIcons.measure, IconData(0xe40c, fontFamily: _f),
+      IconData(0xe80c, fontFamily: _f)),
+
   /// 尺子
   ruler(YIcons.ruler, null, null),
+
   /// 房间
-  room(YIcons.room, IconData(0xe40e, fontFamily: _f), IconData(0xe80e, fontFamily: _f)),
+  room(YIcons.room, IconData(0xe40e, fontFamily: _f),
+      IconData(0xe80e, fontFamily: _f)),
+
   /// 门
-  door(YIcons.door, IconData(0xe40f, fontFamily: _f), IconData(0xe80f, fontFamily: _f)),
+  door(YIcons.door, IconData(0xe40f, fontFamily: _f),
+      IconData(0xe80f, fontFamily: _f)),
+
   /// 窗
-  window(YIcons.window, IconData(0xe410, fontFamily: _f), IconData(0xe810, fontFamily: _f)),
+  window(YIcons.window, IconData(0xe410, fontFamily: _f),
+      IconData(0xe810, fontFamily: _f)),
+
   /// 楼梯
   stairs(YIcons.stairs, null, null),
+
   /// 家具
-  chair(YIcons.chair, IconData(0xe412, fontFamily: _f), IconData(0xe812, fontFamily: _f)),
+  chair(YIcons.chair, IconData(0xe412, fontFamily: _f),
+      IconData(0xe812, fontFamily: _f)),
+
   /// 材料
-  material(YIcons.material, IconData(0xe413, fontFamily: _f), IconData(0xe813, fontFamily: _f)),
+  material(YIcons.material, IconData(0xe413, fontFamily: _f),
+      IconData(0xe813, fontFamily: _f)),
+
   /// 分类
-  grid(YIcons.grid, IconData(0xe414, fontFamily: _f), IconData(0xe814, fontFamily: _f)),
+  grid(YIcons.grid, IconData(0xe414, fontFamily: _f),
+      IconData(0xe814, fontFamily: _f)),
+
   /// 预算 · 报价
-  budget(YIcons.budget, IconData(0xe415, fontFamily: _f), IconData(0xe815, fontFamily: _f)),
+  budget(YIcons.budget, IconData(0xe415, fontFamily: _f),
+      IconData(0xe815, fontFamily: _f)),
+
   /// 合同
-  contract(YIcons.contract, IconData(0xe416, fontFamily: _f), IconData(0xe816, fontFamily: _f)),
+  contract(YIcons.contract, IconData(0xe416, fontFamily: _f),
+      IconData(0xe816, fontFamily: _f)),
+
   /// 文档
-  doc(YIcons.doc, IconData(0xe417, fontFamily: _f), IconData(0xe817, fontFamily: _f)),
+  doc(YIcons.doc, IconData(0xe417, fontFamily: _f),
+      IconData(0xe817, fontFamily: _f)),
+
   /// 工程进度
-  progress(YIcons.progress, IconData(0xe418, fontFamily: _f), IconData(0xe818, fontFamily: _f)),
+  progress(YIcons.progress, IconData(0xe418, fontFamily: _f),
+      IconData(0xe818, fontFamily: _f)),
+
   /// 工具
   tools(YIcons.tools, null, null),
+
   /// 灵感
-  idea(YIcons.idea, IconData(0xe41a, fontFamily: _f), IconData(0xe81a, fontFamily: _f)),
+  idea(YIcons.idea, IconData(0xe41a, fontFamily: _f),
+      IconData(0xe81a, fontFamily: _f)),
+
   /// AI 助手
-  ai(YIcons.ai, IconData(0xe41b, fontFamily: _f), IconData(0xe81b, fontFamily: _f)),
+  ai(YIcons.ai, IconData(0xe41b, fontFamily: _f),
+      IconData(0xe81b, fontFamily: _f)),
+
   /// 采光
-  light(YIcons.light, IconData(0xe41c, fontFamily: _f), IconData(0xe81c, fontFamily: _f)),
+  light(YIcons.light, IconData(0xe41c, fontFamily: _f),
+      IconData(0xe81c, fontFamily: _f)),
+
   /// 水电
-  water(YIcons.water, IconData(0xe41d, fontFamily: _f), IconData(0xe81d, fontFamily: _f)),
+  water(YIcons.water, IconData(0xe41d, fontFamily: _f),
+      IconData(0xe81d, fontFamily: _f)),
+
   /// 电路
   bolt(YIcons.bolt, null, null),
+
   /// 庭院
   tree(YIcons.tree, null, null),
+
   /// 适应屏幕
-  fit(YIcons.fit, IconData(0xe420, fontFamily: _f), IconData(0xe820, fontFamily: _f)),
+  fit(YIcons.fit, IconData(0xe420, fontFamily: _f),
+      IconData(0xe820, fontFamily: _f)),
+
   /// 镜像
-  flip(YIcons.flip, IconData(0xe421, fontFamily: _f), IconData(0xe821, fontFamily: _f)),
+  flip(YIcons.flip, IconData(0xe421, fontFamily: _f),
+      IconData(0xe821, fontFamily: _f)),
+
   /// 移动
   move(YIcons.move, null, null),
+
   /// 旋转
-  rotate(YIcons.rotate, IconData(0xe423, fontFamily: _f), IconData(0xe823, fontFamily: _f)),
+  rotate(YIcons.rotate, IconData(0xe423, fontFamily: _f),
+      IconData(0xe823, fontFamily: _f)),
+
   /// 标签 · 价格
-  tag(YIcons.tag, IconData(0xe424, fontFamily: _f), IconData(0xe824, fontFamily: _f)),
+  tag(YIcons.tag, IconData(0xe424, fontFamily: _f),
+      IconData(0xe824, fontFamily: _f)),
+
   /// 搜索
-  search(YIcons.search, IconData(0xe425, fontFamily: _f), IconData(0xe825, fontFamily: _f)),
+  search(YIcons.search, IconData(0xe425, fontFamily: _f),
+      IconData(0xe825, fontFamily: _f)),
+
   /// 通知
-  bell(YIcons.bell, IconData(0xe426, fontFamily: _f), IconData(0xe826, fontFamily: _f)),
+  bell(YIcons.bell, IconData(0xe426, fontFamily: _f),
+      IconData(0xe826, fontFamily: _f)),
+
   /// 日程
-  calendar(YIcons.calendar, IconData(0xe427, fontFamily: _f), IconData(0xe827, fontFamily: _f)),
+  calendar(YIcons.calendar, IconData(0xe427, fontFamily: _f),
+      IconData(0xe827, fontFamily: _f)),
+
   /// 预约
-  calendarCheck(YIcons.calendarCheck, IconData(0xe428, fontFamily: _f), IconData(0xe828, fontFamily: _f)),
+  calendarCheck(YIcons.calendarCheck, IconData(0xe428, fontFamily: _f),
+      IconData(0xe828, fontFamily: _f)),
+
   /// 时间
-  clock(YIcons.clock, IconData(0xe429, fontFamily: _f), IconData(0xe829, fontFamily: _f)),
+  clock(YIcons.clock, IconData(0xe429, fontFamily: _f),
+      IconData(0xe829, fontFamily: _f)),
+
   /// 附近
-  location(YIcons.location, IconData(0xe42a, fontFamily: _f), IconData(0xe82a, fontFamily: _f)),
+  location(YIcons.location, IconData(0xe42a, fontFamily: _f),
+      IconData(0xe82a, fontFamily: _f)),
+
   /// 拍照
-  camera(YIcons.camera, IconData(0xe42b, fontFamily: _f), IconData(0xe82b, fontFamily: _f)),
+  camera(YIcons.camera, IconData(0xe42b, fontFamily: _f),
+      IconData(0xe82b, fontFamily: _f)),
+
   /// 图片
-  image(YIcons.image, IconData(0xe42c, fontFamily: _f), IconData(0xe82c, fontFamily: _f)),
+  image(YIcons.image, IconData(0xe42c, fontFamily: _f),
+      IconData(0xe82c, fontFamily: _f)),
+
   /// 语音
-  mic(YIcons.mic, IconData(0xe42d, fontFamily: _f), IconData(0xe82d, fontFamily: _f)),
+  mic(YIcons.mic, IconData(0xe42d, fontFamily: _f),
+      IconData(0xe82d, fontFamily: _f)),
+
   /// 收藏
   heart(YIcons.heart, null, null),
+
   /// 已收藏
   heartFill(YIcons.heartFill, null, IconData(0xe82f, fontFamily: _f)),
+
   /// 评分
   star(YIcons.star, null, null),
+
   /// 已评分
   starFill(YIcons.starFill, null, IconData(0xe831, fontFamily: _f)),
+
   /// 点赞
-  thumb(YIcons.thumb, IconData(0xe432, fontFamily: _f), IconData(0xe832, fontFamily: _f)),
+  thumb(YIcons.thumb, IconData(0xe432, fontFamily: _f),
+      IconData(0xe832, fontFamily: _f)),
+
   /// 已点赞
   thumbFill(YIcons.thumbFill, null, IconData(0xe833, fontFamily: _f)),
+
   /// 举报
-  flag(YIcons.flag, IconData(0xe434, fontFamily: _f), IconData(0xe834, fontFamily: _f)),
+  flag(YIcons.flag, IconData(0xe434, fontFamily: _f),
+      IconData(0xe834, fontFamily: _f)),
+
   /// 已认证
-  verified(YIcons.verified, IconData(0xe435, fontFamily: _f), IconData(0xe835, fontFamily: _f)),
+  verified(YIcons.verified, IconData(0xe435, fontFamily: _f),
+      IconData(0xe835, fontFamily: _f)),
+
   /// 隐私
-  lock(YIcons.lock, IconData(0xe436, fontFamily: _f), IconData(0xe836, fontFamily: _f)),
+  lock(YIcons.lock, IconData(0xe436, fontFamily: _f),
+      IconData(0xe836, fontFamily: _f)),
+
   /// 可见
-  eye(YIcons.eye, IconData(0xe437, fontFamily: _f), IconData(0xe837, fontFamily: _f)),
+  eye(YIcons.eye, IconData(0xe437, fontFamily: _f),
+      IconData(0xe837, fontFamily: _f)),
+
   /// 隐藏
   eyeOff(YIcons.eyeOff, null, null),
+
   /// 说明
-  info(YIcons.info, IconData(0xe439, fontFamily: _f), IconData(0xe839, fontFamily: _f)),
+  info(YIcons.info, IconData(0xe439, fontFamily: _f),
+      IconData(0xe839, fontFamily: _f)),
+
   /// 帮助
-  help(YIcons.help, IconData(0xe43a, fontFamily: _f), IconData(0xe83a, fontFamily: _f)),
+  help(YIcons.help, IconData(0xe43a, fontFamily: _f),
+      IconData(0xe83a, fontFamily: _f)),
+
   /// 出错
-  alert(YIcons.alert, IconData(0xe43b, fontFamily: _f), IconData(0xe83b, fontFamily: _f)),
+  alert(YIcons.alert, IconData(0xe43b, fontFamily: _f),
+      IconData(0xe83b, fontFamily: _f)),
+
   /// 注意
-  warning(YIcons.warning, IconData(0xe43c, fontFamily: _f), IconData(0xe83c, fontFamily: _f)),
+  warning(YIcons.warning, IconData(0xe43c, fontFamily: _f),
+      IconData(0xe83c, fontFamily: _f)),
+
   /// 完成
-  checkCircle(YIcons.checkCircle, IconData(0xe43d, fontFamily: _f), IconData(0xe83d, fontFamily: _f)),
+  checkCircle(YIcons.checkCircle, IconData(0xe43d, fontFamily: _f),
+      IconData(0xe83d, fontFamily: _f)),
+
   /// 设置
-  settings(YIcons.settings, IconData(0xe43e, fontFamily: _f), IconData(0xe83e, fontFamily: _f)),
+  settings(YIcons.settings, IconData(0xe43e, fontFamily: _f),
+      IconData(0xe83e, fontFamily: _f)),
+
   /// 筛选
-  filter(YIcons.filter, IconData(0xe43f, fontFamily: _f), IconData(0xe83f, fontFamily: _f)),
+  filter(YIcons.filter, IconData(0xe43f, fontFamily: _f),
+      IconData(0xe83f, fontFamily: _f)),
+
   /// 分享
-  share(YIcons.share, IconData(0xe440, fontFamily: _f), IconData(0xe840, fontFamily: _f)),
+  share(YIcons.share, IconData(0xe440, fontFamily: _f),
+      IconData(0xe840, fontFamily: _f)),
+
   /// 下载
-  download(YIcons.download, IconData(0xe441, fontFamily: _f), IconData(0xe841, fontFamily: _f)),
+  download(YIcons.download, IconData(0xe441, fontFamily: _f),
+      IconData(0xe841, fontFamily: _f)),
+
   /// 打开
-  openExternal(YIcons.openExternal, IconData(0xe442, fontFamily: _f), IconData(0xe842, fontFamily: _f)),
+  openExternal(YIcons.openExternal, IconData(0xe442, fontFamily: _f),
+      IconData(0xe842, fontFamily: _f)),
+
   /// 保存
-  save(YIcons.save, IconData(0xe443, fontFamily: _f), IconData(0xe843, fontFamily: _f)),
+  save(YIcons.save, IconData(0xe443, fontFamily: _f),
+      IconData(0xe843, fontFamily: _f)),
+
   /// 退出
-  logout(YIcons.logout, IconData(0xe444, fontFamily: _f), IconData(0xe844, fontFamily: _f)),
+  logout(YIcons.logout, IconData(0xe444, fontFamily: _f),
+      IconData(0xe844, fontFamily: _f)),
+
   /// 邮件
-  mail(YIcons.mail, IconData(0xe445, fontFamily: _f), IconData(0xe845, fontFamily: _f)),
+  mail(YIcons.mail, IconData(0xe445, fontFamily: _f),
+      IconData(0xe845, fontFamily: _f)),
+
   /// 清单
-  list(YIcons.list, IconData(0xe446, fontFamily: _f), IconData(0xe846, fontFamily: _f)),
+  list(YIcons.list, IconData(0xe446, fontFamily: _f),
+      IconData(0xe846, fontFamily: _f)),
+
   /// 新建
   add(YIcons.add, null, null),
+
   /// 减少
   remove(YIcons.remove, null, null),
+
   /// 关闭
   close(YIcons.close, null, null),
+
   /// 确认
   check(YIcons.check, null, null),
+
   /// 进入
   chevronRight(YIcons.chevronRight, null, null),
+
   /// 返回
   chevronLeft(YIcons.chevronLeft, null, null),
+
   /// 展开
   chevronDown(YIcons.chevronDown, null, null),
+
   /// 收起
   chevronUp(YIcons.chevronUp, null, null),
+
   /// 后退
   arrowLeft(YIcons.arrowLeft, null, null),
+
   /// 前进
   arrowRight(YIcons.arrowRight, null, null),
+
   /// 向上
   arrowUp(YIcons.arrowUp, null, null),
+
   /// 向下
   arrowDown(YIcons.arrowDown, null, null),
+
   /// 更多
   more(YIcons.more, null, null),
+
   /// 撤销
   undo(YIcons.undo, null, null),
+
   /// 重做
   redo(YIcons.redo, null, null),
+
   /// 重置
   refresh(YIcons.refresh, null, null),
+
   /// 全屏
   expand(YIcons.expand, null, null),
+
   /// 对调
   swap(YIcons.swap, null, null),
+
   /// 复制
   copy(YIcons.copy, null, null),
+
   /// 链接
   link(YIcons.link, null, null),
+
   /// 编辑
   edit(YIcons.edit, null, null),
+
   /// 删除
   delete(YIcons.delete, null, null),
+
   /// 屏蔽
   block(YIcons.block, null, null),
+
   /// 发送
   send(YIcons.send, null, null),
+
   /// 语言
   globe(YIcons.globe, null, null),
+
   /// 云同步
   cloud(YIcons.cloud, null, null),
+
   /// 收件箱
   inbox(YIcons.inbox, null, null),
+
   /// 电话
   phone(YIcons.phone, null, null),
+
   /// 床
-  bed(YIcons.bed, IconData(0xe463, fontFamily: _f), IconData(0xe863, fontFamily: _f)),
+  bed(YIcons.bed, IconData(0xe463, fontFamily: _f),
+      IconData(0xe863, fontFamily: _f)),
+
   /// 浴缸
-  bath(YIcons.bath, IconData(0xe464, fontFamily: _f), IconData(0xe864, fontFamily: _f)),
+  bath(YIcons.bath, IconData(0xe464, fontFamily: _f),
+      IconData(0xe864, fontFamily: _f)),
+
   /// 淋浴
-  shower(YIcons.shower, IconData(0xe465, fontFamily: _f), IconData(0xe865, fontFamily: _f)),
+  shower(YIcons.shower, IconData(0xe465, fontFamily: _f),
+      IconData(0xe865, fontFamily: _f)),
+
   /// 卫生间
-  toilet(YIcons.toilet, IconData(0xe466, fontFamily: _f), IconData(0xe866, fontFamily: _f)),
+  toilet(YIcons.toilet, IconData(0xe466, fontFamily: _f),
+      IconData(0xe866, fontFamily: _f)),
+
   /// 冰箱
-  fridge(YIcons.fridge, IconData(0xe467, fontFamily: _f), IconData(0xe867, fontFamily: _f)),
+  fridge(YIcons.fridge, IconData(0xe467, fontFamily: _f),
+      IconData(0xe867, fontFamily: _f)),
+
   /// 台面
-  counter(YIcons.counter, IconData(0xe468, fontFamily: _f), IconData(0xe868, fontFamily: _f)),
+  counter(YIcons.counter, IconData(0xe468, fontFamily: _f),
+      IconData(0xe868, fontFamily: _f)),
+
   /// 炉灶 · 火
-  flame(YIcons.flame, IconData(0xe469, fontFamily: _f), IconData(0xe869, fontFamily: _f)),
+  flame(YIcons.flame, IconData(0xe469, fontFamily: _f),
+      IconData(0xe869, fontFamily: _f)),
+
   /// 水池
-  sink(YIcons.sink, IconData(0xe46a, fontFamily: _f), IconData(0xe86a, fontFamily: _f)),
+  sink(YIcons.sink, IconData(0xe46a, fontFamily: _f),
+      IconData(0xe86a, fontFamily: _f)),
+
   /// 洗衣机
-  washer(YIcons.washer, IconData(0xe46b, fontFamily: _f), IconData(0xe86b, fontFamily: _f)),
+  washer(YIcons.washer, IconData(0xe46b, fontFamily: _f),
+      IconData(0xe86b, fontFamily: _f)),
+
   /// 锅炉
-  boiler(YIcons.boiler, IconData(0xe46c, fontFamily: _f), IconData(0xe86c, fontFamily: _f)),
+  boiler(YIcons.boiler, IconData(0xe46c, fontFamily: _f),
+      IconData(0xe86c, fontFamily: _f)),
+
   /// 暖气片
-  radiator(YIcons.radiator, IconData(0xe46d, fontFamily: _f), IconData(0xe86d, fontFamily: _f)),
+  radiator(YIcons.radiator, IconData(0xe46d, fontFamily: _f),
+      IconData(0xe86d, fontFamily: _f)),
+
   /// 椅子
-  seat(YIcons.seat, IconData(0xe46e, fontFamily: _f), IconData(0xe86e, fontFamily: _f)),
+  seat(YIcons.seat, IconData(0xe46e, fontFamily: _f),
+      IconData(0xe86e, fontFamily: _f)),
+
   /// 桌子
-  table(YIcons.table, IconData(0xe46f, fontFamily: _f), IconData(0xe86f, fontFamily: _f)),
+  table(YIcons.table, IconData(0xe46f, fontFamily: _f),
+      IconData(0xe86f, fontFamily: _f)),
+
   /// 电视
-  tv(YIcons.tv, IconData(0xe470, fontFamily: _f), IconData(0xe870, fontFamily: _f)),
+  tv(YIcons.tv, IconData(0xe470, fontFamily: _f),
+      IconData(0xe870, fontFamily: _f)),
+
   /// 置物架
-  shelf(YIcons.shelf, IconData(0xe471, fontFamily: _f), IconData(0xe871, fontFamily: _f)),
+  shelf(YIcons.shelf, IconData(0xe471, fontFamily: _f),
+      IconData(0xe871, fontFamily: _f)),
+
   /// 衣柜
-  wardrobe(YIcons.wardrobe, IconData(0xe472, fontFamily: _f), IconData(0xe872, fontFamily: _f)),
+  wardrobe(YIcons.wardrobe, IconData(0xe472, fontFamily: _f),
+      IconData(0xe872, fontFamily: _f)),
+
   /// 地毯
-  rug(YIcons.rug, IconData(0xe473, fontFamily: _f), IconData(0xe873, fontFamily: _f)),
+  rug(YIcons.rug, IconData(0xe473, fontFamily: _f),
+      IconData(0xe873, fontFamily: _f)),
+
   /// 靠垫
-  cushion(YIcons.cushion, IconData(0xe474, fontFamily: _f), IconData(0xe874, fontFamily: _f)),
+  cushion(YIcons.cushion, IconData(0xe474, fontFamily: _f),
+      IconData(0xe874, fontFamily: _f)),
+
   /// 挂钩
-  hanger(YIcons.hanger, IconData(0xe475, fontFamily: _f), IconData(0xe875, fontFamily: _f)),
+  hanger(YIcons.hanger, IconData(0xe475, fontFamily: _f),
+      IconData(0xe875, fontFamily: _f)),
+
   /// 露台
-  deck(YIcons.deck, IconData(0xe476, fontFamily: _f), IconData(0xe876, fontFamily: _f)),
+  deck(YIcons.deck, IconData(0xe476, fontFamily: _f),
+      IconData(0xe876, fontFamily: _f)),
+
   /// 仓房
-  barn(YIcons.barn, IconData(0xe477, fontFamily: _f), IconData(0xe877, fontFamily: _f)),
+  barn(YIcons.barn, IconData(0xe477, fontFamily: _f),
+      IconData(0xe877, fontFamily: _f)),
+
   /// 浴房
-  sauna(YIcons.sauna, IconData(0xe478, fontFamily: _f), IconData(0xe878, fontFamily: _f)),
+  sauna(YIcons.sauna, IconData(0xe478, fontFamily: _f),
+      IconData(0xe878, fontFamily: _f)),
+
   /// 车库
-  garage(YIcons.garage, IconData(0xe479, fontFamily: _f), IconData(0xe879, fontFamily: _f)),
+  garage(YIcons.garage, IconData(0xe479, fontFamily: _f),
+      IconData(0xe879, fontFamily: _f)),
+
   /// 棚子
-  shed(YIcons.shed, IconData(0xe47a, fontFamily: _f), IconData(0xe87a, fontFamily: _f)),
+  shed(YIcons.shed, IconData(0xe47a, fontFamily: _f),
+      IconData(0xe87a, fontFamily: _f)),
+
   /// 化粪池
-  tank(YIcons.tank, IconData(0xe47b, fontFamily: _f), IconData(0xe87b, fontFamily: _f)),
+  tank(YIcons.tank, IconData(0xe47b, fontFamily: _f),
+      IconData(0xe87b, fontFamily: _f)),
+
   /// 菜园 · 草地
-  grass(YIcons.grass, IconData(0xe47c, fontFamily: _f), IconData(0xe87c, fontFamily: _f)),
+  grass(YIcons.grass, IconData(0xe47c, fontFamily: _f),
+      IconData(0xe87c, fontFamily: _f)),
+
   /// 场地
-  terrain(YIcons.terrain, IconData(0xe47d, fontFamily: _f), IconData(0xe87d, fontFamily: _f)),
+  terrain(YIcons.terrain, IconData(0xe47d, fontFamily: _f),
+      IconData(0xe87d, fontFamily: _f)),
+
   /// 围栏 · 大门
-  fence(YIcons.fence, IconData(0xe47e, fontFamily: _f), IconData(0xe87e, fontFamily: _f)),
+  fence(YIcons.fence, IconData(0xe47e, fontFamily: _f),
+      IconData(0xe87e, fontFamily: _f)),
+
   /// 屋顶
-  roof(YIcons.roof, IconData(0xe47f, fontFamily: _f), IconData(0xe87f, fontFamily: _f)),
+  roof(YIcons.roof, IconData(0xe47f, fontFamily: _f),
+      IconData(0xe87f, fontFamily: _f)),
+
   /// 基础
-  foundation(YIcons.foundation, IconData(0xe480, fontFamily: _f), IconData(0xe880, fontFamily: _f)),
+  foundation(YIcons.foundation, IconData(0xe480, fontFamily: _f),
+      IconData(0xe880, fontFamily: _f)),
+
   /// 推拉门
-  slidingDoor(YIcons.slidingDoor, IconData(0xe481, fontFamily: _f), IconData(0xe881, fontFamily: _f)),
+  slidingDoor(YIcons.slidingDoor, IconData(0xe481, fontFamily: _f),
+      IconData(0xe881, fontFamily: _f)),
+
   /// 插座
-  socket(YIcons.socket, IconData(0xe482, fontFamily: _f), IconData(0xe882, fontFamily: _f)),
+  socket(YIcons.socket, IconData(0xe482, fontFamily: _f),
+      IconData(0xe882, fontFamily: _f)),
+
   /// 开关
-  toggle(YIcons.toggle, IconData(0xe483, fontFamily: _f), IconData(0xe883, fontFamily: _f)),
+  toggle(YIcons.toggle, IconData(0xe483, fontFamily: _f),
+      IconData(0xe883, fontFamily: _f)),
+
   /// 通风
-  wind(YIcons.wind, IconData(0xe484, fontFamily: _f), IconData(0xe884, fontFamily: _f)),
+  wind(YIcons.wind, IconData(0xe484, fontFamily: _f),
+      IconData(0xe884, fontFamily: _f)),
+
   /// 排水
-  drain(YIcons.drain, IconData(0xe485, fontFamily: _f), IconData(0xe885, fontFamily: _f)),
+  drain(YIcons.drain, IconData(0xe485, fontFamily: _f),
+      IconData(0xe885, fontFamily: _f)),
+
   /// 保温 · 温度
-  thermometer(YIcons.thermometer, IconData(0xe486, fontFamily: _f), IconData(0xe886, fontFamily: _f)),
+  thermometer(YIcons.thermometer, IconData(0xe486, fontFamily: _f),
+      IconData(0xe886, fontFamily: _f)),
+
   /// 漫游
-  walk(YIcons.walk, IconData(0xe487, fontFamily: _f), IconData(0xe887, fontFamily: _f)),
+  walk(YIcons.walk, IconData(0xe487, fontFamily: _f),
+      IconData(0xe887, fontFamily: _f)),
+
   /// 点选
-  tap(YIcons.tap, IconData(0xe488, fontFamily: _f), IconData(0xe888, fontFamily: _f)),
+  tap(YIcons.tap, IconData(0xe488, fontFamily: _f),
+      IconData(0xe888, fontFamily: _f)),
+
   /// 浏览
   hand(YIcons.hand, null, null),
+
   /// 手绘
-  sketch(YIcons.sketch, IconData(0xe48a, fontFamily: _f), IconData(0xe88a, fontFamily: _f)),
+  sketch(YIcons.sketch, IconData(0xe48a, fontFamily: _f),
+      IconData(0xe88a, fontFamily: _f)),
+
   /// 墙厚
-  thickness(YIcons.thickness, IconData(0xe48b, fontFamily: _f), IconData(0xe88b, fontFamily: _f)),
+  thickness(YIcons.thickness, IconData(0xe48b, fontFamily: _f),
+      IconData(0xe88b, fontFamily: _f)),
+
   /// 分房
-  split(YIcons.split, IconData(0xe48c, fontFamily: _f), IconData(0xe88c, fontFamily: _f)),
+  split(YIcons.split, IconData(0xe48c, fontFamily: _f),
+      IconData(0xe88c, fontFamily: _f)),
+
   /// 墙体
-  wall(YIcons.wall, IconData(0xe48d, fontFamily: _f), IconData(0xe88d, fontFamily: _f)),
+  wall(YIcons.wall, IconData(0xe48d, fontFamily: _f),
+      IconData(0xe88d, fontFamily: _f)),
+
   /// 切角
-  crop(YIcons.crop, IconData(0xe48e, fontFamily: _f), IconData(0xe88e, fontFamily: _f)),
+  crop(YIcons.crop, IconData(0xe48e, fontFamily: _f),
+      IconData(0xe88e, fontFamily: _f)),
+
   /// 居中
-  alignCenter(YIcons.alignCenter, IconData(0xe48f, fontFamily: _f), IconData(0xe88f, fontFamily: _f)),
+  alignCenter(YIcons.alignCenter, IconData(0xe48f, fontFamily: _f),
+      IconData(0xe88f, fontFamily: _f)),
+
   /// 合并
-  join(YIcons.join, IconData(0xe490, fontFamily: _f), IconData(0xe890, fontFamily: _f)),
+  join(YIcons.join, IconData(0xe490, fontFamily: _f),
+      IconData(0xe890, fontFamily: _f)),
+
   /// 右上
   arrowNe(YIcons.arrowNe, null, null),
+
   /// 左上
   arrowNw(YIcons.arrowNw, null, null),
+
   /// 右下
   arrowSe(YIcons.arrowSe, null, null),
+
   /// 左下
   arrowSw(YIcons.arrowSw, null, null),
+
   /// 配色
-  palette(YIcons.palette, IconData(0xe495, fontFamily: _f), IconData(0xe895, fontFamily: _f)),
+  palette(YIcons.palette, IconData(0xe495, fontFamily: _f),
+      IconData(0xe895, fontFamily: _f)),
+
   /// 外观
-  theme(YIcons.theme, IconData(0xe496, fontFamily: _f), IconData(0xe896, fontFamily: _f)),
+  theme(YIcons.theme, IconData(0xe496, fontFamily: _f),
+      IconData(0xe896, fontFamily: _f)),
+
   /// 已选
-  radioOn(YIcons.radioOn, IconData(0xe497, fontFamily: _f), IconData(0xe897, fontFamily: _f)),
+  radioOn(YIcons.radioOn, IconData(0xe497, fontFamily: _f),
+      IconData(0xe897, fontFamily: _f)),
+
   /// 未选
   radioOff(YIcons.radioOff, null, null),
+
   /// 圆点
   dot(YIcons.dot, null, null),
+
   /// 朗读
-  speaker(YIcons.speaker, IconData(0xe49a, fontFamily: _f), IconData(0xe89a, fontFamily: _f)),
+  speaker(YIcons.speaker, IconData(0xe49a, fontFamily: _f),
+      IconData(0xe89a, fontFamily: _f)),
+
   /// 停止
-  stop(YIcons.stop, IconData(0xe49b, fontFamily: _f), IconData(0xe89b, fontFamily: _f)),
+  stop(YIcons.stop, IconData(0xe49b, fontFamily: _f),
+      IconData(0xe89b, fontFamily: _f)),
+
   /// 停止录音
   stopFill(YIcons.stopFill, null, null),
+
   /// 播放
-  play(YIcons.play, IconData(0xe49d, fontFamily: _f), IconData(0xe89d, fontFamily: _f)),
+  play(YIcons.play, IconData(0xe49d, fontFamily: _f),
+      IconData(0xe89d, fontFamily: _f)),
+
   /// 速度 · 上限
-  speed(YIcons.speed, IconData(0xe49e, fontFamily: _f), IconData(0xe89e, fontFamily: _f)),
+  speed(YIcons.speed, IconData(0xe49e, fontFamily: _f),
+      IconData(0xe89e, fontFamily: _f)),
+
   /// 排序
   sort(YIcons.sort, null, null),
+
   /// 裁决
-  gavel(YIcons.gavel, IconData(0xe4a0, fontFamily: _f), IconData(0xe8a0, fontFamily: _f)),
+  gavel(YIcons.gavel, IconData(0xe4a0, fontFamily: _f),
+      IconData(0xe8a0, fontFamily: _f)),
+
   /// 安全
-  shield(YIcons.shield, IconData(0xe4a1, fontFamily: _f), IconData(0xe8a1, fontFamily: _f)),
+  shield(YIcons.shield, IconData(0xe4a1, fontFamily: _f),
+      IconData(0xe8a1, fontFamily: _f)),
+
   /// 提醒
-  bellRing(YIcons.bellRing, IconData(0xe4a2, fontFamily: _f), IconData(0xe8a2, fontFamily: _f)),
+  bellRing(YIcons.bellRing, IconData(0xe4a2, fontFamily: _f),
+      IconData(0xe8a2, fontFamily: _f)),
+
   /// 免打扰
-  bellOff(YIcons.bellOff, IconData(0xe4a3, fontFamily: _f), IconData(0xe8a3, fontFamily: _f)),
+  bellOff(YIcons.bellOff, IconData(0xe4a3, fontFamily: _f),
+      IconData(0xe8a3, fontFamily: _f)),
+
   /// 夜间
-  moon(YIcons.moon, IconData(0xe4a4, fontFamily: _f), IconData(0xe8a4, fontFamily: _f)),
+  moon(YIcons.moon, IconData(0xe4a4, fontFamily: _f),
+      IconData(0xe8a4, fontFamily: _f)),
+
   /// 公告
-  megaphone(YIcons.megaphone, IconData(0xe4a5, fontFamily: _f), IconData(0xe8a5, fontFamily: _f)),
+  megaphone(YIcons.megaphone, IconData(0xe4a5, fontFamily: _f),
+      IconData(0xe8a5, fontFamily: _f)),
+
   /// 注册
-  personAdd(YIcons.personAdd, IconData(0xe4a6, fontFamily: _f), IconData(0xe8a6, fontFamily: _f)),
+  personAdd(YIcons.personAdd, IconData(0xe4a6, fontFamily: _f),
+      IconData(0xe8a6, fontFamily: _f)),
+
   /// 已注销
-  personOff(YIcons.personOff, IconData(0xe4a7, fontFamily: _f), IconData(0xe8a7, fontFamily: _f)),
+  personOff(YIcons.personOff, IconData(0xe4a7, fontFamily: _f),
+      IconData(0xe8a7, fontFamily: _f)),
+
   /// 找人
-  personSearch(YIcons.personSearch, IconData(0xe4a8, fontFamily: _f), IconData(0xe8a8, fontFamily: _f)),
+  personSearch(YIcons.personSearch, IconData(0xe4a8, fontFamily: _f),
+      IconData(0xe8a8, fontFamily: _f)),
+
   /// 取消链接
-  linkOff(YIcons.linkOff, IconData(0xe4a9, fontFamily: _f), IconData(0xe8a9, fontFamily: _f)),
+  linkOff(YIcons.linkOff, IconData(0xe4a9, fontFamily: _f),
+      IconData(0xe8a9, fontFamily: _f)),
+
   /// 图片损坏
-  imageOff(YIcons.imageOff, IconData(0xe4aa, fontFamily: _f), IconData(0xe8aa, fontFamily: _f)),
+  imageOff(YIcons.imageOff, IconData(0xe4aa, fontFamily: _f),
+      IconData(0xe8aa, fontFamily: _f)),
+
   /// 离线
-  offline(YIcons.offline, IconData(0xe4ab, fontFamily: _f), IconData(0xe8ab, fontFamily: _f)),
+  offline(YIcons.offline, IconData(0xe4ab, fontFamily: _f),
+      IconData(0xe8ab, fontFamily: _f)),
   ;
 
   const YIcon(this.glyph, this.ink, this.accent);

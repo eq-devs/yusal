@@ -31,8 +31,9 @@ const _blockUnits = {
 /// One product to buy: how many, what for, at whose price, how it is laid
 /// or cut, and who sells it cheaper on the site.
 extension CostBuyPart on HouseEditorState {
-  String _q(double v) => dec(
-      v == v.roundToDouble() || v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(v >= 10 ? 1 : 2));
+  String _q(double v) => dec(v == v.roundToDouble() || v >= 100
+      ? v.toStringAsFixed(0)
+      : v.toStringAsFixed(v >= 10 ? 1 : 2));
 
   /// To a tenth: what whole bars come to is not rounded to what is needed.
   String _one(double v) =>
@@ -44,7 +45,9 @@ extension CostBuyPart on HouseEditorState {
     if (c == null) {
       return Center(
           child: Text(
-              tr3('现在的房子用不到它了', 'Қазіргі үйге керек емес',
+              tr3(
+                  '现在的房子用不到它了',
+                  'Қазіргі үйге керек емес',
                   'Этому дому он больше не нужен',
                   'The house no longer needs it',
                   ky: 'Азыркы үйгө керек эмес',
@@ -225,7 +228,8 @@ extension CostBuyPart on HouseEditorState {
               key: const Key('buy-need')),
           if (packs > 0 && l.packSize != null)
             factRow(
-                tr3('按整${packName(l.pack)}买', 'Бүтіндей алу', 'Целыми', 'In whole ones',
+                tr3('按整${packName(l.pack)}买', 'Бүтіндей алу', 'Целыми',
+                    'In whole ones',
                     ky: 'Бүтүн алуу', uz: 'Butun olish'),
                 '${groupDigits(packs)} ${packName(l.pack)} × ${_q(l.packSize!)} = ${_one(whole)} ${unitName(l.unit)}',
                 key: const Key('buy-whole')),
@@ -236,7 +240,8 @@ extension CostBuyPart on HouseEditorState {
                 '≈ ${_q(mixerLoad)} ${unitName('m3')}'),
           if (price != null && c.unit != l.unit)
             factRow(
-                tr3('要付钱的量', 'Төленетін мөлшер', 'К оплате', 'Amount to pay for',
+                tr3('要付钱的量', 'Төленетін мөлшер', 'К оплате',
+                    'Amount to pay for',
                     ky: 'Төлөнүүчү саны', uz: 'Toʻlanadigan miqdor'),
                 '${_q(g.quantity)} ${unitName(c.unit)}'),
           if (c.covered > 0)
@@ -280,7 +285,8 @@ extension CostBuyPart on HouseEditorState {
         if (l.key == 'tile') ..._floorSpec(true),
         if (l.key == 'laminate') ..._floorSpec(false),
         ..._offerRows(c, book),
-        pageHeading(tr3('怎么卖', 'Қалай сатылады', 'Как продаётся', 'How it is sold',
+        pageHeading(tr3(
+            '怎么卖', 'Қалай сатылады', 'Как продаётся', 'How it is sold',
             ky: 'Кантип сатылат', uz: 'Qanday sotiladi')),
         if (l.packSize != null)
           switchRow(
@@ -298,8 +304,8 @@ extension CostBuyPart on HouseEditorState {
                   }),
               key: const Key('buy-loose')),
         switchRow(
-            tr3('单价已含送货', 'Бағаға жеткізу кіреді',
-                'Доставка уже в цене', 'The price includes delivery',
+            tr3('单价已含送货', 'Бағаға жеткізу кіреді', 'Доставка уже в цене',
+                'The price includes delivery',
                 ky: 'Баага жеткирүү кирет', uz: 'Narxga yetkazish kiradi'),
             details.delivered.contains(l.key),
             (v) => patchCost({
@@ -322,13 +328,19 @@ extension CostBuyPart on HouseEditorState {
         pageHeading(tr3('工地上', 'Құрылыста', 'На стройке', 'On the site',
             ky: 'Курулушта', uz: 'Qurilishda')),
         ...pageRows([
-          factRow(tr3('库里', 'Қоймада', 'На складе', 'In the store', ky: 'Кампада', uz: 'Omborda'),
+          factRow(
+              tr3('库里', 'Қоймада', 'На складе', 'In the store',
+                  ky: 'Кампада', uz: 'Omborda'),
               hundredths(item.onHand)),
           if (item.onTheWay > 0)
-            factRow(tr3('在路上', 'Жолда', 'В пути', 'On the way', ky: 'Жолдо', uz: 'Yoʻlda'),
+            factRow(
+                tr3('在路上', 'Жолда', 'В пути', 'On the way',
+                    ky: 'Жолдо', uz: 'Yoʻlda'),
                 hundredths(item.onTheWay)),
           if (item.spent > 0)
-            factRow(tr3('用掉', 'Жұмсалды', 'Израсходовано', 'Used', ky: 'Жумшалды', uz: 'Ishlatildi'),
+            factRow(
+                tr3('用掉', 'Жұмсалды', 'Израсходовано', 'Used',
+                    ky: 'Жумшалды', uz: 'Ishlatildi'),
                 hundredths(item.spent)),
           factRow(
               tr3('还要买', 'Әлі алу керек', 'Ещё купить', 'Still to buy',
@@ -344,7 +356,9 @@ extension CostBuyPart on HouseEditorState {
           child: Btn(
               key: const Key('buy-record'),
               icon: YIcons.add,
-              label: tr3('记下单、到货或领用', 'Тапсырыс, келу, жұмсау жазу',
+              label: tr3(
+                  '记下单、到货或领用',
+                  'Тапсырыс, келу, жұмсау жазу',
                   'Записать заказ, приход или расход',
                   'Record an order, a delivery or use',
                   ky: 'Буйрутма, келүү, жумшоо жазуу',
@@ -363,35 +377,49 @@ extension CostBuyPart on HouseEditorState {
                   askSpec(name, now, suffix, (v) => patchCost(patch(key, v)))),
       ]);
 
-  Widget get _specHeading => pageHeading(tr3('规格', 'Сипаты', 'Характеристики', 'Specification',
-      ky: 'Мүнөздөмөсү', uz: 'Xususiyatlari'));
+  Widget get _specHeading =>
+      pageHeading(tr3('规格', 'Сипаты', 'Характеристики', 'Specification',
+          ky: 'Мүнөздөмөсү', uz: 'Xususiyatlari'));
   String get _mm => unitMm;
 
   /// One quality as a seller would say it.
   String qualityName(String q) => [
         for (final w in q.split(' '))
           switch (w) {
-            'PE' => tr3('聚酯涂层', 'полиэстер', 'полиэстер', 'polyester', ky: 'полиэстер', uz: 'poliester'),
-            'PEMA' => tr3('哑光聚酯', 'күңгірт полиэстер', 'матовый полиэстер', 'matt polyester', ky: 'күңүрт полиэстер', uz: 'mat poliester'),
-            'PUR' => tr3('聚氨酯涂层', 'полиуретан', 'полиуретан', 'polyurethane', ky: 'полиуретан', uz: 'poliuretan'),
-            'Zn' => tr3('只镀锌', 'мырышталған', 'оцинковка', 'zinc only', ky: 'цинктелген', uz: 'ruxlangan'),
-            'dry' => tr3('烘干', 'кептірілген', 'сухая', 'dried', ky: 'кургатылган', uz: 'quritilgan'),
-            'wet' => tr3('未烘干', 'кептірілмеген', 'естественной влажности', 'not dried', ky: 'кургатылбаган', uz: 'quritilmagan'),
-            'solid' => tr3('实心', 'толық денелі', 'полнотелый', 'solid', ky: 'толук', uz: 'toʻliq'),
-            'hollow' => tr3('空心', 'қуыс', 'пустотелый', 'hollow', ky: 'көңдөй', uz: 'kovak'),
-            '1' || '2' || '3' => tr3('$w 级', '$w сұрып', '$w сорт', 'grade $w', ky: '$w сорт', uz: '$w-nav'),
+            'PE' => tr3('聚酯涂层', 'полиэстер', 'полиэстер', 'polyester',
+                ky: 'полиэстер', uz: 'poliester'),
+            'PEMA' => tr3('哑光聚酯', 'күңгірт полиэстер', 'матовый полиэстер',
+                'matt polyester',
+                ky: 'күңүрт полиэстер', uz: 'mat poliester'),
+            'PUR' => tr3('聚氨酯涂层', 'полиуретан', 'полиуретан', 'polyurethane',
+                ky: 'полиуретан', uz: 'poliuretan'),
+            'Zn' => tr3('只镀锌', 'мырышталған', 'оцинковка', 'zinc only',
+                ky: 'цинктелген', uz: 'ruxlangan'),
+            'dry' => tr3('烘干', 'кептірілген', 'сухая', 'dried',
+                ky: 'кургатылган', uz: 'quritilgan'),
+            'wet' => tr3(
+                '未烘干', 'кептірілмеген', 'естественной влажности', 'not dried',
+                ky: 'кургатылбаган', uz: 'quritilmagan'),
+            'solid' => tr3('实心', 'толық денелі', 'полнотелый', 'solid',
+                ky: 'толук', uz: 'toʻliq'),
+            'hollow' => tr3('空心', 'қуыс', 'пустотелый', 'hollow',
+                ky: 'көңдөй', uz: 'kovak'),
+            '1' || '2' || '3' => tr3('$w 级', '$w сұрып', '$w сорт', 'grade $w',
+                ky: '$w сорт', uz: '$w-nav'),
             _ when w.startsWith('0.') => '${dec(w)} $unitMm',
             _ => w,
           }
       ].join(' · ');
 
-  Widget _qualityRow(
-      String now, List<String> all, Map<String, Object?> Function(String) patch) {
-    final title = tr3('等级', 'Сапасы', 'Марка', 'Quality', ky: 'Сапаты', uz: 'Sifati');
+  Widget _qualityRow(String now, List<String> all,
+      Map<String, Object?> Function(String) patch) {
+    final title =
+        tr3('等级', 'Сапасы', 'Марка', 'Quality', ky: 'Сапаты', uz: 'Sifati');
     return factRow(
         title,
         now.isEmpty
-            ? tr3('没选', 'таңдалмаған', 'не выбрана', 'not chosen', ky: 'тандалган эмес', uz: 'tanlanmagan')
+            ? tr3('没选', 'таңдалмаған', 'не выбрана', 'not chosen',
+                ky: 'тандалган эмес', uz: 'tanlanmagan')
             : qualityName(now),
         key: const Key('spec-quality'), onTap: () async {
       final v = await askCostForm(context, title: title, ok: okText, fields: [
@@ -412,19 +440,59 @@ extension CostBuyPart on HouseEditorState {
         SheetSpec.usual(doc.extras.exterior.roof);
     return [
       _specHeading,
-      _qualityRow(s.quality, sheetQualities, (v) => {'sheet': {...s.toJson(), 'quality': v}}),
-      ..._specRows([
-        ('cover', tr3('有效宽', 'Пайдалы ені', 'Полезная ширина', 'Cover width', ky: 'Пайдалуу туурасы', uz: 'Foydali eni'), s.cover, _mm, ''),
-        ('total', tr3('总宽', 'Толық ені', 'Полная ширина', 'Overall width', ky: 'Толук туурасы', uz: 'Toʻliq eni'), s.total, _mm, ''),
-        ('longest', tr3('最长能做', 'Ең ұзыны', 'Наибольшая длина', 'Longest made', ky: 'Эң узуну', uz: 'Eng uzuni'), s.longest, _mm, ''),
-        ('lap', tr3('上下搭接', 'Ұзына бойы айқасу', 'Нахлёст по длине', 'End lap', ky: 'Узунунан кайчылаш', uz: 'Boʻylama ustma-ust'), s.lap, _mm, ''),
-      ], (k, v) => {'sheet': {...s.toJson(), k: v}}),
+      _qualityRow(
+          s.quality,
+          sheetQualities,
+          (v) => {
+                'sheet': {...s.toJson(), 'quality': v}
+              }),
+      ..._specRows(
+          [
+            (
+              'cover',
+              tr3('有效宽', 'Пайдалы ені', 'Полезная ширина', 'Cover width',
+                  ky: 'Пайдалуу туурасы', uz: 'Foydali eni'),
+              s.cover,
+              _mm,
+              ''
+            ),
+            (
+              'total',
+              tr3('总宽', 'Толық ені', 'Полная ширина', 'Overall width',
+                  ky: 'Толук туурасы', uz: 'Toʻliq eni'),
+              s.total,
+              _mm,
+              ''
+            ),
+            (
+              'longest',
+              tr3('最长能做', 'Ең ұзыны', 'Наибольшая длина', 'Longest made',
+                  ky: 'Эң узуну', uz: 'Eng uzuni'),
+              s.longest,
+              _mm,
+              ''
+            ),
+            (
+              'lap',
+              tr3('上下搭接', 'Ұзына бойы айқасу', 'Нахлёст по длине', 'End lap',
+                  ky: 'Узунунан кайчылаш', uz: 'Boʻylama ustma-ust'),
+              s.lap,
+              _mm,
+              ''
+            ),
+          ],
+          (k, v) => {
+                'sheet': {...s.toJson(), k: v}
+              }),
       switchRow(
           tr3('按有效宽计价', 'Бағасы пайдалы енмен', 'Цена по полезной ширине',
               'Priced by cover width',
-              ky: 'Баасы пайдалуу туурасы менен', uz: 'Narxi foydali eni boʻyicha'),
+              ky: 'Баасы пайдалуу туурасы менен',
+              uz: 'Narxi foydali eni boʻyicha'),
           s.byCover,
-          (v) => patchCost({'sheet': {...s.toJson(), 'byCover': v}}),
+          (v) => patchCost({
+                'sheet': {...s.toJson(), 'byCover': v}
+              }),
           key: const Key('spec-byCover')),
     ];
   }
@@ -433,47 +501,122 @@ extension CostBuyPart on HouseEditorState {
     final s = history.present.extras.cost.details.timber;
     return [
       _specHeading,
-      _qualityRow(s.quality, timberQualities, (v) => {'timber': {...s.toJson(), 'quality': v}}),
-      ..._specRows([
-        ('stock', tr3('买来的长度', 'Сатып алу ұзындығы', 'Длина доски', 'Stock length', ky: 'Сатып алуу узундугу', uz: 'Sotib olish uzunligi'), s.stock, _mm, ''),
-        ('rafterWidth', tr3('椽子宽', 'Сырғауыл ені', 'Ширина стропила', 'Rafter width', ky: 'Устун туурасы', uz: 'Stropila eni'), s.rafterWidth, _mm, ''),
-        ('rafterDepth', tr3('椽子高', 'Сырғауыл биіктігі', 'Высота стропила', 'Rafter depth', ky: 'Устун бийиктиги', uz: 'Stropila balandligi'), s.rafterDepth, _mm, ''),
-        ('rafterStep', tr3('椽子间距', 'Сырғауыл аралығы', 'Шаг стропил', 'Rafter spacing', ky: 'Устун аралыгы', uz: 'Stropila oraligʻi'), s.rafterStep, _mm, ''),
-        ('battenStep', tr3('挂瓦条间距', 'Обрешётка аралығы', 'Шаг обрешётки', 'Batten spacing', ky: 'Обрешётка аралыгы', uz: 'Obreshyotka oraligʻi'), s.battenStep, _mm, ''),
-        ('kerf', tr3('锯缝', 'Ара ізі', 'Пропил', 'Saw cut', ky: 'Араа изи', uz: 'Arra izi'), s.kerf, _mm, ''),
-      ], (k, v) => {'timber': {...s.toJson(), k: v}}),
+      _qualityRow(
+          s.quality,
+          timberQualities,
+          (v) => {
+                'timber': {...s.toJson(), 'quality': v}
+              }),
+      ..._specRows(
+          [
+            (
+              'stock',
+              tr3('买来的长度', 'Сатып алу ұзындығы', 'Длина доски', 'Stock length',
+                  ky: 'Сатып алуу узундугу', uz: 'Sotib olish uzunligi'),
+              s.stock,
+              _mm,
+              ''
+            ),
+            (
+              'rafterWidth',
+              tr3('椽子宽', 'Сырғауыл ені', 'Ширина стропила', 'Rafter width',
+                  ky: 'Устун туурасы', uz: 'Stropila eni'),
+              s.rafterWidth,
+              _mm,
+              ''
+            ),
+            (
+              'rafterDepth',
+              tr3('椽子高', 'Сырғауыл биіктігі', 'Высота стропила', 'Rafter depth',
+                  ky: 'Устун бийиктиги', uz: 'Stropila balandligi'),
+              s.rafterDepth,
+              _mm,
+              ''
+            ),
+            (
+              'rafterStep',
+              tr3('椽子间距', 'Сырғауыл аралығы', 'Шаг стропил', 'Rafter spacing',
+                  ky: 'Устун аралыгы', uz: 'Stropila oraligʻi'),
+              s.rafterStep,
+              _mm,
+              ''
+            ),
+            (
+              'battenStep',
+              tr3('挂瓦条间距', 'Обрешётка аралығы', 'Шаг обрешётки',
+                  'Batten spacing',
+                  ky: 'Обрешётка аралыгы', uz: 'Obreshyotka oraligʻi'),
+              s.battenStep,
+              _mm,
+              ''
+            ),
+            (
+              'kerf',
+              tr3('锯缝', 'Ара ізі', 'Пропил', 'Saw cut',
+                  ky: 'Араа изи', uz: 'Arra izi'),
+              s.kerf,
+              _mm,
+              ''
+            ),
+          ],
+          (k, v) => {
+                'timber': {...s.toJson(), k: v}
+              }),
       switchRow(
-          tr3('设计师允许椽子接长', 'Жобалаушы жалғауға рұқсат етті',
+          tr3(
+              '设计师允许椽子接长',
+              'Жобалаушы жалғауға рұқсат етті',
               'Проектировщик разрешил стык стропил',
               'The designer allows joined rafters',
               ky: 'Долбоорчу улоого уруксат берди',
               uz: 'Loyihachi ulashga ruxsat berdi'),
           s.joinRafters,
-          (v) => patchCost({'timber': {...s.toJson(), 'joinRafters': v}}),
+          (v) => patchCost({
+                'timber': {...s.toJson(), 'joinRafters': v}
+              }),
           key: const Key('spec-joinRafters')),
     ];
   }
 
   List<Widget> _floorSpec(bool tile) {
     final s = history.present.extras.cost.details.floor;
-    final length = tr3('长', 'Ұзындығы', 'Длина', 'Length', ky: 'Узундугу', uz: 'Uzunligi');
+    final length =
+        tr3('长', 'Ұзындығы', 'Длина', 'Length', ky: 'Узундугу', uz: 'Uzunligi');
     final width = tr3('宽', 'Ені', 'Ширина', 'Width', ky: 'Туурасы', uz: 'Eni');
-    final box = tr3('一盒几块', 'Қорапта нешеу', 'Штук в упаковке', 'In a box', ky: 'Кутуда канча', uz: 'Qutida nechta');
+    final box = tr3('一盒几块', 'Қорапта нешеу', 'Штук в упаковке', 'In a box',
+        ky: 'Кутуда канча', uz: 'Qutida nechta');
     return [
       _specHeading,
-      ..._specRows([
-        if (tile) ...[
-          ('tileLength', length, s.tileLength, _mm, ''),
-          ('tileWidth', width, s.tileWidth, _mm, ''),
-          ('joint', tr3('砖缝', 'Жік', 'Шов', 'Joint', ky: 'Жик', uz: 'Chok'), s.joint, _mm, ''),
-          ('tileBox', box, s.tileBox, unitName('pcs'), ''),
-        ] else ...[
-          ('boardLength', length, s.boardLength, _mm, ''),
-          ('boardWidth', width, s.boardWidth, _mm, ''),
-          ('boardBox', box, s.boardBox, unitName('pcs'), ''),
-        ],
-        ('spare', tr3('多买的损耗', 'Қосымша қор', 'Запас', 'Spare', ky: 'Кошумча запас', uz: 'Zaxira'), s.spare, '%', ''),
-      ], (k, v) => {'floor': {...s.toJson(), k: v}}),
+      ..._specRows(
+          [
+            if (tile) ...[
+              ('tileLength', length, s.tileLength, _mm, ''),
+              ('tileWidth', width, s.tileWidth, _mm, ''),
+              (
+                'joint',
+                tr3('砖缝', 'Жік', 'Шов', 'Joint', ky: 'Жик', uz: 'Chok'),
+                s.joint,
+                _mm,
+                ''
+              ),
+              ('tileBox', box, s.tileBox, unitName('pcs'), ''),
+            ] else ...[
+              ('boardLength', length, s.boardLength, _mm, ''),
+              ('boardWidth', width, s.boardWidth, _mm, ''),
+              ('boardBox', box, s.boardBox, unitName('pcs'), ''),
+            ],
+            (
+              'spare',
+              tr3('多买的损耗', 'Қосымша қор', 'Запас', 'Spare',
+                  ky: 'Кошумча запас', uz: 'Zaxira'),
+              s.spare,
+              '%',
+              ''
+            ),
+          ],
+          (k, v) => {
+                'floor': {...s.toJson(), k: v}
+              }),
     ];
   }
 
@@ -481,16 +624,69 @@ extension CostBuyPart on HouseEditorState {
     final s = history.present.extras.cost.details.block(unit);
     return [
       _specHeading,
-      _qualityRow(s.quality, blockQualities[unit]!, (v) => {'blocks': {unit.name: {...s.toJson(), 'quality': v}}}),
-      ..._specRows([
-        ('length', tr3('长', 'Ұзындығы', 'Длина', 'Length', ky: 'Узундугу', uz: 'Uzunligi'), s.length, _mm, ''),
-        if (s.width > 0)
-          ('width', tr3('宽', 'Ені', 'Ширина', 'Width', ky: 'Туурасы', uz: 'Eni'), s.width, _mm, ''),
-        ('height', tr3('高', 'Биіктігі', 'Высота', 'Height', ky: 'Бийиктиги', uz: 'Balandligi'), s.height, _mm, ''),
-        ('joint', tr3('灰缝', 'Жік', 'Шов', 'Joint', ky: 'Жик', uz: 'Chok'), s.joint, _mm, ''),
-        ('spare', tr3('多买的损耗', 'Қосымша қор', 'Запас', 'Spare', ky: 'Кошумча запас', uz: 'Zaxira'), s.spare, '%', ''),
-        ('pallet', tr3('一托几块', 'Паллетте нешеу', 'Штук на поддоне', 'On a pallet', ky: 'Паллетте канча', uz: 'Palletda nechta'), s.pallet, unitName('pcs'), ''),
-      ], (k, v) => {'blocks': {unit.name: {...s.toJson(), k: v}}}),
+      _qualityRow(
+          s.quality,
+          blockQualities[unit]!,
+          (v) => {
+                'blocks': {
+                  unit.name: {...s.toJson(), 'quality': v}
+                }
+              }),
+      ..._specRows(
+          [
+            (
+              'length',
+              tr3('长', 'Ұзындығы', 'Длина', 'Length',
+                  ky: 'Узундугу', uz: 'Uzunligi'),
+              s.length,
+              _mm,
+              ''
+            ),
+            if (s.width > 0)
+              (
+                'width',
+                tr3('宽', 'Ені', 'Ширина', 'Width', ky: 'Туурасы', uz: 'Eni'),
+                s.width,
+                _mm,
+                ''
+              ),
+            (
+              'height',
+              tr3('高', 'Биіктігі', 'Высота', 'Height',
+                  ky: 'Бийиктиги', uz: 'Balandligi'),
+              s.height,
+              _mm,
+              ''
+            ),
+            (
+              'joint',
+              tr3('灰缝', 'Жік', 'Шов', 'Joint', ky: 'Жик', uz: 'Chok'),
+              s.joint,
+              _mm,
+              ''
+            ),
+            (
+              'spare',
+              tr3('多买的损耗', 'Қосымша қор', 'Запас', 'Spare',
+                  ky: 'Кошумча запас', uz: 'Zaxira'),
+              s.spare,
+              '%',
+              ''
+            ),
+            (
+              'pallet',
+              tr3('一托几块', 'Паллетте нешеу', 'Штук на поддоне', 'On a pallet',
+                  ky: 'Паллетте канча', uz: 'Palletda nechta'),
+              s.pallet,
+              unitName('pcs'),
+              ''
+            ),
+          ],
+          (k, v) => {
+                'blocks': {
+                  unit.name: {...s.toJson(), k: v}
+                }
+              }),
       if (s.pallet > 0)
         switchRow(
             tr3('只卖整托', 'Тек бүтін паллетпен', 'Только целыми поддонами',
@@ -524,9 +720,8 @@ extension CostBuyPart on HouseEditorState {
       for (final o in history.present.extras.cost.details.offers)
         if (o.item == c.line.key && o.detail == c.line.detail) o
     ];
-    final landed =
-        compareOffers(needInUnit(c, book), mine, marketDay(),
-            defaultPack: c.defaultPack);
+    final landed = compareOffers(needInUnit(c, book), mine, marketDay(),
+        defaultPack: c.defaultPack);
     String gap(OfferGap g) => switch (g) {
           OfferGap.delivery => tr3('运费没说', 'жеткізу айтылмаған',
               'доставка не указана', 'delivery not said',
@@ -534,8 +729,9 @@ extension CostBuyPart on HouseEditorState {
           OfferGap.tax => tr3('不含税或没说', 'салықсыз не айтылмаған',
               'без налога или не указано', 'tax not included or not said',
               ky: 'салыксыз же айтылган эмес', uz: 'soliqsiz yoki aytilmagan'),
-          OfferGap.expired => tr3('报价过期', 'мерзімі өткен', 'срок истёк',
-              'expired', ky: 'мөөнөтү өткөн', uz: 'muddati oʻtgan'),
+          OfferGap.expired => tr3(
+              '报价过期', 'мерзімі өткен', 'срок истёк', 'expired',
+              ky: 'мөөнөтү өткөн', uz: 'muddati oʻtgan'),
         };
     return [
       pageHeading(tr3('比价', 'Бағаларды салыстыру', 'Сравнить предложения',
@@ -553,7 +749,9 @@ extension CostBuyPart on HouseEditorState {
                       ky: 'курулушка чейин эң арзаны',
                       uz: 'qurilishgacha eng arzoni'),
                 if (o.offer.days > 0)
-                  tr3('${o.offer.days} 天送到', '${o.offer.days} күнде жеткізеді',
+                  tr3(
+                      '${o.offer.days} 天送到',
+                      '${o.offer.days} күнде жеткізеді',
                       'доставка за ${o.offer.days} дн.',
                       'brought in ${o.offer.days} days',
                       ky: '${o.offer.days} күндө жеткирет',
@@ -572,8 +770,8 @@ extension CostBuyPart on HouseEditorState {
           child: Btn(
               key: const Key('offer-add'),
               icon: YIcons.add,
-              label: tr3('加一家报价', 'Ұсыныс қосу', 'Добавить предложение',
-                  'Add a quote',
+              label: tr3(
+                  '加一家报价', 'Ұсыныс қосу', 'Добавить предложение', 'Add a quote',
                   ky: 'Сунуш кошуу', uz: 'Taklif qoʻshish'),
               onPressed: () => editOffer(c, null, null))),
     ];
@@ -600,66 +798,124 @@ extension CostBuyPart on HouseEditorState {
         ok: okText,
         remove: o == null ? null : deleteText,
         fields: [
-          CostField('vendor', tr3('哪家', 'Кім', 'Поставщик', 'Supplier', ky: 'Ким', uz: 'Kim'),
+          CostField('vendor',
+              tr3('哪家', 'Кім', 'Поставщик', 'Supplier', ky: 'Ким', uz: 'Kim'),
               initial: o?.vendor ?? ''),
-          CostField('price', tr3('单价', 'Бірлік бағасы', 'Цена', 'Unit price', ky: 'Бирдиктин баасы', uz: 'Birlik narxi'),
+          CostField(
+              'price',
+              tr3('单价', 'Бірлік бағасы', 'Цена', 'Unit price',
+                  ky: 'Бирдиктин баасы', uz: 'Birlik narxi'),
               number: true,
               suffix: '$sym/$unit',
               initial: o == null ? '' : '${o.prices[steps.first]}'),
           for (var i = 0; i < rows; i++) ...[
-            CostField('from$i', tr3('买多少起有优惠', 'Қанша алса жеңілдік', 'Скидка от количества', 'Better price from', ky: 'Канча алса арзандатуу', uz: 'Chegirma miqdoridan'),
-                more: true, number: true, suffix: unit, when: shown(i), initial: i < bulk.length ? n(bulk[i] / 100) : ''),
-            CostField('bulk$i', tr3('优惠价', 'Жеңілдік бағасы', 'Цена со скидкой', 'That price', ky: 'Арзандатылган баа', uz: 'Chegirma narxi'),
-                more: true, number: true, suffix: '$sym/$unit', when: shown(i), initial: i < bulk.length ? '${o!.prices[bulk[i]]}' : ''),
+            CostField(
+                'from$i',
+                tr3('买多少起有优惠', 'Қанша алса жеңілдік', 'Скидка от количества',
+                    'Better price from',
+                    ky: 'Канча алса арзандатуу', uz: 'Chegirma miqdoridan'),
+                more: true,
+                number: true,
+                suffix: unit,
+                when: shown(i),
+                initial: i < bulk.length ? n(bulk[i] / 100) : ''),
+            CostField(
+                'bulk$i',
+                tr3('优惠价', 'Жеңілдік бағасы', 'Цена со скидкой', 'That price',
+                    ky: 'Арзандатылган баа', uz: 'Chegirma narxi'),
+                more: true,
+                number: true,
+                suffix: '$sym/$unit',
+                when: shown(i),
+                initial: i < bulk.length ? '${o!.prices[bulk[i]]}' : ''),
           ],
-          CostField('pack', tr3('整包多少', 'Бір қаптамада', 'В упаковке', 'Whole pack', ky: 'Бир таңгакта', uz: 'Bir qadoqda'),
-              more: true, number: true, suffix: unit, initial: o == null || o.pack == 0 ? '' : n(o.pack / 100)),
-          CostField('minimum', tr3('最少买', 'Ең аз алу', 'Минимум', 'Least sold', ky: 'Эң аз алуу', uz: 'Eng kam'),
-              more: true, number: true, suffix: unit, initial: o == null || o.minimum == 0 ? '' : n(o.minimum / 100)),
-          CostField('delivery', tr3('送到工地，含在单价里填 0', 'Жеткізу, бағада болса 0', 'Доставка, 0 если в цене', 'Delivery, 0 if included', ky: 'Жеткирүү, баада болсо 0', uz: 'Yetkazish, narxda boʻlsa 0'),
-              number: true, suffix: sym, initial: o?.delivery == null ? '' : '${o!.delivery}'),
-          CostField('tax', tr3('单价含税', 'Бағаға салық кіреді', 'Налог в цене', 'Tax included', ky: 'Баага салык кирет', uz: 'Narxga soliq kiradi'),
-              initial: o?.taxIncluded == null ? '' : o!.taxIncluded! ? 'yes' : 'no',
+          CostField(
+              'pack',
+              tr3('整包多少', 'Бір қаптамада', 'В упаковке', 'Whole pack',
+                  ky: 'Бир таңгакта', uz: 'Bir qadoqda'),
+              more: true,
+              number: true,
+              suffix: unit,
+              initial: o == null || o.pack == 0 ? '' : n(o.pack / 100)),
+          CostField(
+              'minimum',
+              tr3('最少买', 'Ең аз алу', 'Минимум', 'Least sold',
+                  ky: 'Эң аз алуу', uz: 'Eng kam'),
+              more: true,
+              number: true,
+              suffix: unit,
+              initial: o == null || o.minimum == 0 ? '' : n(o.minimum / 100)),
+          CostField(
+              'delivery',
+              tr3('送到工地，含在单价里填 0', 'Жеткізу, бағада болса 0',
+                  'Доставка, 0 если в цене', 'Delivery, 0 if included',
+                  ky: 'Жеткирүү, баада болсо 0',
+                  uz: 'Yetkazish, narxda boʻlsa 0'),
+              number: true,
+              suffix: sym,
+              initial: o?.delivery == null ? '' : '${o!.delivery}'),
+          CostField(
+              'tax',
+              tr3('单价含税', 'Бағаға салық кіреді', 'Налог в цене', 'Tax included',
+                  ky: 'Баага салык кирет', uz: 'Narxga soliq kiradi'),
+              initial: o?.taxIncluded == null
+                  ? ''
+                  : o!.taxIncluded!
+                      ? 'yes'
+                      : 'no',
               choices: [
                 ('', notSaid),
                 ('yes', tr3('含', 'иә', 'да', 'yes', ky: 'ооба', uz: 'ha')),
                 ('no', tr3('不含', 'жоқ', 'нет', 'no', ky: 'жок', uz: 'yoʻq')),
               ]),
-          CostField('days', tr3('几天送到', 'Неше күнде жеткізеді', 'Срок доставки', 'Days to bring', ky: 'Канча күндө жеткирет', uz: 'Necha kunda yetkazadi'),
-              more: true, number: true, suffix: tr3('天', 'күн', 'дн.', 'days', ky: 'күн', uz: 'kun'), initial: o == null || o.days == 0 ? '' : '${o.days}'),
-          CostField('until', tr3('有效到', 'Жарамды күні', 'Действует до', 'Valid until', ky: 'Жарактуу күнү', uz: 'Amal qiladi'),
-              day: true, initial: o?.validUntil ?? ''),
-        ],
-        problem: (v) {
-          if (v['vendor']!.isEmpty) {
-            return tr3('写上是哪家', 'Кім екенін жазыңыз', 'Укажите поставщика',
-                'Say who sells it', ky: 'Ким экенин жазыңыз', uz: 'Kimligini yozing');
-          }
-          if ((parseAmount(v['price']!) ?? 0) <= 0) {
-            return tr3('写上单价', 'Бағасын жазыңыз', 'Укажите цену',
-                'Put in the price', ky: 'Баасын жазыңыз', uz: 'Narxini yozing');
-          }
-          final from = {base};
-          for (var i = 0; i < rows; i++) {
-            if (!filled(v, i)) continue;
-            final step = hundredths(v['from$i']!);
-            if (step <= 0 || (parseAmount(v['bulk$i']!) ?? 0) <= 0) {
-              return tr3('优惠要同时写数量和价格', 'Жеңілдіктің мөлшері мен бағасын жазыңыз',
-                  'Для скидки нужны и количество, и цена',
-                  'A better price needs both its quantity and price',
-                  ky: 'Арзандатуунун саны менен баасын жазыңыз',
-                  uz: 'Chegirmaning miqdori va narxini yozing');
-            }
-            if (!from.add(step)) {
-              return tr3('同一个数量写了两个价', 'Бір мөлшерге екі баға жазылған',
-                  'Для одного количества две цены',
-                  'One quantity has two prices',
-                  ky: 'Бир санга эки баа жазылган',
-                  uz: 'Bitta miqdorga ikki narx yozilgan');
-            }
-          }
-          return null;
-        });
+          CostField(
+              'days',
+              tr3('几天送到', 'Неше күнде жеткізеді', 'Срок доставки',
+                  'Days to bring',
+                  ky: 'Канча күндө жеткирет', uz: 'Necha kunda yetkazadi'),
+              more: true,
+              number: true,
+              suffix: tr3('天', 'күн', 'дн.', 'days', ky: 'күн', uz: 'kun'),
+              initial: o == null || o.days == 0 ? '' : '${o.days}'),
+          CostField(
+              'until',
+              tr3('有效到', 'Жарамды күні', 'Действует до', 'Valid until',
+                  ky: 'Жарактуу күнү', uz: 'Amal qiladi'),
+              day: true,
+              initial: o?.validUntil ?? ''),
+        ], problem: (v) {
+      if (v['vendor']!.isEmpty) {
+        return tr3('写上是哪家', 'Кім екенін жазыңыз', 'Укажите поставщика',
+            'Say who sells it',
+            ky: 'Ким экенин жазыңыз', uz: 'Kimligini yozing');
+      }
+      if ((parseAmount(v['price']!) ?? 0) <= 0) {
+        return tr3(
+            '写上单价', 'Бағасын жазыңыз', 'Укажите цену', 'Put in the price',
+            ky: 'Баасын жазыңыз', uz: 'Narxini yozing');
+      }
+      final from = {base};
+      for (var i = 0; i < rows; i++) {
+        if (!filled(v, i)) continue;
+        final step = hundredths(v['from$i']!);
+        if (step <= 0 || (parseAmount(v['bulk$i']!) ?? 0) <= 0) {
+          return tr3(
+              '优惠要同时写数量和价格',
+              'Жеңілдіктің мөлшері мен бағасын жазыңыз',
+              'Для скидки нужны и количество, и цена',
+              'A better price needs both its quantity and price',
+              ky: 'Арзандатуунун саны менен баасын жазыңыз',
+              uz: 'Chegirmaning miqdori va narxini yozing');
+        }
+        if (!from.add(step)) {
+          return tr3('同一个数量写了两个价', 'Бір мөлшерге екі баға жазылған',
+              'Для одного количества две цены', 'One quantity has two prices',
+              ky: 'Бир санга эки баа жазылган',
+              uz: 'Bitta miqdorga ikki narx yozilgan');
+        }
+      }
+      return null;
+    });
     if (v == null) return;
     final id = o?.id ?? const Uuid().v4();
     final rest = [
@@ -696,7 +952,8 @@ extension CostBuyPart on HouseEditorState {
             needInUnit(
                 c, SiteLedger.of(history.present.extras.cost.details.events)),
             [next],
-            marketDay(), defaultPack: c.defaultPack)
+            marketDay(),
+            defaultPack: c.defaultPack)
         .firstOrNull;
     if (now != null &&
         !now.gaps.contains(OfferGap.expired) &&
@@ -711,8 +968,11 @@ extension CostBuyPart on HouseEditorState {
     final yes = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-                title: Text(tr3('预算用这个价吗？', 'Смета осы бағамен есептелсін бе?',
-                    'Считать смету по этой цене?', 'Use this price in the estimate?',
+                title: Text(tr3(
+                    '预算用这个价吗？',
+                    'Смета осы бағамен есептелсін бе?',
+                    'Считать смету по этой цене?',
+                    'Use this price in the estimate?',
                     ky: 'Смета ушул баа менен эсептелсинби?',
                     uz: 'Smeta shu narxda hisoblansinmi?')),
                 content: Text(
@@ -724,8 +984,9 @@ extension CostBuyPart on HouseEditorState {
                   FilledButton(
                       key: const Key('offer-use'),
                       onPressed: () => Navigator.pop(context, true),
-                      child: Text(tr3('用这个价', 'Осы баға', 'По этой цене',
-                          'Use it', ky: 'Ушул баа', uz: 'Shu narx'))),
+                      child: Text(tr3(
+                          '用这个价', 'Осы баға', 'По этой цене', 'Use it',
+                          ky: 'Ушул баа', uz: 'Shu narx'))),
                 ]));
     if (yes != true) return;
     applyTogether(offerCommands(history.present, estimate, c, o));

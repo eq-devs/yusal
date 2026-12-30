@@ -95,9 +95,9 @@ class _StartSheetState extends State<StartSheet> {
                               opacity: animation,
                               child: incoming
                                   ? SlideTransition(
-                                      position: Tween(
-                                              begin: from, end: Offset.zero)
-                                          .animate(animation),
+                                      position:
+                                          Tween(begin: from, end: Offset.zero)
+                                              .animate(animation),
                                       child: child)
                                   : child);
                         },
@@ -196,8 +196,7 @@ class _NewDesignFormState extends State<NewDesignForm> {
                               padding: const EdgeInsets.only(right: 8),
                               visualDensity: VisualDensity.compact),
                           onPressed: back,
-                          icon: const Icon(YIcons.chevronLeft,
-                              size: 16),
+                          icon: const Icon(YIcons.chevronLeft, size: 16),
                           label: Text(tr3('返回', 'Артқа', 'Назад', 'Back',
                               ky: 'Артка', uz: 'Orqaga')))),
                 Align(
@@ -211,12 +210,10 @@ class _NewDesignFormState extends State<NewDesignForm> {
           const SizedBox(height: 4),
           TextField(
               controller: name,
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(maxHouseName)
-              ],
+              inputFormatters: [LengthLimitingTextInputFormatter(maxHouseName)],
               decoration: InputDecoration(
-                  labelText: tr3('设计名称', 'Жоба атауы', 'Название проекта',
-                      'Design name',
+                  labelText: tr3(
+                      '设计名称', 'Жоба атауы', 'Название проекта', 'Design name',
                       ky: 'Долбоордун аталышы', uz: 'Loyiha nomi'))),
           const SizedBox(height: 12),
           // Live outline: the numbers become a shape.
@@ -249,8 +246,8 @@ class _NewDesignFormState extends State<NewDesignForm> {
             Expanded(
                 child: size(
                     width,
-                    tr3('面宽（左右）', 'Ені (солдан оңға)',
-                        'Ширина (слева направо)', 'Width (left to right)',
+                    tr3('面宽（左右）', 'Ені (солдан оңға)', 'Ширина (слева направо)',
+                        'Width (left to right)',
                         ky: 'Туурасы (солдон оңго)',
                         uz: 'Eni (chapdan oʻngga)'))),
             const SizedBox(width: 10),
@@ -314,7 +311,6 @@ class _NewDesignFormState extends State<NewDesignForm> {
         ]);
   }
 }
-
 
 /// The house outline at scale with its two sizes and the floor area.
 class _SizePreviewPainter extends CustomPainter {

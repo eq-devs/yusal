@@ -30,7 +30,8 @@ extension PickingPart on HouseEditorState {
     final x = painter.worldPoint(point, size).x;
     final y = painter.worldPoint(point, size).y;
     final mmpp = mmPerPixel(painter, size);
-    final cellAt = base.owners[Cell(base.axes.v.indexWhere((a) => a.pos > x) - 1,
+    final cellAt = base.owners[Cell(
+        base.axes.v.indexWhere((a) => a.pos > x) - 1,
         base.axes.h.indexWhere((a) => a.pos > y) - 1)];
     // The first tap in a room not yet selected picks the room unless it
     // lands right on a wall or an opening: rooms are what people aim at,

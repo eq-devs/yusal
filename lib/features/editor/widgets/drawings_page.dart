@@ -8,6 +8,7 @@ import 'package:yusal/service/settings/settings.dart';
 /// pick from, and the button that makes the PDF of them all.
 class DrawingsPage extends StatefulWidget {
   const DrawingsPage({super.key, required this.sheets, required this.onExport});
+
   /// The set with what things cost, or without.
   final List<DrawingSheet> Function(bool prices) sheets;
   final Future<void> Function(bool prices) onExport;
@@ -35,7 +36,8 @@ class _DrawingsPageState extends State<DrawingsPage> {
                       child: SizedBox(
                           width: sheetWidth,
                           height: sheetHeight,
-                          child: CustomPaint(painter: _SheetPainter(sheet)))))));
+                          child:
+                              CustomPaint(painter: _SheetPainter(sheet)))))));
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +50,8 @@ class _DrawingsPageState extends State<DrawingsPage> {
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                 icon: const Icon(YIcons.close),
                 onPressed: () => Navigator.of(context).pop()),
-            title: Text(tr3('图纸', 'Сызбалар', 'Чертежи', 'Drawings', ky: 'Чиймелер', uz: 'Chizmalar'))),
+            title: Text(tr3('图纸', 'Сызбалар', 'Чертежи', 'Drawings',
+                ky: 'Чиймелер', uz: 'Chizmalar'))),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SwitchListTile.adaptive(
               key: const Key('drawings-prices'),
@@ -112,10 +115,11 @@ class _DrawingsPageState extends State<DrawingsPage> {
             minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
             child: FilledButton(
                 key: const Key('drawings-export'),
-                style:
-                    FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
                 onPressed: () => widget.onExport(_prices),
-                child: Text(tr3('导出 PDF', 'PDF шығару', 'Экспорт в PDF', 'Export PDF', ky: 'PDF чыгаруу', uz: 'PDF eksport')))));
+                child: Text(tr3(
+                    '导出 PDF', 'PDF шығару', 'Экспорт в PDF', 'Export PDF',
+                    ky: 'PDF чыгаруу', uz: 'PDF eksport')))));
   }
 }
 

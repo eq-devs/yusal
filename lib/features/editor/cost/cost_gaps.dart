@@ -47,8 +47,7 @@ extension CostGapsPart on HouseEditorState {
     ]..sort((a, b) => b.total.compareTo(a.total));
     final examples = [
       for (final c in e.purchases)
-        if (c.price != null && c.source == PriceSource.example && c.total > 0)
-          c
+        if (c.price != null && c.source == PriceSource.example && c.total > 0) c
     ]..sort((a, b) => b.total.compareTo(a.total));
     // Lines priced whole: services, fees and what the list does not cover.
     final works = [
@@ -98,7 +97,9 @@ extension CostGapsPart on HouseEditorState {
         sourceBar(e),
         ...group(
             top.length == 1
-                ? tr3('这一项还在用示例价', 'Осы бір жол әлі үлгі бағамен',
+                ? tr3(
+                    '这一项还在用示例价',
+                    'Осы бір жол әлі үлгі бағамен',
                     'Одна позиция ещё по примерной цене',
                     'One item still at an example price',
                     ky: 'Бир сап дагы эле үлгү баада',
@@ -142,7 +143,9 @@ extension CostGapsPart on HouseEditorState {
             [for (final c in old) product(c)],
             old.fold(0.0, (s, c) => s + c.total)),
         ...group(
-            tr3('其它示例价材料', 'Үлгі бағалы басқа материалдар',
+            tr3(
+                '其它示例价材料',
+                'Үлгі бағалы басқа материалдар',
                 'Другие материалы по примерной цене',
                 'Other materials at example prices',
                 ky: 'Үлгү баадагы башка материалдар',
@@ -150,7 +153,9 @@ extension CostGapsPart on HouseEditorState {
             [for (final c in examples) product(c)],
             examples.fold(0.0, (s, c) => s + c.total)),
         ...group(
-            tr3('其它示例价整项', 'Үлгі бағалы басқа қызметтер',
+            tr3(
+                '其它示例价整项',
+                'Үлгі бағалы басқа қызметтер',
                 'Другие работы по примерной цене',
                 'Other whole items at example prices',
                 ky: 'Үлгү баадагы башка кызматтар',
@@ -165,7 +170,9 @@ extension CostGapsPart on HouseEditorState {
           Padding(
               padding: const EdgeInsets.only(top: 24),
               child: Text(
-                  tr3('每一项都有真实价格。', 'Әр жолдың нақты бағасы бар.',
+                  tr3(
+                      '每一项都有真实价格。',
+                      'Әр жолдың нақты бағасы бар.',
                       'У каждой строки есть настоящая цена.',
                       'Every line has a real price.',
                       ky: 'Ар бир саптын чыныгы баасы бар.',
@@ -266,13 +273,13 @@ extension CostGapsPart on HouseEditorState {
           _sourceBands(shown, 10),
           const SizedBox(height: 6),
           for (final (s, v) in shown)
-              Row(children: [
-                priceMark(s),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: factRow(costSourceName(s),
-                        '${(v / all * 100).round()}% · ${costCash(v.round(), e.currency)}')),
-              ]),
+            Row(children: [
+              priceMark(s),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: factRow(costSourceName(s),
+                      '${(v / all * 100).round()}% · ${costCash(v.round(), e.currency)}')),
+            ]),
         ]);
   }
 }

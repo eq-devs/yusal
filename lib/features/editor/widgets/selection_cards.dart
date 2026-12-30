@@ -1,4 +1,5 @@
-import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert, confirmDialog;
+import 'package:yusal/features/shared/ui/widgets.dart'
+    show confirmAlert, confirmDialog;
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -57,11 +58,13 @@ extension SelectionCardsPart on HouseEditorState {
   Widget pickedCard() {
     final n = pickedFurniture.length;
     return panel(
-        title: titleText(tr3('已选 $n 件家具', '$n жиһаз таңдалды',
-            'Выбрано предметов: $n', '$n pieces picked',
+        title: titleText(tr3(
+            '已选 $n 件家具', '$n жиһаз таңдалды', 'Выбрано предметов: $n', '$n pieces picked',
             ky: '$n эмерек тандалды', uz: '$n ta mebel tanlandi')),
         subtitle: n == 1
-            ? tr3('再点其他家具，一起选上', 'Басқа жиһазды басып, қоса таңдаңыз',
+            ? tr3(
+                '再点其他家具，一起选上',
+                'Басқа жиһазды басып, қоса таңдаңыз',
                 'Нажмите на другую мебель, чтобы добавить',
                 'Tap other pieces to add them',
                 ky: 'Башка эмеректи басып, кошо тандаңыз',
@@ -70,16 +73,15 @@ extension SelectionCardsPart on HouseEditorState {
                 'Перетащите один — сдвинутся все', 'Drag one to move them all',
                 ky: 'Бирөөнү сүйрөсөңүз, баары жылат',
                 uz: 'Bittasini sursangiz, hammasi siljiydi'),
-        deleteLabel: tr3('全部删除', 'Барлығын жою', 'Удалить все',
-            'Delete them all',
+        deleteLabel: tr3('全部删除', 'Барлығын жою', 'Удалить все', 'Delete them all',
             ky: 'Баарын өчүрүү', uz: 'Hammasini oʻchirish'),
         onDelete: () {
           final ids = [...pickedFurniture];
           update(clearSelection);
           if (action('DeleteFurnitureGroup', {'furnitureIds': ids})
               is Applied) {
-            saidDeleted(tr3('$n 件家具', '$n жиһаз', 'мебель: $n',
-                '$n pieces of furniture',
+            saidDeleted(tr3(
+                '$n 件家具', '$n жиһаз', 'мебель: $n', '$n pieces of furniture',
                 ky: '$n эмерек', uz: '$n ta mebel'));
           }
         },
@@ -133,8 +135,7 @@ extension SelectionCardsPart on HouseEditorState {
       if (onDelete != null)
         IconButton(
             key: const ValueKey('selection-delete'),
-            tooltip: deleteLabel ??
-                deleteText,
+            tooltip: deleteLabel ?? deleteText,
             visualDensity: VisualDensity.compact,
             onPressed: onDelete,
             icon: Icon(YIcons.delete, size: 20, color: t.crit)),
@@ -153,8 +154,7 @@ extension SelectionCardsPart on HouseEditorState {
             icon: Icon(panelCollapsed ? YIcons.chevronUp : YIcons.chevronDown,
                 size: 20)),
       IconButton(
-          tooltip:
-              closeText,
+          tooltip: closeText,
           visualDensity: VisualDensity.compact,
           onPressed: onClose ?? () => update(clearSelection),
           icon: const Icon(YIcons.close, size: 18)),
@@ -298,8 +298,7 @@ extension SelectionCardsPart on HouseEditorState {
           if (!wide && panelCollapsed && summary != null)
             Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Text(summary,
-                    style: mono(size: 12, color: t.muted))),
+                child: Text(summary, style: mono(size: 12, color: t.muted))),
           if (actions.isNotEmpty && !wide)
             Padding(
                 padding: const EdgeInsets.only(top: 6, bottom: 4),
@@ -336,8 +335,8 @@ extension SelectionCardsPart on HouseEditorState {
                     // padding too, stays in its lower half; it scrolls.
                     maxHeight: compact && !panelFull
                         ? math.max(64, canvasSize.height * 0.5 - 20)
-                        : math.max(140,
-                            canvasSize.height * (panelFull ? 0.88 : 0.5))),
+                        : math.max(
+                            140, canvasSize.height * (panelFull ? 0.88 : 0.5))),
                 child: SingleChildScrollView(child: body)));
     return sheet;
   }
@@ -600,11 +599,8 @@ extension SelectionCardsPart on HouseEditorState {
             if (!phone) ...[
               Kv(
                   '${m2dp(stats.clearWidth)} × ${m2dp(stats.clearDepth)} $unitM',
-                  tr3(
-                      '净尺寸 · 点这里改',
-                      'Таза өлшем · өзгерту',
-                      'В свету · изменить',
-                      'Clear size · tap to change',
+                  tr3('净尺寸 · 点这里改', 'Таза өлшем · өзгерту',
+                      'В свету · изменить', 'Clear size · tap to change',
                       ky: 'Таза өлчөм · өзгөртүү',
                       uz: 'Sof oʻlcham · oʻzgartirish'),
                   onTap: () => editRoomSize(room)),
@@ -625,7 +621,8 @@ extension SelectionCardsPart on HouseEditorState {
                     uz: 'Chizmadagi yozuv'), onTap: () async {
               final text = await promptText(context,
                   title: tr3('图纸标注面积', 'Сызбадағы аудан', 'Площадь по чертежу',
-                      'Drawing area', ky: 'Чийме аянты', uz: 'Chizma maydoni'),
+                      'Drawing area',
+                      ky: 'Чийме аянты', uz: 'Chizma maydoni'),
                   initial: label == null ? '' : '$label',
                   cancel: cancelText,
                   ok: okText,
@@ -743,17 +740,17 @@ extension SelectionCardsPart on HouseEditorState {
     if (preview is NeedsResolution && mounted) {
       final proceed = await confirmAlert(context,
           title: tr3('合并这两个房间？', 'Екі бөлмені біріктіру керек пе?',
-                      'Объединить две комнаты?', 'Merge the two rooms?',
-                      ky: 'Эки бөлмөнү бириктиресизби?',
-                      uz: 'Ikki xona birlashtirilsinmi?'),
+              'Объединить две комнаты?', 'Merge the two rooms?',
+              ky: 'Эки бөлмөнү бириктиресизби?',
+              uz: 'Ikki xona birlashtirilsinmi?'),
           body: coreMessage(preview.conflict.message),
           ok: tr3(
-                            '合并并移除这些门窗',
-                            'Біріктіріп, есік-терезелерді алып тастау',
-                            'Объединить и убрать окна и двери',
-                            'Merge and remove windows and doors',
-                            ky: 'Бириктирип, терезе-эшиктерди алып салуу',
-                            uz: 'Birlashtirib, deraza va eshiklarni olib tashlash'));
+              '合并并移除这些门窗',
+              'Біріктіріп, есік-терезелерді алып тастау',
+              'Объединить и убрать окна и двери',
+              'Merge and remove windows and doors',
+              ky: 'Бириктирип, терезе-эшиктерди алып салуу',
+              uz: 'Birlashtirib, deraza va eshiklarni olib tashlash'));
       if (!proceed) return;
       arguments['deleteHostedObjects'] = true;
     }

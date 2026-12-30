@@ -66,8 +66,8 @@ extension LeavePart on HouseEditorState {
       if (!mounted) return;
       final raw = packDesign(encodeHouse(history.present, compact: true));
       final filename = '${exportBaseName(history.present.meta.name)}.uisal';
-      final file = XFile.fromData(raw,
-          mimeType: 'application/x-uisal', name: filename);
+      final file =
+          XFile.fromData(raw, mimeType: 'application/x-uisal', name: filename);
       if (kIsWeb) {
         await file.saveTo(filename);
       } else {

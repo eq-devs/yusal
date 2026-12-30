@@ -24,8 +24,7 @@ extension CostLivePart on HouseEditorState {
     }
     if (dragCostTimer == null && !identical(dragCostFor, doc)) {
       dragCostFor = doc;
-      dragCost = houseEstimate(doc,
-                  currency: languageCurrency, book: priceBook)
+      dragCost = houseEstimate(doc, currency: languageCurrency, book: priceBook)
               .total -
           estimate.total;
       dragCostTimer = Timer(_every, () {

@@ -89,8 +89,8 @@ class _DockSheetState extends State<DockSheet>
   static const _spring =
       SpringDescription(mass: 1, stiffness: 520, damping: 46);
 
-  late final AnimationController _c =
-      AnimationController.unbounded(vsync: this)..addListener(_moved);
+  late final AnimationController _c = AnimationController.unbounded(vsync: this)
+    ..addListener(_moved);
 
   double _header = 0;
   double _content = 0;
@@ -215,9 +215,8 @@ class _DockSheetState extends State<DockSheet>
     if (v.abs() > 400) {
       // A fling goes on to the next stop that way.
       final ahead = stops
-          .where((s) => v > 0
-              ? _heightOf(s) > here + 1
-              : _heightOf(s) < here - 1)
+          .where(
+              (s) => v > 0 ? _heightOf(s) > here + 1 : _heightOf(s) < here - 1)
           .toList();
       pick = ahead.isEmpty
           ? (v > 0 ? DockDetent.large : DockDetent.small)
@@ -240,8 +239,7 @@ class _DockSheetState extends State<DockSheet>
   @override
   Widget build(BuildContext context) {
     // Before the first measure: about the height of a bar.
-    final height =
-        _measured ? _c.value : _grip + 50 + widget.bottomPadding;
+    final height = _measured ? _c.value : _grip + 50 + widget.bottomPadding;
     final small = _small;
     final resting = !_dragging && !_c.isAnimating;
     final hideBody = widget.body == null ||
@@ -277,7 +275,13 @@ class _DockSheetState extends State<DockSheet>
                       child: Semantics(
                           button:
                               widget.body != null || widget.onDismiss != null,
-                          label: tr3('展开或收起面板', 'Панельді ашу немесе жабу', 'Развернуть или свернуть панель', 'Expand or collapse panel', ky: 'Панелди ачуу же жабуу', uz: 'Panelni ochish yoki yopish'),
+                          label: tr3(
+                              '展开或收起面板',
+                              'Панельді ашу немесе жабу',
+                              'Развернуть или свернуть панель',
+                              'Expand or collapse panel',
+                              ky: 'Панелди ачуу же жабуу',
+                              uz: 'Panelni ochish yoki yopish'),
                           child: Container(
                               width: 36,
                               height: 5,
@@ -305,9 +309,8 @@ class _DockSheetState extends State<DockSheet>
         duration: const Duration(milliseconds: 180),
         switchInCurve: Curves.easeOut,
         switchOutCurve: Curves.easeIn,
-        layoutBuilder: (current, previous) => Stack(
-            alignment: Alignment.topCenter,
-            children: [
+        layoutBuilder: (current, previous) =>
+            Stack(alignment: Alignment.topCenter, children: [
               for (final p in previous) Positioned.fill(child: p),
               if (current != null) current,
             ]),
@@ -390,8 +393,8 @@ class _DockContent extends StatelessWidget {
                     onNotification: (n) {
                       if (n.depth == 0) {
                         final m = n.metrics;
-                        onContent(
-                            contentKey, m.maxScrollExtent + m.viewportDimension);
+                        onContent(contentKey,
+                            m.maxScrollExtent + m.viewportDimension);
                       }
                       return false;
                     },

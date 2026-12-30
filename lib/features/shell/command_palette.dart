@@ -72,7 +72,8 @@ Future<void> showCommandPalette(
             child: Motion.reduced(context)
                 ? child
                 : ScaleTransition(
-                    scale: Tween(begin: Motion.switchScale, end: 1.0).animate(c),
+                    scale:
+                        Tween(begin: Motion.switchScale, end: 1.0).animate(c),
                     alignment: Alignment.topCenter,
                     child: child));
       });
@@ -153,7 +154,8 @@ class _PaletteState extends State<_Palette> {
             child: Padding(
                 padding: const EdgeInsets.all(YSpace.xl),
                 child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560, maxHeight: 440),
+                    constraints:
+                        const BoxConstraints(maxWidth: 560, maxHeight: 440),
                     child: DecoratedBox(
                         decoration: BoxDecoration(
                             borderRadius: radius, boxShadow: t.softShadow),
@@ -171,21 +173,31 @@ class _PaletteState extends State<_Palette> {
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Padding(
-                                                  padding: const EdgeInsets.fromLTRB(
-                                                      YSpace.lg, YSpace.sm, YSpace.sm, 0),
+                                                  padding:
+                                                      const EdgeInsets.fromLTRB(
+                                                          YSpace.lg,
+                                                          YSpace.sm,
+                                                          YSpace.sm,
+                                                          0),
                                                   child: TextField(
-                                                      key: const Key('palette-query'),
+                                                      key: const Key(
+                                                          'palette-query'),
                                                       controller: _query,
                                                       autofocus: true,
                                                       onChanged: (_) =>
-                                                          setState(() => _sel = 0),
+                                                          setState(
+                                                              () => _sel = 0),
                                                       onSubmitted: (_) {
-                                                        if (sel >= 0) _run(shown[sel].$1);
+                                                        if (sel >= 0)
+                                                          _run(shown[sel].$1);
                                                       },
                                                       decoration: InputDecoration(
-                                                          border: InputBorder.none,
+                                                          border:
+                                                              InputBorder.none,
                                                           filled: false,
-                                                          icon: Icon(YIcons.search, color: t.muted),
+                                                          icon: Icon(
+                                                              YIcons.search,
+                                                              color: t.muted),
                                                           hintText: tr3(
                                                               '输入要去的地方或要做的事',
                                                               'Қайда барасыз не не істейсіз',
@@ -197,23 +209,45 @@ class _PaletteState extends State<_Palette> {
                                               Flexible(
                                                   child: shown.isEmpty
                                                       ? Padding(
-                                                          padding: const EdgeInsets.all(YSpace.xl),
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .all(
+                                                                  YSpace.xl),
                                                           child: Text(
-                                                              tr3('没有匹配的命令', 'Сәйкес команда жоқ', 'Нет таких команд', 'No matching commands',
-                                                                  ky: 'Мындай буйрук жок', uz: 'Mos buyruq yoʻq'),
-                                                              style: TextStyle(color: t.muted)))
+                                                              tr3(
+                                                                  '没有匹配的命令',
+                                                                  'Сәйкес команда жоқ',
+                                                                  'Нет таких команд',
+                                                                  'No matching commands',
+                                                                  ky:
+                                                                      'Мындай буйрук жок',
+                                                                  uz:
+                                                                      'Mos buyruq yoʻq'),
+                                                              style: TextStyle(
+                                                                  color:
+                                                                      t.muted)))
                                                       : ListView.builder(
                                                           shrinkWrap: true,
-                                                          padding: const EdgeInsets.all(YSpace.sm),
-                                                          itemCount: shown.length,
-                                                          itemBuilder: (context, i) {
-                                                            final (c, at) = shown[i];
+                                                          padding:
+                                                              const EdgeInsets.all(
+                                                                  YSpace.sm),
+                                                          itemCount:
+                                                              shown.length,
+                                                          itemBuilder:
+                                                              (context, i) {
+                                                            final (c, at) =
+                                                                shown[i];
                                                             return _Row(
                                                                 command: c,
                                                                 matched: at,
-                                                                selected: i == sel,
-                                                                onTap: () => _run(c),
-                                                                onHover: () => setState(() => _sel = i));
+                                                                selected:
+                                                                    i == sel,
+                                                                onTap: () =>
+                                                                    _run(c),
+                                                                onHover: () =>
+                                                                    setState(() =>
+                                                                        _sel =
+                                                                            i));
                                                           })),
                                             ]))))))))));
   }
@@ -283,20 +317,46 @@ List<PaletteCommand> shellCommands(BuildContext context,
     required VoidCallback openMe}) {
   final settings = context.read(settingsProvider.notifier);
   return [
-    PaletteCommand(tr3('我的家', 'Үйім', 'Мой дом', 'My home', ky: 'Үйүм', uz: 'Uyim'),
-        YIcons.home, () => go(0), hint: 'my home houses designs projects'),
-    PaletteCommand(tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Карап чыгуу', uz: 'Kashf qilish'),
-        YIcons.discover, () => go(1), hint: 'discover feed houses'),
-    PaletteCommand(tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
-        YIcons.profile, openMe, hint: 'profile me account settings'),
-    PaletteCommand(tr3('新建设计', 'Жаңа жоба', 'Новый проект', 'New design', ky: 'Жаңы долбоор', uz: 'Yangi loyiha'),
-        YIcons.add, newDesign, hint: 'new design create start'),
-    PaletteCommand(tr3('浅色外观', 'Жарық тақырып', 'Светлая тема', 'Light theme', ky: 'Жарык тема', uz: 'Yorugʻ mavzu'),
-        YIcons.light, () => settings.setTheme(ThemeChoice.day), hint: 'light day theme'),
-    PaletteCommand(tr3('深色外观', 'Қараңғы тақырып', 'Тёмная тема', 'Dark theme', ky: 'Караңгы тема', uz: 'Qorongʻi mavzu'),
-        YIcons.moon, () => settings.setTheme(ThemeChoice.night), hint: 'dark night theme'),
-    PaletteCommand(tr3('外观跟随系统', 'Жүйе тақырыбы', 'Тема как в системе', 'System theme', ky: 'Системанын темасы', uz: 'Tizim mavzusi'),
-        YIcons.theme, () => settings.setTheme(ThemeChoice.auto), hint: 'system auto theme'),
+    PaletteCommand(
+        tr3('我的家', 'Үйім', 'Мой дом', 'My home', ky: 'Үйүм', uz: 'Uyim'),
+        YIcons.home,
+        () => go(0),
+        hint: 'my home houses designs projects'),
+    PaletteCommand(
+        tr3('发现', 'Шолу', 'Обзор', 'Discover',
+            ky: 'Карап чыгуу', uz: 'Kashf qilish'),
+        YIcons.discover,
+        () => go(1),
+        hint: 'discover feed houses'),
+    PaletteCommand(
+        tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
+        YIcons.profile,
+        openMe,
+        hint: 'profile me account settings'),
+    PaletteCommand(
+        tr3('新建设计', 'Жаңа жоба', 'Новый проект', 'New design',
+            ky: 'Жаңы долбоор', uz: 'Yangi loyiha'),
+        YIcons.add,
+        newDesign,
+        hint: 'new design create start'),
+    PaletteCommand(
+        tr3('浅色外观', 'Жарық тақырып', 'Светлая тема', 'Light theme',
+            ky: 'Жарык тема', uz: 'Yorugʻ mavzu'),
+        YIcons.light,
+        () => settings.setTheme(ThemeChoice.day),
+        hint: 'light day theme'),
+    PaletteCommand(
+        tr3('深色外观', 'Қараңғы тақырып', 'Тёмная тема', 'Dark theme',
+            ky: 'Караңгы тема', uz: 'Qorongʻi mavzu'),
+        YIcons.moon,
+        () => settings.setTheme(ThemeChoice.night),
+        hint: 'dark night theme'),
+    PaletteCommand(
+        tr3('外观跟随系统', 'Жүйе тақырыбы', 'Тема как в системе', 'System theme',
+            ky: 'Системанын темасы', uz: 'Tizim mavzusi'),
+        YIcons.theme,
+        () => settings.setTheme(ThemeChoice.auto),
+        hint: 'system auto theme'),
     for (final (lang, name) in languageNames)
       PaletteCommand(name, YIcons.globe, () => settings.setLang(lang),
           hint: 'language ${lang.name}'),

@@ -52,8 +52,8 @@ final feedProvider = FutureProvider.autoDispose
 /// The first page as the app last saw it, shown while [feedProvider] waits
 /// for the server the first time; null when there is none to show. Without
 /// knowing whom the caller blocked it shows nothing rather than them.
-final keptFeedProvider = FutureProvider.autoDispose
-    .family<FeedPage?, FeedQuery>((ref, q) async {
+final keptFeedProvider =
+    FutureProvider.autoDispose.family<FeedPage?, FeedQuery>((ref, q) async {
   final (list, blocked) = await (
     ref.watch(postRepositoryProvider).keptFeed(_filter(q, 1)),
     ref.watch(moderationRepositoryProvider).keptBlocked(),

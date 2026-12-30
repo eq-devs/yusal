@@ -19,6 +19,7 @@ abstract interface class PostRepository {
   /// run's first answer is on its way; null once that is in, or when
   /// nothing was kept.
   Future<List<HousePost>?> keptFeed(FeedFilter filter);
+
   /// Titles of published houses that contain [query], most popular
   /// first, for the search field to offer. Never fails: no connection, or
   /// a server that does not know the question yet, suggests nothing.
@@ -215,8 +216,9 @@ final class HttpPostRepository implements PostRepository {
     final q = query.trim();
     if (q.runes.length < 2) return const [];
     try {
-      final data = await api.request('GET', '/client/posts/suggest',
-          query: {'q': q}) as Map<String, dynamic>;
+      final data =
+          await api.request('GET', '/client/posts/suggest', query: {'q': q})
+              as Map<String, dynamic>;
       return [for (final t in data['items'] as List) t as String];
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'posts.suggest');
@@ -277,7 +279,8 @@ final class HttpPostRepository implements PostRepository {
       unawaited(LocalCache.write(key, list));
       return _posts(list);
     } on ApiFailure catch (e) {
-      final kept = e.code == ApiCodes.network ? await LocalCache.read(key) : null;
+      final kept =
+          e.code == ApiCodes.network ? await LocalCache.read(key) : null;
       if (kept is! List) rethrow;
       return _kept(kept);
     }
@@ -383,7 +386,10 @@ final class HttpPostRepository implements PostRepository {
     if (list.every((e) => e is Map)) return _posts(list);
     // A server from before `full` answers with the ids alone.
     final found = await Future.wait([for (final id in list) post('$id')]);
-    return [for (final p in found) if (p != null) p];
+    return [
+      for (final p in found)
+        if (p != null) p
+    ];
   }
 
   @override
@@ -427,7 +433,8 @@ final class HttpPostRepository implements PostRepository {
         next: next == null || next!.isEmpty ? null : next,
       );
     } on ApiFailure catch (e) {
-      if (e.code == ApiCodes.notFound) return (items: const <PostComment>[], next: null);
+      if (e.code == ApiCodes.notFound)
+        return (items: const <PostComment>[], next: null);
       rethrow;
     }
   }

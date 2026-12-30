@@ -61,9 +61,8 @@ class HouseCard extends StatelessWidget {
   Widget _card(BuildContext context, YTokens t, HousePost p, bool liked,
       VoidCallback? toggle) {
     // The server's count, moved by a like it has not heard of yet.
-    final likes =
-        (p.likeCount + (liked == this.liked ? 0 : (liked ? 1 : -1)))
-            .clamp(0, 1 << 31);
+    final likes = (p.likeCount + (liked == this.liked ? 0 : (liked ? 1 : -1)))
+        .clamp(0, 1 << 31);
     return Peekable(
         borderRadius: BorderRadius.circular(yRadius),
         actions: () => [
@@ -85,54 +84,57 @@ class HouseCard extends StatelessWidget {
                     onTap: toggle),
               if (onReuse != null)
                 PeekAction(
-                    label: startFromThis(),
-                    icon: YIcons.copy,
-                    onTap: onReuse!),
+                    label: startFromThis(), icon: YIcons.copy, onTap: onReuse!),
             ],
         child: HeroTapArea(
-        child: Pressable(
-            child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(yRadius),
-                splashFactory: NoSplash.splashFactory,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Stack(children: [
-                        HeroSource(
-                            heroKey: houseHeroKey(p.id),
-                            borderRadius: BorderRadius.circular(yRadius),
-                            // Lit where the mouse is; nothing on touch.
-                            child: Spotlight(
-                            borderRadius: BorderRadius.circular(yRadius),
-                            child: PostPicture(
-                                post: p,
-                                builder: (context, image, loading) => Cover(
-                                    icon: YIcons.home,
-                                    seed: p.id,
-                                    height:
-                                        coverHeight ?? (compact ? 150 : 230),
-                                    image: image,
-                                    child: image == null &&
-                                            !loading &&
-                                            p.snapshotId.isNotEmpty
-                                        ? PlanCover(
-                                            snapshotId: p.snapshotId,
-                                            postId: p.id)
-                                        : null)))),
-                        // An editor's pick is ringed in the accent.
-                        if (p.featured)
-                          Positioned.fill(
-                              child: IgnorePointer(
-                                  child: GradientBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(yRadius),
-                                      child: const SizedBox.expand()))),
-                        if (toggle != null)
-                          Positioned(
-                              top: 10,
-                              right: 10,
-                              child: Material(
+            child: Pressable(
+                child: InkWell(
+                    onTap: onTap,
+                    borderRadius: BorderRadius.circular(yRadius),
+                    splashFactory: NoSplash.splashFactory,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Stack(children: [
+                            HeroSource(
+                                heroKey: houseHeroKey(p.id),
+                                borderRadius: BorderRadius.circular(yRadius),
+                                // Lit where the mouse is; nothing on touch.
+                                child: Spotlight(
+                                    borderRadius: BorderRadius.circular(
+                                        yRadius),
+                                    child: PostPicture(
+                                        post: p,
+                                        builder: (context, image, loading) =>
+                                            Cover(
+                                                icon: YIcons.home,
+                                                seed: p.id,
+                                                height:
+                                                    coverHeight ??
+                                                        (compact ? 150 : 230),
+                                                image: image,
+                                                child: image ==
+                                                            null &&
+                                                        !loading &&
+                                                        p.snapshotId.isNotEmpty
+                                                    ? PlanCover(
+                                                        snapshotId:
+                                                            p.snapshotId,
+                                                        postId: p.id)
+                                                    : null)))),
+                            // An editor's pick is ringed in the accent.
+                            if (p.featured)
+                              Positioned.fill(
+                                  child: IgnorePointer(
+                                      child: GradientBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(yRadius),
+                                          child: const SizedBox.expand()))),
+                            if (toggle != null)
+                              Positioned(
+                                  top: 10,
+                                  right: 10,
+                                  child: Material(
                                       color: t.card.withValues(alpha: 0.9),
                                       shape: const CircleBorder(),
                                       child: InkWell(
@@ -144,160 +146,184 @@ class HouseCard extends StatelessWidget {
                                                   active: liked,
                                                   color: t.accent,
                                                   child: PopOnActive(
-                                                  active: liked,
-                                                  child: Icon(
-                                                      liked
-                                                          ? YIcons.heartFill
-                                                          : YIcons.heart,
-                                                      size: 20,
-                                                      semanticLabel: liked
-                                                          ? tr3('取消喜欢', 'Ұнатуды алып тастау', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
-                                                          : tr3('喜欢', 'Ұнату', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
-                                                      color: liked
-                                                          ? t.accent
-                                                          : t.ink))))))),
-                        if (p.featured)
-                          Positioned(
-                              left: 10,
-                              top: 10,
-                              child: StatusPill(
-                                  tr3('精选', 'Таңдаулы', 'Выбор редакции', "Editor's pick", ky: 'Редактордун тандоосу', uz: 'Muharrir tanlovi'),
-                                  color: t.accent,
-                                  filled: true))
-                        else if (p.focus.isNotEmpty)
-                          Positioned(
-                              left: 10,
-                              top: 10,
-                              child: StatusPill(
-                                  tr3('求点评 · ${p.focus.map(feedbackTopicName).join(listSep)}',
-                                      'Пікір сұрайды', 'Просит отзывы', 'Asking for feedback', ky: 'Пикир сурайт', uz: 'Fikr soʻramoqda'),
-                                  color: t.ink,
-                                  filled: true)),
-                      ]),
-                      const SizedBox(height: 10),
-                      Row(children: [
-                        Expanded(
-                            child: Text(p.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: display(
-                                    size: compact ? 16 : 18, color: t.ink))),
-                        if (p.rating != null) ...[
-                          Icon(YIcons.starFill, size: 15, color: t.ink),
-                          const SizedBox(width: 3),
-                          Text(p.rating!.toStringAsFixed(1),
+                                                      active: liked,
+                                                      child: Icon(
+                                                          liked
+                                                              ? YIcons.heartFill
+                                                              : YIcons.heart,
+                                                          size: 20,
+                                                          semanticLabel: liked
+                                                              ? tr3(
+                                                                  '取消喜欢',
+                                                                  'Ұнатуды алып тастау',
+                                                                  'Убрать лайк',
+                                                                  'Unlike',
+                                                                  ky:
+                                                                      'Жактырууну алып салуу',
+                                                                  uz:
+                                                                      'Yoqtirishni bekor qilish')
+                                                              : tr3(
+                                                                  '喜欢', 'Ұнату', 'Нравится', 'Like',
+                                                                  ky: 'Жактыруу',
+                                                                  uz: 'Yoqtirish'),
+                                                          color: liked ? t.accent : t.ink))))))),
+                            if (p.featured)
+                              Positioned(
+                                  left: 10,
+                                  top: 10,
+                                  child: StatusPill(
+                                      tr3('精选', 'Таңдаулы', 'Выбор редакции',
+                                          "Editor's pick",
+                                          ky: 'Редактордун тандоосу',
+                                          uz: 'Muharrir tanlovi'),
+                                      color: t.accent,
+                                      filled: true))
+                            else if (p.focus.isNotEmpty)
+                              Positioned(
+                                  left: 10,
+                                  top: 10,
+                                  child: StatusPill(
+                                      tr3(
+                                          '求点评 · ${p.focus.map(feedbackTopicName).join(listSep)}',
+                                          'Пікір сұрайды',
+                                          'Просит отзывы',
+                                          'Asking for feedback',
+                                          ky: 'Пикир сурайт',
+                                          uz: 'Fikr soʻramoqda'),
+                                      color: t.ink,
+                                      filled: true)),
+                          ]),
+                          const SizedBox(height: 10),
+                          Row(children: [
+                            Expanded(
+                                child: Text(p.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: display(
+                                        size: compact ? 16 : 18,
+                                        color: t.ink))),
+                            if (p.rating != null) ...[
+                              Icon(YIcons.starFill, size: 15, color: t.ink),
+                              const SizedBox(width: 3),
+                              Text(p.rating!.toStringAsFixed(1),
+                                  style: TextStyle(
+                                      fontSize: YFont.label, color: t.ink)),
+                            ],
+                          ]),
+                          const SizedBox(height: 2),
+                          Text(houseFacts(p),
+                              maxLines: compact ? 1 : null,
+                              overflow: compact ? TextOverflow.ellipsis : null,
                               style: TextStyle(
-                                  fontSize: YFont.label, color: t.ink)),
-                        ],
-                      ]),
-                      const SizedBox(height: 2),
-                      Text(houseFacts(p),
-                          maxLines: compact ? 1 : null,
-                          overflow: compact ? TextOverflow.ellipsis : null,
-                          style:
-                              TextStyle(color: t.muted, fontSize: YFont.label)),
-                      if (p.estimatedCost != null)
-                        Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(shortCost(p.estimatedCost!),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: YText.labelStrong.copyWith(
-                                    color: t.ink,
-                                    fontFeatures: YText.tabular))),
-                      if (!compact)
-                        Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Live<Account?>(
-                                provider: accountProvider(p.ownerId),
-                                loading: const SizedBox(height: 24),
-                                builder: (context, a) => Row(children: [
-                                      Avatar(a?.displayName ?? '', size: 24),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                          child: Text(
-                                              a == null
-                                                  ? deletedName(null)
-                                                  : a.displayName,
+                                  color: t.muted, fontSize: YFont.label)),
+                          if (p.estimatedCost != null)
+                            Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(shortCost(p.estimatedCost!),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: YText.labelStrong.copyWith(
+                                        color: t.ink,
+                                        fontFeatures: YText.tabular))),
+                          if (!compact)
+                            Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Live<Account?>(
+                                    provider: accountProvider(p.ownerId),
+                                    loading: const SizedBox(height: 24),
+                                    builder: (context, a) => Row(children: [
+                                          Avatar(a?.displayName ?? '',
+                                              size: 24),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                              child: Text(
+                                                  a == null
+                                                      ? deletedName(null)
+                                                      : a.displayName,
+                                                  style: TextStyle(
+                                                      color: t.muted,
+                                                      fontSize: YFont.small))),
+                                          Icon(YIcons.heartFill,
+                                              size: 14, color: t.faint),
+                                          const SizedBox(width: 3),
+                                          RollingNumber(likes,
                                               style: TextStyle(
                                                   color: t.muted,
-                                                  fontSize: YFont.small))),
-                                      Icon(YIcons.heartFill,
-                                          size: 14, color: t.faint),
-                                      const SizedBox(width: 3),
-                                      RollingNumber(likes,
-                                          style: TextStyle(
-                                              color: t.muted,
-                                              fontSize: YFont.small)),
-                                      const SizedBox(width: 4),
-                                      Semantics(
-                                          button: onComments != null,
-                                          label: tr3(
-                                              '${p.commentCount} 条评论',
-                                              '${p.commentCount} пікір',
-                                              'Комментарии: ${p.commentCount}',
-                                              'Comments: ${p.commentCount}',
-                                              ky: 'Комментарийлер: ${p.commentCount}',
-                                              uz: 'Izohlar: ${p.commentCount}'),
-                                          excludeSemantics: true,
-                                          child: InkWell(
-                                              key: Key('card-comments-${p.id}'),
-                                              onTap: onComments,
-                                              borderRadius:
-                                                  BorderRadius.circular(
-                                                      YRadius.pill),
-                                              child: Padding(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 8),
-                                                  child: Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Icon(YIcons.chat,
-                                                            size: 14,
-                                                            color: t.faint),
-                                                        const SizedBox(
-                                                            width: 3),
-                                                        Text(
-                                                            '${p.commentCount}',
-                                                            style: TextStyle(
-                                                                color: t.muted,
-                                                                fontSize: YFont
-                                                                    .small)),
-                                                      ])))),
-                                    ]))),
-                      if (onReuse != null)
-                        Padding(
-                            // The rest of the gap is the button's own room.
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Wrap(
-                                alignment: WrapAlignment.spaceBetween,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 8,
-                                runSpacing: 4,
-                                children: [
-                                  OutlinedButton.icon(
-                                      onPressed: onReuse,
-                                      // A small pill in a finger's room:
-                                      // compact density would shrink the
-                                      // room with it.
-                                      style: OutlinedButton.styleFrom(
-                                          minimumSize: const Size(40, 36),
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 18)),
-                                      icon: const Icon(
-                                          YIcons.copy,
-                                          size: 16),
-                                      label: Text(startFromThis())),
-                                  if (p.reuseCount > 0)
-                                    Text(reusedTimes(p.reuseCount),
-                                        style: TextStyle(
-                                            color: t.muted,
-                                            fontSize: YFont.small)),
-                                ])),
-                    ])))));
+                                                  fontSize: YFont.small)),
+                                          const SizedBox(width: 4),
+                                          Semantics(
+                                              button: onComments != null,
+                                              label: tr3(
+                                                  '${p.commentCount} 条评论',
+                                                  '${p.commentCount} пікір',
+                                                  'Комментарии: ${p.commentCount}',
+                                                  'Comments: ${p.commentCount}',
+                                                  ky:
+                                                      'Комментарийлер: ${p.commentCount}',
+                                                  uz:
+                                                      'Izohlar: ${p.commentCount}'),
+                                              excludeSemantics: true,
+                                              child: InkWell(
+                                                  key: Key(
+                                                      'card-comments-${p.id}'),
+                                                  onTap: onComments,
+                                                  borderRadius:
+                                                      BorderRadius.circular(
+                                                          YRadius.pill),
+                                                  child: Padding(
+                                                      padding: const EdgeInsets
+                                                          .symmetric(
+                                                          horizontal: 6,
+                                                          vertical: 8),
+                                                      child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Icon(YIcons.chat,
+                                                                size: 14,
+                                                                color: t.faint),
+                                                            const SizedBox(
+                                                                width: 3),
+                                                            Text(
+                                                                '${p.commentCount}',
+                                                                style: TextStyle(
+                                                                    color:
+                                                                        t.muted,
+                                                                    fontSize: YFont
+                                                                        .small)),
+                                                          ])))),
+                                        ]))),
+                          if (onReuse != null)
+                            Padding(
+                                // The rest of the gap is the button's own room.
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Wrap(
+                                    alignment: WrapAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 8,
+                                    runSpacing: 4,
+                                    children: [
+                                      OutlinedButton.icon(
+                                          onPressed: onReuse,
+                                          // A small pill in a finger's room:
+                                          // compact density would shrink the
+                                          // room with it.
+                                          style: OutlinedButton.styleFrom(
+                                              minimumSize: const Size(40, 36),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 18)),
+                                          icon:
+                                              const Icon(YIcons.copy, size: 16),
+                                          label: Text(startFromThis())),
+                                      if (p.reuseCount > 0)
+                                        Text(reusedTimes(p.reuseCount),
+                                            style: TextStyle(
+                                                color: t.muted,
+                                                fontSize: YFont.small)),
+                                    ])),
+                        ])))));
   }
 }
 
@@ -368,20 +394,28 @@ String houseFacts(HousePost p) => [
       regionName(p.region),
       '${p.area.round()} $sqm',
       switch (p.floors) {
-        1 => tr3('一层', 'Бір қабат', '1 этаж', '1 floor', ky: '1 кабат', uz: '1 qavat'),
-        2 => tr3('两层', 'Екі қабат', '2 этажа', '2 floors', ky: '2 кабат', uz: '2 qavat'),
-        final n => tr3('$n 层', '$n қабат', '$n этажа', '$n floors', ky: '$n кабат', uz: '$n qavat'),
+        1 => tr3('一层', 'Бір қабат', '1 этаж', '1 floor',
+            ky: '1 кабат', uz: '1 qavat'),
+        2 => tr3('两层', 'Екі қабат', '2 этажа', '2 floors',
+            ky: '2 кабат', uz: '2 qavat'),
+        final n => tr3('$n 层', '$n қабат', '$n этажа', '$n floors',
+            ky: '$n кабат', uz: '$n qavat'),
       },
       if (p.rooms > 0)
-        tr3('${p.rooms} 个房间', '${p.rooms} бөлме', '${p.rooms} комн.', '${p.rooms} rooms', ky: '${p.rooms} бөлмө', uz: '${p.rooms} xona'),
+        tr3('${p.rooms} 个房间', '${p.rooms} бөлме', '${p.rooms} комн.',
+            '${p.rooms} rooms',
+            ky: '${p.rooms} бөлмө', uz: '${p.rooms} xona'),
     ].join(' · ');
 
 /// The main action on a public design.
-String startFromThis() => tr3('用这套开始', 'Осыдан бастау', 'Начать с этого', 'Start from this', ky: 'Мындан баштоо', uz: 'Shundan boshlash');
+String startFromThis() =>
+    tr3('用这套开始', 'Осыдан бастау', 'Начать с этого', 'Start from this',
+        ky: 'Мындан баштоо', uz: 'Shundan boshlash');
 
 /// "已被复用 23 次"
-String reusedTimes(int n) =>
-    tr3('已被复用 $n 次', '$n рет қолданылды', 'Взяли за основу: $n', 'Used as a base: $n', ky: 'Негиз катары колдонулду: $n', uz: 'Asos sifatida ishlatildi: $n');
+String reusedTimes(int n) => tr3('已被复用 $n 次', '$n рет қолданылды',
+    'Взяли за основу: $n', 'Used as a base: $n',
+    ky: 'Негиз катары колдонулду: $n', uz: 'Asos sifatida ishlatildi: $n');
 
 /// Shows a like at once and sends it after; goes back if the call fails,
 /// and follows [liked] again once the page reloads with the server's view.

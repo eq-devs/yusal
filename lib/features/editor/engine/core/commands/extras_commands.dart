@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/seven_stages.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/commands/cost_commands.dart';
@@ -95,7 +96,8 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
     Map<String, dynamic> args,
     String Function() newId) {
   var x = state.extras;
-  ({UndoableDesignState? state, String? error}) ok(HouseExtras next) {
+  ({UndoableDesignState? state, String? error}) ok(HouseExtras changed) {
+    final next = markStages(x, changed);
     final problems = next.problems();
     if (problems.isNotEmpty) return (state: null, error: problems.first.$2);
     return (state: state.withExtras(next), error: null);
@@ -265,6 +267,10 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
       }
       if (args['reset'] == true) spec = const FoundationSpec();
       return ok(x.copyWith(foundation: spec));
+    case 'SetStructure':
+      final next = patchStructure(
+          x.structure, args['structure'] as Map<String, dynamic>);
+      return next == null ? fail('承重结构设置无效') : ok(x.copyWith(structure: next));
     case 'SetLayers':
       final layers = List<Layer>.of(args['layers'] as List<Layer>);
       if (layers.isEmpty) return fail('至少保留一层构造');

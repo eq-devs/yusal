@@ -15,7 +15,8 @@ import 'package:yusal/features/shell/command_palette.dart';
 import 'package:yusal/features/shell/widgets/my_home.dart';
 import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/constant/theme.dart';
-import 'package:yusal/features/shared/ui/widgets.dart' show Frost, frostedGlass, glassAlpha;
+import 'package:yusal/features/shared/ui/widgets.dart'
+    show Frost, frostedGlass, glassAlpha;
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/features/shared/ui/shell_nav.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -45,8 +46,7 @@ class _PlatformShellState extends State<PlatformShell>
   late int tab = widget.initialTab;
 
   @override
-  String get screenId =>
-      'shell.${const ['houses', 'explore'][tab]}';
+  String get screenId => 'shell.${const ['houses', 'explore'][tab]}';
 
   @override
   void goTab(int i) => setState(() => tab = i);
@@ -171,8 +171,8 @@ class _PlatformShellState extends State<PlatformShell>
 
   static MediaQueryData _withBar(MediaQueryData data, bool wide) {
     if (wide) return data;
-    final bottom = math.max(data.padding.bottom, ShellBar.safeMinimum) +
-        ShellBar.extent;
+    final bottom =
+        math.max(data.padding.bottom, ShellBar.safeMinimum) + ShellBar.extent;
     // viewPadding too: a page's floating button is placed by it, and
     // without the bar in it the button sits under the bar.
     return data.copyWith(
@@ -183,8 +183,8 @@ class _PlatformShellState extends State<PlatformShell>
   /// My houses, over the shell: every design, to open, arrange or remove.
   /// The shell's list reads storage again when it closes.
   Future<void> _openHouses(BuildContext context, ThemeData drafting) async {
-    await pushPage<void>(context,
-        (_) => ProjectsPage(drafting: drafting, reload: reload));
+    await pushPage<void>(
+        context, (_) => ProjectsPage(drafting: drafting, reload: reload));
     reload.bump();
   }
 
@@ -206,7 +206,8 @@ class _PlatformShellState extends State<PlatformShell>
       (
         const YusalIcon(YIcon.discover, mono: true),
         const YusalIcon(YIcon.discover),
-        tr3('发现', 'Шолу', 'Обзор', 'Discover', ky: 'Ачылыштар', uz: 'Kashf qilish')
+        tr3('发现', 'Шолу', 'Обзор', 'Discover',
+            ky: 'Ачылыштар', uz: 'Kashf qilish')
       ),
     ];
     void select(int i) => _select(i);
@@ -219,12 +220,9 @@ class _PlatformShellState extends State<PlatformShell>
     // tablet's keyboard). Everything in it is also a visible control.
     void palette(BuildContext context) => showCommandPalette(
         context,
-        shellCommands(context,
-            go: (i) {
-              if (i != tab) _select(i);
-            },
-            newDesign: openNew,
-            openMe: openMe));
+        shellCommands(context, go: (i) {
+          if (i != tab) _select(i);
+        }, newDesign: openNew, openMe: openMe));
     // Me on a sheet over the shell. Its links to a tab close it first.
     // Shown from the navigator itself, so the sheet takes the app's theme
     // as it is now and not a copy of the page's: switched to night on the
@@ -248,103 +246,141 @@ class _PlatformShellState extends State<PlatformShell>
         notifier: reload,
         child: Builder(
             builder: (context) => CallbackShortcuts(
-                bindings: {
-                  for (final k in paletteShortcuts) k: () => palette(context)
-                },
-                child: Focus(
-                    autofocus: true,
-                    child: ShellNav(
-            go: (i) => setState(() => tab = i),
-            drafting: drafting,
-            palette: palette,
-            newDesign: openNew,
-            openMe: () => pushMe(_navContext ?? context),
-            // One list of my designs for the whole shell: the home page
-            // shows my house, My houses manages them all.
-            child: PlatformTheme(child: HouseHome(
-                key: _housesKey,
-                store: context.projectStore,
-                reload: reload,
-                createRequest: newDesign,
-                signIn: requireLogin,
-                builder: (context, list) {
-              _navContext = context;
-              final t = YTokens.of(context);
-              // Phones get the bottom bar; tablets and desktop a side rail,
-              // so three icons are not spread across a wide window.
-              final wide = MediaQuery.sizeOf(context).width >= yWide;
-              final pages =
-                  MotionIndexedStack(key: _pagesKey, index: tab, children: [
-                page(
-                    ShellTab.houses,
-                    MyHome(
-                        list: list,
-                        onAllHouses: () => _openHouses(context, drafting))),
-                page(ShellTab.explore, const HomePage()),
-              ]);
-              return Scaffold(
-                  // The bar floats over the pages, which scroll under its
-                  // glass; the scaffold reports its height as padding.
-                  extendBody: !wide,
-                  body: Column(children: [
-                    Expanded(
-                        // This reads the shell's MediaQuery, from above the scaffold, so
-                        // the keyboard inset the scaffold already took off
-                        // has to go again: otherwise each page's own
-                        // scaffold shrinks for the keyboard a second time
-                        // and the page is cut off under its search field.
-                        // That MediaQuery also lacks the floating bar, so
-                        // its room is added to the bottom padding here, at
-                        // the bar's open height: lists end above the bar,
-                        // and folding the bar does not relay the pages.
-                        child: MediaQuery(
-                            data: _withBar(
-                                MediaQuery.of(context)
-                                    .removeViewInsets(removeBottom: true),
-                                wide),
-                            child: wide
-                                ? Row(children: [
-                                    SafeArea(
-                                        right: false,
-                                        child: NavigationRail(
-                                            key: const Key('shell-rail'),
-                                            selectedIndex: tab,
-                                            onDestinationSelected: select,
-                                            labelType:
-                                                NavigationRailLabelType.all,
-                                            groupAlignment: -0.9,
-                                            minWidth: 88,
-                                            trailing: const Padding(
-                                                padding:
-                                                    EdgeInsets.only(top: 12),
-                                                child: VoiceSlot(size: 52)),
-                                            destinations: [
-                                              for (final (icon, selected, label)
-                                                  in destinations)
-                                                NavigationRailDestination(
-                                                    icon: icon,
-                                                    selectedIcon: selected,
-                                                    label: Text(label)),
-                                            ])),
-                                    VerticalDivider(width: 1, color: t.line),
-                                    Expanded(child: pages),
-                                  ])
-                                : NotificationListener<
-                                        ScrollUpdateNotification>(
-                                    onNotification: _onScroll, child: pages))),
-                  ]),
-                  bottomNavigationBar: wide
-                      ? null
-                      : ListenableBuilder(
-                          listenable: Listenable.merge(
-                              [VoiceSlot.revision, _compact]),
-                          builder: (context, _) => ShellBar(
-                              key: const Key('shell-bar'),
-                              selected: tab,
-                              compact: _compact.value,
-                              onSelect: select,
-                              destinations: destinations)));
-            })))))));
+                    bindings: {
+                      for (final k in paletteShortcuts)
+                        k: () => palette(context)
+                    },
+                    child: Focus(
+                        autofocus: true,
+                        child: ShellNav(
+                            go: (i) => setState(() => tab = i),
+                            drafting: drafting,
+                            palette: palette,
+                            newDesign: openNew,
+                            openMe: () => pushMe(_navContext ?? context),
+                            // One list of my designs for the whole shell: the home page
+                            // shows my house, My houses manages them all.
+                            child: PlatformTheme(
+                                child: HouseHome(
+                                    key: _housesKey,
+                                    store: context.projectStore,
+                                    reload: reload,
+                                    createRequest: newDesign,
+                                    signIn: requireLogin,
+                                    builder: (context, list) {
+                                      _navContext = context;
+                                      final t = YTokens.of(context);
+                                      // Phones get the bottom bar; tablets and desktop a side rail,
+                                      // so three icons are not spread across a wide window.
+                                      final wide =
+                                          MediaQuery.sizeOf(context).width >=
+                                              yWide;
+                                      final pages = MotionIndexedStack(
+                                          key: _pagesKey,
+                                          index: tab,
+                                          children: [
+                                            page(
+                                                ShellTab.houses,
+                                                MyHome(
+                                                    list: list,
+                                                    onAllHouses: () =>
+                                                        _openHouses(context,
+                                                            drafting))),
+                                            page(ShellTab.explore,
+                                                const HomePage()),
+                                          ]);
+                                      return Scaffold(
+                                          // The bar floats over the pages, which scroll under its
+                                          // glass; the scaffold reports its height as padding.
+                                          extendBody: !wide,
+                                          body: Column(children: [
+                                            Expanded(
+                                                // This reads the shell's MediaQuery, from above the scaffold, so
+                                                // the keyboard inset the scaffold already took off
+                                                // has to go again: otherwise each page's own
+                                                // scaffold shrinks for the keyboard a second time
+                                                // and the page is cut off under its search field.
+                                                // That MediaQuery also lacks the floating bar, so
+                                                // its room is added to the bottom padding here, at
+                                                // the bar's open height: lists end above the bar,
+                                                // and folding the bar does not relay the pages.
+                                                child: MediaQuery(
+                                                    data: _withBar(
+                                                        MediaQuery.of(context)
+                                                            .removeViewInsets(
+                                                                removeBottom:
+                                                                    true),
+                                                        wide),
+                                                    child: wide
+                                                        ? Row(children: [
+                                                            SafeArea(
+                                                                right: false,
+                                                                child: NavigationRail(
+                                                                    key: const Key(
+                                                                        'shell-rail'),
+                                                                    selectedIndex:
+                                                                        tab,
+                                                                    onDestinationSelected:
+                                                                        select,
+                                                                    labelType:
+                                                                        NavigationRailLabelType
+                                                                            .all,
+                                                                    groupAlignment:
+                                                                        -0.9,
+                                                                    minWidth:
+                                                                        88,
+                                                                    trailing: const Padding(
+                                                                        padding: EdgeInsets.only(
+                                                                            top:
+                                                                                12),
+                                                                        child: VoiceSlot(
+                                                                            size:
+                                                                                52)),
+                                                                    destinations: [
+                                                                      for (final (
+                                                                            icon,
+                                                                            selected,
+                                                                            label
+                                                                          )
+                                                                          in destinations)
+                                                                        NavigationRailDestination(
+                                                                            icon:
+                                                                                icon,
+                                                                            selectedIcon:
+                                                                                selected,
+                                                                            label:
+                                                                                Text(label)),
+                                                                    ])),
+                                                            VerticalDivider(
+                                                                width: 1,
+                                                                color: t.line),
+                                                            Expanded(
+                                                                child: pages),
+                                                          ])
+                                                        : NotificationListener<
+                                                                ScrollUpdateNotification>(
+                                                            onNotification:
+                                                                _onScroll,
+                                                            child: pages))),
+                                          ]),
+                                          bottomNavigationBar: wide
+                                              ? null
+                                              : ListenableBuilder(
+                                                  listenable: Listenable.merge([
+                                                    VoiceSlot.revision,
+                                                    _compact
+                                                  ]),
+                                                  builder: (context, _) =>
+                                                      ShellBar(
+                                                          key: const Key(
+                                                              'shell-bar'),
+                                                          selected: tab,
+                                                          compact:
+                                                              _compact.value,
+                                                          onSelect: select,
+                                                          destinations:
+                                                              destinations)));
+                                    })))))));
   }
 }
 
@@ -467,17 +503,16 @@ class _GlassPill extends StatelessWidget {
                                 end: Alignment.bottomCenter,
                                 colors: [
                                   t.elevated.withValues(
-                                      alpha: glassAlpha(context, t.dark ? 0.66 : 0.74,
+                                      alpha: glassAlpha(
+                                          context, t.dark ? 0.66 : 0.74,
                                           small: true)),
                                   t.elevated.withValues(
-                                      alpha: glassAlpha(context, t.dark ? 0.52 : 0.58,
+                                      alpha: glassAlpha(
+                                          context, t.dark ? 0.52 : 0.58,
                                           small: true)),
                                 ]),
-                            borderRadius:
-                                BorderRadius.circular(YRadius.pill),
-                            border: glass
-                                ? null
-                                : Border.all(color: t.line)),
+                            borderRadius: BorderRadius.circular(YRadius.pill),
+                            border: glass ? null : Border.all(color: t.line)),
                         child: child)))));
   }
 }
@@ -491,7 +526,8 @@ class _RimPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final shape = RRect.fromRectAndRadius(rect, Radius.circular(size.height / 2));
+    final shape =
+        RRect.fromRectAndRadius(rect, Radius.circular(size.height / 2));
     final bright = YTokens.glint.withValues(alpha: dark ? 0.34 : 0.95);
     canvas
       ..drawRRect(
@@ -500,9 +536,10 @@ class _RimPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1
             ..shader = LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [bright, line.withValues(alpha: 0.5)]).createShader(rect))
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [bright, line.withValues(alpha: 0.5)])
+                .createShader(rect))
       ..save()
       ..clipRRect(shape)
       ..drawRRect(
@@ -562,21 +599,20 @@ class _ScrubRow extends StatelessWidget {
     // The lens is a drop: it stretches while it travels and narrows
     // again as it lands.
     Widget lens(double at) {
-      final away =
-          (at - selected.clamp(0, count - 1)).abs().clamp(0.0, 1.0);
+      final away = (at - selected.clamp(0, count - 1)).abs().clamp(0.0, 1.0);
       final stretch = 1 + 0.45 * math.sin(away * math.pi);
       return Align(
-        alignment: AlignmentDirectional(
-            count < 2 ? 0 : -1 + 2 * at / (count - 1), 0),
-        child: FractionallySizedBox(
-            widthFactor: math.min(1, stretch / count),
-            heightFactor: 1 - 0.12 * math.sin(away * math.pi),
-            child: Padding(
-                padding: EdgeInsets.all(lerpDouble(5, 4, fold)!),
-                child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                        color: t.ink.withValues(alpha: t.dark ? 0.14 : 0.08),
-                        shape: const StadiumBorder())))));
+          alignment: AlignmentDirectional(
+              count < 2 ? 0 : -1 + 2 * at / (count - 1), 0),
+          child: FractionallySizedBox(
+              widthFactor: math.min(1, stretch / count),
+              heightFactor: 1 - 0.12 * math.sin(away * math.pi),
+              child: Padding(
+                  padding: EdgeInsets.all(lerpDouble(5, 4, fold)!),
+                  child: DecoratedBox(
+                      decoration: ShapeDecoration(
+                          color: t.ink.withValues(alpha: t.dark ? 0.14 : 0.08),
+                          shape: const StadiumBorder())))));
     }
 
     return GestureDetector(
@@ -593,8 +629,7 @@ class _ScrubRow extends StatelessWidget {
                           ? lens(selected.clamp(0, count - 1).toDouble())
                           : motor.SingleMotionBuilder(
                               motion: _slide,
-                              value:
-                                  selected.clamp(0, count - 1).toDouble(),
+                              value: selected.clamp(0, count - 1).toDouble(),
                               builder: (context, at, _) => lens(at))))),
           Row(children: children),
         ]));
@@ -679,8 +714,7 @@ class ShellBarTab extends StatelessWidget {
                                                       opacity: 1 - fold,
                                                       child: Padding(
                                                           padding:
-                                                              const EdgeInsetsDirectional
-                                                                  .only(
+                                                              const EdgeInsetsDirectional.only(
                                                                   start: 6),
                                                           child: Text(label,
                                                               maxLines: 1,
@@ -688,10 +722,8 @@ class ShellBarTab extends StatelessWidget {
                                                               overflow:
                                                                   TextOverflow
                                                                       .fade,
-                                                              textScaler: MediaQuery
-                                                                      .textScalerOf(
-                                                                          context)
-                                                                  .clamp(
+                                                              textScaler:
+                                                                  MediaQuery.textScalerOf(context).clamp(
                                                                       maxScaleFactor:
                                                                           1.2),
                                                               style: YText

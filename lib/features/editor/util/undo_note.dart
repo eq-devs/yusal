@@ -37,27 +37,27 @@ _Thing? _thingOf(String kind) => kind == 'CopyRoom'
     // Fits a room out, adding none: what differs says it better.
     ? null
     : kind.contains('Furni')
-    ? _Thing.furniture
-    : kind.contains('Utility')
-        ? _Thing.utility
-        : kind.contains('Opening') ||
-                kind.contains('Entrance') ||
-                kind.contains('Door')
-            ? _Thing.opening
-            : kind.contains('Stair')
-                ? _Thing.stair
-                : kind.contains('Floor')
-                    ? _Thing.floor
-                    : kind.contains('Footprint') || kind.contains('Outline')
-                        ? _Thing.size
-                        : kind.contains('Wall') || kind.contains('Axis')
-                            ? _Thing.wall
-                            : kind.contains('Room') ||
-                                    kind.contains('Cells') ||
-                                    kind.contains('Space') ||
-                                    kind.contains('Carve')
-                                ? _Thing.room
-                                : null;
+        ? _Thing.furniture
+        : kind.contains('Utility')
+            ? _Thing.utility
+            : kind.contains('Opening') ||
+                    kind.contains('Entrance') ||
+                    kind.contains('Door')
+                ? _Thing.opening
+                : kind.contains('Stair')
+                    ? _Thing.stair
+                    : kind.contains('Floor')
+                        ? _Thing.floor
+                        : kind.contains('Footprint') || kind.contains('Outline')
+                            ? _Thing.size
+                            : kind.contains('Wall') || kind.contains('Axis')
+                                ? _Thing.wall
+                                : kind.contains('Room') ||
+                                        kind.contains('Cells') ||
+                                        kind.contains('Space') ||
+                                        kind.contains('Carve')
+                                    ? _Thing.room
+                                    : null;
 
 /// 1 for a command that adds, -1 for one that takes away, 0 otherwise.
 int _signOf(String kind) => kind.startsWith('Add') ||

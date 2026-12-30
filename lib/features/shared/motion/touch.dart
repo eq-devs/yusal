@@ -132,7 +132,9 @@ class _BurstPainter extends CustomPainter {
       final b = a + math.pi / _rays;
       final far = r * (1.1 + 1.7 * out);
       canvas.drawCircle(
-          centre + Offset(math.cos(b), math.sin(b)) * far + Offset(0, r * 0.5 * v * v),
+          centre +
+              Offset(math.cos(b), math.sin(b)) * far +
+              Offset(0, r * 0.5 * v * v),
           1.8 * (1 - v) + 0.6,
           paint);
     }
@@ -194,8 +196,7 @@ class _PeekableState extends State<Peekable> {
     if (actions.isEmpty || box is! RenderBox || !box.hasSize) return;
     final navigator = Navigator.of(context, rootNavigator: true);
     final rootBox = navigator.context.findRenderObject();
-    final origin =
-        box.localToGlobal(Offset.zero, ancestor: rootBox) & box.size;
+    final origin = box.localToGlobal(Offset.zero, ancestor: rootBox) & box.size;
     Haptic.thud();
     navigator.push<void>(_PeekRoute(
         origin: origin,
@@ -257,11 +258,8 @@ class _PeekRoute extends PopupRoute<void> {
     final reduced = Motion.reduced(context);
     final scheme = theme.colorScheme;
     final media = MediaQuery.of(context);
-    final safe = Rect.fromLTRB(
-        12,
-        media.padding.top + 12,
-        media.size.width - 12,
-        media.size.height - media.padding.bottom - 12);
+    final safe = Rect.fromLTRB(12, media.padding.top + 12,
+        media.size.width - 12, media.size.height - media.padding.bottom - 12);
     final menuHeight = actions.length * _row + 12;
     // The card stays where it is when it and its menu fit; otherwise it
     // moves just far enough for both to be on screen.
@@ -294,105 +292,110 @@ class _PeekRoute extends PopupRoute<void> {
     return Theme(
         data: theme,
         child: Stack(children: [
-      // The page steps back: dimmed, and softened where blur is cheap.
-      Positioned.fill(
-          child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Navigator.of(context).pop(),
-              child: FadeTransition(
-                  opacity: fade,
-                  child: ColoredBox(
-                      color: (dark ? Colors.black : const Color(0xff1E1C19))
-                          .withValues(alpha: dark ? 0.55 : 0.28))))),
-      AnimatedBuilder(
-          animation: curved,
-          child: IgnorePointer(
-              child: ExcludeSemantics(
-                  child: HeroMode(
-                      enabled: false,
-                      child: Material(
-                          type: MaterialType.transparency, child: preview)))),
-          builder: (context, child) {
-            final v = curved.value;
-            final lift = reduced ? 1.0 : ui.lerpDouble(1, 1.03, v)!;
-            return Positioned.fromRect(
-                rect: origin.shift(Offset(0, shift * v)),
-                child: Transform.scale(
-                    scale: lift,
-                    child: DecoratedBox(
-                        decoration: BoxDecoration(
-                            color: theme.scaffoldBackgroundColor,
-                            borderRadius: radius,
-                            boxShadow: [
-                              BoxShadow(
-                                  color: Colors.black
-                                      .withValues(alpha: 0.18 * v.clamp(0, 1)),
-                                  blurRadius: 32,
-                                  offset: const Offset(0, 14)),
-                            ]),
-                        child: child)));
-          }),
-      Positioned(
-          left: menuLeft.toDouble(),
-          top: menuTop,
-          width: math.min(_menuWidth, safe.width),
-          child: AnimatedBuilder(
+          // The page steps back: dimmed, and softened where blur is cheap.
+          Positioned.fill(
+              child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => Navigator.of(context).pop(),
+                  child: FadeTransition(
+                      opacity: fade,
+                      child: ColoredBox(
+                          color: (dark ? Colors.black : const Color(0xff1E1C19))
+                              .withValues(alpha: dark ? 0.55 : 0.28))))),
+          AnimatedBuilder(
               animation: curved,
-              builder: (context, child) => Opacity(
-                  opacity: fade.value,
-                  child: Transform.scale(
-                      scale: reduced
-                          ? 1
-                          : ui.lerpDouble(0.86, 1, curved.value)!,
-                      alignment: Alignment(
-                          card.center.dx < media.size.width / 2 ? -1 : 1,
-                          under ? -1 : 1),
-                      child: child)),
-              child: Material(
-                  color: theme.bottomSheetTheme.backgroundColor ??
-                      theme.cardColor,
-                  elevation: dark ? 0 : 6,
-                  shadowColor: Colors.black.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        for (final a in actions)
-                          InkWell(
-                              onTap: () {
-                                if (a.danger) {
-                                  Haptic.warn();
-                                } else {
-                                  Haptic.tick();
-                                }
-                                Navigator.of(context).pop();
-                                a.onTap();
-                              },
-                              child: SizedBox(
-                                  height: _row,
-                                  child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 16),
-                                      child: Row(children: [
-                                        Expanded(
-                                            child: Text(a.label,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.w500,
-                                                    color: a.danger
-                                                        ? scheme.error
-                                                        : scheme.onSurface))),
-                                        Icon(a.icon,
-                                            size: 20,
-                                            color: a.danger
-                                                ? scheme.error
-                                                : scheme.onSurface),
-                                      ])))),
-                      ]))))),
-    ]));
+              child: IgnorePointer(
+                  child: ExcludeSemantics(
+                      child: HeroMode(
+                          enabled: false,
+                          child: Material(
+                              type: MaterialType.transparency,
+                              child: preview)))),
+              builder: (context, child) {
+                final v = curved.value;
+                final lift = reduced ? 1.0 : ui.lerpDouble(1, 1.03, v)!;
+                return Positioned.fromRect(
+                    rect: origin.shift(Offset(0, shift * v)),
+                    child: Transform.scale(
+                        scale: lift,
+                        child: DecoratedBox(
+                            decoration: BoxDecoration(
+                                color: theme.scaffoldBackgroundColor,
+                                borderRadius: radius,
+                                boxShadow: [
+                                  BoxShadow(
+                                      color: Colors.black.withValues(
+                                          alpha: 0.18 * v.clamp(0, 1)),
+                                      blurRadius: 32,
+                                      offset: const Offset(0, 14)),
+                                ]),
+                            child: child)));
+              }),
+          Positioned(
+              left: menuLeft.toDouble(),
+              top: menuTop,
+              width: math.min(_menuWidth, safe.width),
+              child: AnimatedBuilder(
+                  animation: curved,
+                  builder: (context, child) => Opacity(
+                      opacity: fade.value,
+                      child: Transform.scale(
+                          scale: reduced
+                              ? 1
+                              : ui.lerpDouble(0.86, 1, curved.value)!,
+                          alignment: Alignment(
+                              card.center.dx < media.size.width / 2 ? -1 : 1,
+                              under ? -1 : 1),
+                          child: child)),
+                  child: Material(
+                      color: theme.bottomSheetTheme.backgroundColor ??
+                          theme.cardColor,
+                      elevation: dark ? 0 : 6,
+                      shadowColor: Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child:
+                              Column(mainAxisSize: MainAxisSize.min, children: [
+                            for (final a in actions)
+                              InkWell(
+                                  onTap: () {
+                                    if (a.danger) {
+                                      Haptic.warn();
+                                    } else {
+                                      Haptic.tick();
+                                    }
+                                    Navigator.of(context).pop();
+                                    a.onTap();
+                                  },
+                                  child: SizedBox(
+                                      height: _row,
+                                      child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 16),
+                                          child: Row(children: [
+                                            Expanded(
+                                                child: Text(a.label,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                        fontSize: 16,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                        color: a.danger
+                                                            ? scheme.error
+                                                            : scheme
+                                                                .onSurface))),
+                                            Icon(a.icon,
+                                                size: 20,
+                                                color: a.danger
+                                                    ? scheme.error
+                                                    : scheme.onSurface),
+                                          ])))),
+                          ]))))),
+        ]));
   }
 }
 
@@ -553,7 +556,8 @@ class BrandRefreshState extends State<BrandRefresh>
                               offset: Offset(0, -44 + 60 * v),
                               child: Center(
                                   child: Semantics(
-                                      label: busy ? widget.semanticsLabel : null,
+                                      label:
+                                          busy ? widget.semanticsLabel : null,
                                       liveRegion: busy,
                                       child: Container(
                                           width: 44,
@@ -561,8 +565,7 @@ class BrandRefreshState extends State<BrandRefresh>
                                           alignment: Alignment.center,
                                           decoration: BoxDecoration(
                                               shape: BoxShape.circle,
-                                              color: theme
-                                                      .bottomSheetTheme
+                                              color: theme.bottomSheetTheme
                                                       .backgroundColor ??
                                                   theme.cardColor,
                                               border: dark
@@ -581,14 +584,17 @@ class BrandRefreshState extends State<BrandRefresh>
                                                               0, 4)),
                                                     ]),
                                           child: Transform.scale(
-                                              scale: locked ? 1 : 0.86 + 0.14 * shown,
+                                              scale: locked
+                                                  ? 1
+                                                  : 0.86 + 0.14 * shown,
                                               child: YusalMark(
                                                   height: 24,
-                                                  spread: locked ? 0 : 1 - shown,
-                                                  pulse: busy &&
-                                                          _busy.isAnimating
-                                                      ? _busy.value
-                                                      : null)))))));
+                                                  spread:
+                                                      locked ? 0 : 1 - shown,
+                                                  pulse:
+                                                      busy && _busy.isAnimating
+                                                          ? _busy.value
+                                                          : null)))))));
                     }))),
     ]);
   }
@@ -770,8 +776,7 @@ class _RenderReach extends RenderShiftedBox {
       minHeight: c.minHeight + _over.vertical,
       maxHeight: c.maxHeight + _over.vertical);
 
-  Size _less(Size child) => Size(
-      math.max(0, child.width - _over.horizontal),
+  Size _less(Size child) => Size(math.max(0, child.width - _over.horizontal),
       math.max(0, child.height - _over.vertical));
 
   @override
@@ -799,7 +804,8 @@ class _RenderReach extends RenderShiftedBox {
   }
 
   @override
-  double? computeDryBaseline(BoxConstraints constraints, TextBaseline baseline) {
+  double? computeDryBaseline(
+      BoxConstraints constraints, TextBaseline baseline) {
     final at = child?.getDryBaseline(_roomFor(constraints), baseline);
     return at == null ? null : at - _over.top;
   }
@@ -854,8 +860,8 @@ class SwipeActions extends StatefulWidget {
 
 class _SwipeActionsState extends State<SwipeActions>
     with SingleTickerProviderStateMixin {
-  late final motor.SingleMotionController _c = motor.SingleMotionController(
-      motion: Motion.releaseSpring, vsync: this);
+  late final motor.SingleMotionController _c =
+      motor.SingleMotionController(motion: Motion.releaseSpring, vsync: this);
   List<PeekAction> _actions = const [];
   double _drag = 0;
   bool _armed = false;
@@ -939,7 +945,8 @@ class _SwipeActionsState extends State<SwipeActions>
                                           child: Material(
                                               color: a.danger
                                                   ? scheme.error
-                                                  : scheme.surfaceContainerHighest,
+                                                  : scheme
+                                                      .surfaceContainerHighest,
                                               shape: const CircleBorder(),
                                               clipBehavior: Clip.antiAlias,
                                               child: InkWell(

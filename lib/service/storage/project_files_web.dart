@@ -36,8 +36,8 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
       }
 
       try {
-        final current = _stored(prefs, 'uisal-side:$id:',
-            _bytes(prefs.getString('uisal:$id')));
+        final current = _stored(
+            prefs, 'uisal-side:$id:', _bytes(prefs.getString('uisal:$id')));
         final next = fromLegacy(
             _stored(prefs, 'side:$id:', utf8.encode(prefs.getString(key)!)),
             current);
@@ -96,19 +96,18 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
     final value = (await _prefs()).getString('uisal:$id');
     return value == null ? null : base64Decode(value);
   }
+
   @override
   Future<void> write(String id, String text) async {
     final packed = base64Encode(packDesign(text));
-    if (!await (await _prefs())
-        .setString('uisal:$id', packed)) {
+    if (!await (await _prefs()).setString('uisal:$id', packed)) {
       throw StateError('无法保存');
     }
   }
 
   @override
   Future<List<int>?> readPreview(String id) async {
-    final text =
-        (await _prefs()).getString('uisal-preview:$id');
+    final text = (await _prefs()).getString('uisal-preview:$id');
     return text == null ? null : base64Decode(text);
   }
 
@@ -125,16 +124,14 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
       (await _prefs()).getString('uisal-index');
   @override
   Future<void> writeIndex(String text) async {
-    if (!await (await _prefs())
-        .setString('uisal-index', text)) {
+    if (!await (await _prefs()).setString('uisal-index', text)) {
       throw const StorageFailure('IO_ERROR', 'Index write failed');
     }
   }
 
   @override
   Future<List<int>?> readSide(String id, String name) async {
-    final text =
-        (await _prefs()).getString('uisal-side:$id:$name');
+    final text = (await _prefs()).getString('uisal-side:$id:$name');
     return text == null ? null : base64Decode(text);
   }
 
@@ -143,7 +140,8 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
     final prefs = await _prefs();
     if (bytes == null) {
       await prefs.remove('uisal-side:$id:$name');
-    } else if (!await prefs.setString('uisal-side:$id:$name', base64Encode(bytes))) {
+    } else if (!await prefs.setString(
+        'uisal-side:$id:$name', base64Encode(bytes))) {
       throw const StorageFailure('IO_ERROR', 'Side file write failed');
     }
   }
@@ -153,7 +151,8 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
     final prefs = await _prefs();
     await prefs.remove('uisal:$id');
     await prefs.remove('uisal-preview:$id');
-    for (final k in prefs.getKeys().where((k) => k.startsWith('uisal-side:$id:'))) {
+    for (final k
+        in prefs.getKeys().where((k) => k.startsWith('uisal-side:$id:'))) {
       await prefs.remove(k);
     }
   }

@@ -85,8 +85,7 @@ WallEndSnap snapWallEnd(FloorBase base, Offset origin, Offset raw,
       (previous.connected || previous.aligned != null) &&
       (horizontal ? previous.end.dy : previous.end.dx) == carrier) {
     final held = horizontal ? previous.end.dx : previous.end.dy;
-    final reach =
-        (previous.connected ? connectRadius : alignRadius) * release;
+    final reach = (previous.connected ? connectRadius : alignRadius) * release;
     if (held != start && (held - along).abs() <= reach) {
       final end = at(held);
       return WallEndSnap(end,
@@ -251,7 +250,8 @@ Offset snapMeasurePoint(List<PlanRect> rects, Offset p, double radius) {
         ? Offset(f.dx, (f.dy / 10).roundToDouble() * 10)
         : Offset((f.dx / 10).roundToDouble() * 10, f.dy);
   }
-  return Offset((p.dx / 50).roundToDouble() * 50, (p.dy / 50).roundToDouble() * 50);
+  return Offset(
+      (p.dx / 50).roundToDouble() * 50, (p.dy / 50).roundToDouble() * 50);
 }
 
 /// Distance in canvas-local pixels from [p] to the segment [a]–[b].

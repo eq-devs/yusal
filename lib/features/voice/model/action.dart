@@ -167,9 +167,8 @@ class ActionContext {
       return const [];
     }
     final sizes = same.map((e) => e.size);
-    final want = parts[1] == 'largest'
-        ? sizes.reduce(math.max)
-        : sizes.reduce(math.min);
+    final want =
+        parts[1] == 'largest' ? sizes.reduce(math.max) : sizes.reduce(math.min);
     return [
       for (final e in same)
         if (e.size == want) e

@@ -35,15 +35,17 @@ extension CostServicesPart on HouseEditorState {
     final details = history.present.extras.cost.details;
     final changed = estimate.serviceChanged;
     return [
-      pageHeading(tr3('水电暖', 'Су, электр, жылу', 'Инженерные сети',
-          'Water, power and heat',
+      pageHeading(tr3(
+          '水电暖', 'Су, электр, жылу', 'Инженерные сети', 'Water, power and heat',
           ky: 'Суу, электр, жылуулук', uz: 'Suv, elektr, isitish')),
       ...pageRows([
         for (final k in ServiceKind.values)
           factRow(
               serviceKindName(k),
               changed.contains(k)
-                  ? tr3('图改过了，再确认一次', 'Сызба өзгерді, қайта растаңыз',
+                  ? tr3(
+                      '图改过了，再确认一次',
+                      'Сызба өзгерді, қайта растаңыз',
                       'Чертёж изменился, подтвердите снова',
                       'The drawing changed; confirm again',
                       ky: 'Чийме өзгөрдү, кайра ырастаңыз',
@@ -96,7 +98,10 @@ extension CostServicesPart on HouseEditorState {
                           onPressed: () => Navigator.pop(context, true),
                           child: Text(okText)),
                     ])));
-    if (yes == true) patchCost({'warmFloors': [...warm]});
+    if (yes == true)
+      patchCost({
+        'warmFloors': [...warm]
+      });
   }
 
   Future<void> chooseService(ServiceKind k) async {

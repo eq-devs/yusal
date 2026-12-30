@@ -73,45 +73,49 @@ class _VisionPreviewPageState extends State<VisionPreviewPage> {
               tr3('不需要', 'Керек емес', 'Не нужно', 'Not for me',
                   ky: 'Керек эмес', uz: 'Kerak emas')),
         ]),
-        body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Said first and plainly: a preview, with made-up data.
-              Container(
-                  key: const Key('preview-note'),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: YSpace.md, vertical: YSpace.sm),
-                  decoration: BoxDecoration(
-                      color: t.surface,
-                      borderRadius: BorderRadius.circular(YRadius.control)),
-                  child: Row(children: [
-                    Icon(YIcons.idea, size: 18, color: t.muted),
-                    const SizedBox(width: YSpace.sm),
-                    Expanded(
-                        child: Text(
-                            tr3('这是预览，数据是示例。', 'Бұл алдын ала көрініс, деректер үлгі ретінде берілген.', 'Это предпросмотр с примером данных.', 'This is a preview with sample data.', ky: 'Бул алдын ала көрүнүш, маалыматтар үлгү катары берилген.', uz: 'Bu oldindan koʻrish, maʼlumotlar namuna.'),
-                            style: YText.caption.copyWith(color: t.muted))),
-                  ])),
-              const SizedBox(height: YSpace.lg),
-              switch (widget.item.id) {
-                'hire' => const _HirePreview(),
-                'quotes' => const _QuotesPreview(),
-                'chat' => const _ChatPreview(),
-                'site' => const _SitePreview(),
-                'schedule' => const _SchedulePreview(),
-                'plan' => const _PlanPreview(),
-                'jobs' => const _JobsPreview(),
-                _ => const _ProsPreview(),
-              },
-              const SizedBox(height: YSpace.lg),
-              Text(widget.item.line(),
-                  style: YText.label.copyWith(color: t.muted)),
-            ]));
+        body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // Said first and plainly: a preview, with made-up data.
+          Container(
+              key: const Key('preview-note'),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: YSpace.md, vertical: YSpace.sm),
+              decoration: BoxDecoration(
+                  color: t.surface,
+                  borderRadius: BorderRadius.circular(YRadius.control)),
+              child: Row(children: [
+                Icon(YIcons.idea, size: 18, color: t.muted),
+                const SizedBox(width: YSpace.sm),
+                Expanded(
+                    child: Text(
+                        tr3(
+                            '这是预览，数据是示例。',
+                            'Бұл алдын ала көрініс, деректер үлгі ретінде берілген.',
+                            'Это предпросмотр с примером данных.',
+                            'This is a preview with sample data.',
+                            ky: 'Бул алдын ала көрүнүш, маалыматтар үлгү катары берилген.',
+                            uz: 'Bu oldindan koʻrish, maʼlumotlar namuna.'),
+                        style: YText.caption.copyWith(color: t.muted))),
+              ])),
+          const SizedBox(height: YSpace.lg),
+          switch (widget.item.id) {
+            'hire' => const _HirePreview(),
+            'quotes' => const _QuotesPreview(),
+            'chat' => const _ChatPreview(),
+            'site' => const _SitePreview(),
+            'schedule' => const _SchedulePreview(),
+            'plan' => const _PlanPreview(),
+            'jobs' => const _JobsPreview(),
+            _ => const _ProsPreview(),
+          },
+          const SizedBox(height: YSpace.lg),
+          Text(widget.item.line(), style: YText.label.copyWith(color: t.muted)),
+        ]));
   }
 }
 
-String _years(int n) => tr3('$n 年经验', '$n жыл тәжірибе', 'Опыт: $n лет',
-    '$n years of work', ky: '$n жыл тажрыйба', uz: '$n yil tajriba');
+String _years(int n) =>
+    tr3('$n 年经验', '$n жыл тәжірибе', 'Опыт: $n лет', '$n years of work',
+        ky: '$n жыл тажрыйба', uz: '$n yil tajriba');
 
 // A million is 100 万.
 String _money(int millions) => tr3('₸ ${millions * 100} 万', '₸ $millions млн',
@@ -142,20 +146,19 @@ class _HirePreviewState extends State<_HirePreview> {
         const YusalIcon(YIcon.plan, size: 28),
         const SizedBox(width: YSpace.md),
         Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              Text(
-                  tr3('我的设计 · 120 m²', 'Жобам · 120 m²', 'Мой проект · 120 m²',
-                      'My design · 120 m²',
-                      ky: 'Долбоорум · 120 m²', uz: 'Loyiham · 120 m²'),
-                  style: YText.bodyStrong),
-              Text(
-                  tr3('3 个施工队报名', '3 бригада өтінім берді',
-                      'Откликнулись 3 бригады', '3 crews responded',
-                      ky: '3 бригада жооп берди', uz: '3 ta brigada javob berdi'),
-                  style: YText.label.copyWith(color: t.muted)),
-            ])),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              tr3('我的设计 · 120 m²', 'Жобам · 120 m²', 'Мой проект · 120 m²',
+                  'My design · 120 m²',
+                  ky: 'Долбоорум · 120 m²', uz: 'Loyiham · 120 m²'),
+              style: YText.bodyStrong),
+          Text(
+              tr3('3 个施工队报名', '3 бригада өтінім берді',
+                  'Откликнулись 3 бригады', '3 crews responded',
+                  ky: '3 бригада жооп берди', uz: '3 ta brigada javob berdi'),
+              style: YText.label.copyWith(color: t.muted)),
+        ])),
       ])),
       for (final (i, (name, years, rating, price)) in _crews.indexed)
         Padding(
@@ -208,10 +211,24 @@ class _QuotesPreviewState extends State<_QuotesPreview> {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final rows = [
-      (tr3('地基', 'Іргетас', 'Фундамент', 'Foundation', ky: 'Пайдубал', uz: 'Poydevor'), 420, 420),
-      (tr3('墙体', 'Қабырға', 'Стены', 'Walls', ky: 'Дубалдар', uz: 'Devorlar'), 780, 690),
+      (
+        tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+            ky: 'Пайдубал', uz: 'Poydevor'),
+        420,
+        420
+      ),
+      (
+        tr3('墙体', 'Қабырға', 'Стены', 'Walls', ky: 'Дубалдар', uz: 'Devorlar'),
+        780,
+        690
+      ),
       (tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'), 510, 560),
-      (tr3('门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors', ky: 'Терезе-эшик', uz: 'Eshik-deraza'), 330, 300),
+      (
+        tr3('门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors',
+            ky: 'Терезе-эшик', uz: 'Eshik-deraza'),
+        330,
+        300
+      ),
     ];
     final shown = [
       for (final r in rows)
@@ -316,14 +333,18 @@ class _ChatPreviewState extends State<_ChatPreview> {
                     YText.body.copyWith(color: mine ? t.accentInk : t.ink))));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       bubble(
-          tr3('你好，这套房子能建吗？', 'Сәлем, бұл үйді салуға бола ма?',
+          tr3(
+              '你好，这套房子能建吗？',
+              'Сәлем, бұл үйді салуға бола ма?',
               'Здравствуйте, этот дом можно построить?',
               'Hello, can this house be built?',
               ky: 'Саламатсызбы, бул үйдү курууга болобу?',
               uz: 'Salom, bu uyni qursa boʻladimi?'),
           true),
       bubble(
-          tr3('可以，下周看现场。', 'Иә, келесі аптада көреміз.',
+          tr3(
+              '可以，下周看现场。',
+              'Иә, келесі аптада көреміз.',
               'Да, посмотрим участок на неделе.',
               'Yes, we can see the site next week.',
               ky: 'Ооба, кийинки жумада участокту көрөбүз.',
@@ -337,8 +358,7 @@ class _ChatPreviewState extends State<_ChatPreview> {
                 controller: _text,
                 onSubmitted: (_) => _send(),
                 decoration: InputDecoration(
-                    hintText: tr3('写消息', 'Хабар жазу', 'Сообщение',
-                        'Message',
+                    hintText: tr3('写消息', 'Хабар жазу', 'Сообщение', 'Message',
                         ky: 'Билдирүү', uz: 'Xabar')))),
         const SizedBox(width: YSpace.sm),
         IconButton.filled(
@@ -371,9 +391,28 @@ class _SitePreviewState extends State<_SitePreview> {
     final later = tr3('未开始', 'Басталмады', 'Не начато', 'Not started',
         ky: 'Баштала элек', uz: 'Boshlanmagan');
     final steps = [
-      (YIcon.foundation, tr3('地基', 'Іргетас', 'Фундамент', 'Foundation', ky: 'Пайдубал', uz: 'Poydevor'), done, t.ok, 3),
-      (YIcon.wall, tr3('墙体', 'Қабырға', 'Стены', 'Walls', ky: 'Дубалдар', uz: 'Devorlar'), now, t.warn, 2),
-      (YIcon.progress, tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'), later, t.muted, 0),
+      (
+        YIcon.foundation,
+        tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+            ky: 'Пайдубал', uz: 'Poydevor'),
+        done,
+        t.ok,
+        3
+      ),
+      (
+        YIcon.wall,
+        tr3('墙体', 'Қабырға', 'Стены', 'Walls', ky: 'Дубалдар', uz: 'Devorlar'),
+        now,
+        t.warn,
+        2
+      ),
+      (
+        YIcon.progress,
+        tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+        later,
+        t.muted,
+        0
+      ),
     ];
     return YCard(
         padding: EdgeInsets.zero,
@@ -412,23 +451,28 @@ class _SitePreviewState extends State<_SitePreview> {
                                 Container(
                                     width: 64,
                                     height: 48,
-                                    margin: const EdgeInsets.only(
-                                        right: YSpace.sm),
+                                    margin:
+                                        const EdgeInsets.only(right: YSpace.sm),
                                     decoration: BoxDecoration(
                                         color: t.surface,
-                                        borderRadius: BorderRadius.circular(
-                                            YRadius.row)),
+                                        borderRadius:
+                                            BorderRadius.circular(YRadius.row)),
                                     child: Icon(YIcons.image,
                                         size: 20, color: t.faint)),
                               if (photos == 0)
-                                Expanded(child: Text(
-                                    tr3('上一步验收后开始', 'Алдыңғы кезең қабылданған соң басталады',
-                                        'Начнётся после приёмки предыдущего этапа',
-                                        'Starts once the stage before it is checked',
-                                        ky: 'Мурунку этап кабыл алынгандан кийин башталат',
-                                        uz: 'Oldingi bosqich qabul qilingach boshlanadi'),
-                                    style: YText.caption
-                                        .copyWith(color: t.muted))),
+                                Expanded(
+                                    child: Text(
+                                        tr3(
+                                            '上一步验收后开始',
+                                            'Алдыңғы кезең қабылданған соң басталады',
+                                            'Начнётся после приёмки предыдущего этапа',
+                                            'Starts once the stage before it is checked',
+                                            ky:
+                                                'Мурунку этап кабыл алынгандан кийин башталат',
+                                            uz:
+                                                'Oldingi bosqich qabul qilingach boshlanadi'),
+                                        style: YText.caption
+                                            .copyWith(color: t.muted))),
                             ]),
                           ],
                         ]))),
@@ -450,29 +494,27 @@ class _ProsPreview extends StatelessWidget {
         const Avatar('Ерлан', size: 56),
         const SizedBox(width: YSpace.md),
         Expanded(
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-              const Text('Ерлан',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: YText.heading),
-              Text(
-                  '${tr3('瓦工', 'Қалаушы', 'Каменщик', 'Mason', ky: 'Дубалчы', uz: 'Gʻishtchi')} · ${_years(8)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: YText.label.copyWith(color: t.muted)),
-              const SizedBox(height: YSpace.xs),
-              StatusPill(
-                  tr3('已核验', 'Расталған', 'Проверен', 'Verified',
-                      ky: 'Текшерилген', uz: 'Tekshirilgan'),
-                  color: t.ok),
-            ])),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Ерлан',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: YText.heading),
+          Text(
+              '${tr3('瓦工', 'Қалаушы', 'Каменщик', 'Mason', ky: 'Дубалчы', uz: 'Gʻishtchi')} · ${_years(8)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: YText.label.copyWith(color: t.muted)),
+          const SizedBox(height: YSpace.xs),
+          StatusPill(
+              tr3('已核验', 'Расталған', 'Проверен', 'Verified',
+                  ky: 'Текшерилген', uz: 'Tekshirilgan'),
+              color: t.ok),
+        ])),
       ]),
       const SizedBox(height: YSpace.lg),
       Text(
-          tr3('做过的房子', 'Салған үйлері', 'Построенные дома',
-              'Houses worked on',
+          tr3('做过的房子', 'Салған үйлері', 'Построенные дома', 'Houses worked on',
               ky: 'Курган үйлөрү', uz: 'Qurgan uylari'),
           style: YText.labelStrong),
       const SizedBox(height: YSpace.sm),
@@ -489,7 +531,8 @@ class _ProsPreview extends StatelessWidget {
                       child: YusalIcon(YIcon.plan, size: 28, mono: true)))),
       ]),
       const SizedBox(height: YSpace.lg),
-      Text('★ 4.8 · ${tr3('12 条评价', '12 пікір', '12 отзывов', '12 reviews', ky: '12 пикир', uz: '12 ta sharh')}',
+      Text(
+          '★ 4.8 · ${tr3('12 条评价', '12 пікір', '12 отзывов', '12 reviews', ky: '12 пикир', uz: '12 ta sharh')}',
           style: YText.body.copyWith(fontFeatures: YText.tabular)),
     ]));
   }
@@ -519,43 +562,86 @@ class _SchedulePreviewState extends State<_SchedulePreview> {
     final rows = [
       (
         YIcon.foundation,
-        tr3('地基', 'Іргетас', 'Фундамент', 'Foundation', ky: 'Пайдубал', uz: 'Poydevor'),
+        tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+            ky: 'Пайдубал', uz: 'Poydevor'),
         1,
         3,
-        tr3('瓦工队 5 人', 'Қалаушылар бригадасы, 5 адам', 'Бригада каменщиков, 5 человек', 'Masons, a crew of 5', ky: 'Дубалчылар бригадасы, 5 киши', uz: 'Gʻishtchilar brigadasi, 5 kishi'),
-        tr3('开工前到场：水泥 6 吨、钢筋', 'Басталғанша жеткізу: 6 т цемент, арматура', 'До начала привезти: цемент 6 т, арматуру', 'On site before the start: 6 t of cement, rebar', ky: 'Башталганга чейин жеткирүү: 6 т цемент, арматура', uz: 'Boshlanguncha yetkazish: 6 t sement, armatura')
+        tr3('瓦工队 5 人', 'Қалаушылар бригадасы, 5 адам',
+            'Бригада каменщиков, 5 человек', 'Masons, a crew of 5',
+            ky: 'Дубалчылар бригадасы, 5 киши',
+            uz: 'Gʻishtchilar brigadasi, 5 kishi'),
+        tr3(
+            '开工前到场：水泥 6 吨、钢筋',
+            'Басталғанша жеткізу: 6 т цемент, арматура',
+            'До начала привезти: цемент 6 т, арматуру',
+            'On site before the start: 6 t of cement, rebar',
+            ky: 'Башталганга чейин жеткирүү: 6 т цемент, арматура',
+            uz: 'Boshlanguncha yetkazish: 6 t sement, armatura')
       ),
       (
         YIcon.wall,
         tr3('墙体', 'Қабырға', 'Стены', 'Walls', ky: 'Дубалдар', uz: 'Devorlar'),
         4,
         8,
-        tr3('瓦工队 5 人', 'Қалаушылар бригадасы, 5 адам', 'Бригада каменщиков, 5 человек', 'Masons, a crew of 5', ky: 'Дубалчылар бригадасы, 5 киши', uz: 'Gʻishtchilar brigadasi, 5 kishi'),
-        tr3('开工前到场：砖 1.8 万块', 'Басталғанша жеткізу: 18 мың кірпіш', 'До начала привезти: 18 тыс. кирпичей', 'On site before the start: 18,000 bricks', ky: 'Башталганга чейин жеткирүү: 18 миң кирпич', uz: 'Boshlanguncha yetkazish: 18 ming gʻisht')
+        tr3('瓦工队 5 人', 'Қалаушылар бригадасы, 5 адам',
+            'Бригада каменщиков, 5 человек', 'Masons, a crew of 5',
+            ky: 'Дубалчылар бригадасы, 5 киши',
+            uz: 'Gʻishtchilar brigadasi, 5 kishi'),
+        tr3(
+            '开工前到场：砖 1.8 万块',
+            'Басталғанша жеткізу: 18 мың кірпіш',
+            'До начала привезти: 18 тыс. кирпичей',
+            'On site before the start: 18,000 bricks',
+            ky: 'Башталганга чейин жеткирүү: 18 миң кирпич',
+            uz: 'Boshlanguncha yetkazish: 18 ming gʻisht')
       ),
       (
         YIcon.roof,
         tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
         9,
         10,
-        tr3('木工 3 人', 'Ағаш шеберлері, 3 адам', 'Плотники, 3 человека', 'Carpenters, 3 people', ky: 'Жыгач усталар, 3 киши', uz: 'Duradgorlar, 3 kishi'),
-        tr3('开工前到场：木料、屋面板', 'Басталғанша жеткізу: ағаш, жабын', 'До начала привезти: брус и кровлю', 'On site before the start: timber and roofing', ky: 'Башталганга чейин жеткирүү: жыгач, жабуу', uz: 'Boshlanguncha yetkazish: yogʻoch va tom qoplamasi')
+        tr3('木工 3 人', 'Ағаш шеберлері, 3 адам', 'Плотники, 3 человека',
+            'Carpenters, 3 people',
+            ky: 'Жыгач усталар, 3 киши', uz: 'Duradgorlar, 3 kishi'),
+        tr3(
+            '开工前到场：木料、屋面板',
+            'Басталғанша жеткізу: ағаш, жабын',
+            'До начала привезти: брус и кровлю',
+            'On site before the start: timber and roofing',
+            ky: 'Башталганга чейин жеткирүү: жыгач, жабуу',
+            uz: 'Boshlanguncha yetkazish: yogʻoch va tom qoplamasi')
       ),
       (
         YIcon.window,
-        tr3('门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors', ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
+        tr3('门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors',
+            ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
         11,
         11,
-        tr3('安装工 2 人', 'Орнатушылар, 2 адам', 'Монтажники, 2 человека', 'Fitters, 2 people', ky: 'Орнотуучулар, 2 киши', uz: 'Oʻrnatuvchilar, 2 kishi'),
-        tr3('提前 3 周下单', '3 апта бұрын тапсырыс беру', 'Заказать за 3 недели', 'Order three weeks ahead', ky: '3 жума мурун буйрутма берүү', uz: '3 hafta oldin buyurtma berish')
+        tr3('安装工 2 人', 'Орнатушылар, 2 адам', 'Монтажники, 2 человека',
+            'Fitters, 2 people',
+            ky: 'Орнотуучулар, 2 киши', uz: 'Oʻrnatuvchilar, 2 kishi'),
+        tr3('提前 3 周下单', '3 апта бұрын тапсырыс беру', 'Заказать за 3 недели',
+            'Order three weeks ahead',
+            ky: '3 жума мурун буйрутма берүү',
+            uz: '3 hafta oldin buyurtma berish')
       ),
       (
         YIcon.palette,
-        tr3('内装', 'Ішкі әрлеу', 'Отделка', 'Finishing', ky: 'Ички жасалга', uz: 'Ichki pardoz'),
+        tr3('内装', 'Ішкі әрлеу', 'Отделка', 'Finishing',
+            ky: 'Ички жасалга', uz: 'Ichki pardoz'),
         12,
         16,
-        tr3('电工、水工、抹灰工', 'Электрик, сантехник, сылақшы', 'Электрик, сантехник, штукатур', 'Electrician, plumber, plasterer', ky: 'Электрик, сантехник, шыбакчы', uz: 'Elektrik, santexnik, suvoqchi'),
-        tr3('先水电，后墙面', 'Алдымен су мен электр, сосын қабырға', 'Сначала вода и электрика, потом стены', 'Pipes and wiring first, then the walls', ky: 'Адегенде суу менен электр, анан дубал', uz: 'Avval suv va elektr, keyin devorlar')
+        tr3('电工、水工、抹灰工', 'Электрик, сантехник, сылақшы',
+            'Электрик, сантехник, штукатур', 'Electrician, plumber, plasterer',
+            ky: 'Электрик, сантехник, шыбакчы',
+            uz: 'Elektrik, santexnik, suvoqchi'),
+        tr3(
+            '先水电，后墙面',
+            'Алдымен су мен электр, сосын қабырға',
+            'Сначала вода и электрика, потом стены',
+            'Pipes and wiring first, then the walls',
+            ky: 'Адегенде суу менен электр, анан дубал',
+            uz: 'Avval suv va elektr, keyin devorlar')
       ),
     ];
     return YCard(
@@ -569,10 +655,17 @@ class _SchedulePreviewState extends State<_SchedulePreview> {
                 const SizedBox(width: YSpace.md),
                 Expanded(
                     child: Text(
-                        tr3('共 16 周 · 9 月入住', 'Барлығы 16 апта · қыркүйекте қоныстану', 'Всего 16 недель · переезд в сентябре', '16 weeks in all · moving in in September', ky: 'Баары 16 жума · сентябрда көчүп кирүү', uz: 'Jami 16 hafta · sentyabrda koʻchib kirish'),
+                        tr3(
+                            '共 16 周 · 9 月入住',
+                            'Барлығы 16 апта · қыркүйекте қоныстану',
+                            'Всего 16 недель · переезд в сентябре',
+                            '16 weeks in all · moving in in September',
+                            ky: 'Баары 16 жума · сентябрда көчүп кирүү',
+                            uz: 'Jami 16 hafta · sentyabrda koʻchib kirish'),
                         style: YText.bodyStrong)),
               ])),
-          for (final (i, (icon, name, from, to, who, need)) in rows.indexed) ...[
+          for (final (i, (icon, name, from, to, who, need))
+              in rows.indexed) ...[
             Divider(height: 1, color: t.line),
             InkWell(
                 key: Key('preview-week-$i'),
@@ -668,14 +761,23 @@ class _PlanPreviewState extends State<_PlanPreview> {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final steps = [
-      tr3('定好设计', 'Жобаны бекіту', 'Утвердить проект', 'Settle the design', ky: 'Долбоорду бекитүү', uz: 'Loyihani tasdiqlash'),
-      tr3('算好造价', 'Құнын есептеу', 'Посчитать смету', 'Work out the cost', ky: 'Сметаны эсептөө', uz: 'Smetani hisoblash'),
-      tr3('选好施工队', 'Бригаданы таңдау', 'Выбрать бригаду', 'Choose the crew', ky: 'Бригаданы тандоо', uz: 'Brigadani tanlash'),
-      tr3('签约', 'Келісімге қол қою', 'Подписать договор', 'Sign the agreement', ky: 'Келишимге кол коюу', uz: 'Kelishuvni imzolash'),
-      tr3('备料', 'Материал дайындау', 'Закупить материалы', 'Buy the materials', ky: 'Материал даярдоо', uz: 'Material tayyorlash'),
-      tr3('地基验收', 'Іргетасты қабылдау', 'Принять фундамент', 'Check the foundation', ky: 'Пайдубалды кабыл алуу', uz: 'Poydevorni qabul qilish'),
-      tr3('封顶', 'Шатырды жабу', 'Закрыть крышу', 'Close the roof', ky: 'Чатырды жабуу', uz: 'Tomni yopish'),
-      tr3('入住', 'Қоныстану', 'Переезд', 'Move in', ky: 'Көчүп кирүү', uz: 'Koʻchib kirish'),
+      tr3('定好设计', 'Жобаны бекіту', 'Утвердить проект', 'Settle the design',
+          ky: 'Долбоорду бекитүү', uz: 'Loyihani tasdiqlash'),
+      tr3('算好造价', 'Құнын есептеу', 'Посчитать смету', 'Work out the cost',
+          ky: 'Сметаны эсептөө', uz: 'Smetani hisoblash'),
+      tr3('选好施工队', 'Бригаданы таңдау', 'Выбрать бригаду', 'Choose the crew',
+          ky: 'Бригаданы тандоо', uz: 'Brigadani tanlash'),
+      tr3('签约', 'Келісімге қол қою', 'Подписать договор', 'Sign the agreement',
+          ky: 'Келишимге кол коюу', uz: 'Kelishuvni imzolash'),
+      tr3('备料', 'Материал дайындау', 'Закупить материалы', 'Buy the materials',
+          ky: 'Материал даярдоо', uz: 'Material tayyorlash'),
+      tr3('地基验收', 'Іргетасты қабылдау', 'Принять фундамент',
+          'Check the foundation',
+          ky: 'Пайдубалды кабыл алуу', uz: 'Poydevorni qabul qilish'),
+      tr3('封顶', 'Шатырды жабу', 'Закрыть крышу', 'Close the roof',
+          ky: 'Чатырды жабуу', uz: 'Tomni yopish'),
+      tr3('入住', 'Қоныстану', 'Переезд', 'Move in',
+          ky: 'Көчүп кирүү', uz: 'Koʻchib kirish'),
     ];
     final n = _done.length;
     final next = [
@@ -684,7 +786,8 @@ class _PlanPreviewState extends State<_PlanPreview> {
     ].firstOrNull;
     return YCard(
         padding: EdgeInsets.zero,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
               padding: const EdgeInsets.all(YSpace.lg),
               child: Column(
@@ -692,7 +795,13 @@ class _PlanPreviewState extends State<_PlanPreview> {
                   children: [
                     Text(
                         key: const Key('preview-plan-count'),
-                        tr3('已完成 $n / ${steps.length} 步', '${steps.length} қадамның $n-і бітті', 'Сделано $n из ${steps.length} шагов', '$n of ${steps.length} steps done', ky: '${steps.length} кадамдын $n бүттү', uz: '${steps.length} qadamdan $n tasi bajarildi'),
+                        tr3(
+                            '已完成 $n / ${steps.length} 步',
+                            '${steps.length} қадамның $n-і бітті',
+                            'Сделано $n из ${steps.length} шагов',
+                            '$n of ${steps.length} steps done',
+                            ky: '${steps.length} кадамдын $n бүттү',
+                            uz: '${steps.length} qadamdan $n tasi bajarildi'),
                         style: YText.bodyStrong
                             .copyWith(fontFeatures: YText.tabular)),
                     const SizedBox(height: YSpace.sm),
@@ -715,8 +824,8 @@ class _PlanPreviewState extends State<_PlanPreview> {
                 key: Key('preview-task-$i'),
                 onTap: () {
                   Haptic.tick();
-                  setState(() =>
-                      _done.contains(i) ? _done.remove(i) : _done.add(i));
+                  setState(
+                      () => _done.contains(i) ? _done.remove(i) : _done.add(i));
                 },
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: yTouch + 4),
@@ -744,7 +853,8 @@ class _PlanPreviewState extends State<_PlanPreview> {
                                 child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: StatusPill(
-                                        tr3('下一步', 'Келесі', 'Дальше', 'Next', ky: 'Кийинки', uz: 'Keyingi'),
+                                        tr3('下一步', 'Келесі', 'Дальше', 'Next',
+                                            ky: 'Кийинки', uz: 'Keyingi'),
                                         color: t.accent))),
                           ],
                         ])))),
@@ -770,24 +880,50 @@ class _JobsPreviewState extends State<_JobsPreview> {
     final trades = [
       tr3('全部', 'Бәрі', 'Все', 'All', ky: 'Баары', uz: 'Hammasi'),
       tr3('瓦工', 'Қалаушы', 'Каменщик', 'Mason', ky: 'Дубалчы', uz: 'Gʻishtchi'),
-      tr3('木工', 'Ағаш шебері', 'Плотник', 'Carpenter', ky: 'Жыгач уста', uz: 'Duradgor'),
-      tr3('电工', 'Электрик', 'Электрик', 'Electrician', ky: 'Электрик', uz: 'Elektrik'),
+      tr3('木工', 'Ағаш шебері', 'Плотник', 'Carpenter',
+          ky: 'Жыгач уста', uz: 'Duradgor'),
+      tr3('电工', 'Электрик', 'Электрик', 'Electrician',
+          ky: 'Электрик', uz: 'Elektrik'),
     ];
     final jobs = [
       (
         1,
-        tr3('一层砖房 · 120 m²', 'Бір қабатты кірпіш үй · 120 m²', 'Одноэтажный кирпичный дом · 120 m²', 'One-storey brick house · 120 m²', ky: 'Бир кабаттуу кирпич үй · 120 m²', uz: 'Bir qavatli gʻishtli uy · 120 m²'),
-        tr3('塔尔加尔 · 6 月开工', 'Талғар · маусымда басталады', 'Талгар · старт в июне', 'Talgar · starts in June', ky: 'Талгар · июнда башталат', uz: 'Talgar · iyunda boshlanadi')
+        tr3(
+            '一层砖房 · 120 m²',
+            'Бір қабатты кірпіш үй · 120 m²',
+            'Одноэтажный кирпичный дом · 120 m²',
+            'One-storey brick house · 120 m²',
+            ky: 'Бир кабаттуу кирпич үй · 120 m²',
+            uz: 'Bir qavatli gʻishtli uy · 120 m²'),
+        tr3('塔尔加尔 · 6 月开工', 'Талғар · маусымда басталады',
+            'Талгар · старт в июне', 'Talgar · starts in June',
+            ky: 'Талгар · июнда башталат', uz: 'Talgar · iyunda boshlanadi')
       ),
       (
         2,
-        tr3('两层带阁楼 · 屋架', 'Екі қабат, шатыр асты · шатыр қаңқасы', 'Два этажа с мансардой · стропила', 'Two storeys with an attic · roof frame', ky: 'Эки кабат, мансарда · чатыр каркасы', uz: 'Ikki qavat, mansarda · tom karkasi'),
-        tr3('卡斯克连 · 7 月开工', 'Қаскелең · шілдеде басталады', 'Каскелен · старт в июле', 'Kaskelen · starts in July', ky: 'Каскелең · июлда башталат', uz: 'Qaskelen · iyulda boshlanadi')
+        tr3(
+            '两层带阁楼 · 屋架',
+            'Екі қабат, шатыр асты · шатыр қаңқасы',
+            'Два этажа с мансардой · стропила',
+            'Two storeys with an attic · roof frame',
+            ky: 'Эки кабат, мансарда · чатыр каркасы',
+            uz: 'Ikki qavat, mansarda · tom karkasi'),
+        tr3('卡斯克连 · 7 月开工', 'Қаскелең · шілдеде басталады',
+            'Каскелен · старт в июле', 'Kaskelen · starts in July',
+            ky: 'Каскелең · июлда башталат', uz: 'Qaskelen · iyulda boshlanadi')
       ),
       (
         3,
-        tr3('整屋布线 · 96 m²', 'Бүкіл үйге сым тарту · 96 m²', 'Проводка по всему дому · 96 m²', 'Wiring for the whole house · 96 m²', ky: 'Бүт үйгө зым тартуу · 96 m²', uz: 'Butun uyga sim tortish · 96 m²'),
-        tr3('阿拉木图 · 下周', 'Алматы · келесі аптада', 'Алматы · на следующей неделе', 'Almaty · next week', ky: 'Алматы · кийинки жумада', uz: 'Olmaota · keyingi hafta')
+        tr3(
+            '整屋布线 · 96 m²',
+            'Бүкіл үйге сым тарту · 96 m²',
+            'Проводка по всему дому · 96 m²',
+            'Wiring for the whole house · 96 m²',
+            ky: 'Бүт үйгө зым тартуу · 96 m²',
+            uz: 'Butun uyga sim tortish · 96 m²'),
+        tr3('阿拉木图 · 下周', 'Алматы · келесі аптада',
+            'Алматы · на следующей неделе', 'Almaty · next week',
+            ky: 'Алматы · кийинки жумада', uz: 'Olmaota · keyingi hafta')
       ),
     ];
     final shown = [
@@ -830,14 +966,22 @@ class _JobsPreviewState extends State<_JobsPreview> {
                                 onPressed: () =>
                                     setState(() => _applied.remove(trade)),
                                 icon: const Icon(YIcons.check, size: 18),
-                                label: Text(tr3('已报名', 'Өтінім берілді', 'Отклик отправлен', 'Applied', ky: 'Өтүнмө берилди', uz: 'Ariza berildi')))
+                                label: Text(tr3('已报名', 'Өтінім берілді',
+                                    'Отклик отправлен', 'Applied',
+                                    ky: 'Өтүнмө берилди', uz: 'Ariza berildi')))
                             : FilledButton(
                                 key: Key('preview-apply-$trade'),
                                 onPressed: () {
                                   Haptic.tick();
                                   setState(() => _applied.add(trade));
                                 },
-                                child: Text(tr3('看图纸并报名', 'Сызбаны көріп, өтінім беру', 'Посмотреть чертёж и откликнуться', 'See the drawing and apply', ky: 'Чиймени көрүп, өтүнмө берүү', uz: 'Chizmani koʻrib, ariza berish'))),
+                                child: Text(tr3(
+                                    '看图纸并报名',
+                                    'Сызбаны көріп, өтінім беру',
+                                    'Посмотреть чертёж и откликнуться',
+                                    'See the drawing and apply',
+                                    ky: 'Чиймени көрүп, өтүнмө берүү',
+                                    uz: 'Chizmani koʻrib, ariza berish'))),
                       ])),
             ],
           ])),

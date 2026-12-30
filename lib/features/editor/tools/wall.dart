@@ -199,7 +199,8 @@ extension WallToolPart on HouseEditorState {
       }
     }
     schedulePreview(editCommand!, editArgs!,
-        ok: tr3('松手完成', 'Жіберіңіз', 'Отпустите', 'Release', ky: 'Коё бериңиз', uz: 'Qoʻyib yuboring'),
+        ok: tr3('松手完成', 'Жіберіңіз', 'Отпустите', 'Release',
+            ky: 'Коё бериңиз', uz: 'Qoʻyib yuboring'),
         failed: tr3('无法移动这段墙', 'Бұл қабырғаны жылжыту мүмкін емес',
             'Эту стену нельзя переместить', "This wall can't be moved",
             ky: 'Бул дубалды жылдырууга болбойт',
@@ -264,10 +265,7 @@ extension WallToolPart on HouseEditorState {
                         key: ValueKey('wall-height-$value'),
                         onPressed: () => Navigator.pop(context, value),
                         child: Row(children: [
-                          Icon(
-                              value == now
-                                  ? YIcons.radioOn
-                                  : YIcons.radioOff,
+                          Icon(value == now ? YIcons.radioOn : YIcons.radioOff,
                               size: 18),
                           const SizedBox(width: 10),
                           Text(label)
@@ -368,16 +366,17 @@ extension WallToolPart on HouseEditorState {
                                   FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: Text(label,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                          fontSize: 12,
-                                          color: !enabled
-                                              ? Theme.of(context).disabledColor
-                                              : danger
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              color: !enabled
                                                   ? Theme.of(context)
-                                                      .colorScheme
-                                                      .error
-                                                  : null)))
+                                                      .disabledColor
+                                                  : danger
+                                                      ? Theme.of(context)
+                                                          .colorScheme
+                                                          .error
+                                                      : null)))
                                 ]))))));
     final length = (b - a).distance;
     final low =
@@ -552,20 +551,19 @@ extension WallToolPart on HouseEditorState {
     if (hosted > 0) {
       final yes = await confirmAlert(context,
           title: tr3(
-                      '删除墙及其门窗？',
-                      'Қабырға мен ондағы есік-терезені жою керек пе?',
-                      'Удалить стену вместе с окнами и дверями?',
-                      'Delete the wall with its windows and doors?',
-                      ky: 'Дубалды терезе-эшиктери менен өчүрөсүзбү?',
-                      uz:
-                          'Devor derazalari va eshiklari bilan oʻchirilsinmi?'),
+              '删除墙及其门窗？',
+              'Қабырға мен ондағы есік-терезені жою керек пе?',
+              'Удалить стену вместе с окнами и дверями?',
+              'Delete the wall with its windows and doors?',
+              ky: 'Дубалды терезе-эшиктери менен өчүрөсүзбү?',
+              uz: 'Devor derazalari va eshiklari bilan oʻchirilsinmi?'),
           body: tr3(
-                      '这段墙上的 $hosted 个门窗也会删除，可通过撤销恢复。',
-                      'Қабырғадағы $hosted есік-терезе де жойылады, болдырмау арқылы қайтаруға болады.',
-                      'Окна и двери на этой стене ($hosted шт.) тоже будут удалены, вернуть их можно отменой.',
-                      'The windows and doors on this wall ($hosted) will be deleted too; undo brings them back.',
-                      ky: 'Бул дубалдагы терезелер менен эшиктер ($hosted) да өчүрүлөт; артка кайтаруу аларды кайтарат.',
-                      uz: 'Bu devordagi deraza va eshiklar ($hosted) ham oʻchiriladi; bekor qilish ularni qaytaradi.'),
+              '这段墙上的 $hosted 个门窗也会删除，可通过撤销恢复。',
+              'Қабырғадағы $hosted есік-терезе де жойылады, болдырмау арқылы қайтаруға болады.',
+              'Окна и двери на этой стене ($hosted шт.) тоже будут удалены, вернуть их можно отменой.',
+              'The windows and doors on this wall ($hosted) will be deleted too; undo brings them back.',
+              ky: 'Бул дубалдагы терезелер менен эшиктер ($hosted) да өчүрүлөт; артка кайтаруу аларды кайтарат.',
+              uz: 'Bu devordagi deraza va eshiklar ($hosted) ham oʻchiriladi; bekor qilish ularni qaytaradi.'),
           ok: deleteText);
       if (!yes) return;
     }

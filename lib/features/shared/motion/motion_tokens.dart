@@ -94,6 +94,7 @@ abstract final class Motion {
       motor.CupertinoMotion.smooth(duration: Duration(milliseconds: 180));
   static const motor.Motion releaseSpring =
       motor.CupertinoMotion.snappy(duration: Duration(milliseconds: 380));
+
   /// A card let go: back past its size and home, so the release is felt.
   static const motor.Motion cardRelease =
       motor.CupertinoMotion.bouncy(duration: Duration(milliseconds: 460));

@@ -75,21 +75,32 @@ extension PlanTabPart on HouseEditorState {
                         children: [
                       Row(children: [
                         IconButton(
-                            tooltip: '楼层操作'
-                                .trKey('Қабат әрекеттері', 'Действия с этажом', 'Floor actions', 'Кабат боюнча аракеттер', 'Qavat amallari'),
+                            tooltip: '楼层操作'.trKey(
+                                'Қабат әрекеттері',
+                                'Действия с этажом',
+                                'Floor actions',
+                                'Кабат боюнча аракеттер',
+                                'Qavat amallari'),
                             visualDensity: VisualDensity.compact,
                             onPressed: floorOptions,
                             icon: const Icon(YIcons.layers, size: 20)),
                         IconButton(
-                            tooltip: '房屋长宽'.trKey('Үйдің ені мен ұзындығы',
+                            tooltip: '房屋长宽'.trKey(
+                                'Үйдің ені мен ұзындығы',
                                 'Ширина и длина дома',
-                                'House width and length', 'Үйдүн туурасы жана узундугу', 'Uy eni va uzunligi'),
+                                'House width and length',
+                                'Үйдүн туурасы жана узундугу',
+                                'Uy eni va uzunligi'),
                             visualDensity: VisualDensity.compact,
                             onPressed: footprintOptions,
                             icon: const Icon(YIcons.fit, size: 20)),
                         IconButton(
-                            tooltip: '立即保存'
-                                .trKey('Қазір сақтау', 'Сохранить сейчас', 'Save now', 'Азыр сактоо', 'Hozir saqlash'),
+                            tooltip: '立即保存'.trKey(
+                                'Қазір сақтау',
+                                'Сохранить сейчас',
+                                'Save now',
+                                'Азыр сактоо',
+                                'Hozir saqlash'),
                             visualDensity: VisualDensity.compact,
                             onPressed: save,
                             icon: const Icon(YIcons.save, size: 20)),
@@ -232,12 +243,22 @@ extension PlanTabPart on HouseEditorState {
     }
 
     return Column(mainAxisSize: MainAxisSize.min, children: [
-      button(YIcons.add, tr3('放大', 'Үлкейту', 'Увеличить', 'Zoom in', ky: 'Чоңойтуу', uz: 'Kattalashtirish'), () => zoom(1.3)),
-      button(YIcons.remove, tr3('缩小', 'Кішірейту', 'Уменьшить', 'Zoom out', ky: 'Кичирейтүү', uz: 'Kichiklashtirish'),
+      button(
+          YIcons.add,
+          tr3('放大', 'Үлкейту', 'Увеличить', 'Zoom in',
+              ky: 'Чоңойтуу', uz: 'Kattalashtirish'),
+          () => zoom(1.3)),
+      button(
+          YIcons.remove,
+          tr3('缩小', 'Кішірейту', 'Уменьшить', 'Zoom out',
+              ky: 'Кичирейтүү', uz: 'Kichiklashtirish'),
           () => zoom(1 / 1.3)),
       button(
           YIcons.fit,
-          tr3('恢复画布视角', 'Көріністі қалпына келтіру', 'Сбросить вид', 'Reset view', ky: 'Көрүнүштү баштапкы абалга келтирүү', uz: 'Koʻrinishni asliga qaytarish'),
+          tr3('恢复画布视角', 'Көріністі қалпына келтіру', 'Сбросить вид',
+              'Reset view',
+              ky: 'Көрүнүштү баштапкы абалга келтирүү',
+              uz: 'Koʻrinishni asliga qaytarish'),
           () => canvasTransform.value = Matrix4.identity()),
     ]);
   }
@@ -278,11 +299,17 @@ extension PlanTabPart on HouseEditorState {
                   swatch(
                       bar(t.wall, hatch: true),
                       tr3('承重墙 ≥$bearing', 'Көтергіш ≥$bearing',
-                          'Несущая ≥$bearing',
-                          'Load-bearing ≥$bearing', ky: 'Көтөрүүчү ≥$bearing', uz: 'Yuk koʻtaruvchi ≥$bearing')),
-                  swatch(bar(t.wall, h: 4),
-                      tr3('隔墙', 'Қалқа қабырға', 'Перегородка', 'Partition', ky: 'Тосмо', uz: 'Toʻsiq')),
-                  swatch(bar(t.chk), tr3('窗', 'Терезе', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza')),
+                          'Несущая ≥$bearing', 'Load-bearing ≥$bearing',
+                          ky: 'Көтөрүүчү ≥$bearing',
+                          uz: 'Yuk koʻtaruvchi ≥$bearing')),
+                  swatch(
+                      bar(t.wall, h: 4),
+                      tr3('隔墙', 'Қалқа қабырға', 'Перегородка', 'Partition',
+                          ky: 'Тосмо', uz: 'Toʻsiq')),
+                  swatch(
+                      bar(t.chk),
+                      tr3('窗', 'Терезе', 'Окно', 'Window',
+                          ky: 'Терезе', uz: 'Deraza')),
                   if (showFoundation) ...[
                     swatch(dashed(t.ok),
                         '${tr3('有基础', 'Іргетасы бар', 'Есть фундамент', 'Has a foundation', ky: 'Пайдубалы бар', uz: 'Poydevori bor')} ${history.present.extras.foundation.width}×${history.present.extras.foundation.height}'),
@@ -292,9 +319,13 @@ extension PlanTabPart on HouseEditorState {
                             height: 8,
                             decoration: BoxDecoration(
                                 color: t.chk, shape: BoxShape.circle)),
-                        tr3('预留套管', 'Гильза', 'Гильза', 'Sleeve', ky: 'Гильза', uz: 'Gilza')),
-                    swatch(dashed(t.crit, fill: true),
-                        tr3('缺基础', 'Іргетасы жоқ', 'Нет фундамента', 'No foundation', ky: 'Пайдубалы жок', uz: 'Poydevori yoʻq')),
+                        tr3('预留套管', 'Гильза', 'Гильза', 'Sleeve',
+                            ky: 'Гильза', uz: 'Gilza')),
+                    swatch(
+                        dashed(t.crit, fill: true),
+                        tr3('缺基础', 'Іргетасы жоқ', 'Нет фундамента',
+                            'No foundation',
+                            ky: 'Пайдубалы жок', uz: 'Poydevori yoʻq')),
                   ],
                 ]))));
   }
@@ -341,7 +372,10 @@ extension PlanTabPart on HouseEditorState {
       (
         'browse',
         basicTool(
-            YIcons.hand, tr3('浏览', 'Шолу', 'Просмотр', 'View', ky: 'Көрүнүш', uz: 'Koʻrinish'), browse, () {
+            YIcons.hand,
+            tr3('浏览', 'Шолу', 'Просмотр', 'View',
+                ky: 'Көрүнүш', uz: 'Koʻrinish'),
+            browse, () {
           tool = EditorTool.browse;
         })
       ),
@@ -349,13 +383,13 @@ extension PlanTabPart on HouseEditorState {
       // people think of a house, so it comes before drawing walls.
       (
         'room',
-        basicTool(YIcons.houseAdd, '加房间', stamping && !stampStair,
-            addRoomBySize)
+        basicTool(
+            YIcons.houseAdd, '加房间', stamping && !stampStair, addRoomBySize)
       ),
       (
         'wall',
-        basicTool(YIcons.add, '墙体', tool == EditorTool.drawWall,
-            startWallDrawing)
+        basicTool(
+            YIcons.add, '墙体', tool == EditorTool.drawWall, startWallDrawing)
       ),
       if (tool == EditorTool.drawWall)
         (
@@ -367,38 +401,40 @@ extension PlanTabPart on HouseEditorState {
                 '在空白处拖出独立墙，或点一下选起点',
                 'Бос жерден қабырға тартыңыз немесе бастауды басыңыз',
                 'Протяните стену на свободном месте или нажмите, чтобы задать начало',
-                'Drag a wall in empty space, or tap to set its start', ky: 'Бош жерде дубал сүйрөңүз же башталышын коюу үчүн басыңыз', uz: 'Boʻsh joyda devor chizing yoki boshlanishini belgilash uchun bosing');
+                'Drag a wall in empty space, or tap to set its start',
+                ky: 'Бош жерде дубал сүйрөңүз же башталышын коюу үчүн басыңыз',
+                uz: 'Boʻsh joyda devor chizing yoki boshlanishini belgilash uchun bosing');
           })
         ),
       (
         'split',
-        basicTool(
-            YIcons.split, '拉线分房', tool == EditorTool.split,
+        basicTool(YIcons.split, '拉线分房', tool == EditorTool.split,
             () => toolBody('split'))
       ),
       (
         'box',
-        basicTool(
-            YIcons.room, '拖动划房', tool == EditorTool.box && !stamping, () => toolBody('box'))
+        basicTool(YIcons.room, '拖动划房', tool == EditorTool.box && !stamping,
+            () => toolBody('box'))
       ),
-      (
-        'door',
-        openingTool(OpeningKind.door, YIcons.door, '拖入门')
-      ),
+      ('door', openingTool(OpeningKind.door, YIcons.door, '拖入门')),
       ('window', openingTool(OpeningKind.window, YIcons.window, '拖入窗')),
       (
         'utility',
-        basicTool(YIcons.bolt, '水电',
-            tool == EditorTool.placeUtility, chooseUtility)
+        basicTool(
+            YIcons.bolt, '水电', tool == EditorTool.placeUtility, chooseUtility)
       ),
       (
         'selectWall',
-        basicTool(YIcons.wall, '墙体调整',
-            tool == EditorTool.selectWall || tool == EditorTool.editWall, () => toolBody('selectWall'))
+        basicTool(
+            YIcons.wall,
+            '墙体调整',
+            tool == EditorTool.selectWall || tool == EditorTool.editWall,
+            () => toolBody('selectWall'))
       ),
       (
         'resize',
-        basicTool(YIcons.expand, '房屋尺寸', tool == EditorTool.resize, () => toolBody('resize'))
+        basicTool(YIcons.expand, '房屋尺寸', tool == EditorTool.resize,
+            () => toolBody('resize'))
       ),
       // Furniture comes last: a finishing touch after the house itself.
       (
@@ -453,12 +489,14 @@ extension PlanTabPart on HouseEditorState {
           (v) => update(() => showFurniture = v)
         ),
         (
-          tr3('尺寸', 'Өлшемдер', 'Размеры', 'Dimensions', ky: 'Өлчөмдөр', uz: 'Oʻlchamlar'),
+          tr3('尺寸', 'Өлшемдер', 'Размеры', 'Dimensions',
+              ky: 'Өлчөмдөр', uz: 'Oʻlchamlar'),
           showDimensions,
           (v) => update(() => showDimensions = v)
         ),
         (
-          tr3('水电', 'Су-электр', 'Электрика и вода', 'Electrical and water', ky: 'Электр жана суу', uz: 'Elektr va suv'),
+          tr3('水电', 'Су-электр', 'Электрика и вода', 'Electrical and water',
+              ky: 'Электр жана суу', uz: 'Elektr va suv'),
           showUtilities,
           (v) => update(() {
                 showUtilities = v;
@@ -472,7 +510,8 @@ extension PlanTabPart on HouseEditorState {
               })
         ),
         (
-          tr3('地基', 'Іргетас', 'Фундамент', 'Foundation', ky: 'Пайдубал', uz: 'Poydevor'),
+          tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+              ky: 'Пайдубал', uz: 'Poydevor'),
           showFoundation,
           (v) => update(() {
                 showFoundation = v;
@@ -487,7 +526,9 @@ extension PlanTabPart on HouseEditorState {
         ),
       ];
 
-  String get measureLabel => tr3('测距', 'Қашықтық өлшеу', 'Измерить расстояние', 'Measure distance', ky: 'Аралыкты өлчөө', uz: 'Masofani oʻlchash');
+  String get measureLabel =>
+      tr3('测距', 'Қашықтық өлшеу', 'Измерить расстояние', 'Measure distance',
+          ky: 'Аралыкты өлчөө', uz: 'Masofani oʻlchash');
 
   void toggleMeasure(bool on) => update(() {
         cancelDrag();
@@ -533,9 +574,7 @@ extension PlanTabPart on HouseEditorState {
       final v = e.total;
       costChipFor = history.present;
       costChipLang = appLang;
-      costChip = v <= 0
-          ? ''
-          : '≈ ${costShort(v, e.currency)}';
+      costChip = v <= 0 ? '' : '≈ ${costShort(v, e.currency)}';
     }
     return costChip;
   }
@@ -602,7 +641,9 @@ extension PlanTabPart on HouseEditorState {
         TextButton.icon(
             onPressed: footprintOptions,
             icon: const Icon(YIcons.edit, size: 18),
-            label: Text(tr3('输入长宽', 'Өлшем енгізу', 'Ввести размеры', 'Enter dimensions', ky: 'Өлчөмдөрдү киргизүү', uz: 'Oʻlchamlarni kiritish'))),
+            label: Text(tr3(
+                '输入长宽', 'Өлшем енгізу', 'Ввести размеры', 'Enter dimensions',
+                ky: 'Өлчөмдөрдү киргизүү', uz: 'Oʻlchamlarni kiritish'))),
       if (reachAcrossPoint != null)
         TextButton(
             key: const Key('wall-reach-across'),
@@ -610,8 +651,10 @@ extension PlanTabPart on HouseEditorState {
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8)),
             onPressed: reachAcross,
-            child: Text(
-                tr3('接到对面', 'Қарсы қабырғаға дейін', 'До стены напротив', 'To the opposite wall', ky: 'Карама-каршы дубалга чейин', uz: 'Qarama-qarshi devorgacha'))),
+            child: Text(tr3('接到对面', 'Қарсы қабырғаға дейін',
+                'До стены напротив', 'To the opposite wall',
+                ky: 'Карама-каршы дубалга чейин',
+                uz: 'Qarama-qarshi devorgacha'))),
       if (stamping) ...[
         TextButton(
             key: const Key('stamp-cancel'),
@@ -629,13 +672,15 @@ extension PlanTabPart on HouseEditorState {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 backgroundColor:
                     spatialError == null ? null : t.ink.withValues(alpha: 0.12),
-                foregroundColor:
-                    spatialError == null ? null : t.ink.withValues(alpha: 0.38)),
+                foregroundColor: spatialError == null
+                    ? null
+                    : t.ink.withValues(alpha: 0.38)),
             onPressed: () {
               if (spatialError != null) Haptic.error();
               placeStamp();
             },
-            child: Text(tr3('放下', 'Қою', 'Поставить', 'Place', ky: 'Коюу', uz: 'Joylash'))),
+            child: Text(tr3('放下', 'Қою', 'Поставить', 'Place',
+                ky: 'Коюу', uz: 'Joylash'))),
       ],
       if (tool == EditorTool.drawWall)
         IconButton(
@@ -666,7 +711,8 @@ extension PlanTabPart on HouseEditorState {
                   measurePoints = [];
                   if (tool == EditorTool.browse) endTrace();
                 }),
-            child: Text(tr3('结束', 'Аяқтау', 'Завершить', 'Finish', ky: 'Бүтүрүү', uz: 'Tugatish'))),
+            child: Text(tr3('结束', 'Аяқтау', 'Завершить', 'Finish',
+                ky: 'Бүтүрүү', uz: 'Tugatish'))),
       // While just looking at the plan: how much the checks found,
       // so nobody has to reach the last tab to learn of it.
       if ((browse || always) && openIssues.crit + openIssues.warn > 0)
@@ -685,14 +731,17 @@ extension PlanTabPart on HouseEditorState {
             label: Row(mainAxisSize: MainAxisSize.min, children: [
               Flexible(
                   child: Text(
-                overflow: TextOverflow.ellipsis,
-                tr3(
-                    '问题 ${openIssues.crit + openIssues.warn}',
-                    'Ескерту ${openIssues.crit + openIssues.warn}',
-                    'Замечания: ${openIssues.crit + openIssues.warn}',
-                    'Issues: ${openIssues.crit + openIssues.warn}', ky: 'Маселелер: ${openIssues.crit + openIssues.warn}', uz: 'Muammolar: ${openIssues.crit + openIssues.warn}'),
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600))),
+                      overflow: TextOverflow.ellipsis,
+                      tr3(
+                          '问题 ${openIssues.crit + openIssues.warn}',
+                          'Ескерту ${openIssues.crit + openIssues.warn}',
+                          'Замечания: ${openIssues.crit + openIssues.warn}',
+                          'Issues: ${openIssues.crit + openIssues.warn}',
+                          ky: 'Маселелер: ${openIssues.crit + openIssues.warn}',
+                          uz:
+                              'Muammolar: ${openIssues.crit + openIssues.warn}'),
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600))),
               const Icon(YIcons.chevronRight, size: 14),
             ])),
       // While just looking at the plan: what it would cost to build.

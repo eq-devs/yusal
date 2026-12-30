@@ -68,7 +68,6 @@ class HouseWish {
       boiler: boiler,
       storage: storage,
       dining: dining);
-
 }
 
 /// A few questions instead of a blank sheet; returns the wish, or null
@@ -186,8 +185,10 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
                                         'Шамамен $area m² (сыртқы қабырға бойынша)',
                                         'Около $area m² (по наружным стенам)',
                                         'About $area m² (outside the walls)',
-                                        ky: 'Болжол менен $area m² (тышкы дубал боюнча)',
-                                        uz: 'Taxminan $area m² (tashqi devor boʻyicha)'),
+                                        ky:
+                                            'Болжол менен $area m² (тышкы дубал боюнча)',
+                                        uz:
+                                            'Taxminan $area m² (tashqi devor boʻyicha)'),
                                     style: TextStyle(
                                         fontSize: 13,
                                         color: Theme.of(context)
@@ -308,8 +309,8 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
                                         storage: storage,
                                         dining: dining));
                               },
-                              child: Text(tr3('立起来', 'Тұрғызу', 'Поднять',
-                                  'Raise it',
+                              child: Text(tr3(
+                                  '立起来', 'Тұрғызу', 'Поднять', 'Raise it',
                                   ky: 'Тургузуу', uz: 'Tiklash'))),
                         ])));
           }));
@@ -410,8 +411,7 @@ class _WishPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = wish;
-    final plan =
-        w == null || wishTooSmall(w.spec('')) ? null : _firstPlan(w);
+    final plan = w == null || wishTooSmall(w.spec('')) ? null : _firstPlan(w);
     if (plan == null) return const SizedBox(key: Key('wish-preview-none'));
     final small = _bedroomsSmall(plan);
     final doc = plan.document;
@@ -437,8 +437,8 @@ class _WishPreview extends StatelessWidget {
                               aspectRatio:
                                   doc.footprint.width / doc.footprint.depth,
                               child: CustomPaint(
-                                  painter: _planPainter(plan,
-                                      words: false))))))),
+                                  painter:
+                                      _planPainter(plan, words: false))))))),
           const SizedBox(width: 16),
           Expanded(
               child: Column(
@@ -458,7 +458,15 @@ class _WishPreview extends StatelessWidget {
                     style: TextStyle(fontSize: 13, color: muted)),
                 if (small)
                   Text(
-                      tr3('卧室偏小，少一间会宽敞些', 'Жатын бөлмелер тар, біреуін азайтсаңыз кеңірек болады', 'Спальни выходят тесными; без одной будет просторнее', 'The bedrooms come out small; one fewer gives more room', ky: 'Уктоочу бөлмөлөр тар, бирин азайтсаңыз кеңирээк болот', uz: 'Yotoqxonalar tor chiqadi, bittasi kam boʻlsa kengroq boʻladi'),
+                      tr3(
+                          '卧室偏小，少一间会宽敞些',
+                          'Жатын бөлмелер тар, біреуін азайтсаңыз кеңірек болады',
+                          'Спальни выходят тесными; без одной будет просторнее',
+                          'The bedrooms come out small; one fewer gives more room',
+                          ky:
+                              'Уктоочу бөлмөлөр тар, бирин азайтсаңыз кеңирээк болот',
+                          uz:
+                              'Yotoqxonalar tor chiqadi, bittasi kam boʻlsa kengroq boʻladi'),
                       key: const Key('wish-small-rooms'),
                       style: TextStyle(
                           fontSize: 13,
@@ -532,15 +540,21 @@ Future<HousePlan?> showHousePlans(BuildContext context, List<HousePlan> plans) {
                                   return Text(
                                       key: Key('plan-$i-issues'),
                                       n == 0
-                                          ? tr3('没有要改的问题', 'Түзететін мәселе жоқ',
-                                              'Нечего исправлять', 'Nothing to fix',
+                                          ? tr3(
+                                              '没有要改的问题',
+                                              'Түзететін мәселе жоқ',
+                                              'Нечего исправлять',
+                                              'Nothing to fix',
                                               ky: 'Оңдой турган маселе жок',
                                               uz: 'Tuzatadigan muammo yoʻq')
-                                          : tr3('$n 个问题要改', 'Түзетуге $n мәселе',
+                                          : tr3(
+                                              '$n 个问题要改',
+                                              'Түзетуге $n мәселе',
                                               'Замечаний к исправлению: $n',
                                               'Issues to fix: $n',
                                               ky: 'Оңдоочу маселелер: $n',
-                                              uz: 'Tuzatiladigan muammolar: $n'),
+                                              uz:
+                                                  'Tuzatiladigan muammolar: $n'),
                                       style: TextStyle(
                                           fontSize: 12,
                                           color: Theme.of(context)
@@ -561,7 +575,8 @@ int issuesToFix(HouseDocument doc) {
         ...heatChecks(doc, heatLoss(doc, derived)),
         ...siteChecks(doc, nameOf: (i) => i.label ?? siteName(i.kind)),
       ]
-          .where((c) => c.level == IssueLevel.crit || c.level == IssueLevel.warn)
+          .where(
+              (c) => c.level == IssueLevel.crit || c.level == IssueLevel.warn)
           .length;
 }
 

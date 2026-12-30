@@ -68,8 +68,7 @@ extension RoomSideToolPart on HouseEditorState {
   /// other walls and stops where a room would get too narrow.
   void previewRoomSide(Offset local, Size size) {
     final line = roomSide!;
-    if (!dragAttempted &&
-        (downPoint! - local).distance * canvasZoom < 8) {
+    if (!dragAttempted && (downPoint! - local).distance * canvasZoom < 8) {
       return;
     }
     dragAttempted = true;
@@ -149,14 +148,16 @@ extension RoomSideToolPart on HouseEditorState {
     final (was, now) = (area(before), area(derived));
     if (was != null && now != null && (now - was).abs() >= 0.05e6) {
       final room = floor.rooms.firstWhere((r) => r.id == id);
-      parts.add('${displayRoomName(room)} ${signed(now - was, '${dec(((now - was).abs() / 1e6).toStringAsFixed(1))} $unitM2')}');
+      parts.add(
+          '${displayRoomName(room)} ${signed(now - was, '${dec(((now - was).abs() / 1e6).toStringAsFixed(1))} $unitM2')}');
       // And the room on the other side of the wall: what it comes to.
       String m2(double v) => dec((v / 1e6).toStringAsFixed(1));
       if (floorIndex < before.floors.length) {
         for (final r in floor.rooms) {
           if (r.id == id) continue;
           final a = before.floors[floorIndex].base.roomsById[r.id]?.area(basis);
-          final b = derived.floors[floorIndex].base.roomsById[r.id]?.area(basis);
+          final b =
+              derived.floors[floorIndex].base.roomsById[r.id]?.area(basis);
           if (a == null || b == null || (b - a).abs() < 0.05e6) continue;
           parts.add('${displayRoomName(r)} ${m2(a)} → ${m2(b)} $unitM2');
         }
@@ -164,7 +165,8 @@ extension RoomSideToolPart on HouseEditorState {
     }
     final cost = estimate.total - costBefore;
     if (cost.abs() >= 1000) {
-      final amount = signed(cost, costShort(cost.abs().round(), estimate.currency));
+      final amount =
+          signed(cost, costShort(cost.abs().round(), estimate.currency));
       // Beside a room's area the money is the whole house's, and says so:
       // a room grown can leave the house cheaper.
       parts.add(parts.isEmpty && tab != 'cost'

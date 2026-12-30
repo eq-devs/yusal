@@ -60,10 +60,13 @@ extension CostLayoutsPart on HouseEditorState {
     return [
       pageHeading(tr3('排版', 'Орналасуы', 'Раскладка', 'Layout',
           ky: 'Жайгашуусу', uz: 'Joylashuvi')),
-      _pick('face', [
-        for (final (i, x) in plan.faces.indexed)
-          '${faceName(i, x)} ${x.sheets.length}'
-      ], at),
+      _pick(
+          'face',
+          [
+            for (final (i, x) in plan.faces.indexed)
+              '${faceName(i, x)} ${x.sheets.length}'
+          ],
+          at),
       _Drawing(
           key: const Key('layout-sheets'),
           width: f.face.width,
@@ -76,14 +79,18 @@ extension CostLayoutsPart on HouseEditorState {
               ky: '${houseSideName(f.face.side)} бети, ${f.sheets.length} барак, $cut кесилет',
               uz: '${houseSideName(f.face.side)} nishab, ${f.sheets.length} list, $cut kesiladi'),
           paint: (c, map, _) => paintFace(c, f, map, _ink(t))),
-      if (cut > 0) _hatchKey(tr3('要裁', 'кесіледі', 'подрезать', 'to trim',
-          ky: 'кесилет', uz: 'kesiladi')),
+      if (cut > 0)
+        _hatchKey(tr3('要裁', 'кесіледі', 'подрезать', 'to trim',
+            ky: 'кесилет', uz: 'kesiladi')),
       for (final e in plan.order.entries)
         factRow(_m(e.key), '$_times ${e.value}'),
       factRow(
-          tr3('搭接', 'Айқасу', 'Нахлёсты', 'Laps', ky: 'Кайчылаш', uz: 'Ustma-ust'),
+          tr3('搭接', 'Айқасу', 'Нахлёсты', 'Laps',
+              ky: 'Кайчылаш', uz: 'Ustma-ust'),
           '${dec(plan.lapped.toStringAsFixed(1))} $unitM2'),
-      factRow(tr3('裁掉', 'Кесілетіні', 'Обрезки', 'Cut away', ky: 'Кесилгени', uz: 'Kesib tashlanadi'),
+      factRow(
+          tr3('裁掉', 'Кесілетіні', 'Обрезки', 'Cut away',
+              ky: 'Кесилгени', uz: 'Kesib tashlanadi'),
           '${dec(plan.wasted.toStringAsFixed(1))} $unitM2'),
     ];
   }
@@ -103,11 +110,12 @@ extension CostLayoutsPart on HouseEditorState {
       odd[n.length] = (odd[n.length] ?? 0) + 1;
     }
     return [
-      pageHeading(tr3('下料', 'Кесу', 'Раскрой', 'Cutting',
-          ky: 'Кесүү', uz: 'Kesish')),
-      _pick('timber', [
-        for (final x in roof.groups) '${timberName(x.key)} ${x.section}'
-      ], at),
+      pageHeading(
+          tr3('下料', 'Кесу', 'Раскрой', 'Cutting', ky: 'Кесүү', uz: 'Kesish')),
+      _pick(
+          'timber',
+          [for (final x in roof.groups) '${timberName(x.key)} ${x.section}'],
+          at),
       for (final (b, n) in ways)
         Semantics(
             label:
@@ -133,8 +141,10 @@ extension CostLayoutsPart on HouseEditorState {
       for (final e in g.plan.order.entries)
         factRow(_m(e.key), '$_times ${e.value}'),
       if (g.plan.offcut > 0)
-        factRow(tr3('还能用的余料', 'Жарайтын қалдық', 'Годные остатки',
-            'Offcuts to keep', ky: 'Жарай турган калдык', uz: 'Yaroqli qoldiq'),
+        factRow(
+            tr3('还能用的余料', 'Жарайтын қалдық', 'Годные остатки',
+                'Offcuts to keep',
+                ky: 'Жарай турган калдык', uz: 'Yaroqli qoldiq'),
             _m(g.plan.offcut)),
       for (final e in odd.entries)
         warnLine(tr3(
@@ -145,7 +155,9 @@ extension CostLayoutsPart on HouseEditorState {
             ky: '${e.value} даана ${_m(e.key)}: бул узундуктан чыкпайт. Узунураак алыңыз же туташууну долбоорчу чечсин.',
             uz: '${e.value} dona ${_m(e.key)}: bu uzunlikdan chiqmaydi. Uzunroq oling yoki ulashni loyihachi hal qilsin.')),
       if (!g.plan.proven && g.plan.feasible)
-        _cap(tr3('这样切够用，不一定是最省的。', 'Бұлай кесу жетеді, бірақ ең үнемдісі болмауы мүмкін.',
+        _cap(tr3(
+            '这样切够用，不一定是最省的。',
+            'Бұлай кесу жетеді, бірақ ең үнемдісі болмауы мүмкін.',
             'Такого раскроя хватает; возможно, есть экономнее.',
             'This cutting is enough; a thriftier one may exist.',
             ky: 'Мындай кесүү жетет, бирок эң үнөмдүүсү болбошу мүмкүн.',
@@ -169,11 +181,15 @@ extension CostLayoutsPart on HouseEditorState {
     if (lay == null) return const [];
     final t = Tokens.of(context);
     return [
-      pageHeading(tr3('排砖', 'Қалау', 'Кладка', 'Laying', ky: 'Калоо', uz: 'Terish')),
-      _pick('wall', [
-        for (final (i, (outside, w)) in walls.indexed)
-          wallTag(i, outside, w.length)
-      ], at),
+      pageHeading(
+          tr3('排砖', 'Қалау', 'Кладка', 'Laying', ky: 'Калоо', uz: 'Terish')),
+      _pick(
+          'wall',
+          [
+            for (final (i, (outside, w)) in walls.indexed)
+              wallTag(i, outside, w.length)
+          ],
+          at),
       _Drawing(
           key: const Key('layout-blocks'),
           width: lay.length,
@@ -185,17 +201,20 @@ extension CostLayoutsPart on HouseEditorState {
               '${lay.whole} whole, ${lay.cut} cut',
               ky: 'бүтүн ${lay.whole}, кесилген ${lay.cut}',
               uz: 'butun ${lay.whole}, kesilgan ${lay.cut}'),
-          paint: (c, map, scale) =>
-              paintLaidWall(c, lay, map, scale, _ink(t))),
-      if (lay.cut > 0) _hatchKey(tr3('切块', 'кесілген', 'резаные', 'cut',
-          ky: 'кесилген', uz: 'kesilgan')),
+          paint: (c, map, scale) => paintLaidWall(c, lay, map, scale, _ink(t))),
+      if (lay.cut > 0)
+        _hatchKey(tr3('切块', 'кесілген', 'резаные', 'cut',
+            ky: 'кесилген', uz: 'kesilgan')),
       factRow(tr3('整块', 'Бүтін', 'Целые', 'Whole', ky: 'Бүтүн', uz: 'Butun'),
           '${lay.whole * lay.leaves}'),
-      factRow(tr3('切块', 'Кесілген', 'Резаные', 'Cut', ky: 'Кесилген', uz: 'Kesilgan'),
+      factRow(
+          tr3('切块', 'Кесілген', 'Резаные', 'Cut',
+              ky: 'Кесилген', uz: 'Kesilgan'),
           '${lay.cut * lay.leaves}'),
       factRow(
           tr3('这面墙要拆用', 'Осы қабырғаға кетеді', 'Уйдёт на эту стену',
-              'This wall takes', ky: 'Бул дубалга кетет', uz: 'Bu devorga ketadi'),
+              'This wall takes',
+              ky: 'Бул дубалга кетет', uz: 'Bu devorga ketadi'),
           '${lay.mothers} ${unitName('pcs')}'),
     ];
   }
@@ -215,7 +234,8 @@ extension CostLayoutsPart on HouseEditorState {
   }
 }
 
-LayoutInk _ink(Tokens t) => LayoutInk(line: t.muted, fill: softFill(t), panel: t.panel, ink: t.ink);
+LayoutInk _ink(Tokens t) =>
+    LayoutInk(line: t.muted, fill: softFill(t), panel: t.panel, ink: t.ink);
 
 class _HatchPainter extends CustomPainter {
   const _HatchPainter(this.color);
@@ -275,10 +295,8 @@ class _FlatPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final left = (size.width - d.width * scale) / 2;
-    d.paint(
-        canvas,
-        (u, v) => Offset(left + u * scale, size.height - 2 - v * scale),
-        scale);
+    d.paint(canvas,
+        (u, v) => Offset(left + u * scale, size.height - 2 - v * scale), scale);
   }
 
   @override

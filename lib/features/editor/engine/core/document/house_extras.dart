@@ -1,7 +1,10 @@
 import 'package:meta/meta.dart';
 import 'dart:convert';
 import 'package:yusal/features/editor/engine/core/document/extras_planning.dart';
+import 'package:yusal/features/editor/engine/core/document/structure_spec.dart';
 export 'extras_planning.dart';
+export 'masonry_catalog.dart';
+export 'structure_spec.dart';
 
 /// Content beyond walls, rooms and openings: furniture, room notes,
 /// construction specs, user issues and pipe sleeves. Saved in an optional
@@ -650,7 +653,9 @@ class HouseExtras {
     this.basement,
     List<Balcony> balconies = const [],
     List<Chimney> chimneys = const [],
+    StructureSpec? structure,
   })  : cost = cost ?? CostSpec(),
+        structure = structure ?? StructureSpec.none,
         utilities = List.unmodifiable(utilities),
         schedule = List.unmodifiable(schedule),
         furniture = List.unmodifiable(furniture),
@@ -705,6 +710,9 @@ class HouseExtras {
   /// Chimneys, each with the stove or fireplace at its foot.
   final List<Chimney> chimneys;
 
+  /// What carries the house: the system, its columns and beams.
+  final StructureSpec structure;
+
   /// The stages shown and edited: the saved ones or the defaults.
   List<BuildStage> get stages =>
       schedule.isEmpty ? defaultSchedule() : schedule;
@@ -732,6 +740,7 @@ class HouseExtras {
     bool clearBasement = false,
     List<Balcony>? balconies,
     List<Chimney>? chimneys,
+    StructureSpec? structure,
   }) =>
       HouseExtras(
           furniture: furniture ?? this.furniture,
@@ -753,7 +762,8 @@ class HouseExtras {
           exterior: exterior ?? this.exterior,
           basement: clearBasement ? null : basement ?? this.basement,
           balconies: balconies ?? this.balconies,
-          chimneys: chimneys ?? this.chimneys);
+          chimneys: chimneys ?? this.chimneys,
+          structure: structure ?? this.structure);
 
   /// Drop references to floors, rooms and openings that no longer exist.
   HouseExtras pruned(
@@ -839,6 +849,7 @@ class HouseExtras {
         'balconies': [for (final b in balconies) b.toJson()],
       if (chimneys.isNotEmpty)
         'chimneys': [for (final c in chimneys) c.toJson()],
+      if (!structure.isDefault) 'structure': structure.toJson(),
     };
   }
 
@@ -867,7 +878,8 @@ class HouseExtras {
       'exterior',
       'basement',
       'balconies',
-      'chimneys'
+      'chimneys',
+      'structure'
     };
     for (final k in m.keys) {
       if (!known.contains(k)) r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
@@ -924,7 +936,10 @@ class HouseExtras {
             ? null
             : BasementSpec.fromJson(m['basement'], '$p/basement', r),
         balconies: items('balconies', Balcony.fromJson),
-        chimneys: items('chimneys', Chimney.fromJson));
+        chimneys: items('chimneys', Chimney.fromJson),
+        structure: m['structure'] == null
+            ? null
+            : StructureSpec.fromJson(m['structure'], '$p/structure', r));
   }
 
   /// Structural problems; references to missing objects are pruned instead.
@@ -1021,12 +1036,14 @@ class HouseExtras {
         out.add(('/extras/sleeves/$i/diameter', '套管直径超出范围'));
       }
     }
-    out.addAll(planningProblems(
-        cost: cost,
-        heat: heat,
-        utilities: utilities,
-        site: site,
-        schedule: schedule));
+    out
+      ..addAll(planningProblems(
+          cost: cost,
+          heat: heat,
+          utilities: utilities,
+          site: site,
+          schedule: schedule))
+      ..addAll(structure.problems('/extras/structure'));
     for (final at in _tooLarge(toJson(), '/extras')) {
       out.add((at, '数字太大了，最多 21 亿'));
     }

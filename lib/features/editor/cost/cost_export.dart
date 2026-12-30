@@ -16,14 +16,17 @@ extension CostExportPart on HouseEditorState {
   String paperName(CostPaper p) => switch (p) {
         CostPaper.owner => tr3('给自己：价格和付款都在', 'Өзіме: баға мен төлем бар',
             'Себе: с ценами и оплатой', 'For me: prices and payments',
-            ky: 'Өзүмө: баа жана төлөм бар', uz: 'Oʻzimga: narx va toʻlov bilan'),
-        CostPaper.inquiry => tr3('给卖家：只有数量，等他填价',
+            ky: 'Өзүмө: баа жана төлөм бар',
+            uz: 'Oʻzimga: narx va toʻlov bilan'),
+        CostPaper.inquiry => tr3(
+            '给卖家：只有数量，等他填价',
             'Сатушыға: тек мөлшері, бағасын жазады',
             'Продавцу: только количество, цену впишет он',
             'For a shop: quantities, prices left blank',
             ky: 'Сатуучуга: саны гана, баасын жазат',
             uz: 'Sotuvchiga: faqat miqdor, narxini yozadi'),
-        CostPaper.crew => tr3('给施工队：材料、下料和工期，没有价格',
+        CostPaper.crew => tr3(
+            '给施工队：材料、下料和工期，没有价格',
             'Құрылысшыға: материал, кесу, мерзім, бағасыз',
             'Бригаде: материалы, раскрой и сроки, без цен',
             'For the crew: materials, cutting and dates, no prices',
@@ -66,7 +69,8 @@ extension CostExportPart on HouseEditorState {
       final what = switch (paper) {
         CostPaper.owner =>
           tr3('造价', 'смета', 'смета', 'cost', ky: 'смета', uz: 'smeta'),
-        CostPaper.inquiry => tr3('询价单', 'баға сұрау', 'запрос цен', 'price request',
+        CostPaper.inquiry => tr3(
+            '询价单', 'баға сұрау', 'запрос цен', 'price request',
             ky: 'баа суроо', uz: 'narx soʻrovi'),
         CostPaper.crew => tr3('施工单', 'жұмыс тізімі', 'для бригады', 'crew list',
             ky: 'жумуш тизмеси', uz: 'ish roʻyxati'),
@@ -78,9 +82,10 @@ extension CostExportPart on HouseEditorState {
     } on Exception catch (e, s) {
       FirebaseSetup.report(e, s, where: 'cost.export');
       if (mounted) {
-        notify(tr3('暂时无法导出', 'Қазір шығару мүмкін емес', 'Сейчас не удаётся экспортировать',
-            "Can't export right now",
-            ky: 'Азыр чыгаруу мүмкүн эмес', uz: 'Hozir eksport qilib boʻlmaydi'));
+        notify(tr3('暂时无法导出', 'Қазір шығару мүмкін емес',
+            'Сейчас не удаётся экспортировать', "Can't export right now",
+            ky: 'Азыр чыгаруу мүмкүн эмес',
+            uz: 'Hozir eksport qilib boʻlmaydi'));
       }
     }
   }

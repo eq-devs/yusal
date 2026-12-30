@@ -31,7 +31,9 @@ class UsualWall {
 
 /// The price the estimate takes for [unit] is one of the region itself.
 bool _local(PriceBook book, MasonryUnit unit) {
-  final (product, lines) = _priced[unit]!;
+  final priced = _priced[unit];
+  if (priced == null) return false;
+  final (product, lines) = priced;
   return lines.every(
       (l) => (book.prices[l] ?? book.prices[product])?.regional ?? false);
 }
@@ -55,6 +57,7 @@ UsualWall? usualWall(HouseDocument doc, DerivedHouse derived, PriceBook? book) {
           (spec.outerUnit != commonUnit || spec.innerUnit != commonUnit) ||
       spec.prices.keys.any((k) => keys.contains(k.split('/').first)) ||
       spec.details.offers.any((o) => keys.contains(o.item)) ||
+      spec.details.walls.isNotEmpty ||
       spec.details.events.isNotEmpty) {
     return null;
   }

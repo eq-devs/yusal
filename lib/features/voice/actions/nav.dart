@@ -20,8 +20,11 @@ const _tabs = ['houses', 'explore', 'me'];
 final navActions = [
   AppAction(
     id: 'nav.tab',
-    title: const L3('切换主页面', 'Негізгі бетке өту', 'Перейти на вкладку', 'Go to a tab', ky: 'Өтмөккө өтүү', uz: 'Boʻlimga oʻtish'),
-    examples: const L3('打开我的家', 'Үйімді аш', 'Открой мой дом', 'Open my home', ky: 'Үйүмдү ач', uz: 'Uyimni och'),
+    title: const L3(
+        '切换主页面', 'Негізгі бетке өту', 'Перейти на вкладку', 'Go to a tab',
+        ky: 'Өтмөккө өтүү', uz: 'Boʻlimga oʻtish'),
+    examples: const L3('打开我的家', 'Үйімді аш', 'Открой мой дом', 'Open my home',
+        ky: 'Үйүмдү ач', uz: 'Uyimni och'),
     params: const {'tab': Param.choice(_tabs)},
     risk: Risk.read,
     run: (ctx, args) async {
@@ -41,8 +44,11 @@ final navActions = [
   ),
   AppAction(
     id: 'nav.open',
-    title: const L3('打开一项内容', 'Нысанды ашу', 'Открыть объект', 'Open an item', ky: 'Нерсени ачуу', uz: 'Elementni ochish'),
-    examples: const L3('打开这栋房子', 'Осы үйді аш', 'Открой этот дом', 'Open this house', ky: 'Бул үйдү ач', uz: 'Bu uyni och'),
+    title: const L3('打开一项内容', 'Нысанды ашу', 'Открыть объект', 'Open an item',
+        ky: 'Нерсени ачуу', uz: 'Elementni ochish'),
+    examples: const L3(
+        '打开这栋房子', 'Осы үйді аш', 'Открой этот дом', 'Open this house',
+        ky: 'Бул үйдү ач', uz: 'Bu uyni och'),
     params: {
       'kind': const Param.choice(['post']),
       'ref': const Param.text(),

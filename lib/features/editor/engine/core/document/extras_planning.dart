@@ -12,7 +12,18 @@ enum Currency { cny, kzt }
 
 /// What a wall is laid from: aerated concrete blocks on thin glue, fired
 /// bricks or cinder blocks on mortar.
-enum MasonryUnit { aerated, brick, cinder }
+enum MasonryUnit {
+  aerated,
+  brick,
+  cinder,
+  silicate,
+  concreteBrick,
+  foam,
+  sandCement,
+  claydite,
+  polystyrene,
+  ceramicBlock
+}
 
 /// Who said what the walls are laid from: the person, or the prices of the
 /// region the house is built in.
@@ -499,6 +510,19 @@ class CostSpec {
   /// What the outside and the inside walls are laid from.
   final MasonryUnit outerUnit;
   final MasonryUnit innerUnit;
+
+  /// What the wall [id] (`floor/carrier/start/end`) is laid from: a product
+  /// of its own, or the one all such walls share.
+  ({MasonryUnit unit, BlockSpec block, bool own}) wallProduct(String id,
+      {required bool outside}) {
+    final own = details.walls[id];
+    final unit = own?.unit ?? (outside ? outerUnit : innerUnit);
+    return (
+      unit: unit,
+      block: own?.block ?? details.block(unit),
+      own: own != null
+    );
+  }
 
   /// Null while nobody has said and the walls are the usual ones.
   final UnitsBy? unitsBy;

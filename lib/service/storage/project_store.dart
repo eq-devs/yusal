@@ -21,9 +21,9 @@ import 'package:yusal/service/settings/settings.dart' show tr3;
 const newerFile = 'NEWER';
 
 /// A design whose last save is on this device only.
-String get notBackedUpText => tr3(
-    '未备份', 'Сақтық көшірмесі жоқ', 'Нет копии', 'Not backed up',
-    ky: 'Резервдик көчүрмө жок', uz: 'Zaxira nusxa yoʻq');
+String get notBackedUpText =>
+    tr3('未备份', 'Сақтық көшірмесі жоқ', 'Нет копии', 'Not backed up',
+        ky: 'Резервдик көчүрмө жок', uz: 'Zaxira nusxa yoʻq');
 
 /// Why a design file could not be read, in the app's language.
 String corruptReason(String code) => switch (code) {
@@ -33,11 +33,15 @@ String corruptReason(String code) => switch (code) {
       newerFile => tr3('需要更新应用', 'Қолданбаны жаңарту керек',
           'Нужно обновить приложение', 'Update the app to open it',
           ky: 'Колдонмону жаңыртуу керек', uz: 'Ilovani yangilash kerak'),
-      'INVALID' => tr3('文件坏了，打不开', 'Файл бүлінген, ашылмайды',
-          'Файл повреждён и не открывается', "The file is damaged and won't open",
-          ky: 'Файл бузулган, ачылбайт', uz: 'Fayl buzilgan, ochilmaydi'),
-      _ => tr3('读不出这个文件', 'Файлды оқу мүмкін емес',
-          'Файл не читается', "The file can't be read",
+      'INVALID' => tr3(
+          '文件坏了，打不开',
+          'Файл бүлінген, ашылмайды',
+          'Файл повреждён и не открывается',
+          "The file is damaged and won't open",
+          ky: 'Файл бузулган, ачылбайт',
+          uz: 'Fayl buzilgan, ochilmaydi'),
+      _ => tr3('读不出这个文件', 'Файлды оқу мүмкін емес', 'Файл не читается',
+          "The file can't be read",
           ky: 'Файлды окуу мүмкүн эмес', uz: 'Faylni oʻqib boʻlmaydi'),
     };
 
@@ -95,7 +99,7 @@ class ProjectStore {
   /// [previewRenderer].
   static ProjectStore app =
       ProjectStore(owners: PrefsProjectOwners(), keepOrder: true)
-    ..currentOwner = () => ApiClient.app.currentAccount?.id;
+        ..currentOwner = () => ApiClient.app.currentAccount?.id;
 
   ProjectStore(
       {ProjectFileSystem? fileSystem,
@@ -118,6 +122,7 @@ class ProjectStore {
   /// made while signed out. A design made signed out joins the first
   /// account that signs in on this device; after that only it sees it.
   String? Function()? currentOwner;
+
   /// Files that could not be read: id → why, as a code [corruptReason]
   /// puts in words.
   final Map<String, String> corruptProjects = {};
@@ -137,7 +142,10 @@ class ProjectStore {
   void setBackedUp(String id, bool done) {
     if (_notBackedUp.value.contains(id) != done) return;
     _notBackedUp.value = done
-        ? {for (final x in _notBackedUp.value) if (x != id) x}
+        ? {
+            for (final x in _notBackedUp.value)
+              if (x != id) x
+          }
         : {..._notBackedUp.value, id};
   }
 
@@ -213,7 +221,9 @@ class ProjectStore {
     if (known != null) {
       final old = known.$1;
       if (old == source ||
-          (old is Uint8List && source is Uint8List && _sameBytes(old, source))) {
+          (old is Uint8List &&
+              source is Uint8List &&
+              _sameBytes(old, source))) {
         return LoadResult.success(known.$2.document);
       }
     }
@@ -313,7 +323,8 @@ class ProjectStore {
       throw const StorageFailure('IO_ERROR', 'Cannot verify design ownership');
     }
     final all = await files.ids();
-    final ids = all.where((id) => stored?[id] == null || stored?[id] == me).toList();
+    final ids =
+        all.where((id) => stored?[id] == null || stored?[id] == me).toList();
     hiddenForAccount = all.length - ids.length;
     final present = ids.toSet();
     _parsed.removeWhere((id, _) => !present.contains(id));
@@ -381,8 +392,10 @@ class ProjectStore {
     final order = await _loadOrder();
     if (order.isNotEmpty) {
       final place = {for (final (i, id) in order.indexed) id: i};
-      final arranged = [for (final e in list) if (place[e.id] != null) e]
-        ..sort((a, b) => place[a.id]!.compareTo(place[b.id]!));
+      final arranged = [
+        for (final e in list)
+          if (place[e.id] != null) e
+      ]..sort((a, b) => place[a.id]!.compareTo(place[b.id]!));
       list
         ..removeWhere((e) => place[e.id] != null)
         ..addAll(arranged);
@@ -450,7 +463,10 @@ class ProjectStore {
     await files.write(projectId, _checked(doc));
     if (fromTrash) {
       await files.writeSide(projectId, _trashMark, null);
-      trash = [for (final t in trash) if (t.id != projectId) t];
+      trash = [
+        for (final t in trash)
+          if (t.id != projectId) t
+      ];
     }
     final preview = await _preview(projectId, doc);
     _entries.add(ProjectEntry(projectId, doc, preview: preview));
@@ -559,10 +575,10 @@ class ProjectStore {
     // The preview is the ground floor's plan: drawing and compressing it
     // again on every save is the slow part of saving, so keep it while
     // that plan is unchanged.
-    final preview = before?.preview != null &&
-            _samePreview(before!.document, saved)
-        ? before.preview
-        : await _preview(id, saved);
+    final preview =
+        before?.preview != null && _samePreview(before!.document, saved)
+            ? before.preview
+            : await _preview(id, saved);
     _entries.add(ProjectEntry(id, saved, preview: preview));
     await _index();
     onSaved?.call(id, saved);
@@ -701,10 +717,7 @@ class ProjectStore {
       throw StateError('The current design was not kept');
     }
     await saveProject(
-        id,
-        now == null
-            ? doc
-            : withEventsOf(withSiteRecords(doc, now), doc));
+        id, now == null ? doc : withEventsOf(withSiteRecords(doc, now), doc));
     corruptProjects.remove(id);
     return true;
   }
@@ -736,8 +749,8 @@ class ProjectStore {
   Future<void> deleteProject(String id) async {
     await _checkOwner(id);
     _notNewer(id);
-    await files.writeSide(id, _trashMark,
-        utf8.encode(DateTime.now().toUtc().toIso8601String()));
+    await files.writeSide(
+        id, _trashMark, utf8.encode(DateTime.now().toUtc().toIso8601String()));
     _entries.removeWhere((e) => e.id == id);
     corruptProjects.remove(id);
     await _index();
@@ -747,14 +760,20 @@ class ProjectStore {
   Future<void> restoreProject(String id) async {
     await _checkOwner(id);
     await files.writeSide(id, _trashMark, null);
-    trash = [for (final t in trash) if (t.id != id) t];
+    trash = [
+      for (final t in trash)
+        if (t.id != id) t
+    ];
   }
 
   /// Removes a design in the trash for good.
   Future<void> purgeProject(String id) async {
     await _checkOwner(id);
     await _erase(id);
-    trash = [for (final t in trash) if (t.id != id) t];
+    trash = [
+      for (final t in trash)
+        if (t.id != id) t
+    ];
   }
 
   /// Its versions are forgotten with its files: the same id can come back

@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/core/analysis/structure_gaps.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -14,7 +15,8 @@ class JourneyStop {
       required this.left,
       required this.paid,
       required this.funded,
-      required this.missing});
+      required this.missing,
+      this.gaps = const {}});
 
   /// The stage with its amount, what the house has cost by its end and
   /// what stands by then.
@@ -33,6 +35,11 @@ class JourneyStop {
   /// Products of this stage nobody has a price for: its amount is short
   /// of them.
   final Set<String> missing;
+
+  /// What of it holds the house up and is not counted.
+  final Map<String, StructureGap> gaps;
+
+  bool get complete => missing.isEmpty && gaps.isEmpty;
 
   String get stage => step.stage;
 }
@@ -85,11 +92,20 @@ CostJourney costJourney(CostEstimate e,
           if ((stageCosts[s.stage] ?? const []).contains(l.stage)) ...l.missing
       }
   };
+  final gaps = {
+    for (final s in all)
+      s.stage: {
+        for (final k in stageCosts[s.stage] ?? const <String>[]) ...e.gapsIn(k)
+      }
+  };
   // A stage nothing is spent on is no stop, unless its price is what is
   // not known.
   final steps = [
     for (final s in all)
-      if (s.amount > 0 || missing[s.stage]!.isNotEmpty) s
+      if (s.amount > 0 ||
+          missing[s.stage]!.isNotEmpty ||
+          gaps[s.stage]!.isNotEmpty)
+        s
   ];
   final left = stepsLeft(steps, paid);
   final (last, short) = fundedStep(left, funds);
@@ -104,7 +120,8 @@ CostJourney costJourney(CostEstimate e,
         left: left[i].amount,
         paid: paid[s.stage] ?? 0,
         funded: i <= last,
-        missing: missing[s.stage]!));
+        missing: missing[s.stage]!,
+        gaps: gaps[s.stage]!));
     before = s.parts;
   }
   return CostJourney(

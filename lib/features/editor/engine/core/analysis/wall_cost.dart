@@ -1,4 +1,6 @@
 import 'dart:math' as math;
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
@@ -8,11 +10,10 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 
-/// What one outside wall takes and costs: its part of the masonry, the
-/// insulation and the facade of the whole house, by its share of the
-/// outside walls' net face. The whole house is worked out first and then
-/// shared out, so corners are counted once and the walls add up to the
-/// house. Quantities are net, before waste and whole packs: what a wall
+/// What one wall takes and costs: its own masonry, measured by its length,
+/// openings, belt and lintels, and its own face of insulation and facade. A
+/// corner belongs to one wall alone, so the walls add up to the house; the
+/// belts, lintels and gables are no one wall's. Quantities are net, before waste and whole packs: what a wall
 /// "needs about", while the shopping list says what the house buys. Pure
 /// Dart.
 
@@ -25,6 +26,7 @@ class WallShare {
       required this.height,
       required this.openings,
       required this.share,
+      this.masonry = 0,
       this.thickness = 0,
       this.inner = false});
   final WallRef ref;
@@ -41,6 +43,10 @@ class WallShare {
   /// wall, its part of the inner walls' masonry.
   final double share;
 
+  /// What it is laid of, m³: measured by its own length, openings, belt and
+  /// lintels.
+  final double masonry;
+
   /// Thickness of an inner wall, mm; zero for an outside wall, which is
   /// as thick as the structure.
   final double thickness;
@@ -56,10 +62,10 @@ class WallShare {
 /// to one.
 List<WallShare> exteriorWallShares(HouseDocument doc, DerivedHouse derived) {
   final raw = [
-    for (final w in laidWallsOf(doc, derived, exterior: true))
-      (w.wall.segment.ref, w.floor, w.length, w.height, w.openings)
+    for (final (wall: w, :masonry) in wallMasonry(doc, derived, exterior: true))
+      (w.wall.segment.ref, w.floor, w.length, w.height, w.openings, masonry)
   ];
-  double weight((WallRef, int, double, double, double) r) =>
+  double weight((WallRef, int, double, double, double, double) r) =>
       math.max(0.0, r.$3 * r.$4 - r.$5);
   final total = raw.fold(0.0, (s, r) => s + weight(r));
   return [
@@ -70,39 +76,28 @@ List<WallShare> exteriorWallShares(HouseDocument doc, DerivedHouse derived) {
           length: r.$3,
           height: r.$4,
           openings: r.$5,
+          masonry: r.$6,
           share: total <= 0 ? 0 : weight(r) / total)
   ];
 }
 
 /// Every bearing wall and partition of every floor with its share of the
-/// inner walls' masonry; the shares add up to one. Worked out the way the
-/// shopping list lays them: the floor's height, less doors.
+/// inner walls' masonry; the shares add up to one.
 List<WallShare> innerWallShares(HouseDocument doc, DerivedHouse derived) {
-  final raw = [
-    for (final w in laidWallsOf(doc, derived, exterior: false))
-      (
-        w.wall.segment.ref,
-        w.floor,
-        w.length,
-        w.height,
-        w.openings,
-        w.wall.thickness
-      )
-  ];
-  double volume((WallRef, int, double, double, double, double) r) =>
-      math.max(0.0, r.$3 * r.$4 - r.$5) * r.$6;
-  final total = raw.fold(0.0, (s, r) => s + volume(r));
+  final raw = wallMasonry(doc, derived, exterior: false);
+  final total = raw.fold(0.0, (s, r) => s + r.masonry);
   return [
-    for (final r in raw)
+    for (final (wall: w, :masonry) in raw)
       WallShare(
-          ref: r.$1,
-          floor: r.$2,
-          length: r.$3,
-          height: r.$4,
-          openings: r.$5,
-          thickness: r.$6,
+          ref: w.wall.segment.ref,
+          floor: w.floor,
+          length: w.length,
+          height: w.height,
+          openings: w.openings,
+          thickness: w.wall.thickness,
           inner: true,
-          share: total <= 0 ? 0 : volume(r) / total)
+          masonry: masonry,
+          share: total <= 0 ? 0 : masonry / total)
   ];
 }
 
@@ -185,7 +180,7 @@ class WallCost {
       required this.currency});
   final WallShare wall;
 
-  /// What the outside walls are built of; the same for all of them.
+  /// What it is laid from.
   final MasonryUnit unit;
 
   /// Masonry of this wall, m³, and blocks or bricks it needs.
@@ -219,22 +214,6 @@ int masonryPieces(MasonryUnit unit, double m3, double thickness,
         [BlockSpec? block]) =>
     (m3 * piecesPerM3(unit, block ?? BlockSpec.usual(unit), thickness)).round();
 
-/// Masonry of the outside walls without the gables, m³: what the walls of
-/// the floors share. The gables stand above them, under the roof.
-double exteriorWallMasonry(HouseDocument doc, DerivedHouse derived) {
-  final wt = wallTakeoff(doc, derived);
-  final st = structureTakeoff(doc, derived);
-  final all = masonryVolumes(doc, wt, st).exterior;
-  final gables = st.gableArea * structuralThickness(doc) / 1e9;
-  return math.max(0.0, all - gables);
-}
-
-/// Masonry of the inner walls, m³, with the belts taken out.
-double innerWallMasonry(HouseDocument doc, DerivedHouse derived) =>
-    masonryVolumes(
-            doc, wallTakeoff(doc, derived), structureTakeoff(doc, derived))
-        .interior;
-
 /// The cost of the wall [ref], outside or inner, or null when it is
 /// neither (a temporary wall, or not in the design).
 WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
@@ -250,11 +229,10 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
   final spec = x.cost;
   final cur = spec.currency ?? currency;
   final e = estimate ?? estimateCost(doc, derived, currency: cur, book: book);
-  final unit = wall.inner ? spec.innerUnit : spec.outerUnit;
+  final (:unit, :block, own: _) =
+      spec.wallProduct(wallId(ref), outside: !wall.inner);
   final thickness = wall.inner ? wall.thickness : structuralThickness(doc);
-  final m3 = wall.inner
-      ? innerWallMasonry(doc, derived) * wall.share
-      : exteriorWallMasonry(doc, derived) * wall.share;
+  final m3 = wall.masonry;
   final wt = wallTakeoff(doc, derived);
   final houseNet = math.max(0.0, wt.exteriorGross - wt.exteriorOpenings) / 1e6;
   final net = wall.inner ? wall.net : houseNet * wall.share;
@@ -291,29 +269,23 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
           if (p.quantity > 0) p
       ]);
 
-  final block = spec.details.block(unit);
   final pieces = masonryPieces(unit, m3, thickness, block);
-  final main = item(
-      switch (unit) {
-        MasonryUnit.aerated => 'blockAerated',
-        MasonryUnit.brick => 'brick',
-        MasonryUnit.cinder => 'blockCinder',
-      },
-      pieces.toDouble(),
-      'pcs',
-      detail: blockSize(block, thickness),
-      perPriceUnit:
-          unit == MasonryUnit.aerated ? blockVolume(block, thickness) : null);
+  final main = item(unit.key, pieces.toDouble(), 'pcs',
+      detail: productDetail(spec, unit, block, thickness),
+      perPriceUnit: unit.kind.byVolume ? blockVolume(block, thickness) : null);
   final rest = <WallMaterial>[];
+  if (onGlue(unit, block)) {
+    rest.add(item('glue', m3 * gluePerM3(block), 'kg', perPriceUnit: 1 / 25));
+  }
   if (unit == MasonryUnit.aerated) {
-    rest.add(item('glue', m3 * gluePerM3Aerated, 'kg', perPriceUnit: 1 / 25));
     // Two bars in grooves every fourth course.
     // Metres of bar: the wall's face (m3 over its thickness) times the
     // bar a square metre takes.
     final bar = m3 * 1000 / thickness * grooveBarPerM2;
     rest.add(item('rebar', bar * barKgPerM(8), 'kg',
         detail: 'Ø8', perPriceUnit: 0.001));
-  } else {
+  }
+  if (!onGlue(unit, block)) {
     final mortar = mortarIn(unit, block, thickness) * m3;
     rest.add(group('mortar', [
       item('cement', mortar * cementPerM3Mortar, 'kg', perPriceUnit: 0.001),
@@ -381,9 +353,22 @@ WallCost? wallCost(HouseDocument doc, DerivedHouse derived, WallRef ref,
   void part(String key, double share) {
     final line = e.lines.where((l) => l.key == key && !l.custom).firstOrNull;
     if (line == null || share <= 0) return;
+    // What the list buys for this very wall, product by product; tying wire
+    // and what is priced as a whole go by the share.
+    final element = wallElement(ref);
+    double of(KitPart p) {
+      final own = p.product.line.elements;
+      final all = p.product.line.lines[key] ?? 0;
+      return all > 0 && own.keys.any((k) => k.startsWith('wall:'))
+          ? (own[element] ?? 0) / all
+          : share;
+    }
+
     budget.add(WallBudgetLine(
         key: key,
-        amount: line.total * share,
+        amount: line.kit.isEmpty
+            ? line.total * share
+            : line.kit.fold(0.0, (s, p) => s + p.amount * of(p)),
         labour: e.lineLabour(line) * share,
         source: line.source,
         recipe: line.recipe));
@@ -454,24 +439,26 @@ List<UnitSwap> unitSwaps(HouseDocument doc, DerivedHouse derived, WallRef ref,
       innerWallShares(doc, derived).where((s) => s.ref == ref).firstOrNull;
   if (wall == null) return const [];
   final inner = wall.inner;
-  final m3 = inner
-      ? innerWallMasonry(doc, derived) * wall.share
-      : exteriorWallMasonry(doc, derived) * wall.share;
+  final m3 = wall.masonry;
   final thickness = inner ? wall.thickness : structuralThickness(doc);
   final spec = doc.extras.cost;
+  final cur = spec.currency ?? currency;
+  final region = regionalBook(spec, cur, book);
   return [
     for (final u in MasonryUnit.values)
-      UnitSwap(
-          unit: u,
-          pieces: masonryPieces(u, m3, thickness, spec.details.block(u)),
-          houseTotal: u == (inner ? spec.innerUnit : spec.outerUnit)
-              ? now.total
-              : estimateCost(
-                      inner ? withInnerUnit(doc, u) : withOuterUnit(doc, u),
-                      derived,
-                      currency: currency,
-                      book: book,
-                      keepQuotes: now.quotesInUse)
-                  .total)
+      if (u == (inner ? spec.innerUnit : spec.outerUnit) ||
+          unitPriced(u, cur, spec, region))
+        UnitSwap(
+            unit: u,
+            pieces: masonryPieces(u, m3, thickness, spec.details.block(u)),
+            houseTotal: u == (inner ? spec.innerUnit : spec.outerUnit)
+                ? now.total
+                : estimateCost(
+                        inner ? withInnerUnit(doc, u) : withOuterUnit(doc, u),
+                        derived,
+                        currency: currency,
+                        book: book,
+                        keepQuotes: now.quotesInUse)
+                    .total)
   ];
 }

@@ -79,12 +79,11 @@ String? lostWords(HouseDocument doc, Set<String> removed) {
     if (furniture.isNotEmpty)
       some(
           furniture,
-          (n) => tr3('$n 件家具', '$n жиһаз', 'мебели: $n',
-              '$n pieces of furniture',
+          (n) => tr3(
+              '$n 件家具', '$n жиһаз', 'мебели: $n', '$n pieces of furniture',
               ky: '$n эмерек', uz: '$n ta mebel')),
     if (points > 0)
-      tr3('$points 个水电点', '$points нүкте', 'точек: $points',
-          '$points points',
+      tr3('$points 个水电点', '$points нүкте', 'точек: $points', '$points points',
           ky: '$points чекит', uz: '$points ta nuqta'),
   ];
   return parts.isEmpty ? null : parts.join(listSep);

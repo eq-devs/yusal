@@ -23,16 +23,20 @@ Future<String?> startFromPost(BuildContext context, HousePost post,
   final loaded = loadHouse(utf8.encode(plan));
   final doc = loaded.document;
   if (doc == null) {
-    toast(context,
-        tr3('这套设计暂时无法复制', 'Көшіру мүмкін болмады', 'Не удалось скопировать', "Couldn't copy it", ky: 'Көчүрүү мүмкүн болбоду', uz: 'Nusxalab boʻlmadi'));
+    toast(
+        context,
+        tr3('这套设计暂时无法复制', 'Көшіру мүмкін болмады', 'Не удалось скопировать',
+            "Couldn't copy it",
+            ky: 'Көчүрүү мүмкүн болбоду', uz: 'Nusxalab boʻlmadi'));
     return null;
   }
   final now = DateTime.now().toUtc().toIso8601String();
   final copy = composeDocument(
       Meta(
           name: tr3('基于「${post.title}」的房子', '«${post.title}» негізіндегі үй',
-              'Дом на основе «${post.title}»',
-              'House based on “${post.title}”', ky: '«${post.title}» негизиндеги үй', uz: '“${post.title}” asosidagi uy'),
+              'Дом на основе «${post.title}»', 'House based on “${post.title}”',
+              ky: '«${post.title}» негизиндеги үй',
+              uz: '“${post.title}” asosidagi uy'),
           createdAt: now,
           updatedAt: now),
       extractDesignState(doc));
@@ -45,9 +49,9 @@ Future<String?> startFromPost(BuildContext context, HousePost post,
   nav?.go(ShellTab.houses);
   toast(
       context,
-      tr3('已复制到“我的家”', '«Үйім» ішіне көшірілді',
-          'Скопировано в «Мой дом»',
-          'Copied to “My home”', ky: '«Үйүмө» көчүрүлдү', uz: '“Uyim” ga nusxalandi'));
+      tr3('已复制到“我的家”', '«Үйім» ішіне көшірілді', 'Скопировано в «Мой дом»',
+          'Copied to “My home”',
+          ky: '«Үйүмө» көчүрүлдү', uz: '“Uyim” ga nusxalandi'));
   if (openEditor) {
     final drafting = nav?.drafting ?? Theme.of(context);
     final opened = await store.openProject(id);

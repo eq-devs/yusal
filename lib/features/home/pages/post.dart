@@ -137,36 +137,57 @@ class _PostPageState extends ConsumerState<PostPage> {
                 body: EmptyState(
                     icon: YIcons.home,
                     title: tr3(
-                        '这栋房子已经不可见', 'Үй қолжетімсіз', 'Дом больше недоступен', 'The house is no longer available', ky: 'Үй мындан ары жеткиликсиз', uz: 'Uy endi mavjud emas'),
+                        '这栋房子已经不可见',
+                        'Үй қолжетімсіз',
+                        'Дом больше недоступен',
+                        'The house is no longer available',
+                        ky: 'Үй мындан ары жеткиликсиз',
+                        uz: 'Uy endi mavjud emas'),
                     action: OutlinedButton(
                         onPressed: () => Navigator.of(context)
                             .pushAndRemoveUntil(
                                 platformRoute<void>(
                                     (_) => pageFor(const ToShell())),
                                 (_) => false),
-                        child: Text(tr3('首页', 'Басты', 'Главная', 'Home', ky: 'Башкы бет', uz: 'Bosh sahifa')))));
+                        child: Text(tr3('首页', 'Басты', 'Главная', 'Home',
+                            ky: 'Башкы бет', uz: 'Bosh sahifa')))));
           }
           final me = context.session.currentAccount;
           final mine = me?.id == p.ownerId;
           Future<void> share() async {
             final link = houseLink(p.id);
             final c = await pickOne<String>(
-                context, tr3('分享这栋房子', 'Үймен бөлісу', 'Поделиться домом', 'Share the house', ky: 'Үйдү бөлүшүү', uz: 'Uyni ulashish'), [
-              ('copy', tr3('复制链接', 'Сілтемені көшіру', 'Скопировать ссылку', 'Copy link', ky: 'Шилтемени көчүрүү', uz: 'Havolani nusxalash')),
-              (
-                'share',
-                tr3('通过其他应用分享', 'Басқа қолданбамен бөлісу', 'Отправить через…', 'Send via…', ky: 'Жөнөтүү…', uz: 'Yuborish…')
-              ),
-            ]);
+                context,
+                tr3('分享这栋房子', 'Үймен бөлісу', 'Поделиться домом',
+                    'Share the house',
+                    ky: 'Үйдү бөлүшүү', uz: 'Uyni ulashish'),
+                [
+                  (
+                    'copy',
+                    tr3('复制链接', 'Сілтемені көшіру', 'Скопировать ссылку',
+                        'Copy link',
+                        ky: 'Шилтемени көчүрүү', uz: 'Havolani nusxalash')
+                  ),
+                  (
+                    'share',
+                    tr3('通过其他应用分享', 'Басқа қолданбамен бөлісу',
+                        'Отправить через…', 'Send via…',
+                        ky: 'Жөнөтүү…', uz: 'Yuborish…')
+                  ),
+                ]);
             if (c == null || !context.mounted) return;
             if (c == 'copy') {
               await Clipboard.setData(ClipboardData(text: link));
               if (context.mounted) {
                 toast(
                     context,
-                    tr3('已复制，任何人打开都能看', 'Көшірілді, кез келген адам аша алады',
+                    tr3(
+                        '已复制，任何人打开都能看',
+                        'Көшірілді, кез келген адам аша алады',
                         'Скопировано, откроется у любого',
-                        'Copied; it opens for anyone', ky: 'Көчүрүлдү; ал баарына ачылат', uz: 'Nusxalandi; u hammaga ochiladi'));
+                        'Copied; it opens for anyone',
+                        ky: 'Көчүрүлдү; ал баарына ачылат',
+                        uz: 'Nusxalandi; u hammaga ochiladi'));
               }
             } else {
               try {
@@ -178,7 +199,9 @@ class _PostPageState extends ConsumerState<PostPage> {
                 if (context.mounted) {
                   toast(
                       context,
-                      tr3('已复制链接', 'Сілтеме көшірілді', 'Ссылка скопирована', 'Link copied', ky: 'Шилтеме көчүрүлдү', uz: 'Havola nusxalandi'));
+                      tr3('已复制链接', 'Сілтеме көшірілді', 'Ссылка скопирована',
+                          'Link copied',
+                          ky: 'Шилтеме көчүрүлдү', uz: 'Havola nusxalandi'));
                 }
               }
             }
@@ -186,22 +209,49 @@ class _PostPageState extends ConsumerState<PostPage> {
 
           Future<void> more() async {
             final c = await pickOne<String>(context, p.title, [
-              if (mine) ('edit', tr3('修改标题和说明', 'Өңдеу', 'Изменить описание', 'Edit the description', ky: 'Сүрөттөмөнү түзөтүү', uz: 'Tavsifni tahrirlash')),
-              if (mine) ('hide', tr3('下架这栋房子', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish')),
-              if (!mine) ('report', tr3('举报', 'Шағымдану', 'Пожаловаться', 'Report', ky: 'Арыз берүү', uz: 'Shikoyat qilish')),
+              if (mine)
+                (
+                  'edit',
+                  tr3('修改标题和说明', 'Өңдеу', 'Изменить описание',
+                      'Edit the description',
+                      ky: 'Сүрөттөмөнү түзөтүү', uz: 'Tavsifni tahrirlash')
+                ),
+              if (mine)
+                (
+                  'hide',
+                  tr3('下架这栋房子', 'Жасыру', 'Скрыть', 'Hide',
+                      ky: 'Жашыруу', uz: 'Yashirish')
+                ),
               if (!mine)
-                ('block', tr3('拉黑作者', 'Авторды бұғаттау', 'Заблокировать автора', 'Block the author', ky: 'Авторду бөгөттөө', uz: 'Muallifni bloklash')),
+                (
+                  'report',
+                  tr3('举报', 'Шағымдану', 'Пожаловаться', 'Report',
+                      ky: 'Арыз берүү', uz: 'Shikoyat qilish')
+                ),
+              if (!mine)
+                (
+                  'block',
+                  tr3('拉黑作者', 'Авторды бұғаттау', 'Заблокировать автора',
+                      'Block the author',
+                      ky: 'Авторду бөгөттөө', uz: 'Muallifni bloklash')
+                ),
             ]);
             if (c == null || !context.mounted) return;
             switch (c) {
               case 'edit':
                 final title = await askText(
-                    context, tr3('标题', 'Атауы', 'Название', 'Title', ky: 'Аталышы', uz: 'Sarlavha'),
-                    initial: p.title, lines: 1);
+                    context,
+                    tr3('标题', 'Атауы', 'Название', 'Title',
+                        ky: 'Аталышы', uz: 'Sarlavha'),
+                    initial: p.title,
+                    lines: 1);
                 if (title == null || !context.mounted) return;
                 final story = await askText(
-                    context, tr3('说明', 'Сипаттама', 'Описание', 'Description', ky: 'Сүрөттөмө', uz: 'Tavsif'),
-                    initial: p.story, required: false);
+                    context,
+                    tr3('说明', 'Сипаттама', 'Описание', 'Description',
+                        ky: 'Сүрөттөмө', uz: 'Tavsif'),
+                    initial: p.story,
+                    required: false);
                 if (!context.mounted) return;
                 await attempt(
                     context,
@@ -209,8 +259,12 @@ class _PostPageState extends ConsumerState<PostPage> {
                         p.copyWith(title: title, story: story ?? p.story)));
               case 'hide':
                 if (await confirmDialog(
-                        context, tr3('下架这栋房子？', 'Үйді жасыру керек пе?', 'Скрыть дом?', 'Hide the house?', ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
-                        ok: tr3('下架', 'Жасыру', 'Скрыть', 'Hide', ky: 'Жашыруу', uz: 'Yashirish'),
+                        context,
+                        tr3('下架这栋房子？', 'Үйді жасыру керек пе?', 'Скрыть дом?',
+                            'Hide the house?',
+                            ky: 'Үйдү жашырасызбы?', uz: 'Uy yashirilsinmi?'),
+                        ok: tr3('下架', 'Жасыру', 'Скрыть', 'Hide',
+                            ky: 'Жашыруу', uz: 'Yashirish'),
                         danger: true) &&
                     context.mounted) {
                   final hidden = await attempt(
@@ -232,7 +286,8 @@ class _PostPageState extends ConsumerState<PostPage> {
                       await context.read(accountProvider(p.ownerId).future);
                 } catch (_) {/* Offline: asked unnamed. */}
                 if (!context.mounted) return;
-                if (await blockAccount(context, p.ownerId, deletedName(author)) &&
+                if (await blockAccount(
+                        context, p.ownerId, deletedName(author)) &&
                     context.mounted) {
                   closeOwnRoute(context);
                 }
@@ -244,160 +299,169 @@ class _PostPageState extends ConsumerState<PostPage> {
           void openPlan() {
             if (snap == null) return;
             Navigator.of(context).push(LightboxRoute<void>(
-                builder: (_) =>
-                    PlanViewer(snapshot: snap, threeD: _standing)));
+                builder: (_) => PlanViewer(snapshot: snap, threeD: _standing)));
           }
 
           return Scaffold(
               body: Stack(children: [
-              CustomScrollView(controller: _scroll, slivers: [
-                ValueListenableBuilder<bool>(
-                    valueListenable: _onPaper,
-                    builder: (context, onPaper, _) => SliverAppBar(
-                    pinned: true,
-                    systemOverlayStyle:
-                        onPaper && !(t.dark && _standing)
-                            ? SystemUiOverlayStyle.dark
-                            : null,
-                    // Pulled past the top, the cover stretches with the
-                    // finger instead of leaving a gap above it.
-                    stretch: !Motion.reduced(context),
-                    expandedHeight: _coverHeight,
-                    backgroundColor: t.bg,
-                    surfaceTintColor: Colors.transparent,
-                    titleSpacing: 0,
-                    title: ValueListenableBuilder<bool>(
-                        valueListenable: _collapsed,
-                        // Built only once collapsed: while the big title
-                        // is on screen there is just one title.
-                        builder: (context, collapsed, _) => AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 160),
-                            child: collapsed
-                                ? Text(p.title,
-                                    key: const ValueKey('bar-title'),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: YFont.body,
-                                        fontWeight: FontWeight.w700))
-                                : const SizedBox.shrink())),
-                    // Opened from a shared link: no page to go back to, so
-                    // offer the home feed instead.
-                    // Every control sits on a round backing: the cover is
-                    // a light drawing in both themes.
-                    leading: _PostLeading(fromLink: fromLink, onPaper: onPaper),
-                    actions: [
-                      IconAction(
-                          label: tr3('分享', 'Бөлісу', 'Поделиться', 'Share', ky: 'Бөлүшүү', uz: 'Ulashish'),
-                          icon: const YusalIcon(YIcon.share, size: 20, mono: true),
-                          onPaper: onPaper,
-                          onPressed: share),
-                      if (!visitorBar)
-                        OptimisticLike(
-                            liked: liked,
-                            send: (on) => attempt(
-                                context,
-                                () => context
-                                    .read(postRepositoryProvider)
-                                    .setLike(p.id, on)),
-                            builder: (context, liked, toggle) => IconAction(
-                                label: liked
-                                    ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
-                                    : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
-                                color: liked ? t.accent : null,
-                                icon: PopOnActive(
-                                    active: liked,
-                                    child: Icon(
-                                        liked
-                                            ? YIcons.heartFill
-                                            : YIcons.heart,
-                                        size: 20)),
+                CustomScrollView(controller: _scroll, slivers: [
+                  ValueListenableBuilder<bool>(
+                      valueListenable: _onPaper,
+                      builder: (context, onPaper, _) => SliverAppBar(
+                          pinned: true,
+                          systemOverlayStyle: onPaper && !(t.dark && _standing)
+                              ? SystemUiOverlayStyle.dark
+                              : null,
+                          // Pulled past the top, the cover stretches with the
+                          // finger instead of leaving a gap above it.
+                          stretch: !Motion.reduced(context),
+                          expandedHeight: _coverHeight,
+                          backgroundColor: t.bg,
+                          surfaceTintColor: Colors.transparent,
+                          titleSpacing: 0,
+                          title: ValueListenableBuilder<bool>(
+                              valueListenable: _collapsed,
+                              // Built only once collapsed: while the big title
+                              // is on screen there is just one title.
+                              builder: (context, collapsed, _) =>
+                                  AnimatedSwitcher(
+                                      duration:
+                                          const Duration(milliseconds: 160),
+                                      child: collapsed
+                                          ? Text(p.title,
+                                              key: const ValueKey('bar-title'),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  fontSize: YFont.body,
+                                                  fontWeight: FontWeight.w700))
+                                          : const SizedBox.shrink())),
+                          // Opened from a shared link: no page to go back to, so
+                          // offer the home feed instead.
+                          // Every control sits on a round backing: the cover is
+                          // a light drawing in both themes.
+                          leading: _PostLeading(
+                              fromLink: fromLink, onPaper: onPaper),
+                          actions: [
+                            IconAction(
+                                label: tr3(
+                                    '分享', 'Бөлісу', 'Поделиться', 'Share',
+                                    ky: 'Бөлүшүү', uz: 'Ulashish'),
+                                icon: const YusalIcon(YIcon.share,
+                                    size: 20, mono: true),
                                 onPaper: onPaper,
-                                onPressed: toggle)),
-                      IconAction(
-                          label: tr3('更多', 'Тағы', 'Ещё', 'More', ky: 'Дагы', uz: 'Yana'),
-                          icon: const Icon(YIcons.more, size: 20),
-                          onPaper: onPaper,
-                          onPressed: more),
-                      const SizedBox(width: YSpace.sm),
-                    ],
-                    flexibleSpace: FlexibleSpaceBar(
-                        background: _CoverFrame(
-                            onTap: snap == null ? null : openPlan,
-                            view: snap?.planJson == null
-                                ? null
-                                : PlanOrHouse(
-                                    key: const Key('cover-view'),
-                                    onPaper: true,
-                                    threeD: _standing,
-                                    onChanged: (v) =>
-                                        setState(() => _standing = v)),
-                            house: _standing && snap?.planJson != null
-                                ? StandingHouse(snapshot: snap!)
-                                : null,
-                            child: PostPicture(
-                                post: p,
-                                builder: (context, image, loading) =>
-                                    _PostCover(
-                                        key: _cover,
-                                        post: p,
-                                        image: image,
-                                        loading: loading)))))),
-                SliverToBoxAdapter(
-                    child: Center(
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 760),
-                            child: Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(20, 18, 20, 120),
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(p.title, style: display()),
-                                      const SizedBox(height: 8),
-                                      _MetaLine(post: p, mine: mine),
-                                      const SizedBox(height: 16),
-                                      // Who and what they say, before the
-                                      // numbers: the post reads like a post.
-                                      _Byline(post: p, mine: mine),
-                                      if (p.story.isNotEmpty) ...[
-                                        const SizedBox(height: 12),
-                                        _Story(text: p.story),
-                                      ],
-                                      const SizedBox(height: 20),
-                                      _FactSheet(post: p),
-                                      FeedbackAsk(post: p),
-                                      PlanAttachment(snapshot: snap),
-                                      // Facts from the design.
-                                      if (snap != null &&
-                                          snap.lines.isNotEmpty) ...[
-                                        SectionTitle(tr3(
-                                            '工程量', 'Көлемдер', 'Объёмы работ', 'Quantities', ky: 'Көлөмдөр', uz: 'Miqdorlar')),
-                                        _Quantities(snapshot: snap),
-                                      ],
-                                      // Critiques.
-                                      CritiqueSection(
-                                          key: _critiques,
-                                          focusId: widget.commentId,
-                                          focusKey: _focusComment,
-                                          onSettled: widget.comments
-                                              ? _toComments
-                                              : null,
-                                          post: p,
-                                          comments: comments.items,
-                                          mine: mine,
-                                          meId: me?.id),
-                                    ]))))),
-              ]),
-              // How far through the house the reader is, along the
-              // bottom of the bar once it has folded.
-              Positioned(
-                  top: MediaQuery.paddingOf(context).top + kToolbarHeight,
-                  left: 0,
-                  right: 0,
-                  child: _ReadProgress(
-                      scroll: _scroll, shown: _collapsed, color: t.accent)),
+                                onPressed: share),
+                            if (!visitorBar)
+                              OptimisticLike(
+                                  liked: liked,
+                                  send: (on) => attempt(
+                                      context,
+                                      () => context
+                                          .read(postRepositoryProvider)
+                                          .setLike(p.id, on)),
+                                  builder: (context, liked, toggle) => IconAction(
+                                      label: liked
+                                          ? tr3('取消喜欢', 'Ұнатуды алу',
+                                              'Убрать лайк', 'Unlike',
+                                              ky: 'Жактырууну алып салуу',
+                                              uz: 'Yoqtirishni bekor qilish')
+                                          : tr3(
+                                              '喜欢', 'Ұнайды', 'Нравится', 'Like',
+                                              ky: 'Жактыруу', uz: 'Yoqtirish'),
+                                      color: liked ? t.accent : null,
+                                      icon: PopOnActive(
+                                          active: liked,
+                                          child: Icon(
+                                              liked ? YIcons.heartFill : YIcons.heart,
+                                              size: 20)),
+                                      onPaper: onPaper,
+                                      onPressed: toggle)),
+                            IconAction(
+                                label: tr3('更多', 'Тағы', 'Ещё', 'More',
+                                    ky: 'Дагы', uz: 'Yana'),
+                                icon: const Icon(YIcons.more, size: 20),
+                                onPaper: onPaper,
+                                onPressed: more),
+                            const SizedBox(width: YSpace.sm),
+                          ],
+                          flexibleSpace: FlexibleSpaceBar(
+                              background: _CoverFrame(
+                                  onTap: snap == null ? null : openPlan,
+                                  view: snap?.planJson == null
+                                      ? null
+                                      : PlanOrHouse(
+                                          key: const Key('cover-view'),
+                                          onPaper: true,
+                                          threeD: _standing,
+                                          onChanged: (v) =>
+                                              setState(() => _standing = v)),
+                                  house: _standing && snap?.planJson != null
+                                      ? StandingHouse(snapshot: snap!)
+                                      : null,
+                                  child: PostPicture(
+                                      post: p,
+                                      builder: (context, image, loading) =>
+                                          _PostCover(
+                                              key: _cover,
+                                              post: p,
+                                              image: image,
+                                              loading: loading)))))),
+                  SliverToBoxAdapter(
+                      child: Center(
+                          child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 760),
+                              child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      20, 18, 20, 120),
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(p.title, style: display()),
+                                        const SizedBox(height: 8),
+                                        _MetaLine(post: p, mine: mine),
+                                        const SizedBox(height: 16),
+                                        // Who and what they say, before the
+                                        // numbers: the post reads like a post.
+                                        _Byline(post: p, mine: mine),
+                                        if (p.story.isNotEmpty) ...[
+                                          const SizedBox(height: 12),
+                                          _Story(text: p.story),
+                                        ],
+                                        const SizedBox(height: 20),
+                                        _FactSheet(post: p),
+                                        FeedbackAsk(post: p),
+                                        PlanAttachment(snapshot: snap),
+                                        // Facts from the design.
+                                        if (snap != null &&
+                                            snap.lines.isNotEmpty) ...[
+                                          SectionTitle(tr3('工程量', 'Көлемдер',
+                                              'Объёмы работ', 'Quantities',
+                                              ky: 'Көлөмдөр', uz: 'Miqdorlar')),
+                                          _Quantities(snapshot: snap),
+                                        ],
+                                        // Critiques.
+                                        CritiqueSection(
+                                            key: _critiques,
+                                            focusId: widget.commentId,
+                                            focusKey: _focusComment,
+                                            onSettled: widget.comments
+                                                ? _toComments
+                                                : null,
+                                            post: p,
+                                            comments: comments.items,
+                                            mine: mine,
+                                            meId: me?.id),
+                                      ]))))),
+                ]),
+                // How far through the house the reader is, along the
+                // bottom of the bar once it has folded.
+                Positioned(
+                    top: MediaQuery.paddingOf(context).top + kToolbarHeight,
+                    left: 0,
+                    right: 0,
+                    child: _ReadProgress(
+                        scroll: _scroll, shown: _collapsed, color: t.accent)),
               ]),
               bottomNavigationBar: _bottomBar(context,
                   // Counted as the comments under it now stand.
@@ -461,14 +525,20 @@ class _PostPageState extends ConsumerState<PostPage> {
     final Widget main;
     if (mine) {
       summary = post.commentCount == 0
-          ? tr3('等大家点评', 'Пікір күтілуде', 'Ждём отзывов', 'Waiting for feedback', ky: 'Пикир күтүүдө', uz: 'Fikr kutilmoqda')
+          ? tr3(
+              '等大家点评', 'Пікір күтілуде', 'Ждём отзывов', 'Waiting for feedback',
+              ky: 'Пикир күтүүдө', uz: 'Fikr kutilmoqda')
           // commentCount includes replies, as the comments header does.
           : tr3(
               '${post.commentCount} 条评论和回复',
               '${post.commentCount} пікір мен жауап',
               'Комментариев и ответов: ${post.commentCount}',
-              'Comments and replies: ${post.commentCount}', ky: '${post.commentCount} комментарий жана жооп', uz: 'Izohlar va javoblar: ${post.commentCount}');
-      final label = tr3('分享给朋友', 'Достарға жіберу', 'Отправить друзьям', 'Send to friends', ky: 'Досторго жөнөтүү', uz: 'Doʻstlarga yuborish');
+              'Comments and replies: ${post.commentCount}',
+              ky: '${post.commentCount} комментарий жана жооп',
+              uz: 'Izohlar va javoblar: ${post.commentCount}');
+      final label = tr3(
+          '分享给朋友', 'Достарға жіберу', 'Отправить друзьям', 'Send to friends',
+          ky: 'Досторго жөнөтүү', uz: 'Doʻstlarga yuborish');
       // Full width under the summary when tight: the words, not the icon.
       main = tight
           ? FilledButton(
@@ -489,8 +559,11 @@ class _PostPageState extends ConsumerState<PostPage> {
               () => context.read(postRepositoryProvider).setLike(post.id, on)),
           builder: (context, liked, toggle) => _CountAction(
               tooltip: liked
-                  ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike', ky: 'Жактырууну алып салуу', uz: 'Yoqtirishni bekor qilish')
-                  : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like', ky: 'Жактыруу', uz: 'Yoqtirish'),
+                  ? tr3('取消喜欢', 'Ұнатуды алу', 'Убрать лайк', 'Unlike',
+                      ky: 'Жактырууну алып салуу',
+                      uz: 'Yoqtirishni bekor qilish')
+                  : tr3('喜欢', 'Ұнайды', 'Нравится', 'Like',
+                      ky: 'Жактыруу', uz: 'Yoqtirish'),
               count: post.likeCount,
               color: liked ? t.accent : null,
               icon: LikeBurst(
@@ -503,7 +576,9 @@ class _PostPageState extends ConsumerState<PostPage> {
               onTap: toggle));
       final comment = _CountAction(
           key: const Key('post-comment'),
-          tooltip: tr3('写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment', ky: 'Комментарий жазуу', uz: 'Izoh yozish'),
+          tooltip: tr3(
+              '写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment',
+              ky: 'Комментарий жазуу', uz: 'Izoh yozish'),
           count: post.commentCount,
           icon: const Icon(YIcons.chat, size: 21),
           onTap: () => openCritiqueComposer(context, post));
@@ -547,7 +622,10 @@ class _PostPageState extends ConsumerState<PostPage> {
                       decoration: BoxDecoration(
                           color: t.surface,
                           borderRadius: BorderRadius.circular(YRadius.pill)),
-                      child: Text(tr3('说说你的看法…', 'Пікіріңіз…', 'Что думаете?', 'What do you think?', ky: 'Эмне ойлойсуз?', uz: 'Nima deb oʻylaysiz?'),
+                      child: Text(
+                          tr3('说说你的看法…', 'Пікіріңіз…', 'Что думаете?',
+                              'What do you think?',
+                              ky: 'Эмне ойлойсуз?', uz: 'Nima deb oʻylaysiz?'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: t.muted))))),
@@ -600,8 +678,8 @@ class _FactSheet extends StatelessWidget {
         Figure(
             small: true,
             value: shortCost(cost),
-            label: tr3('预估造价', 'Болжамды құн', 'Оценка стоимости',
-                'Cost estimate',
+            label: tr3(
+                '预估造价', 'Болжамды құн', 'Оценка стоимости', 'Cost estimate',
                 ky: 'Болжолдуу баасы', uz: 'Narx hisobi')),
       Figure(
           small: true,
@@ -673,8 +751,8 @@ class _ProgressPainter extends CustomPainter {
     final p = scroll.position;
     if (!p.hasContentDimensions || p.maxScrollExtent <= 0) return;
     final f = (p.pixels / p.maxScrollExtent).clamp(0.0, 1.0);
-    canvas.drawRect(
-        Rect.fromLTWH(0, 0, size.width * f, size.height), Paint()..color = color);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width * f, size.height),
+        Paint()..color = color);
   }
 
   @override
@@ -698,7 +776,8 @@ class _Quantities extends StatelessWidget {
                         style: const TextStyle(fontSize: YFont.label))),
                 Text(
                     l.quantity == null
-                        ? tr3('现场确认', 'Орнында', 'На месте', 'On site', ky: 'Объектиде', uz: 'Obyektda')
+                        ? tr3('现场确认', 'Орнында', 'На месте', 'On site',
+                            ky: 'Объектиде', uz: 'Obyektda')
                         : '${numText(l.quantity!)} ${unitLabel(l.unit)}',
                     style: const TextStyle(
                         fontWeight: FontWeight.w600,
@@ -720,7 +799,8 @@ class _PostLeading extends StatelessWidget {
   Widget build(BuildContext context) => Center(
       child: fromLink
           ? IconAction(
-              label: tr3('首页', 'Басты бет', 'Главная', 'Home', ky: 'Башкы бет', uz: 'Bosh sahifa'),
+              label: tr3('首页', 'Басты бет', 'Главная', 'Home',
+                  ky: 'Башкы бет', uz: 'Bosh sahifa'),
               icon: const Icon(YIcons.home, size: 20),
               onPaper: onPaper,
               onPressed: () => Navigator.of(context).pushReplacement(
@@ -764,13 +844,13 @@ class _PostCover extends StatelessWidget {
       // With a mouse, a loupe reads the plan's sizes without opening it.
       child: HoverMagnifier(
           child: Cover(
-          icon: YIcons.home,
-          seed: post.id,
-          height: 300,
-          image: image,
-          child: image == null && !loading && post.snapshotId.isNotEmpty
-              ? PlanCover(snapshotId: post.snapshotId, postId: post.id)
-              : null)));
+              icon: YIcons.home,
+              seed: post.id,
+              height: 300,
+              image: image,
+              child: image == null && !loading && post.snapshotId.isNotEmpty
+                  ? PlanCover(snapshotId: post.snapshotId, postId: post.id)
+                  : null)));
 }
 
 /// While the house loads: the same app bar and cover, so the page does
@@ -839,25 +919,25 @@ class _CoverFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top + kToolbarHeight - 8;
     return Semantics(
-                button: onTap != null,
-                label: onTap == null
-                    ? null
-                    : tr3('查看图纸', 'Сызбаны көру', 'Посмотреть чертежи', 'View drawings', ky: 'Чиймелерди көрүү', uz: 'Chizmalarni koʻrish'),
-                child: GestureDetector(
-                    onTap: onTap,
-                    child: ColoredBox(
-                        color: YTokens.paper,
-                        child: Stack(children: [
-                          Positioned.fill(top: top, bottom: _strip, child: child),
-                          if (house case final house?)
-                            Positioned.fill(child: house),
-                          Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: _strip,
-                              child: Center(child: view)),
-                        ]))));
+        button: onTap != null,
+        label: onTap == null
+            ? null
+            : tr3('查看图纸', 'Сызбаны көру', 'Посмотреть чертежи', 'View drawings',
+                ky: 'Чиймелерди көрүү', uz: 'Chizmalarni koʻrish'),
+        child: GestureDetector(
+            onTap: onTap,
+            child: ColoredBox(
+                color: YTokens.paper,
+                child: Stack(children: [
+                  Positioned.fill(top: top, bottom: _strip, child: child),
+                  if (house case final house?) Positioned.fill(child: house),
+                  Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: _strip,
+                      child: Center(child: view)),
+                ]))));
   }
 }
 
@@ -896,8 +976,9 @@ class _MetaLine extends StatelessWidget {
         dot(),
         Text(
             tr3('${post.likeCount} 人喜欢', '${post.likeCount} ұнатты',
-                'Нравится: ${post.likeCount}',
-                'Likes: ${post.likeCount}', ky: 'Жактыруулар: ${post.likeCount}', uz: 'Yoqtirishlar: ${post.likeCount}'),
+                'Нравится: ${post.likeCount}', 'Likes: ${post.likeCount}',
+                ky: 'Жактыруулар: ${post.likeCount}',
+                uz: 'Yoqtirishlar: ${post.likeCount}'),
             style: muted),
       ],
       if (post.reuseCount > 0) ...[
@@ -934,10 +1015,16 @@ class _Byline extends StatelessWidget {
                             fontSize: YFont.label)),
                     Text(
                         mine
-                            ? tr3('这是你的设计', 'Сіздің жобаңыз', 'Ваш проект', 'Your design', ky: 'Сиздин долбоор', uz: 'Sizning loyihangiz')
-                            : tr3('设计者 · ${fmtDay(post.createdAt)} 发布', 'Автор · ${fmtDay(post.createdAt)}',
+                            ? tr3('这是你的设计', 'Сіздің жобаңыз', 'Ваш проект',
+                                'Your design',
+                                ky: 'Сиздин долбоор', uz: 'Sizning loyihangiz')
+                            : tr3(
+                                '设计者 · ${fmtDay(post.createdAt)} 发布',
                                 'Автор · ${fmtDay(post.createdAt)}',
-                                'Author · ${fmtDay(post.createdAt)}', ky: 'Автор · ${fmtDay(post.createdAt)}', uz: 'Muallif · ${fmtDay(post.createdAt)}'),
+                                'Автор · ${fmtDay(post.createdAt)}',
+                                'Author · ${fmtDay(post.createdAt)}',
+                                ky: 'Автор · ${fmtDay(post.createdAt)}',
+                                uz: 'Muallif · ${fmtDay(post.createdAt)}'),
                         style:
                             TextStyle(color: t.muted, fontSize: YFont.caption)),
                   ])),
@@ -986,13 +1073,15 @@ class _StoryState extends State<_Story> {
               over: const EdgeInsets.only(top: 4),
               child: TextButton(
                   style: TextButton.styleFrom(
-                      padding:
-                          const EdgeInsetsDirectional.only(top: 4, end: 4),
+                      padding: const EdgeInsetsDirectional.only(top: 4, end: 4),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   onPressed: () => setState(() => open = !open),
                   child: Text(open
-                      ? tr3('收起', 'Жию', 'Свернуть', 'Collapse', ky: 'Жыйноо', uz: 'Yigʻish')
-                      : tr3('展开全文', 'Толығырақ', 'Читать полностью', 'Read more', ky: 'Толугураак', uz: 'Batafsil')))),
+                      ? tr3('收起', 'Жию', 'Свернуть', 'Collapse',
+                          ky: 'Жыйноо', uz: 'Yigʻish')
+                      : tr3(
+                          '展开全文', 'Толығырақ', 'Читать полностью', 'Read more',
+                          ky: 'Толугураак', uz: 'Batafsil')))),
       ]);
     });
   }

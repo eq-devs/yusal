@@ -49,9 +49,12 @@ final engineActions = <AppAction>[
   AppAction(
     id: 'design.command',
     title: const L3('执行设计引擎命令', 'Жоба қозғалтқышының пәрменін орындау',
-        'Выполнить команду движка проекта', 'Run a design engine command', ky: 'Долбоор кыймылдаткычынын буйругун аткаруу', uz: 'Loyiha dvigateli buyrugʻini bajarish'),
-    examples: const L3(
-        '在这层加一个插座', 'Осы қабатқа розетка қос', 'Добавь розетку на этом этаже', 'Add a socket on this floor', ky: 'Бул кабатка розетка кош', uz: 'Bu qavatga rozetka qoʻsh'),
+        'Выполнить команду движка проекта', 'Run a design engine command',
+        ky: 'Долбоор кыймылдаткычынын буйругун аткаруу',
+        uz: 'Loyiha dvigateli buyrugʻini bajarish'),
+    examples: const L3('在这层加一个插座', 'Осы қабатқа розетка қос',
+        'Добавь розетку на этом этаже', 'Add a socket on this floor',
+        ky: 'Бул кабатка розетка кош', uz: 'Bu qavatga rozetka qoʻsh'),
     params: {
       'kind': Param.choice([
         for (final c in commandCatalog)
@@ -99,11 +102,16 @@ final engineActions = <AppAction>[
   AppAction(
     id: 'design.describe',
     title: const L3('读取房屋的结构和编号', 'Үйдің құрылымы мен нөмірлерін оқу',
-        'Прочитать состав дома', "Read the house's structure and ids", ky: 'Үйдүн түзүлүшүн жана номерлерин окуу', uz: 'Uyning tuzilishi va raqamlarini oʻqish'),
+        'Прочитать состав дома', "Read the house's structure and ids",
+        ky: 'Үйдүн түзүлүшүн жана номерлерин окуу',
+        uz: 'Uyning tuzilishi va raqamlarini oʻqish'),
     examples: const L3(
         '这层有哪些房间和门窗',
         'Бұл қабатта қандай бөлмелер мен есік-терезелер бар',
-        'Какие комнаты и проёмы на этом этаже', 'Which rooms, doors and windows are on this floor', ky: 'Бул кабатта кандай бөлмөлөр, эшиктер жана терезелер бар', uz: 'Bu qavatda qanday xonalar, eshik va derazalar bor'),
+        'Какие комнаты и проёмы на этом этаже',
+        'Which rooms, doors and windows are on this floor',
+        ky: 'Бул кабатта кандай бөлмөлөр, эшиктер жана терезелер бар',
+        uz: 'Bu qavatda qanday xonalar, eshik va derazalar bor'),
     params: const {
       // The floor to describe in full; the one being edited when left out.
       'floor': Param.entity('floor', optional: true),
@@ -164,10 +172,16 @@ final engineActions = <AppAction>[
   ),
   AppAction(
     id: 'design.measure_room',
-    title: const L3('测量房间净面积与最窄净宽', 'Бөлменің таза ауданы мен ең тар енін өлшеу', 'Измерить чистую площадь и минимальную ширину комнаты', 'Measure clear room area and minimum span'),
-    examples: const L3('主卧的净面积是多少', 'Жатын бөлменің таза ауданы қанша?', 'Какая чистая площадь спальни?', 'Measure the bedroom'),
+    title: const L3(
+        '测量房间净面积与最窄净宽',
+        'Бөлменің таза ауданы мен ең тар енін өлшеу',
+        'Измерить чистую площадь и минимальную ширину комнаты',
+        'Measure clear room area and minimum span'),
+    examples: const L3('主卧的净面积是多少', 'Жатын бөлменің таза ауданы қанша?',
+        'Какая чистая площадь спальни?', 'Measure the bedroom'),
     params: const {'room': Param.entity('room')},
-    when: _inEditor, risk: Risk.read,
+    when: _inEditor,
+    risk: Risk.read,
     run: (ctx, args) async {
       final host = _host!;
       final id = args.id('room');
@@ -183,23 +197,37 @@ final engineActions = <AppAction>[
   ),
   AppAction(
     id: 'design.locate_shared_wall',
-    title: const L3('定位两个房间之间的墙段并读取轴线长度', 'Екі бөлменің ортақ қабырғасын тауып, осьтік ұзындығын өлшеу', 'Найти общую стену комнат и её длину по оси', 'Locate a shared wall and measure its axis length'),
-    examples: const L3('找出厨房与客厅之间的墙', 'Асүй мен қонақ бөлменің арасындағы қабырғаны көрсет', 'Покажи стену между кухней и гостиной', 'Find the wall between kitchen and living room'),
+    title: const L3(
+        '定位两个房间之间的墙段并读取轴线长度',
+        'Екі бөлменің ортақ қабырғасын тауып, осьтік ұзындығын өлшеу',
+        'Найти общую стену комнат и её длину по оси',
+        'Locate a shared wall and measure its axis length'),
+    examples: const L3(
+        '找出厨房与客厅之间的墙',
+        'Асүй мен қонақ бөлменің арасындағы қабырғаны көрсет',
+        'Покажи стену между кухней и гостиной',
+        'Find the wall between kitchen and living room'),
     params: const {'a': Param.entity('room'), 'b': Param.entity('room')},
-    when: _inEditor, risk: Risk.read,
+    when: _inEditor,
+    risk: Risk.read,
     run: (ctx, args) async {
       final host = _host!;
-      final walls = host.floorBase.wallsBetween(args.id('a'), args.id('b')).toList();
+      final walls =
+          host.floorBase.wallsBetween(args.id('a'), args.id('b')).toList();
       if (walls.isEmpty) return const ActionResult.fail('no_shared_wall');
       final segments = [
-        for (final wall in walls) {
-          'axis': wall.axis.dir.name, 'axis_position_mm': wall.axis.pos,
-          'start_mm': wall.start.pos, 'end_mm': wall.end.pos,
-          'axis_length_mm': wall.end.pos - wall.start.pos,
-        },
+        for (final wall in walls)
+          {
+            'axis': wall.axis.dir.name,
+            'axis_position_mm': wall.axis.pos,
+            'start_mm': wall.start.pos,
+            'end_mm': wall.end.pos,
+            'axis_length_mm': wall.end.pos - wall.start.pos,
+          },
       ];
       if (walls.length > 1) {
-        return ActionResult.fail('multiple_shared_segments', say: {'segments': segments});
+        return ActionResult.fail('multiple_shared_segments',
+            say: {'segments': segments});
       }
       host.showSharedWall(walls.single);
       return ActionResult.ok(say: segments.single);
@@ -225,8 +253,11 @@ final engineActions = <AppAction>[
   ),
   AppAction(
     id: 'cost.savings',
-    title: const L3('看哪里可以省钱', 'Қай жерде үнемдеуге болатынын көрсету',
-        'Показать, на чём можно сэкономить', 'Show where the house could cost less',
+    title: const L3(
+        '看哪里可以省钱',
+        'Қай жерде үнемдеуге болатынын көрсету',
+        'Показать, на чём можно сэкономить',
+        'Show where the house could cost less',
         ky: 'Кайсы жерде үнөмдөсө болорун көрсөтүү',
         uz: 'Qayerda tejash mumkinligini koʻrsatish'),
     examples: const L3('哪里可以省钱', 'Қай жерде үнемдеуге болады',
@@ -238,12 +269,16 @@ final engineActions = <AppAction>[
   ),
   AppAction(
     id: 'cost.funds',
-    title: const L3('看手头的钱能盖到哪一步', 'Қолдағы ақша қай кезеңге жететінін көрсету',
+    title: const L3(
+        '看手头的钱能盖到哪一步',
+        'Қолдағы ақша қай кезеңге жететінін көрсету',
         'Показать, до какого этапа хватит денег',
         'Show how far the money in hand builds the house',
         ky: 'Колдогу акча кайсы этапка жетерин көрсөтүү',
         uz: 'Qoʻldagi pul qaysi bosqichgacha yetishini koʻrsatish'),
-    examples: const L3('我有一千五百万，能盖到哪一步', 'Менде он бес миллион бар, қай кезеңге жетеді',
+    examples: const L3(
+        '我有一千五百万，能盖到哪一步',
+        'Менде он бес миллион бар, қай кезеңге жетеді',
         'У меня пятнадцать миллионов, до какого этапа хватит',
         'I have fifteen million, how far does it build',
         ky: 'Менде он беш миллион бар, кайсы этапка жетет',
@@ -258,48 +293,89 @@ final engineActions = <AppAction>[
   ),
   AppAction(
     id: 'editor.view',
-    title: const L3('切换平面、外观、漫游或预算', 'Жоспарды, сыртқы көріністі, ішкі көріністі немесе сметаны ашу', 'Открыть план, внешний вид, прогулку или смету', 'Open a design view'),
-    examples: const L3('走进厨房看看', 'Асүйге кіріп көрейік', 'Покажи кухню изнутри', 'Walk into the kitchen'),
-    params: const {'view': Param.choice(['plan','exterior','walk','budget']), 'room': Param.entity('room', optional: true)},
-    when: _inEditor, risk: Risk.read,
+    title: const L3(
+        '切换平面、外观、漫游或预算',
+        'Жоспарды, сыртқы көріністі, ішкі көріністі немесе сметаны ашу',
+        'Открыть план, внешний вид, прогулку или смету',
+        'Open a design view'),
+    examples: const L3('走进厨房看看', 'Асүйге кіріп көрейік', 'Покажи кухню изнутри',
+        'Walk into the kitchen'),
+    params: const {
+      'view': Param.choice(['plan', 'exterior', 'walk', 'budget']),
+      'room': Param.entity('room', optional: true)
+    },
+    when: _inEditor,
+    risk: Risk.read,
     run: (ctx, args) async {
       final host = _host!;
       final view = args.choice('view');
       if (args.has('room')) {
-        if (view != 'walk' && view != 'plan') return const ActionResult.fail(ActionCodes.badArgs);
+        if (view != 'walk' && view != 'plan')
+          return const ActionResult.fail(ActionCodes.badArgs);
         final id = args.id('room');
-        if (!host.floorBase.roomsById.containsKey(id)) return const ActionResult.fail(ActionCodes.unknownEntity);
+        if (!host.floorBase.roomsById.containsKey(id))
+          return const ActionResult.fail(ActionCodes.unknownEntity);
         if (view == 'walk') {
           host.showRoomWalk(id);
         } else {
           host.select(id);
         }
       } else {
-        host.showTab(switch(view){'exterior'=>'ext','budget'=>'cost',_=>view});
+        host.showTab(switch (view) {
+          'exterior' => 'ext',
+          'budget' => 'cost',
+          _ => view
+        });
       }
       return ActionResult.ok(say: {'view': view});
     },
   ),
   AppAction(
     id: 'design.preview_wall_move',
-    title: const L3('预演向相邻房间借空间', 'Ортақ қабырғаны жылжытуды алдын ала көру', 'Предпросмотр переноса общей стены', 'Preview moving a shared wall'),
-    examples: const L3('从客厅借三十厘米加宽厨房，客厅至少留十六平', 'Қабырғаны қонақ бөлмеге қарай 30 см жылжытып, асүйді кеңейт. Қонақ бөлмеде кемінде 16 м² қалсын', 'Расширь кухню за счёт гостиной на 30 см, оставив гостиной минимум 16 м²', 'Preview enlarging the kitchen by 300 mm'),
-    params: const {'grow': Param.entity('room'), 'shrink': Param.entity('room'),
-      'distance_mm': Param.integer(optional: true), 'target_area_sqm': Param.number(optional: true), 'min_remaining_sqm': Param.number(optional: true)},
-    when: _inEditor, risk: Risk.read,
-    run: (_, args) async => _host!.previewWallMove(args.id('grow'), args.id('shrink'),
-      args.has('distance_mm') ? args.integer('distance_mm') : null,
-      targetArea: args.has('target_area_sqm') ? args.number('target_area_sqm').toDouble() : null, minRemainingArea:
-        args.has('min_remaining_sqm') ? args.number('min_remaining_sqm').toDouble() : null),
+    title: const L3('预演向相邻房间借空间', 'Ортақ қабырғаны жылжытуды алдын ала көру',
+        'Предпросмотр переноса общей стены', 'Preview moving a shared wall'),
+    examples: const L3(
+        '从客厅借三十厘米加宽厨房，客厅至少留十六平',
+        'Қабырғаны қонақ бөлмеге қарай 30 см жылжытып, асүйді кеңейт. Қонақ бөлмеде кемінде 16 м² қалсын',
+        'Расширь кухню за счёт гостиной на 30 см, оставив гостиной минимум 16 м²',
+        'Preview enlarging the kitchen by 300 mm'),
+    params: const {
+      'grow': Param.entity('room'),
+      'shrink': Param.entity('room'),
+      'distance_mm': Param.integer(optional: true),
+      'target_area_sqm': Param.number(optional: true),
+      'min_remaining_sqm': Param.number(optional: true)
+    },
+    when: _inEditor,
+    risk: Risk.read,
+    run: (_, args) async => _host!.previewWallMove(
+        args.id('grow'),
+        args.id('shrink'),
+        args.has('distance_mm') ? args.integer('distance_mm') : null,
+        targetArea: args.has('target_area_sqm')
+            ? args.number('target_area_sqm').toDouble()
+            : null,
+        minRemainingArea: args.has('min_remaining_sqm')
+            ? args.number('min_remaining_sqm').toDouble()
+            : null),
   ),
   AppAction(
     id: 'design.finish_wall_preview',
-    title: const L3('按用户决定应用或取消上一轮移墙试改', 'Алдыңғы ұсынысты қолдану немесе одан бас тарту', 'Применить или отменить предложение прошлого хода', 'Apply or cancel the previous turn’s preview'),
-    examples: const L3('就按刚才的预览改', 'Алдыңғы ұсынысты қолдан', 'Примени предыдущий вариант', 'Apply the previous preview'),
-    params: const {'preview_id': Param.text(), 'decision': Param.choice(['apply','cancel'])},
-    when: _inEditor, risk: Risk.undoable,
+    title: const L3(
+        '按用户决定应用或取消上一轮移墙试改',
+        'Алдыңғы ұсынысты қолдану немесе одан бас тарту',
+        'Применить или отменить предложение прошлого хода',
+        'Apply or cancel the previous turn’s preview'),
+    examples: const L3('就按刚才的预览改', 'Алдыңғы ұсынысты қолдан',
+        'Примени предыдущий вариант', 'Apply the previous preview'),
+    params: const {
+      'preview_id': Param.text(),
+      'decision': Param.choice(['apply', 'cancel'])
+    },
+    when: _inEditor,
+    risk: Risk.undoable,
     run: (_, args) async => _host!.finishWallPreview(args.text('preview_id'),
-      apply: args.choice('decision') == 'apply'),
+        apply: args.choice('decision') == 'apply'),
   ),
 ];
 

@@ -46,7 +46,8 @@ class BackupPage extends StatelessWidget {
     final refresh = LiveRefresh();
     watchLang(context);
     return PageScaffold(
-        title: tr3('备份与恢复', 'Сақтық көшірме', 'Резервные копии', 'Backups', ky: 'Резервдик көчүрмөлөр', uz: 'Zaxira nusxalar'),
+        title: tr3('备份与恢复', 'Сақтық көшірме', 'Резервные копии', 'Backups',
+            ky: 'Резервдик көчүрмөлөр', uz: 'Zaxira nusxalar'),
         body: OnChange(
             builder: (context) => context.session.currentAccount == null
                 ? EmptyState(
@@ -55,10 +56,13 @@ class BackupPage extends StatelessWidget {
                         '登录后可以把设计备份到账号',
                         'Кіргеннен кейін сақтауға болады',
                         'Войдите, чтобы сохранять проекты в аккаунт',
-                        'Sign in to save designs to your account', ky: 'Долбоорлорду аккаунтка сактоо үчүн кириңиз', uz: 'Loyihalarni akkauntga saqlash uchun kiring'),
+                        'Sign in to save designs to your account',
+                        ky: 'Долбоорлорду аккаунтка сактоо үчүн кириңиз',
+                        uz: 'Loyihalarni akkauntga saqlash uchun kiring'),
                     action: FilledButton(
                         onPressed: () => requireLogin(context),
-                        child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))))
+                        child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in',
+                            ky: 'Кирүү', uz: 'Kirish'))))
                 : Live<List<BackupRow>>(
                     refresh: refresh,
                     provider: backupRowsProvider,
@@ -69,8 +73,10 @@ class BackupPage extends StatelessWidget {
                                 EmptyState(
                                     icon: YIcons.doc,
                                     art: const PlanFan(badge: YIcons.cloud),
-                                    title: tr3(
-                                        '还没有设计', 'Жоба жоқ', 'Нет проектов', 'No designs', ky: 'Долбоорлор жок', uz: 'Loyihalar yoʻq')),
+                                    title: tr3('还没有设计', 'Жоба жоқ',
+                                        'Нет проектов', 'No designs',
+                                        ky: 'Долбоорлор жок',
+                                        uz: 'Loyihalar yoʻq')),
                               for (final (i, row) in rows.indexed) ...[
                                 if (i > 0) const Divider(height: 1),
                                 _BackupTile(
@@ -117,7 +123,8 @@ class _BackupTile extends StatelessWidget {
           final book = theirs.document;
           if (book != null) {
             final whole = withEventsOf(doc, book);
-            if (!identical(whole, doc)) doc = await store.saveProject(e.id, whole);
+            if (!identical(whole, doc))
+              doc = await store.saveProject(e.id, whole);
           }
         }
         await backups.upload(
@@ -130,7 +137,10 @@ class _BackupTile extends StatelessWidget {
             account: store.currentOwner?.call());
         store.setBackedUp(e.id, true);
         if (context.mounted) {
-          toast(context, tr3('已备份', 'Сақталды', 'Сохранено', 'Saved', ky: 'Сакталды', uz: 'Saqlandi'));
+          toast(
+              context,
+              tr3('已备份', 'Сақталды', 'Сохранено', 'Saved',
+                  ky: 'Сакталды', uz: 'Saqlandi'));
         }
       } on ApiFailure catch (f) {
         if (!context.mounted) return;
@@ -165,7 +175,13 @@ class _BackupTile extends StatelessWidget {
         if (context.mounted) {
           toast(
               context,
-              tr3('不支持这个备份的版本，原文件没动。', 'Бұл нұсқа қолдау көрсетілмейді.', 'Версия файла не поддерживается; ничего не изменено.', "This file version isn't supported; nothing changed.", ky: 'Файлдын бул версиясы колдоого алынбайт; эч нерсе өзгөргөн жок.', uz: 'Faylning bu versiyasi qoʻllab-quvvatlanmaydi; hech narsa oʻzgarmadi.'));
+              tr3(
+                  '不支持这个备份的版本，原文件没动。',
+                  'Бұл нұсқа қолдау көрсетілмейді.',
+                  'Версия файла не поддерживается; ничего не изменено.',
+                  "This file version isn't supported; nothing changed.",
+                  ky: 'Файлдын бул версиясы колдоого алынбайт; эч нерсе өзгөргөн жок.',
+                  uz: 'Faylning bu versiyasi qoʻllab-quvvatlanmaydi; hech narsa oʻzgarmadi.'));
         }
         return;
       }
@@ -191,16 +207,23 @@ class _BackupTile extends StatelessWidget {
       reload?.bump();
       await onRestored();
       if (context.mounted) {
-        toast(context, tr3('已恢复到本设备', 'Қалпына келтірілді', 'Восстановлено', 'Restored', ky: 'Калыбына келтирилди', uz: 'Tiklandi'));
+        toast(
+            context,
+            tr3('已恢复到本设备', 'Қалпына келтірілді', 'Восстановлено', 'Restored',
+                ky: 'Калыбына келтирилди', uz: 'Tiklandi'));
       }
     }
 
     resolveConflict = () async {
       final choice = await pickOne<String>(
           context,
-          tr3('本地和云端都改过', 'Екі жақта да өзгерген',
+          tr3(
+              '本地和云端都改过',
+              'Екі жақта да өзгерген',
               'Изменено и здесь, и в облаке',
-              'Changed both here and in the cloud', ky: 'Бул жерде да, булутта да өзгөртүлгөн', uz: 'Bu yerda ham, bulutda ham oʻzgartirilgan'),
+              'Changed both here and in the cloud',
+              ky: 'Бул жерде да, булутта да өзгөртүлгөн',
+              uz: 'Bu yerda ham, bulutda ham oʻzgartirilgan'),
           [
             (
               'local',
@@ -208,7 +231,9 @@ class _BackupTile extends StatelessWidget {
                   '用本机版本覆盖云端（本机 ${e!.document.meta.updatedAt.substring(0, 16)}）',
                   'Бұлтқа осы құрылғыны жазу',
                   'Записать в облако версию с этого устройства',
-                  "Write this device's version to the cloud", ky: 'Бул түзмөктүн версиясын булутка жазуу', uz: 'Bu qurilma versiyasini bulutga yozish')
+                  "Write this device's version to the cloud",
+                  ky: 'Бул түзмөктүн версиясын булутка жазуу',
+                  uz: 'Bu qurilma versiyasini bulutga yozish')
             ),
             (
               'copy',
@@ -216,7 +241,9 @@ class _BackupTile extends StatelessWidget {
                   '把云端版本恢复为副本（云端 ${fmtDay(cloud?.backedUpAt)}）',
                   'Бұлт нұсқасын көшірме етіп алу',
                   'Восстановить облачную версию как копию',
-                  'Restore the cloud version as a copy', ky: 'Булуттагы версияны көчүрмө катары калыбына келтирүү', uz: 'Bulutdagi versiyani nusxa sifatida tiklash')
+                  'Restore the cloud version as a copy',
+                  ky: 'Булуттагы версияны көчүрмө катары калыбына келтирүү',
+                  uz: 'Bulutdagi versiyani nusxa sifatida tiklash')
             ),
           ]);
       if (choice == 'local') await upload(force: true);
@@ -224,22 +251,37 @@ class _BackupTile extends StatelessWidget {
     };
 
     final (label, color) = switch (state) {
-      null => (tr3('仅在云端', 'Тек бұлтта', 'Только в облаке', 'Only in the cloud', ky: 'Булутта гана', uz: 'Faqat bulutda'), t.info),
-      BackupState.none => (tr3('未备份', 'Сақталмаған', 'Нет копии', 'No backup', ky: 'Резервдик көчүрмө жок', uz: 'Zaxira nusxa yoʻq'), t.muted),
+      null => (
+          tr3('仅在云端', 'Тек бұлтта', 'Только в облаке', 'Only in the cloud',
+              ky: 'Булутта гана', uz: 'Faqat bulutda'),
+          t.info
+        ),
+      BackupState.none => (
+          tr3('未备份', 'Сақталмаған', 'Нет копии', 'No backup',
+              ky: 'Резервдик көчүрмө жок', uz: 'Zaxira nusxa yoʻq'),
+          t.muted
+        ),
       BackupState.inSync => (
-          tr3('已备份 · ${fmtDay(cloud?.backedUpAt)}', 'Сақталған', 'Сохранено', 'Saved', ky: 'Сакталды', uz: 'Saqlandi'),
+          tr3('已备份 · ${fmtDay(cloud?.backedUpAt)}', 'Сақталған', 'Сохранено',
+              'Saved',
+              ky: 'Сакталды', uz: 'Saqlandi'),
           t.ok
         ),
       BackupState.localNewer => (
-          tr3('本机有新修改', 'Жаңа өзгерістер', 'Есть новые изменения', 'New changes', ky: 'Жаңы өзгөртүүлөр', uz: 'Yangi oʻzgarishlar'),
+          tr3('本机有新修改', 'Жаңа өзгерістер', 'Есть новые изменения',
+              'New changes',
+              ky: 'Жаңы өзгөртүүлөр', uz: 'Yangi oʻzgarishlar'),
           t.warn
         ),
       BackupState.cloudNewer => (
-          tr3('云端较新', 'Бұлттағысы жаңа', 'В облаке новее', 'Newer in the cloud', ky: 'Булутта жаңыраак', uz: 'Bulutda yangiroq'),
+          tr3('云端较新', 'Бұлттағысы жаңа', 'В облаке новее', 'Newer in the cloud',
+              ky: 'Булутта жаңыраак', uz: 'Bulutda yangiroq'),
           t.info
         ),
       BackupState.diverged => (
-          tr3('两边都改过', 'Екі жақта өзгерген', 'Конфликт версий', 'Version conflict', ky: 'Версиялардын карама-каршылыгы', uz: 'Versiyalar ziddiyati'),
+          tr3('两边都改过', 'Екі жақта өзгерген', 'Конфликт версий',
+              'Version conflict',
+              ky: 'Версиялардын карама-каршылыгы', uz: 'Versiyalar ziddiyati'),
           t.crit
         ),
     };
@@ -249,14 +291,19 @@ class _BackupTile extends StatelessWidget {
         ? OutlinedButton(
             onPressed: diverged ? resolveConflict : upload,
             child: Text(diverged
-                ? tr3('选择保留哪个', 'Таңдау', 'Выбрать версию', 'Choose a version', ky: 'Версия тандаңыз', uz: 'Versiya tanlang')
-                : tr3('备份', 'Сақтау', 'Сохранить копию', 'Save a backup', ky: 'Резервдик көчүрмө сактоо', uz: 'Zaxira nusxa saqlash')))
+                ? tr3('选择保留哪个', 'Таңдау', 'Выбрать версию', 'Choose a version',
+                    ky: 'Версия тандаңыз', uz: 'Versiya tanlang')
+                : tr3('备份', 'Сақтау', 'Сохранить копию', 'Save a backup',
+                    ky: 'Резервдик көчүрмө сактоо',
+                    uz: 'Zaxira nusxa saqlash')))
         : cloud != null && e == null
             ? BusyButton(
                 expand: false,
                 outlined: true,
                 onPressed: () => restoreAsCopy(copy: false),
-                label: tr3('恢复到本设备', 'Осы құрылғыға', 'Восстановить сюда', 'Restore here', ky: 'Бул жерге калыбына келтирүү', uz: 'Shu yerga tiklash'))
+                label: tr3('恢复到本设备', 'Осы құрылғыға', 'Восстановить сюда',
+                    'Restore here',
+                    ky: 'Бул жерге калыбына келтирүү', uz: 'Shu yerga tiklash'))
             : null;
     return ColoredBox(
         color: highlighted ? t.accentSoft : Colors.transparent,
@@ -286,9 +333,13 @@ class _BackupTile extends StatelessWidget {
                         padding: EdgeInsets.zero,
                         alignment: AlignmentDirectional.centerStart),
                     onPressed: () => restoreAsCopy(copy: true),
-                    child: Text(tr3('恢复云端为副本', 'Көшірме ретінде',
+                    child: Text(tr3(
+                        '恢复云端为副本',
+                        'Көшірме ретінде',
                         'Облачную копию — как новый проект',
-                        'Cloud copy as a new design', ky: 'Булуттагы көчүрмө жаңы долбоор катары', uz: 'Bulutdagi nusxa yangi loyiha sifatida'))),
+                        'Cloud copy as a new design',
+                        ky: 'Булуттагы көчүрмө жаңы долбоор катары',
+                        uz: 'Bulutdagi nusxa yangi loyiha sifatida'))),
             ])));
   }
 }

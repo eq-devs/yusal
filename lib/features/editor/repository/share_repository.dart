@@ -154,7 +154,12 @@ final class HttpShareRepository implements ShareRepository {
       'design_updated_at': designUpdatedAt,
       'lines': [
         for (final l in lines)
-          {'key': l.key, 'name': shareName(l.name), 'quantity': l.quantity, 'unit': l.unit}
+          {
+            'key': l.key,
+            'name': shareName(l.name),
+            'quantity': l.quantity,
+            'unit': l.unit
+          }
       ],
       if (picture != null) 'picture': base64Encode(picture),
       if (plan != null) 'plan': base64Encode(plan),

@@ -65,8 +65,8 @@ extension CostScopePart on HouseEditorState {
                                     ky: 'Баары', uz: 'Jami'),
                                 value: e.missing.isEmpty
                                     ? costCash(e.total.round(), e.currency)
-                                    : atLeast(costCash(
-                                        e.total.round(), e.currency))),
+                                    : atLeast(
+                                        costCash(e.total.round(), e.currency))),
                             const SizedBox(height: 10),
                             Text(
                                 [
@@ -80,18 +80,17 @@ extension CostScopePart on HouseEditorState {
                                     height: 1.4,
                                     color: t.muted,
                                     fontFeatures: quoteFigures)),
-                            heading(tr3(
-                                '价格有多准？',
-                                'Баға қаншалықты дәл?',
-                                'Насколько точна цена?',
-                                'How exact is it?',
+                            heading(tr3('价格有多准？', 'Баға қаншалықты дәл?',
+                                'Насколько точна цена?', 'How exact is it?',
                                 ky: 'Баа канчалык так?',
                                 uz: 'Narx qanchalik aniq?')),
                             ..._sure(e, go),
                             const SizedBox(height: 14),
                             ...pageRows([
                               factRow(
-                                  tr3('换便宜的材料', 'Материалды арзанына ауыстыру',
+                                  tr3(
+                                      '换便宜的材料',
+                                      'Материалды арзанына ауыстыру',
                                       'Взять материалы дешевле',
                                       'Choose cheaper materials',
                                       ky: 'Материалды арзанына алмаштыруу',
@@ -117,9 +116,9 @@ extension CostScopePart on HouseEditorState {
   List<Widget> _sure(CostEstimate e, void Function(String page) go) {
     final goods = quoteGoods(e);
     final rough = roughGoods;
-    String items(int n) => tr3(
-        '$n 样', '$n материал', 'материалов: $n', '$n materials',
-        ky: '$n материал', uz: '$n ta material');
+    String items(int n) =>
+        tr3('$n 样', '$n материал', 'материалов: $n', '$n materials',
+            ky: '$n материал', uz: '$n ta material');
     int by(PriceSource s) =>
         goods.where((g) => g.priced && g.first.source == s).length;
     final least = goods.where((g) => !g.priced).length;
@@ -134,8 +133,7 @@ extension CostScopePart on HouseEditorState {
       for (final (s, name) in [
         (
           PriceSource.example,
-          tr3('按示例价', 'Үлгі бағамен', 'По примерным ценам',
-              'At example prices',
+          tr3('按示例价', 'Үлгі бағамен', 'По примерным ценам', 'At example prices',
               ky: 'Үлгү баа менен', uz: 'Namuna narxda')
         ),
         (
@@ -146,8 +144,7 @@ extension CostScopePart on HouseEditorState {
         ),
         (
           PriceSource.own,
-          tr3('按你的价格', 'Өз бағаңызбен', 'По вашим ценам',
-              'At your own prices',
+          tr3('按你的价格', 'Өз бағаңызбен', 'По вашим ценам', 'At your own prices',
               ky: 'Өз бааңыз менен', uz: 'Oʻz narxingizda')
         ),
       ])

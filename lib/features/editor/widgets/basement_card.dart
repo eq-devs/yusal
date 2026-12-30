@@ -21,7 +21,13 @@ extension BasementCardPart on HouseEditorState {
     if (b == null) {
       return InfoCard(title: title, children: [
         Text(
-            tr3('在首层下面挖一个地下室或储藏地窖：混凝土墙和底板，外侧防水。', 'Бірінші қабаттың астында жертөле: бетон қабырға мен еден, сырты гидрооқшауланған.', 'Подвал или погреб под первым этажом: бетонные стены и пол, гидроизоляция снаружи.', 'A basement or cellar under the ground floor: concrete walls and floor, waterproofed outside.', ky: 'Биринчи кабаттын астында жертөлө: бетон дубалдар жана пол, сырты гидроизоляцияланган.', uz: 'Birinchi qavat ostida yertoʻla: beton devorlar va pol, tashqaridan gidroizolyatsiya.'),
+            tr3(
+                '在首层下面挖一个地下室或储藏地窖：混凝土墙和底板，外侧防水。',
+                'Бірінші қабаттың астында жертөле: бетон қабырға мен еден, сырты гидрооқшауланған.',
+                'Подвал или погреб под первым этажом: бетонные стены и пол, гидроизоляция снаружи.',
+                'A basement or cellar under the ground floor: concrete walls and floor, waterproofed outside.',
+                ky: 'Биринчи кабаттын астында жертөлө: бетон дубалдар жана пол, сырты гидроизоляцияланган.',
+                uz: 'Birinchi qavat ostida yertoʻla: beton devorlar va pol, tashqaridan gidroizolyatsiya.'),
             style: TextStyle(fontSize: 13, color: Tokens.of(context).muted)),
         Wrap(spacing: 8, runSpacing: 8, children: [
           Btn(
@@ -95,7 +101,13 @@ extension BasementCardPart on HouseEditorState {
         ],
       ]),
       Text(
-          tr3('地下水高的地块要先打探坑，必要时加排水管。', 'Жер асты суы жоғары болса, алдымен шурф қазып, қажет болса дренаж салыңыз.', 'При высоких грунтовых водах сначала выкопайте шурф и при необходимости сделайте дренаж.', 'Where groundwater is high, dig a test pit first and add a drain if needed.', ky: 'Жер астындагы суу жогору болсо, адегенде шурф казып, керек болсо дренаж жасаңыз.', uz: 'Yer osti suvi baland boʻlsa, avval sinov chuquri qazing, kerak boʻlsa drenaj qiling.'),
+          tr3(
+              '地下水高的地块要先打探坑，必要时加排水管。',
+              'Жер асты суы жоғары болса, алдымен шурф қазып, қажет болса дренаж салыңыз.',
+              'При высоких грунтовых водах сначала выкопайте шурф и при необходимости сделайте дренаж.',
+              'Where groundwater is high, dig a test pit first and add a drain if needed.',
+              ky: 'Жер астындагы суу жогору болсо, адегенде шурф казып, керек болсо дренаж жасаңыз.',
+              uz: 'Yer osti suvi baland boʻlsa, avval sinov chuquri qazing, kerak boʻlsa drenaj qiling.'),
           style: TextStyle(fontSize: 12, color: Tokens.of(context).muted)),
       Wrap(spacing: 8, runSpacing: 8, children: [
         Btn(

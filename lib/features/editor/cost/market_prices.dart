@@ -8,8 +8,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
-import 'package:yusal/features/shared/ui/scope.dart'
-    show requireLogin;
+import 'package:yusal/features/shared/ui/scope.dart' show requireLogin;
 import 'package:yusal/localization/l10n.dart' show failureText;
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/api/api_failure.dart';
@@ -93,8 +92,7 @@ String? _partChange(MarketLine now, MarketLine? was) {
         '${dec(now.quantity.toStringAsFixed(3))} ${unitName(now.unit)}');
   }
   if (was.price != now.price) {
-    parts.add(
-        '${was.price == null ? pendingQuote : groupDigits(was.price!)} → '
+    parts.add('${was.price == null ? pendingQuote : groupDigits(was.price!)} → '
         '${now.price == null ? pendingQuote : groupDigits(now.price!)} ₸/${unitName(now.unit)}');
   }
   if (was.amount != now.amount && parts.isNotEmpty) {

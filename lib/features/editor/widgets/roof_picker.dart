@@ -44,9 +44,12 @@ HouseDocument withRoof(HouseDocument doc, String style) {
 }
 
 String roofStyleName(String style) => switch (style) {
-      'flat' => tr3('平屋顶', 'Тегіс шатыр', 'Плоская крыша', 'Flat roof', ky: 'Жалпак чатыр', uz: 'Tekis tom'),
-      'hip' => tr3('四坡屋顶', 'Төрт беткейлі', 'Вальмовая', 'Hip', ky: 'Төрт капталдуу', uz: 'Toʻrt nishabli'),
-      _ => tr3('双坡屋顶', 'Қос беткейлі', 'Двускатная', 'Gable', ky: 'Эки капталдуу', uz: 'Ikki nishabli'),
+      'flat' => tr3('平屋顶', 'Тегіс шатыр', 'Плоская крыша', 'Flat roof',
+          ky: 'Жалпак чатыр', uz: 'Tekis tom'),
+      'hip' => tr3('四坡屋顶', 'Төрт беткейлі', 'Вальмовая', 'Hip',
+          ky: 'Төрт капталдуу', uz: 'Toʻrt nishabli'),
+      _ => tr3('双坡屋顶', 'Қос беткейлі', 'Двускатная', 'Gable',
+          ky: 'Эки капталдуу', uz: 'Ikki nishabli'),
     };
 
 /// A small side view of each roof style, so the choice is seen, not read.
@@ -128,7 +131,9 @@ extension RoofPickerPart on HouseEditorState {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'),
+                        Text(
+                            tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type',
+                                ky: 'Чатырдын түрү', uz: 'Tom turi'),
                             style: const TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 12),
@@ -159,8 +164,7 @@ extension RoofPickerPart on HouseEditorState {
                                                         : Colors.transparent,
                                                     width: 1.5)),
                                             child: Column(children: [
-                                              RoofIcon(style,
-                                                  color: t.ink),
+                                              RoofIcon(style, color: t.ink),
                                               const SizedBox(height: 6),
                                               Text(roofStyleName(style),
                                                   style: const TextStyle(
@@ -174,7 +178,9 @@ extension RoofPickerPart on HouseEditorState {
                                 '坡度、挑檐和女儿墙高度在“构造细节”里调。',
                                 'Еңіс, карниз және парапет «Құрылым» бетінде.',
                                 'Уклон, свес и высота парапета настраиваются в разделе «Детали конструкции».',
-                                'Slope, overhang and parapet height are set in “Construction details”.', ky: 'Жантаюу, карниздин чыгышы жана парапеттин бийиктиги «Конструкция деталдары» бөлүмүндө коюлат.', uz: 'Nishab, karniz chiqishi va parapet balandligi “Konstruksiya tafsilotlari” boʻlimida belgilanadi.'),
+                                'Slope, overhang and parapet height are set in “Construction details”.',
+                                ky: 'Жантаюу, карниздин чыгышы жана парапеттин бийиктиги «Конструкция деталдары» бөлүмүндө коюлат.',
+                                uz: 'Nishab, karniz chiqishi va parapet balandligi “Konstruksiya tafsilotlari” boʻlimida belgilanadi.'),
                             style: TextStyle(fontSize: 12, color: t.muted)),
                       ])));
         });
@@ -235,7 +241,9 @@ extension AtticControlsPart on HouseEditorState {
     }
     return Btn(
         label: doc.floors.length < 2
-            ? tr3('先加一层再做阁楼', 'Мансарда үшін алдымен қабат қосыңыз',
+            ? tr3(
+                '先加一层再做阁楼',
+                'Мансарда үшін алдымен қабат қосыңыз',
                 'Для мансарды сначала добавьте этаж',
                 'Add a floor first for an attic',
                 ky: 'Мансарда үчүн адегенде кабат кошуңуз',

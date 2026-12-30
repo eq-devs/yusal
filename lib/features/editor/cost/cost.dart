@@ -43,13 +43,15 @@ extension CostTabPart on HouseEditorState {
     final currency = spec.currency ?? languageCurrency;
     final snapshot = spec.marketSnapshot;
     if (snapshot != null) {
-      final key = 'snapshot/${identityHashCode(snapshot)}/$region/${currency.name}';
+      final key =
+          'snapshot/${identityHashCode(snapshot)}/$region/${currency.name}';
       if (priceBookKey != key) {
         priceBookKey = key;
         priceBookOld = false;
         final book = snapshot['book'];
         final matches = snapshot['currency'] == currency.name &&
-            snapshot['region'] == region && snapshot['as_of'] != null;
+            snapshot['region'] == region &&
+            snapshot['as_of'] != null;
         priceBook = matches && book is Map<String, dynamic>
             ? priceBookFromJson(book)
             : null;
@@ -186,11 +188,8 @@ extension CostTabPart on HouseEditorState {
         usual.unit == spec.outerUnit && usual.unit == spec.innerUnit) {
       return;
     }
-    action('SetCost', {
-      'outerUnit': usual.unit,
-      'innerUnit': usual.unit,
-      'usualUnit': true
-    });
+    action('SetCost',
+        {'outerUnit': usual.unit, 'innerUnit': usual.unit, 'usualUnit': true});
     final unit = masonryUnitName(usual.unit);
     if (usual.unit == commonUnit) {
       return notify(tr3('墙改回$unit', 'Қабырға қайтадан: $unit',
@@ -199,13 +198,16 @@ extension CostTabPart on HouseEditorState {
     }
     final city = priceRegionName(region!);
     notify([
-      tr3('$city：$unit更便宜，墙改用它', '$city: $unit арзанырақ, қабырға содан',
+      tr3(
+          '$city：$unit更便宜，墙改用它',
+          '$city: $unit арзанырақ, қабырға содан',
           '$city: $unit дешевле, стены теперь из него',
           '$city: $unit costs less, so the walls use it',
           ky: '$city: $unit арзаныраак, дубал ошондон',
           uz: '$city: $unit arzonroq, devor shundan'),
       if (usual.extra > 0)
-        tr3('保温要加厚约 ${usual.extra} mm',
+        tr3(
+            '保温要加厚约 ${usual.extra} mm',
             'Жылытқышты шамамен ${usual.extra} мм қалыңдату керек',
             'Утеплитель нужен толще примерно на ${usual.extra} мм',
             'The insulation needs about ${usual.extra} mm more',
@@ -242,7 +244,9 @@ extension CostTabPart on HouseEditorState {
           if (known.contains(e.key) && e.value > 0)
             (key: e.key, labour: true, price: e.value),
       ]);
-      notify(tr3('已分享，谢谢', 'Жіберілді, рақмет', 'Отправлено, спасибо', 'Sent, thank you', ky: 'Жөнөтүлдү, рахмат', uz: 'Yuborildi, rahmat'));
+      notify(tr3('已分享，谢谢', 'Жіберілді, рақмет', 'Отправлено, спасибо',
+          'Sent, thank you',
+          ky: 'Жөнөтүлдү, рахмат', uz: 'Yuborildi, rahmat'));
     } on ApiFailure {
       notify(tr3(
           '暂时无法分享，请登录后再试',
@@ -421,7 +425,7 @@ extension CostTabPart on HouseEditorState {
           Text(
               now == null || (now - was).abs() < 1
                   ? whole(was)
-                      : '${whole(was)} → ${whole(now)}',
+                  : '${whole(was)} → ${whole(now)}',
               style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
@@ -507,11 +511,10 @@ extension CostTabPart on HouseEditorState {
     if (costPageTitle case final title?) {
       return Column(children: [
         Row(children: [
-          BackButton(
-              key: const Key('cost-page-back'), onPressed: costBackStep),
+          BackButton(key: const Key('cost-page-back'), onPressed: costBackStep),
           Expanded(
-              child: Text(title,
-                  style: Theme.of(context).textTheme.titleMedium)),
+              child:
+                  Text(title, style: Theme.of(context).textTheme.titleMedium)),
         ]),
         Expanded(child: costPageBody()),
       ]);
@@ -543,32 +546,43 @@ extension CostTabPart on HouseEditorState {
     final currency = e.currency == Currency.kzt
         ? null
         : Seg<Currency>(
-        label: tr3('货币', 'Валюта', 'Валюта', 'Currency',
-            ky: 'Валюта', uz: 'Valyuta'),
-        value: e.currency,
-        items: [
-          for (final c in [Currency.kzt, e.currency]) (c, currencyName(c))
-        ],
-        onChanged: setCostCurrency);
+            label: tr3('货币', 'Валюта', 'Валюта', 'Currency',
+                ky: 'Валюта', uz: 'Valyuta'),
+            value: e.currency,
+            items: [
+              for (final c in [Currency.kzt, e.currency]) (c, currencyName(c))
+            ],
+            onChanged: setCostCurrency);
     final summary = InfoCard(
-        title: '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства',
-                'Construction estimate',
-                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
+        title:
+            '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства', 'Construction estimate', ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${cash(e.total)}',
         // Prices are Kazakhstan's: said in words where ₸ is not known.
         subtitle: (e.currency == Currency.kzt &&
                     (appLang == AppLang.zh || appLang == AppLang.en)
-                ? tr3('金额是坚戈（₸）。', 'Сомалар теңгемен (₸).', 'Суммы в тенге (₸).', 'Amounts are in tenge (₸). ', ky: 'Суммалар теңге менен (₸).', uz: 'Summalar tengeda (₸).')
+                ? tr3('金额是坚戈（₸）。', 'Сомалар теңгемен (₸).',
+                    'Суммы в тенге (₸).', 'Amounts are in tenge (₸). ',
+                    ky: 'Суммалар теңге менен (₸).',
+                    uz: 'Summalar tengeda (₸).')
                 : '') +
             (spec.marketSnapshot != null
-            ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
-            : tr3('单价是 2026 年乡村自建房的大致示例，请换成当地报价。', 'Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.', 'Цены — примерные для сельского дома в 2026 году, замените их местными.', 'Prices are approximate for a rural house in 2026; replace them with local ones.', ky: 'Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.', uz: 'Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.')),
+                ? '${tr3('整屋估算仍含示例价。已定价材料与服务小计', 'Үй сметасына үлгі бағалар кіреді. Бағаланған материалдар мен қызметтер', 'Смета дома включает примерные цены. Подытог по оценённым материалам и услугам', 'House estimate includes indicative prices. Priced materials and services', ky: 'Үй сметасында болжолдуу баалар бар. Бааланган материалдар жана кызматтар', uz: "Uy smetasida taxminiy narxlar bor. Narxlangan materiallar va xizmatlar")}: ${cash(e.marketSubtotal ?? 0)} · $pendingQuote ${e.marketMissingCount} · ${spec.marketSnapshot!['as_of']}'
+                : tr3(
+                    '单价是 2026 年乡村自建房的大致示例，请换成当地报价。',
+                    'Бағалар 2026 жылғы ауыл үйінің шамамен алынған мысалы, жергілікті бағамен ауыстырыңыз.',
+                    'Цены — примерные для сельского дома в 2026 году, замените их местными.',
+                    'Prices are approximate for a rural house in 2026; replace them with local ones.',
+                    ky: 'Баалар 2026-жылдагы айылдык үй үчүн болжолдуу; жергиликтүү бааларга алмаштырыңыз.',
+                    uz: 'Narxlar 2026-yil uchun qishloq uyi boʻyicha taxminiy; mahalliy narxlarga almashtiring.')),
         trailing: wide ? currency : null,
         children: [
           if (!budgetDetailsOpen)
-            Align(alignment: Alignment.centerLeft, child: Btn(
-                key: const Key('budget-view-model'),
-                label: modelCostsLabel, icon: YIcons.layers,
-                onPressed: () => inspectBudgetPart(null))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Btn(
+                    key: const Key('budget-view-model'),
+                    label: modelCostsLabel,
+                    icon: YIcons.layers,
+                    onPressed: () => inspectBudgetPart(null))),
           if (!wide && currency != null)
             Padding(
                 padding: const EdgeInsets.only(top: 10),
@@ -648,16 +662,22 @@ extension CostTabPart on HouseEditorState {
                       icon: YIcons.location,
                       onPressed: pickRegion),
                 if (e.currency == Currency.kzt)
-                  Btn(key: const Key('cost-check-prices'),
-                      label: gapsTitle, icon: YIcons.check,
+                  Btn(
+                      key: const Key('cost-check-prices'),
+                      label: gapsTitle,
+                      icon: YIcons.check,
                       onPressed: () => openCostPage('gaps')),
-                Btn(key: const Key('cost-open-site'),
-                    label: siteTitle, icon: YIcons.budget,
+                Btn(
+                    key: const Key('cost-open-site'),
+                    label: siteTitle,
+                    icon: YIcons.budget,
                     onPressed: () => openCostPage('site')),
                 if (e.currency == Currency.kzt)
-                  Btn(key: const Key('budget-market-prices'),
+                  Btn(
+                      key: const Key('budget-market-prices'),
                       label: marketTitle,
-                      icon: YIcons.layers, onPressed: reviewMarketPrices),
+                      icon: YIcons.layers,
+                      onPressed: reviewMarketPrices),
                 costScopeRows(e, fill: false),
                 setting(
                     tr3('外墙用什么砌', 'Сыртқы қабырға неден қаланады',
@@ -745,11 +765,11 @@ extension CostTabPart on HouseEditorState {
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (proPages)
               Btn(
-                label: tr3('施工进度', 'Құрылыс кестесі', 'График строительства',
-                    'Build schedule',
-                    ky: 'Курулуш графиги', uz: 'Qurilish jadvali'),
-                icon: YIcons.calendar,
-                onPressed: () => showTab('build')),
+                  label: tr3('施工进度', 'Құрылыс кестесі', 'График строительства',
+                      'Build schedule',
+                      ky: 'Курулуш графиги', uz: 'Qurilish jadvali'),
+                  icon: YIcons.calendar,
+                  onPressed: () => showTab('build')),
             if (spec.prices.isNotEmpty)
               Btn(
                   label: tr3(
@@ -776,9 +796,17 @@ extension CostTabPart on HouseEditorState {
           ]),
         ]);
     final attic = history.present.roof.attic;
-    const modeled = {'outerWalls', 'innerWalls', 'floors', 'foundation', 'roof', 'openings'};
-    final locateLabel = tr3('在模型中查看', 'Модельде көру', 'Показать в модели',
-        'Show in model', ky: 'Моделден көрүү', uz: 'Modelda koʻrish');
+    const modeled = {
+      'outerWalls',
+      'innerWalls',
+      'floors',
+      'foundation',
+      'roof',
+      'openings'
+    };
+    final locateLabel = tr3(
+        '在模型中查看', 'Модельде көру', 'Показать в модели', 'Show in model',
+        ky: 'Моделден көрүү', uz: 'Modelda koʻrish');
     Widget stageCard(String stage) {
       final lines = e.lines.where((l) => l.stage == stage && !l.custom);
       final self = e.selfBuild.contains(stage);
@@ -812,7 +840,8 @@ extension CostTabPart on HouseEditorState {
             if (parts.isNotEmpty)
               Wrap(spacing: 6, runSpacing: 4, children: [
                 for (final part in parts)
-                  Btn(key: ValueKey('budget-locate-$stage-$part'),
+                  Btn(
+                      key: ValueKey('budget-locate-$stage-$part'),
                       icon: YIcons.layers,
                       label: '$locateLabel · ${costPartName(part)}',
                       onPressed: () => inspectBudgetPart(part)),
@@ -849,9 +878,7 @@ extension CostTabPart on HouseEditorState {
                             numeric: true,
                             highlight: l.ownLabour,
                             onTap: () => editLabour(l, e.currency)),
-                  TableCellData(
-                      groupDigits(
-                          l.total + e.lineLabour(l)),
+                  TableCellData(groupDigits(l.total + e.lineLabour(l)),
                       numeric: true),
                 ]
             ]),
@@ -925,7 +952,9 @@ extension CostTabPart on HouseEditorState {
     final materials = InfoCard(
         title:
             '${tr3('材料清单', 'Материалдар тізімі', 'Список материалов', 'Materials list', ky: 'Материалдардын тизмеси', uz: 'Materiallar roʻyxati')} · ${cash(listTotal)}',
-        subtitle: tr3('不含人工。', 'Жұмыс ақысы кірмейді.', 'Без работы.', 'Labour not included.', ky: 'Жумуш акысы кирбейт.', uz: 'Ish haqi kirmaydi.'),
+        subtitle: tr3('不含人工。', 'Жұмыс ақысы кірмейді.', 'Без работы.',
+            'Labour not included.',
+            ky: 'Жумуш акысы кирбейт.', uz: 'Ish haqi kirmaydi.'),
         children: [
           const SizedBox(height: 8),
           Align(
@@ -978,37 +1007,60 @@ extension CostTabPart on HouseEditorState {
                 ]
             ]),
           ],
-          Note(tr3('结构配筋以工程师的设计为准，下单前请和施工队核对。', 'Арматураны инженер жобасы анықтайды, тапсырыс алдында құрылысшымен тексеріңіз.', 'Армирование определяет проект инженера; перед заказом сверьтесь с бригадой.', 'Reinforcement is for an engineer to design; check with your builder before ordering.', ky: 'Арматураны инженердин долбоору аныктайт; буйрутма алдында бригада менен текшериңиз.', uz: 'Armaturani muhandis loyihasi belgilaydi; buyurtmadan oldin brigada bilan tekshiring.')),
+          Note(tr3(
+              '结构配筋以工程师的设计为准，下单前请和施工队核对。',
+              'Арматураны инженер жобасы анықтайды, тапсырыс алдында құрылысшымен тексеріңіз.',
+              'Армирование определяет проект инженера; перед заказом сверьтесь с бригадой.',
+              'Reinforcement is for an engineer to design; check with your builder before ordering.',
+              ky: 'Арматураны инженердин долбоору аныктайт; буйрутма алдында бригада менен текшериңиз.',
+              uz: 'Armaturani muhandis loyihasi belgilaydi; buyurtmadan oldin brigada bilan tekshiring.')),
         ]);
     final focus = budgetDetailsOpen && costStage == null ? costFocus : null;
     final selected = focus == null ? null : this.costParts().of(focus);
-    return KeyedSubtree(key: PageStorageKey('budget-${budgetDetailsOpen ? focus ?? 'all' : 'project'}'), child: page([
-      if (selected != null && selected.lines.any((line) => !line.custom))
-        InfoCard(
-          key: const Key('budget-related-lines'),
-          title: costPartName(selected.part),
-          children: [Material(type: MaterialType.transparency, child: Column(children: [
-            for (final line in selected.lines.where((l) => !l.custom))
-            ListTile(title: Text(costLineName(line.key)),
-                subtitle: Text('${qty(line.quantity)} ${unitName(line.unit)} × ${cash(line.price)}/${unitName(line.unit)}'),
-                trailing: const Icon(YIcons.edit, size: 16),
-                onTap: () => editPrice(line, e.currency))]))]),
-      summary,
-      grid2([
-        for (final s in stages.where((s) => s != 'other')) stageCard(s),
-        own
-      ]),
-      materials,
-      if (regional.isNotEmpty)
-        Note(tr3(
-            '◆ 是${priceRegionName(spec.region ?? 'kz')}的地区价，来源：${regional.map((q) => priceSourceName(q.source)).toSet().join('、')}；最新日期 ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}。',
-            '◆ — ${priceRegionName(spec.region ?? 'kz')} аймағының бағасы, дереккөз: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; соңғы күні ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
-            '◆ — цена региона «${priceRegionName(spec.region ?? 'kz')}», источник: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; последняя дата ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
-            '◆ marks a price of the region “${priceRegionName(spec.region ?? 'kz')}”, source: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; latest date ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
-            ky: '◆ — «${priceRegionName(spec.region ?? 'kz')}» аймагынын баасы, булак: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; акыркы күнү ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
-            uz: '◆ — “${priceRegionName(spec.region ?? 'kz')}” hududi narxi, manba: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; oxirgi sana ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.')),
-      Note(tr3('点单价可修改，清空恢复示例价。', 'Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады.', 'Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена.', "Tap a price to change it; clear the field to get the approximate price back.", ky: 'Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз.', uz: 'Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang.')),
-    ]));
+    return KeyedSubtree(
+        key: PageStorageKey(
+            'budget-${budgetDetailsOpen ? focus ?? 'all' : 'project'}'),
+        child: page([
+          if (selected != null && selected.lines.any((line) => !line.custom))
+            InfoCard(
+                key: const Key('budget-related-lines'),
+                title: costPartName(selected.part),
+                children: [
+                  Material(
+                      type: MaterialType.transparency,
+                      child: Column(children: [
+                        for (final line
+                            in selected.lines.where((l) => !l.custom))
+                          ListTile(
+                              title: Text(costLineName(line.key)),
+                              subtitle: Text(
+                                  '${qty(line.quantity)} ${unitName(line.unit)} × ${cash(line.price)}/${unitName(line.unit)}'),
+                              trailing: const Icon(YIcons.edit, size: 16),
+                              onTap: () => editPrice(line, e.currency))
+                      ]))
+                ]),
+          summary,
+          grid2([
+            for (final s in stages.where((s) => s != 'other')) stageCard(s),
+            own
+          ]),
+          materials,
+          if (regional.isNotEmpty)
+            Note(tr3(
+                '◆ 是${priceRegionName(spec.region ?? 'kz')}的地区价，来源：${regional.map((q) => priceSourceName(q.source)).toSet().join('、')}；最新日期 ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}。',
+                '◆ — ${priceRegionName(spec.region ?? 'kz')} аймағының бағасы, дереккөз: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; соңғы күні ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
+                '◆ — цена региона «${priceRegionName(spec.region ?? 'kz')}», источник: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; последняя дата ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
+                '◆ marks a price of the region “${priceRegionName(spec.region ?? 'kz')}”, source: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; latest date ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
+                ky: '◆ — «${priceRegionName(spec.region ?? 'kz')}» аймагынын баасы, булак: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; акыркы күнү ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.',
+                uz: '◆ — “${priceRegionName(spec.region ?? 'kz')}” hududi narxi, manba: ${regional.map((q) => priceSourceName(q.source)).toSet().join(', ')}; oxirgi sana ${regional.map((q) => q.date).reduce((a, b) => a.compareTo(b) >= 0 ? a : b)}.')),
+          Note(tr3(
+              '点单价可修改，清空恢复示例价。',
+              'Бағаны басып өзгертіңіз, бос қалдырсаңыз мысал баға қайтады.',
+              'Нажмите на цену, чтобы изменить её; очистите поле — вернётся примерная цена.',
+              "Tap a price to change it; clear the field to get the approximate price back.",
+              ky: 'Бааны өзгөртүү үчүн басыңыз; болжолдуу бааны кайтаруу үчүн талааны тазалаңыз.',
+              uz: 'Narxni oʻzgartirish uchun bosing; taxminiy narxni qaytarish uchun maydonni tozalang.')),
+        ]));
   }
 
   /// Every price of the estimate with, beside it, what the region's list
@@ -1040,7 +1092,8 @@ extension CostTabPart on HouseEditorState {
     return Padding(
         key: const Key('cost-prices'),
         padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final (i, l) in lines.indexed) ...[
             if (i > 0) Divider(height: 1, color: t.line),
             InkWell(

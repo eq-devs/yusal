@@ -63,7 +63,8 @@ typedef StoredDesign = ({List<int>? document, Map<String, List<int>> sides});
 
 final _oldVersion = RegExp(r'^version-.*\.house$');
 
-String _newName(String name) => name.replaceFirst(RegExp(r'\.house$'), '.uisal');
+String _newName(String name) =>
+    name.replaceFirst(RegExp(r'\.house$'), '.uisal');
 
 /// Null when it is over the size limit, which could not be opened before
 /// either.

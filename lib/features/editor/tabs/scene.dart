@@ -31,8 +31,8 @@ extension SceneTabPart on HouseEditorState {
         shape: CircleBorder(side: BorderSide(color: t.line)),
         child: IconButton(
             key: const ValueKey('scene-fit'),
-            tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран',
-                'Fit to screen',
+            tooltip: tr3(
+                '适配画面', 'Экранға сыйғызу', 'Вписать в экран', 'Fit to screen',
                 ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
             onPressed: refitScene,
             icon: const Icon(YIcons.fit, size: 22)));
@@ -80,69 +80,75 @@ extension SceneTabPart on HouseEditorState {
             Positioned.fill(
                 child: Semantics(
                     image: true,
-                    label: tr3('房子的 3D 画面', 'Үйдің 3D көрінісі',
-                        '3D-вид дома', '3D view of the house',
+                    label: tr3('房子的 3D 画面', 'Үйдің 3D көрінісі', '3D-вид дома',
+                        '3D view of the house',
                         ky: 'Үйдүн 3D көрүнүшү', uz: 'Uyning 3D koʻrinishi'),
                     child: SceneView(
-                    key: ValueKey(walk),
-                    doc: history.present,
-                    derived: derived,
-                    roomName: displayRoomName,
-                    settings: settings,
-                    walk: walk,
-                    view: sceneView,
-                    viewToken: sceneViewToken,
-                    walkStart: walkStart,
-                    walkFloor: floorIndex,
-                    // A part stands out by the rest going faint.
-                    selected:
-                        look?.natural == true && look!.focus != null
+                        key: ValueKey(walk),
+                        doc: history.present,
+                        derived: derived,
+                        roomName: displayRoomName,
+                        settings: settings,
+                        walk: walk,
+                        view: sceneView,
+                        viewToken: sceneViewToken,
+                        walkStart: walkStart,
+                        walkFloor: floorIndex,
+                        // A part stands out by the rest going faint.
+                        selected: look?.natural == true && look!.focus != null
                             ? null
                             : scenePicked,
-                    outsideLabel: tr3('室外', 'Сыртта', 'Снаружи', 'Outside',
-                        ky: 'Сырты', uz: 'Tashqari'),
-                    inWallLabel: tr3('墙内', 'Қабырға ішінде', 'Внутри стены',
-                        'Inside the wall',
-                        ky: 'Дубалдын ичи', uz: 'Devor ichi'),
-                    areaUnit: unitM2,
-                    adjusting: sceneAdjusting,
-                    still: sceneStill,
-                    cost: look,
-                    tags: look == null || look.natural
-                        ? const []
-                        : costTags(look, differences),
-                    tagStyle: SceneTagStyle(
-                        panel: t.panel,
-                        ink: t.ink,
-                        muted: t.muted,
-                        line: t.line),
-                    // The corner the "fit" button stands in.
-                    tagCorner: const Size(64, 164),
-                    tagObstacles: [
-                      if (cost && docked)
-                        Rect.fromLTWH(0, 0, side + 8, box.maxHeight),
-                      if (cost && docked && costHeatOn)
-                        Rect.fromLTWH(side + 16, 0, 210, 128),
-                      if (cost && !docked) ...[
-                        Rect.fromLTWH(
-                            0, 0, math.min(368.0, box.maxWidth - 68), (costHudExpanded ? 132 : 74) + (costHeatOn ? 128 : 0)),
-                        Rect.fromLTWH(
-                            0,
-                            box.maxHeight - costSnaps[costSheet] - 8,
-                            box.maxWidth,
-                            costSnaps[costSheet] + 8),
-                      ],
-                    ],
-                    onPick: walk
-                        ? null
-                        : (source) => update(() {
-                              scenePicked = source;
-                              // A part looked at is a matter of cost again.
-                              if (source != null && cost && costStage == null) {
-                                costPlanMode = false;
-                                if (!docked && costSheet == 0) costSheet = 1;
-                              }
-                            })))),
+                        outsideLabel: tr3('室外', 'Сыртта', 'Снаружи', 'Outside',
+                            ky: 'Сырты', uz: 'Tashqari'),
+                        inWallLabel: tr3('墙内', 'Қабырға ішінде', 'Внутри стены',
+                            'Inside the wall',
+                            ky: 'Дубалдын ичи', uz: 'Devor ichi'),
+                        areaUnit: unitM2,
+                        adjusting: sceneAdjusting,
+                        still: sceneStill,
+                        cost: look,
+                        tags: look == null || look.natural
+                            ? const []
+                            : costTags(look, differences),
+                        tagStyle: SceneTagStyle(
+                            panel: t.panel,
+                            ink: t.ink,
+                            muted: t.muted,
+                            line: t.line),
+                        // The corner the "fit" button stands in.
+                        tagCorner: const Size(64, 164),
+                        tagObstacles: [
+                          if (cost && docked)
+                            Rect.fromLTWH(0, 0, side + 8, box.maxHeight),
+                          if (cost && docked && costHeatOn)
+                            Rect.fromLTWH(side + 16, 0, 210, 128),
+                          if (cost && !docked) ...[
+                            Rect.fromLTWH(
+                                0,
+                                0,
+                                math.min(368.0, box.maxWidth - 68),
+                                (costHudExpanded ? 132 : 74) +
+                                    (costHeatOn ? 128 : 0)),
+                            Rect.fromLTWH(
+                                0,
+                                box.maxHeight - costSnaps[costSheet] - 8,
+                                box.maxWidth,
+                                costSnaps[costSheet] + 8),
+                          ],
+                        ],
+                        onPick: walk
+                            ? null
+                            : (source) => update(() {
+                                  scenePicked = source;
+                                  // A part looked at is a matter of cost again.
+                                  if (source != null &&
+                                      cost &&
+                                      costStage == null) {
+                                    costPlanMode = false;
+                                    if (!docked && costSheet == 0)
+                                      costSheet = 1;
+                                  }
+                                })))),
             if (cost)
               Positioned(
                   left: 8,
@@ -201,14 +207,9 @@ extension SceneTabPart on HouseEditorState {
                         ],
                       ))),
             if (scenePicked != null && !walk && !costView && !phone)
-              Positioned(
-                left: 10, top: 10, right: 10, child: pickedChip()),
+              Positioned(left: 10, top: 10, right: 10, child: pickedChip()),
             // Turned or zoomed away, the house comes back with one press.
-            if (cost)
-              Positioned(
-                  right: 8,
-                  top: 8,
-                  child: sceneFitButton()),
+            if (cost) Positioned(right: 8, top: 8, child: sceneFitButton()),
             // Where the money is, at a glance: the dearer the part, the deeper.
             if (cost)
               Positioned(
@@ -255,10 +256,7 @@ extension SceneTabPart on HouseEditorState {
             // Within thumb reach on the stage itself: frame the house again
             // after turning or zooming away (CAD viewers' "zoom to fit").
             if (!walk && !costView && !phone)
-              Positioned(
-                  right: 8,
-                  bottom: 8,
-                  child: sceneFitButton()),
+              Positioned(right: 8, bottom: 8, child: sceneFitButton()),
           ]);
         });
     // On a phone the house has the page: its tools are in the bar.
@@ -331,7 +329,8 @@ extension SceneTabPart on HouseEditorState {
       case WallSource():
         return tr3('墙体', 'Қабырға', 'Стена', 'Wall', ky: 'Дубал', uz: 'Devor');
       case StairSource():
-        return tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs', ky: 'Тепкич', uz: 'Zinapoya');
+        return tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
+            ky: 'Тепкич', uz: 'Zinapoya');
       case PartSource(:final part):
         return costPartName(part);
     }
@@ -358,8 +357,9 @@ extension SceneTabPart on HouseEditorState {
               TextButton.icon(
                   onPressed: () => openInPlan(source),
                   icon: const Icon(YIcons.edit, size: 16),
-                  label:
-                      Text(tr3('在 2D 中编辑', '2D-де өзгерту', 'Изменить в 2D', 'Edit in 2D', ky: '2D форматта түзөтүү', uz: '2D da tahrirlash'))),
+                  label: Text(tr3('在 2D 中编辑', '2D-де өзгерту', 'Изменить в 2D',
+                      'Edit in 2D',
+                      ky: '2D форматта түзөтүү', uz: '2D da tahrirlash'))),
               IconButton(
                   tooltip: closeText,
                   visualDensity: VisualDensity.compact,
@@ -420,11 +420,13 @@ extension SceneTabPart on HouseEditorState {
   void refitScene() => update(() => sceneViewToken++);
 
   String sceneStyleName(SceneStyle style) => switch (style) {
-        SceneStyle.shaded ||
-        SceneStyle.plain =>
-          tr3('着色', 'Түрлі түсті', 'Цвет', 'Colour', ky: 'Түстүү', uz: 'Rangli'),
-        SceneStyle.white => tr3('白模', 'Ақ макет', 'Белый макет', 'White model', ky: 'Ак макет', uz: 'Oq maket'),
-        SceneStyle.lines => tr3('线稿', 'Сызба', 'Линии', 'Lines', ky: 'Сызыктар', uz: 'Chiziqlar'),
+        SceneStyle.shaded || SceneStyle.plain => tr3(
+            '着色', 'Түрлі түсті', 'Цвет', 'Colour',
+            ky: 'Түстүү', uz: 'Rangli'),
+        SceneStyle.white => tr3('白模', 'Ақ макет', 'Белый макет', 'White model',
+            ky: 'Ак макет', uz: 'Oq maket'),
+        SceneStyle.lines =>
+          tr3('线稿', 'Сызба', 'Линии', 'Lines', ky: 'Сызыктар', uz: 'Chiziqlar'),
       };
 
   /// The 3D view as a large picture, to save or send.
@@ -442,8 +444,9 @@ extension SceneTabPart on HouseEditorState {
                   child: CircularProgressIndicator(strokeWidth: 2.5)),
               const SizedBox(width: 16),
               Expanded(
-                  child: Text(tr3(
-                      '正在生成图片…', 'Сурет жасалуда…', 'Создаётся картинка…', 'Making the picture…', ky: 'Сүрөт жасалууда…', uz: 'Rasm tayyorlanmoqda…'))),
+                  child: Text(tr3('正在生成图片…', 'Сурет жасалуда…',
+                      'Создаётся картинка…', 'Making the picture…',
+                      ky: 'Сүрөт жасалууда…', uz: 'Rasm tayyorlanmoqda…'))),
             ]))));
     Uint8List? bytes;
     try {
@@ -457,8 +460,15 @@ extension SceneTabPart on HouseEditorState {
     if (!mounted) return;
     Navigator.of(context, rootNavigator: true).pop();
     if (bytes == null) {
-      showToast(context, tr3('图片没有生成，请再试一次', 'Сурет жасалмады, қайталап көріңіз',
-              'Картинка не создана, попробуйте ещё раз', "The picture wasn't made; try again", ky: 'Сүрөт жасалган жок, кайра аракет кылыңыз', uz: 'Rasm yaratilmadi, qaytadan urinib koʻring'));
+      showToast(
+          context,
+          tr3(
+              '图片没有生成，请再试一次',
+              'Сурет жасалмады, қайталап көріңіз',
+              'Картинка не создана, попробуйте ещё раз',
+              "The picture wasn't made; try again",
+              ky: 'Сүрөт жасалган жок, кайра аракет кылыңыз',
+              uz: 'Rasm yaratilmadi, qaytadan urinib koʻring'));
       return;
     }
     final base = exportBaseName(history.present.meta.name);
@@ -488,11 +498,13 @@ extension SceneTabPart on HouseEditorState {
           selected: s.roof,
           onChanged: (v) => set(s.copyWith(roof: v))),
       PillToggle(
-          label: tr3('家具', 'Жиһаз', 'Мебель', 'Furniture', ky: 'Эмерек', uz: 'Mebel'),
+          label: tr3('家具', 'Жиһаз', 'Мебель', 'Furniture',
+              ky: 'Эмерек', uz: 'Mebel'),
           selected: s.furniture,
           onChanged: (v) => set(s.copyWith(furniture: v))),
       PillToggle(
-          label: tr3('地基', 'Іргетас', 'Фундамент', 'Foundation', ky: 'Пайдубал', uz: 'Poydevor'),
+          label: tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
+              ky: 'Пайдубал', uz: 'Poydevor'),
           selected: s.foundation,
           onChanged: (v) => set(s.copyWith(foundation: v))),
       if (history.present.extras.site != null)
@@ -501,7 +513,8 @@ extension SceneTabPart on HouseEditorState {
             selected: s.site,
             onChanged: (v) => set(s.copyWith(site: v))),
       PillToggle(
-          label: tr3('剖切', 'Кесу', 'Разрез', 'Section', ky: 'Кесилиш', uz: 'Kesim'),
+          label: tr3('剖切', 'Кесу', 'Разрез', 'Section',
+              ky: 'Кесилиш', uz: 'Kesim'),
           selected: s.cut,
           onChanged: (v) => set(s.copyWith(cut: v))),
       // The look of the model, as the visual styles of a CAD viewport:
@@ -559,7 +572,9 @@ extension SceneTabPart on HouseEditorState {
     final s = sceneSettings;
     final top = math.max(3.0, derived.height / 1000);
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Text(tr3('剖切高度', 'Кесу биіктігі', 'Высота разреза', 'Section height', ky: 'Кесилиштин бийиктиги', uz: 'Kesim balandligi'),
+      Text(
+          tr3('剖切高度', 'Кесу биіктігі', 'Высота разреза', 'Section height',
+              ky: 'Кесилиштин бийиктиги', uz: 'Kesim balandligi'),
           style: TextStyle(fontSize: 13, color: t.muted)),
       SizedBox(
           width: width,
@@ -595,7 +610,8 @@ extension SceneTabPart on HouseEditorState {
             ]);
     return [
       labelled(
-          tr3('日照时间', 'Күн уақыты', 'Время суток', 'Time of day', ky: 'Күндүн убагы', uz: 'Kun vaqti'),
+          tr3('日照时间', 'Күн уақыты', 'Время суток', 'Time of day',
+              ky: 'Күндүн убагы', uz: 'Kun vaqti'),
           SizedBox(
               width: 170,
               child: Slider(
@@ -611,7 +627,9 @@ extension SceneTabPart on HouseEditorState {
                   }))),
       Text(hh, style: mono(size: 12)),
       labelled(
-          tr3('图纸上方朝向', 'Сызбаның жоғарғы жағы', 'Верх чертежа', 'Top of drawing', ky: 'Чийменин үстү', uz: 'Chizma tepasi'),
+          tr3('图纸上方朝向', 'Сызбаның жоғарғы жағы', 'Верх чертежа',
+              'Top of drawing',
+              ky: 'Чийменин үстү', uz: 'Chizma tepasi'),
           DropdownButton<int>(
               value: north,
               underline: const SizedBox.shrink(),
@@ -631,7 +649,8 @@ extension SceneTabPart on HouseEditorState {
               })),
       if (floors.length > 1)
         labelled(
-            tr3('显示到', 'Көрсету', 'Показывать до', 'Show up to', ky: 'Көрсөтүү чеги', uz: 'Koʻrsatish chegarasi'),
+            tr3('显示到', 'Көрсету', 'Показывать до', 'Show up to',
+                ky: 'Көрсөтүү чеги', uz: 'Koʻrsatish chegarasi'),
             Seg<int>(
                 value: math.min(s.maxFloor, floors.length - 1),
                 items: [
@@ -671,7 +690,9 @@ extension SceneTabPart on HouseEditorState {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(tr3('视角', 'Көрініс', 'Вид', 'View', ky: 'Көрүнүш', uz: 'Koʻrinish'),
+            Text(
+                tr3('视角', 'Көрініс', 'Вид', 'View',
+                    ky: 'Көрүнүш', uz: 'Koʻrinish'),
                 style: TextStyle(fontSize: 13, color: t.muted)),
             ...viewButtons(),
           ]),
@@ -684,7 +705,13 @@ extension SceneTabPart on HouseEditorState {
       Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-              tr3('单指拖动旋转 · 双指缩放/平移', 'Бір саусақпен айналдырыңыз · екі саусақпен үлкейтіңіз/жылжытыңыз', 'Вращайте одним пальцем · масштабируйте и сдвигайте двумя', 'Rotate with one finger · zoom and pan with two', ky: 'Бир манжа менен буруңуз · эки манжа менен чоңойтуп жылдырыңыз', uz: 'Bir barmoq bilan aylantiring · ikki barmoq bilan kattalashtiring va suring'),
+              tr3(
+                  '单指拖动旋转 · 双指缩放/平移',
+                  'Бір саусақпен айналдырыңыз · екі саусақпен үлкейтіңіз/жылжытыңыз',
+                  'Вращайте одним пальцем · масштабируйте и сдвигайте двумя',
+                  'Rotate with one finger · zoom and pan with two',
+                  ky: 'Бир манжа менен буруңуз · эки манжа менен чоңойтуп жылдырыңыз',
+                  uz: 'Bir barmoq bilan aylantiring · ikki barmoq bilan kattalashtiring va suring'),
               style: TextStyle(fontSize: 12, color: t.muted))),
     ];
   }
@@ -710,10 +737,14 @@ extension SceneTabPart on HouseEditorState {
           runSpacing: 6,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(tr3('去往', 'Бару:', 'Перейти:', 'Go to:', ky: 'Өтүү:', uz: 'Oʻtish:'),
+            Text(
+                tr3('去往', 'Бару:', 'Перейти:', 'Go to:',
+                    ky: 'Өтүү:', uz: 'Oʻtish:'),
                 style: TextStyle(fontSize: 13, color: t.muted)),
             Btn(
-                label: tr3('门外', 'Есік алды', 'Перед входом', 'In front of the entrance', ky: 'Кире бериштин алдында', uz: 'Kirish oldida'),
+                label: tr3('门外', 'Есік алды', 'Перед входом',
+                    'In front of the entrance',
+                    ky: 'Кире бериштин алдында', uz: 'Kirish oldida'),
                 icon: YIcons.door,
                 onPressed: () => update(() => walkStart = null)),
             for (final room in floor.rooms)
@@ -729,7 +760,8 @@ extension SceneTabPart on HouseEditorState {
                       go(spot.x, spot.y, spot.yaw);
                     }),
             Btn(
-                label: tr3('后院', 'Аула', 'Задний двор', 'Backyard', ky: 'Арткы короо', uz: 'Orqa hovli'),
+                label: tr3('后院', 'Аула', 'Задний двор', 'Backyard',
+                    ky: 'Арткы короо', uz: 'Orqa hovli'),
                 icon: YIcons.tree,
                 // Behind the house, looking back at it.
                 onPressed: () => go(w / 2, d + 4000, math.pi)),
@@ -751,7 +783,13 @@ extension SceneTabPart on HouseEditorState {
       Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Text(
-              tr3('左下摇杆移动，拖动画面转头。', 'Сол жақ төмендегі джойстикпен жүріңіз, экранды сүйреп бұрылыңыз.', 'Двигайтесь джойстиком слева внизу, поворачивайтесь, проводя по экрану.', "Move with the joystick at the bottom left and turn by swiping the screen.", ky: 'Сол ылдыйдагы джойстик менен жүрүп, экранды сүрүп бурулуңуз.', uz: 'Chap pastdagi joystik bilan yuring, ekranni surib buriling.'),
+              tr3(
+                  '左下摇杆移动，拖动画面转头。',
+                  'Сол жақ төмендегі джойстикпен жүріңіз, экранды сүйреп бұрылыңыз.',
+                  'Двигайтесь джойстиком слева внизу, поворачивайтесь, проводя по экрану.',
+                  "Move with the joystick at the bottom left and turn by swiping the screen.",
+                  ky: 'Сол ылдыйдагы джойстик менен жүрүп, экранды сүрүп бурулуңуз.',
+                  uz: 'Chap pastdagi joystik bilan yuring, ekranni surib buriling.'),
               style: TextStyle(fontSize: 12, color: t.muted))),
     ];
   }

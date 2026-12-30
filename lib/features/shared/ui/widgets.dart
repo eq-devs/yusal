@@ -129,7 +129,10 @@ double glassAlpha(BuildContext context, double overBlur,
 /// just paints [child]. Clip it to the surface's shape.
 class Frost extends StatelessWidget {
   const Frost(
-      {super.key, required this.sigma, required this.child, this.small = false});
+      {super.key,
+      required this.sigma,
+      required this.child,
+      this.small = false});
   final double sigma;
   final Widget child;
 
@@ -196,26 +199,27 @@ class YCard extends StatelessWidget {
             // shadow, paired with Pressable's small scale.
             child: Builder(
                 builder: (context) => AnimatedContainer(
-                duration: Motion.fast,
-                curve: Motion.settle,
-                decoration: BoxDecoration(
-                    color: color ?? t.card,
-                    borderRadius: BorderRadius.circular(yRadius),
-                    border: Border.all(color: t.line),
-                    // Flat: a card is its fill and its hairline. Only one
-                    // that asks for a shadow, or is under a mouse, has one.
-                    boxShadow: Pressable.hovering(context)
-                        ? liftedShadow(t)
-                        : shadow
-                            ? t.softShadow
-                            : null),
-                child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
+                    duration: Motion.fast,
+                    curve: Motion.settle,
+                    decoration: BoxDecoration(
+                        color: color ?? t.card,
                         borderRadius: BorderRadius.circular(yRadius),
-                        splashFactory: NoSplash.splashFactory,
-                        onTap: onTap,
-                        child: Padding(padding: padding, child: child)))))));
+                        border: Border.all(color: t.line),
+                        // Flat: a card is its fill and its hairline. Only one
+                        // that asks for a shadow, or is under a mouse, has one.
+                        boxShadow: Pressable.hovering(context)
+                            ? liftedShadow(t)
+                            : shadow
+                                ? t.softShadow
+                                : null),
+                    child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                            borderRadius: BorderRadius.circular(yRadius),
+                            splashFactory: NoSplash.splashFactory,
+                            onTap: onTap,
+                            child:
+                                Padding(padding: padding, child: child)))))));
   }
 }
 
@@ -399,41 +403,43 @@ class EmptyState extends StatelessWidget {
     return RiseIn(
         distance: Motion.rise,
         child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-        // In the middle of the width it is given, whatever the length of
-        // its title: a page that is only this is not always centred.
-        child: Align(
-            alignment: Alignment.topCenter,
-            heightFactor: 1,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-          // The picture sits on a lump of clay over a field of printed
-          // dots: an empty page still has something made on it.
-          if (art != null) ...[
-            art!,
-            const SizedBox(height: YSpace.md),
-          ] else ...[
-            HalftoneDots(
-                child: ClayBadge(
-                    child: yicon != null
-                        ? YusalIcon(yicon!, size: 40, color: t.ink, mono: true)
-                        : Icon(icon, size: 40, color: t.ink))),
-            const SizedBox(height: 6),
-          ],
-          // A few centred lines: none ends in a word on its own.
-          Balanced(
-              child: Text(title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: YFont.heading, fontWeight: FontWeight.w700))),
-          if (body != null) ...[
-            const SizedBox(height: 6),
-            Balanced(
-                child: Text(body!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: t.muted))),
-          ],
-          if (action != null) ...[const SizedBox(height: 18), action!],
-        ]))));
+            padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+            // In the middle of the width it is given, whatever the length of
+            // its title: a page that is only this is not always centred.
+            child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: 1,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  // The picture sits on a lump of clay over a field of printed
+                  // dots: an empty page still has something made on it.
+                  if (art != null) ...[
+                    art!,
+                    const SizedBox(height: YSpace.md),
+                  ] else ...[
+                    HalftoneDots(
+                        child: ClayBadge(
+                            child: yicon != null
+                                ? YusalIcon(yicon!,
+                                    size: 40, color: t.ink, mono: true)
+                                : Icon(icon, size: 40, color: t.ink))),
+                    const SizedBox(height: 6),
+                  ],
+                  // A few centred lines: none ends in a word on its own.
+                  Balanced(
+                      child: Text(title,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: YFont.heading,
+                              fontWeight: FontWeight.w700))),
+                  if (body != null) ...[
+                    const SizedBox(height: 6),
+                    Balanced(
+                        child: Text(body!,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: t.muted))),
+                  ],
+                  if (action != null) ...[const SizedBox(height: 18), action!],
+                ]))));
   }
 }
 
@@ -732,21 +738,21 @@ class SheetAnswers extends StatelessWidget {
   }
 
   Widget _yes(BuildContext context, Color fill) => FilledButton(
-              style: FilledButton.styleFrom(
-                  backgroundColor: fill, foregroundColor: onFill(fill)),
-              onPressed: onOk == null
-                  ? null
-                  : () {
-                      // Taking something away feels like a warning, not
-                      // like any other yes.
-                      if (danger) {
-                        Haptic.warn();
-                      } else {
-                        Haptic.tap();
-                      }
-                      onOk!();
-                    },
-              child: Text(ok, textAlign: TextAlign.center));
+      style: FilledButton.styleFrom(
+          backgroundColor: fill, foregroundColor: onFill(fill)),
+      onPressed: onOk == null
+          ? null
+          : () {
+              // Taking something away feels like a warning, not
+              // like any other yes.
+              if (danger) {
+                Haptic.warn();
+              } else {
+                Haptic.tap();
+              }
+              onOk!();
+            },
+      child: Text(ok, textAlign: TextAlign.center));
 }
 
 /// Asks yes or no in a bottom sheet (ANT asks in sheets, not dialogs: the
@@ -887,11 +893,12 @@ class Cover extends StatelessWidget {
                         colors: [a, b],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight)),
-            child: Stack(children: [              // No picture at all: two inks and a screen of dots.
+            child: Stack(children: [
+              // No picture at all: two inks and a screen of dots.
               if (image == null && child == null)
                 Positioned.fill(
-                    child: DuotoneField(
-                        ground: a, ink: b.withValues(alpha: 0.9))),
+                    child:
+                        DuotoneField(ground: a, ink: b.withValues(alpha: 0.9))),
 
               if (image == null)
                 Center(
@@ -923,7 +930,8 @@ class ExploreInset extends InheritedWidget {
 /// Closes the sheet it is in once [stillValid] turns false when [watch]
 /// changes (another account signed in: what was typed is not theirs).
 class _CloseWhen extends StatefulWidget {
-  const _CloseWhen({required this.watch, required this.stillValid, required this.child});
+  const _CloseWhen(
+      {required this.watch, required this.stillValid, required this.child});
   final Listenable? watch;
   final bool Function()? stillValid;
   final Widget child;
@@ -1022,9 +1030,11 @@ class SoftSwitch extends StatelessWidget {
                                                   offset: const Offset(1.5, 2),
                                                   blurRadius: 4),
                                               BoxShadow(
-                                                  color: YTokens.glint.withValues(
-                                                      alpha:
-                                                          t.dark ? 0.18 : 0.8),
+                                                  color: YTokens.glint
+                                                      .withValues(
+                                                          alpha: t.dark
+                                                              ? 0.18
+                                                              : 0.8),
                                                   offset: const Offset(-1, -1),
                                                   blurRadius: 2),
                                             ]),

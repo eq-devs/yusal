@@ -118,17 +118,19 @@ class _MarkPainter extends CustomPainter {
       final cy = 10.5 * r + _mid * l + (_mid - 1.2 * lit(1)) * k;
       final halfW = 3.5 * r;
       final halfH = 5.5 * r + bar(2) * l;
-      final rect = Rect.fromLTRB(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
+      final rect =
+          Rect.fromLTRB(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
       final paint = line(body * (1 - 0.7 * k * (1 - lit(1))));
       if (halfW < 0.05 && halfH < 0.05) {
-        canvas.drawCircle(Offset(cx, cy), 1.4,
-            paint..style = PaintingStyle.fill);
+        canvas.drawCircle(
+            Offset(cx, cy), 1.4, paint..style = PaintingStyle.fill);
       } else if (halfW < 0.05) {
         canvas.drawLine(rect.topCenter, rect.bottomCenter,
             paint..strokeWidth = 2 + 0.8 * k);
       } else {
         canvas.drawRRect(
-            RRect.fromRectAndRadius(rect, Radius.circular(math.min(halfW, halfH))),
+            RRect.fromRectAndRadius(
+                rect, Radius.circular(math.min(halfW, halfH))),
             paint);
       }
     }
@@ -157,8 +159,8 @@ class _MarkPainter extends CustomPainter {
             Offset(x, _mid - 1.2 * a),
             1.4,
             Paint()
-              ..color = color.withValues(
-                  alpha: color.a * think * (0.3 + 0.7 * a)));
+              ..color =
+                  color.withValues(alpha: color.a * think * (0.3 + 0.7 * a)));
       }
     }
 
@@ -177,7 +179,7 @@ class _MarkPainter extends CustomPainter {
       canvas
         ..drawLine(const Offset(_mid, 7.5), Offset(_mid, 7.5 + 8 * failed), s)
         ..drawCircle(const Offset(_mid, 20.5), 1.4 * failed,
-          Paint()..color = color.withValues(alpha: color.a * failed));
+            Paint()..color = color.withValues(alpha: color.a * failed));
     }
   }
 

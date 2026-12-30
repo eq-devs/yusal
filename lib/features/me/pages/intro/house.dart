@@ -42,8 +42,10 @@ abstract final class DemoHouse {
     Offset(8, 6)
   ];
 
-  static const wallPrice = 46000;
-  static const areaPrice = 85000;
+  /// What the app itself says of a house this size, in tenge:
+  /// test/intro_prices_test.dart.
+  static const wallPrice = 80000;
+  static const areaPrice = 155000;
 
   static double length(int i) => (walls[i].$2 - walls[i].$1).distance;
 

@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 The welcome's example house cost 5.6 M ₸ where the app itself says 10.2 M for one that size: its prices were written by hand and nothing compared them. → `test/intro_prices_test.dart` 'the example costs what the app would say of such a house'.
 - 2026-12-31 «Двери и окна» under its tool was drawn at 7-8 pt, and with large text the wall tool said only «Заж м…». Names of two words take two lines, and the hint has a line of its own over its buttons. → `test/tool_names_test.dart`, `test/phone_editor_test.dart` 'with large text the wall tool still says how to draw'.
 - 2026-12-31 On a 320 pt phone the house on My home shrank to a strip, or to nothing, and with larger text the main button ran under the bar: the picture took only what the rest left. It keeps a least height and the page scrolls. → `test/platform/my_home_test.dart` 'on a tiny phone with larger text the house is still there'.
 - 2026-12-31 A tap almost anywhere in a bedroom picked the rug under the bed, not the room. A rug is part of the floor: the first tap picks the room, the next one the rug; what stands on the floor is still picked at once. → `test/website_ui_test.dart` 'a tap on a rug picks the room, a second tap picks the rug'.

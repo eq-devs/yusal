@@ -345,6 +345,13 @@ Widget _vial(_IntroPageState st, double s, double p) {
   );
 }
 
+/// A pill no wider than the screen: with large text it is drawn smaller
+/// rather than cut at both ends.
+Widget _withinScreen(_IntroPageState st, Widget pill) => ConstrainedBox(
+    constraints:
+        BoxConstraints(maxWidth: MediaQuery.sizeOf(st.context).width - 2 * 12),
+    child: FittedBox(fit: BoxFit.scaleDown, child: pill));
+
 Widget _pricePill(_IntroPageState st, double s, double p) {
   final op = 1 - span(p, 3, 3.5);
   final y = lerpD(.84, .08, IntroMotion.easeInOut.transform(span(p, 2, 3)));
@@ -355,26 +362,28 @@ Widget _pricePill(_IntroPageState st, double s, double p) {
       opacity: op,
       child: Transform.scale(
         scale: 1 + (st._reduced ? 0 : bump),
-        child: SizedBox(
-          height: 40,
-          child: IntroCard(
-            radius: IntroDims.rPill,
-            elevation: .6,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(introEstimate, style: introText(IntroDims.pillLabel)),
-                const SizedBox(width: 10),
-                RollingFigure(
-                  key: const Key('intro-price'),
-                  from: introMoney(st._figureFrom),
-                  to: introMoney(st._figure),
-                  t: st._reduced ? 10 : st._now - st._figureAt,
+        child: _withinScreen(
+            st,
+            SizedBox(
+              height: 40,
+              child: IntroCard(
+                radius: IntroDims.rPill,
+                elevation: .6,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(introEstimate, style: introText(IntroDims.pillLabel)),
+                    const SizedBox(width: 10),
+                    RollingFigure(
+                      key: const Key('intro-price'),
+                      from: introMoney(st._figureFrom),
+                      to: introMoney(st._figure),
+                      t: st._reduced ? 10 : st._now - st._figureAt,
+                    ),
+                  ]),
                 ),
-              ]),
-            ),
-          ),
-        ),
+              ),
+            )),
       ),
     ),
   );
@@ -473,25 +482,27 @@ List<Widget> _cost(
       opacity: op * rise(5),
       child: Transform.scale(
         scale: 1 + bump,
-        child: SizedBox(
-          height: 40,
-          child: IntroCard(
-            radius: IntroDims.rPill,
-            elevation: .6,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(introEstimate, style: introText(IntroDims.pillLabel)),
-                const SizedBox(width: 10),
-                RollingFigure(
-                    key: const Key('intro-total'),
-                    from: introMoney(sum(before)),
-                    to: introMoney(sum(parts)),
-                    t: since),
-              ]),
-            ),
-          ),
-        ),
+        child: _withinScreen(
+            st,
+            SizedBox(
+              height: 40,
+              child: IntroCard(
+                radius: IntroDims.rPill,
+                elevation: .6,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(introEstimate, style: introText(IntroDims.pillLabel)),
+                    const SizedBox(width: 10),
+                    RollingFigure(
+                        key: const Key('intro-total'),
+                        from: introMoney(sum(before)),
+                        to: introMoney(sum(parts)),
+                        t: since),
+                  ]),
+                ),
+              ),
+            )),
       ),
     ),
   ));
@@ -788,21 +799,24 @@ Widget _hint(_IntroPageState st, double s, double p) {
       opacity: IntroMotion.ease(t - (tiltHint ? 0 : 2.5), .2),
       child: Transform.scale(
         scale: 1 + breath,
-        child: SizedBox(
-          key: const Key('intro-hint'),
-          height: 30,
-          child: IntroCard(
-            radius: IntroDims.rHint,
-            color: IntroPalette.surface,
-            hairline: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Center(
-                  widthFactor: 1,
-                  child: Text(label, style: introText(IntroDims.pillLabel))),
-            ),
-          ),
-        ),
+        child: _withinScreen(
+            st,
+            SizedBox(
+              key: const Key('intro-hint'),
+              height: 30,
+              child: IntroCard(
+                radius: IntroDims.rHint,
+                color: IntroPalette.surface,
+                hairline: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Center(
+                      widthFactor: 1,
+                      child:
+                          Text(label, style: introText(IntroDims.pillLabel))),
+                ),
+              ),
+            )),
       ),
     ),
   );

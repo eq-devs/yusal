@@ -633,7 +633,11 @@ void main() {
     }
 
     // Only the seller's name is changed: nothing else is.
+    t.view.padding = const FakeViewPadding(top: 50);
+    t.view.viewPadding = const FakeViewPadding(top: 50);
     await edit();
+    // As long as it is, the form stays clear of the clock.
+    expect(t.getTopLeft(find.byType(BottomSheet)).dy, greaterThanOrEqualTo(50));
     await put('vendor', 'Yard 2');
     await save();
     expect(details().offers.single.toJson(),

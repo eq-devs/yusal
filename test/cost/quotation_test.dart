@@ -154,6 +154,34 @@ void main() {
     await end(t);
   });
 
+  testWidgets('turned by hand whole, the house opens in full view',
+      (t) async {
+    await open(t);
+    await tap(t, 'quote-by-goods');
+    page(t).jumpTo(0);
+    await t.pumpAndSettle();
+    await t.dragFrom(
+        t.getCenter(find.byKey(const Key('cost-model'))), const Offset(60, 10));
+    await t.pumpAndSettle();
+    final s = t.state<SceneViewState>(find.byKey(const Key('cost-model')));
+    final side = s.yaw;
+    expect(s.turned, isTrue);
+    await tap(t, 'quote-by-stage');
+    page(t).jumpTo(0);
+    await t.pumpAndSettle();
+    expect(s.shownLift, greaterThan(0));
+    // From the side it was turned to, with nothing cut off.
+    expect(s.yaw, closeTo(side, 1e-6));
+    final cam = orbitCamera(s.target, s.yaw, s.pitch, s.distance);
+    final f = s.viewSize.height / 2 / math.tan(cam.fov / 2);
+    for (final p in s.model.faces.expand((f) => f.points)) {
+      final c = cam.toCamera(p);
+      expect((c.x / c.z * f).abs(), lessThanOrEqualTo(s.viewSize.width / 2));
+      expect((c.y / c.z * f).abs(), lessThanOrEqualTo(s.viewSize.height / 2));
+    }
+    await end(t);
+  });
+
   testWidgets('a stage: the house built so far, the rail, the way back',
       (t) async {
     await open(t);

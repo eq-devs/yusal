@@ -21,6 +21,10 @@ Future<SceneGpu?> createSceneGpu() async {
     // No Flutter GPU here (not Impeller): the caller draws without it.
     return null;
   }
+  // False on OpenGL ES alone. There a draw can wait for the raster thread
+  // while that waits for it, and the app stands still; what it did draw
+  // never passed the trial below.
+  if (!context.doesSupportFramebufferRenderMipmap) return null;
   final library = await gpu.ShaderLibrary.fromAsset(_bundle);
   final vertex = library?['SceneVertex'];
   final fragment = library?['SceneFragment'];

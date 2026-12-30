@@ -343,10 +343,14 @@ class QuotePage extends StatefulWidget {
       {super.key,
       required this.start,
       required this.onRead,
+      this.goTo,
       required this.padding,
       required this.children});
   final double start;
   final ValueChanged<double> onRead;
+
+  /// Told to when the rows are to come into sight from under the house.
+  final Listenable? goTo;
   final EdgeInsets padding;
   final List<Widget> children;
 
@@ -362,6 +366,7 @@ class _QuotePageState extends State<QuotePage> {
   void initState() {
     super.initState();
     _at.addListener(_say);
+    widget.goTo?.addListener(_go);
     WidgetsBinding.instance.addPostFrameCallback((_) => _say());
   }
 
@@ -369,8 +374,20 @@ class _QuotePageState extends State<QuotePage> {
     if (mounted && _at.hasClients) widget.onRead(_at.offset);
   }
 
+  void _go() {
+    if (!mounted || !_at.hasClients) return;
+    final to = math.min(_at.position.maxScrollExtent,
+        _at.position.viewportDimension * 0.45);
+    if (Motion.reduced(context)) {
+      _at.jumpTo(to);
+    } else {
+      _at.animateTo(to, duration: Motion.enter, curve: Curves.easeOutCubic);
+    }
+  }
+
   @override
   void dispose() {
+    widget.goTo?.removeListener(_go);
     _at.dispose();
     super.dispose();
   }
@@ -383,28 +400,54 @@ class _QuotePageState extends State<QuotePage> {
       children: widget.children);
 }
 
-typedef QuoteStop = ({int number, String name, double amount, String said});
+typedef QuoteStop = ({String id, int number, String name, double amount, String said});
 
-/// The stages as columns, each as tall as it costs: the whole house in one
-/// line, and the way along it for a finger.
+/// The whole price in one line: a length for each stage, as long as what it
+/// costs, in the order they are built. A finger along it builds the house.
 class QuoteRail extends StatelessWidget {
   const QuoteRail(
       {super.key,
       required this.stops,
       required this.at,
       required this.label,
+      required this.whole,
       required this.onChanged});
-  static const height = 56.0;
+  static const height = 50.0;
+
+  /// What is paid little for is still wide enough to be found.
+  static const least = 14.0;
+  static const _side = 20.0;
   final List<QuoteStop> stops;
+
+  /// The stage the house is built up to; -1 for the whole of it.
   final int at;
   final String label;
+
+  /// How the whole of it is read out.
+  final String whole;
   final ValueChanged<int> onChanged;
+
+  /// Where each stage begins and ends along [width].
+  static List<(double, double)> spans(List<double> amounts, double width) {
+    if (amounts.isEmpty) return const [];
+    final all = amounts.fold(0.0, (s, v) => s + math.max(0.0, v));
+    final floor = math.min(least, width / amounts.length);
+    final free = width - floor * amounts.length;
+    var x = 0.0;
+    return [
+      for (final v in amounts)
+        (
+          x,
+          x += floor +
+              (all <= 0 ? free / amounts.length : free * math.max(0.0, v) / all)
+        )
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     if (stops.isEmpty) return const SizedBox.shrink();
-    final top = stops.fold(1.0, (m, s) => math.max(m, s.amount));
     final here = at < 0 ? null : stops[at];
     void to(int i) {
       final next = i.clamp(0, stops.length - 1);
@@ -413,15 +456,16 @@ class QuoteRail extends StatelessWidget {
       onChanged(next);
     }
 
+    final still = Motion.reduced(context);
     return ColoredBox(
         color: t.bg,
         child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: _side),
             child: Semantics(
                 container: true,
                 slider: true,
                 label: label,
-                value: here == null ? '' : '${here.name}, ${here.said}',
+                value: here == null ? whole : '${here.name}, ${here.said}',
                 increasedValue:
                     at + 1 < stops.length ? stops[at + 1].name : null,
                 decreasedValue: at > 0 ? stops[at - 1].name : null,
@@ -429,70 +473,59 @@ class QuoteRail extends StatelessWidget {
                 onDecrease: at > 0 ? () => to(at - 1) : null,
                 child: ExcludeSemantics(
                     child: LayoutBuilder(builder: (context, c) {
-                  int of(Offset p) =>
-                      (p.dx / c.maxWidth * stops.length).floor();
+                  final parts =
+                      spans([for (final s in stops) s.amount], c.maxWidth);
+                  int of(Offset p) {
+                    final i = parts.indexWhere((s) => p.dx < s.$2);
+                    return i < 0 ? stops.length - 1 : i;
+                  }
+
                   return GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTapUp: (d) => to(of(d.localPosition)),
+                      onHorizontalDragStart: (d) => to(of(d.localPosition)),
                       onHorizontalDragUpdate: (d) => to(of(d.localPosition)),
-                      child: DecoratedBox(
-                          decoration: BoxDecoration(
-                              border:
-                                  Border(bottom: BorderSide(color: t.line))),
-                          child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                for (final (i, s) in stops.indexed)
-                                  Expanded(
-                                      child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.end,
-                                          children: [
-                                        FractionallySizedBox(
-                                            widthFactor: 0.62,
-                                            child: AnimatedContainer(
-                                                duration: Motion.reduced(
-                                                        context)
-                                                    ? Duration.zero
-                                                    : Motion.fast,
-                                                height: math.max(
-                                                    3, s.amount / top * 30),
-                                                decoration: BoxDecoration(
-                                                    color: i == at
-                                                        ? t.accent
-                                                        : i < at
-                                                            ? Tokens.mix(t.ink,
-                                                                0.35, t.bg)
-                                                            : t.line,
-                                                    borderRadius:
-                                                        const BorderRadius
-                                                            .vertical(
-                                                            top: Radius
-                                                                .circular(
-                                                                    3))))),
-                                        SizedBox(
-                                            height: 21,
-                                            child: Center(
-                                                child: Text('${s.number}',
-                                                    textScaler:
-                                                        MediaQuery.textScalerOf(
-                                                                context)
-                                                            .clamp(
-                                                                maxScaleFactor:
-                                                                    1.3),
-                                                    style: TextStyle(
-                                                        fontSize: 13,
-                                                        height: 1,
-                                                        fontWeight: i == at
-                                                            ? FontWeight.w700
-                                                            : FontWeight.w400,
-                                                        color: i == at
-                                                            ? t.ink
-                                                            : t.muted,
-                                                        fontFeatures:
-                                                            quoteFigures)))),
-                                      ])),
-                              ])));
+                      child: Stack(children: [
+                        for (final (i, s) in stops.indexed) ...[
+                          Positioned(
+                              key: ValueKey('rail-${s.id}'),
+                              left: parts[i].$1,
+                              width: math.max(0, parts[i].$2 - parts[i].$1 - 2),
+                              top: i == at ? 6 : 9,
+                              height: i == at ? 18 : 12,
+                              child: AnimatedContainer(
+                                  duration:
+                                      still ? Duration.zero : Motion.fast,
+                                  decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(3),
+                                      color: i == at
+                                          ? t.accent
+                                          : at < 0 || i < at
+                                              ? Tokens.mix(t.ink, 0.42, t.bg)
+                                              : Tokens.mix(
+                                                  t.ink, 0.14, t.bg)))),
+                          if (parts[i].$2 - parts[i].$1 >= least)
+                            Positioned(
+                                left: parts[i].$1,
+                                width: parts[i].$2 - parts[i].$1 - 2,
+                                top: 28,
+                                child: Text('${s.number}',
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    overflow: TextOverflow.visible,
+                                    textScaler: MediaQuery.textScalerOf(context)
+                                        .clamp(maxScaleFactor: 1.2),
+                                    style: TextStyle(
+                                        fontSize: 13,
+                                        height: 1.1,
+                                        fontWeight: i == at
+                                            ? FontWeight.w700
+                                            : FontWeight.w400,
+                                        color: i == at ? t.ink : t.muted,
+                                        fontFeatures: quoteFigures))),
+                        ],
+                      ]));
                 })))));
   }
 }

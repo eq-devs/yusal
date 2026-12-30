@@ -12,7 +12,7 @@ import 'package:yusal/service/storage/project_store.dart';
 
 import 'storage_test.dart' show MemoryFiles;
 
-/// A phone's cost page: the house taken apart with its stages numbered, the
+/// A phone's cost page: the house taken apart with its prices beside it, the
 /// total, the stages under it, and the bar for the price and the shopping.
 void main() {
   Future<void> mount(WidgetTester t, {Size size = const Size(390, 844)}) async {
@@ -31,6 +31,25 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  /// Reads down the page open until [f] is there. The page is moved itself:
+  /// a finger in the middle of it is on the house.
+  Future<void> readTo(WidgetTester t, Finder f) async {
+    final p = t
+        .state<ScrollableState>(find
+            .descendant(
+                of: find.byWidgetPredicate(
+                    (w) => w is ListView && w.key is PageStorageKey),
+                matching: find.byType(Scrollable))
+            .first)
+        .position;
+    for (var i = 0; i < 200 && f.evaluate().isEmpty; i++) {
+      p.jumpTo((p.pixels + 60).clamp(0, p.maxScrollExtent));
+      await t.pumpAndSettle();
+    }
+    await Scrollable.ensureVisible(f.evaluate().first, alignment: 0.5);
+    await t.pumpAndSettle();
+  }
+
   Future<void> tap(WidgetTester t, Finder f) async {
     // The rows are built as they scroll in.
     if (f.evaluate().isEmpty) {
@@ -42,7 +61,7 @@ void main() {
           .first;
       t.state<ScrollableState>(list).position.jumpTo(0);
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(f, 60, scrollable: list, maxScrolls: 200);
+      await readTo(t, f);
     }
     // Clear of the bar at the foot, which lies over the page.
     await Scrollable.ensureVisible(f.evaluate().first, alignment: 0.5);
@@ -72,19 +91,23 @@ void main() {
     final screen = t.getRect(find.byType(HouseEditor));
     final house = t.getRect(find.byType(SceneView));
     final bar = t.getRect(key('cost-lens-parts'));
-    // A quarter of the page, with the total and the first stages under it.
-    expect(house.height, greaterThan(screen.height / 5));
+    // Half of the page, with the prices of its stages beside it and the
+    // total under it.
+    expect(house.height, greaterThan(screen.height / 2));
     expect(t.getRect(key('cost-total')).top, greaterThan(house.bottom - 1));
-    for (final s in ['prep', 'found', 'walls', 'roof']) {
-      expect(t.getRect(key('cost-stage-$s')).bottom, lessThan(bar.top + 4),
+    expect(t.getRect(key('cost-total')).bottom, lessThan(bar.top));
+    for (final s in ['found', 'walls', 'roof', 'finish']) {
+      final price = t.getRect(key('house-label-$s'));
+      expect(house.intersect(screen).contains(price.topLeft), isTrue,
           reason: s);
+      expect(price.right, lessThanOrEqualTo(screen.right), reason: s);
     }
-    // It gives way to the rows down to half its height, and stays there.
+    // It gives way to the rows down to a part of its height, and stays there.
     await t.dragFrom(Offset(190, bar.top - 60), const Offset(0, -600));
     await t.pumpAndSettle();
     final small = t.getRect(find.byType(SceneView));
     expect(small.top, closeTo(house.top, 0.5));
-    expect(small.height, closeTo(house.height / 2, 1));
+    expect(small.height, inInclusiveRange(150, house.height / 2));
     expect(t.getRect(key('cost-lens-parts')), bar);
     await t.dragFrom(Offset(190, bar.top - 60), const Offset(0, 900));
     await t.pumpAndSettle();
@@ -101,20 +124,22 @@ void main() {
     await end(t);
   });
 
-  testWidgets('the house stands taken apart, its numbers those of the rows, '
-      'and a number opens its stage', (t) async {
+  testWidgets('the house stands taken apart, its prices those of the rows, '
+      'and a price opens its stage', (t) async {
     await mount(t);
     SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
     expect(scene().cost!.lift, 1);
-    for (final m in scene().marks) {
-      expect(
-          find.descendant(
-              of: key('cost-stage-${m.id}'), matching: find.text(m.text)),
+    final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+    for (final l in state.quoteLabels()) {
+      final price = key('house-label-${l.id}');
+      if (price.evaluate().isEmpty) continue;
+      expect(find.descendant(of: price, matching: find.text(l.value)),
           findsOneWidget);
-      expect(t.getSize(key('scene-mark-${m.id}')).shortestSide,
-          greaterThanOrEqualTo(24));
+      expect(l.amount,
+          closeTo(state.journeyFor(0).of(l.id)!.step.amount, 0.5));
+      expect(t.getSize(price).shortestSide, greaterThanOrEqualTo(44));
     }
-    await t.tap(key('scene-mark-roof'));
+    await t.tap(key('house-label-roof'));
     await t.pumpAndSettle();
     expect(t.widget<Text>(key('cost-inside-name')).data, '屋顶');
     // Built up to there, it is whole again.
@@ -136,12 +161,7 @@ void main() {
     var sum = 0.0;
     for (final s in road.stops) {
       final row = key('cost-stage-${s.stage}');
-      await t.scrollUntilVisible(row, 60,
-          scrollable: find
-              .descendant(
-                  of: find.byKey(const PageStorageKey('quote-rows')),
-                  matching: find.byType(Scrollable))
-              .first);
+      await readTo(t, row);
       expect(
           find.descendant(
               of: row,
@@ -302,13 +322,7 @@ void main() {
     await t.pumpAndSettle();
     expect(inside(), isNot(before));
     // Done by the family itself, a stage costs its materials alone.
-    await t.scrollUntilVisible(key('cost-work-concrete'), 60,
-        scrollable: find
-            .descendant(
-                of: find.byWidgetPredicate(
-                    (w) => w is ListView && w.key is PageStorageKey),
-                matching: find.byType(Scrollable))
-            .first);
+    await readTo(t, key('cost-work-concrete'));
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     // The house stands as far as that stage builds it.

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/cost/quote_column.dart';
 import 'package:yusal/features/editor/cost/quote_parts.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
@@ -11,6 +12,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
 import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -23,6 +25,7 @@ import 'package:yusal/service/settings/settings.dart';
 /// - null, the whole house taken apart, by stage or by material;
 /// - `stage:roof`, the house built up to that stage;
 /// - `part:outerWalls`, the walls one by one, and `wall:…`, one of them;
+/// - `line:roof/roofIns`, one thing a stage is made of;
 /// - `mat:/rebar/Ø12`, a product over the house, `mat:found/rebar/Ø12` in
 ///   one stage of it;
 /// - `try:roof/profiled`, another way of building, before it is chosen;
@@ -91,6 +94,7 @@ extension CostQuotePart on HouseEditorState {
       quoteStage == null &&
       quoteWalls == null &&
       quoteWall == null &&
+      quoteLine == null &&
       quoteGood == null &&
       quoteTrial == null &&
       !quoteChanging;
@@ -118,6 +122,7 @@ extension CostQuotePart on HouseEditorState {
       'part' => costPartName(id),
       'wall' => wallAt(what) == null ? priceName : wallName(wallAt(what)!),
       'mat' => buyName(id.split('/').elementAtOrNull(1) ?? ''),
+      'line' => costLineName(id.split('/').elementAtOrNull(1) ?? ''),
       'change' => changeName,
       _ => priceName,
     };
@@ -195,26 +200,53 @@ extension CostQuotePart on HouseEditorState {
     final stage = quoteStage;
     final walls = quoteWalls;
     final deciding = !list && (quoteTrial != null || quoteChanging);
+    final line = quoteLine;
+    // One wall is seen whole, with its sizes on it; everything else with
+    // its prices beside it.
+    final labels = list ? const <HouseLabel>[] : quoteLabels();
+    final beside = labels.isNotEmpty;
+    // What there is to know of the price is in sight with it.
+    final notices = !home
+        ? 0
+        : [
+            split.estimate.missing.isNotEmpty,
+            priceBookOld,
+            quoteNews,
+            costHeld.value != null,
+          ].where((n) => n).length;
     return LayoutBuilder(builder: (context, box) {
       final h = box.maxHeight;
       final scale = MediaQuery.textScalerOf(context).scale(1);
       const rest = PhoneLayoutPart.dockGap;
       const dock = 12 + 56 + rest;
-      // A third of the page; with large text the words need the room more.
-      final scene =
-          (h * 0.34 - (math.max(1, scale) - 1) * 70).clamp(130.0, 330.0);
-      final rail = stage != null || walls != null ? QuoteRail.height : 0.0;
+      final onRoad = home || stage != null || walls != null || line != null;
+      final rail = onRoad ? QuoteRail.height : 0.0;
+      // At the whole house all the room but the total under it; deeper, half
+      // of the page, for there the rows are read with it.
+      final scene = home
+          ? math.max(
+              190.0,
+              h -
+                  dock -
+                  rail -
+                  (92 + 60 * math.min(2, notices)) * math.max(1, scale))
+          : (h * (beside ? 0.5 : 0.36) - (math.max(1, scale) - 1) * 70)
+              .clamp(130.0, 460.0);
+      final column = beside ? quoteColumn(context, box.maxWidth).width : 0.0;
       final page = list
           ? 'list'
           : home
               ? 'home'
               : stage != null
                   ? 'stage'
-                  : quoteTrial != null
-                      ? 'change'
-                      : quoteGood != null
-                          ? 'mat:${quoteGood!.good.id}'
-                          : costOpen!;
+                  : line != null
+                      ? 'line:${line.stage}'
+                      : quoteTrial != null
+                          ? 'change'
+                          : quoteGood != null
+                              ? 'mat:${quoteGood!.good.id}'
+                              : costOpen!;
+      final size = Size(box.maxWidth + column, scene);
       return Stack(children: [
         Positioned.fill(
             child: quoteSlide(
@@ -225,6 +257,7 @@ extension CostQuotePart on HouseEditorState {
                         key: ValueKey('quote-$page'),
                         start: quoteRead[costOpen ?? ''] ?? 0,
                         onRead: _read,
+                        goTo: quoteGoTo,
                         padding: EdgeInsets.fromLTRB(
                             20,
                             scene + rail,
@@ -239,9 +272,11 @@ extension CostQuotePart on HouseEditorState {
           ValueListenableBuilder<double>(
               valueListenable: quoteScroll,
               builder: (context, read, house) {
-                // The house gives way to the rows down to half its height
-                // and stays there: what the sums are of is always in sight.
-                final top = scene - read.clamp(0.0, scene / 2);
+                // The house gives way to the rows down to a part of its
+                // height and stays there: what the sums are of is always in
+                // sight.
+                final least = math.min(scene / 2, 190.0);
+                final top = scene - read.clamp(0.0, scene - least);
                 return Stack(children: [
                   Positioned(
                       left: 0,
@@ -250,25 +285,75 @@ extension CostQuotePart on HouseEditorState {
                       height: top,
                       child: ClipRect(
                           child: ColoredBox(
-                              color: t.bg,
+                              // As it is behind the house, so that made
+                              // small it has no edges.
+                              color: t.dark ? ScenePainter.skyHologram : t.bg,
                               child: OverflowBox(
                                   alignment: Alignment.topCenter,
                                   minHeight: scene,
                                   maxHeight: scene,
-                                  child: Transform.scale(
-                                      scale: top / scene,
-                                      alignment: Alignment.topCenter,
-                                      child: house))))),
+                                  // Without its prices it stands in the
+                                  // middle.
+                                  child: Transform.translate(
+                                      offset: Offset(
+                                          column /
+                                              2 *
+                                              (read / 60).clamp(0.0, 1.0) *
+                                              (top / scene),
+                                          0),
+                                      child: Transform.scale(
+                                          scale: top / scene,
+                                          alignment: Alignment.topCenter,
+                                          child: house)))))),
                   if (rail > 0)
                     Positioned(
                         left: 0,
                         right: 0,
                         top: top,
                         height: rail,
-                        child: _rail(stage ?? 'walls')),
+                        child: _rail(
+                            stage ?? line?.stage ?? (home ? null : 'walls'))),
                 ]);
               },
-              child: RepaintBoundary(child: quoteHouse())),
+              // As much wider than the page at its start as the column takes
+              // at its end: the middle of the view is then the middle of
+              // what the column leaves.
+              child: Stack(clipBehavior: Clip.none, children: [
+                Positioned(
+                    key: const Key('quote-house'),
+                    left: -column,
+                    right: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: RepaintBoundary(
+                        child: ValueListenableBuilder<double>(
+                            valueListenable: quoteOpen,
+                            builder: (context, open, _) =>
+                                quoteHouse(size, column, open, labels)))),
+                if (home && !quoteTucked && costHeld.value == null)
+                  Positioned(
+                      left: 2,
+                      top: math.max(0, (scene - QuotePull.size.height) / 2),
+                      child: ValueListenableBuilder<double>(
+                          valueListenable: quoteOpen,
+                          builder: (context, open, _) => QuotePull(
+                              key: const Key('quote-pull'),
+                              open: open,
+                              label: tr3('拆开房子', 'Үйді бөлшектеу',
+                                  'Разобрать дом', 'Take the house apart',
+                                  ky: 'Үйдү ажыратуу', uz: 'Uyni ajratish'),
+                              onPull: (v) {
+                                quotePulling = true;
+                                quoteOpen.value = v;
+                              },
+                              onEnd: () {
+                                if (quotePulling) {
+                                  update(() => quotePulling = false);
+                                }
+                              },
+                              onTap: () =>
+                                  quoteOpen.value = open > 0.5 ? 0 : 1))),
+              ])),
         // The page fades out over the bar, so no row is cut by it.
         if (!deciding) ...[
           Positioned(
@@ -295,19 +380,23 @@ extension CostQuotePart on HouseEditorState {
     });
   }
 
+  /// Up to where the rows begin: what the house had no room for is there.
+  void quoteToRows() => quoteGoTo.value++;
+
   void _read(double at) {
     quoteScroll.value = at;
     // The numbers on the house go once it is made small.
     if (quoteTucked != at > 24) update(() => quoteTucked = at > 24);
   }
 
-  Widget _rail(String stage) {
+  Widget _rail(String? stage) {
     final j = journeyFor(0);
     return QuoteRail(
         key: const Key('quote-rail'),
         stops: [
           for (final s in j.stops)
             (
+              id: s.stage,
               number: stageNumber(s.stage),
               name: this.costStageName(s.stage),
               amount: s.step.amount,
@@ -317,8 +406,11 @@ extension CostQuotePart on HouseEditorState {
         at: j.stops.indexWhere((s) => s.stage == stage),
         label: tr3('建造阶段', 'Құрылыс кезеңі', 'Этап стройки', 'Building stage',
             ky: 'Курулуш баскычы', uz: 'Qurilish bosqichi'),
+        whole: costFigure(estimate),
         // Along the building, not deeper: back goes where it went before.
-        onChanged: (i) => swapCost('stage:${j.stops[i].stage}'));
+        onChanged: (i) => stage == null
+            ? openStop(j.stops[i].stage)
+            : swapCost('stage:${j.stops[i].stage}'));
   }
 
   /// What is opened comes in from the right, what is gone back to from the
@@ -423,8 +515,7 @@ extension CostQuotePart on HouseEditorState {
                     ky: 'Аймак баасы мурунку, жаңыртуу',
                     uz: 'Hudud narxi avvalgi, yangilash'),
             onTap: retryPrices),
-      if (quoteWas case final was?
-          when !quoteWasBrief && (e.total - was.estimate.total).abs() >= 1000)
+      if (quoteWas case final was? when quoteNews)
         QuoteNotice(
             key: const Key('quote-changed'),
             icon: YIcons.swap,
@@ -456,6 +547,14 @@ extension CostQuotePart on HouseEditorState {
         icon: YIcons.close,
         text: '$cash: ${costVerdict(j)}',
         onTap: () => update(() => costHeld.value = null));
+  }
+
+  /// The plan has changed the price and nobody has looked at it yet.
+  bool get quoteNews {
+    final was = quoteWas;
+    return was != null &&
+        !quoteWasBrief &&
+        (estimate.total - was.estimate.total).abs() >= 1000;
   }
 
   String get leftOutName => tr3(

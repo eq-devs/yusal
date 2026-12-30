@@ -503,8 +503,8 @@ void main() {
         costScene(model, doc, derived, const CostLook()).faces.length);
     final box = partBounds(model, doc, derived, 'roof')!;
     final (lo, hi) = model.bounds;
-    expect(box.$1.y, greaterThan(lo.y));
-    expect(box.$2.y, lessThanOrEqualTo(hi.y + 1e-9));
+    expect(box.low.y, greaterThan(lo.y));
+    expect(box.high.y, lessThanOrEqualTo(hi.y + 1e-9));
     expect(partBounds(model, doc, derived, 'balcony'), null);
   });
 
@@ -591,7 +591,7 @@ void main() {
     final single = partBounds(model, doc, derived, 'openings', source: source)!;
     final group = partBounds(model, doc, derived, 'openings')!;
     expect(
-        (single.$2 - single.$1).length, lessThan((group.$2 - group.$1).length));
+        (single.high - single.low).length, lessThan((group.high - group.low).length));
   });
 
   test('a change is told part by part, and the parts add up to it', () {

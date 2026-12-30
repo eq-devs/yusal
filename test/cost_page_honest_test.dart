@@ -63,14 +63,21 @@ void main() {
             made.services +
             made.reserve,
         closeTo(e.total, 1));
-    await t.tap(key('quote-by-goods'));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(key('cost-stage-reserve'), 100,
-        scrollable: find
+    final page = t
+        .state<ScrollableState>(find
             .descendant(
                 of: find.byKey(const PageStorageKey('quote-rows')),
                 matching: find.byType(Scrollable))
-            .first);
+            .first)
+        .position;
+    await Scrollable.ensureVisible(t.element(key('quote-by-goods')),
+        alignment: 0.5);
+    await t.pumpAndSettle();
+    await t.tap(key('quote-by-goods'));
+    await t.pumpAndSettle();
+    page.jumpTo(page.maxScrollExtent);
+    await t.pumpAndSettle();
+    expect(key('cost-stage-reserve'), findsOneWidget);
     await end(t);
   });
 

@@ -671,6 +671,14 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   final quoteScroll = ValueNotifier<double>(0);
   bool quoteTucked = false;
 
+  /// Goes up by one when the rows are to be brought into sight.
+  final quoteGoTo = ValueNotifier<int>(0);
+
+  /// How far the house is taken apart, 0 to 1, and whether a finger is
+  /// pulling at it.
+  final quoteOpen = ValueNotifier<double>(1);
+  bool quotePulling = false;
+
   /// The last step was a way back, so the pages move the other way.
   bool quoteBack = false;
 
@@ -1189,6 +1197,8 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     previewTimer?.cancel();
     costHeld.dispose();
     quoteScroll.dispose();
+    quoteOpen.dispose();
+    quoteGoTo.dispose();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();

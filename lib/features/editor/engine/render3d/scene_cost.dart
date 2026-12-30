@@ -6,6 +6,7 @@ import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_spread.dart';
 
 /// The house as the cost view shows it: each face in the colour of the
 /// part of the house it belongs to, the part looked at in full and the
@@ -25,6 +26,7 @@ class CostLook {
       this.source,
       this.focus,
       this.lift = 0,
+      this.spread = 0,
       this.built,
       this.marked,
       this.colors,
@@ -33,6 +35,7 @@ class CostLook {
       this.ghosts = false,
       this.lit = const {},
       this.only,
+      this.gone = const {},
       this.changed = const {},
       this.grown = const []});
 
@@ -60,6 +63,9 @@ class CostLook {
   /// rest of the house is a faint shell.
   final Set<SourceRef>? only;
 
+  /// Parts taken away altogether, for what is under them to be seen.
+  final Set<String> gone;
+
   /// What a change made anew or altered: in the colour of what is pointed
   /// out, whatever part it belongs to.
   final Set<SourceRef> changed;
@@ -83,6 +89,11 @@ class CostLook {
   /// drawn on a dark ground, as a hologram.
   final double lift;
 
+  /// Above 0, the parts come apart one after another and the walls step
+  /// outward (see scene_spread.dart), this far up and down; at 0 they are
+  /// lifted evenly.
+  final double spread;
+
   /// The parts standing at a stage of the building; the rest are not
   /// there yet and are drawn as a faint shell. Null for the whole house.
   final Set<String>? built;
@@ -91,6 +102,7 @@ class CostLook {
 
   CostLook withLift(double v) => CostLook(
       render: render,
+      spread: spread,
       source: source,
       focus: focus,
       lift: v,
@@ -102,6 +114,7 @@ class CostLook {
       ghosts: ghosts,
       lit: lit,
       only: only,
+      gone: gone,
       changed: changed,
       grown: grown);
 
@@ -112,11 +125,13 @@ class CostLook {
       other.render == render &&
       other.focus == focus &&
       other.lift == lift &&
+      other.spread == spread &&
       other.natural == natural &&
       other.opaque == opaque &&
       other.ghosts == ghosts &&
       setEquals(other.lit, lit) &&
       setEquals(other.only, only) &&
+      setEquals(other.gone, gone) &&
       setEquals(other.changed, changed) &&
       listEquals(other.grown, grown) &&
       setEquals(other.built, built) &&
@@ -127,13 +142,13 @@ class CostLook {
       render,
       source,
       focus,
-      lift,
+      Object.hash(lift, spread),
       natural,
       opaque,
       ghosts,
       Object.hashAllUnordered(lit),
       only == null ? null : Object.hashAllUnordered(only!),
-      Object.hashAllUnordered(changed),
+      Object.hashAllUnordered([...changed, ...gone]),
       Object.hashAll(grown),
       built == null ? null : Object.hashAllUnordered(built!),
       marked == null ? null : Object.hashAllUnordered(marked!),
@@ -234,6 +249,18 @@ double explodeLift(String part, int floor, int floors) {
   };
 }
 
+/// How far a face of [part] has gone when the house is as open as [look].
+Vec3 liftOf(CostLook look, String part, int floor, int floors, Vec3? out) =>
+    look.spread > 0
+        ? spreadShift(part, floor, floors, out, look.lift, look.spread)
+        : Vec3(0, explodeLift(part, floor, floors) * look.lift, 0);
+
+final _outOf = Expando<Map<SourceRef, Vec3>>();
+
+/// The way out of the house from each outside wall and what is in it.
+Map<SourceRef, Vec3> houseOut(HouseDocument doc, DerivedHouse derived) =>
+    _outOf[derived] ??= outwardOf(doc, derived);
+
 /// The part of each face of a model, kept with the model: taking the
 /// house apart redraws it every frame, and which part a face belongs to
 /// does not change while the model and the design stay the same.
@@ -258,11 +285,15 @@ SceneModel costScene(
     SceneModel model, HouseDocument doc, DerivedHouse derived, CostLook look) {
   final parts = _faceParts(model, doc, derived);
   final floors = model.elevations.length;
+  final outs = look.explode && look.spread > 0
+      ? houseOut(doc, derived)
+      : const <SourceRef, Vec3>{};
   final faces = <Face3>[];
   // Nothing faint or lifted: the house keeps its inside and its cuts.
   final whole = look.render == CostRender.solid &&
       look.focus == null &&
       look.only == null &&
+      look.gone.isEmpty &&
       !look.explode &&
       look.built == null &&
       look.marked == null;
@@ -271,6 +302,7 @@ SceneModel costScene(
       look.ghosts &&
           look.focus == null &&
           look.only == null &&
+          look.gone.isEmpty &&
           (look.built?.containsAll(const {'outerWalls', 'roof'}) ?? true);
   for (var i = 0; i < model.faces.length; i++) {
     final f = model.faces[i];
@@ -279,6 +311,7 @@ SceneModel costScene(
       if (look.natural && (look.focus == null || !f.furniture)) faces.add(f);
       continue;
     }
+    if (look.gone.contains(part)) continue;
     final unbuilt = look.built != null && !look.built!.contains(part);
     final dim = unbuilt ||
         look.source != null && f.source != look.source ||
@@ -288,11 +321,9 @@ SceneModel costScene(
             look.marked != null &&
             !look.marked!.contains(part);
     final lift = look.explode
-        ? explodeLift(part, f.floorIndex, floors) * look.lift
-        : 0.0;
-    final pts = lift == 0
-        ? f.points
-        : [for (final p in f.points) Vec3(p.x, p.y + lift, p.z)];
+        ? liftOf(look, part, f.floorIndex, floors, outs[f.source])
+        : null;
+    final pts = lift == null ? f.points : [for (final p in f.points) p + lift];
     // A face that stands for no single object picks its whole part, so
     // the roof and the foundation can be tapped.
     final source = f.source ??
@@ -322,7 +353,7 @@ SceneModel costScene(
         !dim &&
         source == f.source &&
         !warm &&
-        lift == 0 &&
+        lift == null &&
         (shut || !look.ghosts)) {
       faces.add(f);
       continue;
@@ -408,13 +439,16 @@ List<Face3> _box(GrownBox b) {
   ];
 }
 
+/// A box in the house, in metres, and the floor it is on.
+typedef PartBox = ({Vec3 low, Vec3 high, int floor});
+
 /// The box around the body of [part] in [model], or null when it has
 /// none: where the camera turns to when the part is looked at. Faces far
 /// smaller than the part's biggest are left out, so the roof is its
 /// slopes and not also the downpipes that reach the ground.
-(Vec3, Vec3)? partBounds(
+PartBox? partBounds(
     SceneModel model, HouseDocument doc, DerivedHouse derived, String part,
-    {SourceRef? source, double lift = 0}) {
+    {SourceRef? source, CostLook look = const CostLook()}) {
   final parts = _faceParts(model, doc, derived);
   double area(Face3 f) {
     var sum = const Vec3(0, 0, 0);
@@ -435,15 +469,24 @@ List<Face3> _box(GrownBox b) {
   final least = faces.fold(0.0, (m, e) => e.$2 > m ? e.$2 : m) * 0.05;
   var lo = const Vec3(1e9, 1e9, 1e9);
   var hi = const Vec3(-1e9, -1e9, -1e9);
+  final floor = faces.first.$1.floorIndex;
   for (final (f, a) in faces) {
     if (a < least) continue;
-    final dy = explodeLift(part, f.floorIndex, model.elevations.length) * lift;
-    for (final p in f.points) {
-      lo = Vec3(p.x < lo.x ? p.x : lo.x, p.y + dy < lo.y ? p.y + dy : lo.y,
+    final by = liftOf(
+        look,
+        part,
+        f.floorIndex,
+        model.elevations.length,
+        look.explode && look.spread > 0
+            ? houseOut(doc, derived)[f.source]
+            : null);
+    for (final q in f.points) {
+      final p = q + by;
+      lo = Vec3(p.x < lo.x ? p.x : lo.x, p.y < lo.y ? p.y : lo.y,
           p.z < lo.z ? p.z : lo.z);
-      hi = Vec3(p.x > hi.x ? p.x : hi.x, p.y + dy > hi.y ? p.y + dy : hi.y,
+      hi = Vec3(p.x > hi.x ? p.x : hi.x, p.y > hi.y ? p.y : hi.y,
           p.z > hi.z ? p.z : hi.z);
     }
   }
-  return (lo, hi);
+  return (low: lo, high: hi, floor: floor);
 }

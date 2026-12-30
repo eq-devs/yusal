@@ -26,6 +26,7 @@ export 'cost/cost_phone.dart';
 export 'cost/cost_home.dart';
 export 'cost/cost_quote.dart';
 export 'cost/cost_quote_house.dart';
+export 'cost/cost_quote_labels.dart';
 export 'cost/cost_quote_pages.dart';
 export 'cost/cost_quote_change.dart';
 export 'cost/cost_scope.dart';

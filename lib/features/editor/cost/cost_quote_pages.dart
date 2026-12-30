@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/quote_parts.dart';
+import 'package:yusal/features/editor/cost/quote_steps.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
@@ -44,6 +45,7 @@ extension CostQuotePagesPart on HouseEditorState {
     if (quoteStage case final s?) return _stage(split, s);
     if (quoteWalls case final p?) return _wallsRows(split, p);
     if (quoteWall case final w?) return _wall(split, w);
+    if (quoteLine case (:final stage, :final line)?) return _line(stage, line);
     if (quoteGood case (:final good, :final stage)) return _good(good, stage);
     return quoteChangeRows();
   }
@@ -295,6 +297,51 @@ extension CostQuotePagesPart on HouseEditorState {
         ].join(' '));
   }
 
+  // -------------------------------------------------- one line of a stage
+
+  /// What one thing of a stage is made of, down to the products.
+  List<Widget> _line(String stage, CostLine l) {
+    final e = estimate;
+    final shares = kitShares(l);
+    final bought = shares.fold(0.0, (s, k) => s + k.amount);
+    final labour = e.lineLabour(l);
+    final before = l.total + labour;
+    final services = l.total - bought;
+    return [
+      quoteHead(
+          costLineName(l.key),
+          l.missing.isEmpty
+              ? quoteCash(lineSum(l))
+              : atLeast(quoteCash(lineSum(l)))),
+      if (l.quantity > 0 && l.unit.isNotEmpty)
+        quoteUnder(this.costStageName(stage), quoteCount(l.quantity, l.unit),
+            key: const Key('quote-line-size')),
+      for (final k in shares)
+        QuoteRow(
+            key: ValueKey('quote-line-${k.product.line.id}'),
+            name: buyName(k.product.line.key),
+            note: k.product.line.detail,
+            amount: '≈\u00a0${quoteCount(_round(k.quantity), k.product.unit)}',
+            value: quoteSum(k.amount.toDouble()),
+            onTap: () => openCostPage('mat:$stage/${k.product.line.id}')),
+      const SizedBox(height: 8),
+      if (services >= 1)
+        QuoteRow(
+            name: shares.isEmpty ? materialsName : servicesName,
+            value: quoteSum(services),
+            low: true),
+      if (labour > 0)
+        QuoteRow(name: labourName, value: quoteSum(labour), low: true),
+      if (e.reserveShare > 0)
+        QuoteRow(
+            name: e.reserveOnMaterials
+                ? reserveName
+                : '$reserveName ${e.contingencyPct}%',
+            value: quoteSum(before * e.reserveShare),
+            low: true),
+    ];
+  }
+
   // ------------------------------------------------------------- the walls
 
   /// A part of the house with its share of the reserve, as every sum here.
@@ -472,6 +519,7 @@ extension CostQuotePagesPart on HouseEditorState {
     final waste = c.line.waste;
     final packs = c.line.packs != null && c.line.packSize != null;
     final est = roughGoods.contains(g.id);
+    final form = goodForm(g.key, c.line.unit, c.line.pack);
     final got = goodsGot;
     final begun = here.rows.any((r) => (got[r] ?? 0) > 0);
     final buying = leftToBuy(here.group, got);
@@ -548,36 +596,45 @@ extension CostQuotePagesPart on HouseEditorState {
           'How it is worked out',
           ky: 'Кантип чыкты', uz: 'Qanday hisoblandi')),
       if (used > 0)
-        QuoteRow(
+        QuoteStep(
+            key: const Key('quote-step-drawn'),
+            kind: StepKind.drawn,
+            form: form,
             name: tr3('按图纸要用', 'Сызба бойынша', 'По чертежу',
                 'By the drawings',
                 ky: 'Чийме боюнча', uz: 'Chizma boʻyicha'),
-            value: quoteCount(used, c.line.unit),
-            low: true),
+            value: '${est ? '≈\u00a0' : ''}${quoteCount(used, c.line.unit)}'),
       if (waste > 0 && need - used > 0.005)
-        QuoteRow(
+        QuoteStep(
+            key: const Key('quote-step-spare'),
+            kind: StepKind.spare,
+            form: form,
             name:
                 '${tr3('损耗预留', 'Қосымша қор', 'Запас на отходы', 'Spare for waste', ky: 'Кошумча запас', uz: 'Chiqindi uchun zaxira')} $waste%',
-            value: '+${quoteCount(need - used, c.line.unit)}',
-            low: true),
+            value: '+${quoteCount(need - used, c.line.unit)}'),
       if (packs)
-        QuoteRow(
+        QuoteStep(
+            key: const Key('quote-step-packs'),
+            kind: StepKind.packs,
+            form: form,
             name: tr3('按整件买', 'Бүтіндей алу', 'Целыми', 'In whole ones',
                 ky: 'Бүтүн алуу', uz: 'Butun olish'),
-            value:
-                '${groupDigits(here.rows.fold(0, (s, r) => s + (r.line.packs ?? 0)))}'
-                ' × ${quoteNumber(c.line.packSize!)} ${unitName(c.line.unit)}',
-            low: true),
-      QuoteRow(
+            note: '1 ${packName(c.line.pack)} = '
+                '${quoteNumber(c.line.packSize!)} ${unitName(c.line.unit)}',
+            value: quoteCount(here.count, here.unit)),
+      QuoteStep(
           key: const Key('quote-price'),
-          name: tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price',
-              ky: 'Бирдиктин баасы', uz: 'Birlik narxi'),
-          note: c.price == null ? '' : costSourceName(c.source),
-          value: c.price == null
-              ? awaitingQuoteLabel
+          kind: StepKind.price,
+          form: form,
+          name: c.price == null
+              ? tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price',
+                  ky: 'Бирдиктин баасы', uz: 'Birlik narxi')
               : '${costCash(c.price!, cur)}/${unitName(c.unit)}',
+          note: c.price == null ? '' : costSourceName(c.source),
+          value: here.priced ? quoteCash(here.total) : awaitingQuoteLabel,
+          strong: true,
           warn: c.price == null,
-          icon: YIcons.edit,
+          trailing: YIcons.edit,
           onTap: () => editMaterialPrice(c, cur)),
       if (est)
         _note(tr3(

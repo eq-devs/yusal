@@ -9,7 +9,7 @@ import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 
-/// Numbers standing on the house, and the camera going close to a wall.
+/// Sizes and prices standing on the house, and the camera going close to a wall.
 void main() {
   test('marks keep clear of each other and inside the view', () {
     const view = Size(300, 200);
@@ -60,7 +60,13 @@ void main() {
                 walk: false,
                 cost: const CostLook(opaque: true, ghosts: true),
                 study: s,
-                onMark: picked.add,
+                overlay: (context, shot) => Align(
+                    alignment: Alignment.centerRight,
+                    child: GestureDetector(
+                        key: const Key('price'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => picked.add('roof'),
+                        child: const SizedBox(width: 90, height: 44))),
                 homeButton: (home) => IconButton(
                     key: const Key('home'),
                     onPressed: home,
@@ -70,18 +76,13 @@ void main() {
                     ink: Colors.black,
                     muted: Colors.grey,
                     line: Colors.grey),
-                marks: const [
-                  SceneMark('roof', '4', part: 'roof', said: 'Roof'),
-                  SceneMark('walls', '3', part: 'outerWalls'),
-                ])));
+                marks: const [SceneMark('long', '10 m', at: Vec3(5, 0, 13))])));
     await t.pumpWidget(at(null));
     await t.pumpAndSettle();
     final state = t.state<SceneViewState>(find.byType(SceneView));
     final home = (state.yaw, state.distance);
 
-    // A number is a button wide enough for a thumb.
-    final four = find.byKey(const ValueKey('scene-mark-roof'));
-    expect(t.getSize(four).shortestSide, greaterThanOrEqualTo(44));
+    final four = find.byKey(const Key('price'));
     await t.tap(four);
     expect(picked, ['roof']);
 
@@ -120,5 +121,31 @@ void main() {
     await t.pumpAndSettle();
     expect(state.distance, closeTo(home.$2, 0.05));
     expect(find.byKey(const Key('home')), findsNothing);
+  });
+
+  testWidgets('where motion is not wanted the house is apart at once',
+      (t) async {
+    var n = 0;
+    final doc = createKazakhTemplate('2026-12-30T00:00:00Z', () => 'r${n++}');
+    final derived = deriveHouse(doc);
+    Widget at(double lift) => MaterialApp(
+        home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: SceneView(
+                doc: doc,
+                derived: derived,
+                roomName: (r) => '',
+                settings: const SceneSettings(site: false, furniture: false),
+                walk: false,
+                snug: true,
+                cost: CostLook(lift: lift, spread: 1))));
+    await t.pumpWidget(at(0));
+    await t.pumpAndSettle();
+    await t.pumpWidget(at(1));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 1));
+    final state = t.state<SceneViewState>(find.byType(SceneView));
+    expect(state.shownLift, 1);
+    await t.pumpAndSettle();
   });
 }

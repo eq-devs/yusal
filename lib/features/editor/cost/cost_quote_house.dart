@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/cost/quote_column.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
@@ -11,21 +13,12 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_marks.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_spread.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/settings/settings.dart';
-
-/// Where a stage is pointed at on the house; the rest of the stages are in
-/// no one place of it.
-const _pinned = {
-  'found': 'foundation',
-  'walls': 'outerWalls',
-  'roof': 'roof',
-  'openings': 'openings',
-  'finish': 'floors',
-};
 
 /// The parts that stand in the model. The finishing is on its floors.
 const _seen = {
@@ -64,7 +57,7 @@ extension CostQuoteHousePart on HouseEditorState {
       ? derived
       : _derived[doc] ??= deriveHouse(doc);
 
-  static String? _shownAs(String part) => part == 'finish'
+  String? shownAs(String part) => part == 'finish'
       ? 'floors'
       : _seen.contains(part)
           ? part
@@ -72,10 +65,10 @@ extension CostQuoteHousePart on HouseEditorState {
 
   /// Where [g] goes, as far as the model shows it.
   Set<String> placesOf(QuoteGood g) =>
-      {for (final p in g.parts) if (_shownAs(p) case final s?) s};
+      {for (final p in g.parts) if (shownAs(p) case final s?) s};
 
   /// The doors and windows [g] is, by their size.
-  Set<SourceRef> _openingsOf(QuoteGood g) => {
+  Set<SourceRef> openingsOf(QuoteGood g) => {
         if (g.parts.length == 1 && g.parts.single == 'openings')
           for (final f in history.present.floors)
             for (final o in f.openings)
@@ -162,7 +155,21 @@ extension CostQuoteHousePart on HouseEditorState {
     );
   }
 
-  Widget quoteHouse() {
+  /// Which way the untouched view looks.
+  ({double yaw, double pitch}) get homeView {
+    // The entrance at the top of the plan turns the house round.
+    final back = derived.floors.first.openings.any((o) =>
+        o.opening.id == history.present.mainEntranceOpeningId &&
+        o.axis.id == '@top');
+    final front = back ? -1.0 : 1.0;
+    final dir = Vec3(15, 12, 19 * front).unit;
+    return (yaw: math.atan2(dir.x, dir.z), pitch: math.asin(dir.y));
+  }
+
+  /// The house in [size], with [labels], its prices, in a column [column] wide at the
+  /// end of it, taken [open] far apart.
+  Widget quoteHouse(
+      Size size, double column, double open, List<HouseLabel> labels) {
     final t = Tokens.of(context);
     // By day the house stands in daylight, taken apart too; in a dark app
     // all of it is light on a dark table.
@@ -172,6 +179,7 @@ extension CostQuoteHousePart on HouseEditorState {
     final walls = quoteWalls;
     final wall = quoteWall;
     final pick = quoteGood;
+    final line = quoteLine;
     final trial = quoteTrial;
     final changing = quoteChanging;
     final home = quoteHome;
@@ -186,14 +194,36 @@ extension CostQuoteHousePart on HouseEditorState {
     var lit = const <String>{};
     var changed = const <SourceRef>{};
     var grown = const <GrownBox>[];
-    SceneStudy? study;
+    var study = insideStudy(night);
+    var gone = const <String>{};
     final marks = <SceneMark>[];
 
     if (stop != null) {
       built = stop.step.parts;
-      lit = {for (final p in stop.fresh) if (_shownAs(p) case final s?) s};
+      lit = {for (final p in stop.fresh) if (shownAs(p) case final s?) s};
       // What is done inside is seen with the roof off.
       roof = stop.stage != 'mep' && stop.stage != 'finish';
+      // Doors and windows are out of their walls, the far ones too.
+      if (stop.stage == 'openings') lift = 1;
+      // Its layers stand in place of it.
+      if (stop.stage == 'roof' && study != null) gone = const {'roof', 'attic'};
+    } else if (line != null) {
+      final step = journeyFor(0).of(line.stage)?.step;
+      built = step?.parts;
+      roof = line.stage != 'mep' && line.stage != 'finish';
+      lit = {
+        if (shownAs(partOfLine(line.line, attic: now.roof.attic))
+            case final p?)
+          p
+      };
+      if (line.line.key == 'rebar' && study != null) {
+        only = const {};
+        built = null;
+      }
+      if (line.stage == 'roof' && study != null) gone = const {'roof', 'attic'};
+      if (line.line.key == 'groundFloor' && study != null) {
+        gone = const {'foundation', 'floors'};
+      }
     } else if (walls != null) {
       built = {
         'foundation',
@@ -213,26 +243,14 @@ extension CostQuoteHousePart on HouseEditorState {
     } else if (pick != null) {
       final (:good, :stage) = pick;
       final here = stage == null ? good : good.at(stage)!;
-      only = _openingsOf(good);
+      only = openingsOf(good);
       if (only.isEmpty) {
-        only = null;
+        // Bars are inside: what they are in is only a shell round them.
+        only = study == null ? null : const {};
         marked = placesOf(good);
         if (marked.isEmpty) marked = null;
         lit = marked == null ? const {} : placesOf(here);
-        lift = marked == null ? 0 : 1;
-        for (final s in good.stages) {
-          if (stage != null && s != stage) continue;
-          final own = good.at(s)!;
-          final at = placesOf(own).firstOrNull;
-          if (at == null) continue;
-          marks.add(SceneMark(s, quoteCount(own.count, own.unit),
-              kind: MarkKind.amount,
-              part: at,
-              on: stage == s,
-              tap: good.stages.length > 1,
-              said:
-                  '${costStageName(s)}: ${quoteCount(own.count, own.unit)}'));
-        }
+        lift = marked == null || study != null ? 0 : 1;
       }
     } else if (trial != null) {
       if (!quoteBefore) doc = withChoice(now, trial.group, trial.value);
@@ -246,23 +264,20 @@ extension CostQuoteHousePart on HouseEditorState {
       final j = journeyFor(held);
       built = j.done ? null : j.standing;
     } else {
-      lift = quoteByGoods ? 0 : 1;
+      lift = open;
       if (now.extras.cost.details.scope != CostScope.simple) {
         // What this state of the house leaves for later is not built.
         built = journeyFor(0).stops.lastOrNull?.step.parts;
       }
-      if (!quoteByGoods) {
-        for (final s in journeyFor(0).stops) {
-          final at = _pinned[s.stage];
-          if (at == null) continue;
-          marks.add(SceneMark(s.stage, '${stageNumber(s.stage)}',
-              part: at, said: costStageName(s.stage)));
-        }
-      }
     }
     final under = night ||
         lift > 0 ||
+        study != null ||
+        home ||
+        changing ||
+        trial != null ||
         stop?.stage == 'found' ||
+        line?.stage == 'found' ||
         stop?.stage == 'prep';
     return Semantics(
         image: true,
@@ -287,12 +302,20 @@ extension CostQuoteHousePart on HouseEditorState {
             walk: false,
             still: sceneStill,
             snug: true,
+            sidePad: column,
+            adjusting: quotePulling,
+            overlay: column <= 0
+                ? null
+                : (context, shot) => _column(context, shot, labels),
             view: roof ? 'iso' : 'inside',
             // What the assistant just changed.
             selected: home ? scenePicked : null,
             cost: CostLook(
                 render: lift > 0 ? CostRender.exploded : CostRender.solid,
                 lift: lift,
+                gone: gone,
+                spread: spreadToFill(doc, homeView.yaw, homeView.pitch,
+                    (size.width - column) / size.height),
                 natural: !night,
                 opaque: night || lift > 0,
                 ghosts: built != null,
@@ -312,14 +335,6 @@ extension CostQuoteHousePart on HouseEditorState {
                 changed: changed,
                 grown: grown),
             marks: quoteTucked || held != null ? const [] : marks,
-            markAccent: night ? costLit : const Color(0xffB24705),
-            onMark: (id) {
-              if (quoteGood case (:final good, :final stage)) {
-                swapCost('mat:${stage == id ? '' : id}/${good.id}');
-              } else {
-                openStop(id);
-              }
-            },
             tagStyle: night
                 ? const SceneTagStyle(
                     panel: Color(0xff151B26),
@@ -344,6 +359,23 @@ extension CostQuoteHousePart on HouseEditorState {
                     onPressed: home,
                     icon: Icon(YIcons.rotate, size: 20, color: t.ink))),
             onPick: pickOnHouse));
+  }
+
+  Widget _column(
+      BuildContext context, SceneShot shot, List<HouseLabel> labels) {
+    final (:width, :scaler) =
+        quoteColumn(context, MediaQuery.sizeOf(context).width);
+    final counts = quoteGood != null || quoteHome && quoteByGoods;
+    return QuoteColumn(
+        shot: shot,
+        labels: labels,
+        width: width,
+        scaler: scaler,
+        hidden: quoteTucked,
+        restName: counts ? null : restName,
+        restValue:
+            quoteTrial != null || quoteChanging ? quoteSigned : quoteCash,
+        onRest: quoteToRows);
   }
 
   // -------------------------------------------------------- one wall close
@@ -513,7 +545,7 @@ extension CostQuoteHousePart on HouseEditorState {
     final (long, high) = (w.length / 1000, w.height / 1000);
     String metres(double v) => '${quoteNumber(v)}\u00a0$unitM';
     SceneMark size(String id, String text, Vec3 p) =>
-        SceneMark(id, text, kind: MarkKind.size, at: p, tap: false);
+        SceneMark(id, text, at: p);
     return [
       size('long', metres(long), at(long / 2, -0.32, 0)),
       size('high', metres(high),

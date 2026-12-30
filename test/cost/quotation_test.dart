@@ -140,11 +140,15 @@ void main() {
     expect(stages, closeTo(e.total, 1));
     expect(goods + made.labour + made.services + made.reserve,
         closeTo(e.total, 1));
-    // The numbers on the house are the numbers of the rows.
-    for (final m in house(t).marks) {
-      expect(m.text, '${stageNumber(m.id)}');
-      expect(at('scene-mark-${m.id}'), findsOneWidget);
+    // What stands beside the house is the whole price: the stages it
+    // names and the rest add up to it.
+    final labels = editor.quoteLabels();
+    expect(labels.fold(0.0, (s, l) => s + l.amount), closeTo(e.total, 1));
+    for (final l in labels.where((l) => l.place != null)) {
+      expect(l.amount, closeTo(stageBudgets(e)[l.id]!, 0.5));
     }
+    expect(at('house-label-roof'), findsOneWidget);
+    expect(at('house-label-rest'), findsOneWidget);
     page(t).jumpTo(page(t).maxScrollExtent);
     await snap(t, '02-home-end');
     await tap(t, 'quote-by-goods');
@@ -195,8 +199,7 @@ void main() {
     page(t).jumpTo(0);
     await t.pumpAndSettle();
     // Along the rail the way back stays one step.
-    final rail = t.getRect(at('quote-rail'));
-    await t.tapAt(Offset(rail.left + 95, rail.center.dy));
+    await t.tap(at('rail-found'), warnIfMissed: false);
     await t.pumpAndSettle();
     expect(editor.costOpen, 'stage:found');
     await snap(t, '07-found');
@@ -207,6 +210,71 @@ void main() {
       await snap(t, '08-$s');
       await back(t);
     }
+    await end(t);
+  });
+
+  testWidgets('pulled, the house closes under the finger and opens again',
+      (t) async {
+    await open(t);
+    final s = t.state<SceneViewState>(find.byKey(const Key('cost-model')));
+    expect(s.shownLift, 1);
+    final g = await t.startGesture(t.getCenter(at('quote-pull')));
+    await g.moveBy(const Offset(0, 30));
+    await g.moveBy(const Offset(0, 40));
+    await t.pump();
+    // At once, not after a moment.
+    expect(s.shownLift, editor.quoteOpen.value);
+    expect(s.shownLift, inExclusiveRange(0, 1));
+    await g.moveBy(const Offset(0, 200));
+    await g.up();
+    await t.pumpAndSettle();
+    expect(s.shownLift, 0);
+    await snap(t, '02-closed');
+    await t.tap(at('quote-pull'));
+    await t.pumpAndSettle();
+    expect(s.shownLift, 1);
+    await end(t);
+  });
+
+  testWidgets('a price beside the house opens what it is of', (t) async {
+    await open(t);
+    await t.tap(at('house-label-roof'));
+    await t.pumpAndSettle();
+    expect(editor.costOpen, 'stage:roof');
+    final amount = editor.journeyFor(0).of('roof')!.step.amount;
+    expect(editor.quoteLabels().fold(0.0, (s, l) => s + l.amount),
+        closeTo(amount, 1));
+    await t.tap(find
+        .byWidgetPredicate((w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('house-label-roof'))
+        .first);
+    await t.pumpAndSettle();
+    final (:stage, :line) = editor.quoteLine!;
+    expect(stage, 'roof');
+    expect(editor.linesOf('roof'), contains(line));
+    await snap(t, '06-roof-line');
+    await back(t);
+    expect(editor.costOpen, 'stage:roof');
+    await back(t);
+    expect(editor.costOpen, isNull);
+    await end(t);
+  });
+
+  testWidgets('a finger along the price builds the house', (t) async {
+    await open(t);
+    final g = await t.startGesture(t.getCenter(at('rail-found')));
+    await g.moveBy(const Offset(12, 0));
+    await g.moveBy(const Offset(12, 0));
+    await t.pumpAndSettle();
+    expect(editor.quoteStage, isNotNull);
+    await g.moveTo(t.getCenter(at('rail-roof')));
+    await t.pumpAndSettle();
+    expect(editor.costOpen, 'stage:roof');
+    await g.up();
+    await t.pumpAndSettle();
+    await back(t);
+    expect(editor.costOpen, isNull);
     await end(t);
   });
 
@@ -400,6 +468,7 @@ void main() {
     await open(t);
     editor.patchCost({'scope': 'shell'});
     await t.pumpAndSettle();
+    await to(t, at('cost-stage-finish'));
     expect(t.widget<QuoteRow>(at('cost-stage-finish')).value, '不包含');
     await tap(t, 'cost-scope-open');
     expect(t.widget<Text>(at('cost-left-out')).data, contains('装修'));

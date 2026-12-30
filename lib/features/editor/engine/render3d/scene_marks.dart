@@ -3,34 +3,13 @@ import 'dart:ui';
 import 'package:meta/meta.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 
-/// What stands on the house itself, tied to a place in it: the number a part
-/// has in the price list, an amount, or a size. Smaller than a label
-/// (scene_tags.dart), and always all there.
-enum MarkKind { pin, amount, size }
-
+/// A size that stands on the house itself, at a place in it in metres.
 @immutable
 class SceneMark {
-  const SceneMark(this.id, this.text,
-      {this.kind = MarkKind.pin,
-      this.part,
-      this.at,
-      this.said,
-      this.on = false,
-      this.tap = true})
-      : assert(part != null || at != null, 'a mark stands somewhere');
-
+  const SceneMark(this.id, this.text, {required this.at});
   final String id;
   final String text;
-  final MarkKind kind;
-
-  /// The part of the house it stands by, or the place itself in metres.
-  final String? part;
-  final Vec3? at;
-
-  /// How it is read out, when the text alone says too little.
-  final String? said;
-  final bool on;
-  final bool tap;
+  final Vec3 at;
 }
 
 /// Where marks of [sizes] stand in [view]: each on its [anchors] point, moved
@@ -85,8 +64,8 @@ List<Rect?> placeMarks(List<Offset> anchors, List<Size> sizes, Size view,
 }
 
 /// A line drawn over the house, in metres: a joint between two blocks, the
-/// edge of a layer, a dimension with its two end strokes.
-enum StudyLine { joint, edge, dimension }
+/// edge of a layer, a steel bar, a dimension with its two end strokes.
+enum StudyLine { joint, edge, bar, dimension }
 
 typedef SceneStroke = ({StudyLine kind, Vec3 a, Vec3 b});
 

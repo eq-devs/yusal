@@ -412,6 +412,41 @@ void main() {
     await end(t);
   });
 
+  testWidgets('saving for the house: the year the roof is on, year by year',
+      (t) async {
+    await open(t);
+    editor.action('SetCost', {'currency': Currency.kzt});
+    await t.pumpAndSettle();
+    editor.openCostPage('savings');
+    await t.pumpAndSettle();
+    await tap(t, at('cost-saving-plan'));
+    // Nothing is said about money nobody has named.
+    expect(at('saving-roofed'), findsNothing);
+    await tap(t, at('saving-monthly'));
+    await t.enterText(find.byType(TextField).last, '500000');
+    await tap(t, find.text(okText));
+    await t.pumpAndSettle();
+    expect(at('saving-roofed'), findsOneWidget);
+    await snap(t, '18_saving_plan');
+    await to(t, at('saving-step-walls'));
+    expect(at('saving-step-walls'), findsOneWidget);
+    await to(t, at('saving-step-finish'));
+    await snap(t, '19_saving_plan_end');
+    // It is theirs, not the design's: a shared house does not carry it.
+    expect(encodeHouse(editor.history.present), isNot(contains('500000')));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('saving_pace_project'), contains('500000'));
+    // Opened again, it is read back.
+    editor
+      ..savingPace = null
+      ..savingPaceRead = false
+      ..costBackStep();
+    await t.pumpAndSettle();
+    expect(editor.pace!.monthly, 500000);
+    expect(at('cost-saving-plan'), findsOneWidget);
+    await end(t);
+  });
+
   testWidgets('what the figure is, and how the reserve and forms count',
       (t) async {
     await open(t);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/saving_plan.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:yusal/features/editor/engine/render2d/trace_underlay.dart';
@@ -714,6 +715,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   CostChoicesCache? costChoicesCache;
   List<SavedPlan>? costPlans;
   String? costPlanOpen;
+
+  /// What the family puts aside each month, kept on this phone, and
+  /// whether it has been read.
+  SavingPace? savingPace;
+  bool savingPaceRead = false;
 
   /// Where the walk-through starts; a new token moves the walker there.
   ({int floorIndex, double x, double y, double yaw, int token})? walkStart;

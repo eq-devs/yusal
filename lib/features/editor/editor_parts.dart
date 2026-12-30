@@ -57,6 +57,7 @@ export 'tools/picking.dart';
 export 'tools/pointer.dart';
 export 'tools/room_side.dart';
 export 'cost/cost_panel.dart';
+export 'cost/cost_saving_plan.dart';
 export 'cost/cost_tools.dart';
 export 'cost/market_prices.dart';
 export 'widgets/plan_canvas.dart';

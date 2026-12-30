@@ -100,7 +100,7 @@ extension CostSavingsPart on HouseEditorState {
         if (s.kind == SavingKind.choice) s
     ];
     return costPageList('savings', [
-      ...pageRows([budgetRow()]),
+      ...pageRows([budgetRow(), savingPlanRow()]),
       if (houseRoom case final room?)
         Padding(
             padding: const EdgeInsets.only(top: 6),

@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/core/axis/axis_resolver.dart';
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/seven_stages.dart';
 import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
@@ -321,11 +322,8 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final st = structureTakeoff(doc, derived);
   final volumes = masonryVolumes(doc, wt, st);
   final outer = structuralThickness(doc);
-  final neighbours = <int, List<WallInfo>>{};
-  int mothers(LaidWall w) => layoutForWall(doc, derived, w,
-      keepCourses: false,
-      neighbours: neighbours.putIfAbsent(
-          w.floor, () => wallsOf(derived.floors[w.floor].base, f))).mothers;
+  int mothers(LaidWall w) =>
+      blocksOfWall(doc, derived, w, wallsOf(derived.floors[w.floor].base, f));
   void masonry(MasonryUnit unit, BlockSpec b, double m3, double thickness,
       String part, double pieces, String element,
       {bool estimated = false}) {
@@ -761,15 +759,14 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final boarded = <List<PlanRect>>[];
   for (var i = 0; i < doc.floors.length; i++) {
     final g = derived.floors[i].base;
+    final edges = _walledEdges(g);
     for (final r in doc.floors[i].rooms) {
       final area = (g.roomsById[r.id]?.clearArea ?? 0) / 1e6;
       clear += area;
       final cells = g.roomsById[r.id]?.cells ?? const {};
       bool beside(UnitEdge e) =>
           cells.contains(e.negative) != cells.contains(e.positive);
-      final round = g.edges
-          .where((e) => e.hasWall && beside(e))
-          .fold(0.0, (s, e) => s + (e.end.pos - e.start.pos) / 1000);
+      final round = edges[r.id] ?? 0.0;
       final holes = [
         for (final p in derived.floors[i].openings)
           if (p.status == 'ok' && (p.host?.edges.any(beside) ?? false))
@@ -963,3 +960,24 @@ List<({MaterialLine line, double net})> elementTakeoff(
         if (l.elements[element] case final net? when net > 0)
           (line: l, net: net)
     ];
+
+/// Metres of wall round every room of a floor, by room.
+Map<String, double> _walledEdges(FloorBase base) => _walled[base] ??= () {
+      final roomOf = <Cell, String>{
+        for (final r in base.roomGeometry)
+          for (final c in r.cells) c: r.id
+      };
+      final out = <String, double>{};
+      for (final e in base.edges) {
+        if (!e.hasWall) continue;
+        final a = roomOf[e.negative];
+        final b = roomOf[e.positive];
+        if (a == b) continue;
+        final m = (e.end.pos - e.start.pos) / 1000;
+        if (a != null) out[a] = (out[a] ?? 0) + m;
+        if (b != null) out[b] = (out[b] ?? 0) + m;
+      }
+      return out;
+    }();
+
+final _walled = Expando<Map<String, double>>('walledEdges');

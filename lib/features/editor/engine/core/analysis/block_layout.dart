@@ -168,35 +168,43 @@ WallLayout layWall(double length, double height, List<PlanRect> gaps,
   final courses = <Course>[];
   final offcuts = <double>[];
   var mothers = 0;
-  final runsBySize = <(double, double), RunLayout>{};
+  // Most courses are broken by the same gaps as the one below; their runs
+  // and, for the list, how those are laid are worked out once.
+  var broken = const <PlanRect>[];
+  var runs = <(double, double)>[if (length > 0.01) (0.0, length)];
+  var even = <RunLayout>[];
+  var odd = <RunLayout>[];
   for (var z = 0.0, i = 0; z < height - 1; z += b.height + joint, i++) {
     final h = math.min(b.height.toDouble(), height - z);
     // A partial-height notch still consumes a block. Only a void
     // spanning the course can remove a run of whole blocks.
-    double limit(double x) => x.clamp(0.0, length);
-    final cuts = [
+    final here = [
       for (final g in gaps)
-        if (g.bottom <= z + 0.01 && g.top >= z + h - 0.01)
-          (limit(g.left), limit(g.right))
-    ]..sort((a, b) => a.$1.compareTo(b.$1));
-    final runs = <(double, double)>[];
-    var at = 0.0;
-    for (final (l, r) in cuts) {
-      if (l > at + 0.01) runs.add((at, math.min(l, length)));
-      at = math.max(at, r);
+        if (g.bottom <= z + 0.01 && g.top >= z + h - 0.01) g
+    ];
+    if (!_sameGaps(here, broken)) {
+      broken = here;
+      runs = _runsBetween(here, length);
+      even = [];
+      odd = [];
     }
-    if (at < length - 0.01) runs.add((at, length));
     final laid = <LaidBlock>[];
-    for (final (a, e) in runs) {
-      final offset = i.isOdd ? block / 2 : 0.0;
-      if (keepCourses) {
+    final offset = i.isOdd ? block / 2 : 0.0;
+    if (keepCourses) {
+      for (final (a, e) in runs) {
         laid.addAll(layRun(e - a, block, joint,
                 from: a, offset: offset, shortest: shortest)
             .blocks);
-      } else {
-        RunLayout build() =>
-            layRun(e - a, block, joint, offset: offset, shortest: shortest);
-        final run = runsBySize.putIfAbsent((e - a, offset), build);
+      }
+    } else {
+      final known = i.isOdd ? odd : even;
+      if (known.isEmpty) {
+        for (final (a, e) in runs) {
+          known.add(
+              layRun(e - a, block, joint, offset: offset, shortest: shortest));
+        }
+      }
+      for (final run in known) {
         mothers += run.whole;
         if (run.blocks.isEmpty) continue;
         final first = run.blocks.first;
@@ -232,6 +240,29 @@ WallLayout layWall(double length, double height, List<PlanRect> gaps,
       shortest: shortest);
 }
 
+bool _sameGaps(List<PlanRect> a, List<PlanRect> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (!identical(a[i], b[i])) return false;
+  }
+  return true;
+}
+
+/// What [gaps] leave of a course [length] long.
+List<(double, double)> _runsBetween(List<PlanRect> gaps, double length) {
+  double limit(double x) => x.clamp(0.0, length);
+  final cuts = [for (final g in gaps) (limit(g.left), limit(g.right))]
+    ..sort((a, b) => a.$1.compareTo(b.$1));
+  final runs = <(double, double)>[];
+  var at = 0.0;
+  for (final (l, r) in cuts) {
+    if (l > at + 0.01) runs.add((at, math.min(l, length)));
+    at = math.max(at, r);
+  }
+  if (at < length - 0.01) runs.add((at, length));
+  return runs;
+}
+
 /// The layout of the wall [ref], outside or inner; null when it is not
 /// laid from blocks.
 WallLayout? wallLayout(HouseDocument doc, DerivedHouse derived, WallRef ref) {
@@ -243,6 +274,45 @@ WallLayout? wallLayout(HouseDocument doc, DerivedHouse derived, WallRef ref) {
   }
   return null;
 }
+
+/// Whole blocks the wall [w] takes, as [layoutForWall] lays it. Kept with
+/// the walls of its floor: a wall moved upstairs, or a new price, leaves
+/// the blocks downstairs as they were counted.
+int blocksOfWall(
+    HouseDocument doc, DerivedHouse derived, LaidWall w, List<WallInfo> walls) {
+  int count() =>
+      layoutForWall(doc, derived, w, keepCourses: false, neighbours: walls)
+          .mothers;
+  // Columns and beams cross floors, so a house with them is counted anew.
+  if (memberTakeoff(doc, derived).members.isNotEmpty) return count();
+  final ref = w.wall.segment.ref;
+  final outside = w.wall.role == WallRole.exterior;
+  final from = (
+    openings: derived.floors[w.floor].openings,
+    height: w.height,
+    block: doc.extras.cost.wallProduct(wallId(ref), outside: outside).block,
+    outer: outside ? structuralThickness(doc) : 0.0,
+    belt: hasBelt(doc),
+    spanned: !doc.extras.structure.notNeeded.contains('lintel')
+  );
+  final kept = _blocks[walls] ??= {};
+  final last = kept[ref];
+  if (last != null && last.$1 == from) return last.$2;
+  final n = count();
+  kept[ref] = (from, n);
+  return n;
+}
+
+/// What the blocks of a wall depend on besides the walls of its floor.
+typedef _LaidFrom = ({
+  List<OpeningPlacement> openings,
+  double height,
+  BlockSpec block,
+  double outer,
+  bool belt,
+  bool spanned
+});
+final _blocks = Expando<Map<WallRef, (_LaidFrom, int)>>('blocksOfWall');
 
 /// Shared by the drawing and the shopping list. At an outside corner
 /// horizontal walls run through. At a junction the stronger wall wins.

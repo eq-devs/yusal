@@ -3,7 +3,6 @@ import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/linear_cut.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_faces.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
-import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 
 /// The timber of a pitched roof piece by piece, and how to cut it from the
@@ -120,7 +119,7 @@ int ceilingDepth(int length) => ceilingDepths.firstWhere(
     orElse: () => ceilingDepths.last);
 
 List<CutNeed> _ceiling(HouseDocument doc) {
-  final base = deriveHouse(doc).floors.last.base;
+  final base = deriveFloorBase(doc, doc.floors.last.id);
   return ceilingBeams([
     for (final c in base.owners.keys)
       if (!base.outside.contains(c))
@@ -137,6 +136,11 @@ List<CutNeed> _ceiling(HouseDocument doc) {
 
 final _timber = Expando<RoofTimber>('roofTimber');
 
+/// The timber last cut for each roof, the ceiling apart: that one lies on
+/// the walls, and moves with them.
+typedef _Kept = ({TimberSpec spec, Roof roof, List<TimberGroup> groups});
+final _lately = Expando<_Kept>('timberOfShape');
+
 /// Null for a flat roof.
 RoofTimber? roofTimber(HouseDocument doc) {
   final shape = roofShape(doc);
@@ -145,6 +149,35 @@ RoofTimber? roofTimber(HouseDocument doc) {
 }
 
 RoofTimber _build(HouseDocument doc, RoofShape shape) {
+  final t = doc.extras.cost.details.timber;
+  var kept = _lately[shape];
+  if (kept == null ||
+      !identical(kept.spec, t) ||
+      !identical(kept.roof, doc.roof)) {
+    kept = (spec: t, roof: doc.roof, groups: _slopes(doc, shape));
+    _lately[shape] = kept;
+  }
+  final beams = doc.roof.attic ? const <CutNeed>[] : _ceiling(doc);
+  return RoofTimber(List.unmodifiable([
+    ...kept.groups,
+    // One depth for the whole ceiling, so it is level.
+    if (beams.isNotEmpty)
+      _group(t, 'ceiling', ceilingBeamWidth,
+          ceilingDepth(beams.map((n) => n.length).reduce(math.max)), beams),
+  ]));
+}
+
+TimberGroup _group(
+        TimberSpec t, String key, int w, int d, List<CutNeed> needs) =>
+    TimberGroup(
+        key: key,
+        width: w,
+        depth: d,
+        needs: List.unmodifiable(needs),
+        plan: cutLengths(needs, [t.stock], kerf: t.kerf));
+
+/// Rafters, hips, plates and battens: what lies along the slopes.
+List<TimberGroup> _slopes(HouseDocument doc, RoofShape shape) {
   final t = doc.extras.cost.details.timber;
   final rafters = <CutNeed>[];
   final counters = <CutNeed>[];
@@ -188,23 +221,11 @@ RoofTimber _build(HouseDocument doc, RoofShape shape) {
       if (f.width - 2 * o > 200)
         CutNeed('p/${f.id}', (f.width - 2 * o).ceil(), splice: true, from: f.id)
   ];
-  final beams = doc.roof.attic ? const <CutNeed>[] : _ceiling(doc);
-  TimberGroup group(String key, int w, int d, List<CutNeed> needs) =>
-      TimberGroup(
-          key: key,
-          width: w,
-          depth: d,
-          needs: List.unmodifiable(needs),
-          plan: cutLengths(needs, [t.stock], kerf: t.kerf));
-  return RoofTimber(List.unmodifiable([
-    group('rafter', t.rafterWidth, t.rafterDepth, rafters),
-    if (hips.isNotEmpty) group('hip', t.rafterWidth, t.rafterDepth, hips),
-    group('plate', 150, 150, plates),
-    group('counter', 50, 50, counters),
-    group('batten', 25, 100, battens),
-    // One depth for the whole ceiling, so it is level.
-    if (beams.isNotEmpty)
-      group('ceiling', ceilingBeamWidth,
-          ceilingDepth(beams.map((n) => n.length).reduce(math.max)), beams),
-  ]));
+  return [
+    _group(t, 'rafter', t.rafterWidth, t.rafterDepth, rafters),
+    if (hips.isNotEmpty) _group(t, 'hip', t.rafterWidth, t.rafterDepth, hips),
+    _group(t, 'plate', 150, 150, plates),
+    _group(t, 'counter', 50, 50, counters),
+    _group(t, 'batten', 25, 100, battens),
+  ];
 }

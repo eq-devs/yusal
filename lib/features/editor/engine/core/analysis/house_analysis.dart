@@ -26,18 +26,42 @@ class WallInfo {
   bool get carriesLoad => role == WallRole.exterior || role == WallRole.bearing;
 }
 
-List<WallInfo> wallsOf(FloorBase base, FoundationSpec spec) => [
-      for (var i = 0; i < base.wallSegments.length; i++)
-        WallInfo(
-            base.wallSegments[i],
-            base.wallRects[i],
-            switch (base.wallSegments[i]) {
-              final s when s.kind == 'exterior' => WallRole.exterior,
-              final s when s.kind == 'temporary' => WallRole.temporary,
-              final s when s.thickness >= spec.bearingMin => WallRole.bearing,
-              _ => WallRole.partition
-            })
-    ];
+/// Kept with the geometry: the take-offs ask for a floor's walls several
+/// times over, and an edit leaves most floors as they were.
+List<WallInfo> wallsOf(FloorBase base, FoundationSpec spec) {
+  final kept = _walls[base];
+  if (kept != null && kept.bearingMin == spec.bearingMin) return kept.walls;
+  final walls = List<WallInfo>.unmodifiable([
+    for (var i = 0; i < base.wallSegments.length; i++)
+      WallInfo(
+          base.wallSegments[i],
+          base.wallRects[i],
+          switch (base.wallSegments[i]) {
+            final s when s.kind == 'exterior' => WallRole.exterior,
+            final s when s.kind == 'temporary' => WallRole.temporary,
+            final s when s.thickness >= spec.bearingMin => WallRole.bearing,
+            _ => WallRole.partition
+          })
+  ]);
+  _walls[base] = (bearingMin: spec.bearingMin, walls: walls);
+  return walls;
+}
+
+final _walls = Expando<({num bearingMin, List<WallInfo> walls})>('wallsOf');
+
+/// Area of the doors and windows that fit, by the wall they are in.
+Map<WallRef, double> _openingAreas(DerivedFloor g) =>
+    _areas[g.openings] ??= () {
+      final out = <WallRef, double>{};
+      for (final p in g.openings) {
+        final ref = p.host?.ref;
+        if (ref == null || p.status != 'ok') continue;
+        out[ref] = (out[ref] ?? 0) + p.opening.width * p.opening.height;
+      }
+      return out;
+    }();
+
+final _areas = Expando<Map<WallRef, double>>('openingAreas');
 
 /// A wall as the masonry counts it: its floor, length, the height it is
 /// laid to and the area of its doors and windows.
@@ -63,15 +87,13 @@ Iterable<LaidWall> laidWallsOf(HouseDocument doc, DerivedHouse derived,
     final h =
         attic ? doc.roof.knee!.toDouble() : doc.floors[f].height.toDouble();
     final g = derived.floors[f];
+    final areas = _openingAreas(g);
     for (final wall in wallsOf(g.base, spec)) {
       final counted = exterior
           ? wall.role == WallRole.exterior
           : wall.role == WallRole.bearing || wall.role == WallRole.partition;
       if (!counted) continue;
-      final openings = g.openings
-          .where((p) => p.status == 'ok' && p.host?.ref == wall.segment.ref)
-          .fold(
-              0.0, (s, p) => s + p.opening.width * p.opening.height.toDouble());
+      final openings = areas[wall.segment.ref] ?? 0.0;
       yield (
         wall: wall,
         floor: f,
@@ -432,7 +454,12 @@ FoundationTakeoff computeFoundationTakeoff(
 /// The share of each wall's length that no other wall has: outside walls
 /// run through, bearing walls stop at them, and partitions at both, so
 /// masonry where walls meet is laid once.
-List<double> ownShare(List<WallInfo> walls) {
+List<double> ownShare(List<WallInfo> walls) =>
+    _shares[walls] ??= List.unmodifiable(_ownShare(walls));
+
+final _shares = Expando<List<double>>('ownShare');
+
+List<double> _ownShare(List<WallInfo> walls) {
   final out = List.filled(walls.length, 1.0);
   for (final (i, w) in walls.indexed) {
     if (w.role == WallRole.exterior || w.role == WallRole.temporary) continue;
@@ -492,7 +519,12 @@ class WallTakeoff {
 }
 
 /// Masonry over all floors: centreline lengths, openings and volumes.
-WallTakeoff wallTakeoff(HouseDocument doc, DerivedHouse derived) {
+WallTakeoff wallTakeoff(HouseDocument doc, DerivedHouse derived) =>
+    _wallTakeoffs[doc] ??= _wallTakeoff(doc, derived);
+
+final _wallTakeoffs = Expando<WallTakeoff>('wallTakeoff');
+
+WallTakeoff _wallTakeoff(HouseDocument doc, DerivedHouse derived) {
   final spec = doc.extras.foundation;
   var el = 0.0;
   var bl = 0.0;
@@ -518,12 +550,10 @@ WallTakeoff wallTakeoff(HouseDocument doc, DerivedHouse derived) {
     gross += outlineLength(g.base) * outerH;
     final walls = wallsOf(g.base, spec);
     final own = ownShare(walls);
+    final areas = _openingAreas(g);
     for (final (index, wall) in walls.indexed) {
       if (wall.role == WallRole.temporary) continue;
-      final openings = g.openings
-          .where((p) => p.status == 'ok' && p.host?.ref == wall.segment.ref)
-          .fold(
-              0.0, (s, p) => s + p.opening.width * p.opening.height.toDouble());
+      final openings = areas[wall.segment.ref] ?? 0.0;
       // Centreline length: the rect runs to the outer faces of cross walls.
       final along = wall.segment.end.pos - wall.segment.start.pos.toDouble();
       final horizontal = wall.segment.axis.dir == AxisDir.H;

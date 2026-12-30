@@ -30,9 +30,7 @@ extension CostPartRowsPart on HouseEditorState {
   /// One part of the house: what it comes to as one figure, its materials
   /// with the main one first, the next three and the rest folded, other
   /// ways of building it, and the sums behind the figure for whoever asks.
-  /// Without the [head] where the page already says the name and figure.
-  List<Widget> partCostRows(CostBreakdown split, PartCost p, Tokens t,
-      {bool head = true}) {
+  List<Widget> partCostRows(CostBreakdown split, PartCost p, Tokens t) {
     final cur = split.estimate.currency;
     final total = split.estimate.total;
     final muted = TextStyle(color: t.muted, fontSize: 13);
@@ -95,60 +93,46 @@ extension CostPartRowsPart on HouseEditorState {
       ];
     }
 
-    Widget line(WallMaterial m, String key, {bool main = false}) => !head
-        ? moneyRow(
-            key: ValueKey(key),
-            name: nameOf(m),
-            about: [
-              '$about ${costQty(m.quantity, m.unit)}',
-              if (markOf(m).isNotEmpty) markOf(m),
-            ].join(' · '),
-            amount: amountOf(m),
-            source: m.price == null || all(m) ? null : m.source,
-            onTap: all(m) ? null : () => editRowPrice(m, cur),
-            trailing: costRowMenu(t, key, menuOf(m, main: main)))
-        : costLine(t,
-            key: ValueKey(key),
-            name: nameOf(m),
-            note: [
-              '$about ${costQty(m.quantity, m.unit)}',
-              if (markOf(m).isNotEmpty) markOf(m),
-            ].join(' · '),
-            below: true,
-            amount: amountOf(m),
-            strong: main,
-            struck: all(m),
-            onAmount: all(m) ? null : () => editRowPrice(m, cur),
-            menu: menuOf(m, main: main));
+    Widget line(WallMaterial m, String key, {bool main = false}) => costLine(t,
+        key: ValueKey(key),
+        name: nameOf(m),
+        note: [
+          '$about ${costQty(m.quantity, m.unit)}',
+          if (markOf(m).isNotEmpty) markOf(m),
+        ].join(' · '),
+        below: true,
+        amount: amountOf(m),
+        strong: main,
+        struck: all(m),
+        onAmount: all(m) ? null : () => editRowPrice(m, cur),
+        menu: menuOf(m, main: main));
 
     final rows = <Widget>[
-      if (head) ...[
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Container(
-              width: 12,
-              height: 12,
-              margin: const EdgeInsets.only(right: 8, bottom: 6),
-              decoration: BoxDecoration(
-                  color: costColor(p.part),
-                  borderRadius: BorderRadius.circular(3))),
-          Expanded(
-              child: Text(costPartName(p.part),
-                  key: const ValueKey('cost-part-title'),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w600, fontSize: 16))),
-          Text(costCash(p.budget.round(), cur),
-              key: const ValueKey('cost-part-amount'),
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 20,
-                  fontFeatures: [FontFeature.tabularFigures()])),
-          const SizedBox(width: 6),
-        ]),
-        Text(
-            '${tr3('占全屋 {p}%', 'бүкіл үйдің {p}%', '{p}% от всего дома', '{p}% of the whole house', ky: 'бүт үйдүн {p}%', uz: 'butun uyning {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (p.budget / total * 100).round()}')} · ${tr3('材料和人工都算在内', 'материал мен жұмыс кіреді', 'материалы и работа', 'materials and labour', ky: 'материал жана иш кирет', uz: 'material va ish haqi')}',
-            style: muted),
-        const SizedBox(height: 4),
-      ],
+      Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Container(
+            width: 12,
+            height: 12,
+            margin: const EdgeInsets.only(right: 8, bottom: 6),
+            decoration: BoxDecoration(
+                color: costColor(p.part),
+                borderRadius: BorderRadius.circular(3))),
+        Expanded(
+            child: Text(costPartName(p.part),
+                key: const ValueKey('cost-part-title'),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: 16))),
+        Text(costCash(p.budget.round(), cur),
+            key: const ValueKey('cost-part-amount'),
+            style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 20,
+                fontFeatures: [FontFeature.tabularFigures()])),
+        const SizedBox(width: 6),
+      ]),
+      Text(
+          '${tr3('占全屋 {p}%', 'бүкіл үйдің {p}%', '{p}% от всего дома', '{p}% of the whole house', ky: 'бүт үйдүн {p}%', uz: 'butun uyning {p}%').replaceAll('{p}', '${total <= 0 ? 0 : (p.budget / total * 100).round()}')} · ${tr3('材料和人工都算在内', 'материал мен жұмыс кіреді', 'материалы и работа', 'materials and labour', ky: 'материал жана иш кирет', uz: 'material va ish haqi')}',
+          style: muted),
+      const SizedBox(height: 4),
     ];
     // Other ways of building this part, each with what it does to the
     // whole budget; a tap stages the change until confirmation.
@@ -229,8 +213,6 @@ extension CostPartRowsPart on HouseEditorState {
         ]);
     }
 
-    // On a phone the ways to build the part come before what it takes.
-    if (!head) rows.addAll(choiceRows);
     final visible = [
       for (final m in p.rows)
         if (!hidden.contains('m:${p.part}:${m.key}')) m
@@ -279,12 +261,12 @@ extension CostPartRowsPart on HouseEditorState {
         }
       }
     }
-    rows.addAll(foldedRows(t, [
-      for (final m in folded)
-        ('m:${p.part}:${m.key}', nameOf(m), amountOf(m), null)
-    ]));
-
-    if (head) rows.addAll(choiceRows);
+    rows
+      ..addAll(foldedRows(t, [
+        for (final m in folded)
+          ('m:${p.part}:${m.key}', nameOf(m), amountOf(m), null)
+      ]))
+      ..addAll(choiceRows);
     // The sums behind the figure: the shopping list's priced products,
     // less what the family has, and the estimate's lines for this part.
     final awaiting = split.awaiting(p);

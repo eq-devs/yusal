@@ -49,6 +49,8 @@ Future<Map<String, String>?> askCostForm(BuildContext context,
     showMotionSheet<Map<String, String>>(
         context: context,
         isScrollControlled: true,
+        // A long form stops under the status bar.
+        useSafeArea: true,
         builder: (context) => SafeArea(
             child: Padding(
                 padding: EdgeInsets.only(
@@ -176,7 +178,7 @@ class _CostFormState extends State<_CostForm> {
                 if ((all || !f.more) && (f.when?.call(values) ?? true))
                   Padding(
                       key: ValueKey('row-${f.key}'),
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: 12),
                       child: field(f)),
               if (!all)
                 Align(

@@ -1677,7 +1677,22 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       // again while the view is still the untouched preset.
       widget.snug ? flyToPose(framePose()) : applyView(widget.view);
     }
+    // Turned by hand, it is still seen from that side: from where it was
+    // before when it goes back, from farther off when it has outgrown the
+    // view.
+    if (widget.snug && moves && !framed && !focusFramed) {
+      final now = (target: target, distance: distance, yaw: yaw, pitch: pitch);
+      if (old != null) handPoses[old.lift] = now;
+      final whole = frameFrom(yaw, pitch);
+      final pose =
+          handPoses[cost.lift] ?? (whole.distance > distance ? whole : null);
+      if (pose != null) flyToPose(pose);
+    }
   }
+
+  /// Where a view turned by hand stood, by how far the house was apart.
+  final handPoses =
+      <double, ({Vec3 target, double distance, double yaw, double pitch})>{};
 
   /// Where the house was looked at from before it was taken apart.
   ({
@@ -1695,16 +1710,16 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// Where the untouched view stands to have the whole house in it.
   ({Vec3 target, double distance, double yaw, double pitch}) framePose() {
     final p = viewPose(settled, widget.view, aspect: aspect);
-    if (!widget.snug) return p;
+    return widget.snug ? frameFrom(p.yaw, p.pitch) : p;
+  }
+
+  /// The whole house, filling the view, from the side of [yaw] and [pitch].
+  ({Vec3 target, double distance, double yaw, double pitch}) frameFrom(
+      double yaw, double pitch) {
     final fit = snugFit(
-        [for (final f in settled.faces) ...f.points], p.yaw, p.pitch,
+        [for (final f in settled.faces) ...f.points], yaw, pitch,
         aspect: aspect);
-    return (
-      target: fit.target,
-      distance: fit.distance,
-      yaw: p.yaw,
-      pitch: p.pitch
-    );
+    return (target: fit.target, distance: fit.distance, yaw: yaw, pitch: pitch);
   }
 
   /// How far the house is taken apart right now, on its way to the look
@@ -1751,6 +1766,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   }
 
   void goHome() {
+    handPoses.clear();
     turned = false;
     framed = true;
     focusFramed = false;
@@ -1759,6 +1775,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
 
   /// The view is the finger's from here on.
   void takeOver() {
+    handPoses.clear();
     framed = false;
     focusFramed = false;
     flyAt = 1;

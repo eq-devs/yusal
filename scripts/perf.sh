@@ -28,7 +28,10 @@ fi
 slug=$(echo "$slug" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
 out="docs/perf/$(date +%F)-$slug.json"
 
-PERF_OUT="$out" PERF_DEVICE="$name" PERF_NOTE="$note" flutter drive $mode -d "$id" \
+# Installs as com.yusal.app.perf: `flutter drive` uninstalls the app it ran,
+# and the real one keeps designs on the phone.
+ORG_GRADLE_PROJECT_yusalPerfApp=true \
+  PERF_OUT="$out" PERF_DEVICE="$name" PERF_NOTE="$note" flutter drive $mode -d "$id" \
   --driver=test_driver/perf_driver.dart \
   --target=integration_test/perf_baseline_test.dart
 echo "wrote $out"

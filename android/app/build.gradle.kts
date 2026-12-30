@@ -21,6 +21,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+// A build for measuring (scripts/perf.sh, scripts/cold_start.sh) is an app of
+// its own beside the real one: `flutter drive` uninstalls what it ran, and
+// with it every design kept on the phone. It has no Firebase project, so
+// nothing it does is counted and no mapping file is uploaded.
+val perfApp = providers.gradleProperty("yusalPerfApp").isPresent
+
 android {
     namespace = "com.yusal.app"
     compileSdk = flutter.compileSdkVersion
@@ -33,6 +39,7 @@ android {
 
     defaultConfig {
         applicationId = "com.yusal.app"
+        if (perfApp) applicationIdSuffix = ".perf"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -65,6 +72,12 @@ android {
 
 flutter {
     source = "../.."
+}
+
+if (perfApp) {
+    tasks.configureEach {
+        if (name.endsWith("GoogleServices") || name.contains("Crashlytics")) enabled = false
+    }
 }
 
 kotlin {

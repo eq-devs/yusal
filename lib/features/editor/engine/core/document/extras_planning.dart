@@ -14,6 +14,10 @@ enum Currency { cny, kzt }
 /// bricks or cinder blocks on mortar.
 enum MasonryUnit { aerated, brick, cinder }
 
+/// Who said what the walls are laid from: the person, or the prices of the
+/// region the house is built in.
+enum UnitsBy { person, region }
+
 /// What the outside walls are finished with: render, clinker facing
 /// tiles, stone-look panels, wooden boards or metal siding.
 enum FacadeFinish { render, brickTile, stone, wood, siding }
@@ -462,6 +466,7 @@ class CostSpec {
       List<CostItem> items = const [],
       this.outerUnit = MasonryUnit.aerated,
       this.innerUnit = MasonryUnit.aerated,
+      this.unitsBy,
       this.labourByWork = false,
       Map<String, int> labourPrices = const {},
       List<String> installedPrices = const [],
@@ -494,6 +499,9 @@ class CostSpec {
   /// What the outside and the inside walls are laid from.
   final MasonryUnit outerUnit;
   final MasonryUnit innerUnit;
+
+  /// Null while nobody has said and the walls are the usual ones.
+  final UnitsBy? unitsBy;
 
   /// A switch of older designs, kept as it was read: labour is always
   /// priced by the work, with the user's own rates in [labourPrices].
@@ -542,6 +550,7 @@ class CostSpec {
           List<CostItem>? items,
           MasonryUnit? outerUnit,
           MasonryUnit? innerUnit,
+          UnitsBy? Function()? unitsBy,
           bool? labourByWork,
           Map<String, int>? labourPrices,
           List<String>? installedPrices,
@@ -563,6 +572,7 @@ class CostSpec {
           items: items ?? this.items,
           outerUnit: outerUnit ?? this.outerUnit,
           innerUnit: innerUnit ?? this.innerUnit,
+          unitsBy: unitsBy == null ? this.unitsBy : unitsBy(),
           labourByWork: labourByWork ?? this.labourByWork,
           labourPrices: labourPrices ?? this.labourPrices,
           installedPrices: installedPrices ?? this.installedPrices,
@@ -587,6 +597,7 @@ class CostSpec {
         if (items.isNotEmpty) 'items': [for (final i in items) i.toJson()],
         if (outerUnit != MasonryUnit.aerated) 'outerUnit': outerUnit.name,
         if (innerUnit != MasonryUnit.aerated) 'innerUnit': innerUnit.name,
+        if (unitsBy != null) 'unitsBy': unitsBy!.name,
         if (labourByWork) 'labourByWork': true,
         if (installedPrices.isNotEmpty)
           'installedPrices': installedPrices.toList()..sort(),
@@ -650,6 +661,9 @@ class CostSpec {
             ? MasonryUnit.aerated
             : r.en(m['innerUnit'], '$p/innerUnit', MasonryUnit.values,
                 MasonryUnit.aerated),
+        unitsBy: m['unitsBy'] == null
+            ? null
+            : r.en(m['unitsBy'], '$p/unitsBy', UnitsBy.values, UnitsBy.person),
         labourByWork: m['labourByWork'] == true,
         labourPrices: ints('labourPrices'),
         installedPrices: {

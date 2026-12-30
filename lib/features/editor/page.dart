@@ -408,6 +408,10 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   DerivedHouse get derived => editor.derived;
   set derived(DerivedHouse value) => editor.derived = value;
 
+  /// The region just picked, whose prices will say what its walls are
+  /// usually laid from.
+  String? usualWallFor;
+
   /// The price list of the design's region and what it was read for.
   PriceBook? priceBook;
   String? priceBookKey;

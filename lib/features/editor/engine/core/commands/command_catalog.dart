@@ -943,6 +943,11 @@ final List<CommandSpec> commandCatalog = List.unmodifiable([
         'What the outside walls are laid from.'),
     _may('innerUnit', choice(MasonryUnit.values),
         'What the inside walls are laid from.'),
+    _may(
+        'usualUnit',
+        flag,
+        'outerUnit and innerUnit are what is usual in the region by its '
+            'prices, not a choice of the person.'),
     _may('labourByWork', flag,
         'Kept for older designs: labour is always priced per unit of work.'),
     _may('concreteOnSite', flag,

@@ -33,6 +33,7 @@ const regionPlaces = <String, (double, double)>{
   'kostanay': (53.21, 63.62),
   'oskemen': (49.95, 82.61),
   'taraz': (42.90, 71.37),
+  'aktau': (43.65, 51.17),
 };
 
 /// The local time and the sun of today where a house of [region] stands.

@@ -702,6 +702,8 @@ String priceRegionName(String region) => switch (region) {
           ky: 'Костанай', uz: 'Qoʻstanay'),
       'oskemen' => tr3('厄斯克门', 'Өскемен', 'Усть-Каменогорск', 'Oskemen',
           ky: 'Өскемен', uz: 'Oskemen'),
+      'aktau' =>
+        tr3('阿克套', 'Ақтау', 'Актау', 'Aktau', ky: 'Актау', uz: 'Oqtov'),
       'taraz' =>
         tr3('塔拉兹', 'Тараз', 'Тараз', 'Taraz', ky: 'Тараз', uz: 'Taroz'),
       _ => region,

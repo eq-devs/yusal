@@ -2466,6 +2466,10 @@
           ],
           "description": "What the inside walls are laid from."
         },
+        "usualUnit": {
+          "type": "boolean",
+          "description": "outerUnit and innerUnit are what is usual in the region by its prices, not a choice of the person."
+        },
         "labourByWork": {
           "type": "boolean",
           "description": "Kept for older designs: labour is always priced per unit of work."

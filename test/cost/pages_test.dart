@@ -726,6 +726,53 @@ void main() {
     await end(t);
   });
 
+  testWidgets('the city picked says what the walls are usually laid from',
+      (t) async {
+    final prices = SlowPrices();
+    PriceBook book(String region, int brick) => PriceBook(
+            region: region,
+            currency: Currency.kzt,
+            prices: {
+              'brick': PriceQuote(brick, regional: true),
+              'blockAerated': const PriceQuote(60000, regional: true),
+            });
+    CostSpec spec() => editor.history.present.extras.cost;
+    Future<void> pick(String region, PriceBook answer) async {
+      // ignore: unawaited_futures
+      editor.pickRegion();
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text(priceRegionName(region)));
+      await t.pumpAndSettle();
+      await t.tap(find.text(priceRegionName(region)));
+      await t.pump(const Duration(milliseconds: 400));
+      prices.asked.last.$2(answer);
+      await t.pump(const Duration(milliseconds: 20));
+      await t.pump();
+    }
+
+    await open(t, prices: prices);
+    await pick('taraz', book('taraz', 8));
+    expect((spec().outerUnit, spec().innerUnit),
+        (MasonryUnit.brick, MasonryUnit.brick));
+    expect(find.textContaining('更便宜，墙改用它'), findsOneWidget);
+    await snap(t, '17_usual_wall');
+    // The next city has its own say.
+    await pick('aktau', book('aktau', 1200));
+    expect(spec().outerUnit, MasonryUnit.aerated);
+    await t.pumpAndSettle();
+    // One undo takes the walls back and leaves the city.
+    editor.undo();
+    await t.pumpAndSettle();
+    expect((spec().region, spec().outerUnit), ('aktau', MasonryUnit.brick));
+    // What the person chose stays wherever they go.
+    editor.action('SetCost', {'outerUnit': MasonryUnit.cinder});
+    await t.pumpAndSettle();
+    await pick('almaty', book('almaty', 8));
+    expect(spec().outerUnit, MasonryUnit.cinder);
+    await t.pumpAndSettle();
+    await end(t);
+  });
+
   testWidgets('no city is assumed: market prices ask for it first', (t) async {
     await open(t);
     expect(editor.history.present.extras.cost.region, isNull);

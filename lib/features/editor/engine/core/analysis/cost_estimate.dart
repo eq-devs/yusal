@@ -453,7 +453,8 @@ enum PriceSource { own, region, example }
 
 /// One price of a region's list, with who reported it and when.
 class PriceQuote {
-  const PriceQuote(this.price, {this.source = '', this.date = ''});
+  const PriceQuote(this.price,
+      {this.source = '', this.date = '', this.regional = false});
   final int price;
 
   /// 'stat' for official statistics, 'market' for prices people reported,
@@ -462,6 +463,9 @@ class PriceQuote {
 
   /// The day the price was seen, YYYY-MM-DD.
   final String date;
+
+  /// The region's own price, not the whole country's standing in for it.
+  final bool regional;
 }
 
 /// The prices of one region in one currency. A masonry unit other than

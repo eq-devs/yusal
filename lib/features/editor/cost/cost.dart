@@ -13,6 +13,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/usual_wall.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
@@ -89,6 +90,10 @@ extension CostTabPart on HouseEditorState {
         priceBookOld = old;
         costChipFor = null;
       });
+      if (usualWallFor == region) {
+        usualWallFor = null;
+        layUsualWall(region, book);
+      }
     }, onError: (Object e, StackTrace s) {
       FirebaseSetup.report(e, s, where: 'price_book.read');
       if (mounted && identical(priceBookAsked, at)) {
@@ -161,7 +166,52 @@ extension CostTabPart on HouseEditorState {
                             style: TextStyle(color: t.muted))),
                 ]));
     if (picked == null) return;
-    action('SetCost', {'region': picked.isEmpty ? null : picked});
+    if (picked.isEmpty) {
+      action('SetCost', {'region': null});
+      return layUsualWall(null, null);
+    }
+    // The walls follow once the region's prices are here.
+    if (picked != current) usualWallFor = picked;
+    action('SetCost', {'region': picked});
+  }
+
+  /// Lays the walls from what is usual in [region] by its prices, and says
+  /// so; an undo takes it back.
+  void layUsualWall(String? region, PriceBook? book) {
+    final spec = history.present.extras.cost;
+    final usual = usualWall(history.present, derived, book);
+    if (usual == null ||
+        spec.region != region ||
+        spec.marketSnapshot != null ||
+        usual.unit == spec.outerUnit && usual.unit == spec.innerUnit) {
+      return;
+    }
+    action('SetCost', {
+      'outerUnit': usual.unit,
+      'innerUnit': usual.unit,
+      'usualUnit': true
+    });
+    final unit = masonryUnitName(usual.unit);
+    if (usual.unit == commonUnit) {
+      return notify(tr3('墙改回$unit', 'Қабырға қайтадан: $unit',
+          'Стены снова: $unit', 'Walls back to: $unit',
+          ky: 'Дубал кайра: $unit', uz: 'Devor yana: $unit'));
+    }
+    final city = priceRegionName(region!);
+    notify([
+      tr3('$city：$unit更便宜，墙改用它', '$city: $unit арзанырақ, қабырға содан',
+          '$city: $unit дешевле, стены теперь из него',
+          '$city: $unit costs less, so the walls use it',
+          ky: '$city: $unit арзаныраак, дубал ошондон',
+          uz: '$city: $unit arzonroq, devor shundan'),
+      if (usual.extra > 0)
+        tr3('保温要加厚约 ${usual.extra} mm',
+            'Жылытқышты шамамен ${usual.extra} мм қалыңдату керек',
+            'Утеплитель нужен толще примерно на ${usual.extra} мм',
+            'The insulation needs about ${usual.extra} mm more',
+            ky: 'Жылуулоочуну болжол менен ${usual.extra} мм калыңдатуу керек',
+            uz: 'Izolyatsiyani taxminan ${usual.extra} mm qalinlashtirish kerak'),
+    ].join('. '));
   }
 
   /// Sends the prices the user typed in to the region's price list.

@@ -389,6 +389,11 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
       if (args['innerUnit'] != null) {
         cost = withUnit(cost, inner: args['innerUnit'] as MasonryUnit);
       }
+      if (args['outerUnit'] != null || args['innerUnit'] != null) {
+        final region = args['usualUnit'] == true;
+        cost = cost.copyWith(
+            unitsBy: () => region ? UnitsBy.region : UnitsBy.person);
+      }
       if (args['concreteOnSite'] != null) {
         cost = cost.copyWith(concreteOnSite: args['concreteOnSite'] as bool);
       }

@@ -24,6 +24,7 @@ const priceRegions = [
   'kostanay',
   'oskemen',
   'taraz',
+  'aktau',
 ];
 
 /// A price of the user's own to share with others building nearby.
@@ -48,7 +49,8 @@ PriceBook priceBookFromJson(Map<String, dynamic> j, {bool cached = false}) {
             if (e.value is Map && (e.value as Map)['price'] is num)
               '${e.key}': PriceQuote(((e.value as Map)['price'] as num).round(),
                   source: '${(e.value as Map)['source'] ?? ''}',
-                  date: '${(e.value as Map)['date'] ?? ''}')
+                  date: '${(e.value as Map)['date'] ?? ''}',
+                  regional: (e.value as Map)['regional'] == true)
       };
   return PriceBook(
       region: '${j['region'] ?? ''}',
@@ -247,6 +249,7 @@ Map<String, dynamic> freezePriceBook(PriceBook book) {
             'price': e.value.price,
             'source': e.value.source,
             'date': e.value.date,
+            if (e.value.regional) 'regional': true,
           }
       };
   return {

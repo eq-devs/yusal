@@ -27,6 +27,8 @@ class MemoryFiles implements ProjectFileSystem {
   @override
   Future<void> delete(String id) async {
     documents.remove(id);
+    previews.remove(id);
+    sides.removeWhere((name, _) => name.startsWith('$id/'));
   }
 
   @override

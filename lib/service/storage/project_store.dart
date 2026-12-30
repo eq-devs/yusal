@@ -328,7 +328,7 @@ class ProjectStore {
       } else if (now.difference(at).inDays >= trashDays) {
         // Kept long enough: gone for good.
         try {
-          await files.delete(ids[i]);
+          await _erase(ids[i]);
         } catch (e, s) {
           FirebaseSetup.report(e, s, where: 'project_store.empty_trash');
         }
@@ -753,8 +753,15 @@ class ProjectStore {
   /// Removes a design in the trash for good.
   Future<void> purgeProject(String id) async {
     await _checkOwner(id);
-    await files.delete(id);
+    await _erase(id);
     trash = [for (final t in trash) if (t.id != id) t];
+  }
+
+  /// Its versions are forgotten with its files: the same id can come back
+  /// from a backup.
+  Future<void> _erase(String id) async {
+    await files.delete(id);
+    _versions.remove(id);
   }
 
   /// Hands the designs of [account] back to being signed out, for an

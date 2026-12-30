@@ -307,11 +307,12 @@ class _PricesPageState extends State<PricesPage> {
   String _region = priceRegions.first;
   bool _labour = false;
 
-  String _name(String key) => switch (key) {
-        'masonry_brick' => masonryUnitName(MasonryUnit.brick),
-        'masonry_cinder' => masonryUnitName(MasonryUnit.cinder),
-        _ => costLineName(key),
-      };
+  String _name(String key) {
+    for (final u in MasonryUnit.values) {
+      if (key == 'masonry_${u.name}') return masonryUnitName(u);
+    }
+    return costLineName(key);
+  }
 
   Future<void> _edit(BuildContext context, HttpAdminRepository api, String key,
       PriceEntry? entry) async {

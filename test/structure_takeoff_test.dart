@@ -184,8 +184,7 @@ void main() {
       final g = deriveHouse(flat);
       final shares = exteriorWallShares(flat, g);
       final t = structuralThickness(flat) / 1000;
-      final ratios = [for (final s in shares) s.masonry / (s.net * t)];
-      ratios.sort();
+      final ratios = [for (final s in shares) s.masonry / (s.net * t)]..sort();
       // Belt, lintels and corners differ from wall to wall.
       expect(ratios.last - ratios.first, greaterThan(0.1));
     });
@@ -594,7 +593,7 @@ void main() {
       final e = price(d);
       expect(e.missing, {'blockClaydite'});
       expect(
-          costChoices(flat, deriveHouse(flat), currency: kzt)
+          costChoices(flat, deriveHouse(flat))
               .map((c) => c.value),
           isNot(contains(MasonryUnit.claydite)));
       final own =
@@ -602,7 +601,7 @@ void main() {
       expect(price(own).missing, isEmpty);
       expect(price(own).total, greaterThan(e.total));
       expect(
-          costChoices(own, deriveHouse(own), currency: kzt).map((c) => c.value),
+          costChoices(own, deriveHouse(own)).map((c) => c.value),
           contains(MasonryUnit.claydite));
     });
 
@@ -663,5 +662,42 @@ void main() {
       expect(amounts(d), amounts(flat));
       expect(price(d).total, isNot(price(flat).total));
     });
+  });
+
+  test('a file asks for the newer app only when it needs it', () {
+    expect(schemaVersionOf(flat), lessThan(7));
+    expect(
+        schemaVersionOf(run(flat, 'SetStructure', {
+          'structure': {'system': 'frame'}
+        })),
+        7);
+    expect(
+        schemaVersionOf(
+            run(flat, 'SetCost', {'outerUnit': MasonryUnit.claydite})),
+        7);
+  });
+
+  test('a column the project does without takes no place in the walls', () {
+    final with_ = run(flat, 'SetStructure', {
+      'structure': {
+        'system': 'frame',
+        'members': [
+          {
+            'id': 'c',
+            'kind': 'column',
+            'width': 300,
+            'depth': 300,
+            'at': [for (final p in columnPlaces(flat, deriveHouse(flat), 0)) p.place],
+          }
+        ]
+      }
+    });
+    final without = run(with_, 'SetStructure', {
+      'structure': {
+        'notNeeded': ['column']
+      }
+    });
+    expect(memberTakeoff(with_, deriveHouse(with_)).members, isNotEmpty);
+    expect(memberTakeoff(without, deriveHouse(without)).members, isEmpty);
   });
 }

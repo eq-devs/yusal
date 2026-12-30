@@ -19,12 +19,6 @@ enum StructureGap {
   steel,
 }
 
-const memberLines = {
-  MemberKind.column: 'column',
-  MemberKind.tie: 'tieColumn',
-  MemberKind.beam: 'beam',
-};
-
 /// The kinds of members the system is made of.
 List<MemberKind> membersOf(StructureSystem? s) => switch (s) {
       StructureSystem.frame => const [MemberKind.column, MemberKind.beam],

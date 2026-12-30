@@ -156,11 +156,7 @@ extension CostLayoutsPart on HouseEditorState {
   /// A wall laid block by block; [key] says which block the page is about.
   List<Widget> blockLayout(String key) {
     final doc = history.present;
-    final unit = switch (key) {
-      'blockAerated' => MasonryUnit.aerated,
-      'blockCinder' => MasonryUnit.cinder,
-      _ => MasonryUnit.brick,
-    };
+    final unit = masonryUnitOf[key]!;
     final walls = wallsLaidFrom(doc, derived, unit);
     if (walls.isEmpty) return const [];
     final at = _seen('wall', walls.length);

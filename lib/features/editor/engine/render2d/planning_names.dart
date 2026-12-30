@@ -108,7 +108,26 @@ IconData siteIcon(SiteKind kind) => switch (kind) {
       SiteKind.custom => YIcons.grid,
     };
 
-String costStageName(String stage) => switch (stage) {
+/// The stages that hold something else in the seven-stage building: the
+/// floors are cast with the roof, the facade goes on with the windows.
+String? sevenStageName(String stage) => switch (stage) {
+      'walls' => tr3('墙体与骨架', 'Қабырға және қаңқа', 'Стены и каркас',
+          'Walls and frame',
+          ky: 'Дубал жана каркас', uz: 'Devor va karkas'),
+      'roof' => tr3('楼板与屋顶', 'Жабын және шатыр', 'Перекрытия и крыша',
+          'Floors and roof',
+          ky: 'Жабуу жана чатыр', uz: 'Yopma va tom'),
+      'openings' => tr3('门窗与外墙面', 'Терезе, есік, қасбет', 'Окна, двери, фасад',
+          'Windows, doors, facade',
+          ky: 'Терезе, эшик, фасад', uz: 'Deraza, eshik, fasad'),
+      _ => null,
+    };
+
+/// The name of [stage]; [seven] in a design that goes by the seven stages.
+String costStageName(String stage, {bool seven = false}) =>
+    (seven ? sevenStageName(stage) : null) ?? _costStageName(stage);
+
+String _costStageName(String stage) => switch (stage) {
       'found' => tr3('基础', 'Іргетас', 'Фундамент', 'Foundation',
           ky: 'Пайдубал', uz: 'Poydevor'),
       'walls' => tr3('墙体与楼板', 'Қабырға және плиталар', 'Стены и перекрытия',

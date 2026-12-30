@@ -141,7 +141,7 @@ void main() {
     }
     await t.tap(key('house-label-roof'));
     await t.pumpAndSettle();
-    expect(t.widget<Text>(key('cost-inside-name')).data, '屋顶');
+    expect(t.widget<Text>(key('cost-inside-name')).data, '楼板与屋顶');
     // Built up to there, it is whole again.
     expect(scene().cost!.lift, 0);
     expect(scene().cost!.lit, contains('roof'));
@@ -225,7 +225,7 @@ void main() {
     final scene = t.widget<SceneView>(find.byType(SceneView));
     scene.onPick!(const PartSource('roof'));
     await t.pumpAndSettle();
-    expect(t.widget<Text>(key('cost-inside-name')).data, '屋顶');
+    expect(t.widget<Text>(key('cost-inside-name')).data, '楼板与屋顶');
     expect(t.widget<SceneView>(find.byType(SceneView)).cost!.lit,
         contains('roof'));
     // A tap beside the house is back at the whole of it.

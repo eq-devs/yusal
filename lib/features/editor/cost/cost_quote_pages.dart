@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/quote_parts.dart';
 import 'package:yusal/features/editor/cost/quote_steps.dart';
@@ -121,7 +123,7 @@ extension CostQuotePagesPart on HouseEditorState {
     final paid = paidSoFar[s] ?? 0;
     return [
       quoteHead(this.costStageName(s),
-          stop.missing.isEmpty ? amount : atLeast(amount),
+          stop.complete ? amount : atLeast(amount),
           trailing: _readAloud(stop, made)),
       quoteUnder(
           tr3('盖到这一步累计', 'Осы кезең біткенше барлығы', 'Всего к концу этапа',
@@ -137,6 +139,8 @@ extension CostQuotePagesPart on HouseEditorState {
             quoteCash(paid.toDouble()),
             key: const Key('cost-stage-paid'),
             color: Tokens.of(context).ok),
+      if (stop.gaps.isNotEmpty)
+        structureNotice(stop.gaps, key: const Key('cost-stage-structure')),
       if (stop.missing.isNotEmpty)
         QuoteNotice(
             key: const Key('cost-stage-gaps'),
@@ -156,9 +160,17 @@ extension CostQuotePagesPart on HouseEditorState {
             QuoteRow(
                 key: ValueKey('quote-part-$p'),
                 name: costPartName(p),
-                value: quoteSum(_partSum(split, p)),
+                value: quoteSum(sumInStage(s, p)),
                 arrow: true,
                 onTap: () => openCostPage('part:$p')),
+        for (final l in linesOf(s))
+          if (memberLines.containsValue(l.key))
+            QuoteRow(
+                key: ValueKey('quote-member-${l.key}'),
+                name: costLineName(l.key),
+                value: quoteSum(lineSum(l)),
+                arrow: true,
+                onTap: () => openCostPage('line:$s/${l.key}')),
         const SizedBox(height: 10),
       ],
       ...goodsRows(quoteGoods(e, s), stage: s, first: s == 'openings' ? 99 : 5),
@@ -172,6 +184,7 @@ extension CostQuotePagesPart on HouseEditorState {
       ..._handsOf(s, made, e),
       const SizedBox(height: 14),
       ...pageRows([
+        if (s == 'walls') structureRow(),
         factRow(worksTitle, '',
             key: const Key('cost-stage-more'),
             onTap: () => openCostPage('works:$s')),
@@ -325,7 +338,7 @@ extension CostQuotePagesPart on HouseEditorState {
             key: ValueKey('quote-line-${k.product.line.id}'),
             name: buyName(k.product.line.key),
             note: k.product.line.detail,
-            amount: '≈\u00a0${quoteCount(_round(k.quantity), k.product.unit)}',
+            amount: _about(k.quantity, k.product.unit),
             value: quoteSum(k.amount.toDouble()),
             onTap: () => openCostPage('mat:$stage/${k.product.line.id}')),
       const SizedBox(height: 8),
@@ -364,6 +377,19 @@ extension CostQuotePagesPart on HouseEditorState {
     final rest = whole - walls.fold(0.0, (s, w) => s + w.$2);
     return [
       quoteHead(costPartName(part), quoteCash(whole)),
+      // What of it is built later than the walls themselves.
+      for (final s in journeyFor(0).stops)
+        if (s.stage != 'walls' && sumInStage(s.stage, part) >= 500)
+          quoteUnder(
+              tr3(
+                  '其中在「${this.costStageName(s.stage)}」阶段',
+                  'Оның ішінде «${this.costStageName(s.stage)}» кезеңінде',
+                  'Из них на этапе «${this.costStageName(s.stage)}»',
+                  'Of it, at "${this.costStageName(s.stage)}"',
+                  ky: 'Анын ичинде «${this.costStageName(s.stage)}» баскычында',
+                  uz: 'Shundan «${this.costStageName(s.stage)}» bosqichida'),
+              quoteCash(sumInStage(s.stage, part)),
+              key: ValueKey('cost-walls-later-${s.stage}')),
       for (final (i, (w, sum)) in walls.indexed)
         QuoteRow(
             key: ValueKey('cost-wall-$i'),
@@ -386,7 +412,10 @@ extension CostQuotePagesPart on HouseEditorState {
           if (c.part == part) c
       }),
       const SizedBox(height: 14),
-      ...pageRows(partPlaceRows(part)),
+      ...pageRows([
+        houseMasonryRow(inner: part == 'innerWalls'),
+        ...partPlaceRows(part)
+      ]),
     ];
   }
 
@@ -417,7 +446,7 @@ extension CostQuotePagesPart on HouseEditorState {
           note: m.detail,
           amount: laid
               ? quoteCount(cost.blocks.toDouble(), 'pcs')
-              : '≈\u00a0${quoteCount(_round(m.quantity), m.unit)}',
+              : _about(m.quantity, m.unit),
           on: layer == null || !quoteLayers ? null : true,
           onTap: layer != null
               ? () => update(() => quoteLayers = true)
@@ -452,6 +481,8 @@ extension CostQuotePagesPart on HouseEditorState {
                 ky: 'Катмарлар сүрөттө ажыратылып көрсөтүлгөн.',
                 uz: 'Qatlamlar rasmda ajratib koʻrsatilgan.'),
             key: const Key('quote-wall-layers')),
+      ...wallMasonryRows(w),
+      Divider(height: 1, color: Tokens.of(context).line),
       ...pageRows([
         factRow(
             tr3('在平面图上看', 'Жоспарда көру', 'Показать на плане',
@@ -463,6 +494,11 @@ extension CostQuotePagesPart on HouseEditorState {
       ]),
     ];
   }
+
+  /// A share of what is bought; less than a tonne is said in kilos.
+  String _about(double v, String unit) => unit == 't' && v < 1
+      ? _about(v * 1000, 'kg')
+      : '≈\u00a0${quoteCount(_round(v), unit)}';
 
   static double _round(double v) =>
       v >= 10 ? v.roundToDouble() : (v * 10).round() / 10;

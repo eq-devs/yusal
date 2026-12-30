@@ -163,7 +163,9 @@ extension RoomSideToolPart on HouseEditorState {
       }
     }
     final cost = estimate.total - costBefore;
-    if (cost.abs() >= 1000) {
+    // With columns or beams still to be given, the sum fell short, it did
+    // not get cheaper.
+    if (cost.abs() >= 1000 && !(cost < 0 && estimate.gaps.isNotEmpty)) {
       final amount = signed(cost, costShort(cost.abs().round(), estimate.currency));
       // Beside a room's area the money is the whole house's, and says so:
       // a room grown can leave the house cheaper.

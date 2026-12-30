@@ -63,6 +63,12 @@ class MemberTakeoff {
   Iterable<Member> of(MemberKind k) => members.where((m) => m.kind == k);
 }
 
+const memberLines = {
+  MemberKind.column: 'column',
+  MemberKind.tie: 'tieColumn',
+  MemberKind.beam: 'beam',
+};
+
 /// Whether masonry of [doc] is held by a belt: a frame's own beams do that,
 /// and the project may say there is none.
 bool hasBelt(HouseDocument doc) =>
@@ -144,7 +150,12 @@ bool slabOver(HouseDocument doc, int f) =>
 
 MemberTakeoff _takeoff(HouseDocument doc, DerivedHouse derived) {
   final spec = doc.extras.structure;
-  if (spec.members.isEmpty && hasBelt(doc)) {
+  // What the project says it does without takes no place in the walls.
+  final members = [
+    for (final m in spec.members)
+      if (!spec.notNeeded.contains(memberLines[m.kind])) m
+  ];
+  if (members.isEmpty && hasBelt(doc)) {
     return const MemberTakeoff([], [], {});
   }
   final slab = doc.defaults.slabThickness.toDouble();
@@ -152,7 +163,7 @@ MemberTakeoff _takeoff(HouseDocument doc, DerivedHouse derived) {
   final lost = <String>[];
   final masonry = <WallRef, double>{};
   final floorIds = {for (final f in doc.floors) f.id};
-  for (final m in spec.members) {
+  for (final m in members) {
     for (final id in m.floors) {
       if (!floorIds.contains(id)) lost.add('${m.id}: $id');
     }
@@ -200,8 +211,8 @@ MemberTakeoff _takeoff(HouseDocument doc, DerivedHouse derived) {
         MemberKind.tie,
         MemberKind.beam
       ])
-        for (final m in spec.of(k))
-          if (m.floors.isEmpty || m.floors.contains(id)) m
+        for (final m in members)
+          if (m.kind == k && (m.floors.isEmpty || m.floors.contains(id))) m
     ];
     for (final m in groups) {
       if (m.kind != MemberKind.beam) {

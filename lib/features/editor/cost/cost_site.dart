@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/cost_form.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
@@ -595,6 +596,8 @@ extension CostSitePart on HouseEditorState {
           });
         }
       }),
+      if (room != null && room.gaps > 0)
+        structureNotice(estimate.gaps, key: const Key('stage-room-structure')),
       if (room != null && room.missing > 0)
         warnLine(tr3(
             '还有 ${room.missing} 种材料没价格，余额只算已知的。',

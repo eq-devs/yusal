@@ -253,7 +253,8 @@ extension CostMarketPart on HouseEditorState {
     ];
     final groups = mergePurchases(here);
     final sum = here.fold(0.0, (a, c) => a + c.total);
-    final unpriced = here.any((c) => c.price == null);
+    final unpriced = here.any((c) => c.price == null) ||
+        (stage == null ? e.gaps : e.gapsIn(stage)).isNotEmpty;
     final done = groups.where((g) => boughtAll(g, got)).length;
     final due = dueFor(here, got);
     final begun = here.any((c) => (got[c] ?? 0) > 0);

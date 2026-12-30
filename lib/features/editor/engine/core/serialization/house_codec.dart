@@ -5,13 +5,28 @@ import 'package:yusal/features/editor/engine/core/validation/document_validator.
 
 /// The version every file is written with. Files of versions 1 to 4 load
 /// with the same decoder: each version only added fields.
-/// 6 added how far the estimate goes (`CostDetails.scope`).
-const currentSchemaVersion = 6;
+/// 6 added how far the estimate goes (`CostDetails.scope`); 7 what carries
+/// the house, walls laid from different things and the seven stages.
+const currentSchemaVersion = 7;
 
 /// The version [d] is written as: the oldest that holds everything in it,
 /// so an app not updated yet still opens the designs it can.
-int schemaVersionOf(HouseDocument d) =>
-    d.extras.cost.details.scope == CostScope.simple ? 5 : currentSchemaVersion;
+int schemaVersionOf(HouseDocument d) {
+  const first = {MasonryUnit.aerated, MasonryUnit.brick, MasonryUnit.cinder};
+  final cost = d.extras.cost;
+  final details = cost.details;
+  if (!d.extras.structure.isDefault ||
+      details.walls.isNotEmpty ||
+      details.sevenStages ||
+      !first.contains(cost.outerUnit) ||
+      !first.contains(cost.innerUnit) ||
+      details.blocks.entries
+          .any((e) => !first.contains(e.key) || !e.value.passport.isEmpty)) {
+    return 7;
+  }
+  return details.scope == CostScope.simple ? 5 : 6;
+}
+
 const maxHouseBytes = 10485760;
 
 class LoadError {

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'package:yusal/features/editor/engine/core/analysis/seven_stages.dart';
-import 'package:yusal/features/editor/engine/core/analysis/structure_gaps.dart';
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';

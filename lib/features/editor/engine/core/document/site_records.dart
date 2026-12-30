@@ -86,8 +86,9 @@ HouseDocument _withEvents(HouseDocument doc, List<SiteEvent> events,
   return withExtras(
       doc,
       doc.extras.copyWith(
-          cost: cost.copyWith(details: cost.details.copyWith(
-                  events: events, sevenStages: sevenStages))));
+          cost: cost.copyWith(
+              details: cost.details
+                  .copyWith(events: events, sevenStages: sevenStages))));
 }
 
 /// Whether [a] and [b] are one house by one name, but for the entries in

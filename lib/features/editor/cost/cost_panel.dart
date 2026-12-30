@@ -469,7 +469,9 @@ extension CostPanelPart on HouseEditorState {
                               duration: CostMotion.settle,
                               curve: Curves.easeOutCubic,
                               builder: (context, v, _) => Text(
-                                  costCash(v.round(), currency),
+                                  e.complete
+                                      ? costCash(v.round(), currency)
+                                      : atLeast(costCash(v.round(), currency)),
                                   key: const ValueKey('cost-total'),
                                   maxLines: 1,
                                   style: const TextStyle(
@@ -739,7 +741,7 @@ extension CostPanelPart on HouseEditorState {
     if (mode == CostWorkspace.build) {
       final steps = buildSteps(split.estimate);
       final i = (costStage ?? 0).clamp(0, steps.length - 1);
-      return line('${i + 1}/${steps.length} · ${costStageName(steps[i].stage)}',
+      return line('${i + 1}/${steps.length} · ${costStageName(steps[i].stage, seven: split.estimate.sevenStages)}',
           costCash(steps[i].due.round(), cur),
           note: share(steps[i].due));
     }

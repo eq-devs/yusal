@@ -1,4 +1,6 @@
+import 'package:yusal/features/editor/engine/core/document/structure_spec.dart';
 import 'dart:ui';
+import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
 import 'package:yusal/features/editor/cost/quote_column.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
@@ -137,6 +139,7 @@ extension CostQuoteLabelsPart on HouseEditorState {
   List<HouseLabel> quoteLabels() {
     if (quoteStage case final s?) return _ofStage(s);
     if (quoteLine case (:final stage, line: _)?) {
+      if (memberOfLine != null) return const [];
       return stage == 'roof' || _groundLine != null
           ? _ofStage(stage)
           : const [];
@@ -156,13 +159,13 @@ extension CostQuoteLabelsPart on HouseEditorState {
           HouseLabel(
               id: s.stage,
               name: costStageShort(s.stage),
-              value: s.missing.isEmpty
+              value: s.complete
                   ? quoteCash(s.step.amount)
                   : s.step.amount < 1
                       ? awaitingQuoteLabel
                       : atLeast(quoteCash(s.step.amount)),
               amount: s.step.amount,
-              warn: s.missing.isNotEmpty,
+              warn: !s.complete,
               place: _stagePlace(s.stage),
               onTap: () => openCostPage('stage:${s.stage}'))
       ];
@@ -180,6 +183,12 @@ extension CostQuoteLabelsPart on HouseEditorState {
                   along: 0.28 * ((seen[part] = (seen[part] ?? -1) + 1) % 4)),
               onTap: () => openCostPage('mat:/${g.id}'))
     ].take(5).toList();
+  }
+
+  /// The columns, ties or beams whose line is open.
+  MemberKind? get memberOfLine {
+    final key = quoteLine?.line.key;
+    return memberLines.entries.where((e) => e.value == key).firstOrNull?.key;
   }
 
   CostLine? get _groundLine => switch (quoteLine) {
@@ -209,8 +218,8 @@ extension CostQuoteLabelsPart on HouseEditorState {
             HouseLabel(
                 id: p.part,
                 name: costPartName(p.part),
-                value: quoteCash(_sumIn(stage, p.part)),
-                amount: _sumIn(stage, p.part),
+                value: quoteCash(sumInStage(stage, p.part)),
+                amount: sumInStage(stage, p.part),
                 place: shownAs(p.part) == null
                     ? null
                     : placeOf(p.part, sources: sourcesOf(p.part)),
@@ -262,7 +271,7 @@ extension CostQuoteLabelsPart on HouseEditorState {
   String _partOf(CostLine l) =>
       partOfLine(l, attic: history.present.roof.attic);
 
-  double _sumIn(String stage, String part) => linesOf(stage)
+  double sumInStage(String stage, String part) => linesOf(stage)
       .where((l) => _partOf(l) == part)
       .fold(0.0, (s, l) => s + lineSum(l));
 
@@ -350,6 +359,12 @@ extension CostQuoteLabelsPart on HouseEditorState {
     }
     if (_groundLine != null && groundLayersNow.isNotEmpty) {
       return layered('ground', groundLayersNow, null);
+    }
+    if (memberOfLine case final kind?) {
+      final layer = memberLayer(history.present, derived, kind);
+      return layer == null
+          ? null
+          : layered('members ${kind.name}', [layer], null);
     }
     // Bars: on their own page at one stage, or on the line that is them.
     final good = quoteGood;

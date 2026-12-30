@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import 'package:yusal/features/editor/cost/masonry_picker.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/cost_form.dart';
 import 'package:yusal/features/editor/cost/goods_picture.dart';
@@ -22,11 +23,6 @@ import 'package:yusal/service/haptics/haptic.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 const _roofSheets = {'roofSheet', 'profiledSheet', 'seamSheet'};
-const _blockUnits = {
-  'brick': MasonryUnit.brick,
-  'blockAerated': MasonryUnit.aerated,
-  'blockCinder': MasonryUnit.cinder,
-};
 
 /// One product to buy: how many, what for, at whose price, how it is laid
 /// or cut, and who sells it cheaper on the site.
@@ -273,7 +269,7 @@ extension CostBuyPart on HouseEditorState {
           ..._sheetSpec(),
         ],
         if (l.key == 'timber') ...[...timberLayout(), ..._timberSpec()],
-        if (_blockUnits[l.key] case final unit?) ...[
+        if (masonryUnitOf[l.key] case final unit?) ...[
           ...blockLayout(l.key),
           ..._blockSpec(unit),
         ],
@@ -481,6 +477,26 @@ extension CostBuyPart on HouseEditorState {
     final s = history.present.extras.cost.details.block(unit);
     return [
       _specHeading,
+      if (unit.kind.sizes.length > 1)
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final z in unit.kind.sizes)
+                ChoiceChip(
+                    key: ValueKey('size-${sizeText(z)}'),
+                    label: Text(sizeText(z)),
+                    selected: sizeText(z) == sizeText(s),
+                    onSelected: (_) => patchCost({
+                          'blocks': {
+                            unit.name: {
+                              ...s.toJson(),
+                              'length': z.length,
+                              'width': z.width,
+                              'height': z.height,
+                            }
+                          }
+                        })),
+            ])),
       _qualityRow(s.quality, blockQualities[unit]!, (v) => {'blocks': {unit.name: {...s.toJson(), 'quality': v}}}),
       ..._specRows([
         ('length', tr3('长', 'Ұзындығы', 'Длина', 'Length', ky: 'Узундугу', uz: 'Uzunligi'), s.length, _mm, ''),
@@ -503,7 +519,109 @@ extension CostBuyPart on HouseEditorState {
                   }
                 }),
             key: const Key('spec-wholePallets')),
+      ...pageRows([
+        factRow(
+            _passportName,
+            [
+              s.passport.maker,
+              s.passport.strength,
+              s.passport.frost,
+              if (s.passport.density > 0) 'D${s.passport.density}',
+            ].where((x) => x.isNotEmpty).join(' · '),
+            key: const Key('spec-passport'),
+            onTap: () => _askPassport(unit, s)),
+      ]),
     ];
+  }
+
+  String get _passportName => tr3('厂家资料', 'Өндіруші паспорты',
+      'Паспорт производителя', "The maker's papers",
+      ky: 'Өндүрүүчүнүн паспорту', uz: 'Ishlab chiqaruvchi pasporti');
+
+  /// What the maker's papers say; it only describes the product.
+  Future<void> _askPassport(MasonryUnit unit, BlockSpec s) async {
+    final p = s.passport;
+    CostField n(String key, String label, int now, String suffix) =>
+        CostField(key, label,
+            initial: now == 0 ? '' : '$now', suffix: suffix, number: true);
+    ProductPassport made(Map<String, String> v) {
+      int of(String k) => (parseAmount(v[k] ?? '') ?? 0).round();
+      return ProductPassport(
+          maker: v['maker']!.trim(),
+          strength: v['strength']!.trim(),
+          frost: v['frost']!.trim(),
+          density: of('density'),
+          voids: of('voids'),
+          lambda: ((parseAmount(v['lambda'] ?? '') ?? 0) * 1000).round(),
+          glue: of('glue'));
+    }
+
+    final v = await askCostForm(context,
+        title: '${masonryUnitName(unit)} · $_passportName',
+        ok: okText,
+        problem: (v) => made(v).problem == null
+            ? null
+            : tr3('数字不对，请对照资料', 'Сандарды паспортпен салыстырыңыз',
+                'Проверьте числа по паспорту', 'Check the figures',
+                ky: 'Сандарды паспорт менен салыштырыңыз',
+                uz: 'Raqamlarni pasport bilan solishtiring'),
+        fields: [
+          CostField(
+              'maker',
+              tr3('厂家', 'Өндіруші', 'Производитель', 'Maker',
+                  ky: 'Өндүрүүчү', uz: 'Ishlab chiqaruvchi'),
+              initial: p.maker),
+          CostField(
+              'strength',
+              tr3('抗压，如 B2.5 或 M100', 'Беріктігі, мысалы B2.5 не M100',
+                  'Прочность, например B2.5 или M100',
+                  'Strength, such as B2.5 or M100',
+                  ky: 'Бекемдиги, мисалы B2.5 же M100',
+                  uz: 'Mustahkamligi, masalan B2.5 yoki M100'),
+              initial: p.strength),
+          CostField(
+              'frost',
+              tr3('抗冻，如 F50', 'Аязға төзімділігі, мысалы F50',
+                  'Морозостойкость, например F50',
+                  'Frost resistance, such as F50',
+                  ky: 'Суукка чыдамдуулугу, мисалы F50',
+                  uz: 'Sovuqqa chidamliligi, masalan F50'),
+              initial: p.frost),
+          n(
+              'density',
+              tr3('密度', 'Тығыздығы', 'Плотность', 'Density',
+                  ky: 'Тыгыздыгы', uz: 'Zichligi'),
+              p.density,
+              'kg/m³'),
+          n(
+              'voids',
+              tr3('孔洞率', 'Қуыстылығы', 'Пустотность', 'Voids',
+                  ky: 'Көңдөйлүүлүгү', uz: 'Boʻshliqligi'),
+              p.voids,
+              '%'),
+          CostField(
+              'lambda',
+              tr3('导热系数', 'Жылу өткізгіштігі', 'Теплопроводность',
+                  'Heat conductivity',
+                  ky: 'Жылуулук өткөрүмдүүлүгү', uz: 'Issiqlik oʻtkazuvchanligi'),
+              initial: p.lambda == 0 ? '' : '${p.lambda / 1000}',
+              suffix: 'W/(m·K)',
+              number: true),
+          n(
+              'glue',
+              tr3('每立方米墙用胶', 'Қабырғаның 1 m³-іне желім',
+                  'Клея на 1 m³ кладки', 'Glue to 1 m³ of wall',
+                  ky: 'Дубалдын 1 m³үнө желим', uz: '1 m³ devorga yelim'),
+              p.glue,
+              'kg'),
+        ]);
+    if (v == null || !mounted) return;
+    final next = made(v);
+    patchCost({
+      'blocks': {
+        unit.name: {...s.toJson(), 'passport': next.isEmpty ? null : next.toJson()}
+      }
+    });
   }
 
   /// The same product may be needed in several stages; the store serves

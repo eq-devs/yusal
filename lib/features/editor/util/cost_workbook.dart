@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -113,6 +114,11 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
                 ky: 'Баасы жок материалдар', uz: 'Narxsiz materiallar'),
             e.missing.length
           ],
+          for (final g in e.gaps.entries)
+            [
+              '$noDataName: ${costLineName(g.key)}',
+              structureGapText(g.value)
+            ],
           [
             tr3('用示例价的项目', 'Үлгі бағалы жолдар', 'Строк с примерной ценой',
                 'Lines at example prices',
@@ -185,7 +191,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
         ],
         for (final c in e.purchases)
           if (!inquiry || toBuy[orderKey(c)]!.quantity > 0) [
-            costStageName(c.line.stage),
+            costStageName(c.line.stage, seven: e.sevenStages),
             buyName(c.line.key),
             c.line.detail,
             _r(inquiry

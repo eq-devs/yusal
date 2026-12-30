@@ -61,7 +61,7 @@ extension IssuesTabPart on HouseEditorState {
       return [
         name,
         displayRoomName(room),
-        if (area != null) '${dec((area / 1e6).toStringAsFixed(1))} ㎡'
+        if (area != null) '${dec((area / 1e6).toStringAsFixed(1))} $unitM2'
       ].join(' · ');
     }
 

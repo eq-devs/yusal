@@ -1,8 +1,8 @@
 // Frame cost while a finger scrolls the app's main pages, on real frames.
 //
-//   flutter drive --profile -d <device> \
-//     --driver=test_driver/perf_driver.dart \
-//     --target=integration_test/scroll_perf_test.dart
+//   PERF_TARGET=integration_test/scroll_perf_test.dart scripts/perf.sh <device>
+//
+// Never `flutter drive` by hand: it uninstalls the real app when it ends.
 //
 // Discover (tab 1): drags up and down at a steady finger speed, then lets
 // a fling coast out. My home (tab 0): swipes sideways between four houses

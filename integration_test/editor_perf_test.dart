@@ -1,8 +1,8 @@
 // Frame cost of the editor's interactive paths, measured on real frames.
 //
-//   flutter drive --profile -d <device> \
-//     --driver=test_driver/perf_driver.dart \
-//     --target=integration_test/editor_perf_test.dart
+//   PERF_TARGET=integration_test/editor_perf_test.dart scripts/perf.sh <device>
+//
+// Never `flutter drive` by hand: it uninstalls the real app when it ends.
 //
 // Reports the median and 90th-percentile UI-thread (build + layout + paint)
 // and raster time per frame for each scenario.

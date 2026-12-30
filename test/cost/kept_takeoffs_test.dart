@@ -53,7 +53,7 @@ void main() {
       'a taller floor': (d) =>
           edit(d, 'SetFloorHeight', {'floorId': floor.id, 'value': 3200}),
       'a chimney': (d) => withExtras(
-          d, d.extras.copyWith(chimneys: [Chimney(id: 'c', x: 3000, y: 3000)])),
+          d, d.extras.copyWith(chimneys: [const Chimney(id: 'c', x: 3000, y: 3000)])),
       'the chimney moved': (d) => withExtras(
           d,
           d.extras.copyWith(
@@ -65,7 +65,7 @@ void main() {
       'thinner bearing walls': (d) => withExtras(d,
           d.extras.copyWith(foundation: const FoundationSpec(bearingMin: 90))),
       'no belt': (d) => withExtras(d,
-          d.extras.copyWith(structure: StructureSpec(notNeeded: ['ringBeam']))),
+          d.extras.copyWith(structure: StructureSpec(notNeeded: const ['ringBeam']))),
       'a window less': (d) =>
           edit(d, 'DeleteOpening', {'openingId': window.id}),
     };

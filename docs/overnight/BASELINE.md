@@ -65,3 +65,11 @@ Median of 5 runs (lowest to highest), ms per call.
 `estimateCost` on the phone: 1.4 ms with 16 rooms, 4.6 ms with 72.
 
 The two 72-room scenes and the "late" count were added to the benchmark tonight, before anything in `lib/` was made faster.
+
+## Cold start and memory, phone
+
+Release build of the test app `com.yusal.app.perf` with its network blocked, so nothing reached the production server or Firebase. Made after the estimate work, which start-up does not use: read it as the baseline.
+
+- 10 cold starts, `am start -W`: median **256 ms** (246–293). The very first after the install: 882 ms.
+- Our own start-up steps run side by side. The last two, the session and Firebase, both end at 73 ms after `main()`; the first frame is at 91 ms.
+- Memory with the welcome page open: **205 MB** (PSS), of which graphics 86, code 49, native 24.

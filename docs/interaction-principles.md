@@ -203,7 +203,7 @@ Apple's Human Interface Guidelines, by page and heading, for the screens that ch
 | Human in the loop (人在回路) | In | What goes out to other people is confirmed first, and some actions are for the hand only (`Risk.outbound`, `Risk.manual` in `voice/state/executor.dart`). |
 | Ghost text (幽灵文本) | Out | No suggested text in fields. The nearest thing is the wall trial below. |
 | Diff review (差异审阅) | Part | A wall moved to reach an area asked for is first shown on the plan as a trial, with what it does to the area and the estimate, to keep or cancel (`editor/tools/voice_wall_preview.dart`). Other changes are made and can be undone. |
-| Context made visible (上下文显性化) | In | The assistant's line shows what it heard and what it is doing; while it asks about a house it says in one line what it has noted so far (`briefLine` in `voice/widgets/voice_overlay.dart`). |
+| Context made visible (上下文显性化) | In | The assistant's line shows what it heard and what it is doing; while it asks about a house it says in one line what it has noted so far (`briefLine` in `voice/widgets/voice_lines.dart`). |
 | Generative interface (生成式界面) | Out | The assistant uses the app's own actions and screens (`docs/voice_tools.json`), so its work looks like the user's own. |
 
 ### 12. Forgiveness and feedback (容错与反馈设计)

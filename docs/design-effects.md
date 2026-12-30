@@ -28,7 +28,7 @@ where it makes an action clearer or a move easier to follow; the product and des
 | Scroll Snap, Horizontal Scroll | My home's houses and Discover's picks: `AccordionPage` |
 | Rubber Banding | Lists fold open at their ends: `Accordion`, `AccordionPhysics` |
 | Infinite Scroll | Discover and comments load the next page near the end |
-| Typewriter, Kinetic Typography, Text Scramble, Glitch | The assistant's line: typed, heard, working, failed (`voice/widgets/voice_overlay.dart`) |
+| Typewriter, Kinetic Typography, Text Scramble, Glitch | The assistant's line: typed, heard, working, failed (`voice/widgets/voice_lines.dart`) |
 | Text Marquee | A design's name too long for its card: `Marquee` in `projects/page.dart` |
 | Count-up Animation | Likes (`RollingNumber`) and the cost total (`editor/widgets/cost_panel.dart`) |
 | Masonry Layout, Responsive Grid | Discover's columns, more of them on a wide screen; wide screens get a side rail |

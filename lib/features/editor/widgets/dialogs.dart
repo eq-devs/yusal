@@ -1322,7 +1322,7 @@ extension EditorDialogsPart on HouseEditorState {
               before[r.id] != null &&
               geometry[r.id] != null &&
               before[r.id]! - geometry[r.id]!.clearArea >= 0.1e6)
-            '${roomLabel(r)}: ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((geometry[r.id]!.clearArea / 1e6).toStringAsFixed(1))} m²'
+            '${roomLabel(r)}: ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((geometry[r.id]!.clearArea / 1e6).toStringAsFixed(1))} $unitM2'
       ];
       final was = openIssues;
       final will = issuesOf(doc, next);
@@ -1361,7 +1361,7 @@ extension EditorDialogsPart on HouseEditorState {
         if (before[r.id] != null &&
             after[r.id] != null &&
             (after[r.id]! - before[r.id]!).abs() >= 0.1e6)
-          '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} m²'
+          '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} $unitM2'
     ];
     if (changes.isNotEmpty) {
       // What changed next door, with undo; asked first when it hurt.

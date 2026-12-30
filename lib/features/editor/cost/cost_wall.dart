@@ -34,7 +34,7 @@ extension CostWallRowsPart on HouseEditorState {
         : tr3('外墙', 'Сыртқы қабырға', 'Наружная стена', 'Outside wall',
             ky: 'Сырткы дубал', uz: 'Tashqi devor');
     final size =
-        '${m2dp(w.length)} × ${m2dp(w.height)} m · ${tr3('扣掉门窗后', 'есік-терезесіз', 'без проёмов', 'net of openings', ky: 'эшик-терезесиз', uz: 'eshik-derazasiz')} ${dec(w.net.toStringAsFixed(1))} ${unitName('m2')}';
+        '${m2dp(w.length)} × ${m2dp(w.height)} $unitM · ${tr3('扣掉门窗后', 'есік-терезесіз', 'без проёмов', 'net of openings', ky: 'эшик-терезесиз', uz: 'eshik-derazasiz')} ${dec(w.net.toStringAsFixed(1))} ${unitName('m2')}';
     String amountOf(WallMaterial m) => m.awaitingQuote && m.amount <= 0
         ? awaitingQuoteLabel
         : costCash(m.amount, cur);

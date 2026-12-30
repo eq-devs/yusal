@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
@@ -8,6 +9,7 @@ import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/ui/voice_slot.dart';
+import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import 'storage_test.dart' show MemoryFiles;
@@ -243,6 +245,22 @@ void main() {
           findsOneWidget);
       await t.pumpWidget(const SizedBox.shrink());
     }
+  });
+
+  testWidgets('with large text the wall tool still says how to draw',
+      (t) async {
+    addTearDown(() => appLang = AppLang.zh);
+    appLang = AppLang.ru;
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    await mount(t, house(), size: const Size(360, 640));
+    await t.tap(find.byKey(const ValueKey('quick-wall')));
+    await t.pumpAndSettle();
+    final said = find.text('Зажмите ＋ и вытяните стену');
+    expect(t.renderObject<RenderParagraph>(find.descendant(
+            of: said, matching: find.byType(RichText))).didExceedMaxLines,
+        isFalse);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('an upright tablet gets the same layout', (t) async {

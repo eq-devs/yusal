@@ -184,8 +184,7 @@ extension PlanDockPart on HouseEditorState {
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Row(children: [
                     if (held)
-                      for (final c in hintChildren(t, false))
-                        c
+                      ...hintLine(hintChildren(t, false))
                     else ...[
                       Expanded(child: panelTitle(planPanelName(panel), '')),
                       if (panel == PlanPanel.furniture && justFurnished) ...[

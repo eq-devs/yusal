@@ -31,7 +31,9 @@ class CostLook {
       this.natural = false,
       this.opaque = false,
       this.ghosts = false,
-      this.lit = const {}});
+      this.lit = const {},
+      this.only,
+      this.changed = const {}});
 
   final CostRender render;
   final SourceRef? source;
@@ -52,6 +54,14 @@ class CostLook {
   /// The parts pointed out among those standing: warmer than the rest,
   /// which keep their colours.
   final Set<String> lit;
+
+  /// The walls and openings looked at, when it is not a whole part; the
+  /// rest of the house is a faint shell.
+  final Set<SourceRef>? only;
+
+  /// What a change made anew or altered: in the colour of what is pointed
+  /// out, whatever part it belongs to.
+  final Set<SourceRef> changed;
 
   /// The colour of each part when it is not its own ([costPartColors]):
   /// by how much of the money it takes (see [costHeat]).
@@ -86,7 +96,9 @@ class CostLook {
       natural: natural,
       opaque: opaque,
       ghosts: ghosts,
-      lit: lit);
+      lit: lit,
+      only: only,
+      changed: changed);
 
   @override
   bool operator ==(Object other) =>
@@ -99,6 +111,8 @@ class CostLook {
       other.opaque == opaque &&
       other.ghosts == ghosts &&
       setEquals(other.lit, lit) &&
+      setEquals(other.only, only) &&
+      setEquals(other.changed, changed) &&
       setEquals(other.built, built) &&
       setEquals(other.marked, marked) &&
       mapEquals(other.colors, colors);
@@ -112,6 +126,8 @@ class CostLook {
       opaque,
       ghosts,
       Object.hashAllUnordered(lit),
+      only == null ? null : Object.hashAllUnordered(only!),
+      Object.hashAllUnordered(changed),
       built == null ? null : Object.hashAllUnordered(built!),
       marked == null ? null : Object.hashAllUnordered(marked!),
       colors == null ? null : Object.hashAllUnordered(colors!.values));
@@ -234,6 +250,7 @@ SceneModel costScene(
   // Nothing faint or lifted: the house keeps its inside and its cuts.
   final whole = look.render == CostRender.solid &&
       look.focus == null &&
+      look.only == null &&
       !look.explode &&
       look.built == null &&
       look.marked == null;
@@ -241,6 +258,7 @@ SceneModel costScene(
   final shut = whole ||
       look.ghosts &&
           look.focus == null &&
+          look.only == null &&
           (look.built?.containsAll(const {'outerWalls', 'roof'}) ?? true);
   for (var i = 0; i < model.faces.length; i++) {
     final f = model.faces[i];
@@ -252,6 +270,7 @@ SceneModel costScene(
     final unbuilt = look.built != null && !look.built!.contains(part);
     final dim = unbuilt ||
         look.source != null && f.source != look.source ||
+        look.only != null && !look.only!.contains(f.source) ||
         look.focus != null && look.focus != part ||
         look.focus == null &&
             look.marked != null &&
@@ -286,7 +305,7 @@ SceneModel costScene(
           ghost: true));
       continue;
     }
-    final warm = look.lit.contains(part);
+    final warm = look.lit.contains(part) || look.changed.contains(f.source);
     if (look.natural &&
         !dim &&
         source == f.source &&
@@ -316,10 +335,12 @@ SceneModel costScene(
     final partColor = costPartColors[part]!;
     final tint = look.natural
         ? (warm ? Color.lerp(f.color, costLit, 0.6)! : f.color)
-        : look.colors?[part] ??
-            (look.render == CostRender.hologram && look.focus == null
-                ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
-                : partColor);
+        : look.changed.contains(f.source)
+            ? costLit
+            : look.colors?[part] ??
+                (look.render == CostRender.hologram && look.focus == null
+                    ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
+                    : partColor);
     faces.add(Face3(pts, dim && !look.natural ? costShell : tint,
         alpha: alpha,
         layer:

@@ -356,7 +356,6 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
             labourPrices: const {},
             installedPrices: const [],
             target: () => null,
-            funds: () => null,
             details: cost.details.copyWith(
                 contracts: const {}, limits: const {}, offers: const []),
             paid: const {});
@@ -437,11 +436,6 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
         final target = i('target');
         cost = cost.copyWith(
             target: () => target == null || target <= 0 ? null : target);
-      }
-      if (args.containsKey('funds')) {
-        final funds = i('funds');
-        cost = cost.copyWith(
-            funds: () => funds == null || funds <= 0 ? null : funds);
       }
       if (args['paidStage'] != null) {
         // What has been paid for a stage so far; nothing takes it away.

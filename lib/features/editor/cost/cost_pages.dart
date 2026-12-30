@@ -22,8 +22,10 @@ extension CostPagesPart on HouseEditorState {
         _ when what.startsWith('buy:') => purchaseOf(what) == null
             ? shoppingTitle
             : buyName(purchaseOf(what)!.line.key),
-        _ when wallOfPage(what) != null =>
+        // On a phone a wall is looked at on the house itself.
+        _ when !phone && wallOfPage(what) != null =>
           wallCostName(wallOfPage(what)!.wall),
+        _ when what.startsWith('works:') => worksTitle,
         _ when what.startsWith('compare:') => what.substring(8),
         _ => null,
       };
@@ -35,6 +37,8 @@ extension CostPagesPart on HouseEditorState {
         'heat' => heatPage(),
         final String w when w.startsWith('buy:') => buyPage(w),
         final String w when wallOfPage(w) != null => wallPage(wallOfPage(w)!),
+        final String w when w.startsWith('works:') =>
+          worksPage(w.substring(6)),
         final String w when w.startsWith('compare:') =>
           comparePage(w.substring(8)),
         _ => costBasisPage(),
@@ -42,17 +46,27 @@ extension CostPagesPart on HouseEditorState {
 
   /// Opens [what] over what is open now, which the way back returns to.
   void openCostPage(String what) {
+    final to = quotePlace(what) ?? '';
+    if (to == costOpen) return;
     final from = [...costTrail, costOpen];
+    // Where this page was read to, for the way back; the next one is read
+    // from its beginning.
+    quoteRead[costOpen ?? ''] = quoteScroll.value;
+    quoteRead.remove(to);
+    quoteMore.removeAll({to, 'ways $to'});
     openCost(what);
     update(() => costTrail = from);
   }
 
   void costBackStep() {
-    if (costTrail.isEmpty) return openCost(null);
-    final to = costTrail.last;
-    final rest = costTrail.sublist(0, costTrail.length - 1);
+    final to = costTrail.lastOrNull;
+    final rest =
+        costTrail.isEmpty ? costTrail : costTrail.sublist(0, costTrail.length - 1);
     openCost(to);
-    update(() => costTrail = rest);
+    update(() {
+      costTrail = rest;
+      quoteBack = true;
+    });
   }
 
   /// The row of the shopping list the page [what] is about; null once the

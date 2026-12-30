@@ -594,13 +594,6 @@ extension HintsPart on HouseEditorState {
             costBackStep();
             return;
           }
-          if (!didPop &&
-              phonePage &&
-              tab == 'cost' &&
-              (costLens == 'stage' || costApart)) {
-            costApart ? update(() => costApart = false) : closeStop();
-            return;
-          }
           if (!didPop && phonePage) {
             showTab('plan');
             return;

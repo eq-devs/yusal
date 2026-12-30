@@ -471,7 +471,6 @@ class CostSpec {
       List<String> owned = const [],
       Map<String, int> ownedQty = const {},
       this.target,
-      this.funds,
       Map<String, int> paid = const {},
       CostDetails? details})
       : details = details ?? CostDetails(),
@@ -526,10 +525,6 @@ class CostSpec {
   /// estimate; null when no target is set.
   final int? target;
 
-  /// The money the family has for the house now, in the currency of the
-  /// estimate; null when it has not said.
-  final int? funds;
-
   /// What has been paid so far for each stage of the building, by the
   /// stage's key, in the currency of the estimate: what the family
   /// wrote down, not something worked out.
@@ -556,7 +551,6 @@ class CostSpec {
           List<String>? owned,
           Map<String, int>? ownedQty,
           int? Function()? target,
-          int? Function()? funds,
           Map<String, int>? paid,
           CostDetails? details}) =>
       CostSpec(
@@ -578,7 +572,6 @@ class CostSpec {
           owned: owned ?? this.owned,
           ownedQty: ownedQty ?? this.ownedQty,
           target: target == null ? this.target : target(),
-          funds: funds == null ? this.funds : funds(),
           paid: paid ?? this.paid,
           details: details ?? this.details);
 
@@ -611,7 +604,6 @@ class CostSpec {
             for (final k in (ownedQty.keys.toList()..sort())) k: ownedQty[k]
           },
         if (target != null) 'target': target,
-        if (funds != null) 'funds': funds,
         if (paid.isNotEmpty)
           'paid': {for (final k in (paid.keys.toList()..sort())) k: paid[k]},
         if (!details.isDefault) 'details': details.toJson(),
@@ -676,7 +668,6 @@ class CostSpec {
         ownedQty: ints('ownedQty'),
         target:
             m['target'] == null ? null : r.integer(m['target'], '$p/target', 0),
-        funds: m['funds'] == null ? null : r.integer(m['funds'], '$p/funds', 0),
         paid: ints('paid'),
         details: m['details'] == null
             ? null

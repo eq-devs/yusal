@@ -379,7 +379,7 @@ extension PhoneLayoutPart on HouseEditorState {
           if (note != null)
             Flexible(
                 child: InkWell(
-                    onTap: changeWas == null ? null : openChange,
+                    onTap: quoteWas == null ? null : openChange,
                     child: Padding(
                     padding: const EdgeInsetsDirectional.only(
                         start: 16, top: 12, bottom: 12),
@@ -495,7 +495,11 @@ extension PhoneLayoutPart on HouseEditorState {
               ])
         : Text(
             costPageTitle ??
-                (tab == 'cost' ? doc.meta.name : labels[tab] ?? ''),
+                (tab == 'cost'
+                    ? costTrail.isEmpty
+                        ? doc.meta.name
+                        : quoteName(costTrail.last)
+                    : labels[tab] ?? ''),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -614,7 +618,10 @@ extension PhoneLayoutPart on HouseEditorState {
                   ky: 'План', uz: 'Reja');
               final cost = tr3('造价', 'Құны', 'Стоимость', 'Cost',
                   ky: 'Наркы', uz: 'Narxi');
-              final costLabel = dragCostText ??
+              // The cost itself says the sum, once.
+              final costLabel = tab == 'cost'
+                  ? priceName
+                  : dragCostText ??
                   (costChipText.isEmpty ? cost : costChipText);
               // Three equal parts while each label fits its third; on a
               // narrow phone each part is as wide as its label needs, the

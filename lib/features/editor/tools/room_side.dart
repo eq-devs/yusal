@@ -181,6 +181,7 @@ extension RoomSideToolPart on HouseEditorState {
         changeNote = null;
         costWas = null;
         changeWas = null;
+        dropBriefWas();
       });
     });
   }

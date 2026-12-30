@@ -315,10 +315,10 @@ void main() {
       ];
     }
 
-    Future<void> glides(String what, {bool moves = true}) async {
+    Future<void> glides(String what) async {
       var was = corners();
       var step = 0.0;
-      var most = 0.0;
+      var way = 0.0;
       for (var i = 0; i < 60; i++) {
         await t.pump(const Duration(milliseconds: 16));
         final now = corners();
@@ -330,36 +330,43 @@ void main() {
         }
         was = now;
         step = moved;
-        most = math.max(most, moved);
+        way += moved;
       }
-      // A part is pointed out where it stands: the house keeps still.
-      expect(most, moves ? greaterThan(1) : lessThan(1), reason: what);
+      expect(way, greaterThan(10), reason: what);
       await t.pumpAndSettle();
     }
 
-    // Turned by hand, taken apart and put together, it is seen from where
-    // it was turned to.
+    // It comes together for a stage, is gone round to for the inside of it,
+    // and closed in on for one wall; each way there and back is a glide.
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor))
+      ..openCostPage('stage:roof');
+    await glides('a stage');
+    editor.openCostPage('stage:finish');
+    await glides('inside');
+    final wall = editor.derived.floors.first.base.wallSegments
+        .firstWhere((w) => w.kind == 'exterior');
+    editor.openCostPage(editor.wallPageOf(wall.ref));
+    await glides('a wall');
+    for (final what in ['inside again', 'the stage again', 'the house']) {
+      await t.binding.handlePopRoute();
+      await glides(what);
+    }
+
+    // Turned by hand, it is seen from where it was turned to until it is
+    // put right.
     await t.dragFrom(t.getCenter(find.byType(SceneView)), const Offset(70, 0));
     await t.pumpAndSettle();
     final turned = corners();
-    for (var i = 0; i < 2; i++) {
-      await t.tap(find.byKey(const ValueKey('cost-apart')));
-      await t.pumpAndSettle();
-    }
+    editor.openCostPage('stage:roof');
+    await t.pumpAndSettle();
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
     final again = corners();
     for (final (i, at) in turned.indexed) {
       expect((again[i] - at).distance, lessThan(1));
     }
-
-    // Taken apart and put back, and a part opened and shut.
-    await t.tap(find.byKey(const ValueKey('cost-apart')));
-    await glides('apart');
-    await t.tap(find.byKey(const ValueKey('cost-apart')));
-    await glides('together');
-    t.state<HouseEditorState>(find.byType(HouseEditor)).openCost('part:roof');
-    await glides('opening', moves: false);
-    await t.binding.handlePopRoute();
-    await glides('back', moves: false);
+    await t.tap(find.byKey(const ValueKey('quote-view-home')));
+    await glides('put right');
   });
 
   test('every price region has a place under the sun', () {

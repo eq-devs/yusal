@@ -68,67 +68,6 @@ extension CostStoryPart on HouseEditorState {
                     ]))));
   }
 
-  /// The bar and, under it, each of the four with its sum.
-  Widget costMadeUp(CostMakeup m, CostEstimate e,
-      {Key? key, VoidCallback? onTap, bool small = false}) {
-    final t = Tokens.of(context);
-    final pieces = [
-      for (final p in makeupPieces(m))
-        if (p.$2 > 0) p
-    ];
-    Widget piece((String, double, Color) p) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsetsDirectional.only(end: 5),
-                decoration: BoxDecoration(
-                    color: p.$3, borderRadius: BorderRadius.circular(2))),
-            Flexible(
-                child: Text(p.$1,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.fade,
-                    style: TextStyle(fontSize: 12, color: t.muted))),
-          ]),
-          Text(shortCash(p.$2),
-              style: TextStyle(
-                  fontSize: small ? 14 : 15,
-                  fontWeight: FontWeight.w600,
-                  color: t.ink,
-                  fontFeatures: _figures)),
-        ]);
-    return Semantics(
-        container: true,
-        button: onTap != null,
-        child: InkWell(
-            key: key,
-            borderRadius: BorderRadius.circular(8),
-            onTap: onTap,
-            child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: LayoutBuilder(builder: (context, c) {
-                  // Side by side where each has room for its name; two
-                  // and two where the screen is narrow or the text large.
-                  final scale = MediaQuery.textScalerOf(context).scale(1);
-                  final across = c.maxWidth / pieces.length >= 78 * scale
-                      ? pieces.length
-                      : 2;
-                  final width = (c.maxWidth - 8 * (across - 1)) / across;
-                  return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        makeupBar(m),
-                        const SizedBox(height: 7),
-                        Wrap(spacing: 8, runSpacing: 6, children: [
-                          for (final p in pieces)
-                            SizedBox(width: width, child: piece(p)),
-                        ]),
-                      ]);
-                }))));
-  }
-
   String scopeName(CostScope s) => switch (s) {
         CostScope.shell =>
           tr3('主体', 'Қорап', 'Коробка', 'Shell', ky: 'Коробка', uz: 'Korobka'),

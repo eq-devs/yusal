@@ -100,6 +100,16 @@ extension CostSavingsPart on HouseEditorState {
         if (s.kind == SavingKind.choice) s
     ];
     return costPageList('savings', [
+      ...pageRows([budgetRow()]),
+      if (houseRoom case final room?)
+        Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(roomText(room),
+                key: const Key('cost-room'),
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: room.over ? t.warnText : t.ok))),
       if (list.isEmpty)
         Padding(
             padding: const EdgeInsets.only(top: 24),
@@ -159,18 +169,14 @@ extension CostSavingsPart on HouseEditorState {
             ky: 'Бюджетте $v калды', uz: 'Byudjetda $v qoldi');
   }
 
-  List<Widget> budgetRows() => [
-        factRow(
-            tr3('打算花多少', 'Қанша жұмсамақсыз', 'Сколько готовы потратить',
-                'What you mean to spend',
-                ky: 'Канча коротмоксуз', uz: 'Qancha sarflamoqchisiz'),
-            houseRoom == null
-                ? notSaid
-                : costCash(houseRoom!.limit, estimate.currency),
-            key: const Key('cost-budget'),
-            onTap: editCostTarget),
-        factRow(savingsTitle, '',
-            key: const Key('cost-open-savings'),
-            onTap: () => openCostPage('savings')),
-      ];
+  /// What the family means to spend, theirs to say or to leave.
+  Widget budgetRow() => factRow(
+      tr3('打算花多少', 'Қанша жұмсамақсыз', 'Сколько готовы потратить',
+          'What you mean to spend',
+          ky: 'Канча коротмоксуз', uz: 'Qancha sarflamoqchisiz'),
+      houseRoom == null
+          ? notSaid
+          : costCash(houseRoom!.limit, estimate.currency),
+      key: const Key('cost-budget'),
+      onTap: editCostTarget);
 }

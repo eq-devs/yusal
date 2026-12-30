@@ -6,6 +6,8 @@ import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/budget_watch.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
+import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -14,6 +16,7 @@ import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// The book of the building site: what was ordered, came and was used, what
@@ -250,6 +253,122 @@ extension CostSitePart on HouseEditorState {
         'Not recorded. Check storage space and try again',
         ky: 'Жазылган жок. Эстутумду текшерип, кайталаңыз',
         uz: 'Yozilmadi. Xotirani tekshirib, qayta urining');
+  }
+
+  /// Ticks [g] off the list as bought: what is still missing of it is
+  /// written down as delivered. Ticked already, those entries are taken
+  /// back; goods written down another way are for its own page to change.
+  Future<void> tickGoods(BuyGroup g, Map<MaterialCost, double> got) async {
+    Haptic.tick();
+    final events = history.present.extras.cost.details.events;
+    final day = dayText(DateTime.now());
+    final List<SiteEvent> write;
+    if (boughtAll(g, got)) {
+      write = [
+        for (final e in tickedEvents(g, events))
+          SiteEvent(
+              id: const Uuid().v4(),
+              kind: SiteEventKind.reverse,
+              date: day,
+              ref: e.id)
+      ];
+      if (write.isEmpty) return openCostPage(buyId(g.first));
+    } else {
+      final open = SiteLedger.of(events).openOrders.keys.toSet();
+      // Which order it came from is the family's to say.
+      if (events
+          .any((e) => open.contains(e.id) && itemOf(e) == g.first.line.id)) {
+        return recordGoods(g.first);
+      }
+      write = boughtEvents(g, got, date: day, id: const Uuid().v4);
+    }
+    for (final e in write) {
+      final why = await _write(e);
+      if (!mounted) return;
+      if (why != null) return notify(why);
+    }
+  }
+
+  /// Asks how much of [g] is bought by now and at what price: twenty bars
+  /// of thirty-three is as good an answer as all of them.
+  Future<void> recordBought(BuyGroup g) async {
+    final events = history.present.extras.cost.details.events;
+    final open = SiteLedger.of(events).openOrders.keys.toSet();
+    // Which order it came from is the family's to say.
+    if (events.any((e) => open.contains(e.id) && itemOf(e) == g.first.line.id)) {
+      return recordGoods(g.first);
+    }
+    final got = goodsGot;
+    final c = g.first;
+    final l = c.line;
+    final cur = estimate.currency;
+    final now = leftToBuy(g, got);
+    final size = now.packs ? l.packSize! : 1.0;
+    final unit = now.packs ? packName(l.pack) : unitName(l.unit);
+    String n(double v) =>
+        v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
+    final had = now.all - now.left;
+    double? read(String s) => s.isEmpty ? null : parseAmount(s);
+    List<SiteEvent>? entries(double v) => boughtInAll(g, got,
+        history.present.extras.cost.details.events, v * size,
+        date: dayText(DateTime.now()), id: const Uuid().v4);
+    var shown = true;
+    final v = await askCostForm(context,
+        title: productName(c),
+        ok: tr3('记下', 'Жазу', 'Записать', 'Record', ky: 'Жазуу', uz: 'Yozish'),
+        fields: [
+          CostField(
+              'quantity',
+              tr3('一共买了多少（要 ${n(now.all)}）', 'Барлығы қанша алдыңыз (${n(now.all)} керек)',
+                  'Сколько куплено всего (нужно ${n(now.all)})',
+                  'Bought in all (${n(now.all)} needed)',
+                  ky: 'Баары канча алдыңыз (${n(now.all)} керек)',
+                  uz: 'Jami qancha oldingiz (${n(now.all)} kerak)'),
+              number: true,
+              suffix: unit,
+              initial: had > 0 ? n(had) : ''),
+          CostField(
+              'price',
+              tr3('成交单价（可不填）', 'Алған баға (міндетті емес)',
+                  'Цена покупки (не обязательно)', 'Price paid (optional)',
+                  ky: 'Алган баа (милдеттүү эмес)',
+                  uz: 'Olingan narx (ixtiyoriy)'),
+              number: true,
+              suffix: '${currencySymbol(cur)}/${unitName(c.unit)}'),
+        ],
+        problem: (v) => read(v['quantity']!) == null
+            ? tr3('写上数量', 'Мөлшерін жазыңыз', 'Укажите количество',
+                'Put in how much', ky: 'Санын жазыңыз', uz: 'Miqdorini yozing')
+            : null,
+        submit: (v) async {
+          final write = entries(read(v['quantity']!)!);
+          if (write == null) {
+            return tr3(
+                '有些是按订单或供应商记的，请在工地账本里改',
+                'Бір бөлігі тапсырыспен жазылған, құрылыс дәптерінен түзетіңіз',
+                'Часть записана по заказу, исправьте в журнале стройки',
+                'Some came by an order. Change it in the site book',
+                ky: 'Бир бөлүгү заказ менен жазылган, курулуш дептеринен оңдоңуз',
+                uz: 'Bir qismi buyurtma bilan yozilgan, qurilish daftarida tuzating');
+          }
+          for (final e in write) {
+            final why = await _write(e);
+            if (why != null) {
+              if (!shown && mounted) notify(why);
+              return why;
+            }
+          }
+          return null;
+        });
+    shown = false;
+    if (v == null || !mounted) return;
+    final price = read(v['price']!);
+    if (price != null && price > 0) {
+      action('SetCost', {
+        'priceKey': ownPriceKey(estimate.purchases, c),
+        'price': price.round()
+      });
+    }
   }
 
   Future<void> takeBack(SiteEvent x) async {

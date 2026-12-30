@@ -7,13 +7,13 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/sun_day.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
-import 'package:yusal/features/editor/widgets/scene_dock.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
@@ -315,7 +315,7 @@ void main() {
       ];
     }
 
-    Future<void> glides(String what) async {
+    Future<void> glides(String what, {bool moves = true}) async {
       var was = corners();
       var step = 0.0;
       var most = 0.0;
@@ -332,15 +332,34 @@ void main() {
         step = moved;
         most = math.max(most, moved);
       }
-      expect(most, greaterThan(1), reason: what);
+      // A part is pointed out where it stands: the house keeps still.
+      expect(most, moves ? greaterThan(1) : lessThan(1), reason: what);
       await t.pumpAndSettle();
     }
 
-    await tap(t, 'cost-grab');
-    await t.tap(find.byKey(const ValueKey('cost-part-finish')));
-    await glides('opening');
+    // Turned by hand, taken apart and put together, it is seen from where
+    // it was turned to.
+    await t.dragFrom(t.getCenter(find.byType(SceneView)), const Offset(70, 0));
+    await t.pumpAndSettle();
+    final turned = corners();
+    for (var i = 0; i < 2; i++) {
+      await t.tap(find.byKey(const ValueKey('cost-apart')));
+      await t.pumpAndSettle();
+    }
+    final again = corners();
+    for (final (i, at) in turned.indexed) {
+      expect((again[i] - at).distance, lessThan(1));
+    }
+
+    // Taken apart and put back, and a part opened and shut.
+    await t.tap(find.byKey(const ValueKey('cost-apart')));
+    await glides('apart');
+    await t.tap(find.byKey(const ValueKey('cost-apart')));
+    await glides('together');
+    t.state<HouseEditorState>(find.byType(HouseEditor)).openCost('part:roof');
+    await glides('opening', moves: false);
     await t.binding.handlePopRoute();
-    await glides('back');
+    await glides('back', moves: false);
   });
 
   test('every price region has a place under the sun', () {

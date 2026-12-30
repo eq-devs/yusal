@@ -378,8 +378,11 @@ extension PhoneLayoutPart on HouseEditorState {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (note != null)
             Flexible(
-                child: Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 16),
+                child: InkWell(
+                    onTap: changeWas == null ? null : openChange,
+                    child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                        start: 16, top: 12, bottom: 12),
                     child: Semantics(
                         liveRegion: true,
                         child: Text(note,
@@ -389,7 +392,9 @@ extension PhoneLayoutPart on HouseEditorState {
                             style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: t.ink))))),
+                                color: t.ink)))))),
+          if (note != null && changeWas != null)
+            Icon(YIcons.chevronRight, size: 16, color: t.muted),
           if (history.canUndo)
             button(const Key('phone-undo'), _undoTip, YIcons.undo, undo),
           if (history.canRedo)
@@ -515,25 +520,14 @@ extension PhoneLayoutPart on HouseEditorState {
                 icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
                 icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
               ],
-              // The list goes to whoever does the buying.
-              if (tab == 'cost' && costOpen == 'list')
-                IconButton(
-                    key: const Key('shopping-share'),
-                    tooltip: tr3('导出', 'Экспорттау', 'Экспорт', 'Export',
-                        ky: 'Экспорттоо', uz: 'Eksport'),
-                    onPressed: () => shareMaterials([
-                      for (final m in estimate.purchases) m.line
-                    ]),
-                    constraints:
-                        const BoxConstraints(minWidth: 44, minHeight: 44),
-                    padding: EdgeInsets.zero,
-                    icon: const Icon(YIcons.share, size: 21)),
-              if (switchTab)
+              if (switchTab ||
+                  tab == 'cost' && (costOpen ?? '').startsWith('buy:'))
                 IconButton(
                     key: const Key('editor-send'),
                     tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
                         ky: 'Жөнөтүү', uz: 'Yuborish'),
-                    onPressed: exportOptions,
+                    // What is on the page is what goes.
+                    onPressed: tab == 'cost' ? sendCost : exportOptions,
                     constraints:
                         const BoxConstraints(minWidth: 44, minHeight: 44),
                     padding: EdgeInsets.zero,

@@ -52,7 +52,8 @@ class Face3 {
       this.castsShadow = true,
       this.interior = false,
       this.covering = false,
-      this.capOnly = false})
+      this.capOnly = false,
+      this.ghost = false})
       : normal = normal ?? _normal(points);
 
   /// The same face over [pts] (a piece of it, or several merged).
@@ -69,7 +70,8 @@ class Face3 {
       castsShadow: castsShadow,
       interior: interior,
       covering: covering,
-      capOnly: capOnly)
+      capOnly: capOnly,
+      ghost: ghost)
     ..enclosed = enclosed;
 
   /// The same face in another colour.
@@ -86,7 +88,8 @@ class Face3 {
       castsShadow: castsShadow,
       interior: interior,
       covering: covering,
-      capOnly: capOnly)
+      capOnly: capOnly,
+      ghost: ghost)
     ..enclosed = enclosed;
   final List<Vec3> points;
   final Vec3 normal;
@@ -99,6 +102,9 @@ class Face3 {
   final bool roof;
   final bool furniture;
   final bool castsShadow;
+
+  /// Not built yet: drawn as a hologram, faint glass with glowing edges.
+  final bool ghost;
 
   /// Inside the shell (inner walls, furniture, stairs, upper slabs): hidden
   /// by the outer walls and roof unless the roof is off or the house is cut.
@@ -241,6 +247,9 @@ class SceneModel {
   /// Built on first use and kept with the model: the faces never move, only
   /// the camera does.
   late final BspTree bsp = BspTree.build(faces);
+
+  /// Whether some of the house is not built yet ([Face3.ghost]).
+  late final bool hasGhosts = faces.any((f) => f.ghost);
   Vec3 get center => Vec3(width / 2, height / 3, depth / 2);
 
   /// Corners of the box around everything above ground, for framing views.

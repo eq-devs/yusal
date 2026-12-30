@@ -461,23 +461,22 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('on a phone the cost opens on the total and its parts',
+  testWidgets('on a phone the cost opens on the total and its stages',
       (t) async {
     await mount(t, house());
     await t.tap(find.byKey(const ValueKey('quick-cost')));
     await t.pumpAndSettle();
-    final overview = find.byKey(const Key('cost-overview'));
-    expect(overview, findsOneWidget);
-    await t.tap(find.byKey(const Key('cost-grab')));
-    await t.pumpAndSettle();
-    final parts = find.descendant(
-        of: overview,
+    expect(find.byKey(const Key('cost-total')), findsOneWidget);
+    final stages = find.descendant(
+        of: find.byKey(const PageStorageKey('cost-road')),
         matching: find.byWidgetPredicate((w) =>
             w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith('cost-part-')));
-    expect(parts, findsWidgets);
-    // A part opens under the house, which shows that part.
-    await t.tap(parts.first);
+            (w.key! as ValueKey<String>).value.startsWith('cost-stage-')));
+    expect(stages, findsWidgets);
+    // A stage opens under the house, which shows what it builds.
+    await t.ensureVisible(stages.first);
+    await t.pumpAndSettle();
+    await t.tap(stages.first);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('cost-inside-name')), findsOneWidget);
     expect(find.byType(SceneView), findsOneWidget);

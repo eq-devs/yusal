@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/cost_form.dart';
+import 'package:yusal/features/editor/cost/goods_picture.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/offers.dart';
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
@@ -11,9 +13,12 @@ import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/service/haptics/haptic.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 const _roofSheets = {'roofSheet', 'profiledSheet', 'seamSheet'};
@@ -28,6 +33,10 @@ const _blockUnits = {
 extension CostBuyPart on HouseEditorState {
   String _q(double v) => dec(
       v == v.roundToDouble() || v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(v >= 10 ? 1 : 2));
+
+  /// To a tenth: what whole bars come to is not rounded to what is needed.
+  String _one(double v) =>
+      dec(v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1));
 
   Widget buyPage(String id) {
     final t = Tokens.of(context);
@@ -48,34 +57,196 @@ extension CostBuyPart on HouseEditorState {
     final details = history.present.extras.cost.details;
     final book = SiteLedger.of(details.events);
     final item = book.items[l.id];
-    final net = l.parts.values.fold(0.0, (s, v) => s + v);
-    final packs = materialPacks(l);
     final price = c.price;
+    final g = groupOf(c);
+    // The product as the whole house takes it, whatever stage it was
+    // opened from; the stages are the rows under it.
+    final need = g.rows.fold(0.0, (s, r) => s + r.line.quantity);
+    final used = g.rows.fold(
+        0.0, (s, r) => s + r.line.parts.values.fold(0.0, (a, v) => a + v));
+    final packs = g.rows.fold(0, (s, r) => s + (r.line.packs ?? 0));
+    final (count, same) = goodsCount(g);
+    final plain = goodsQuantity(need, l.unit);
+    final places = {for (final r in g.rows) ...r.line.parts.keys};
+    // Under the ground there is nothing to see by day.
+    final at = (buyFocus ?? '').startsWith('$id|')
+        ? buyFocus!.substring(id.length + 1)
+        : null;
+    final dark = t.dark ||
+        at == 'foundation' ||
+        places
+            .where(costPartColors.containsKey)
+            .every((p) => p == 'foundation');
+    // What the packs hold in all, a little over what is needed.
+    final whole = l.packSize == null ? 0.0 : packs * l.packSize!;
     return costPageList(id, [
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (l.detail.isNotEmpty)
-          Text(l.detail, style: TextStyle(fontSize: 15, color: t.muted)),
-        Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 12,
-            children: [
-              Text(packs.isEmpty ? materialQuantity(l) : packs,
-                  key: const Key('buy-count'),
-                  style: TextStyle(
-                      fontSize: 28,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: t.ink)),
-              Text(price == null ? awaitingQuoteLabel : costCash(c.total, cur),
-                  key: const Key('buy-amount'),
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: t.ink,
-                      fontFeatures: const [FontFeature.tabularFigures()])),
-            ]),
+        Row(children: [
+          GoodsPicture(l.key, size: 56),
+          const SizedBox(width: 14),
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                if ([
+                  if (l.detail.isNotEmpty) l.detail,
+                  if (packs > 0 && l.packSize != null)
+                    '1 ${packName(l.pack)} = ${_q(l.packSize!)} ${unitName(l.unit)}',
+                ].join(' · ')
+                    case final spec when spec.isNotEmpty)
+                  Text(spec, style: TextStyle(fontSize: 15, color: t.muted)),
+                Text(
+                    tr3('整栋房子要买', 'Бүкіл үйге алу керек', 'На весь дом купить',
+                        'To buy for the whole house',
+                        ky: 'Бүт үйгө алуу керек',
+                        uz: 'Butun uyga olish kerak'),
+                    style: TextStyle(fontSize: 15, color: t.muted)),
+              ])),
+        ]),
         const SizedBox(height: 6),
+        Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(count,
+                    key: const Key('buy-count'),
+                    style: TextStyle(
+                        fontSize: 44,
+                        height: 1.15,
+                        letterSpacing: -0.5,
+                        fontWeight: FontWeight.w700,
+                        color: t.ink,
+                        fontFeatures: const [FontFeature.tabularFigures()])))),
+        if (same.isNotEmpty && same != plain)
+          Text(same.startsWith('≈') || same.startsWith('约') ? same : '≈ $same',
+              key: const Key('buy-same'),
+              style: TextStyle(fontSize: 17, color: t.muted)),
+        const SizedBox(height: 4),
+        Text(price == null ? awaitingQuoteLabel : costCash(g.total, cur),
+            key: const Key('buy-amount'),
+            style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: price == null ? t.warnText : t.ink,
+                fontFeatures: const [FontFeature.tabularFigures()])),
+        ...pageRows([
+          factRow(
+              tr3('已经买了', 'Алынғаны', 'Уже куплено', 'Bought so far',
+                  ky: 'Алынганы', uz: 'Olingani'),
+              boughtText(g, goodsGot),
+              key: const Key('buy-bought'),
+              onTap: () => recordBought(g)),
+        ]),
+        if (l.parts.isNotEmpty) ...[
+          pageHeading(tr3('用在哪里', 'Қайда кетеді', 'Куда идёт', 'Where it goes',
+              ky: 'Кайда кетет', uz: 'Qayerga ketadi')),
+          if (places.any(costPartColors.containsKey))
+            Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 4),
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox(
+                        height: 150,
+                        // To look at: a drag on it scrolls the page.
+                        child: IgnorePointer(
+                            child: SceneView(
+                                key: const Key('buy-model'),
+                                doc: history.present,
+                                derived: derived,
+                                roomName: displayRoomName,
+                                settings: SceneSettings(
+                                    hour: 11,
+                                    site: false,
+                                    furniture: false,
+                                    foundation: dark,
+                                    hologram: dark,
+                                    backdrop: dark
+                                        ? null
+                                        : Tokens.mix(t.ink, 0.05, t.bg)),
+                                walk: false,
+                                cost: CostLook(
+                                    opaque: true,
+                                    ghosts: true,
+                                    natural: !dark,
+                                    focus: at,
+                                    built: places)))))),
+          ...pageRows([
+            for (final r in g.rows)
+              for (final p in r.line.parts.entries)
+                if (p.value > 0)
+                  factRow(
+                      costPartName(p.key).toLowerCase() ==
+                              costStageShort(r.line.stage).toLowerCase()
+                          ? costPartName(p.key)
+                          : '${costStageShort(r.line.stage)} · ${costPartName(p.key).toLowerCase()}',
+                      goodsQuantity(p.value, l.unit),
+                      strong: at == p.key,
+                      onTap: !costPartColors.containsKey(p.key)
+                          ? null
+                          : () {
+                              Haptic.tick();
+                              update(() => buyFocus =
+                                  at == p.key ? null : '$id|${p.key}');
+                            },
+                      key: ValueKey('buy-for-${r.line.stage}-${p.key}')),
+          ]),
+          if (l.key == 'rebar')
+            Text(
+                tr3(
+                    '按部位估算，配筋以工程师的设计为准。',
+                    'Бұл есеп шамамен. Арматураны инженер жобасы анықтайды.',
+                    'Это оценка. Армирование определяет проект инженера.',
+                    'An estimate. Reinforcement is for an engineer to design.',
+                    ky: 'Бул болжол. Арматураны инженердин долбоору аныктайт.',
+                    uz: 'Bu taxmin. Armaturani muhandis loyihasi belgilaydi.'),
+                style: TextStyle(fontSize: 13, color: t.muted)),
+        ],
+        pageHeading(tr3(
+            '怎么算的', 'Қалай есептелді', 'Как посчитано', 'How it is worked out',
+            ky: 'Кантип эсептелди', uz: 'Qanday hisoblandi')),
+        ...pageRows([
+          if (used > 0 && (used - need).abs() > 1e-6)
+            factRow(
+                tr3('图纸净用量', 'Сызба бойынша таза', 'По чертежу',
+                    'By the drawings',
+                    ky: 'Чийме боюнча таза', uz: 'Chizma boʻyicha sof'),
+                '${_q(used)} ${unitName(l.unit)}'),
+          if (l.waste > 0)
+            factRow(
+                '${tr3('损耗预留', 'Қосымша қор', 'Запас на отходы', 'Spare for waste', ky: 'Кошумча запас', uz: 'Chiqindi uchun zaxira')} ${l.waste}%',
+                need - used > 0.005
+                    // As the two around it are written, so they add up.
+                    ? '+ ${_q(need >= 100 && used >= 100 ? (need.round() - used.round()).toDouble() : need - used)} ${unitName(l.unit)}'
+                    : ''),
+          factRow(
+              tr3('一共需要', 'Барлығы керек', 'Всего нужно', 'Needed in all',
+                  ky: 'Баары керек', uz: 'Jami kerak'),
+              '${_q(need)} ${unitName(l.unit)}',
+              key: const Key('buy-need')),
+          if (packs > 0 && l.packSize != null)
+            factRow(
+                tr3('按整${packName(l.pack)}买', 'Бүтіндей алу', 'Целыми', 'In whole ones',
+                    ky: 'Бүтүн алуу', uz: 'Butun olish'),
+                '${groupDigits(packs)} ${packName(l.pack)} × ${_q(l.packSize!)} = ${_one(whole)} ${unitName(l.unit)}',
+                key: const Key('buy-whole')),
+          if (loadOf(g).mixers > 0)
+            factRow(
+                tr3('一车罐车按', 'Бір миксер', 'Один миксер', 'One mixer',
+                    ky: 'Бир миксер', uz: 'Bitta mikser'),
+                '≈ ${_q(mixerLoad)} ${unitName('m3')}'),
+          if (price != null && c.unit != l.unit)
+            factRow(
+                tr3('要付钱的量', 'Төленетін мөлшер', 'К оплате', 'Amount to pay for',
+                    ky: 'Төлөнүүчү саны', uz: 'Toʻlanadigan miqdor'),
+                '${_q(g.quantity)} ${unitName(c.unit)}'),
+          if (c.covered > 0)
+            factRow(
+                tr3('施工队带来的', 'Мердігер әкеледі', 'Привезёт подрядчик',
+                    'The contractor brings',
+                    ky: 'Подрядчик алып келет', uz: 'Pudratchi olib keladi'),
+                '${(c.covered * 100).round()}%'),
+        ]),
+        pageHeading(tr3('价格', 'Баға', 'Цена', 'Price', ky: 'Баа', uz: 'Narx')),
         ...pageRows([
           factRow(
               tr3('单价', 'Бірлік бағасы', 'Цена', 'Unit price',
@@ -95,30 +266,6 @@ extension CostBuyPart on HouseEditorState {
                     priceRegionName(e.region!),
                   if (c.quote?.date.isNotEmpty ?? false) c.quote!.date,
                 ].join(' · ')),
-          if (net > 0 && (net - l.quantity).abs() > 1e-6)
-            factRow(
-                tr3('房子净用', 'Үйге таза', 'Чистый расход', 'Used in the house',
-                    ky: 'Үйгө таза', uz: 'Uyga sof'),
-                '${_q(net)} ${unitName(l.unit)}'),
-          if (l.waste > 0)
-            factRow(
-                tr3('多买的损耗', 'Қосымша қор', 'Запас', 'Spare',
-                    ky: 'Кошумча запас', uz: 'Zaxira'),
-                '${l.waste}%'),
-          if (l.packSize != null)
-            factRow(
-                '1 ${packName(l.pack)}', '${_q(l.packSize!)} ${unitName(l.unit)}'),
-          if (price != null && (packs.isNotEmpty || c.unit != l.unit))
-            factRow(
-                tr3('要付钱的量', 'Төленетін мөлшер', 'К оплате', 'Amount to pay for',
-                    ky: 'Төлөнүүчү саны', uz: 'Toʻlanadigan miqdor'),
-                '${_q(c.quantity)} ${unitName(c.unit)}'),
-          if (c.covered > 0)
-            factRow(
-                tr3('施工队带来的', 'Мердігер әкеледі', 'Привезёт подрядчик',
-                    'The contractor brings',
-                    ky: 'Подрядчик алып келет', uz: 'Pudratchi olib keladi'),
-                '${(c.covered * 100).round()}%'),
         ]),
         ..._stockRows(c, item, book),
         if (_roofSheets.contains(l.key)) ...[

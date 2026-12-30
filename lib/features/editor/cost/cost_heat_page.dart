@@ -67,8 +67,10 @@ extension CostHeatPart on HouseEditorState {
 
   /// Turns the colours on and off; the camera and what is open stay.
   Widget heatButton() => Material(
-      color:
-          costHeatOn ? Colors.white : Colors.white.withValues(alpha: 0.14),
+      color: costHeatOn
+          ? Tokens.of(context).ink
+          : Tokens.mix(Tokens.of(context).ink, 0.07, Tokens.of(context).bg)
+              .withValues(alpha: 0.9),
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: IconButton(
@@ -83,7 +85,10 @@ extension CostHeatPart on HouseEditorState {
             update(() => costHeatOn = !costHeatOn);
           },
           icon: Icon(YIcons.palette,
-              size: 22, color: costHeatOn ? Colors.black : Colors.white)));
+              size: 22,
+              color: costHeatOn
+                  ? Tokens.of(context).bg
+                  : Tokens.of(context).ink)));
 
   /// What each colour stands for, over the house; a tap opens the list.
   Widget heatLegend() {

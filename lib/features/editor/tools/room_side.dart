@@ -167,15 +167,21 @@ extension RoomSideToolPart on HouseEditorState {
       final amount = signed(cost, costShort(cost.abs().round(), estimate.currency));
       // Beside a room's area the money is the whole house's, and says so:
       // a room grown can leave the house cheaper.
-      parts.add(parts.isEmpty
+      parts.add(parts.isEmpty && tab != 'cost'
           ? amount
           : '${tr3('全屋', 'Бүкіл үй', 'Весь дом', 'House', ky: 'Бүт үй', uz: 'Butun uy')} $amount');
     }
     changeNoteTimer?.cancel();
     changeNote = parts.isEmpty ? null : parts.join(' · ');
     if (changeNote == null) return;
-    changeNoteTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted) update(() => changeNote = null);
+    // On the cost page there is more to read: every stop says its part.
+    changeNoteTimer = Timer(Duration(seconds: tab == 'cost' ? 8 : 4), () {
+      if (!mounted) return;
+      update(() {
+        changeNote = null;
+        costWas = null;
+        changeWas = null;
+      });
     });
   }
 }

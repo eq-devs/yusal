@@ -288,6 +288,63 @@ void main() {
     expect(identical(a.mesh!.solids, later.mesh!.solids), isTrue);
   });
 
+  group('a house half built glows where it is not', () {
+    final (camera, own) = views['front']!;
+    final derived = deriveHouse(doc);
+    ScenePainter half(Set<String>? built,
+            {bool fast = false, SceneGpu? gpu, bool dark = false}) =>
+        ScenePainter(
+            model: costScene(
+                model,
+                doc,
+                derived,
+                CostLook(
+                    natural: !dark,
+                    opaque: true,
+                    ghosts: true,
+                    built: built)),
+            camera: camera,
+            settings: dark
+                ? const SceneSettings(hologram: true, foundation: true)
+                : own,
+            northAngleDeg: 0,
+            walk: false,
+            labels: false,
+            fast: fast,
+            gpu: gpu);
+
+    test('its edges are in the frame, still or turning', () {
+      final frame = buildGpuFrame(half({'outerWalls'}), size);
+      expect(frame.ghosts, isNotNull);
+      expect(frame.ghosts!.batch.count, greaterThan(0));
+      expect(frame.edges, isNotNull);
+      // All there is to see of those parts, so they stay while it turns.
+      expect(buildGpuFrame(half({'outerWalls'}, fast: true), size).ghosts,
+          isNotNull);
+      expect(buildGpuFrame(half(null), size).ghosts, isNull);
+    });
+
+    testWidgets('the GPU draws it as the canvas does', (t) async {
+      await t.runAsync(() async {
+        SceneGpu.reset();
+        await SceneGpu.prepare();
+        final gpu = SceneGpu.instance;
+        if (gpu == null) return;
+        for (final dark in [false, true]) {
+          final name = dark ? 'dark' : 'day';
+          final p = half({'outerWalls'}, gpu: gpu, dark: dark);
+          final drawn = await pixels(p, 'ghost $name gpu');
+          expect(p.drewOnGpu, isTrue);
+          final painted =
+              await pixels(half({'outerWalls'}, dark: dark), 'ghost $name');
+          expect(differing(drawn, painted), lessThan(0.08), reason: name);
+          final done = await pixels(half(null, gpu: gpu, dark: dark), 'done');
+          expect(differing(drawn, done), greaterThan(0.02), reason: name);
+        }
+      });
+    });
+  });
+
   testWidgets('a turning view is the same picture with fewer pixels',
       (t) async {
     await t.runAsync(() async {

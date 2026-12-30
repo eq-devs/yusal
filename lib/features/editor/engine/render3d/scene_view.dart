@@ -377,6 +377,16 @@ class ScenePainter extends CustomPainter {
         };
   double get edgeWidth => settings.style == SceneStyle.lines ? 1.25 : 1.0;
 
+  /// The edges of what is not built yet: light by night, deep enough to
+  /// stand out from the sky by day.
+  Color get ghostColor => settings.night
+      ? const Color(0xff8FE6FF).withValues(alpha: 0.8)
+      : const Color(0xff0A86A8).withValues(alpha: 0.85);
+
+  /// Whether this frame draws them. They are all there is to see of those
+  /// parts, so they stay while a finger turns the view.
+  bool get drawsGhosts => !walk && model.hasGhosts;
+
   /// Whether this frame draws the form's edges. On the canvas they are
   /// left out while a finger turns the view.
   bool get drawsEdges =>
@@ -385,6 +395,18 @@ class ScenePainter extends CustomPainter {
       (!settings.foundation || settings.hologram);
 
   static final _edgeCache = Expando<(String, List<SceneEdge>, EdgeIndex?)>();
+  static final _ghostCache = Expando<(List<SceneEdge>, EdgeIndex)>();
+
+  /// The edges of the parts not built yet, worked out once for a model.
+  List<SceneEdge> get ghostEdges => _ghosts.$1;
+  (List<SceneEdge>, EdgeIndex) get _ghosts => _ghostCache[model] ??= () {
+        final found = featureEdges([
+          for (final f in model.faces)
+            if (f.ghost && f.layer != Layer3.buried)
+              EdgeFace(f.points, f.normal, 0, f.doubleSided)
+        ]);
+        return (found, EdgeIndex(found));
+      }();
 
   /// The edges of what this view shows, with the cut faces of walls at
   /// [sectionY] when the house is cut. Worked out once for a model and a
@@ -813,11 +835,14 @@ class ScenePainter extends CustomPainter {
 
     // The form's edges, stroked with each face as it is painted so that
     // whatever is painted after covers them like the face itself.
-    final index =
+    final solid =
         drawsEdges && !fast ? edgeIndex(cutY.isFinite ? cutY : 0) : null;
     final edgeInk = edgeColor;
     final edgeStroke = edgeWidth;
-    void addEdges(List<Vec3> world, int layer) {
+    final ghosts = drawsGhosts ? _ghosts.$2 : null;
+    final ghostInk = ghostColor;
+    void addEdges(List<Vec3> world, int layer, {bool ghost = false}) {
+      final index = ghost ? ghosts : solid;
       if (index == null || index.isEmpty) return;
       for (var k = 0; k < world.length; k++) {
         final p = world[k];
@@ -839,7 +864,7 @@ class ScenePainter extends CustomPainter {
               Path()
                 ..moveTo(p0.dx, p0.dy)
                 ..lineTo(p1.dx, p1.dy),
-              edgeInk,
+              ghost ? ghostInk : edgeInk,
               (a.z + b.z) / 2,
               layer,
               null,
@@ -1054,7 +1079,7 @@ class ScenePainter extends CustomPainter {
         addPoly(pts, shade(f, n, (centre - camera.eye).length, light), alpha,
             layer, f.source,
             enclosed: enclosed);
-        if (_items.length > before) addEdges(pts, layer);
+        if (_items.length > before) addEdges(pts, layer, ghost: f.ghost);
         for (var i = before; i < _items.length; i++) {
           _items[i].order = order++;
         }
@@ -1357,11 +1382,11 @@ class SceneView extends StatefulWidget {
       this.tagStyle,
       this.tagObstacles = const [],
       this.tagCorner = Size.zero,
-      this.tagEvery = false});
+      this.tagLeast = 0});
 
-  /// Every part that has room gets its label, however small the house is
-  /// in the view: where the labels are the list of parts.
-  final bool tagEvery;
+  /// So many labels stand however small the house is in the view; the rest
+  /// come as it is brought nearer.
+  final int tagLeast;
 
   /// Labels to stand by parts of the house, dearest first, in the
   /// colours of [tagStyle]; the view's top right corner of [tagCorner]
@@ -1534,12 +1559,25 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     recolour();
     if (!mounted) return;
     final moves = cost != null && cost.lift != shownLift;
+    // Taken apart and put together again, the house is seen from where it
+    // was seen before.
+    if (moves && cost.lift > 0 && old?.focus == null) {
+      beforeLift ??= (
+        pose: (target: target, distance: distance, yaw: yaw, pitch: pitch),
+        framed: framed
+      );
+    }
     settled =
         moves ? costScene(baseModel, widget.doc, widget.derived, cost) : model;
     if (moves) startMotion();
-    if (cost?.natural != true &&
+    if ((cost?.natural != true || cost!.ghosts) &&
         (cost?.focus != old?.focus || cost?.source != old?.source)) {
       lookAtFocus(cost?.focus);
+      if (cost?.focus == null && cost?.lift == 0) beforeLift = null;
+    } else if (moves && cost.lift == 0 && beforeLift != null) {
+      flyToPose(beforeLift!.framed ? framePose() : beforeLift!.pose);
+      framed = beforeLift!.framed;
+      beforeLift = null;
     } else if (moves && framed) {
       // The house grows as it opens: an untouched view keeps all of it.
       flyToPose(framePose());
@@ -1549,6 +1587,12 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       applyView(widget.view);
     }
   }
+
+  /// Where the house was looked at from before it was taken apart.
+  ({
+    ({Vec3 target, double distance, double yaw, double pitch}) pose,
+    bool framed
+  })? beforeLift;
 
   /// The house as it will stand once it has opened or closed: what the
   /// camera goes to, so it arrives with the house and not a step after.
@@ -2124,9 +2168,9 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     final radius =
         math.max(hi.x - lo.x, math.max(hi.y - lo.y, hi.z - lo.z)) / 2;
     final coverage = radius * focal / distance / size.shortestSide;
-    tagsShown = widget.tagEvery || tagsFit(coverage, tagsShown);
-    final limit = widget.tagEvery
-        ? widget.tags.length
+    tagsShown = widget.tagLeast > 0 || tagsFit(coverage, tagsShown);
+    final limit = widget.tagLeast > 0
+        ? (coverage < 0.9 ? widget.tagLeast : widget.tags.length)
         : coverage < 0.38
             ? 1
             : coverage < 0.55
@@ -2216,13 +2260,16 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                       child: Padding(
                           padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
                           child: Row(children: [
-                            Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                    color: t.color,
-                                    borderRadius: BorderRadius.circular(2))),
-                            const SizedBox(width: 6),
+                            // Only a colour the part has on the house.
+                            if (t.color != style.muted)
+                              Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                      color: t.color,
+                                      borderRadius: BorderRadius.circular(2))),
+                            if (t.color != style.muted)
+                              const SizedBox(width: 6),
                             Expanded(
                                 child: Column(
                                     crossAxisAlignment:

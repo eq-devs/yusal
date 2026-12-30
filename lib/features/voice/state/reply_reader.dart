@@ -15,6 +15,10 @@ class ReplyReader {
     device?.speaking.addListener(_sync);
   }
 
+  /// The one the assistant reads with, for a page that can be read out;
+  /// null while there is no assistant.
+  static ReplyReader? current;
+
   /// The phone's voice; null where qazvoice does not run.
   final ReadAloud? device;
 

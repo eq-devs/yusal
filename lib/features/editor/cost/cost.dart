@@ -10,6 +10,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
@@ -240,8 +241,12 @@ extension CostTabPart on HouseEditorState {
     return out.toString();
   }
 
-  Future<void> shareMaterials(List<MaterialLine> list) async {
-    final text = materialsText(list);
+  Future<void> shareMaterials(List<MaterialLine> list) =>
+      shareWords(materialsText(list));
+
+  /// Hands [text] to the phone's share sheet, or copies it where there is
+  /// none.
+  Future<void> shareWords(String text) async {
     try {
       if (kIsWeb) {
         await Clipboard.setData(ClipboardData(text: text));
@@ -315,29 +320,92 @@ extension CostTabPart on HouseEditorState {
 
   /// The price of a product of the shopping list, in the unit it is sold
   /// by; the user's price is kept under the product's key and also prices
-  /// the estimate's lines made of it.
+  /// the estimate's lines made of it. While it is typed, the sheet says
+  /// what it does to the material and to the house.
   Future<void> editMaterialPrice(MaterialCost c, Currency currency) async {
     final suffix = '${currencySymbol(currency)}/${unitName(c.unit)}';
+    final key = ownPriceKey(estimate.purchases, c);
+    final g = groupOf(c);
     final text = await promptText(context,
         title:
-            '${buyName(c.line.key)} · ${tr3('单价', 'Бірлік бағасы', 'Цена за единицу', 'Unit price', ky: 'Бирдиктин баасы', uz: 'Birlik narxi')} ($suffix)',
+            '${productName(c)}: ${tr3('卖家报的价', 'сатушы айтқан баға', 'цена продавца', "the seller's price", ky: 'сатуучу айткан баа', uz: 'sotuvchi aytgan narx')}',
+        note: c.price == null
+            ? null
+            : '${tr3('现在', 'Қазір', 'Сейчас', 'Now', ky: 'Азыр', uz: 'Hozir')}: ${costCash(c.price!, currency)}/${unitName(c.unit)} · ${costSourceName(c.source)}',
         initial: '${c.price ?? ''}',
         cancel: cancelText,
-        ok: okText,
+        ok: tr3('保存', 'Сақтау', 'Сохранить', 'Save',
+            ky: 'Сактоо', uz: 'Saqlash'),
         number: true,
         reads: parseAmount,
-        suffix: suffix);
+        suffix: suffix,
+        live: (v) => _priceEffect(g, key, v, currency));
     if (text == null) return;
     final v = parseAmount(text);
     if (text.trim().isEmpty) {
-      action('SetCost',
-          {'priceKey': ownPriceKey(estimate.purchases, c), 'price': null});
+      action('SetCost', {'priceKey': key, 'price': null});
     } else if (v != null) {
-      action('SetCost', {
-        'priceKey': ownPriceKey(estimate.purchases, c),
-        'price': v.round()
-      });
+      action('SetCost', {'priceKey': key, 'price': v.round()});
     }
+  }
+
+  /// What a price of [v] would make of the material and of the house.
+  Widget _priceEffect(BuyGroup g, String key, double? v, Currency cur) {
+    final t = Tokens.of(context);
+    final e = estimate;
+    final house = v == null || v < 0
+        ? null
+        : totalIf('SetCost', {'priceKey': key, 'price': v.round()});
+    final goods = v == null
+        ? null
+        : g.rows.fold(
+            0.0, (s, c) => s + (c.quantity * v.round() * (1 - c.covered)));
+    final delta = house == null ? 0.0 : house - e.total;
+    // A large text may put the arrow on its own line, never half a number.
+    String whole(double v) => groupDigits(v).replaceAll(' ', '\u00a0');
+    Widget row(String name, double was, double? now) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child:
+            Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
+          Text(name, style: TextStyle(fontSize: 15, color: t.ink)),
+          Text(
+              now == null || (now - was).abs() < 1
+                  ? whole(was)
+                      : '${whole(was)} → ${whole(now)}',
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()])),
+        ]));
+    return Container(
+        key: const Key('price-effect'),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        decoration: BoxDecoration(
+            color: softFill(t), borderRadius: BorderRadius.circular(14)),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          row(
+              tr3('这种材料', 'Осы материал', 'Этот материал', 'This material',
+                  ky: 'Ушул материал', uz: 'Shu material'),
+              g.total,
+              goods),
+          row(
+              tr3('整栋房子', 'Бүкіл үй', 'Весь дом', 'Whole house',
+                  ky: 'Бүт үй', uz: 'Butun uy'),
+              e.total,
+              house),
+          if (delta.abs() >= 1)
+            Text(
+                '${delta < 0 ? '−' : '+'}${costCash(delta.abs().round(), cur)}',
+                key: const Key('price-effect-delta'),
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: delta < 0 ? t.ok : t.warnText,
+                    fontFeatures: const [FontFeature.tabularFigures()])),
+        ]));
   }
 
   Future<void> editCostItem(CostItem? item) async {

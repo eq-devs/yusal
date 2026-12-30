@@ -312,6 +312,7 @@ void main() {
     expect((await say('editor.undo')).ok, isTrue);
     await t.pumpAndSettle();
 
+    final asked = host.document;
     final none = await say('cost.funds');
     expect(none.say['funds'], 'not told yet');
     final stages = (none.say['stages']! as List).cast<Map>();
@@ -327,7 +328,7 @@ void main() {
     expect(all.say['builds_through'], stages.last['stage']);
     expect(all.say['left_over'], closeTo(1000, 2));
     // Asking changed nothing in the design.
-    expect(host.document.extras.cost.funds, isNull);
+    expect(host.document, same(asked));
     await t.pumpAndSettle();
   });
 

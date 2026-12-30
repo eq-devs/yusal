@@ -10,12 +10,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/cost/quote_parts.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_heat.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_journey.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
@@ -148,12 +150,13 @@ void main() {
       position.jumpTo(next);
       await t.pumpAndSettle();
     }
-    await t.ensureVisible(f);
+    await Scrollable.ensureVisible(f.evaluate().first, alignment: 0.5);
     await t.pumpAndSettle();
   }
 
   Future<void> tap(WidgetTester t, Finder f, {bool settle = true}) async {
-    await t.ensureVisible(f);
+    // Clear of the house, which stays over the top of the rows.
+    await Scrollable.ensureVisible(f.evaluate().first, alignment: 0.5);
     await t.pumpAndSettle();
     await t.tap(f);
     settle ? await t.pumpAndSettle() : await t.pump();
@@ -161,10 +164,10 @@ void main() {
 
   // What the total is made of, whose prices it stands on and how it is
   // worked out are on the sheet behind it.
-  Future<void> openMakeup(WidgetTester t) async {
-    await to(t, at('cost-makeup'));
-    await tap(t, at('cost-makeup'));
-    expect(at('cost-makeup-sheet'), findsOneWidget);
+  Future<void> openScope(WidgetTester t) async {
+    await to(t, at('cost-scope-open'));
+    await tap(t, at('cost-scope-open'));
+    expect(at('cost-scope-sheet'), findsOneWidget);
   }
 
   Future<void> shut(WidgetTester t) async {
@@ -192,8 +195,8 @@ void main() {
       (t) async {
     await open(t);
     await snap(t, '01_cost');
-    await openMakeup(t);
-    await tap(t, at('cost-sources'));
+    await openScope(t);
+    await tap(t, at('sure-example'));
     expect(editor.costOpen, 'gaps');
     expect(at('source-bar'), findsOneWidget);
     await snap(t, '02_gaps');
@@ -210,32 +213,31 @@ void main() {
     double from(PriceSource s) => e.lines.fold(0.0, (a, l) => a + l.from(s));
     // One source is said once, and no amount carries a mark.
     expect(from(PriceSource.example), e.lines.fold(0.0, (a, l) => a + l.total));
-    await openMakeup(t);
-    expect(
-        find.descendant(of: at('cost-sources'), matching: find.text('全部按示例价')),
-        findsOneWidget);
+    await openScope(t);
+    expect(at('sure-example'), findsOneWidget);
+    expect(at('sure-own'), findsNothing);
     expect(at('price-example'), findsNothing);
     await shut(t);
-    // With a price of the user's among them, each source has its sum.
     editor.action('SetCost', {'priceKey': 'concrete', 'price': 99000});
     await t.pumpAndSettle();
-    await openMakeup(t);
-    final mixed = editor.estimate;
-    double of(PriceSource s) => mixed.lines.fold(0.0, (a, l) => a + l.from(s));
+    await openScope(t);
+    // With a price of the user's among them, each kind is counted, and
+    // every product is of one kind.
+    final goods = quoteGoods(editor.estimate);
+    var counted = 0;
     for (final s in [PriceSource.example, PriceSource.own]) {
-      expect(of(s), greaterThan(0));
+      final n = goods.where((g) => g.first.source == s).length;
+      expect(n, greaterThan(0));
       expect(
-          find.descendant(
-              of: at('cost-sources'),
-              matching: find.text(
-                  '${editor.costSourceName(s)} ${editor.shortCash(of(s))}')),
-          findsOneWidget);
+          t.widget<QuoteRow>(at('sure-${s.name}')).value, contains('$n'));
+      counted += n;
     }
+    expect(counted, goods.length);
     await shut(t);
     editor.undo();
     await t.pumpAndSettle();
-    await openMakeup(t);
-    await tap(t, at('cost-sources'));
+    await openScope(t);
+    await tap(t, at('sure-example'));
     expect(find.text('金额最大的 5 项还在用示例价'), findsOneWidget);
     // The dearest comes first and takes a price on the spot.
     final biggest = [
@@ -266,7 +268,7 @@ void main() {
   testWidgets('how far to build and who does it change the sum at once',
       (t) async {
     await open(t);
-    await tap(t, at('cost-for'));
+    await openScope(t);
     final whole = editor.estimate.total;
     await snap(t, 'scope');
     Future<void> pick(String key, int i) async {
@@ -341,13 +343,14 @@ void main() {
     await to(t, at('cost-wall-0'));
     await tap(t, at('cost-wall-0'));
     expect(editor.costOpen, startsWith('wall:'));
-    expect(at('cost-main'), findsOneWidget);
+    expect(at('quote-wall-area'), findsOneWidget);
     await snap(t, '13_wall');
-    final wall = editor.wallOfPage(editor.costOpen!)!.wall;
+    final wall = editor.quoteWall!;
     await to(t, at('cost-wall-plan'));
     await tap(t, at('cost-wall-plan'));
     expect(editor.floor.id, wall.ref.floorId);
-    expect(editor.highlights, hasLength(1));
+    // The whole wall is marked, however many pieces it is in.
+    expect(editor.highlights, hasLength(wall.rects.length));
 
     // A wall in hand on the plan opens as that wall.
     editor.update(() => editor.selectedWall = editor
@@ -355,18 +358,18 @@ void main() {
         .firstWhere((w) => editor.costFor(w.ref).cost != null));
     editor.showTab('cost');
     await t.pumpAndSettle();
-    expect(at('cost-main'), findsOneWidget);
+    expect(at('quote-wall-area'), findsOneWidget);
     final upper = editor.history.present.floors.last;
     editor.openCost(editor.wallPageOf(editor
         .derived.floors.last.base.wallSegments
         .firstWhere((w) => editor.costFor(w.ref).cost != null)
         .ref));
     await t.pumpAndSettle();
-    expect(at('cost-main'), findsOneWidget);
+    expect(at('quote-wall-area'), findsOneWidget);
     // Its floor gone, the house is shown and no other wall.
     editor.action('DeleteFloor', {'floorId': upper.id});
     await t.pumpAndSettle();
-    expect(at('cost-main'), findsNothing);
+    expect(at('quote-wall-area'), findsNothing);
     expect(at('cost-model'), findsOneWidget);
     // Delivery stands nowhere on the plan.
     expect(editor.partPlaceRows('general'), isEmpty);
@@ -381,9 +384,16 @@ void main() {
     editor.action('SetCost', {'target': total + 1000000});
     await t.pumpAndSettle();
     expect(editor.houseRoom!.room, 1000000);
+    // The price page says what the house costs, not what they have.
+    expect(at('cost-budget'), findsNothing);
+    editor.openCostPage('savings');
+    await t.pumpAndSettle();
+    expect(at('cost-budget'), findsOneWidget);
     expect(at('cost-room'), findsOneWidget);
     await snap(t, '14_budget_left');
-    editor.action('SetCost', {'target': total - 1000000});
+    editor
+      ..costBackStep()
+      ..action('SetCost', {'target': total - 1000000});
     await t.pumpAndSettle();
     expect(editor.houseRoom!.over, true);
     await snap(t, '15_budget_over');
@@ -406,10 +416,8 @@ void main() {
       (t) async {
     await open(t);
     final e = editor.estimate;
-    expect(find.text('盖好整栋房子大约要'), findsOneWidget);
-    expect(t.widget<Text>(at('cost-total-is')).data,
-        e.missing.isEmpty ? '按示例价算的' : '只算了有价格的');
-    await openMakeup(t);
+    expect(t.widget<Text>(at('cost-scope-line')).data, startsWith('简装'));
+    await openScope(t);
     expect(t.widget<Text>(at('cost-left-out')).data,
         e.missing.isEmpty ? contains('/ ㎡') : isNot(contains('/ ㎡')));
     await shut(t);
@@ -435,12 +443,8 @@ void main() {
   testWidgets('E10: the house coloured by money, the same as a list',
       (t) async {
     await open(t);
-    expect(at('heat-legend'), findsNothing);
-    await tap(t, at('cost-apart'));
-    await tap(t, find.byKey(const ValueKey('cost-heat')));
-    expect(at('heat-legend'), findsOneWidget);
-    await snap(t, '18_heat');
-    await tap(t, at('heat-legend'));
+    await openScope(t);
+    await tap(t, at('cost-open-heat'));
     expect(editor.costOpen, 'heat');
     await snap(t, '19_heat_list');
     // Dearest first, each part its sum; by the metre, what has no area is
@@ -452,14 +456,10 @@ void main() {
     expect(
         editor.heatParts().firstWhere((h) => h.part == 'foundation').level, 0);
     await tap(t, find.byKey(const ValueKey('heat-roof')));
-    expect(editor.costOpen, 'part:roof');
+    expect(editor.costOpen, 'stage:roof');
     editor.costBackStep();
     await t.pumpAndSettle();
     expect(editor.costOpen, 'heat');
-    editor.costBackStep();
-    await t.pumpAndSettle();
-    await tap(t, find.byKey(const ValueKey('cost-heat')));
-    expect(at('heat-legend'), findsNothing);
     await end(t);
   });
 
@@ -712,22 +712,24 @@ void main() {
     final e = editor.estimate;
     final m = costMakeup(e);
     expect((m.total - e.total).abs(), lessThan(1));
-    await openMakeup(t);
-    for (final v in [m.materials, m.labour, m.services, m.reserve]) {
-      expect(
-          find.descendant(
-              of: at('cost-makeup-sheet'),
-              matching: find.text(editor.costCash(v.round(), e.currency))),
-          findsWidgets);
+    // By material, what is not bought stands under what is; all of it
+    // together is the total.
+    await tap(t, at('quote-by-goods'));
+    for (final (k, v) in [
+      ('labour', m.labour),
+      ('services', m.services),
+      ('reserve', m.reserve)
+    ]) {
+      if (v <= 0) continue;
+      await to(t, at('cost-stage-$k'));
+      expect(t.widget<QuoteRow>(at('cost-stage-$k')).value, editor.quoteSum(v));
     }
+    expect(quoteGoods(e).fold(0.0, (a, g) => a + g.total),
+        closeTo(m.materials, 1));
+    await openScope(t);
     expect(t.widget<Text>(at('cost-left-out')).data,
         startsWith('不含门窗、水电、装修、院子、家具'));
-    await shut(t);
-    expect(find.descendant(of: at('cost-for'), matching: find.text('主体 · 请人')),
-        findsOneWidget);
-    // The choices are a tap away, each with what it comes to.
-    await tap(t, at('cost-for'));
-    expect(at('cost-plan-sheet'), findsOneWidget);
+    // The choices are there too, each with what it comes to.
     final finished = editor.totalIf('SetCostDetails', {
       'details': {'scope': 'simple'}
     })!;
@@ -743,10 +745,10 @@ void main() {
             .at(2));
     expect((editor.estimate.total - finished).abs(), lessThan(1));
     // The sheet and the page behind it say the new sum at once.
-    expect(t.widget<Text>(at('cost-plan-total')).data,
-        editor.costFigure(editor.estimate));
-    expect(t.widget<Text>(at('cost-total')).data,
-        editor.costFigure(editor.estimate));
+    expect(t.widget<QuoteRow>(at('cost-plan-total')).value,
+        editor.costCash(editor.estimate.total.round(), e.currency));
+    expect(t.widget<Text>(at('cost-total')).data!.replaceAll('\u00a0', ' '),
+        editor.costFigure(editor.estimate).replaceAll('\u00a0', ' '));
     await shut(t);
     editor.undo();
     await t.pumpAndSettle();
@@ -758,28 +760,28 @@ void main() {
     await open(t);
     editor.patchCost({'scope': 'shell'});
     await t.pumpAndSettle();
-    // The steps are named, not numbered.
+    // The step carries its number and its name.
     await to(t, at('cost-stage-found'));
     expect(
         find.descendant(
             of: at('cost-stage-found'),
             matching: find.text(editor.costStageName('found'))),
         findsOneWidget);
+    expect(
+        find.descendant(of: at('cost-stage-found'), matching: find.text('2')),
+        findsOneWidget);
     await tap(t, at('cost-stage-found'));
     final e = editor.estimate;
     final m = costMakeup(e, stageCosts['found']);
-    expect(
-        find.descendant(
-            of: at('cost-stage-buy'),
-            matching:
-                find.text(editor.costCash(m.materials.round(), e.currency))),
-        findsOneWidget);
-    expect(
-        find.descendant(
-            of: at('cost-stage-reserve'),
-            matching:
-                find.text(editor.costCash(m.reserve.round(), e.currency))),
-        findsOneWidget);
+    // Its goods, its hands and its reserve are the sum at its head.
+    final goods = quoteGoods(e, 'found').fold(0.0, (a, g) => a + g.total);
+    expect(goods, closeTo(m.materials, 1));
+    expect(goods + m.labour + m.services + m.reserve, closeTo(m.total, 1));
+    expect(t.widget<Text>(at('cost-inside-amount')).data,
+        editor.quoteCash(m.total));
+    await to(t, at('cost-stage-reserve'));
+    expect(t.widget<QuoteRow>(at('cost-stage-reserve')).value,
+        editor.quoteSum(m.reserve));
     await to(t, at('cost-stage-more'));
     await tap(t, at('cost-stage-more'));
     // A work made of several products opens into them, written as the
@@ -818,6 +820,8 @@ void main() {
                 find.text(editor.costCash(m.reserve.round(), e.currency))),
         findsOneWidget);
     // Its materials are the list narrowed to it.
+    editor.costBackStep();
+    await t.pumpAndSettle();
     await to(t, at('cost-stage-buy'));
     await tap(t, at('cost-stage-buy'));
     expect(editor.costLens, 'list');
@@ -994,21 +998,26 @@ void main() {
     final part = editor.costParts().of('roof')!;
     final made = costMakeup(e, stageCosts['roof']);
     expect(made.before, closeTo(part.budget, 1));
-    await tap(t, at('cost-apart'));
-    expect(at('cost-apart-basis'), findsOneWidget);
-    await tap(t, at('cost-apart'));
     editor.openStop('roof');
     await t.pumpAndSettle();
+    // At its head with the reserve, among its works without it.
+    expect(t.widget<Text>(at('cost-inside-amount')).data,
+        editor.quoteCash(made.total));
+    editor.openCostPage('works:roof');
+    await t.pumpAndSettle();
+    await to(t, at('cost-stage-before'));
     expect(
         find.descendant(
-            of: at('cost-stage-works'),
+            of: at('cost-stage-before'),
             matching: find.text(
                 editor.costCash(part.budget.round(), e.currency))),
         findsOneWidget);
+    // The roof asked for as a part is the same page and the same sum.
     editor.openCost('part:roof');
     await t.pumpAndSettle();
-    expect(t.widget<Text>(at('cost-part-basis')).data,
-        contains(editor.shortCash(made.total)));
+    expect(editor.costOpen, 'stage:roof');
+    expect(t.widget<Text>(at('cost-inside-amount')).data,
+        editor.quoteCash(made.total));
     await end(t);
   }, skip: lang != AppLang.zh);
 
@@ -1124,23 +1133,22 @@ void main() {
     await t.pumpAndSettle();
     await to(t, at('cost-self'));
     await tap(t, at('cost-self'));
-    editor.closeStop();
-    await t.pumpAndSettle();
-    expect(editor.estimate.total, lessThan(was));
-    expect(t.widget<Text>(at('cost-total-was')).data,
-        editor.costShort(was.round(), editor.estimate.currency));
-    await to(t, at('cost-stage-roof'));
-    expect(find.byKey(const ValueKey('cost-delta-roof')), findsOneWidget);
-    expect(find.byKey(const ValueKey('cost-delta-walls')), findsNothing);
-    // A tap on it says what it is made of, and the way back is there too.
+    final less = was - editor.estimate.total;
+    expect(less, greaterThan(0));
+    // A tap on what it came to says where, and the way back is there too.
     await t.tap(at('change-note'));
     await t.pumpAndSettle();
-    expect(at('cost-change-total'), findsOneWidget);
-    await tap(t, at('cost-change-undo'));
-    await t.pumpAndSettle();
-    expect(editor.estimate.total, was);
-    expect(find.byKey(const ValueKey('cost-delta-roof')), findsNothing);
-    expect(at('cost-total-was'), findsNothing);
+    expect(editor.costOpen, 'change');
+    expect(t.widget<Text>(at('quote-delta')).data,
+        contains(editor.quoteCash(less)));
+    expect(at('cost-delta-roof'), findsOneWidget);
+    expect(at('cost-delta-walls'), findsNothing);
+    // The bar would say it twice.
+    expect(at('change-note'), findsNothing);
+    await to(t, at('quote-revert'));
+    await tap(t, at('quote-revert'));
+    expect(editor.estimate.total, closeTo(was, 0.5));
+    expect(editor.costOpen, 'stage:roof');
     await end(t);
   });
 
@@ -1175,21 +1183,21 @@ void main() {
     showDialog<void>(
         context: editor.context,
         builder: (_) => Dialog(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              editor.costHead(short),
-              editor.costMissingBanner(short),
-              editor.costStopRow(costJourney(short), 1, short),
-            ])));
+            child: SingleChildScrollView(
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: editor.quoteHomeRows(
+                        costBreakdown(editor.history.present, editor.derived,
+                            currency: short.currency, estimate: short))))));
     await t.pumpAndSettle();
     Finder here(Finder f) =>
         find.descendant(of: find.byType(Dialog), matching: f);
-    // In words, not in a sign: what the sum is, and that it will grow.
-    expect(here(find.text('已经有价格的部分')), findsOneWidget);
-    expect(here(find.textContaining('总价会更高')), findsOneWidget);
-    expect(editor.costFigure(short), startsWith('至少'));
-    expect(here(at('cost-range')), findsNothing);
+    // In words, not in a sign: at least, with no range that pretends to
+    // know, and how many products are to blame.
+    expect(t.widget<Text>(here(at('cost-total'))).data, startsWith('至少'));
+    expect(t.widget<Text>(here(at('cost-scope-line'))).data,
+        isNot(matches(r'\d')));
     expect(here(find.textContaining('1 种材料没有价格')), findsOneWidget);
-    expect(here(find.textContaining(buyName('boiler'))), findsOneWidget);
     await snap(t, '21_no_price');
     await tap(t, here(at('cost-gaps')));
     expect(editor.costOpen, 'gaps');

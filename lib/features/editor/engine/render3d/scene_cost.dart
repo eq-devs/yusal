@@ -1,5 +1,5 @@
 import 'dart:ui' show Color;
-import 'package:flutter/foundation.dart' show mapEquals, setEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 import 'package:meta/meta.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -31,7 +31,10 @@ class CostLook {
       this.natural = false,
       this.opaque = false,
       this.ghosts = false,
-      this.lit = const {}});
+      this.lit = const {},
+      this.only,
+      this.changed = const {},
+      this.grown = const []});
 
   final CostRender render;
   final SourceRef? source;
@@ -52,6 +55,17 @@ class CostLook {
   /// The parts pointed out among those standing: warmer than the rest,
   /// which keep their colours.
   final Set<String> lit;
+
+  /// The walls and openings looked at, when it is not a whole part; the
+  /// rest of the house is a faint shell.
+  final Set<SourceRef>? only;
+
+  /// What a change made anew or altered: in the colour of what is pointed
+  /// out, whatever part it belongs to.
+  final Set<SourceRef> changed;
+
+  /// What the house has grown by: boxes over the ground.
+  final List<GrownBox> grown;
 
   /// The colour of each part when it is not its own ([costPartColors]):
   /// by how much of the money it takes (see [costHeat]).
@@ -86,7 +100,10 @@ class CostLook {
       natural: natural,
       opaque: opaque,
       ghosts: ghosts,
-      lit: lit);
+      lit: lit,
+      only: only,
+      changed: changed,
+      grown: grown);
 
   @override
   bool operator ==(Object other) =>
@@ -99,6 +116,9 @@ class CostLook {
       other.opaque == opaque &&
       other.ghosts == ghosts &&
       setEquals(other.lit, lit) &&
+      setEquals(other.only, only) &&
+      setEquals(other.changed, changed) &&
+      listEquals(other.grown, grown) &&
       setEquals(other.built, built) &&
       setEquals(other.marked, marked) &&
       mapEquals(other.colors, colors);
@@ -112,6 +132,9 @@ class CostLook {
       opaque,
       ghosts,
       Object.hashAllUnordered(lit),
+      only == null ? null : Object.hashAllUnordered(only!),
+      Object.hashAllUnordered(changed),
+      Object.hashAll(grown),
       built == null ? null : Object.hashAllUnordered(built!),
       marked == null ? null : Object.hashAllUnordered(marked!),
       colors == null ? null : Object.hashAllUnordered(colors!.values));
@@ -124,6 +147,11 @@ const costShell = Color(0xff9AA0A6);
 /// warmed with: the orange a picked wall is.
 const costGhost = Color(0xff57C9E3);
 const costLit = Color(0xffE5952F);
+
+/// The same in daylight, whose shade takes the brightness out of it.
+const costLitDay = Color(0xffFF8A3D);
+
+typedef GrownBox = ({double x0, double x1, double z0, double z1, double high});
 
 /// The colour of each part, shared by the 3D view and the panel's list.
 const costPartColors = {
@@ -234,6 +262,7 @@ SceneModel costScene(
   // Nothing faint or lifted: the house keeps its inside and its cuts.
   final whole = look.render == CostRender.solid &&
       look.focus == null &&
+      look.only == null &&
       !look.explode &&
       look.built == null &&
       look.marked == null;
@@ -241,6 +270,7 @@ SceneModel costScene(
   final shut = whole ||
       look.ghosts &&
           look.focus == null &&
+          look.only == null &&
           (look.built?.containsAll(const {'outerWalls', 'roof'}) ?? true);
   for (var i = 0; i < model.faces.length; i++) {
     final f = model.faces[i];
@@ -252,6 +282,7 @@ SceneModel costScene(
     final unbuilt = look.built != null && !look.built!.contains(part);
     final dim = unbuilt ||
         look.source != null && f.source != look.source ||
+        look.only != null && !look.only!.contains(f.source) ||
         look.focus != null && look.focus != part ||
         look.focus == null &&
             look.marked != null &&
@@ -286,7 +317,7 @@ SceneModel costScene(
           ghost: true));
       continue;
     }
-    final warm = look.lit.contains(part);
+    final warm = look.lit.contains(part) || look.changed.contains(f.source);
     if (look.natural &&
         !dim &&
         source == f.source &&
@@ -315,11 +346,13 @@ SceneModel costScene(
                         : 1.0;
     final partColor = costPartColors[part]!;
     final tint = look.natural
-        ? (warm ? Color.lerp(f.color, costLit, 0.6)! : f.color)
-        : look.colors?[part] ??
-            (look.render == CostRender.hologram && look.focus == null
-                ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
-                : partColor);
+        ? (warm ? Color.lerp(f.color, costLitDay, 0.8)! : f.color)
+        : look.changed.contains(f.source)
+            ? costLit
+            : look.colors?[part] ??
+                (look.render == CostRender.hologram && look.focus == null
+                    ? Color.lerp(partColor, const Color(0xff57C9E3), 0.68)!
+                    : partColor);
     faces.add(Face3(pts, dim && !look.natural ? costShell : tint,
         alpha: alpha,
         layer:
@@ -338,6 +371,9 @@ SceneModel costScene(
         capOnly: f.capOnly)
       ..enclosed = shut && f.enclosed);
   }
+  for (final b in look.grown) {
+    faces.addAll(_box(b));
+  }
   final out = SceneModel(
       faces,
       const [],
@@ -354,6 +390,22 @@ SceneModel costScene(
     out.sections.addAll(model.sections);
   }
   return out;
+}
+
+/// A box of see-through orange, open at the foot.
+List<Face3> _box(GrownBox b) {
+  Vec3 at(int x, int y, int z) =>
+      Vec3(x == 0 ? b.x0 : b.x1, y == 0 ? 0 : b.high, z == 0 ? b.z0 : b.z1);
+  return [
+    for (final side in [
+      [at(0, 0, 0), at(0, 0, 1), at(0, 1, 1), at(0, 1, 0)],
+      [at(1, 0, 0), at(1, 1, 0), at(1, 1, 1), at(1, 0, 1)],
+      [at(0, 0, 0), at(0, 1, 0), at(1, 1, 0), at(1, 0, 0)],
+      [at(0, 0, 1), at(1, 0, 1), at(1, 1, 1), at(0, 1, 1)],
+      [at(0, 1, 0), at(0, 1, 1), at(1, 1, 1), at(1, 1, 0)],
+    ])
+      Face3(side, costLitDay, alpha: 0.55, castsShadow: false)
+  ];
 }
 
 /// The box around the body of [part] in [model], or null when it has

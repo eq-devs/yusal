@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -15,6 +16,7 @@ import 'package:yusal/features/editor/engine/render3d/scene_gpu.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_gpu_frame.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
+import 'package:yusal/features/editor/engine/render3d/scene_marks.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
 
 /// What the 3D page shows; kept by the editor so it survives page changes.
@@ -173,6 +175,8 @@ class Camera {
     'back' => (2.0, 4.0, -21.0 * front),
     'side' => (24.0, 5.0, 2.0),
     'top' => (0.0, 34.0, 0.01),
+    // Over the walls, with the roof off.
+    'inside' => (9.0, 24.0, 12.0 * front),
     _ => (15.0, 12.0, 19.0 * front),
   };
   final dir = Vec3(x, y, z).unit;
@@ -213,6 +217,47 @@ double fitDistance(Vec3 lo, Vec3 hi, double yaw, double pitch,
     }
   }
   return distance;
+}
+
+/// Where a camera at [yaw] and [pitch] stands to have [points] fill the
+/// view, as far from one edge as from the other.
+({Vec3 target, double distance}) snugFit(
+    Iterable<Vec3> points, double yaw, double pitch,
+    {double aspect = 1.5}) {
+  const from = Vec3(0, 0, 0);
+  final cam = orbitCamera(from, yaw, pitch, 1);
+  final tanV = math.tan(21 * math.pi / 180) * 0.9;
+  final tanH = tanV * aspect.clamp(0.4, 3.0);
+  // Each edge of the picture is a plane through the eye; the points
+  // farthest out to either side say where the two planes meet.
+  var (right, left) = (-double.infinity, double.infinity);
+  var (top, bottom) = (-double.infinity, double.infinity);
+  for (final p in points) {
+    final (x, y) = (p.dot(cam.right), p.dot(cam.up));
+    final away = p.dot(cam.forward);
+    right = math.max(right, x - tanH * away);
+    left = math.min(left, x + tanH * away);
+    top = math.max(top, y - tanV * away);
+    bottom = math.min(bottom, y + tanV * away);
+  }
+  if (right.isInfinite) return (target: from, distance: 10);
+  // The eye's own distance along the view is of the origin; the target is
+  // put in the middle of the points, so that a turn is about the house.
+  final back =
+      math.max((right - left) / (2 * tanH), (top - bottom) / (2 * tanV));
+  final deep = points.fold(
+      (double.infinity, -double.infinity),
+      (m, p) => (
+            math.min(m.$1, p.dot(cam.forward)),
+            math.max(m.$2, p.dot(cam.forward))
+          ));
+  final mid = (deep.$1 + deep.$2) / 2;
+  return (
+    target: cam.right * ((right + left) / 2) +
+        cam.up * ((top + bottom) / 2) +
+        cam.forward * mid,
+    distance: math.max(2, back + mid)
+  );
 }
 
 /// Camera looking at [target] from [distance] at [yaw] and [pitch].
@@ -1382,7 +1427,30 @@ class SceneView extends StatefulWidget {
       this.tagStyle,
       this.tagObstacles = const [],
       this.tagCorner = Size.zero,
-      this.tagLeast = 0});
+      this.tagLeast = 0,
+      this.marks = const [],
+      this.markAccent = const Color(0xffE5952F),
+      this.markObstacles = const [],
+      this.onMark,
+      this.study,
+      this.snug = false,
+      this.homeButton});
+
+  /// Numbers, amounts and sizes standing on the house, in the colours of
+  /// [tagStyle]; those that are [SceneMark.on] in [markAccent].
+  final List<SceneMark> marks;
+  final Color markAccent;
+  final List<Rect> markObstacles;
+  final ValueChanged<String>? onMark;
+
+  /// A place looked at closely; the camera goes there and comes back.
+  final SceneStudy? study;
+
+  /// The house fills the view, for a small one with nothing else in it.
+  final bool snug;
+
+  /// The button that puts the view back, shown once a finger has turned it.
+  final Widget Function(VoidCallback home)? homeButton;
 
   /// So many labels stand however small the house is in the view; the rest
   /// come as it is brought nearer.
@@ -1512,8 +1580,28 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   void didUpdateWidget(covariant SceneView oldWidget) {
     super.didUpdateWidget(oldWidget);
     final old = oldWidget;
-    rebuild();
-    if (old.viewToken != widget.viewToken || old.view != widget.view) {
+    final study = widget.study;
+    if (study?.id != old.study?.id) {
+      // Nothing carries over to another place; what is left closes at once,
+      // for the camera is on its way from it.
+      studyOpen = 0;
+      rebuild();
+      recolour();
+      if (study != null) {
+        goHome();
+      } else if (costKey?.focus != null) {
+        lookAtFocus(costKey?.focus);
+      } else {
+        goHome();
+      }
+    } else {
+      rebuild();
+      if (!identical(study, old.study)) recolour();
+    }
+    if (widget.snug && old.viewToken == widget.viewToken) {
+      // Seen from elsewhere, the house is gone round to, not jumped to.
+      if (old.view != widget.view && framed) flyToPose(homePose());
+    } else if (old.viewToken != widget.viewToken || old.view != widget.view) {
       applyView(widget.view);
     }
     if (old.walkStart?.token != widget.walkStart?.token ||
@@ -1560,8 +1648,9 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     if (!mounted) return;
     final moves = cost != null && cost.lift != shownLift;
     // Taken apart and put together again, the house is seen from where it
-    // was seen before.
-    if (moves && cost.lift > 0 && old?.focus == null) {
+    // was seen before. One that stands taken apart to begin with goes by
+    // whether a finger has turned it, below.
+    if (!widget.snug && moves && cost.lift > 0 && old?.focus == null) {
       beforeLift ??= (
         pose: (target: target, distance: distance, yaw: yaw, pitch: pitch),
         framed: framed
@@ -1570,6 +1659,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     settled =
         moves ? costScene(baseModel, widget.doc, widget.derived, cost) : model;
     if (moves) startMotion();
+    // At a close-up the camera answers to that alone.
+    if (widget.study != null) return;
     if ((cost?.natural != true || cost!.ghosts) &&
         (cost?.focus != old?.focus || cost?.source != old?.source)) {
       lookAtFocus(cost?.focus);
@@ -1584,7 +1675,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     } else if (!lookOnly && framed && !widget.walk) {
       // A house that grew or shrank (a floor added, walls moved) is framed
       // again while the view is still the untouched preset.
-      applyView(widget.view);
+      widget.snug ? flyToPose(framePose()) : applyView(widget.view);
     }
   }
 
@@ -1604,7 +1695,16 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// Where the untouched view stands to have the whole house in it.
   ({Vec3 target, double distance, double yaw, double pitch}) framePose() {
     final p = viewPose(settled, widget.view, aspect: aspect);
-    return (target: p.target, distance: p.distance, yaw: p.yaw, pitch: p.pitch);
+    if (!widget.snug) return p;
+    final fit = snugFit(
+        [for (final f in settled.faces) ...f.points], p.yaw, p.pitch,
+        aspect: aspect);
+    return (
+      target: fit.target,
+      distance: fit.distance,
+      yaw: p.yaw,
+      pitch: p.pitch
+    );
   }
 
   /// How far the house is taken apart right now, on its way to the look
@@ -1617,12 +1717,62 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         ? baseModel
         : costScene(
             baseModel, widget.doc, widget.derived, cost.withLift(shownLift));
+    final extra = widget.study?.faces?.call(studyShown) ?? const <Face3>[];
+    if (extra.isEmpty) return;
+    final m = model;
+    model = SceneModel([...m.faces, ...extra], m.lines, m.labels, m.colliders,
+        m.elevations, m.width, m.depth, m.height, m.groundLevel, m.frontZ)
+      ..portals.addAll(m.portals)
+      ..sections.addAll(m.sections);
+  }
+
+  /// How far what a close-up adds has come out of the house, 0 to 1.
+  double studyOpen = 0;
+  double get studyShown => Curves.easeInOutCubic.transform(studyOpen);
+
+  /// A finger has turned the view away from where the page put it.
+  bool turned = false;
+
+  /// Where the page wants the camera: at the close-up, or at the house.
+  ({Vec3 target, double distance, double yaw, double pitch}) homePose() {
+    final s = widget.study;
+    if (s == null) return framePose();
+    final fit = snugFit([
+      for (final x in [s.low.x, s.high.x])
+        for (final y in [s.low.y, s.high.y])
+          for (final z in [s.low.z, s.high.z]) Vec3(x, y, z)
+    ], s.yaw, s.pitch, aspect: aspect);
+    return (
+      target: fit.target,
+      distance: fit.distance,
+      yaw: s.yaw,
+      pitch: s.pitch
+    );
+  }
+
+  void goHome() {
+    turned = false;
+    framed = true;
+    focusFramed = false;
+    flyToPose(homePose());
+  }
+
+  /// The view is the finger's from here on.
+  void takeOver() {
+    framed = false;
+    focusFramed = false;
+    flyAt = 1;
+    turned = true;
   }
 
   /// The camera's way from one pose to another, and how far along it is.
   ({Vec3 target, double distance, double yaw, double pitch})? flyFrom;
   ({Vec3 target, double distance, double yaw, double pitch})? flyTo;
   double flyAt = 1;
+
+  /// How long the way takes: a long one, round the house or from the whole
+  /// of it to one wall, is given longer, so that nothing rushes past.
+  double flyTime = 0.42;
 
   /// The camera was turned to a part by [lookAtFocus], not by hand.
   bool focusFramed = false;
@@ -1649,6 +1799,10 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
       pitch: pose.pitch
     );
     flyAt = 0;
+    flyTime = (0.42 +
+            0.1 * dy.abs() +
+            0.2 * math.log(pose.distance / math.max(distance, 0.1)).abs())
+        .clamp(0.42, 0.8);
     startMotion();
   }
 
@@ -1709,13 +1863,20 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         recolour();
         busy = shownLift != want;
       }
+      if (widget.study != null && studyOpen < 1) {
+        studyOpen = math.min(1, studyOpen + dt / 0.6);
+        if (widget.study?.faces != null) recolour();
+        busy = busy || studyOpen < 1;
+      }
       final from = flyFrom;
       final to = flyTo;
       if (flyAt < 1 && from != null && to != null) {
-        flyAt = math.min(1, flyAt + dt / 0.42);
-        final t = Curves.easeInOutCubic.transform(flyAt);
+        flyAt = math.min(1, flyAt + dt / flyTime);
+        final t = Curves.easeInOutSine.transform(flyAt);
         target = from.target + (to.target - from.target) * t;
-        distance = from.distance + (to.distance - from.distance) * t;
+        // By the same part each step: things grow at an even pace.
+        distance =
+            from.distance * math.pow(to.distance / from.distance, t).toDouble();
         yaw = from.yaw + (to.yaw - from.yaw) * t;
         pitch = from.pitch + (to.pitch - from.pitch) * t;
         busy = busy || flyAt < 1;
@@ -1729,7 +1890,11 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
   /// house is cut open), so zooming or panning never puts it inside a
   /// wall, where the exterior view shows only wall faces from up close.
   double get minDistance {
-    if (costKey?.source != null || costKey?.render == CostRender.xray) {
+    if (widget.study != null ||
+        // On its way back out from a close-up.
+        flyAt < 1 && flyFrom != null && turned == false && framed ||
+        costKey?.source != null ||
+        costKey?.render == CostRender.xray) {
       return 0.8;
     }
     var (lo, hi) = model.bounds;
@@ -1769,9 +1934,10 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
 
   void applyView(String view) {
     framed = true;
+    turned = false;
     if (spin.isActive) stopSpin();
-    final pose = viewPose(model, view,
-        aspect: viewSize.isEmpty ? 1.5 : viewSize.width / viewSize.height);
+    final pose =
+        widget.snug ? framePose() : viewPose(model, view, aspect: aspect);
     target = pose.target;
     distance = pose.distance;
     yaw = pose.yaw;
@@ -1953,6 +2119,43 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     return room == null ? widget.inWallLabel : widget.roomName(room);
   }
 
+  void turnStart(ScaleStartDetails _) {
+    stopSpin();
+    startDistance = distance;
+    startRotation = 0;
+  }
+
+  void turn(ScaleUpdateDetails d) => setState(() {
+        if (widget.walk) {
+          wYaw -= d.focalPointDelta.dx * 0.006;
+          wPitch = (wPitch - d.focalPointDelta.dy * 0.005).clamp(-1.2, 1.2);
+          return;
+        }
+        takeOver();
+        if (d.pointerCount == 1) {
+          yaw -= d.focalPointDelta.dx * 0.008;
+          pitch = (pitch + d.focalPointDelta.dy * 0.006)
+              .clamp(5 * math.pi / 180, 89.5 * math.pi / 180);
+        } else {
+          // Two fingers: pan with the fingers, pinch about the
+          // point between them, twist to turn the house.
+          panBy(d.focalPointDelta);
+          zoomAt(d.localFocalPoint, startDistance / d.scale);
+          yaw += d.rotation - startRotation;
+          startRotation = d.rotation;
+        }
+      });
+
+  void turnEnd(ScaleEndDetails d) {
+    if (widget.walk || d.pointerCount > 0) return;
+    final v = d.velocity.pixelsPerSecond;
+    if (v.distance < 250) return;
+    spinYaw = -v.dx * 0.008;
+    spinPitch = v.dy * 0.006;
+    spinLast = Duration.zero;
+    if (!spin.isActive) spin.start();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.walk) distance = distance.clamp(minDistance, 90.0);
@@ -1993,9 +2196,6 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         // Keys (W A S D, arrows) go to the view the user last touched.
         onPointerDown: (_) {
           touching++;
-          framed = false;
-          focusFramed = false;
-          flyAt = 1;
           stopSpin();
           if (widget.walk && !focusNode.hasFocus) focusNode.requestFocus();
         },
@@ -2003,9 +2203,7 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         onPointerCancel: (_) => release(),
         onPointerSignal: (e) {
           if (e is PointerScrollEvent && !widget.walk) {
-            framed = false;
-            focusFramed = false;
-            flyAt = 1;
+            takeOver();
             stopSpin();
             setState(() => zoomAt(e.localPosition,
                 distance * (e.scrollDelta.dy > 0 ? 1.12 : 1 / 1.12)));
@@ -2013,44 +2211,22 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
         },
         child: GestureDetector(
             onTapUp: (d) => widget.onPick?.call(painter?.pick(d.localPosition)),
-            onScaleStart: (_) {
-              stopSpin();
-              startDistance = distance;
-              startRotation = 0;
-            },
-            onScaleUpdate: (d) => setState(() {
-                  if (widget.walk) {
-                    wYaw -= d.focalPointDelta.dx * 0.006;
-                    wPitch = (wPitch - d.focalPointDelta.dy * 0.005)
-                        .clamp(-1.2, 1.2);
-                    return;
-                  }
-                  if (d.pointerCount == 1) {
-                    yaw -= d.focalPointDelta.dx * 0.008;
-                    pitch = (pitch + d.focalPointDelta.dy * 0.006)
-                        .clamp(5 * math.pi / 180, 89.5 * math.pi / 180);
-                  } else {
-                    // Two fingers: pan with the fingers, pinch about the
-                    // point between them, twist to turn the house.
-                    panBy(d.focalPointDelta);
-                    zoomAt(d.localFocalPoint, startDistance / d.scale);
-                    yaw += d.rotation - startRotation;
-                    startRotation = d.rotation;
-                  }
-                }),
-            onScaleEnd: (d) {
-              if (widget.walk || d.pointerCount > 0) return;
-              final v = d.velocity.pixelsPerSecond;
-              if (v.distance < 250) return;
-              spinYaw = -v.dx * 0.008;
-              spinPitch = v.dy * 0.006;
-              spinLast = Duration.zero;
-              if (!spin.isActive) spin.start();
-            },
+            onScaleStart: turnStart,
+            onScaleUpdate: turn,
+            onScaleEnd: turnEnd,
             child: LayoutBuilder(builder: (context, c) {
               if (c.biggest != viewSize) {
                 viewSize = c.biggest;
-                if (framed && !widget.walk) {
+                if (framed && !widget.walk && widget.study != null) {
+                  final p = homePose();
+                  if (flyAt < 1) {
+                    flyTo = p;
+                  } else {
+                    target = p.target;
+                    distance = p.distance;
+                  }
+                  painter = painter!.withCamera(camera);
+                } else if (framed && !widget.walk) {
                   // On its way there already: it goes to where the house
                   // fits now, from where it is.
                   if (flyAt < 1) {
@@ -2083,6 +2259,17 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
                 child: LayoutBuilder(
                     builder: (context, c) =>
                         Stack(children: tagWidgets(context, c.biggest)))),
+          if (!widget.walk &&
+              (widget.marks.isNotEmpty || widget.study?.strokes != null))
+            Positioned.fill(
+                child: LayoutBuilder(
+                    builder: (context, c) =>
+                        Stack(children: markWidgets(context, c.biggest)))),
+          if (!widget.walk && turned && widget.homeButton != null)
+            PositionedDirectional(
+                start: 12,
+                bottom: 10,
+                child: widget.homeButton!(() => setState(goHome))),
           if (widget.walk) ...[
             // Where the walker stands, in the top left.
             Positioned(
@@ -2298,6 +2485,113 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     ];
   }
 
+  /// The marks and the lines of a close-up, where this frame has them.
+  List<Widget> markWidgets(BuildContext context, Size size) {
+    final style = widget.tagStyle;
+    final shown = painter;
+    if (style == null || shown == null || size.isEmpty) return const [];
+    final cam = camera;
+    final focal = size.height / 2 / math.tan(cam.fov / 2);
+    Offset? project(Vec3 p) => shown.project(cam.toCamera(p), size, focal);
+    final base = DefaultTextStyle.of(context).style;
+    // A number in a circle stays a number in a circle.
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5);
+    TextStyle textOf(SceneMark m) => base.copyWith(
+        fontSize: 13,
+        height: 1.2,
+        letterSpacing: 0,
+        color: m.on ? Colors.white : style.ink,
+        fontWeight: m.kind == MarkKind.size ? FontWeight.w600 : FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()]);
+    final marks = <SceneMark>[];
+    final anchors = <Offset>[];
+    final sizes = <Size>[];
+    for (final m in widget.marks) {
+      final box = m.part == null ? null : tagBoundsOf(m.part!);
+      final at = m.at ??
+          (box == null ? null : tagAnchor(m.part!, box.$1, box.$2, cam.eye));
+      final p = at == null ? null : project(at);
+      if (p == null || !(Offset.zero & size).contains(p)) continue;
+      final words =
+          tagSizes.putIfAbsent('${m.kind.name} ${m.text} $scaler', () {
+        final p = TextPainter(
+            text: TextSpan(text: m.text, style: textOf(m)),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 1)
+          ..layout();
+        final s = p.size;
+        p.dispose();
+        return s;
+      });
+      final h = math.max(26.0, words.height + 8);
+      marks.add(m);
+      anchors.add(p);
+      sizes.add(Size(
+          math
+              .max(h, words.width + (m.kind == MarkKind.pin ? 10 : 16))
+              .ceilToDouble(),
+          h));
+    }
+    final boxes = placeMarks(anchors, sizes, size, avoid: widget.markObstacles);
+    return [
+      if (widget.study?.strokes?.call(studyShown) case final strokes?)
+        Positioned.fill(
+            child: IgnorePointer(
+                child: CustomPaint(
+                    painter: _StrokePainter([
+          for (final s in strokes)
+            if ((project(s.a), project(s.b)) case (final a?, final b?))
+              (s.kind, a, b)
+        ], style.ink)))),
+      for (final (i, m) in marks.indexed)
+        if (boxes[i] case final box?)
+          Positioned.fromRect(
+              rect: m.tap && widget.onMark != null
+                  ? Rect.fromCenter(
+                      center: box.center,
+                      width: math.max(44, box.width),
+                      height: math.max(44, box.height))
+                  : box,
+              // What is only read lets the finger through to the house, and
+              // a drag that starts on a number turns it all the same.
+              child: IgnorePointer(
+                  ignoring: !m.tap || widget.onMark == null,
+                  child: Semantics(
+                      button: m.tap && widget.onMark != null,
+                      selected: m.on,
+                      label: m.said ?? m.text,
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                          key: ValueKey('scene-mark-${m.id}'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: m.tap && widget.onMark != null
+                              ? () => widget.onMark!(m.id)
+                              : null,
+                          onScaleStart: turnStart,
+                          onScaleUpdate: turn,
+                          onScaleEnd: turnEnd,
+                          child: Center(
+                              child: SizedBox.fromSize(
+                                  size: box.size,
+                                  child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                          color: m.on
+                                              ? widget.markAccent
+                                              : style.panel
+                                                  .withValues(alpha: 0.94),
+                                          border: m.kind == MarkKind.size
+                                              ? null
+                                              : Border.all(
+                                                  color: m.on
+                                                      ? widget.markAccent
+                                                      : style.line),
+                                          borderRadius: BorderRadius.circular(
+                                              m.kind == MarkKind.size ? 6 : box.height / 2)),
+                                      child: Center(child: Text(m.text, maxLines: 1, softWrap: false, textScaler: scaler, style: textOf(m)))))))))),
+    ];
+  }
+
   Widget joystick() {
     const size = 116.0;
     const reach = 44.0;
@@ -2378,4 +2672,45 @@ class _LeaderPainter extends CustomPainter {
     }
     return false;
   }
+}
+
+/// The joints, layers and sizes of a close-up.
+class _StrokePainter extends CustomPainter {
+  _StrokePainter(this.lines, this.ink);
+  final List<(StudyLine, Offset, Offset)> lines;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final joint = Paint()
+      ..color = const Color(0x5C2A2018)
+      ..strokeWidth = 0.8;
+    final edge = Paint()
+      ..color = const Color(0xB32A2018)
+      ..strokeWidth = 1.2;
+    final sizeLine = Paint()
+      ..color = ink
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    for (final (kind, a, b) in lines) {
+      switch (kind) {
+        case StudyLine.joint:
+          canvas.drawLine(a, b, joint);
+        case StudyLine.edge:
+          canvas.drawLine(a, b, edge);
+        case StudyLine.dimension:
+          canvas.drawLine(a, b, sizeLine);
+          final d = b - a;
+          if (d.distance < 1) continue;
+          final n = Offset(-d.dy, d.dx) / d.distance * 5;
+          canvas
+            ..drawLine(a - n, a + n, sizeLine)
+            ..drawLine(b - n, b + n, sizeLine);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_StrokePainter old) =>
+      old.ink != ink || !listEquals(old.lines, lines);
 }

@@ -6,10 +6,8 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
-import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
@@ -23,16 +21,19 @@ extension PhoneCostPart on HouseEditorState {
   static const _figures = [FontFeature.tabularFigures()];
 
   void openCost(String? what) {
+    final to = quotePlace(what);
     update(() {
       clearCostTrial();
-      // Out of a part opened at a stop is back at the stop.
-      if (what == null && costStep != null) costLens = 'stage';
-      costOpen = what;
+      costOpen = to;
       costTrail = const [];
       costMore = false;
       costHow = false;
       scenePicked = null;
-      if (what != null && what.startsWith('part:')) costLens = 'parts';
+      quoteBack = false;
+      quoteBefore = false;
+      quoteLayers = false;
+      // A page of its own leaves the tab it was opened from as it was.
+      if (to != null && costPageName(to) == null) costLens = 'parts';
     });
     if (costHidden == null) loadCostHidden();
     if (costPlans == null) loadCostPlans();
@@ -56,7 +57,7 @@ extension PhoneCostPart on HouseEditorState {
             deep: costPageTitle != null,
             child: costPageTitle == null ? costMain() : costPageBody()),
         // What the last change came to, over the foot of every page.
-        if (changeNote != null)
+        if (changeNote != null && !quoteSaysChange)
           PositionedDirectional(
               start: PhoneLayoutPart.sideGap,
               end: PhoneLayoutPart.sideGap,
@@ -188,147 +189,6 @@ extension PhoneCostPart on HouseEditorState {
                       color: Tokens.of(context).ink,
                       fontWeight: FontWeight.w600,
                       fontFeatures: _figures))));
-
-  Widget partCalculation(CostBreakdown split, PartCost part) {
-    final e = split.estimate;
-    final cur = e.currency;
-    final spec = history.present.extras.cost;
-    final lines = [...part.lines]
-      ..sort((a, b) => (b.total + e.lineLabour(b))
-          .compareTo(a.total + e.lineLabour(a)));
-    final t = Tokens.of(context);
-    String cash(num value) => costCash(value.round(), cur);
-    final labourName = tr3('人工', 'Еңбек', 'Работа', 'Labour',
-        ky: 'Эмгек', uz: 'Mehnat');
-    final included = tr3('单价已含人工', 'Жұмыс бағаға кіреді',
-        'Работа включена', 'Labour included',
-        ky: 'Иш баага кирет', uz: 'Ish narxga kiradi');
-    final approx = tr3('暂估用量', 'Шамамен', 'Объём оценён',
-        'Estimated quantity', ky: 'Болжолдуу', uz: 'Taxminiy');
-    Widget calculation(CostLine l) {
-      final work = e.lineLabour(l);
-      final own = !l.custom && spec.prices.containsKey(l.key);
-      final date = l.quote?.date ?? '';
-      final source = l.quote?.source ?? '';
-      final chargeable = l.labourBase ?? l.total;
-      final count = l.labourQuantity ?? l.quantity;
-      final details = [
-        if (l.estimated) approx,
-        if (l.labourQuantity != null)
-          tr3('部分含人工', 'Жұмыс ішінара кіреді', 'Часть работ включена',
-              'Some labour included', ky: 'Иш жарым-жартылай кирет', uz: 'Ish qisman kiritilgan'),
-        costSourceName(l.source),
-        if (l.recipe) costSourceName(l.source, recipe: true),
-        if (source.isNotEmpty && source != 'snapshot' && !l.recipe) source,
-        if (date.isNotEmpty) date,
-        if (l.service && !serviceLines.contains(l.key)) included,
-      ];
-      final sum = [
-        if ((l.quantity * 1000).round() / 1000 * l.price != l.total)
-          '≈',
-        '${dec(l.quantity.toStringAsFixed(3))} ${unitName(l.unit)} × ${cash(l.price)}',
-        '→ ${cash(l.total)}',
-      ].join(' ');
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        moneyRow(
-            key: ValueKey('part-line-${l.key}'),
-            name: l.name ?? costLineName(l.key),
-            about: details.join(' · '),
-            amount: cash(l.total + work),
-            sum: sum,
-            source: l.source,
-            onTap: l.custom || l.key == 'contract'
-                ? null
-                : () => editPrice(l, cur)),
-        if (work > 0)
-          Text(l.labourByShare
-              ? '$labourName  ${cash(chargeable)} × ${e.labourPct}% → ${cash(work)}'
-              : '$labourName  ${_quantity(count)} × ${cash(l.labourRate)} → ${cash(work)}',
-              style: TextStyle(color: t.muted, fontSize: 13)),
-        if (own && !serviceLines.contains(l.key))
-          SwitchListTile.adaptive(
-              key: ValueKey('installed-${l.key}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(included),
-              value: spec.installedPrices.contains(l.key),
-              onChanged: (v) => action('SetCost', {
-                    'priceKey': l.key,
-                    'price': l.price,
-                    'includesLabour': v,
-                  })),
-        if (!l.custom && l.key != 'contract')
-          Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                  key: ValueKey('skip-${l.key}'),
-                  style:
-                      TextButton.styleFrom(visualDensity: VisualDensity.compact),
-                  onPressed: () => patchCost({
-                        'skipped': [...spec.details.skipped, l.key]
-                      }),
-                  child: Text(tr3('这栋房子不需要', 'Бұл үйге керек емес',
-                      'Этому дому не нужно', 'This house does not need it',
-                      ky: 'Бул үйгө керек эмес', uz: 'Bu uyga kerak emas')))),
-      ]);
-    }
-
-    return ExpansionTile(
-        key: PageStorageKey('part-calculation-${part.part}'),
-        tilePadding: EdgeInsets.zero,
-        title: Text(tr3('怎么算的？', 'Қалай есептелді?', 'Как рассчитано?',
-            'How is this calculated?', ky: 'Кантип эсептелди?', uz: 'Qanday hisoblandi?')),
-        subtitle: Text(cash(part.budget), style: TextStyle(color: t.ink)),
-        children: [
-          ..._divided([for (final l in lines) calculation(l)]),
-        ]);
-  }
-
-  /// What a part's money is made of: its materials and the hands.
-  Widget costMadeOf(PartCost p, Currency cur) {
-    final t = Tokens.of(context);
-    final small =
-        TextStyle(fontSize: 13, color: t.muted, fontFeatures: _figures);
-    final colour = costPartColors[p.part] ?? costShell;
-    if (p.budget <= 0) return const SizedBox.shrink();
-    return Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: SizedBox(
-                  height: 6,
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                            flex: math.max(
-                                1, (p.materials / p.budget * 1000).round()),
-                            child: ColoredBox(color: colour)),
-                        if (p.labour > 0) ...[
-                          const SizedBox(width: 2),
-                          Expanded(
-                              flex: math.max(
-                                  1, (p.labour / p.budget * 1000).round()),
-                              child: ColoredBox(color: t.ink)),
-                        ],
-                      ]))),
-          const SizedBox(height: 6),
-          // Two short lines side by side, one under the other where the
-          // words or the text are too large for that.
-          Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
-            Text(
-                '${tr3('材料与服务', 'Материалдар мен қызметтер', 'Материалы и услуги', 'Materials and services', ky: 'Материал жана кызмат', uz: 'Material va xizmat')} ${costCash(p.materials.round(), cur)}',
-                key: const Key('cost-part-materials'),
-                style: small),
-            if (p.labour > 0)
-              Text(
-                  '${tr3('另计人工', 'Қосымша еңбек', 'Работа отдельно', 'Additional labour', ky: 'Кошумча эмгек', uz: 'Qoʻshimcha ish')} ${costCash(p.labour.round(), cur)}',
-                  key: const Key('cost-part-labour'),
-                  style: small),
-          ]),
-        ]));
-  }
 
   /// A thing and its amount, and under them what it is and how the amount
   /// is made: two short lines a long word can wrap in, not four columns.
@@ -637,7 +497,6 @@ extension PhoneCostPart on HouseEditorState {
       _heading(tr3('付款', 'Төлем', 'Оплата', 'Payments',
           ky: 'Төлөм', uz: 'Toʻlovlar')),
       ...costPaidRows(steps, step, e.currency, t),
-      ...costFundsRows(steps, e.currency, t),
     ];
   }
 
@@ -674,7 +533,7 @@ extension PhoneCostPart on HouseEditorState {
     final e = estimate;
     final spec = history.present.extras.cost;
     final tenge = e.currency == Currency.kzt;
-    final split = this.costParts();
+    final split = costParts();
     Widget row(String key, String name, String value, VoidCallback onTap) =>
         InkWell(
             key: ValueKey('basis-$key'),

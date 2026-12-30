@@ -335,14 +335,6 @@ void main() {
     final (last, short) = fundedStep(steps, steps[k].due + 1);
     expect(last, greaterThanOrEqualTo(k));
     expect(short, closeTo(steps[last + 1].due - steps[k].due - 1, 1e-6));
-    // Kept with the design, and not carried into other money.
-    final kept = run(doc, 'SetCost', {'funds': 5000000});
-    expect(kept.extras.cost.funds, 5000000);
-    expect(loadHouse(utf8.encode(encodeHouse(kept))).document!.extras.cost.funds,
-        5000000);
-    expect(run(kept, 'SetCost', {'funds': null}).extras.cost.funds, null);
-    final other = Currency.values.firstWhere((c) => c != Currency.kzt);
-    expect(run(kept, 'SetCost', {'currency': other}).extras.cost.funds, null);
   });
 
   test('what was paid: kept by stage, set against the estimate and the money',

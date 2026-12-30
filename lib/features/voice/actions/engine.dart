@@ -249,7 +249,6 @@ final engineActions = <AppAction>[
         ky: 'Менде он беш миллион бар, кайсы этапка жетет',
         uz: 'Menda oʻn besh million bor, qaysi bosqichgacha yetadi'),
     params: const {
-      // The money kept with the design when left out.
       'funds': Param.number(optional: true),
     },
     when: _inEditor,

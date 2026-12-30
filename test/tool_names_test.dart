@@ -60,6 +60,12 @@ void main() {
             box.size.width;
         expect(12 * shrunk, greaterThanOrEqualTo(11), reason: key);
       }
+      // The plan ends where the tools begin.
+      final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+      expect(
+          t.getRect(find.byKey(editor.canvasKey)).bottom,
+          lessThanOrEqualTo(
+              t.getRect(find.byKey(const ValueKey('quick-opening'))).top - 8));
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox.shrink());
     });

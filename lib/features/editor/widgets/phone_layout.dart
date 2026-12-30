@@ -695,7 +695,21 @@ extension PhoneLayoutPart on HouseEditorState {
   /// Room the bar keeps at the bottom of the screen: the view switch, one
   /// row of tools, and on an empty floor the first-room button between.
   double get phoneBar =>
-      (emptyFloor ? PhoneLayoutPart.bottomBar : 74) + PhoneLayoutPart.dockGap;
+      (emptyFloor ? PhoneLayoutPart.bottomBar : 74 + _secondLine) +
+      PhoneLayoutPart.dockGap;
+
+  /// What a name of two words adds to the row of tools on a narrow phone.
+  double get _secondLine {
+    if (MediaQuery.sizeOf(context).width >= 600 ||
+        !planPanelName(PlanPanel.opening).contains(RegExp('[ -]'))) {
+      return 0;
+    }
+    final line = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.2)
+        .scale(12 * 1.2);
+    // The row is a finger tall even with one line.
+    return math.max(0, 22 + 4 + 2 * line - 48);
+  }
 
   /// One tool of the bar: what it is over what it is called, a finger
   /// wide and tall.

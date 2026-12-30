@@ -114,8 +114,8 @@ final priceRepositoryProvider =
 
 /// The list of a region for pages that show a design without opening it.
 final regionPricesProvider =
-    FutureProvider.family<PriceBook?, (String, Currency)>(
-        (ref, at) => ref.watch(priceRepositoryProvider).book(at.$1, at.$2));
+    FutureProvider.family<PriceBook?, (String, Currency)>((ref, at) =>
+        ref.watch(priceRepositoryProvider).book(at.$1, at.$2));
 
 /// The price list [spec] is priced from, asked for and watched by a page;
 /// null while there is none.
@@ -123,8 +123,8 @@ PriceBook? priceBookOf(WidgetRef ref, CostSpec spec, Currency currency) =>
     spec.region == null || spec.marketSnapshot != null
         ? null
         : ref
-            .watch(
-                regionPricesProvider((spec.region!, spec.currency ?? currency)))
+            .watch(regionPricesProvider(
+                (spec.region!, spec.currency ?? currency)))
             .value;
 
 /// Resolve the complete batch together so every row refers to one publication.

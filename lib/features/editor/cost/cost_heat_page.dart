@@ -45,8 +45,9 @@ extension CostHeatPart on HouseEditorState {
     return heat;
   }
 
-  String heatValue(double v) =>
-      costHeatBy == HeatBy.amount ? shortCash(v) : '${shortCash(v)} / $unitM2';
+  String heatValue(double v) => costHeatBy == HeatBy.amount
+      ? shortCash(v)
+      : '${shortCash(v)} / $unitM2';
 
   String heatName(HeatBy by) => by == HeatBy.amount
       ? tr3('总金额', 'Жалпы сома', 'Вся сумма', 'Whole sum',
@@ -69,17 +70,18 @@ extension CostHeatPart on HouseEditorState {
     // Very large text would cover the house: the list says it all.
     final brief = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     const ink = Color(0xffFFFFFF);
-    Widget line(int level, String text) =>
-        Row(mainAxisSize: MainAxisSize.min, children: [
-          heatSwatch(level),
-          const SizedBox(width: 8),
-          Flexible(
-              child: Text(text,
-                  style: const TextStyle(
-                      fontSize: 13,
-                      color: ink,
-                      fontFeatures: [FontFeature.tabularFigures()]))),
-        ]);
+    Widget line(int level, String text) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              heatSwatch(level),
+              const SizedBox(width: 8),
+              Flexible(
+                  child: Text(text,
+                      style: const TextStyle(
+                          fontSize: 13,
+                          color: ink,
+                          fontFeatures: [FontFeature.tabularFigures()]))),
+            ]);
     return Material(
         color: const Color(0xE6151B26),
         borderRadius: BorderRadius.circular(16),
@@ -96,8 +98,7 @@ extension CostHeatPart on HouseEditorState {
                     children: [
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         Flexible(
-                            child: Text(
-                                brief ? heatTitle : heatName(costHeatBy),
+                            child: Text(brief ? heatTitle : heatName(costHeatBy),
                                 style: const TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w600,
@@ -105,17 +106,17 @@ extension CostHeatPart on HouseEditorState {
                         const Icon(YIcons.chevronRight, size: 16, color: ink),
                       ]),
                       if (!brief)
-                        for (final level in [3, 2, 1])
-                          if ([
-                            for (final h in heat)
-                              if (h.level == level) h.value!
-                          ]
-                              case final List<double> v when v.isNotEmpty)
-                            line(
-                                level,
-                                v.first == v.last
-                                    ? shortCash(v.first)
-                                    : '${shortCash(v.last)} – ${shortCash(v.first)}'),
+                      for (final level in [3, 2, 1])
+                        if ([
+                          for (final h in heat)
+                            if (h.level == level) h.value!
+                        ]
+                            case final List<double> v when v.isNotEmpty)
+                          line(
+                              level,
+                              v.first == v.last
+                                  ? shortCash(v.first)
+                                  : '${shortCash(v.last)} – ${shortCash(v.first)}'),
                       if (!brief && heat.any((h) => h.level == 0))
                         line(0, _unknown),
                     ]))));
@@ -124,7 +125,8 @@ extension CostHeatPart on HouseEditorState {
   String get _unknown => costHeatBy == HeatBy.amount
       ? tr3('待核价', 'Бағасы жоқ', 'Без цены', 'No price',
           ky: 'Баасы жок', uz: 'Narxsiz')
-      : tr3('不按面积算', 'Ауданмен есептелмейді', 'Не по площади', 'Not by area',
+      : tr3('不按面积算', 'Ауданмен есептелмейді', 'Не по площади',
+          'Not by area',
           ky: 'Аянт менен эсептелбейт', uz: 'Maydon boʻyicha emas');
 
   /// The colour with its sign on it; hatched where nothing is known.
@@ -137,7 +139,9 @@ extension CostHeatPart on HouseEditorState {
               child: CustomPaint(
                   painter: level == 0 ? const _Hatch() : null,
                   child: ColoredBox(
-                      color: level == 0 ? Colors.transparent : heatColor(level),
+                      color: level == 0
+                          ? Colors.transparent
+                          : heatColor(level),
                       child: Center(
                           child: level == 0
                               ? null
@@ -197,8 +201,9 @@ extension CostHeatPart on HouseEditorState {
                                               : heatValue(h.value!),
                                       style: TextStyle(
                                           fontSize: 16,
-                                          color:
-                                              h.value == null ? t.muted : t.ink,
+                                          color: h.value == null
+                                              ? t.muted
+                                              : t.ink,
                                           fontFeatures: const [
                                             FontFeature.tabularFigures()
                                           ])),
@@ -231,7 +236,8 @@ class _Hatch extends CustomPainter {
       ..color = Colors.black54
       ..strokeWidth = 1.5;
     for (var x = -size.height; x < size.width; x += 6) {
-      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), line);
+      canvas.drawLine(
+          Offset(x, size.height), Offset(x + size.height, 0), line);
     }
   }
 

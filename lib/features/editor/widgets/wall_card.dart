@@ -51,7 +51,8 @@ extension WallCardPart on HouseEditorState {
       'anchor': wall.ref.anchor,
       'kind': kind,
       'centerAtTap': true,
-      'tapT': (along - wall.start.pos).clamp(0, wall.end.pos - wall.start.pos),
+      'tapT':
+          (along - wall.start.pos).clamp(0, wall.end.pos - wall.start.pos),
     }, at: at);
   }
 
@@ -77,7 +78,8 @@ extension WallCardPart on HouseEditorState {
         short: short,
         icon: icon,
         onPressed: () => wallMenuAction(key.substring('wall-'.length)));
-    Btn adds(OpeningKind kind, IconData icon, String name, {bool bar = true}) =>
+    Btn adds(OpeningKind kind, IconData icon, String name,
+            {bool bar = true}) =>
         Btn(
             key: ValueKey('wall-add-${kind.name}'),
             label: name,
@@ -121,29 +123,23 @@ extension WallCardPart on HouseEditorState {
                     ky: 'Терезе', uz: 'Deraza')),
           if (low == null && !open) door,
           if (inner)
-            does(
-                'wall-length',
-                YIcons.ruler,
+            does('wall-length', YIcons.ruler,
                 tr3('改长度', 'Ұзындығы', 'Изменить длину', 'Change the length',
                     ky: 'Узундугу', uz: 'Uzunligi'),
                 short: tr3('长度', 'Ұзындық', 'Длина', 'Length',
                     ky: 'Узундугу', uz: 'Uzunligi'))
           else
-            does(
-                'wall-footprint',
-                YIcons.fit,
+            does('wall-footprint', YIcons.fit,
                 tr3('房屋尺寸', 'Үй өлшемі', 'Размеры дома', 'House dimensions',
                     ky: 'Үйдүн өлчөмдөрү', uz: 'Uy oʻlchamlari'),
-                short: tr3('长宽', 'Үй', 'Размер', 'House', ky: 'Үй', uz: 'Uy')),
+                short: tr3('长宽', 'Үй', 'Размер', 'House',
+                    ky: 'Үй', uz: 'Uy')),
           if (low == null && !open)
             does(inner ? 'wall-thickness' : 'wall-outerThickness',
                 YIcons.thickness, thickness,
                 short: thickness),
-          if (low != null)
-            does('wall-height', YIcons.measure, height, short: height),
-          if (inner)
-            does('wall-move', YIcons.move, place,
-                short: low == null ? null : place),
+          if (low != null) does('wall-height', YIcons.measure, height, short: height),
+          if (inner) does('wall-move', YIcons.move, place, short: low == null ? null : place),
           if (low == null && !open)
             adds(OpeningKind.sliding, YIcons.slidingDoor, sliding, bar: false),
           if (!open)

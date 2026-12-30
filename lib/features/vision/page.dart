@@ -50,9 +50,7 @@ class _VisionPageState extends State<VisionPage> {
     watchLang(context);
     final t = YTokens.of(context);
     return PageScaffold(
-        title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше',
-            "What we'll build next",
-            ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
+        title: tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar'),
         body: Live<VisionVotes>(
             provider: visionVotesProvider,
             loading: const SkeletonList(),
@@ -96,8 +94,8 @@ class _VisionPageState extends State<VisionPage> {
                           for (final item in visionItems)
                             if (stage.items.contains(item.id))
                               Padding(
-                                  padding:
-                                      const EdgeInsets.only(bottom: YSpace.lg),
+                                  padding: const EdgeInsets.only(
+                                      bottom: YSpace.lg),
                                   child: _VisionCard(
                                       item: item,
                                       need: votes.need[item.id],
@@ -148,33 +146,38 @@ class _Journey extends StatelessWidget {
     final t = YTokens.of(context);
     // Flat on the page, as every list of rows is.
     return Column(key: const Key('vision-journey'), children: [
-      for (final (n, stage) in visionStages.indexed)
-        InkWell(
-            key: Key('vision-stage-$n'),
-            onTap: stage.items.isEmpty ? null : () => onOpen(n),
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: yTouch),
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: YSpace.xs),
-                    child: Row(children: [
-                      _StepDot(n: n + 1, done: stage.items.isEmpty),
-                      const SizedBox(width: YSpace.md),
-                      Expanded(
-                          child: Text(stage.title(), style: YText.bodyStrong)),
-                      const SizedBox(width: YSpace.sm),
-                      if (stage.items.isEmpty)
-                        StatusPill(
-                            tr3('现在可用', 'Қазір бар', 'Уже есть', 'Works today',
-                                ky: 'Азыр бар', uz: 'Hozir bor'),
-                            color: t.ok)
-                      else ...[
-                        Text('${stage.items.length}',
-                            style: YText.label.copyWith(
-                                color: t.muted, fontFeatures: YText.tabular)),
-                        Icon(YIcons.chevronRight, size: 18, color: t.faint),
-                      ],
-                    ])))),
-    ]);
+          for (final (n, stage) in visionStages.indexed)
+            InkWell(
+                key: Key('vision-stage-$n'),
+                onTap: stage.items.isEmpty ? null : () => onOpen(n),
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: yTouch),
+                    child: Padding(
+                        padding:
+                            const EdgeInsets.symmetric(vertical: YSpace.xs),
+                        child: Row(children: [
+                          _StepDot(n: n + 1, done: stage.items.isEmpty),
+                          const SizedBox(width: YSpace.md),
+                          Expanded(
+                              child: Text(stage.title(),
+                                  style: YText.bodyStrong)),
+                          const SizedBox(width: YSpace.sm),
+                          if (stage.items.isEmpty)
+                            StatusPill(
+                                tr3('现在可用', 'Қазір бар', 'Уже есть',
+                                    'Works today',
+                                    ky: 'Азыр бар', uz: 'Hozir bor'),
+                                color: t.ok)
+                          else ...[
+                            Text('${stage.items.length}',
+                                style: YText.label.copyWith(
+                                    color: t.muted,
+                                    fontFeatures: YText.tabular)),
+                            Icon(YIcons.chevronRight,
+                                size: 18, color: t.faint),
+                          ],
+                        ])))),
+        ]);
   }
 }
 
@@ -252,18 +255,15 @@ class _VisionCard extends StatelessWidget {
                         child: Row(children: [
                           Flexible(
                               child: Text(
-                                  tr3(
-                                      '点开试试',
-                                      'Ашып көру',
-                                      'Открыть и попробовать',
-                                      'Open and try it',
-                                      ky: 'Ачып көрүү',
-                                      uz: 'Ochib koʻrish'),
+                                  tr3('点开试试', 'Ашып көру',
+                                      'Открыть и попробовать', 'Open and try it',
+                                      ky: 'Ачып көрүү', uz: 'Ochib koʻrish'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: YText.labelStrong
                                       .copyWith(color: t.accent))),
-                          Icon(YIcons.chevronRight, size: 18, color: t.accent),
+                          Icon(YIcons.chevronRight,
+                              size: 18, color: t.accent),
                         ])),
                   ])),
           const SizedBox(height: YSpace.md),

@@ -129,12 +129,7 @@ class CommentPages extends ChangeNotifier {
   /// once), without the comments taken off.
   List<PostComment> withOlder(List<PostComment> first) {
     final all = _loaded(first);
-    return _going.isEmpty
-        ? all
-        : [
-            for (final c in all)
-              if (!_taken(c)) c
-          ];
+    return _going.isEmpty ? all : [for (final c in all) if (!_taken(c)) c];
   }
 
   List<PostComment> _loaded(List<PostComment> first) {
@@ -191,7 +186,8 @@ class CommentPages extends ChangeNotifier {
 
   /// Fetches the next older page (or more, past empty ones); true when it
   /// brought any comment. A failure keeps what is shown and answers false.
-  Future<bool> loadMore() => _load(pagesPerLoad, (got) => got.isNotEmpty);
+  Future<bool> loadMore() =>
+      _load(pagesPerLoad, (got) => got.isNotEmpty);
 
   /// Loads older pages until the comment [id] is among them, at most
   /// [pagesPerSeek]; true when it is loaded.
@@ -230,7 +226,9 @@ class CommentPages extends ChangeNotifier {
   /// Follows the cursor from [from] for up to [pages] pages, stopping
   /// early once a page is [enough].
   Future<({List<PostComment> items, String? next, int pages})> _follow(
-      String from, int pages, bool Function(List<PostComment>) enough) async {
+      String from,
+      int pages,
+      bool Function(List<PostComment>) enough) async {
     final items = <PostComment>[];
     String? at = from;
     var n = 0;

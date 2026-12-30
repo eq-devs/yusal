@@ -64,10 +64,8 @@ extension CostQuoteHousePart on HouseEditorState {
           : null;
 
   /// Where [g] goes, as far as the model shows it.
-  Set<String> placesOf(QuoteGood g) => {
-        for (final p in g.parts)
-          if (shownAs(p) case final s?) s
-      };
+  Set<String> placesOf(QuoteGood g) =>
+      {for (final p in g.parts) if (shownAs(p) case final s?) s};
 
   /// The doors and windows [g] is, by their size.
   Set<SourceRef> openingsOf(QuoteGood g) => {
@@ -131,8 +129,7 @@ extension CostQuoteHousePart on HouseEditorState {
     };
     final high = [for (final f in doc.floors) f.height / 1000]
         .fold(0.0, (a, b) => a + b);
-    final (wide, deep) =
-        (doc.footprint.width / 1000, doc.footprint.depth / 1000);
+    final (wide, deep) = (doc.footprint.width / 1000, doc.footprint.depth / 1000);
     const out = 0.05;
     return (
       // The strips say what became of the outside walls.
@@ -203,10 +200,7 @@ extension CostQuoteHousePart on HouseEditorState {
 
     if (stop != null) {
       built = stop.step.parts;
-      lit = {
-        for (final p in stop.fresh)
-          if (shownAs(p) case final s?) s
-      };
+      lit = {for (final p in stop.fresh) if (shownAs(p) case final s?) s};
       // What is done inside is seen with the roof off.
       roof = stop.stage != 'mep' && stop.stage != 'finish';
       // Doors and windows are out of their walls, the far ones too.
@@ -218,7 +212,8 @@ extension CostQuoteHousePart on HouseEditorState {
       built = step?.parts;
       roof = line.stage != 'mep' && line.stage != 'finish';
       lit = {
-        if (shownAs(partOfLine(line.line, attic: now.roof.attic)) case final p?)
+        if (shownAs(partOfLine(line.line, attic: now.roof.attic))
+            case final p?)
           p
       };
       if (line.line.key == 'rebar' && study != null) {
@@ -263,7 +258,8 @@ extension CostQuoteHousePart on HouseEditorState {
     } else if (changing) {
       final was = quoteWas!.doc;
       if (quoteBefore) doc = was;
-      (refs: changed, :grown) = _changedIn(doc, quoteBefore ? now : was);
+      (refs: changed, :grown) =
+          _changedIn(doc, quoteBefore ? now : was);
     } else if (held != null) {
       final j = journeyFor(held);
       built = j.done ? null : j.standing;
@@ -393,8 +389,9 @@ extension CostQuoteHousePart on HouseEditorState {
             .start
             .pos /
         1000;
-    final ground = [for (final f in doc.floors.take(w.floor)) f.height / 1000]
-        .fold(0.0, (a, b) => a + b);
+    final ground = [
+      for (final f in doc.floors.take(w.floor)) f.height / 1000
+    ].fold(0.0, (a, b) => a + b);
     final deep = doc.footprint.depth / 1000;
     final r = w.rect;
     final o = w.outward == 0 ? -1 : w.outward;
@@ -468,10 +465,7 @@ extension CostQuoteHousePart on HouseEditorState {
             ? null
             : (open) => [
                   for (final (i, l) in layers.indexed)
-                    ..._sheet(
-                        w,
-                        at,
-                        open * gap * (i + 1),
+                    ..._sheet(w, at, open * gap * (i + 1),
                         l == 'insulation'
                             ? const Color(0xffE9C46A)
                             : night
@@ -522,17 +516,11 @@ extension CostQuoteHousePart on HouseEditorState {
   /// A layer of the wall [out] in front of it, with its openings left out.
   List<Face3> _sheet(HouseWall w,
       Vec3 Function(double u, double y, double out) at, double out, Color c) {
-    final us = {
-      0.0,
-      w.length / 1000,
-      for (final h in w.holes) ...[h.from, h.to]
-    }.toList()
+    final us = {0.0, w.length / 1000, for (final h in w.holes) ...[h.from, h.to]}
+        .toList()
       ..sort();
-    final ys = {
-      0.0,
-      w.height / 1000,
-      for (final h in w.holes) ...[h.sill, h.head]
-    }.toList()
+    final ys = {0.0, w.height / 1000, for (final h in w.holes) ...[h.sill, h.head]}
+        .toList()
       ..sort();
     return [
       for (var i = 0; i + 1 < us.length; i++)
@@ -573,7 +561,8 @@ extension CostQuoteHousePart on HouseEditorState {
   /// A measure without the noughts nobody reads: 10, 3,6, 25,02.
   String quoteNumber(double v) {
     final two = v.toStringAsFixed(2);
-    return dec(
-        two.contains('.') ? two.replaceFirst(RegExp(r'\.?0+$'), '') : two);
+    return dec(two.contains('.')
+        ? two.replaceFirst(RegExp(r'\.?0+$'), '')
+        : two);
   }
 }

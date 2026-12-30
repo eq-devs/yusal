@@ -150,13 +150,7 @@ extension ChimneySheetPart on HouseEditorState {
                                     fontSize: 20, fontWeight: FontWeight.w700)),
                             const SizedBox(height: 4),
                             Text(
-                                tr3(
-                                    'X 从左墙外皮量，Y 从正面外皮量。',
-                                    'X сол қабырғадан, Y алдыңғы қабырғадан өлшенеді.',
-                                    'X от левой стены, Y от фасада.',
-                                    'X is from the left wall, Y from the front.',
-                                    ky: 'X сол дубалдан, Y алдыңкы дубалдан.',
-                                    uz: 'X chap devordan, Y old devordan.'),
+                                tr3('X 从左墙外皮量，Y 从正面外皮量。', 'X сол қабырғадан, Y алдыңғы қабырғадан өлшенеді.', 'X от левой стены, Y от фасада.', 'X is from the left wall, Y from the front.', ky: 'X сол дубалдан, Y алдыңкы дубалдан.', uz: 'X chap devordan, Y old devordan.'),
                                 style: TextStyle(fontSize: 13, color: t.muted)),
                             for (final c in doc.extras.chimneys) item(c),
                             const SizedBox(height: 16),

@@ -13,8 +13,8 @@ import 'package:yusal/service/settings/settings.dart';
 
 /// A piece to cut or a wall to lay, under the number written on it.
 class CutRow {
-  const CutRow(
-      this.group, this.name, this.count, this.length, this.pieces, this.offcut);
+  const CutRow(this.group, this.name, this.count, this.length, this.pieces,
+      this.offcut);
   final String group;
   final String name;
 
@@ -36,16 +36,16 @@ String wallTag(int i, bool outside, double length) =>
 String timberName(String key) => switch (key) {
       'rafter' => tr3('椽子', 'Сырғауыл', 'Стропила', 'Rafters',
           ky: 'Устундар', uz: 'Stropila'),
-      'hip' => tr3('脊檩和斜梁', 'Жота мен қыр бөренелері', 'Конёк и накосные',
-          'Ridge and hips',
+      'hip' => tr3('脊檩和斜梁', 'Жота мен қыр бөренелері',
+          'Конёк и накосные', 'Ridge and hips',
           ky: 'Кыр жана жантайма устундар', uz: 'Konyok va qirralar'),
       'plate' => tr3('檐檩', 'Мауэрлат', 'Мауэрлат', 'Wall plates',
           ky: 'Мауэрлат', uz: 'Mauerlat'),
-      'ceiling' => tr3(
-          '顶棚梁', 'Төбе арқалықтары', 'Балки потолка', 'Ceiling beams',
+      'ceiling' => tr3('顶棚梁', 'Төбе арқалықтары', 'Балки потолка',
+          'Ceiling beams',
           ky: 'Шыптын устундары', uz: 'Shift toʻsinlari'),
-      'counter' => tr3(
-          '顺水条', 'Контробрешётка', 'Контробрешётка', 'Counter battens',
+      'counter' => tr3('顺水条', 'Контробрешётка', 'Контробрешётка',
+          'Counter battens',
           ky: 'Контробрешётка', uz: 'Kontrobreshyotka'),
       _ => tr3('挂瓦条', 'Обрешётка', 'Обрешётка', 'Battens',
           ky: 'Обрешётка', uz: 'Obreshyotka'),
@@ -56,7 +56,9 @@ List<(bool, LaidWall)> wallsLaidFrom(
         HouseDocument doc, DerivedHouse derived, MasonryUnit unit) =>
     [
       for (final outside in [true, false])
-        if ((outside ? doc.extras.cost.outerUnit : doc.extras.cost.innerUnit) ==
+        if ((outside
+                ? doc.extras.cost.outerUnit
+                : doc.extras.cost.innerUnit) ==
             unit)
           for (final w in laidWallsOf(doc, derived, exterior: outside))
             (outside, w)
@@ -92,13 +94,8 @@ List<CutRow> sheetCuts(HouseDocument doc) {
     if (sheets != null)
       for (final (i, f) in sheets.faces.indexed)
         for (final s in f.sheets)
-          CutRow(
-              '${tr3('屋面', 'Шатыр', 'Кровля', 'Roof', ky: 'Чатыр', uz: 'Tom')} ${faceName(i, f)}',
-              '${s.number}',
-              1,
-              s.length,
-              s.cut ? trim : '',
-              0),
+          CutRow('${tr3('屋面', 'Шатыр', 'Кровля', 'Roof', ky: 'Чатыр', uz: 'Tom')} ${faceName(i, f)}',
+              '${s.number}', 1, s.length, s.cut ? trim : '', 0),
   ];
 }
 
@@ -116,8 +113,8 @@ List<CutRow> timberCuts(HouseDocument doc) {
               '!',
               n,
               length,
-              tr3('现有长度做不出', 'бұл ұзындықтан шықпайды',
-                  'из этой длины не выходит', 'does not come out of this stock',
+              tr3('现有长度做不出', 'бұл ұзындықтан шықпайды', 'из этой длины не выходит',
+                  'does not come out of this stock',
                   ky: 'бул узундуктан чыкпайт', uz: 'bu uzunlikdan chiqmaydi'),
               0),
       ],
@@ -125,14 +122,14 @@ List<CutRow> timberCuts(HouseDocument doc) {
 }
 
 List<CutRow> wallCuts(HouseDocument doc, DerivedHouse derived) => [
-      for (final u in MasonryUnit.values)
-        for (final (i, (outside, w)) in wallsLaidFrom(doc, derived, u).indexed)
-          if (wallLayout(doc, derived, w.wall.segment.ref) case final lay?)
-            CutRow(
-                tr3('墙', 'Қабырға', 'Стены', 'Walls', ky: 'Дубал', uz: 'Devor'),
-                wallTag(i, outside, w.length),
-                lay.mothers,
-                lay.spec.length,
-                '${tr3('整块', 'бүтін', 'целых', 'whole', ky: 'бүтүн', uz: 'butun')} ${lay.whole * lay.leaves}, ${tr3('切块', 'кесілген', 'резаных', 'cut', ky: 'кесилген', uz: 'kesilgan')} ${lay.cut * lay.leaves}',
-                0),
+    for (final u in MasonryUnit.values)
+      for (final (i, (outside, w)) in wallsLaidFrom(doc, derived, u).indexed)
+        if (wallLayout(doc, derived, w.wall.segment.ref) case final lay?)
+          CutRow(
+              tr3('墙', 'Қабырға', 'Стены', 'Walls', ky: 'Дубал', uz: 'Devor'),
+              wallTag(i, outside, w.length),
+              lay.mothers,
+              lay.spec.length,
+              '${tr3('整块', 'бүтін', 'целых', 'whole', ky: 'бүтүн', uz: 'butun')} ${lay.whole * lay.leaves}, ${tr3('切块', 'кесілген', 'резаных', 'cut', ky: 'кесилген', uz: 'kesilgan')} ${lay.cut * lay.leaves}',
+              0),
     ];

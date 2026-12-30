@@ -28,25 +28,16 @@ Uint8List writeXlsx(List<XlsxSheet> sheets) {
             '<Default Extension="xml" ContentType="application/xml"/>'
             '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
             '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-            '${[
-      for (var i = 1; i <= sheets.length; i++)
-        '<Override PartName="/xl/worksheets/sheet$i.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
-    ].join()}'
+            '${[for (var i = 1; i <= sheets.length; i++) '<Override PartName="/xl/worksheets/sheet$i.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'].join()}'
             '</Types>',
     '_rels/.rels': '<Relationships xmlns="$_package">'
         '<Relationship Id="rId1" Type="$_office/officeDocument" Target="xl/workbook.xml"/>'
         '</Relationships>',
     'xl/workbook.xml': '<workbook xmlns="$_main" xmlns:r="$_office"><sheets>'
-        '${[
-      for (final (i, t) in titles.indexed)
-        '<sheet name="${_escape(t)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>'
-    ].join()}'
+        '${[for (final (i, t) in titles.indexed) '<sheet name="${_escape(t)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>'].join()}'
         '</sheets></workbook>',
     'xl/_rels/workbook.xml.rels': '<Relationships xmlns="$_package">'
-        '${[
-      for (var i = 1; i <= sheets.length; i++)
-        '<Relationship Id="rId$i" Type="$_office/worksheet" Target="worksheets/sheet$i.xml"/>'
-    ].join()}'
+        '${[for (var i = 1; i <= sheets.length; i++) '<Relationship Id="rId$i" Type="$_office/worksheet" Target="worksheets/sheet$i.xml"/>'].join()}'
         '<Relationship Id="rId${sheets.length + 1}" Type="$_office/styles" Target="styles.xml"/>'
         '</Relationships>',
     // 0 plain, 1 heading, 2 whole number, 3 number with a fraction.
@@ -149,8 +140,7 @@ String _title(String name, Set<String> taken) {
 
 String _escape(String s) => s
     // What XML 1.0 cannot hold at all.
-    .replaceAll(
-        RegExp('[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]'), '')
+    .replaceAll(RegExp('[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]'), '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')

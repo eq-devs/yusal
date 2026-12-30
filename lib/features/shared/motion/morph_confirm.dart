@@ -68,19 +68,21 @@ class _MorphRoute extends PopupRoute<bool> {
   @override
   bool get barrierDismissible => true;
   @override
-  String? get barrierLabel => cancelText;
+  String? get barrierLabel =>
+      cancelText;
   @override
   Duration get transitionDuration => const Duration(milliseconds: 520);
   @override
   Duration get reverseTransitionDuration => Motion.base;
 
   // Lightly damped, so the card lands with one small overshoot.
-  static final _spring =
-      SpringDescription.withDampingRatio(mass: 1, stiffness: 180, ratio: 0.7);
+  static final _spring = SpringDescription.withDampingRatio(
+      mass: 1, stiffness: 180, ratio: 0.7);
 
   @override
-  Simulation? createSimulation({required bool forward}) =>
-      forward && !reduced ? SpringSimulation(_spring, 0, 1, 0) : null;
+  Simulation? createSimulation({required bool forward}) => forward && !reduced
+      ? SpringSimulation(_spring, 0, 1, 0)
+      : null;
 
   @override
   Widget buildPage(BuildContext context, Animation<double> animation,
@@ -125,31 +127,30 @@ class _MorphRoute extends PopupRoute<bool> {
                     onPressed: () => Navigator.pop(context, false),
                     child: Text(barrierLabel!))),
           ] else
-            Row(children: [
-              Expanded(
-                  child: TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text(barrierLabel!))),
-              const SizedBox(width: YSpace.sm),
-              Expanded(
-                  child: FilledButton(
-                      key: const Key('confirm-ok'),
-                      style: danger
-                          ? FilledButton.styleFrom(
-                              backgroundColor: t.crit,
-                              foregroundColor: Colors.white)
-                          : null,
-                      onPressed: () {
-                        Haptic.thud();
-                        Navigator.pop(context, true);
-                      },
-                      child: Text(ok, maxLines: 1))),
-            ]),
+          Row(children: [
+            Expanded(
+                child: TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: Text(barrierLabel!))),
+            const SizedBox(width: YSpace.sm),
+            Expanded(
+                child: FilledButton(
+                    key: const Key('confirm-ok'),
+                    style: danger
+                        ? FilledButton.styleFrom(
+                            backgroundColor: t.crit,
+                            foregroundColor: Colors.white)
+                        : null,
+                    onPressed: () {
+                      Haptic.thud();
+                      Navigator.pop(context, true);
+                    },
+                    child: Text(ok, maxLines: 1))),
+          ]),
         ]));
     // The card's bottom edge stays where the button's was, lifted only as
     // far as the screen's edge asks.
-    final bottom =
-        from.bottom.clamp(0.0, screen.height - safe.bottom - YSpace.md);
+    final bottom = from.bottom.clamp(0.0, screen.height - safe.bottom - YSpace.md);
     return Theme(
         data: theme,
         child: AnimatedBuilder(
@@ -167,8 +168,7 @@ class _MorphRoute extends PopupRoute<bool> {
                           opacity: shown,
                           child: Material(
                               color: t.card,
-                              borderRadius:
-                                  BorderRadius.circular(YRadius.sheet),
+                              borderRadius: BorderRadius.circular(YRadius.sheet),
                               child: card))),
                 ]);
               }
@@ -198,10 +198,18 @@ class _MorphRoute extends PopupRoute<bool> {
                                     child: SizedBox(
                                         width: width,
                                         child: Opacity(
-                                            opacity:
-                                                Curves.easeOut.transform(shown),
-                                            child:
-                                                Transform.scale(scale: 0.5 + 0.5 * v, child: blur < 0.5 ? card : ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: card))))))))),
+                                            opacity: Curves.easeOut
+                                                .transform(shown),
+                                            child: Transform.scale(
+                                                scale: 0.5 + 0.5 * v,
+                                                child: blur < 0.5
+                                                    ? card
+                                                    : ImageFiltered(
+                                                        imageFilter:
+                                                            ui.ImageFilter.blur(
+                                                                sigmaX: blur,
+                                                                sigmaY: blur),
+                                                        child: card))))))))),
               ]);
             }));
   }
@@ -292,7 +300,8 @@ class _HoldButtonState extends State<HoldButton>
                             child: AnimatedBuilder(
                                 animation: _fill,
                                 builder: (context, _) => FractionallySizedBox(
-                                    alignment: AlignmentDirectional.centerStart,
+                                    alignment:
+                                        AlignmentDirectional.centerStart,
                                     widthFactor: _fill.value,
                                     child: const ColoredBox(
                                         color: Color(0x38000000))))),
@@ -317,7 +326,8 @@ class _Grow extends SingleChildRenderObjectWidget {
   final Size from;
   final double t;
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderGrow(from, t);
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderGrow(from, t);
   @override
   void updateRenderObject(BuildContext context, _RenderGrow renderObject) =>
       renderObject
@@ -347,7 +357,8 @@ class _RenderGrow extends RenderShiftedBox {
   void performLayout() {
     final c = child!..layout(constraints.loosen(), parentUsesSize: true);
     size = constraints.constrain(Size.lerp(_from, c.size, _t)!);
-    (c.parentData! as BoxParentData).offset = (size - c.size as Offset) / 2;
+    (c.parentData! as BoxParentData).offset =
+        (size - c.size as Offset) / 2;
   }
 
   @override

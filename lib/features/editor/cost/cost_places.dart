@@ -39,9 +39,9 @@ extension CostPlacesPart on HouseEditorState {
     return costLeft;
   }
 
-  String get _onPlan =>
-      tr3('在平面图上看', 'Жоспарда көру', 'Показать на плане', 'Show on the plan',
-          ky: 'Планда көрүү', uz: 'Rejada koʻrish');
+  String get _onPlan => tr3('在平面图上看', 'Жоспарда көру', 'Показать на плане',
+      'Show on the plan',
+      ky: 'Планда көрүү', uz: 'Rejada koʻrish');
 
   void _toPlan(String floorId, List<PlanRect> areas,
       {bool foundation = false}) {
@@ -104,10 +104,11 @@ extension CostPlacesPart on HouseEditorState {
     final ref = c.wall.ref;
     final place = wallPlace(derived, ref)!;
     final cur = c.currency;
-    final whole =
-        (costParts().of(c.wall.inner ? 'innerWalls' : 'outerWalls')?.budget ??
-                0) *
-            c.wall.share;
+    final whole = (costParts()
+                .of(c.wall.inner ? 'innerWalls' : 'outerWalls')
+                ?.budget ??
+            0) *
+        c.wall.share;
     return costPageList(wallPageOf(ref), [
       ...wallCostRows(c, costFor(ref).swaps, Tokens.of(context)),
       const SizedBox(height: 8),

@@ -24,76 +24,36 @@ import 'package:yusal/service/settings/settings.dart';
 /// entry is never rewritten; a wrong one is taken back and stays to be
 /// seen.
 extension CostSitePart on HouseEditorState {
-  String get siteTitle => tr3(
-      '采购和付款', 'Сатып алу мен төлем', 'Закупки и оплата', 'Buying and paying',
+  String get siteTitle => tr3('采购和付款', 'Сатып алу мен төлем',
+      'Закупки и оплата', 'Buying and paying',
       ky: 'Сатып алуу жана төлөм', uz: 'Xarid va toʻlov');
 
   /// Paid by stage: what was written down before the book, and the book.
   Map<String, int> get paidSoFar => paidByStage(history.present.extras);
 
   String siteKindName(SiteEventKind k) => switch (k) {
-        SiteEventKind.order => tr3('下单', 'Тапсырыс', 'Заказ', 'Ordered',
-            ky: 'Буйрутма', uz: 'Buyurtma'),
-        SiteEventKind.receive =>
-          tr3('到货', 'Келді', 'Приход', 'Received', ky: 'Келди', uz: 'Keldi'),
-        SiteEventKind.sendBack => tr3(
-            '退给卖家', 'Сатушыға қайтарылды', 'Возврат продавцу', 'Sent back',
-            ky: 'Сатуучуга кайтарылды', uz: 'Sotuvchiga qaytarildi'),
-        SiteEventKind.use => tr3('领用', 'Жұмсалды', 'Расход', 'Used',
-            ky: 'Жумшалды', uz: 'Ishlatildi'),
-        SiteEventKind.putBack => tr3(
-            '没用完放回', 'Қоймаға қайтты', 'Вернули на склад', 'Put back',
-            ky: 'Кампага кайтты', uz: 'Omborga qaytdi'),
-        SiteEventKind.spoil => tr3('损坏', 'Бүлінді', 'Брак', 'Spoiled',
-            ky: 'Бузулду', uz: 'Yaroqsiz'),
-        SiteEventKind.leftover => tr3(
-            '余料入库', 'Қалдық қоймаға', 'Остатки на склад', 'Offcuts kept',
-            ky: 'Калдык кампага', uz: 'Qoldiq omborga'),
-        SiteEventKind.contract => tr3('签合同', 'Шарт', 'Договор', 'Contract',
-            ky: 'Келишим', uz: 'Shartnoma'),
-        SiteEventKind.change => tr3(
-            '合同增减', 'Шарт өзгерісі', 'Изменение договора', 'Contract change',
-            ky: 'Келишим өзгөрүшү', uz: 'Shartnoma oʻzgarishi'),
-        SiteEventKind.pay =>
-          tr3('付款', 'Төлем', 'Оплата', 'Paid', ky: 'Төлөм', uz: 'Toʻlov'),
-        SiteEventKind.refund => tr3(
-            '收到退款', 'Қайтарылған ақша', 'Возврат денег', 'Refund',
-            ky: 'Кайтарылган акча', uz: 'Qaytarilgan pul'),
-        SiteEventKind.reverse => tr3(
-            '撤回', 'Қайтарып алу', 'Отмена записи', 'Taken back',
-            ky: 'Кайтарып алуу', uz: 'Bekor qilindi'),
+        SiteEventKind.order => tr3('下单', 'Тапсырыс', 'Заказ', 'Ordered', ky: 'Буйрутма', uz: 'Buyurtma'),
+        SiteEventKind.receive => tr3('到货', 'Келді', 'Приход', 'Received', ky: 'Келди', uz: 'Keldi'),
+        SiteEventKind.sendBack => tr3('退给卖家', 'Сатушыға қайтарылды', 'Возврат продавцу', 'Sent back', ky: 'Сатуучуга кайтарылды', uz: 'Sotuvchiga qaytarildi'),
+        SiteEventKind.use => tr3('领用', 'Жұмсалды', 'Расход', 'Used', ky: 'Жумшалды', uz: 'Ishlatildi'),
+        SiteEventKind.putBack => tr3('没用完放回', 'Қоймаға қайтты', 'Вернули на склад', 'Put back', ky: 'Кампага кайтты', uz: 'Omborga qaytdi'),
+        SiteEventKind.spoil => tr3('损坏', 'Бүлінді', 'Брак', 'Spoiled', ky: 'Бузулду', uz: 'Yaroqsiz'),
+        SiteEventKind.leftover => tr3('余料入库', 'Қалдық қоймаға', 'Остатки на склад', 'Offcuts kept', ky: 'Калдык кампага', uz: 'Qoldiq omborga'),
+        SiteEventKind.contract => tr3('签合同', 'Шарт', 'Договор', 'Contract', ky: 'Келишим', uz: 'Shartnoma'),
+        SiteEventKind.change => tr3('合同增减', 'Шарт өзгерісі', 'Изменение договора', 'Contract change', ky: 'Келишим өзгөрүшү', uz: 'Shartnoma oʻzgarishi'),
+        SiteEventKind.pay => tr3('付款', 'Төлем', 'Оплата', 'Paid', ky: 'Төлөм', uz: 'Toʻlov'),
+        SiteEventKind.refund => tr3('收到退款', 'Қайтарылған ақша', 'Возврат денег', 'Refund', ky: 'Кайтарылган акча', uz: 'Qaytarilgan pul'),
+        SiteEventKind.reverse => tr3('撤回', 'Қайтарып алу', 'Отмена записи', 'Taken back', ky: 'Кайтарып алуу', uz: 'Bekor qilindi'),
       };
 
   String entryProblemText(EntryProblem p) => switch (p) {
-        EntryProblem.repeated => tr3('这一笔已经记过', 'Бұл жазылған',
-            'Это уже записано', 'Already in the book',
-            ky: 'Бул жазылган', uz: 'Bu yozilgan'),
-        EntryProblem.nothing => tr3('写上数量或金额', 'Мөлшерін не сомасын жазыңыз',
-            'Укажите количество или сумму', 'Put in how much',
-            ky: 'Санын же суммасын жазыңыз', uz: 'Miqdor yoki summani yozing'),
-        EntryProblem.noDate => tr3(
-            '选一个日期', 'Күнін таңдаңыз', 'Выберите дату', 'Choose a day',
-            ky: 'Күнүн тандаңыз', uz: 'Sanani tanlang'),
-        EntryProblem.notInStore => tr3('库里没有这么多', 'Қоймада мұнша жоқ',
-            'На складе столько нет', 'The store does not have that much',
-            ky: 'Кампада мынча жок', uz: 'Omborda buncha yoʻq'),
-        EntryProblem.tooMuchBack => tr3('比付过的还多', 'Төленгеннен көп',
-            'Больше, чем заплачено', 'More than was paid',
-            ky: 'Төлөнгөндөн көп', uz: 'Toʻlanganidan koʻp'),
-        EntryProblem.noSuchEntry => tr3(
-            '原来那笔已经撤回',
-            'Бастапқы жазба қайтарылған',
-            'Исходная запись отменена',
-            'The entry it belongs to was taken back',
-            ky: 'Баштапкы жазуу кайтарылган',
-            uz: 'Asl yozuv bekor qilingan'),
-        EntryProblem.needed => tr3(
-            '后面的记录还用着它，先撤后面的',
-            'Кейінгі жазбалар соған сүйенеді, алдымен соларды қайтарыңыз',
-            'На ней держатся более поздние записи; сначала отмените их',
-            'Later entries rest on it; take those back first',
-            ky: 'Кийинки жазуулар ага таянат, адегенде аларды кайтарыңыз',
-            uz: 'Keyingi yozuvlar unga tayanadi, avval ularni bekor qiling'),
+        EntryProblem.repeated => tr3('这一笔已经记过', 'Бұл жазылған', 'Это уже записано', 'Already in the book', ky: 'Бул жазылган', uz: 'Bu yozilgan'),
+        EntryProblem.nothing => tr3('写上数量或金额', 'Мөлшерін не сомасын жазыңыз', 'Укажите количество или сумму', 'Put in how much', ky: 'Санын же суммасын жазыңыз', uz: 'Miqdor yoki summani yozing'),
+        EntryProblem.noDate => tr3('选一个日期', 'Күнін таңдаңыз', 'Выберите дату', 'Choose a day', ky: 'Күнүн тандаңыз', uz: 'Sanani tanlang'),
+        EntryProblem.notInStore => tr3('库里没有这么多', 'Қоймада мұнша жоқ', 'На складе столько нет', 'The store does not have that much', ky: 'Кампада мынча жок', uz: 'Omborda buncha yoʻq'),
+        EntryProblem.tooMuchBack => tr3('比付过的还多', 'Төленгеннен көп', 'Больше, чем заплачено', 'More than was paid', ky: 'Төлөнгөндөн көп', uz: 'Toʻlanganidan koʻp'),
+        EntryProblem.noSuchEntry => tr3('原来那笔已经撤回', 'Бастапқы жазба қайтарылған', 'Исходная запись отменена', 'The entry it belongs to was taken back', ky: 'Баштапкы жазуу кайтарылган', uz: 'Asl yozuv bekor qilingan'),
+        EntryProblem.needed => tr3('后面的记录还用着它，先撤后面的', 'Кейінгі жазбалар соған сүйенеді, алдымен соларды қайтарыңыз', 'На ней держатся более поздние записи; сначала отмените их', 'Later entries rest on it; take those back first', ky: 'Кийинки жазуулар ага таянат, адегенде аларды кайтарыңыз', uz: 'Keyingi yozuvlar unga tayanadi, avval ularni bekor qiling'),
       };
 
   Widget sitePage() {
@@ -126,8 +86,7 @@ extension CostSitePart on HouseEditorState {
     // Bought for a house that has changed since: still in the store.
     final odd = [
       for (final i in book.items.entries)
-        if (!known.contains(i.key) &&
-            (i.value.onHand > 0 || i.value.onTheWay > 0))
+        if (!known.contains(i.key) && (i.value.onHand > 0 || i.value.onTheWay > 0))
           i
     ];
     String count(int v, String unit) =>
@@ -140,17 +99,15 @@ extension CostSitePart on HouseEditorState {
           ListTile(
               leading: const Icon(YIcons.warning),
               title: Text(i.key),
-              subtitle: Text(tr3(
-                  '请核对到货记录，暂不计入在途数量',
+              subtitle: Text(tr3('请核对到货记录，暂不计入在途数量',
                   'Жеткізуді тексеріңіз. Жолдағысы есептелмеді',
                   'Проверьте приход. В пути пока не учтено',
                   'Check receipts. Pending orders are excluded for now.',
                   ky: 'Келген товарды текшериңиз. Жолдогу товар эсептелген жок',
                   uz: 'Kirimni tekshiring. Yoʻldagi mahsulot hisoblanmadi'))),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(
-            tr3('盖完预计', 'Біткенде шамамен', 'К концу стройки', 'When finished',
-                ky: 'Бүткөндө болжол менен', uz: 'Tugaganda taxminan'),
+        Text(tr3('盖完预计', 'Біткенде шамамен', 'К концу стройки', 'When finished',
+            ky: 'Бүткөндө болжол менен', uz: 'Tugaganda taxminan'),
             style: TextStyle(fontSize: 15, color: t.muted)),
         Text(costCash(done.total, cur),
             key: const Key('site-total'),
@@ -161,28 +118,16 @@ extension CostSitePart on HouseEditorState {
                 color: t.ink,
                 fontFeatures: const [FontFeature.tabularFigures()])),
         ...pageRows([
-          factRow(
-              tr3('已经付了', 'Төленді', 'Заплачено', 'Paid',
-                  ky: 'Төлөндү', uz: 'Toʻlandi'),
+          factRow(tr3('已经付了', 'Төленді', 'Заплачено', 'Paid', ky: 'Төлөндү', uz: 'Toʻlandi'),
               costCash(done.spent, cur),
               key: const Key('site-paid')),
           if (done.committed > 0)
-            factRow(
-                tr3('签了还没付', 'Шарт бар, төленбеген', 'По договорам осталось',
-                    'Agreed, not paid',
-                    ky: 'Келишилген, төлөнө элек',
-                    uz: 'Kelishilgan, toʻlanmagan'),
+            factRow(tr3('签了还没付', 'Шарт бар, төленбеген', 'По договорам осталось', 'Agreed, not paid', ky: 'Келишилген, төлөнө элек', uz: 'Kelishilgan, toʻlanmagan'),
                 costCash(done.committed, cur),
                 key: const Key('site-owed')),
-          factRow(
-              tr3('按预算还要花', 'Смета бойынша қалды', 'Ещё по смете',
-                  'Still by the estimate',
-                  ky: 'Смета боюнча калды', uz: 'Smeta boʻyicha qoldi'),
+          factRow(tr3('按预算还要花', 'Смета бойынша қалды', 'Ещё по смете', 'Still by the estimate', ky: 'Смета боюнча калды', uz: 'Smeta boʻyicha qoldi'),
               costCash(done.forecast, cur)),
-          factRow(
-              tr3('预备费还剩', 'Резервте қалды', 'Осталось в резерве',
-                  'Reserve left',
-                  ky: 'Резервде калды', uz: 'Zaxirada qoldi'),
+          factRow(tr3('预备费还剩', 'Резервте қалды', 'Осталось в резерве', 'Reserve left', ky: 'Резервде калды', uz: 'Zaxirada qoldi'),
               costCash(done.reserve, cur)),
         ]),
         const SizedBox(height: 10),
@@ -190,26 +135,19 @@ extension CostSitePart on HouseEditorState {
           Btn(
               key: const Key('site-pay'),
               icon: YIcons.add,
-              label: tr3('记付款或合同', 'Төлем не шарт жазу',
-                  'Записать оплату или договор', 'Record money or a contract',
-                  ky: 'Төлөм же келишим жазуу',
-                  uz: 'Toʻlov yoki shartnoma yozish'),
+              label: tr3('记付款或合同', 'Төлем не шарт жазу', 'Записать оплату или договор', 'Record money or a contract', ky: 'Төлөм же келишим жазуу', uz: 'Toʻlov yoki shartnoma yozish'),
               onPressed: recordMoney),
           Btn(
               key: const Key('site-goods'),
               icon: YIcons.list,
-              label: tr3('从清单记材料', 'Тізімнен материал жазу',
-                  'Записать материал из списка', 'Record goods from the list',
-                  ky: 'Тизмеден материал жазуу',
-                  uz: 'Roʻyxatdan material yozish'),
+              label: tr3('从清单记材料', 'Тізімнен материал жазу', 'Записать материал из списка', 'Record goods from the list', ky: 'Тизмеден материал жазуу', uz: 'Roʻyxatdan material yozish'),
               onPressed: () {
                 openCost(null);
                 update(() => costLens = 'list');
               }),
         ]),
         if (deals.isNotEmpty) ...[
-          pageHeading(tr3('合同', 'Шарттар', 'Договоры', 'Contracts',
-              ky: 'Келишимдер', uz: 'Shartnomalar')),
+          pageHeading(tr3('合同', 'Шарттар', 'Договоры', 'Contracts', ky: 'Келишимдер', uz: 'Shartnomalar')),
           ...pageRows([
             for (final c in deals)
               moneyRow(
@@ -228,8 +166,7 @@ extension CostSitePart on HouseEditorState {
           ]),
         ],
         if (goods.isNotEmpty || odd.isNotEmpty) ...[
-          pageHeading(tr3('材料', 'Материалдар', 'Материалы', 'Materials',
-              ky: 'Материалдар', uz: 'Materiallar')),
+          pageHeading(tr3('材料', 'Материалдар', 'Материалы', 'Materials', ky: 'Материалдар', uz: 'Materiallar')),
           ...pageRows([
             for (final (c, i) in goods)
               factRow(
@@ -246,8 +183,7 @@ extension CostSitePart on HouseEditorState {
           ]),
         ],
         if (events.isNotEmpty) ...[
-          pageHeading(tr3('记录', 'Жазбалар', 'Записи', 'Entries',
-              ky: 'Жазуулар', uz: 'Yozuvlar')),
+          pageHeading(tr3('记录', 'Жазбалар', 'Записи', 'Entries', ky: 'Жазуулар', uz: 'Yozuvlar')),
           ...pageRows([
             for (final x in events.reversed)
               if (x.kind != SiteEventKind.reverse) _entryRow(x, book, cur),
@@ -302,7 +238,8 @@ extension CostSitePart on HouseEditorState {
 
   /// Writes [e] in the book and on disk; the answer is why it is not there.
   Future<String?> _write(SiteEvent e) async {
-    final problem = entryProblem(history.present.extras.cost.details.events, e);
+    final problem = entryProblem(
+        history.present.extras.cost.details.events, e);
     if (problem != null) return entryProblemText(problem);
     action('RecordSite', {
       'events': [e.toJson()]
@@ -358,8 +295,7 @@ extension CostSitePart on HouseEditorState {
     final events = history.present.extras.cost.details.events;
     final open = SiteLedger.of(events).openOrders.keys.toSet();
     // Which order it came from is the family's to say.
-    if (events
-        .any((e) => open.contains(e.id) && itemOf(e) == g.first.line.id)) {
+    if (events.any((e) => open.contains(e.id) && itemOf(e) == g.first.line.id)) {
       return recordGoods(g.first);
     }
     final got = goodsGot;
@@ -373,8 +309,8 @@ extension CostSitePart on HouseEditorState {
         v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
     final had = now.all - now.left;
     double? read(String s) => s.isEmpty ? null : parseAmount(s);
-    List<SiteEvent>? entries(double v) => boughtInAll(
-        g, got, history.present.extras.cost.details.events, v * size,
+    List<SiteEvent>? entries(double v) => boughtInAll(g, got,
+        history.present.extras.cost.details.events, v * size,
         date: dayText(DateTime.now()), id: const Uuid().v4);
     var shown = true;
     final v = await askCostForm(context,
@@ -383,9 +319,7 @@ extension CostSitePart on HouseEditorState {
         fields: [
           CostField(
               'quantity',
-              tr3(
-                  '一共买了多少（要 ${n(now.all)}）',
-                  'Барлығы қанша алдыңыз (${n(now.all)} керек)',
+              tr3('一共买了多少（要 ${n(now.all)}）', 'Барлығы қанша алдыңыз (${n(now.all)} керек)',
                   'Сколько куплено всего (нужно ${n(now.all)})',
                   'Bought in all (${n(now.all)} needed)',
                   ky: 'Баары канча алдыңыз (${n(now.all)} керек)',
@@ -404,8 +338,7 @@ extension CostSitePart on HouseEditorState {
         ],
         problem: (v) => read(v['quantity']!) == null
             ? tr3('写上数量', 'Мөлшерін жазыңыз', 'Укажите количество',
-                'Put in how much',
-                ky: 'Санын жазыңыз', uz: 'Miqdorini yozing')
+                'Put in how much', ky: 'Санын жазыңыз', uz: 'Miqdorini yozing')
             : null,
         submit: (v) async {
           final write = entries(read(v['quantity']!)!);
@@ -459,8 +392,7 @@ extension CostSitePart on HouseEditorState {
       for (final x in events)
         if (x.kind == SiteEventKind.order &&
             itemOf(x) == l.id &&
-            book.openOrders.containsKey(x.id) &&
-            x.unit == l.unit)
+            book.openOrders.containsKey(x.id) && x.unit == l.unit)
           x
     ];
     final packed = l.packSize != null && l.packs != null;
@@ -490,71 +422,53 @@ extension CostSitePart on HouseEditorState {
         title: buyName(l.key),
         ok: tr3('记下', 'Жазу', 'Записать', 'Record', ky: 'Жазуу', uz: 'Yozish'),
         fields: [
-          CostField(
-              'kind',
-              tr3('发生了什么', 'Не болды', 'Что произошло', 'What happened',
-                  ky: 'Эмне болду', uz: 'Nima boʻldi'),
-              initial:
-                  (open.isEmpty ? SiteEventKind.order : SiteEventKind.receive)
-                      .name,
+          CostField('kind', tr3('发生了什么', 'Не болды', 'Что произошло', 'What happened', ky: 'Эмне болду', uz: 'Nima boʻldi'),
+              initial: (open.isEmpty ? SiteEventKind.order : SiteEventKind.receive).name,
               choices: [
                 for (final k in SiteEventKind.values)
                   if (goodsEvents.contains(k)) (k.name, siteKindName(k))
               ]),
           if (open.isNotEmpty)
-            CostField(
-                'order',
+            CostField('order',
                 tr3('到货对应订单', 'Қабылдау тапсырысы', 'Заказ поставки',
-                    'Order for receipt',
-                    ky: 'Заказ', uz: 'Buyurtma'),
+                    'Order for receipt', ky: 'Заказ', uz: 'Buyurtma'),
                 initial: open.length == 1 ? open.single.id : '@choose',
                 choices: [
                   if (open.length > 1) ('@choose', choose),
-                  (
-                    '',
-                    tr3('未关联订单', 'Тапсырыссыз', 'Без заказа', 'No order',
-                        ky: 'Заказсыз', uz: 'Buyurtmasiz')
-                  ),
+                  ('', tr3('未关联订单', 'Тапсырыссыз', 'Без заказа',
+                      'No order', ky: 'Заказсыз', uz: 'Buyurtmasiz')),
                   for (final (index, order) in open.indexed)
-                    (
-                      order.id,
-                      '#${index + 1} ${order.date} · ${book.openOrders[order.id]! / 100} ${unitName(order.unit)} · ${order.vendor}'
-                    )
+                    (order.id,
+                      '#${index + 1} ${order.date} · ${book.openOrders[order.id]! / 100} ${unitName(order.unit)} · ${order.vendor}')
                 ]),
-          CostField(
-              'quantity',
-              tr3('数量', 'Мөлшері', 'Количество', 'How much',
-                  ky: 'Саны', uz: 'Miqdori'),
-              number: true,
-              suffix: unit),
-          CostField('vendor',
-              tr3('哪家', 'Кім', 'Поставщик', 'Supplier', ky: 'Ким', uz: 'Kim')),
-          CostField(
-              'date', tr3('日期', 'Күні', 'Дата', 'Day', ky: 'Күнү', uz: 'Sana'),
+          CostField('quantity', tr3('数量', 'Мөлшері', 'Количество', 'How much', ky: 'Саны', uz: 'Miqdori'),
+              number: true, suffix: unit),
+          CostField('vendor', tr3('哪家', 'Кім', 'Поставщик', 'Supplier', ky: 'Ким', uz: 'Kim')),
+          CostField('date', tr3('日期', 'Күні', 'Дата', 'Day', ky: 'Күнү', uz: 'Sana'),
               day: true, initial: dayText(DateTime.now())),
-        ], submit: (v) async {
-      final why = await _write(entry(v));
-      if (why != null && !shown && mounted) notify(why);
-      return why;
-    }, problem: (v) {
-      if (v['kind'] == SiteEventKind.receive.name && v['order'] == '@choose') {
-        return choose;
-      }
-      final receipt = entry(v);
-      final p =
-          entryProblem(history.present.extras.cost.details.events, receipt);
-      if (receipt.kind == SiteEventKind.receive &&
-          p == EntryProblem.noSuchEntry) {
-        return tr3(
-            '请核对订单、供应商和未收数量',
-            'Тапсырысты, сатушыны және қалдықты тексеріңіз',
-            'Проверьте заказ, поставщика и остаток',
-            'Check order, supplier and remaining quantity',
-            ky: 'Заказды, сатуучуну жана калдыкты текшериңиз',
-            uz: 'Buyurtma, yetkazib beruvchi va qoldiqni tekshiring');
-      }
-      return p == null ? null : entryProblemText(p);
-    });
+        ],
+        submit: (v) async {
+          final why = await _write(entry(v));
+          if (why != null && !shown && mounted) notify(why);
+          return why;
+        },
+        problem: (v) {
+          if (v['kind'] == SiteEventKind.receive.name &&
+              v['order'] == '@choose') {
+            return choose;
+          }
+          final receipt = entry(v);
+          final p = entryProblem(
+              history.present.extras.cost.details.events, receipt);
+          if (receipt.kind == SiteEventKind.receive &&
+              p == EntryProblem.noSuchEntry) {
+            return tr3('请核对订单、供应商和未收数量', 'Тапсырысты, сатушыны және қалдықты тексеріңіз',
+                'Проверьте заказ, поставщика и остаток', 'Check order, supplier and remaining quantity',
+                ky: 'Заказды, сатуучуну жана калдыкты текшериңиз',
+                uz: 'Buyurtma, yetkazib beruvchi va qoldiqni tekshiring');
+          }
+          return p == null ? null : entryProblemText(p);
+        });
     shown = false;
   }
 
@@ -588,58 +502,40 @@ extension CostSitePart on HouseEditorState {
                 : deal.vendor,
         ok: tr3('记下', 'Жазу', 'Записать', 'Record', ky: 'Жазуу', uz: 'Yozish'),
         fields: [
-          CostField(
-              'kind',
-              tr3('记什么', 'Не жазамыз', 'Что записать', 'What it is',
-                  ky: 'Эмне жазабыз', uz: 'Nima yoziladi'),
+          CostField('kind', tr3('记什么', 'Не жазамыз', 'Что записать', 'What it is', ky: 'Эмне жазабыз', uz: 'Nima yoziladi'),
               initial: SiteEventKind.pay.name,
               choices: [
                 for (final k in [
                   SiteEventKind.pay,
-                  if (deal == null)
-                    SiteEventKind.contract
-                  else
-                    SiteEventKind.change,
+                  if (deal == null) SiteEventKind.contract else SiteEventKind.change,
                   SiteEventKind.refund,
                 ])
                   (k.name, siteKindName(k))
               ]),
-          CostField(
-              'amount',
-              tr3('金额', 'Сомасы', 'Сумма', 'Amount',
-                  ky: 'Суммасы', uz: 'Summa'),
-              number: true,
-              suffix: currencySymbol(cur)),
+          CostField('amount', tr3('金额', 'Сомасы', 'Сумма', 'Amount', ky: 'Суммасы', uz: 'Summa'),
+              number: true, suffix: currencySymbol(cur)),
           if (deal == null) ...[
-            CostField(
-                'stage',
-                tr3('哪个阶段', 'Қай кезең', 'Какой этап', 'Which stage',
-                    ky: 'Кайсы этап', uz: 'Qaysi bosqich'),
+            CostField('stage', tr3('哪个阶段', 'Қай кезең', 'Какой этап', 'Which stage', ky: 'Кайсы этап', uz: 'Qaysi bosqich'),
                 initial: stage ?? stageCosts.keys.first,
                 choices: [
                   for (final s in stageCosts.keys) (s, this.costStageName(s))
                 ]),
-            CostField(
-                'vendor',
-                tr3('付给谁', 'Кімге', 'Кому', 'To whom',
-                    ky: 'Кимге', uz: 'Kimga')),
+            CostField('vendor', tr3('付给谁', 'Кімге', 'Кому', 'To whom', ky: 'Кимге', uz: 'Kimga')),
           ],
-          CostField(
-              'date', tr3('日期', 'Күні', 'Дата', 'Day', ky: 'Күнү', uz: 'Sana'),
+          CostField('date', tr3('日期', 'Күні', 'Дата', 'Day', ky: 'Күнү', uz: 'Sana'),
               day: true, initial: dayText(DateTime.now())),
-          CostField(
-              'note',
-              tr3('备注', 'Ескерту', 'Примечание', 'Note',
-                  ky: 'Эскертүү', uz: 'Izoh')),
-        ], submit: (v) async {
-      final why = await _write(entry(v));
-      if (why != null && !open && mounted) notify(why);
-      return why;
-    }, problem: (v) {
-      final p =
-          entryProblem(history.present.extras.cost.details.events, entry(v));
-      return p == null ? null : entryProblemText(p);
-    });
+          CostField('note', tr3('备注', 'Ескерту', 'Примечание', 'Note', ky: 'Эскертүү', uz: 'Izoh')),
+        ],
+        submit: (v) async {
+          final why = await _write(entry(v));
+          if (why != null && !open && mounted) notify(why);
+          return why;
+        },
+        problem: (v) {
+          final p = entryProblem(
+              history.present.extras.cost.details.events, entry(v));
+          return p == null ? null : entryProblemText(p);
+        });
     open = false;
   }
 
@@ -666,11 +562,7 @@ extension CostSitePart on HouseEditorState {
         'Most to spend on it',
         ky: 'Ушул этапка эң көбү', uz: 'Shu bosqichga koʻpi bilan');
     return pageRows([
-      factRow(
-          whole,
-          sum == null
-              ? tr3('没有', 'жоқ', 'нет', 'no', ky: 'жок', uz: 'yoʻq')
-              : costCash(sum, cur),
+      factRow(whole, sum == null ? tr3('没有', 'жоқ', 'нет', 'no', ky: 'жок', uz: 'yoʻq') : costCash(sum, cur),
           key: const Key('stage-contract'), onTap: () async {
         if (sum != null) {
           // Back to the lines it is made of; the sum is on the undo.
@@ -688,8 +580,7 @@ extension CostSitePart on HouseEditorState {
       factRow(
           most,
           limit == null
-              ? tr3('没定', 'белгісіз', 'не задано', 'not set',
-                  ky: 'коюлган эмес', uz: 'belgilanmagan')
+              ? tr3('没定', 'белгісіз', 'не задано', 'not set', ky: 'коюлган эмес', uz: 'belgilanmagan')
               : room == null
                   ? costCash(limit, cur)
                   : room.over

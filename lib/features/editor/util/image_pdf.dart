@@ -72,9 +72,7 @@ class ImagePdf {
     out.add(const [0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]);
     object('<< /Type /Catalog /Pages 2 0 R >>');
     object('<< /Type /Pages /Count ${_pages.length} /Kids ['
-        '${[
-      for (var i = 0; i < _pages.length; i++) '${pageObject(i)} 0 R'
-    ].join(' ')}'
+        '${[for (var i = 0; i < _pages.length; i++) '${pageObject(i)} 0 R'].join(' ')}'
         '] >>');
     object('<<'
         '${title == null ? '' : ' /Title ${_textString(title!)}'}'
@@ -82,7 +80,8 @@ class ImagePdf {
         ' >>');
     for (var i = 0; i < _pages.length; i++) {
       final page = _pages[i];
-      final scale = math.min(pageWidth / page.width, pageHeight / page.height);
+      final scale =
+          math.min(pageWidth / page.width, pageHeight / page.height);
       final w = page.width * scale;
       final h = page.height * scale;
       final content = latin1.encode('q ${_n(w)} 0 0 ${_n(h)} '

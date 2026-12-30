@@ -25,6 +25,9 @@ Cyrillic letters that look Latin, and the cross in a size (`x`, `х`, `*`,
 | `brick` | pcs | size, strength and body | `250×120×65 M125 solid` |
 | `blockAerated` | m3 | size as bought, density | `600×200×300 D500` |
 | `blockCinder` | pcs | size, strength | `390×190×188 M50` |
+| `brickSilicate`, `brickConcrete` | pcs | size, strength | `250×120×65 M150` |
+| `blockFoam`, `blockPolystyrene` | pcs | size, density | `600×200×300 D600` |
+| `blockSand`, `blockClaydite`, `blockCeramic` | pcs | size, strength | `390×190×188 M75` |
 | `cement` | t | type and strength | `CEM I 42.5` |
 | `sand` | m3 | | `natural` |
 | `crushedStone` | m3 | fraction, mm | `5-20` |
@@ -42,12 +45,22 @@ the thickness drawn.
 
 ### Quality words
 
+The bricks and blocks are the app's `masonry_catalog.dart`. A density mark
+(`D500`) is not a strength, and neither says that a wall may carry a load.
+
 | | |
 |---|---|
 | Sheets | `0.4 PE`, `0.45 PE`, `0.5 PE`, `0.7 PE`, `0.45 PEMA`, `0.5 PEMA`, `0.5 PUR`, `0.4 Zn`, `0.5 Zn` |
 | Timber | `1 dry`, `1 wet`, `2 dry`, `2 wet`, `3 wet` |
-| Aerated block | `D400`, `D500`, `D600` |
+| Aerated block | `D400`, `D500`, `D600`, `D700` |
+| Foam block | `D500`, `D600`, `D700`, `D800` |
+| Polystyrene concrete block | `D400`, `D500`, `D600` |
 | Brick | `M75 hollow`, `M100 hollow`, `M125 hollow`, `M100 solid`, `M125 solid`, `M150 solid` |
+| Sand-lime brick | `M100`, `M125`, `M150`, `M200` |
+| Concrete brick | `M100`, `M150`, `M200` |
+| Sand-cement block | `M50`, `M75`, `M100` |
+| Expanded clay block | `M35`, `M50`, `M75` |
+| Large ceramic block | `M75`, `M100`, `M125`, `M150` |
 | Cinder block | `M35`, `M50`, `M75`, `M100` |
 
 ## Parts priced whole

@@ -1,3 +1,4 @@
+
 import 'package:flutter/gestures.dart' show PointerHoverEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RendererBinding;
@@ -66,15 +67,13 @@ class _MagneticState extends State<Magnetic> {
           onPointerUp: _home,
           onPointerCancel: _home,
           child: motor.MotionBuilder<Offset>(
-              value: _pull,
-              // Out quickly, home with a little overshoot.
-              motion: _pull == Offset.zero
-                  ? Motion.releaseSpring
-                  : Motion.quickSpring,
-              converter: const motor.OffsetMotionConverter(),
-              child: widget.child,
-              builder: (context, o, child) =>
-                  Transform.translate(offset: o, child: child))));
+          value: _pull,
+          // Out quickly, home with a little overshoot.
+          motion: _pull == Offset.zero ? Motion.releaseSpring : Motion.quickSpring,
+          converter: const motor.OffsetMotionConverter(),
+          child: widget.child,
+          builder: (context, o, child) =>
+              Transform.translate(offset: o, child: child))));
 }
 
 /// Shows [child] only while a mouse is over [area], for secondary controls
@@ -176,8 +175,8 @@ class _SpotlightState extends State<Spotlight> {
       onHover: (e) => _at.value = e.localPosition,
       onExit: (_) => _at.value = null,
       child: CustomPaint(
-          foregroundPainter: _SpotPainter(
-              _at, widget.borderRadius, widget.radius, widget.strength),
+          foregroundPainter: _SpotPainter(_at, widget.borderRadius,
+              widget.radius, widget.strength),
           child: widget.child));
 }
 
@@ -253,7 +252,8 @@ class _HoverMagnifierState extends State<HoverMagnifier> {
                 _at = d.localPosition;
               });
             },
-            onLongPressMoveUpdate: (d) => setState(() => _at = d.localPosition),
+            onLongPressMoveUpdate: (d) =>
+                setState(() => _at = d.localPosition),
             onLongPressEnd: (_) => setState(() {
                   _touch = false;
                   _at = null;
@@ -263,24 +263,24 @@ class _HoverMagnifierState extends State<HoverMagnifier> {
                   _at = null;
                 }),
             child: LayoutBuilder(builder: (context, c) {
-              final r = widget.radius;
-              return Stack(clipBehavior: Clip.none, children: [
-                widget.child,
-                if (at != null)
-                  Positioned(
-                      left: at.dx - r,
-                      top: at.dy - r - (_touch ? r * 1.5 : 0),
-                      width: r * 2,
-                      height: r * 2,
-                      child: IgnorePointer(
-                          child: _Loupe(
-                              at: at,
-                              size: c.biggest,
-                              zoom: widget.zoom,
-                              radius: r,
-                              child: widget.child))),
-              ]);
-            })));
+          final r = widget.radius;
+          return Stack(clipBehavior: Clip.none, children: [
+            widget.child,
+            if (at != null)
+              Positioned(
+                  left: at.dx - r,
+                  top: at.dy - r - (_touch ? r * 1.5 : 0),
+                  width: r * 2,
+                  height: r * 2,
+                  child: IgnorePointer(
+                      child: _Loupe(
+                          at: at,
+                          size: c.biggest,
+                          zoom: widget.zoom,
+                          radius: r,
+                          child: widget.child))),
+          ]);
+        })));
   }
 }
 
@@ -305,10 +305,7 @@ class _Loupe extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(color: scheme.surface, width: 3),
             boxShadow: const [
-              BoxShadow(
-                  color: Color(0x33000000),
-                  blurRadius: 14,
-                  offset: Offset(0, 6)),
+              BoxShadow(color: Color(0x33000000), blurRadius: 14, offset: Offset(0, 6)),
             ]),
         child: ClipOval(
             child: ColoredBox(

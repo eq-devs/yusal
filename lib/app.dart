@@ -77,8 +77,7 @@ abstract final class Boot {
     unawaited(Haptic.warmUp());
     await Future.wait([
       _step('session sync', ApiClient.app.syncSession),
-      _step(
-          'push',
+      _step('push',
           PushSetup(ApiClient.app, appNavigator,
                   opener: openPush, arrived: pushArrived)
               .start),
@@ -166,7 +165,8 @@ class BootGate extends StatelessWidget {
 final appNavigator = GlobalKey<NavigatorState>();
 
 /// The microphone for voice control, on phones and tablets.
-AudioDevice? voiceAudio = voiceBuiltIn && voicePlatform ? PluginAudio() : null;
+AudioDevice? voiceAudio =
+    voiceBuiltIn && voicePlatform ? PluginAudio() : null;
 
 const _locales = [
   Locale('kk'),
@@ -291,19 +291,14 @@ Widget appPage(Destination to) => switch (to) {
       ToNotices() => const NoticesPage(),
       ToNotice(:final noticeId, :final notice) =>
         NoticeDetailPage(noticeId: noticeId, notice: notice),
-      ToPost(
-        :final postId,
-        :final preview,
-        :final comments,
-        :final commentId
-      ) =>
+      ToPost(:final postId, :final preview, :final comments, :final commentId) =>
         PostPage(
             postId: postId,
             preview: preview,
             comments: comments,
             commentId: commentId),
       ToCritiques(:final post, :final onEdit) =>
-        CritiquesPage(post: post, onEdit: onEdit),
+          CritiquesPage(post: post, onEdit: onEdit),
       ToPublishPost(:final entry) => PublishPostPage(entry: entry),
       ToShell() => const PlatformShell(),
       ToVision() => const VisionPage(),

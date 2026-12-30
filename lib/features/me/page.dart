@@ -28,24 +28,23 @@ import 'package:yusal/features/editor/widgets/plan_fan.dart';
 Future<void> _signOut(BuildContext context) async {
   if (await confirmFrom(
           context,
-          tr3('退出登录？', 'Шығасыз ба?', 'Выйти из аккаунта?',
-              'Sign out of the account?',
-              ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
-          body: tr3(
-              '你的房子留在这台手机上，再登录这个账号就能看到。',
-              'Үйлеріңіз осы телефонда қалады, осы аккаунтпен қайта кірсеңіз көрінеді.',
-              'Ваши дома останутся на телефоне. Они появятся, когда вы снова войдёте в этот аккаунт.',
-              'Your houses stay on this phone. Sign in to this account again to see them.',
-              ky:
-                  'Үйлөрүңүз ушул телефондо калат, ушул аккаунтка кайра кирсеңиз көрүнөт.',
-              uz:
-                  'Uylaringiz shu telefonda qoladi, shu akkauntga qayta kirsangiz koʻrinadi.'),
+          tr3(
+              '退出登录？',
+              'Шығасыз ба?',
+              'Выйти из аккаунта?',
+              'Sign out of the account?', ky: 'Аккаунттан чыгасызбы?', uz: 'Akkauntdan chiqasizmi?'),
+          body: tr3('你的房子留在这台手机上，再登录这个账号就能看到。', 'Үйлеріңіз осы телефонда қалады, осы аккаунтпен қайта кірсеңіз көрінеді.', 'Ваши дома останутся на телефоне. Они появятся, когда вы снова войдёте в этот аккаунт.', 'Your houses stay on this phone. Sign in to this account again to see them.', ky: 'Үйлөрүңүз ушул телефондо калат, ушул аккаунтка кайра кирсеңиз көрүнөт.', uz: 'Uylaringiz shu telefonda qoladi, shu akkauntga qayta kirsangiz koʻrinadi.'),
           icon: YIcons.logout,
-          ok: tr3('退出', 'Шығу', 'Выйти', 'Sign out',
-              ky: 'Чыгуу', uz: 'Chiqish')) &&
+          ok: tr3('退出', 'Шығу',
+              'Выйти',
+              'Sign out', ky: 'Чыгуу', uz: 'Chiqish')) &&
       context.mounted) {
     await attempt(
-        context, () => context.read(authRepositoryProvider).signOut());
+        context,
+        () => context
+            .read(
+                authRepositoryProvider)
+            .signOut());
   }
 }
 
@@ -62,8 +61,8 @@ class MePage extends ConsumerWidget {
     // lazy list rebuilt (and reloaded) the ones at the edge of its cache
     // over and over while their height changed.
     return PageScaffold(
-        title: tr3(
-            '我发布的房子', 'Жарияланған үйлерім', 'Мои публикации', 'My posts',
+        title: tr3('我发布的房子', 'Жарияланған үйлерім', 'Мои публикации',
+            'My posts',
             ky: 'Менин жарыяларым', uz: 'Mening eʼlonlarim'),
         body: OnChange(
             builder: (context) => context.session.currentAccount == null
@@ -107,11 +106,11 @@ class _MeSheetState extends ConsumerState<MeSheet> {
       final nav = ShellNav.maybeOf(context);
       final t = YTokens.of(context);
       // The rows' figures arrive after the rows: a row never waits.
-      final counts = account == null
-          ? null
-          : ref.watch(meCountsProvider(account.id)).valueOrNull;
-      final votes =
-          ref.watch(visionVotesProvider).valueOrNull?.mine.length ?? 0;
+      final counts =
+          account == null
+              ? null
+              : ref.watch(meCountsProvider(account.id)).valueOrNull;
+      final votes = ref.watch(visionVotesProvider).valueOrNull?.mine.length ?? 0;
       String? count(int? n) => n == null || n == 0 ? null : '$n';
       return SafeArea(
           child: SingleChildScrollView(
@@ -125,9 +124,7 @@ class _MeSheetState extends ConsumerState<MeSheet> {
                     Row(children: [
                       Expanded(
                           child: account == null
-                              ? Text(
-                                  tr3('我的', 'Менің', 'Профиль', 'Profile',
-                                      ky: 'Профиль', uz: 'Profil'),
+                              ? Text(tr3('我的', 'Менің', 'Профиль', 'Profile', ky: 'Профиль', uz: 'Profil'),
                                   style: YText.title)
                               : _AccountHeader(account: account)),
                       IconButton.filledTonal(
@@ -153,7 +150,8 @@ class _MeSheetState extends ConsumerState<MeSheet> {
                           icon: YIcons.home,
                           title: tr3('我发布的房子', 'Жарияланған үйлерім',
                               'Мои публикации', 'My posts',
-                              ky: 'Менин жарыяларым', uz: 'Mening eʼlonlarim'),
+                              ky: 'Менин жарыяларым',
+                              uz: 'Mening eʼlonlarim'),
                           value: count(counts?.posts),
                           onTap: () => pushPage<void>(
                               context,
@@ -168,8 +166,8 @@ class _MeSheetState extends ConsumerState<MeSheet> {
                       SettingsRow(
                           key: const Key('me-favourites'),
                           icon: YIcons.heart,
-                          title: tr3(
-                              '收藏', 'Таңдаулы', 'Избранное', 'Favourites',
+                          title: tr3('收藏', 'Таңдаулы', 'Избранное',
+                              'Favourites',
                               ky: 'Тандалгандар', uz: 'Sevimlilar'),
                           value: count(counts?.favourites),
                           onTap: () => pushPage<void>(
@@ -181,8 +179,8 @@ class _MeSheetState extends ConsumerState<MeSheet> {
                       SettingsRow(
                           key: const Key('me-backup'),
                           icon: YIcons.cloud,
-                          title: tr3('备份', 'Сақтық көшірме', 'Резервные копии',
-                              'Backups',
+                          title: tr3('备份', 'Сақтық көшірме',
+                              'Резервные копии', 'Backups',
                               ky: 'Резервдик көчүрмөлөр',
                               uz: 'Zaxira nusxalar'),
                           value: switch (counts?.backedUp) {
@@ -198,16 +196,15 @@ class _MeSheetState extends ConsumerState<MeSheet> {
                         title: _visionTitle(),
                         value: votes == 0
                             ? null
-                            : tr3('投了 $votes 票', '$votes дауыс',
-                                'Голосов: $votes', '$votes voted',
-                                ky: '$votes добуш', uz: '$votes ovoz'),
+                            : tr3('投了 $votes 票', '$votes дауыс', 'Голосов: $votes', '$votes voted', ky: '$votes добуш', uz: '$votes ovoz'),
                         onTap: () => pushPage<void>(
                             context, (_) => pageFor(const ToVision()))),
                     SettingsRow(
                         key: const Key('me-feedback'),
                         icon: YIcons.chat,
-                        title: tr3('意见反馈', 'Пікір қалдыру', 'Обратная связь',
-                            'Feedback', ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
+                        title: tr3('意见反馈', 'Пікір қалдыру',
+                            'Обратная связь', 'Feedback',
+                            ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
                         onTap: () => pushPage<void>(
                             context, (_) => const FeedbackPage())),
                     // Leaving is last and quiet: not one more row to
@@ -222,9 +219,7 @@ class _MeSheetState extends ConsumerState<MeSheet> {
                                       foregroundColor: t.muted,
                                       minimumSize: const Size(0, yTouch)),
                                   onPressed: () => _signOut(context),
-                                  child: Text(tr3(
-                                      '退出登录', 'Шығу', 'Выйти', 'Sign out',
-                                      ky: 'Чыгуу', uz: 'Chiqish'))))),
+                                  child: Text(tr3('退出登录', 'Шығу', 'Выйти', 'Sign out', ky: 'Чыгуу', uz: 'Chiqish'))))),
                     ],
                   ])));
     });
@@ -253,16 +248,13 @@ class _Stats extends StatelessWidget {
                   child: FigureRow(key: const Key('me-stats'), children: [
                     Figure(
                         value: '${posts.length}',
-                        label: tr3('房子', 'Үй', 'Дома', 'Houses',
-                            ky: 'Үй', uz: 'Uy')),
+                        label: tr3('房子', 'Үй', 'Дома', 'Houses', ky: 'Үй', uz: 'Uy')),
                     Figure(
                         value: '$likes',
-                        label: tr3('被收藏', 'Таңдаулыда', 'В избранном', 'Saves',
-                            ky: 'Тандалган', uz: 'Saqlangan')),
+                        label: tr3('被收藏', 'Таңдаулыда', 'В избранном', 'Saves', ky: 'Тандалган', uz: 'Saqlangan')),
                     Figure(
                         value: '$comments',
-                        label: tr3('点评', 'Пікір', 'Отзывы', 'Reviews',
-                            ky: 'Пикир', uz: 'Sharh')),
+                        label: tr3('点评', 'Пікір', 'Отзывы', 'Reviews', ky: 'Пикир', uz: 'Sharh')),
                   ])));
         });
   }
@@ -282,40 +274,28 @@ class _GuestCard extends StatelessWidget {
             boxShadow: t.softShadow),
         child: AuroraBackdrop(
             child: YCard(
-                color: Colors.transparent,
-                padding: const EdgeInsets.all(YSpace.xl),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                          tr3(
-                              '登录后可以分享作品、评论和备份设计',
-                              'Кіріп, бөлісіңіз, пікір жазыңыз және сақтаңыз',
-                              'Войдите, чтобы делиться, комментировать и сохранять',
-                              'Sign in to share, comment and back up',
-                              ky: 'Бөлүшүү, комментарий жазуу жана сактоо үчүн кириңиз',
-                              uz: 'Ulashish, izoh yozish va saqlash uchun kiring'),
-                          style: YText.heading),
-                      const SizedBox(height: YSpace.xs),
-                      Text(
-                          tr3(
-                              '浏览和画图不需要账号。',
-                              'Қарау мен сызу үшін аккаунт қажет емес.',
-                              'Смотреть и чертить можно без аккаунта.',
-                              'You can browse and draw without an account.',
-                              ky: 'Аккаунтсуз эле карап чыгып, чийсеңиз болот.',
-                              uz: 'Akkauntsiz ham koʻrib, chizishingiz mumkin.'),
-                          style: YText.label.copyWith(color: t.muted)),
-                      const SizedBox(height: YSpace.lg),
-                      Magnetic(
-                          child: Glow(
-                              strength: 0.8,
-                              child: FilledButton(
-                                  onPressed: () => requireLogin(context),
-                                  child: Text(tr3(
-                                      '登录或注册', 'Кіру', 'Войти', 'Sign in',
-                                      ky: 'Кирүү', uz: 'Kirish'))))),
-                    ]))));
+        color: Colors.transparent,
+        padding: const EdgeInsets.all(YSpace.xl),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+              tr3('登录后可以分享作品、评论和备份设计', 'Кіріп, бөлісіңіз, пікір жазыңыз және сақтаңыз',
+                  'Войдите, чтобы делиться, комментировать и сохранять',
+                  'Sign in to share, comment and back up', ky: 'Бөлүшүү, комментарий жазуу жана сактоо үчүн кириңиз', uz: 'Ulashish, izoh yozish va saqlash uchun kiring'),
+              style: YText.heading),
+          const SizedBox(height: YSpace.xs),
+          Text(
+              tr3('浏览和画图不需要账号。', 'Қарау мен сызу үшін аккаунт қажет емес.',
+                  'Смотреть и чертить можно без аккаунта.',
+                  'You can browse and draw without an account.', ky: 'Аккаунтсуз эле карап чыгып, чийсеңиз болот.', uz: 'Akkauntsiz ham koʻrib, chizishingiz mumkin.'),
+              style: YText.label.copyWith(color: t.muted)),
+          const SizedBox(height: YSpace.lg),
+          Magnetic(
+              child: Glow(
+                  strength: 0.8,
+                  child: FilledButton(
+                  onPressed: () => requireLogin(context),
+                  child: Text(tr3('登录或注册', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))))),
+        ]))));
   }
 }
 
@@ -345,22 +325,19 @@ class _AccountHeader extends StatelessWidget {
               return n == 0
                   ? const SizedBox.shrink()
                   : Text(
-                      tr3('$n 套房子', '$n үй', 'Домов: $n',
-                          n == 1 ? '1 house' : '$n houses',
-                          ky: '$n үй', uz: '$n ta uy'),
+                      tr3('$n 套房子', '$n үй', 'Домов: $n', n == 1 ? '1 house' : '$n houses', ky: '$n үй', uz: '$n ta uy'),
                       key: const Key('me-houses'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: YText.label.copyWith(color: t.muted));
             }),
+
       ])),
       IconButton(
-          tooltip: tr3('改称呼', 'Атын өзгерту', 'Изменить имя', 'Change the name',
-              ky: 'Атын өзгөртүү', uz: 'Ismni oʻzgartirish'),
+          tooltip: tr3('改称呼', 'Атын өзгерту', 'Изменить имя', 'Change the name', ky: 'Атын өзгөртүү', uz: 'Ismni oʻzgartirish'),
           icon: const Icon(YIcons.edit),
           onPressed: () async {
-            final name = await askText(
-                context, tr3('称呼', 'Аты', 'Имя', 'Name', ky: 'Аты', uz: 'Ism'),
+            final name = await askText(context, tr3('称呼', 'Аты', 'Имя', 'Name', ky: 'Аты', uz: 'Ism'),
                 initial: account.displayName, lines: 1);
             if (name != null && context.mounted) {
               await attempt(context,
@@ -398,7 +375,8 @@ class _MyPosts extends StatelessWidget {
                         children: [
                           for (final post in list)
                             SizedBox(
-                                width: width, child: card(context, post, 120)),
+                                width: width,
+                                child: card(context, post, 120)),
                         ]);
                   }));
   }
@@ -425,15 +403,14 @@ class _NoPosts extends StatelessWidget {
         art: const PlanFan(),
         title: tr3('把你的第一栋房子发出来', 'Алғашқы үйіңізді жариялаңыз',
             'Опубликуйте свой первый дом', 'Publish your first house',
-            ky: 'Биринчи үйүңүздү жарыялаңыз',
-            uz: 'Birinchi uyingizni eʼlon qiling'),
+            ky: 'Биринчи үйүңүздү жарыялаңыз', uz: 'Birinchi uyingizni eʼlon qiling'),
         action: nav == null
             ? null
             : FilledButton(
                 key: const Key('me-posts-empty-go'),
                 onPressed: () => nav.go(ShellTab.houses),
-                child: Text(tr3(
-                    '去我的家', 'Үйіме өту', 'Открыть мой дом', 'Open My home',
+                child: Text(tr3('去我的家', 'Үйіме өту', 'Открыть мой дом',
+                    'Open My home',
                     ky: 'Үйүмө өтүү', uz: 'Uyimni ochish'))));
   }
 }
@@ -449,8 +426,7 @@ class FavouritesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     watchLang(context);
     return PageScaffold(
-        title: tr3('收藏', 'Таңдаулы', 'Избранное', 'Favourites',
-            ky: 'Тандалгандар', uz: 'Sevimlilar'),
+        title: tr3('收藏', 'Таңдаулы', 'Избранное', 'Favourites', ky: 'Тандалгандар', uz: 'Sevimlilar'),
         body: Live<List<HousePost>>(
             provider: favouritesProvider,
             builder: (context, houses) {
@@ -460,27 +436,24 @@ class FavouritesPage extends StatelessWidget {
                     art: const PlanFan(badge: YIcons.heart),
                     title: tr3('把喜欢的房子收藏起来', 'Ұнаған үйлерді сақтаңыз',
                         'Сохраняйте понравившиеся дома', 'Save houses you like',
-                        ky: 'Жаккан үйлөрдү сактаңыз',
-                        uz: 'Yoqqan uylarni saqlang'),
+                        ky: 'Жаккан үйлөрдү сактаңыз', uz: 'Yoqqan uylarni saqlang'),
                     action: onBrowse == null
                         ? null
                         : FilledButton(
-                            key: const Key('fav-empty-browse'),
-                            onPressed: () {
-                              // Pushed above the shell: back to it, on the feed.
-                              Navigator.of(context).pop();
-                              onBrowse!();
-                            },
-                            child: Text(tr3('去看看房子', 'Үйлерді қарау',
-                                'Смотреть дома', 'Browse houses',
-                                ky: 'Үйлөрдү көрүү', uz: 'Uylarni koʻrish'))),
+                        key: const Key('fav-empty-browse'),
+                        onPressed: () {
+                          // Pushed above the shell: back to it, on the feed.
+                          Navigator.of(context).pop();
+                          onBrowse!();
+                        },
+                        child: Text(tr3('去看看房子', 'Үйлерді қарау',
+                            'Смотреть дома', 'Browse houses',
+                            ky: 'Үйлөрдү көрүү', uz: 'Uylarni koʻrish'))),
                     body: tr3(
                         '在房子上点 ♡，就会出现在这里',
                         'Үйдегі ♡ белгісін басыңыз',
                         'Нажмите ♡ на доме, и он появится здесь',
-                        'Tap ♡ on a house and it shows up here',
-                        ky: 'Үйдөгү ♡ белгисин бассаңыз, ал ушул жерде көрүнөт',
-                        uz: 'Uydagi ♡ ni bossangiz, u shu yerda koʻrinadi'));
+                        'Tap ♡ on a house and it shows up here', ky: 'Үйдөгү ♡ белгисин бассаңыз, ал ушул жерде көрүнөт', uz: 'Uydagi ♡ ni bossangiz, u shu yerda koʻrinadi'));
               }
               return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -502,6 +475,5 @@ class FavouritesPage extends StatelessWidget {
 
 /// "愿景": what Üisal will add next, each as a coming-soon concept people
 /// can vote for.
-String _visionTitle() => tr3('接下来要做的功能', 'Келесі мүмкіндіктер',
-    'Что мы сделаем дальше', "What we'll build next",
-    ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar');
+String _visionTitle() =>
+    tr3('接下来要做的功能', 'Келесі мүмкіндіктер', 'Что мы сделаем дальше', "What we'll build next", ky: 'Кийинки мүмкүнчүлүктөр', uz: 'Keyingi imkoniyatlar');

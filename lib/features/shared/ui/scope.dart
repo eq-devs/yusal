@@ -258,7 +258,9 @@ class _LiveState<T> extends ConsumerState<Live<T>> {
                         child: Text(failureText(error),
                             textAlign: TextAlign.center)),
                     const SizedBox(height: 12),
-                    OutlinedButton(onPressed: _reload, child: Text(retryText)),
+                    OutlinedButton(
+                        onPressed: _reload,
+                        child: Text(retryText)),
                   ])));
     }
     return widget.builder(context, value.requireValue);

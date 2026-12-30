@@ -130,8 +130,8 @@ final class HttpBackupRepository implements BackupRepository {
   Future<DateTime?> lastBackedUp() async {
     // An older server ignores summary and sends the houses too; only the
     // dates are read either way.
-    final list = await api
-        .request('GET', '/client/backups', query: {'summary': 'true'}) as List;
+    final list = await api.request('GET', '/client/backups',
+        query: {'summary': 'true'}) as List;
     DateTime? last;
     for (final b in list) {
       final at = DateTime.parse((b as Map)['backed_up_at'] as String);

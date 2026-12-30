@@ -82,99 +82,82 @@ class Seg<T> extends StatelessWidget {
             // The track is a shallow well and the thumb sits raised in it,
             // so the choice reads as lifted out of the row.
             child: InnerShadow(
-                color: Colors.black.withValues(alpha: t.dark ? 0.35 : 0.10),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                    padding: const EdgeInsets.all(3),
-                    // One thumb slides to the chosen segment.
-                    child: ThumbRow(
-                        selected: items.indexWhere((e) => e.$1 == value),
-                        color: t.panel,
-                        radius: 9,
-                        shadow:
-                            Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
-                        children: [
-                          for (final (i, (v, text)) in items.indexed)
-                            Semantics(
-                                button: true,
-                                selected: v == value,
-                                child: SizedBox(
-                                    width: width,
-                                    child: Material(
-                                        color: Colors.transparent,
-                                        child: InkWell(
-                                            borderRadius:
-                                                BorderRadius.circular(9),
-                                            onTap: () {
-                                              if (v != value) {
-                                                Haptic.tick();
-                                              }
-                                              onChanged(v);
-                                            },
-                                            child: Padding(
-                                                padding: width == null
-                                                    ? const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 12,
-                                                        vertical: 6)
-                                                    : const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 6,
-                                                        vertical: 11),
-                                                // Under the button's own text style.
-                                                child:
-                                                    Builder(builder: (context) {
-                                                  final style = TextStyle(
-                                                      fontSize: 13,
-                                                      height: 1.2,
-                                                      color: v == value
-                                                          ? t.ink
-                                                          : t.muted,
-                                                      fontWeight: v == value
-                                                          ? FontWeight.w700
-                                                          : FontWeight.w500);
-                                                  final name = Text(text,
-                                                      textAlign: width == null
-                                                          ? null
-                                                          : TextAlign.center,
-                                                      textScaler: width == null
-                                                          ? null
-                                                          : _fitting(
-                                                              context,
-                                                              text,
-                                                              style,
-                                                              width - 12),
-                                                      style: style);
-                                                  final note = notes == null ||
-                                                          i >= notes!.length
-                                                      ? ''
-                                                      : notes![i];
-                                                  if (note.isEmpty) return name;
-                                                  return Column(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        name,
-                                                        const SizedBox(
-                                                            height: 2),
-                                                        FittedBox(
-                                                            fit: BoxFit
-                                                                .scaleDown,
-                                                            child: Text(note,
-                                                                maxLines: 1,
-                                                                style: TextStyle(
-                                                                    fontSize:
-                                                                        12,
-                                                                    height: 1.2,
-                                                                    color:
-                                                                        t.muted,
-                                                                    fontFeatures: const [
-                                                                      FontFeature
-                                                                          .tabularFigures()
-                                                                    ]))),
-                                                      ]);
-                                                }))))))
-                        ])))));
+            color: Colors.black.withValues(alpha: t.dark ? 0.35 : 0.10),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+            padding: const EdgeInsets.all(3),
+            // One thumb slides to the chosen segment.
+            child: ThumbRow(
+                selected: items.indexWhere((e) => e.$1 == value),
+                color: t.panel,
+                radius: 9,
+                shadow: Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
+                children: [
+              for (final (i, (v, text)) in items.indexed)
+                Semantics(
+                    button: true,
+                    selected: v == value,
+                    child: SizedBox(
+                        width: width,
+                        child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                                borderRadius: BorderRadius.circular(9),
+                                onTap: () {
+                                  if (v != value) {
+                                    Haptic.tick();
+                                  }
+                                  onChanged(v);
+                                },
+                                child: Padding(
+                                    padding: width == null
+                                        ? const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 6)
+                                        : const EdgeInsets.symmetric(
+                                            horizontal: 6, vertical: 11),
+                                    // Under the button's own text style.
+                                    child: Builder(builder: (context) {
+                                      final style = TextStyle(
+                                          fontSize: 13,
+                                          height: 1.2,
+                                          color: v == value ? t.ink : t.muted,
+                                          fontWeight: v == value
+                                              ? FontWeight.w700
+                                              : FontWeight.w500);
+                                      final name = Text(text,
+                                          textAlign: width == null
+                                              ? null
+                                              : TextAlign.center,
+                                          textScaler: width == null
+                                              ? null
+                                              : _fitting(context, text, style,
+                                                  width - 12),
+                                          style: style);
+                                      final note = notes == null ||
+                                              i >= notes!.length
+                                          ? ''
+                                          : notes![i];
+                                      if (note.isEmpty) return name;
+                                      return Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            name,
+                                            const SizedBox(height: 2),
+                                            FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Text(note,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                        fontSize: 12,
+                                                        height: 1.2,
+                                                        color: t.muted,
+                                                        fontFeatures: const [
+                                                          FontFeature
+                                                              .tabularFigures()
+                                                        ]))),
+                                          ]);
+                                    }))))))
+            ])))));
   }
 }
 
@@ -280,8 +263,7 @@ class _TabStripState extends State<TabStrip> {
                           selected: key == current,
                           button: true,
                           child: Material(
-                              color:
-                                  key == current ? t.ink : Colors.transparent,
+                              color: key == current ? t.ink : Colors.transparent,
                               borderRadius: BorderRadius.circular(999),
                               child: InkWell(
                                   key: ValueKey('tab-$key'),
@@ -296,9 +278,8 @@ class _TabStripState extends State<TabStrip> {
                                               color: key == current
                                                   ? t.panel
                                                   : t.muted,
-                                              fontWeight: key == current
-                                                  ? FontWeight.w700
-                                                  : FontWeight.w500)))))))
+                                              fontWeight:
+                                                  key == current ? FontWeight.w700 : FontWeight.w500)))))))
               ])),
           Positioned(
               left: 0,
@@ -566,35 +547,35 @@ class Btn extends StatelessWidget {
         tilt: false,
         borderRadius: const BorderRadius.all(Radius.circular(999)),
         child: Material(
-            color: selected
-                ? t.ink
-                : primary
-                    ? t.accent
-                    : softFill(t),
-            shape: const StadiumBorder(),
-            child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: onPressed,
-                child: label.isEmpty && icon != null
-                    ? Center(child: Icon(icon, size: 17, color: color))
-                    : Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 13, vertical: 8),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (icon != null) ...[
-                            Icon(icon, size: 16, color: color),
-                            if (label.isNotEmpty) const SizedBox(width: 6)
-                          ],
-                          if (label.isNotEmpty)
-                            Flexible(
-                                child: Text(label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: color)))
-                        ])))));
+        color: selected
+            ? t.ink
+            : primary
+                ? t.accent
+                : softFill(t),
+        shape: const StadiumBorder(),
+        child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onPressed,
+            child: label.isEmpty && icon != null
+                ? Center(child: Icon(icon, size: 17, color: color))
+                : Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 16, color: color),
+                        if (label.isNotEmpty) const SizedBox(width: 6)
+                      ],
+                      if (label.isNotEmpty)
+                        Flexible(
+                            child: Text(label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: color)))
+                    ])))));
     // Read once, by its name: the words inside are not read again.
     Widget read(Widget child) => Semantics(
         button: true,
@@ -756,21 +737,26 @@ class PlainTable extends StatelessWidget {
           defaultColumnWidth: fits
               ? const IntrinsicColumnWidth()
               : const IntrinsicColumnWidth(flex: 1),
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          border: TableBorder(horizontalInside: border, bottom: border),
-          children: [
-            if (header != null)
-              TableRow(children: [
-                for (var i = 0; i < columns; i++)
-                  cell(TableCellData(i < header!.length ? header![i] : ''), i,
-                      head: true)
-              ]),
-            for (final row in rows)
-              TableRow(children: [
-                for (var i = 0; i < columns; i++)
-                  cell(i < row.length ? row[i] : const TableCellData(''), i)
-              ])
-          ]);
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                  border: TableBorder(horizontalInside: border, bottom: border),
+                  children: [
+                    if (header != null)
+                      TableRow(children: [
+                        for (var i = 0; i < columns; i++)
+                          cell(
+                              TableCellData(
+                                  i < header!.length ? header![i] : ''),
+                              i,
+                              head: true)
+                      ]),
+                    for (final row in rows)
+                      TableRow(children: [
+                        for (var i = 0; i < columns; i++)
+                          cell(
+                              i < row.length ? row[i] : const TableCellData(''),
+                              i)
+                      ])
+                  ]);
       if (fits) return table;
       return _SidewaysHint(
           child: ConstrainedBox(
@@ -782,9 +768,9 @@ class PlainTable extends StatelessWidget {
 }
 
 /// Said under a field whose figure cannot be read.
-String get enterANumber =>
-    tr3('请输入数字', 'Сан енгізіңіз', 'Введите число', 'Enter a number',
-        ky: 'Сан киргизиңиз', uz: 'Son kiriting');
+String get enterANumber => tr3(
+    '请输入数字', 'Сан енгізіңіз', 'Введите число', 'Enter a number',
+    ky: 'Сан киргизиңиз', uz: 'Son kiriting');
 
 /// Said under a figure outside what fits, with the range in [unit].
 String between(String low, String high, String unit) => tr3(
@@ -970,9 +956,9 @@ class _PromptFieldState extends State<_PromptField> {
                 // Put right, the field stops saying so at once; an amount
                 // written with separators or words shows how it is read.
                 onChanged: (_) => setState(() {
-                      if (_refused && _readable) _refused = false;
-                      if (_problem != null && _wrong == null) _problem = null;
-                    }),
+                  if (_refused && _readable) _refused = false;
+                  if (_problem != null && _wrong == null) _problem = null;
+                }),
                 onSubmitted: widget.multiline ? null : (_) => _send()),
             if (widget.live case final live?) ...[
               const SizedBox(height: 12),
@@ -992,12 +978,13 @@ class _PromptFieldState extends State<_PromptField> {
                           child: Text(widget.cancel, maxLines: 1)))),
               const SizedBox(width: 12),
               Expanded(
-                  child: FilledButton(
-                      onPressed: _send,
-                      // Smaller rather than broken inside the word.
-                      child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(widget.ok, maxLines: 1))))
+                  child:
+                      FilledButton(
+                          onPressed: _send,
+                          // Smaller rather than broken inside the word.
+                          child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(widget.ok, maxLines: 1))))
             ])
           ]);
 }
@@ -1047,27 +1034,35 @@ class ShareBars extends StatelessWidget {
                                     // one a little after the one above.
                                     TweenAnimationBuilder<double>(
                                         tween: Tween(begin: 0, end: 1),
-                                        duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                                        duration: MediaQuery
+                                                    .maybeDisableAnimationsOf(
+                                                        context) ??
+                                                false
                                             ? Duration.zero
                                             : Duration(
                                                 milliseconds:
                                                     420 + 70 * math.min(n, 8)),
-                                        curve: Interval(math.min(n, 8) * 70 / (420 + 70 * math.min(n, 8)), 1,
+                                        curve: Interval(
+                                            math.min(n, 8) * 70 /
+                                                (420 + 70 * math.min(n, 8)),
+                                            1,
                                             curve: Curves.easeOutCubic),
                                         builder: (context, grow, _) => Container(
-                                            width: top <= 0
-                                                ? 0
-                                                : math.max(
-                                                    value > 0 ? 2.0 : 0.0,
-                                                    (c.maxWidth - reserve) *
-                                                        grow *
-                                                        value /
-                                                        top),
-                                            height: 10,
-                                            decoration: BoxDecoration(
-                                                color: color,
-                                                borderRadius: const BorderRadius.horizontal(
-                                                    right: Radius.circular(4))))),
+                                        width: top <= 0
+                                            ? 0
+                                            : math.max(
+                                                value > 0 ? 2.0 : 0.0,
+                                                (c.maxWidth - reserve) *
+                                                    grow *
+                                                    value /
+                                                    top),
+                                        height: 10,
+                                        decoration: BoxDecoration(
+                                            color: color,
+                                            borderRadius:
+                                                const BorderRadius.horizontal(
+                                                    right:
+                                                        Radius.circular(4))))),
                                     const SizedBox(width: 6),
                                     // Flexible: a value measured a fraction
                                     // of a pixel wider than reserved (other

@@ -95,9 +95,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
     if (!mounted) return;
     toast(
         context,
-        tr3('已收到，谢谢！', 'Алдық, рақмет!', 'Получили, спасибо!',
-            'Got it, thanks!',
-            ky: 'Түшүндүк, рахмат!', uz: 'Tushundik, rahmat!'));
+        tr3('已收到，谢谢！', 'Алдық, рақмет!', 'Получили, спасибо!', 'Got it, thanks!', ky: 'Түшүндүк, рахмат!', uz: 'Tushundik, rahmat!'));
     Navigator.pop(context);
   }
 
@@ -107,8 +105,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
     final t = YTokens.of(context);
     final empty = text.text.trim().isEmpty;
     return PageScaffold(
-        title: tr3('意见反馈', 'Пікір қалдыру', 'Обратная связь', 'Feedback',
-            ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
+        title: tr3('意见反馈', 'Пікір қалдыру', 'Обратная связь', 'Feedback', ky: 'Пикир-сунуш', uz: 'Fikr-mulohaza'),
         bottom: Column(mainAxisSize: MainAxisSize.min, children: [
           if (error != null) ...[
             Hint(
@@ -117,15 +114,15 @@ class _FeedbackPageState extends State<FeedbackPage> {
                     '没发出去：$error。你写的内容还在，可以再试一次。',
                     'Жіберілмеді: $error. Мәтін сақталды, қайталап көріңіз.',
                     'Не отправлено: $error. Текст сохранён, попробуйте ещё раз.',
-                    'Not sent: $error. Your text is kept; try again.',
-                    ky: 'Жөнөтүлгөн жок: $error. Текстиңиз сакталды; кайра аракет кылыңыз.',
-                    uz: 'Yuborilmadi: $error. Matningiz saqlandi; qayta urining.'),
+                    'Not sent: $error. Your text is kept; try again.', ky: 'Жөнөтүлгөн жок: $error. Текстиңиз сакталды; кайра аракет кылыңыз.', uz: 'Yuborilmadi: $error. Matningiz saqlandi; qayta urining.'),
                 warn: true),
             const SizedBox(height: YSpace.sm),
           ],
           BusyButton(
               key: const Key('feedback-send'),
-              label: error == null ? sendText : retryText,
+              label: error == null
+                  ? sendText
+                  : retryText,
               onPressed: empty ? null : send),
         ]),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -139,13 +136,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
               buildCounter: countNearLimit,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                  hintText: tr3(
-                      '哪里不好用，想要什么',
-                      'Не ыңғайсыз, не жетіспейді',
-                      'Что неудобно, чего не хватает',
-                      'What is awkward or missing',
-                      ky: 'Эмне ыңгайсыз, эмне жетишпейт',
-                      uz: 'Nima noqulay, nima yetishmaydi'))),
+                  hintText: tr3('哪里不好用，想要什么', 'Не ыңғайсыз, не жетіспейді', 'Что неудобно, чего не хватает', 'What is awkward or missing', ky: 'Эмне ыңгайсыз, эмне жетишпейт', uz: 'Nima noqulay, nima yetishmaydi'))),
           const SizedBox(height: YSpace.md),
           FutureBuilder<Map<String, String>>(
               future: details,
@@ -168,13 +159,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
                     value: attach,
                     onChanged: (v) => setState(() => attach = v),
                     title: Text(
-                        tr3(
-                            '附带设备信息',
-                            'Құрылғы туралы мәлімет қосу',
+                        tr3('附带设备信息', 'Құрылғы туралы мәлімет қосу',
                             'Приложить данные устройства',
-                            'Attach device details',
-                            ky: 'Түзмөк маалыматын тиркөө',
-                            uz: 'Qurilma maʼlumotlarini biriktirish'),
+                            'Attach device details', ky: 'Түзмөк маалыматын тиркөө', uz: 'Qurilma maʼlumotlarini biriktirish'),
                         style: YText.bodyStrong),
                     subtitle: Text(
                         summary.isEmpty
@@ -182,9 +169,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                                 '应用版本、设备型号、系统版本和语言',
                                 'Нұсқа, құрылғы, жүйе және тіл',
                                 'Версия, устройство, система и язык',
-                                'Version, device, system and language',
-                                ky: 'Версия, түзмөк, система жана тил',
-                                uz: 'Versiya, qurilma, tizim va til')
+                                'Version, device, system and language', ky: 'Версия, түзмөк, система жана тил', uz: 'Versiya, qurilma, tizim va til')
                             : summary,
                         style: YText.caption.copyWith(color: t.muted)));
               }),

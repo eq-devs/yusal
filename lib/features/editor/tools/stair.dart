@@ -13,27 +13,26 @@ extension StairToolPart on HouseEditorState {
   void startStairStamp({Stair? moving, ({int w, int d})? size}) {
     if (floorIndex == history.present.floors.length - 1) {
       final floorId = floor.id;
-      showToast(
-          context,
-          tr3(
-              '楼梯要通到上面一层，现在还没有。',
-              'Баспалдақ жоғарғы қабатқа апарады, ол әлі жоқ.',
-              'Лестница ведёт на этаж выше, а его пока нет.',
-              "The stairs lead to the floor above, which doesn't exist yet.",
-              ky: 'Тепкич үстүнкү кабатка алып барат, ал азырынча жок.',
-              uz: 'Zinapoya yuqori qavatga olib boradi, u hali yoʻq.'),
+      showToast(context, tr3(
+                    '楼梯要通到上面一层，现在还没有。',
+                    'Баспалдақ жоғарғы қабатқа апарады, ол әлі жоқ.',
+                    'Лестница ведёт на этаж выше, а его пока нет.',
+                    "The stairs lead to the floor above, which doesn't exist yet.",
+                    ky: 'Тепкич үстүнкү кабатка алып барат, ал азырынча жок.',
+                    uz: 'Zinapoya yuqori qavatga olib boradi, u hali yoʻq.'),
           key: const Key('stair-needs-floor'),
           duration: const Duration(seconds: 8),
           actionLabel: tr3('加一层并放楼梯', 'Қабат қосып, баспалдақ қою',
-              'Добавить этаж и лестницу', 'Add a floor and stairs',
-              ky: 'Кабат жана тепкич кошуу',
-              uz: 'Qavat va zinapoya qoʻshish'), action: () {
-        final before = history.present;
-        action('AddFloor', {'floorId': floorId});
-        if (history.present == before || !mounted) return;
-        update(derive);
-        startStairStamp();
-      });
+                        'Добавить этаж и лестницу', 'Add a floor and stairs',
+                        ky: 'Кабат жана тепкич кошуу',
+                        uz: 'Qavat va zinapoya qoʻshish'),
+          action: () {
+                      final before = history.present;
+                      action('AddFloor', {'floorId': floorId});
+                      if (history.present == before || !mounted) return;
+                      update(derive);
+                      startStairStamp();
+                    });
       return;
     }
     final fp = history.present.footprint;

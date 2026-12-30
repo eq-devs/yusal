@@ -30,7 +30,8 @@ HouseDocument? _document(DesignSnapshot? snapshot) {
 /// card's picture flying into it, builds a new cover, and waiting a frame
 /// for the cache would flash the empty placeholder.
 class PlanCover extends StatelessWidget {
-  const PlanCover({super.key, required this.snapshotId, this.postId});
+  const PlanCover(
+      {super.key, required this.snapshotId, this.postId});
   final String snapshotId;
   final String? postId;
 
@@ -119,9 +120,7 @@ class RoomOnPlan extends StatelessWidget {
       error: (context, _) => builder(context, null, null),
       builder: (context, snap) {
         final doc = _document(snap);
-        final at =
-            doc?.floors.indexWhere((f) => f.rooms.any((r) => r.id == roomId)) ??
-                -1;
+        final at = doc?.floors.indexWhere((f) => f.rooms.any((r) => r.id == roomId)) ?? -1;
         if (doc == null || at < 0) return builder(context, null, null);
         final rooms = doc.floors[at].rooms;
         final floor = deriveHouse(doc).floors[at];
@@ -139,8 +138,8 @@ class RoomOnPlan extends StatelessWidget {
                               for (final r in rooms)
                                 r.id: r.id == roomId
                                     ? YTokens.of(context).accent
-                                    : Color.lerp(
-                                        roomColors[r.type], YTokens.paper, 0.6)!
+                                    : Color.lerp(roomColors[r.type],
+                                        YTokens.paper, 0.6)!
                             },
                             openings: floor.openings,
                             stairs: floor.stairs,
@@ -165,16 +164,13 @@ class PlanAttachment extends StatelessWidget {
     final available = !hidden && (doc != null || snapshot?.preview != null);
     final t = YTokens.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionTitle(tr3(
-          '设计图纸', 'Жоба сызбалары', 'Чертежи проекта', 'Design drawings',
-          ky: 'Долбоордун чиймелери', uz: 'Loyiha chizmalari')),
+      SectionTitle(tr3('设计图纸', 'Жоба сызбалары', 'Чертежи проекта', 'Design drawings', ky: 'Долбоордун чиймелери', uz: 'Loyiha chizmalari')),
       if (available) ...[
         // The plan itself is the way in: large, with a corner that says
         // it opens.
         Semantics(
             button: true,
-            label: tr3('打开图纸', 'Сызбаны ашу', 'Открыть чертёж', 'Open the plan',
-                ky: 'Чиймени ачуу', uz: 'Chizmani ochish'),
+            label: tr3('打开图纸', 'Сызбаны ашу', 'Открыть чертёж', 'Open the plan', ky: 'Чиймени ачуу', uz: 'Chizmani ochish'),
             child: InkWell(
                 key: const Key('plan-open'),
                 borderRadius: BorderRadius.circular(YRadius.card),
@@ -199,8 +195,8 @@ class PlanAttachment extends StatelessWidget {
                               height: 36,
                               decoration: BoxDecoration(
                                   color: t.card, shape: BoxShape.circle),
-                              child:
-                                  Icon(YIcons.expand, size: 18, color: t.ink))),
+                              child: Icon(YIcons.expand,
+                                  size: 18, color: t.ink))),
                     ])))),
       ] else
         Text(hidden
@@ -208,16 +204,12 @@ class PlanAttachment extends StatelessWidget {
                 '图纸未公开，可联系发布者',
                 'Сызба жарияланбаған, автормен байланысыңыз',
                 'Чертежи скрыты — свяжитесь с автором',
-                'Drawings are hidden; contact the author',
-                ky: 'Чиймелер жашырылган; автор менен байланышыңыз',
-                uz: 'Chizmalar yashirilgan; muallif bilan bogʻlaning')
+                'Drawings are hidden; contact the author', ky: 'Чиймелер жашырылган; автор менен байланышыңыз', uz: 'Chizmalar yashirilgan; muallif bilan bogʻlaning')
             : tr3(
                 '此内容暂未附可查看的图纸，请联系发布者补充',
                 'Көруге болатын сызба тіркелмеген. Автордан сұраңыз.',
                 'Чертежи пока не приложены. Попросите автора добавить их.',
-                'No drawings attached yet. Ask the author to add them.',
-                ky: 'Азырынча чиймелер тиркелген жок. Авторду аларды кошууну сураныңыз.',
-                uz: 'Hozircha chizmalar biriktirilmagan. Muallifdan ularni qoʻshishni soʻrang.')),
+                'No drawings attached yet. Ask the author to add them.', ky: 'Азырынча чиймелер тиркелген жок. Авторду аларды кошууну сураныңыз.', uz: 'Hozircha chizmalar biriktirilmagan. Muallifdan ularni qoʻshishni soʻrang.')),
     ]);
   }
 
@@ -329,10 +321,8 @@ class _PlanViewerState extends State<PlanViewer> {
               maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
             IconButton(
-                tooltip: tr3('重置缩放', 'Масштабты қалпына келтіру',
-                    'Сбросить масштаб', 'Reset zoom',
-                    ky: 'Масштабды баштапкы абалга келтирүү',
-                    uz: 'Masshtabni asliga qaytarish'),
+                tooltip: tr3(
+                    '重置缩放', 'Масштабты қалпына келтіру', 'Сбросить масштаб', 'Reset zoom', ky: 'Масштабды баштапкы абалга келтирүү', uz: 'Masshtabni asliga qaytarish'),
                 onPressed: () => setState(() {
                       transform.value = Matrix4.identity();
                       viewToken++;
@@ -355,18 +345,17 @@ class _PlanViewerState extends State<PlanViewer> {
           Positioned.fill(
               child: threeD && doc != null
                   // The ground reaches past the view's edge.
-                  ? ClipRect(
-                      child: SceneView(
-                          doc: doc,
-                          derived: derived!,
-                          roomName: shownRoomName,
-                          settings: SceneSettings(
-                              roof: roof,
-                              furniture: false,
-                              site: false,
-                              dark: t.dark),
-                          walk: false,
-                          viewToken: viewToken))
+                  ? ClipRect(child: SceneView(
+                      doc: doc,
+                      derived: derived!,
+                      roomName: shownRoomName,
+                      settings: SceneSettings(
+                          roof: roof,
+                          furniture: false,
+                          site: false,
+                          dark: t.dark),
+                      walk: false,
+                      viewToken: viewToken))
                   : ClipRect(
                       child: InteractiveViewer(
                       transformationController: transform,
@@ -392,7 +381,8 @@ class _PlanViewerState extends State<PlanViewer> {
                         shadowColor: t.shadow,
                         shape: const StadiumBorder(),
                         child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 6),
                             child: SingleChildScrollView(
                                 scrollDirection: Axis.horizontal,
                                 child: Row(
@@ -401,8 +391,8 @@ class _PlanViewerState extends State<PlanViewer> {
                                       if (threeD)
                                         FilterPill(
                                             key: const Key('viewer-roof'),
-                                            label: tr3(
-                                                '屋顶', 'Шатыр', 'Крыша', 'Roof',
+                                            label: tr3('屋顶', 'Шатыр', 'Крыша',
+                                                'Roof',
                                                 ky: 'Чатыр', uz: 'Tom'),
                                             selected: roof,
                                             onTap: () =>
@@ -433,20 +423,16 @@ class _PlanViewerState extends State<PlanViewer> {
                     child: FilledButton(
                         key: const Key('viewer-restore'),
                         onPressed: () => Navigator.pop(context, true),
-                        child: Text(tr3('恢复到这一版', 'Осы нұсқаға қайту',
-                            'Вернуть эту версию', 'Go back to this version',
-                            ky: 'Ушул версияга кайтуу',
-                            uz: 'Shu versiyaga qaytish'))))
+                        child: Text(tr3('恢复到这一版', 'Осы нұсқаға қайту', 'Вернуть эту версию', 'Go back to this version',
+                            ky: 'Ушул версияга кайтуу', uz: 'Shu versiyaga qaytish'))))
                 : Text(
-                    tr3(
-                        '设计图不替代专业施工图。',
-                        'Бұл кәсіби құрылыс сызбасы емес.',
-                        'План не заменяет рабочую документацию.',
-                        "The plan doesn't replace working drawings.",
-                        ky: 'План иштөөчү чиймелерди алмаштырбайт.',
-                        uz: 'Reja ishchi chizmalarni almashtirmaydi.'),
-                    textAlign: TextAlign.center,
-                    style: YText.caption.copyWith(color: t.muted))),
+                tr3(
+                    '设计图不替代专业施工图。',
+                    'Бұл кәсіби құрылыс сызбасы емес.',
+                    'План не заменяет рабочую документацию.',
+                    "The plan doesn't replace working drawings.", ky: 'План иштөөчү чиймелерди алмаштырбайт.', uz: 'Reja ishchi chizmalarni almashtirmaydi.'),
+                textAlign: TextAlign.center,
+                style: YText.caption.copyWith(color: t.muted))),
       ])),
     );
   }
@@ -471,17 +457,15 @@ class _Sheet extends StatelessWidget {
       final bytes = snapshot.preview;
       if (bytes == null) {
         return Center(
-            child: Text(tr3('图纸暂不可用', 'Сызба қолжетімсіз', 'Чертежи недоступны',
-                'Drawings unavailable',
-                ky: 'Чиймелер жеткиликсиз', uz: 'Chizmalar mavjud emas')));
+            child:
+                Text(tr3('图纸暂不可用', 'Сызба қолжетімсіз', 'Чертежи недоступны', 'Drawings unavailable', ky: 'Чиймелер жеткиликсиз', uz: 'Chizmalar mavjud emas')));
       }
       return Image.memory(imageBytes(bytes),
           fit: BoxFit.contain,
           errorBuilder: (_, error, stack) => Center(
               child: Text(tr3('预览图无法读取', 'Көріністі оқу мүмкін емес',
-                  'Не удалось прочитать изображение', "Couldn't read the image",
-                  ky: 'Сүрөттү окуу мүмкүн болбоду',
-                  uz: 'Rasmni oʻqib boʻlmadi'))));
+                  'Не удалось прочитать изображение',
+                  "Couldn't read the image", ky: 'Сүрөттү окуу мүмкүн болбоду', uz: 'Rasmni oʻqib boʻlmadi'))));
     }
     final derived = deriveHouse(doc).floors[floor];
     return ColoredBox(
@@ -501,9 +485,8 @@ class _Sheet extends StatelessWidget {
               stairs: derived.stairs,
               showDimensions: !quiet,
               // Room for the north mark beside the plan's corner.
-              viewportInsets: quiet
-                  ? const EdgeInsets.only(top: 44, bottom: 8)
-                  : EdgeInsets.zero,
+              viewportInsets:
+                  quiet ? const EdgeInsets.only(top: 44, bottom: 8) : EdgeInsets.zero,
               northAngleDeg: doc.footprint.northAngleDeg),
         ));
   }

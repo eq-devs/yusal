@@ -2,8 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:yusal/features/editor/engine/core/geometry/opening_fit.dart';
-import 'package:yusal/features/editor/engine/core/commands/design_commands.dart'
-    show doorJamb;
+import 'package:yusal/features/editor/engine/core/commands/design_commands.dart' show doorJamb;
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -119,8 +118,9 @@ extension DragToolPart on HouseEditorState {
         final along = axis.dir == AxisDir.V ? x : y;
         // The left and bottom sides measure back from the far side.
         final low = axis.pos == 0;
-        final length =
-            low ? (axis.dir == AxisDir.V ? fp.width : fp.depth) - along : along;
+        final length = low
+            ? (axis.dir == AxisDir.V ? fp.width : fp.depth) - along
+            : along;
         dragArguments = {
           axis.dir == AxisDir.V ? 'width' : 'depth':
               (length / 100).round().clamp(30, 1000) * 100,
@@ -167,9 +167,13 @@ extension DragToolPart on HouseEditorState {
               .firstOrNull;
       if (wall == null) {
         abandonOpeningPreview();
-        placementHint = tr3('沿着这面墙拖', 'Осы қабырға бойымен сүйреңіз',
-            'Тяните вдоль этой стены', 'Drag along this wall',
-            ky: 'Ушул дубал боюнча сүйрөңүз', uz: 'Shu devor boʻylab suring');
+        placementHint = tr3(
+            '沿着这面墙拖',
+            'Осы қабырға бойымен сүйреңіз',
+            'Тяните вдоль этой стены',
+            'Drag along this wall',
+            ky: 'Ушул дубал боюнча сүйрөңүз',
+            uz: 'Shu devor boʻylab suring');
         return;
       }
       final along = wall.axis.dir == AxisDir.H ? x : y;
@@ -536,8 +540,7 @@ extension DragToolPart on HouseEditorState {
     final tap = (args['tapT'] as num).toDouble();
     final blocked = <(double, double)>[
       for (final p in derived.floors[floorIndex].openings)
-        if (p.host?.ref == wall.ref &&
-            p.opening.sill < top &&
+        if (p.host?.ref == wall.ref && p.opening.sill < top &&
             sill < p.opening.sill + p.opening.height)
           (p.start - start, p.end - start),
     ];
@@ -545,8 +548,7 @@ extension DragToolPart on HouseEditorState {
       for (final r in base.wallRects) {
         final (a, b) = horizontal ? (r.left, r.right) : (r.bottom, r.top);
         final (lo, hi) = horizontal ? (r.bottom, r.top) : (r.left, r.right);
-        if (lo > axis + wall.thickness + 1 ||
-            hi < axis - wall.thickness - 1 ||
+        if (lo > axis + wall.thickness + 1 || hi < axis - wall.thickness - 1 ||
             b - a >= hi - lo) {
           continue;
         }
@@ -556,8 +558,7 @@ extension DragToolPart on HouseEditorState {
     final fits = openingFits(wall.end.pos - start, width, tap, blocked);
     for (final center in fits) {
       final candidate = {...args, 'tapT': center};
-      final result = executeCommand(
-          presentState,
+      final result = executeCommand(presentState,
           DesignCommand('AddOpening', candidate),
           CommandContext(newId: () => const Uuid().v4(), now: () => 'unused'));
       if (result is! Applied) continue;
@@ -567,24 +568,23 @@ extension DragToolPart on HouseEditorState {
           .firstWhere((p) => p.opening.id == added.id);
       final absolute = (at.start + at.end) / 2;
       final shift = absolute - start - tap;
-      final direction =
-          horizontal ? (shift > 0 ? '→' : '←') : (shift > 0 ? '↑' : '↓');
-      final point =
-          horizontal ? Offset(absolute, axis) : Offset(axis, absolute);
+      final direction = horizontal
+          ? (shift > 0 ? '→' : '←')
+          : (shift > 0 ? '↑' : '↓');
+      final point = horizontal ? Offset(absolute, axis) : Offset(axis, absolute);
       update(() => snapPulse = (point, snapPulse.$2 + 1));
       final distance = dec((shift.abs() / 10).toStringAsFixed(1));
       notify(
           '${tr3('可放位置', 'Бос орын', 'Свободно', 'Available', ky: 'Бош орун', uz: 'Boʻsh joy')} $direction $distance cm',
           duration: const Duration(seconds: 6),
           undoLabel: tr3('放这里', 'Орнату', 'Поставить', 'Place here',
-              ky: 'Коюу', uz: 'Joylash'), undo: () {
-        if (mounted &&
-            identical(history.present, before) &&
-            tab == 'plan' &&
-            floor.id == args['floorId']) {
-          placeOpening(candidate, at: point);
-        }
-      });
+              ky: 'Коюу', uz: 'Joylash'),
+          undo: () {
+            if (mounted && identical(history.present, before) &&
+                tab == 'plan' && floor.id == args['floorId']) {
+              placeOpening(candidate, at: point);
+            }
+          });
       return true;
     }
     return false;

@@ -1,5 +1,6 @@
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/structure_gaps.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 
@@ -195,6 +196,9 @@ List<WorkPackage> workPackages(HouseDocument doc, CostEstimate e) {
             (k) => spec.notNeeded.contains(k) || !bearingLines.contains(k)) &&
         covers.any(spec.notNeeded.contains);
     final keys = {for (final l in lines) l.key};
+    bool into(MaterialLine l) => l.key == 'screed' && l.stage == 'mep'
+        ? keys.contains('floorScreed')
+        : l.lines.keys.any(keys.contains);
     return WorkPackage(
         id: id,
         stage: stage,
@@ -212,7 +216,7 @@ List<WorkPackage> workPackages(HouseDocument doc, CostEstimate e) {
         after: after,
         elements: {
           for (final m in e.purchases)
-            if (m.line.lines.keys.any(keys.contains)) ...m.line.elements.keys
+            if (into(m.line)) ...m.line.elements.keys
         });
   }
 

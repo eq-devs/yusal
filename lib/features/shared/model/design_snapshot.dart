@@ -73,8 +73,7 @@ DesignExtract extractDesign(HouseDocument doc, List<String> stages,
       estimatedCost: estimate.currency == Currency.kzt &&
               (doc.extras.cost.region == null ||
                   doc.extras.cost.marketSnapshot != null ||
-                  (book != null &&
-                      book.region == doc.extras.cost.region &&
+                  (book != null && book.region == doc.extras.cost.region &&
                       book.currency == Currency.kzt))
           ? estimate.total.round()
           : null);

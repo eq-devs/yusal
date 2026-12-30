@@ -463,7 +463,10 @@ void main() {
       final cement =
           list.firstWhere((l) => l.key == 'cement' && l.stage == 'found');
       // B20 (M250): 320 kg of cement to a cubic metre.
-      expect(cement.quantity, closeTo(found.concrete / 1e9 * 1.03 * 320, 1));
+      expect(cement.lines.keys, {'concrete', 'groundFloor'},
+          reason: 'the floor on the ground is cast in this stage too');
+      expect(cement.lines['concrete'],
+          closeTo(found.concrete / 1e9 * 1.03 * 320, 1));
       expect(
           list.any((l) => l.key == 'crushedStone' && l.stage == 'found'), true);
       expect(list.any((l) => l.key == 'sand' && l.stage == 'found'), true);

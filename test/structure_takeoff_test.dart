@@ -138,6 +138,48 @@ void main() {
       });
     }
 
+    test('a belt is cast once where two walls meet', () {
+      final d = deriveHouse(flat);
+      final top = wallHeight(flat, 0);
+      final walls = wallsOf(d.floors.first.base, flat.extras.foundation);
+      Solid belt(WallInfo w, (double, double) across) {
+        final (lo, hi) = across;
+        final a = w.segment.start.pos.toDouble();
+        final b = w.segment.end.pos.toDouble();
+        return w.horizontal
+            ? Solid(a, b, lo, hi, top - ringBeamHeight, top)
+            : Solid(lo, hi, a, b, top - ringBeamHeight, top);
+      }
+
+      final outer = [
+        for (final w in walls)
+          if (w.role == WallRole.exterior) w
+      ];
+      // An inner belt stops at the face of the outside wall, insulation and
+      // all; two inner ones share the place they cross in.
+      final whole = [
+        for (final w in outer)
+          belt(
+              w,
+              w.horizontal
+                  ? (w.rect.bottom, w.rect.top)
+                  : (w.rect.left, w.rect.right))
+      ];
+      final inner = [
+        for (final w in walls)
+          if (w.role == WallRole.bearing) belt(w, masonryBand(flat, w))
+      ];
+      expect(inner, isNotEmpty);
+      final st = structureTakeoff(flat, d);
+      expect(
+          st.beltExteriorVolume,
+          closeTo(
+              unionVolume([for (final w in outer) belt(w, masonryBand(flat, w))]),
+              1e3));
+      expect(st.beltBearingVolume,
+          closeTo(unionVolume([...whole, ...inner]) - unionVolume(whole), 1e3));
+    });
+
     test('a wall with a big opening is not a share by area', () {
       final g = deriveHouse(flat);
       final shares = exteriorWallShares(flat, g);

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:yusal/features/editor/engine/core/document/house_document.dart'
-    show Currency;
+import 'package:yusal/features/editor/engine/core/document/house_document.dart' show Currency;
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/home/repository/post_repository.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
@@ -94,10 +93,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
 
   Future<void> _publish() async {
     if (title.text.trim().isEmpty) {
-      toast(
-          context,
-          tr3('请填标题', 'Атауын жазыңыз', 'Введите название', 'Enter a title',
-              ky: 'Аталышын киргизиңиз', uz: 'Sarlavha kiriting'));
+      toast(context, tr3('请填标题', 'Атауын жазыңыз', 'Введите название', 'Enter a title', ky: 'Аталышын киргизиңиз', uz: 'Sarlavha kiriting'));
       return;
     }
     if (!await requireLogin(context) || !mounted) return;
@@ -105,14 +101,11 @@ class _PublishPostPageState extends State<PublishPostPage> {
     var e = extract;
     final spec = doc.extras.cost;
     final location = spec.region;
-    if (location != null &&
-        spec.marketSnapshot == null &&
+    if (location != null && spec.marketSnapshot == null &&
         (spec.currency ?? Currency.kzt) == Currency.kzt) {
       try {
-        final book = await context
-            .read(priceRepositoryProvider)
-            .book(location, Currency.kzt)
-            .timeout(const Duration(seconds: 5));
+        final book = await context.read(priceRepositoryProvider)
+            .book(location, Currency.kzt).timeout(const Duration(seconds: 5));
         if (book != null) {
           e = extractDesign(doc, const [], nameOf: costLineName, book: book);
         }
@@ -157,10 +150,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
     if (post != null) Funnel.postPublished();
     if (!mounted) return;
     if (post != null) {
-      toast(
-          context,
-          tr3('已发布', 'Жарияланды', 'Опубликовано', 'Published',
-              ky: 'Жарыяланды', uz: 'Eʼlon qilindi'));
+      toast(context, tr3('已发布', 'Жарияланды', 'Опубликовано', 'Published', ky: 'Жарыяланды', uz: 'Eʼlon qilindi'));
       Navigator.of(context)
           .pushReplacement(platformRoute((_) => PostPage(postId: post.id)));
     }
@@ -177,13 +167,10 @@ class _PublishPostPageState extends State<PublishPostPage> {
         isBusy: () => _busy,
         changes: Listenable.merge([title, story]),
         child: PageScaffold(
-            title: tr3(
-                '听听大家的意见', 'Пікір сұрау', 'Спросить мнение', 'Ask for opinions',
-                ky: 'Пикир суроо', uz: 'Fikr soʻrash'),
+            title: tr3('听听大家的意见', 'Пікір сұрау', 'Спросить мнение', 'Ask for opinions', ky: 'Пикир суроо', uz: 'Fikr soʻrash'),
             bottom: BusyButton(
                 onPressed: publish,
-                label: tr3('发布', 'Жариялау', 'Опубликовать', 'Publish',
-                    ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
+                label: tr3('发布', 'Жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
             body: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -204,13 +191,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
                     Padding(
                         padding: const EdgeInsets.only(top: 10),
                         child: Hint(
-                            tr3(
-                                '算不出面积和造价。',
-                                'Есептеу мүмкін емес.',
-                                'Не удалось посчитать площадь и стоимость.',
-                                "Couldn't calculate the area and cost.",
-                                ky: 'Аянтты жана баасын эсептөө мүмкүн болбоду.',
-                                uz: 'Maydon va narxni hisoblab boʻlmadi.'),
+                            tr3('算不出面积和造价。', 'Есептеу мүмкін емес.', 'Не удалось посчитать площадь и стоимость.', "Couldn't calculate the area and cost.", ky: 'Аянтты жана баасын эсептөө мүмкүн болбоду.', uz: 'Maydon va narxni hisoblab boʻlmadi.'),
                             warn: true)),
                   const SizedBox(height: 18),
                   TextField(
@@ -219,15 +200,10 @@ class _PublishPostPageState extends State<PublishPostPage> {
                       maxLength: 40,
                       buildCounter: countNearLimit,
                       decoration: InputDecoration(
-                          labelText: tr3('标题', 'Атауы', 'Название', 'Title',
-                              ky: 'Аталышы', uz: 'Sarlavha'),
-                          hintText: tr3(
-                              '比如：给父母盖的一层砖房',
-                              'Мысалы: ата-анама үй',
+                          labelText: tr3('标题', 'Атауы', 'Название', 'Title', ky: 'Аталышы', uz: 'Sarlavha'),
+                          hintText: tr3('比如：给父母盖的一层砖房', 'Мысалы: ата-анама үй',
                               'Например: дом для родителей',
-                              'E.g. a house for my parents',
-                              ky: 'Мисалы, ата-энем үчүн үй',
-                              uz: 'Masalan, ota-onam uchun uy'))),
+                              'E.g. a house for my parents', ky: 'Мисалы, ата-энем үчүн үй', uz: 'Masalan, ota-onam uchun uy'))),
                   const SizedBox(height: 12),
                   TextField(
                       controller: story,
@@ -236,60 +212,47 @@ class _PublishPostPageState extends State<PublishPostPage> {
                       maxLength: 600,
                       buildCounter: countNearLimit,
                       decoration: InputDecoration(
-                          labelText: tr3(
-                              '说明（可选）', 'Сипаттама', 'Описание', 'Description',
-                              ky: 'Сүрөттөмө', uz: 'Tavsif'),
+                          labelText: tr3('说明（可选）', 'Сипаттама', 'Описание', 'Description', ky: 'Сүрөттөмө', uz: 'Tavsif'),
                           hintText: tr3(
                               '给谁住、为什么这么设计、想听大家什么意见…',
                               'Кім тұрады, неге осылай…',
                               'Для кого, почему так, что хотите услышать…',
-                              "Who it's for, why it's like this, what you'd like to hear…",
-                              ky: 'Ким үчүн, эмне үчүн ушундай, эмнени уккуңуз келет…',
-                              uz: 'Kim uchun, nega shunday, nimani eshitmoqchisiz…'),
+                              "Who it's for, why it's like this, what you'd like to hear…", ky: 'Ким үчүн, эмне үчүн ушундай, эмнени уккуңуз келет…', uz: 'Kim uchun, nega shunday, nimani eshitmoqchisiz…'),
                           alignLabelWithHint: true)),
                   const SizedBox(height: 8),
                   Text(
-                      tr3(
-                          '最想听哪方面，最多 3 个',
-                          'Нені көрсін? (3-ке дейін)',
-                          'На что обратить внимание? (до 3)',
-                          'What should people look at? (up to 3)',
-                          ky: 'Адамдар эмнеге көңүл бурсун? (3кө чейин)',
-                          uz: 'Odamlar nimaga eʼtibor bersin? (3 tagacha)'),
+                      tr3('最想听哪方面，最多 3 个', 'Нені көрсін? (3-ке дейін)', 'На что обратить внимание? (до 3)', 'What should people look at? (up to 3)', ky: 'Адамдар эмнеге көңүл бурсун? (3кө чейин)', uz: 'Odamlar nimaga eʼtibor bersin? (3 tagacha)'),
                       style: TextStyle(color: t.muted, fontSize: YFont.small)),
                   const SizedBox(height: 6),
-                  Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final k in feedbackTopics)
-                      FilterPill(
-                          key: Key('focus-$k'),
-                          label: feedbackTopicName(k),
-                          selected: focus.contains(k),
-                          onTap: () => setState(() {
-                                if (focus.contains(k)) {
-                                  focus.remove(k);
-                                } else if (focus.length < 3) {
-                                  focus.add(k);
-                                } else {
-                                  toast(
-                                      context,
-                                      tr3('最多选 3 个', 'Ең көбі 3', 'Не больше 3',
-                                          'No more than 3',
-                                          ky: '3төн ашпашы керек',
-                                          uz: '3 tadan oshmasin'));
-                                }
-                              })),
-                  ]),
+                    Wrap(spacing: 8, runSpacing: 8, children: [
+                      for (final k in feedbackTopics)
+                        FilterPill(
+                            key: Key('focus-$k'),
+                            label: feedbackTopicName(k),
+                            selected: focus.contains(k),
+                            onTap: () => setState(() {
+                                  if (focus.contains(k)) {
+                                    focus.remove(k);
+                                  } else if (focus.length < 3) {
+                                    focus.add(k);
+                                  } else {
+                                    toast(
+                                        context,
+                                        tr3('最多选 3 个', 'Ең көбі 3',
+                                            'Не больше 3',
+                                            'No more than 3', ky: '3төн ашпашы керек', uz: '3 tadan oshmasin'));
+                                  }
+                                })),
+                    ]),
                   const SizedBox(height: 10),
                   _Choice(
                       key: const Key('publish-region'),
-                      label: tr3('地区', 'Аймақ', 'Район', 'District',
-                          ky: 'Район', uz: 'Tuman'),
+                      label: tr3('地区', 'Аймақ', 'Район', 'District', ky: 'Район', uz: 'Tuman'),
                       value: regionName(region),
                       onTap: () async {
                         final picked = await pickOne<String>(
                             context,
-                            tr3('地区', 'Аймақ', 'Район', 'District',
-                                ky: 'Район', uz: 'Tuman'),
+                            tr3('地区', 'Аймақ', 'Район', 'District', ky: 'Район', uz: 'Tuman'),
                             [for (final c in regionCodes) (c, regionName(c))],
                             selected: region);
                         if (picked != null && mounted) {
@@ -299,12 +262,8 @@ class _PublishPostPageState extends State<PublishPostPage> {
                   const Divider(),
                   _Choice(
                       key: const Key('publish-tags'),
-                      label: tr3('标签', 'Тегтер', 'Теги', 'Tags',
-                          ky: 'Тэгдер', uz: 'Teglar'),
-                      value: [
-                        for (final c in postTags)
-                          if (tags.contains(c)) postTagName(c)
-                      ].join(' · '),
+                      label: tr3('标签', 'Тегтер', 'Теги', 'Tags', ky: 'Тэгдер', uz: 'Teglar'),
+                      value: [for (final c in postTags) if (tags.contains(c)) postTagName(c)].join(' · '),
                       onTap: _pickTags),
                   if (e?.estimatedCost != null) ...[
                     const Divider(),
@@ -312,8 +271,8 @@ class _PublishPostPageState extends State<PublishPostPage> {
                         key: const Key('publish-cost'),
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                            tr3('公开造价', 'Бағасын көрсету', 'Показать стоимость',
-                                'Show the cost',
+                            tr3('公开造价', 'Бағасын көрсету',
+                                'Показать стоимость', 'Show the cost',
                                 ky: 'Баасын көрсөтүү',
                                 uz: 'Narxini koʻrsatish'),
                             style: const TextStyle(fontSize: YFont.body)),

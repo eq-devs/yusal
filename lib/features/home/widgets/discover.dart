@@ -91,10 +91,12 @@ class _FeaturedRailState extends State<FeaturedRail> {
                             '${_page.round() + 1} of ${posts.length}',
                             ky: '${posts.length} ичинен ${_page.round() + 1}',
                             uz: '${posts.length} dan ${_page.round() + 1}'),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          for (var i = 0; i < posts.length; i++)
-                            _dot(t, (1 - (_page - i).abs()).clamp(0.0, 1.0))
-                        ]))))),
+                        child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (var i = 0; i < posts.length; i++)
+                                _dot(t, (1 - (_page - i).abs()).clamp(0.0, 1.0))
+                            ]))))),
     ]);
   }
 
@@ -223,8 +225,8 @@ class _SearchSuggestionsState extends State<SearchSuggestions> {
     widget.controller.addListener(_typed);
     SharedPreferences.getInstance().then((prefs) {
       if (!mounted) return;
-      setState(() =>
-          _recent = prefs.getStringList(SearchSuggestions._key) ?? const []);
+      setState(() => _recent =
+          prefs.getStringList(SearchSuggestions._key) ?? const []);
     });
   }
 
@@ -259,10 +261,7 @@ class _SearchSuggestionsState extends State<SearchSuggestions> {
     final rows = typed.isEmpty
         ? _recent
         // The title already in the field needs no offer.
-        : [
-            for (final s in _titles)
-              if (s != typed) s
-          ];
+        : [for (final s in _titles) if (s != typed) s];
     if (rows.isEmpty) return const SizedBox.shrink();
     // Over the feed, not above it: what is found under it stays put.
     return DecoratedBox(
@@ -272,42 +271,41 @@ class _SearchSuggestionsState extends State<SearchSuggestions> {
             border: Border.all(color: t.line),
             boxShadow: t.softShadow),
         child: Material(
-            type: MaterialType.transparency,
-            borderRadius: BorderRadius.circular(YRadius.card),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-                key: const Key('search-suggestions'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, row) in rows.take(6).indexed)
-                    Stagger(
-                        index: i,
-                        child: InkWell(
-                            onTap: () => widget.onPick(row),
-                            child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(minHeight: 44),
-                                child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 16),
-                                    child: Row(children: [
-                                      Icon(
-                                          typed.isEmpty
-                                              ? YIcons.clock
-                                              : YIcons.search,
-                                          size: 18,
-                                          color: t.faint),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                          child: Text(row,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                  color: t.ink,
-                                                  fontSize: YFont.body))),
-                                      Icon(YIcons.arrowNw,
-                                          size: 16, color: t.faint),
-                                    ]))))),
-                ])));
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(YRadius.card),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+            key: const Key('search-suggestions'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, row) in rows.take(6).indexed)
+                Stagger(
+                    index: i,
+                    child: InkWell(
+                        onTap: () => widget.onPick(row),
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: Row(children: [
+                                  Icon(
+                                      typed.isEmpty
+                                          ? YIcons.clock
+                                          : YIcons.search,
+                                      size: 18,
+                                      color: t.faint),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                      child: Text(row,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              color: t.ink,
+                                              fontSize: YFont.body))),
+                                  Icon(YIcons.arrowNw,
+                                      size: 16, color: t.faint),
+                                ]))))),
+            ])));
   }
 }

@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/budget_watch.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart'
-    show marketDay;
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart' show marketDay;
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
@@ -13,9 +12,9 @@ import 'package:yusal/service/settings/settings.dart';
 /// Ways to pay less, and how the house stands against what the family
 /// means to spend.
 extension CostSavingsPart on HouseEditorState {
-  String get savingsTitle =>
-      tr3('怎么省钱', 'Қалай үнемдеуге болады', 'Как сэкономить', 'Ways to save',
-          ky: 'Кантип үнөмдөсө болот', uz: 'Qanday tejash mumkin');
+  String get savingsTitle => tr3('怎么省钱', 'Қалай үнемдеуге болады',
+      'Как сэкономить', 'Ways to save',
+      ky: 'Кантип үнөмдөсө болот', uz: 'Qanday tejash mumkin');
 
   /// Several commands as one step, so one undo takes them all back.
   void applyTogether(List<(String, Map<String, dynamic>)> commands) {
@@ -70,11 +69,8 @@ extension CostSavingsPart on HouseEditorState {
           if (s.offer?.offer.delivery case final d? when d > 0)
             '${tr3('运费', 'жеткізу', 'доставка', 'delivery', ky: 'жеткирүү', uz: 'yetkazish')} ${costCash(d, cur)}',
           if (s.examplePrice)
-            tr3(
-                '按示例价算的，先问价',
-                'үлгі бағамен, алдымен сұраңыз',
-                'по примерной цене, сначала уточните',
-                'at an example price; ask first',
+            tr3('按示例价算的，先问价', 'үлгі бағамен, алдымен сұраңыз',
+                'по примерной цене, сначала уточните', 'at an example price; ask first',
                 ky: 'үлгү баа менен, адегенде сураңыз',
                 uz: 'namunaviy narxda, avval soʻrang'),
         ].join(' · '),
@@ -118,8 +114,7 @@ extension CostSavingsPart on HouseEditorState {
         Padding(
             padding: const EdgeInsets.only(top: 24),
             child: Text(
-                tr3(
-                    '现在没有更省的办法。多问几家报价再来看。',
+                tr3('现在没有更省的办法。多问几家报价再来看。',
                     'Қазір арзанырақ жолы жоқ. Бірнеше ұсыныс алып, қайта қараңыз.',
                     'Дешевле пока никак. Соберите ещё предложения и загляните снова.',
                     'Nothing cheaper for now. Add more quotes and look again.',
@@ -143,21 +138,18 @@ extension CostSavingsPart on HouseEditorState {
   /// What is left of the money for the house, or by how much it is passed;
   /// of what has a price, while something has none.
   BudgetRoom? get houseRoom => switch (history.present.extras.cost.target) {
-        final int target =>
-          budgetRoom(target, estimate.total, missing: estimate.missing.length),
+        final int target => budgetRoom(target, estimate.total,
+            missing: estimate.missing.length),
         _ => null,
       };
 
   String roomText(BudgetRoom r, {bool short = true}) {
     final cur = estimate.currency;
-    final v =
-        short ? costShort(r.room.abs(), cur) : costCash(r.room.abs(), cur);
+    final v = short ? costShort(r.room.abs(), cur) : costCash(r.room.abs(), cur);
     final known = r.missing > 0;
     if (r.over) {
       return known
-          ? tr3(
-              '只算有价格的，已超预算 $v',
-              'Бағасы барлары ғана: бюджеттен $v асты',
+          ? tr3('只算有价格的，已超预算 $v', 'Бағасы барлары ғана: бюджеттен $v асты',
               'Только по известным ценам: сверх бюджета $v',
               'Priced part alone: over budget by $v',
               ky: 'Баасы барлары гана: бюджеттен $v ашты',
@@ -167,9 +159,7 @@ extension CostSavingsPart on HouseEditorState {
               ky: 'Бюджеттен $v ашты', uz: 'Byudjetdan $v oshdi');
     }
     return known
-        ? tr3(
-            '只算有价格的，预算还剩 $v',
-            'Бағасы барлары ғана: бюджетте $v қалды',
+        ? tr3('只算有价格的，预算还剩 $v', 'Бағасы барлары ғана: бюджетте $v қалды',
             'Только по известным ценам: остаётся $v',
             'Priced part alone: $v left of the budget',
             ky: 'Баасы барлары гана: бюджетте $v калды',

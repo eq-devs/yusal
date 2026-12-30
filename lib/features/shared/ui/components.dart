@@ -55,14 +55,13 @@ class SearchField extends StatelessWidget {
                           focusedBorder: InputBorder.none,
                           filled: false,
                           hintText: hint,
-                          contentPadding: EdgeInsets.symmetric(
-                              vertical: inBar ? 10 : 14)))),
+                          contentPadding:
+                              EdgeInsets.symmetric(vertical: inBar ? 10 : 14)))),
               if (inBar || controller.text.isEmpty)
                 const SizedBox(width: YSpace.lg)
               else
                 IconButton(
-                    tooltip: tr3('清除', 'Тазалау', 'Очистить', 'Clear',
-                        ky: 'Тазалоо', uz: 'Tozalash'),
+                    tooltip: tr3('清除', 'Тазалау', 'Очистить', 'Clear', ky: 'Тазалоо', uz: 'Tozalash'),
                     icon: const Icon(YIcons.close, size: 20),
                     onPressed: () {
                       controller.clear();
@@ -139,8 +138,8 @@ class Segments<T> extends StatelessWidget {
                                 },
                                 child: Container(
                                     width: width,
-                                    constraints:
-                                        const BoxConstraints(minHeight: yTouch),
+                                    constraints: const BoxConstraints(
+                                        minHeight: yTouch),
                                     alignment:
                                         width == null ? null : Alignment.center,
                                     padding: EdgeInsets.symmetric(
@@ -201,7 +200,7 @@ class FigureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final (i, child) in children.indexed) ...[
           if (i > 0)
             VerticalDivider(
@@ -240,8 +239,8 @@ class Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
-    final style = (small ? YText.heading : YText.title)
-        .copyWith(color: hot ? t.crit : t.ink, fontFeatures: YText.tabular);
+    final style = (small ? YText.heading : YText.title).copyWith(
+        color: hot ? t.crit : t.ink, fontFeatures: YText.tabular);
     return Semantics(
         button: onTap != null,
         label: '$value $label'.trim(),
@@ -282,7 +281,8 @@ Widget? countNearLimit(BuildContext context,
     maxLength == null || currentLength < maxLength * 0.8
         ? null
         : Text('$currentLength/$maxLength',
-            style: YText.caption.copyWith(color: YTokens.of(context).muted));
+            style: YText.caption
+                .copyWith(color: YTokens.of(context).muted));
 
 /// A group of rows on one rounded surface, with an optional caption above:
 /// the inset grouped list of a settings screen.
@@ -296,8 +296,8 @@ class SettingsGroup extends StatelessWidget {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (title != null)
         Padding(
-            padding:
-                const EdgeInsets.fromLTRB(0, YSpace.xxl, YSpace.xs, YSpace.xs),
+            padding: const EdgeInsets.fromLTRB(
+                0, YSpace.xxl, YSpace.xs, YSpace.xs),
             child: Semantics(
                 header: true,
                 child: Text(title!,
@@ -559,8 +559,7 @@ class SkeletonList extends StatelessWidget {
   final EdgeInsets padding;
   @override
   Widget build(BuildContext context) => Semantics(
-      label: tr3('加载中', 'Жүктелуде', 'Загрузка', 'Loading',
-          ky: 'Жүктөлүүдө', uz: 'Yuklanmoqda'),
+      label: tr3('加载中', 'Жүктелуде', 'Загрузка', 'Loading', ky: 'Жүктөлүүдө', uz: 'Yuklanmoqda'),
       child: ExcludeSemantics(
           child: Padding(
               padding: padding,

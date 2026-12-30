@@ -47,8 +47,8 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               for (final p in _others)
                 ListTile(
                     key: Key('compare-pick-${p.id}'),
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: YSpace.gutter),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: YSpace.gutter),
                     title: Text(p.document.meta.name),
                     subtitle: Text(sizeLine(p.document)),
                     trailing:
@@ -70,15 +70,9 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     String m(double mm) =>
         '${dec((mm / 1000).toStringAsFixed(mm % 1000 == 0 ? 0 : 1))} $unitM';
     String through(_Side s) => s.summary.bedroomsThroughLiving.isEmpty
-        ? tr3('全部不穿过客厅', 'Қонақ бөлме арқылы емес', 'Не через гостиную',
-            'Not through the living room',
-            ky: 'Мейманкана аркылуу эмес', uz: 'Mehmonxona orqali emas')
-        : tr3('要穿过客厅', 'Қонақ бөлме арқылы', 'Через гостиную',
-            'Through the living room',
-            ky: 'Мейманкана аркылуу', uz: 'Mehmonxona orqali');
-    String count(int n) =>
-        tr3('$n 间', '$n бөлме', 'Комнат: $n', n == 1 ? '1 room' : '$n rooms',
-            ky: '$n бөлмө', uz: '$n xona');
+        ? tr3('全部不穿过客厅', 'Қонақ бөлме арқылы емес', 'Не через гостиную', 'Not through the living room', ky: 'Мейманкана аркылуу эмес', uz: 'Mehmonxona orqali emas')
+        : tr3('要穿过客厅', 'Қонақ бөлме арқылы', 'Через гостиную', 'Through the living room', ky: 'Мейманкана аркылуу', uz: 'Mehmonxona orqali');
+    String count(int n) => tr3('$n 间', '$n бөлме', 'Комнат: $n', n == 1 ? '1 room' : '$n rooms', ky: '$n бөлмө', uz: '$n xona');
 
     /// One figure of both; [better] says which side to mark, when the
     /// two differ and one is plainly the better.
@@ -92,8 +86,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
       return Padding(
           key: Key('compare-$key'),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: YText.caption.copyWith(color: t.muted)),
             const SizedBox(height: 2),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -105,35 +98,33 @@ class _ComparePageState extends ConsumerState<ComparePage> {
     }
 
     Widget plan(ProjectEntry? p) => Expanded(
-            child:
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          AspectRatio(
-              aspectRatio: 1.1,
-              child: DecoratedBox(
-                  decoration: BoxDecoration(
-                      color: t.surface,
-                      borderRadius: BorderRadius.circular(YRadius.card)),
-                  child: p == null
-                      ? null
-                      : Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: _Plan(doc: p.document)))),
-          const SizedBox(height: 8),
-          Text(p?.document.meta.name ?? '—',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: YText.body.copyWith(color: t.ink)),
-        ]));
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+              AspectRatio(
+                  aspectRatio: 1.1,
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          color: t.surface,
+                          borderRadius: BorderRadius.circular(YRadius.card)),
+                      child: p == null
+                          ? null
+                          : Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: _Plan(doc: p.document)))),
+              const SizedBox(height: 8),
+              Text(p?.document.meta.name ?? '—',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: YText.body.copyWith(color: t.ink)),
+            ]));
 
     return Scaffold(
         appBar: AppBar(
-            title: Text(tr3('方案对比', 'Нұсқаларды салыстыру',
-                'Сравнение вариантов', 'Compare options',
-                ky: 'Варианттарды салыштыруу',
-                uz: 'Variantlarni solishtirish'))),
+            title: Text(tr3('方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish'))),
         body: ListView(
-            padding:
-                const EdgeInsets.fromLTRB(YSpace.gutter, 8, YSpace.gutter, 24),
+            padding: const EdgeInsets.fromLTRB(
+                YSpace.gutter, 8, YSpace.gutter, 24),
             children: [
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 plan(widget.first),
@@ -143,11 +134,8 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               const SizedBox(height: 8),
               row(
                   'cost',
-                  tr3('造价', 'Құны', 'Стоимость', 'Cost',
-                      ky: 'Баасы', uz: 'Narxi'),
-                  (s) => s.total == null
-                      ? '—'
-                      : '≈ ${shortAmount(s.total!)} ${currencySymbol(s.currency)}',
+                  tr3('造价', 'Құны', 'Стоимость', 'Cost', ky: 'Баасы', uz: 'Narxi'),
+                  (s) => s.total == null ? '—' : '≈ ${shortAmount(s.total!)} ${currencySymbol(s.currency)}',
                   // Totals in two currencies are not comparable.
                   better: (x, y) => x.total == null ||
                           y.total == null ||
@@ -157,30 +145,22 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               Divider(height: 1, color: t.line),
               row(
                   'area',
-                  tr3('建筑面积', 'Құрылыс ауданы', 'Общая площадь', 'Total area',
-                      ky: 'Жалпы аянт', uz: 'Umumiy maydon'),
-                  (s) =>
-                      '${dec((s.summary.buildingArea / 1e6).toStringAsFixed(0))} $unitM2'),
+                  tr3('建筑面积', 'Құрылыс ауданы', 'Общая площадь', 'Total area', ky: 'Жалпы аянт', uz: 'Umumiy maydon'),
+                  (s) => '${dec((s.summary.buildingArea / 1e6).toStringAsFixed(0))} $unitM2'),
               Divider(height: 1, color: t.line),
               row(
                   'walls',
-                  tr3('外墙长度', 'Сыртқы қабырға', 'Наружные стены', 'Outer walls',
-                      ky: 'Сырткы дубалдар', uz: 'Tashqi devorlar'),
+                  tr3('外墙长度', 'Сыртқы қабырға', 'Наружные стены', 'Outer walls', ky: 'Сырткы дубалдар', uz: 'Tashqi devorlar'),
                   (s) => m(s.summary.exteriorLength)),
               Divider(height: 1, color: t.line),
               row(
                   'front',
-                  tr3('入口一侧面宽', 'Кіреберіс жақтағы ені',
-                      'Ширина со стороны входа', 'Width on the entrance side',
-                      ky: 'Кире бериш тараптагы туурасы',
-                      uz: 'Kirish tomonidagi eni'),
+                  tr3('入口一侧面宽', 'Кіреберіс жақтағы ені', 'Ширина со стороны входа', 'Width on the entrance side', ky: 'Кире бериш тараптагы туурасы', uz: 'Kirish tomonidagi eni'),
                   (s) => m(s.summary.frontWidth)),
               Divider(height: 1, color: t.line),
               row(
                   'bedrooms',
-                  tr3('卧室怎么进', 'Жатын бөлмеге кіру', 'Вход в спальни',
-                      'Bedroom access',
-                      ky: 'Уктоочу бөлмөгө кирүү', uz: 'Yotoqxonaga kirish'),
+                  tr3('卧室怎么进', 'Жатын бөлмеге кіру', 'Вход в спальни', 'Bedroom access', ky: 'Уктоочу бөлмөгө кирүү', uz: 'Yotoqxonaga kirish'),
                   through,
                   better: (x, y) =>
                       (x.summary.bedroomsThroughLiving.isEmpty ? 0 : 1) -
@@ -188,10 +168,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               Divider(height: 1, color: t.line),
               row(
                   'back',
-                  tr3('朝后院的房间', 'Аулаға қарайтын бөлмелер',
-                      'Комнаты с окнами во двор', 'Rooms facing the backyard',
-                      ky: 'Короого караган бөлмөлөр',
-                      uz: 'Hovliga qaragan xonalar'),
+                  tr3('朝后院的房间', 'Аулаға қарайтын бөлмелер', 'Комнаты с окнами во двор', 'Rooms facing the backyard', ky: 'Короого караган бөлмөлөр', uz: 'Hovliga qaragan xonalar'),
                   (s) => count(s.summary.backRooms.length)),
             ]),
         bottomNavigationBar: other == null
@@ -207,9 +184,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                             style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(0, 52)),
                             onPressed: _swap,
-                            child: Text(tr3(
-                                '换一个', 'Басқасы', 'Другой', 'Another',
-                                ky: 'Башкасы', uz: 'Boshqasi')))),
+                            child: Text(tr3('换一个', 'Басқасы', 'Другой', 'Another', ky: 'Башкасы', uz: 'Boshqasi')))),
                     const SizedBox(width: 12),
                   ],
                   Expanded(
@@ -221,9 +196,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                             Navigator.of(context).pop();
                             widget.list.open(other);
                           },
-                          child: Text(tr3(
-                              '打开它', 'Соны ашу', 'Открыть его', 'Open it',
-                              ky: 'Аны ачуу', uz: 'Uni ochish')))),
+                          child: Text(tr3('打开它', 'Соны ашу', 'Открыть его', 'Open it', ky: 'Аны ачуу', uz: 'Uni ochish')))),
                 ])));
   }
 }

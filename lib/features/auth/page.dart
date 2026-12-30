@@ -83,9 +83,8 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _checkEmail(String e) {
     if (_emailShape.hasMatch(e)) return true;
-    setState(() => emailError = tr3('请输入正确的邮箱', 'Поштаны дұрыс енгізіңіз',
-        'Введите верную почту', 'Enter a valid email',
-        ky: 'Туура email киргизиңиз', uz: 'Toʻgʻri email kiriting'));
+    setState(() => emailError =
+        tr3('请输入正确的邮箱', 'Поштаны дұрыс енгізіңіз', 'Введите верную почту', 'Enter a valid email', ky: 'Туура email киргизиңиз', uz: 'Toʻgʻri email kiriting'));
     return false;
   }
 
@@ -94,9 +93,8 @@ class _LoginPageState extends State<LoginPage> {
       return true;
     }
     setState(() => passwordError = tr3('密码至少 8 位', 'Құпиясөз кемінде 8 таңба',
-        'Пароль не короче 8 символов', 'Password must be at least 8 characters',
-        ky: 'Сырсөз кеминде 8 белгиден турушу керек',
-        uz: 'Parol kamida 8 ta belgidan iborat boʻlishi kerak'));
+              'Пароль не короче 8 символов',
+              'Password must be at least 8 characters', ky: 'Сырсөз кеминде 8 белгиден турушу керек', uz: 'Parol kamida 8 ta belgidan iborat boʻlishi kerak'));
     return false;
   }
 
@@ -104,8 +102,8 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> sendCode(HttpAuthRepository api) async {
     final e = email.text.trim();
     if (!_checkEmail(e)) return;
-    final sent = await attempt(
-        context, () => api.sendPasswordCode(e, appLang.name).then((_) => true),
+    final sent = await attempt(context,
+        () => api.sendPasswordCode(e, appLang.name).then((_) => true),
         success: tr3('验证码已发送', 'Код жіберілді', 'Код отправлен', 'Code sent',
             ky: 'Код жөнөтүлдү', uz: 'Kod yuborildi'));
     if (sent == null || !mounted) return;
@@ -122,13 +120,10 @@ class _LoginPageState extends State<LoginPage> {
   /// The code and a new password: signed in.
   Future<void> resetPassword(HttpAuthRepository api) async {
     if (code.text.length != 6) {
-      setState(() => codeError = tr3(
-          '请输入邮件里的 6 位数字',
-          'Хаттағы 6 санды енгізіңіз',
-          'Введите 6 цифр из письма',
+      setState(() => codeError = tr3('请输入邮件里的 6 位数字',
+          'Хаттағы 6 санды енгізіңіз', 'Введите 6 цифр из письма',
           'Enter the 6 digits from the email',
-          ky: 'Каттагы 6 санды киргизиңиз',
-          uz: 'Xatdagi 6 raqamni kiriting'));
+          ky: 'Каттагы 6 санды киргизиңиз', uz: 'Xatdagi 6 raqamni kiriting'));
       return;
     }
     if (!_checkPassword(isNew: true)) return;
@@ -233,9 +228,9 @@ class _LoginPageState extends State<LoginPage> {
           alignment: Alignment.centerLeft, child: YusalMark(height: 56)),
       const SizedBox(height: 16),
       Text(
-          tr3('欢迎来到 Üisal', 'Üisal-ға қош келдіңіз', 'Добро пожаловать в Üisal',
-              'Welcome to Üisal',
-              ky: "Üisal'га кош келиңиз", uz: 'Üisal ga xush kelibsiz'),
+          tr3('欢迎来到 Üisal', 'Üisal-ға қош келдіңіз',
+              'Добро пожаловать в Üisal',
+              'Welcome to Üisal', ky: "Üisal'га кош келиңиз", uz: 'Üisal ga xush kelibsiz'),
           style: const TextStyle(
               fontSize: YFont.display, fontWeight: FontWeight.w700)),
       const SizedBox(height: 20),
@@ -244,9 +239,7 @@ class _LoginPageState extends State<LoginPage> {
         // Interface Guidelines require for Sign in with Apple.
         SignInWithAppleButton(
             key: const Key('sign-in-apple'),
-            text: tr3('通过 Apple 登录', 'Apple арқылы кіру', 'Войти через Apple',
-                'Sign in with Apple',
-                ky: 'Apple менен кирүү', uz: 'Apple orqali kirish'),
+            text: tr3('通过 Apple 登录', 'Apple арқылы кіру', 'Войти через Apple', 'Sign in with Apple', ky: 'Apple менен кирүү', uz: 'Apple orqali kirish'),
             height: yButton,
             borderRadius: const BorderRadius.all(Radius.circular(YRadius.pill)),
             style: Theme.of(context).brightness == Brightness.dark
@@ -257,9 +250,8 @@ class _LoginPageState extends State<LoginPage> {
       ],
       if (SocialSignIn.googleAvailable)
         BusyButton(
-            label: tr3('通过 Google 登录', 'Google арқылы кіру',
-                'Войти через Google', 'Sign in with Google',
-                ky: 'Google менен кирүү', uz: 'Google orqali kirish'),
+            label:
+                tr3('通过 Google 登录', 'Google арқылы кіру', 'Войти через Google', 'Sign in with Google', ky: 'Google менен кирүү', uz: 'Google orqali kirish'),
             outlined: SocialSignIn.appleAvailable,
             onPressed: () => social(api, 'google')),
       // Opening the form grows it in place under the button that asked.
@@ -289,33 +281,32 @@ class _LoginPageState extends State<LoginPage> {
       // --dart-define=YUSAL_DEV_LOGIN=true); the backend must also run with
       // DEV_LOGIN=true. Store builds never show it.
       if (showDevLogin) ...[
-        const SectionTitle('开发登录 · Dev', top: 28),
-        TextField(
-            key: const Key('dev-login-name'),
-            controller: name,
-            decoration: const InputDecoration(labelText: 'Name')),
+      const SectionTitle('开发登录 · Dev', top: 28),
+      TextField(
+          key: const Key('dev-login-name'),
+          controller: name,
+          decoration: const InputDecoration(labelText: 'Name')),
+      const SizedBox(height: 12),
+      BusyButton(
+          key: const Key('dev-login'),
+          label: 'Dev sign in',
+          outlined: true,
+          onPressed: () => devSignIn(api)),
+      const SizedBox(height: 16),
+      Text('测试账号 · Test accounts', style: TextStyle(color: t.muted)),
+      for (final (group, personas) in testPersonaGroups) ...[
         const SizedBox(height: 12),
-        BusyButton(
-            key: const Key('dev-login'),
-            label: 'Dev sign in',
-            outlined: true,
-            onPressed: () => devSignIn(api)),
-        const SizedBox(height: 16),
-        Text('测试账号 · Test accounts', style: TextStyle(color: t.muted)),
-        for (final (group, personas) in testPersonaGroups) ...[
-          const SizedBox(height: 12),
-          Text(group,
-              style: TextStyle(color: t.muted, fontSize: YFont.caption)),
-          const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final (id, label, icon) in personas)
-              ActionChip(
-                  key: Key('test-login-$id'),
-                  avatar: Icon(icon, size: 18),
-                  label: Text(label),
-                  onPressed: () => devSignIn(api, id)),
-          ]),
-        ],
+        Text(group, style: TextStyle(color: t.muted, fontSize: YFont.caption)),
+        const SizedBox(height: 6),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final (id, label, icon) in personas)
+            ActionChip(
+                key: Key('test-login-$id'),
+                avatar: Icon(icon, size: 18),
+                label: Text(label),
+                onPressed: () => devSignIn(api, id)),
+        ]),
+      ],
       ],
     ]);
   }
@@ -326,18 +317,15 @@ class _LoginPageState extends State<LoginPage> {
     return [
       const SizedBox(height: 24),
       if (social) ...[
-        Row(children: [
-          const Expanded(child: Divider()),
-          Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                  tr3('或用邮箱', 'немесе поштамен', 'или по почте',
-                      'or with email',
-                      ky: 'же email менен', uz: 'yoki email orqali'),
-                  style: TextStyle(color: t.muted, fontSize: YFont.caption))),
-          const Expanded(child: Divider()),
-        ]),
-        const SizedBox(height: 16),
+      Row(children: [
+        const Expanded(child: Divider()),
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(tr3('或用邮箱', 'немесе поштамен', 'или по почте', 'or with email', ky: 'же email менен', uz: 'yoki email orqali'),
+                style: TextStyle(color: t.muted, fontSize: YFont.caption))),
+        const Expanded(child: Divider()),
+      ]),
+      const SizedBox(height: 16),
       ],
       AutofillGroup(
           child: Column(children: [
@@ -351,8 +339,8 @@ class _LoginPageState extends State<LoginPage> {
               inputFormatters: [LengthLimitingTextInputFormatter(40)],
               decoration: InputDecoration(
                   labelText: tr3('称呼（选填）', 'Атыңыз (міндетті емес)',
-                      'Имя (необязательно)', 'Name (optional)',
-                      ky: 'Аты (милдеттүү эмес)', uz: 'Ism (ixtiyoriy)'))),
+                      'Имя (необязательно)',
+                      'Name (optional)', ky: 'Аты (милдеттүү эмес)', uz: 'Ism (ixtiyoriy)'))),
           const SizedBox(height: 12),
         ],
         TextField(
@@ -396,50 +384,46 @@ class _LoginPageState extends State<LoginPage> {
                   errorText: codeError)),
         ],
         if (!resetting || codeSentTo != null) ...[
-          const SizedBox(height: 12),
-          TextField(
-              key: const Key('email-password'),
-              controller: password,
-              obscureText: !showPassword,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
-              autofillHints: [
-                registering || resetting
-                    ? AutofillHints.newPassword
-                    : AutofillHints.password
-              ],
-              inputFormatters: [LengthLimitingTextInputFormatter(72)],
-              onSubmitted: (_) =>
-                  resetting ? resetPassword(api) : emailSignIn(api),
-              onChanged: (_) {
-                if (passwordError != null) setState(() => passwordError = null);
-              },
-              decoration: InputDecoration(
-                  errorText: passwordError,
-                  labelText: resetting
-                      ? tr3(
-                          '新密码（至少 8 位）',
-                          'Жаңа құпиясөз (кемінде 8 таңба)',
-                          'Новый пароль (от 8 символов)',
-                          'New password (8+ characters)',
-                          ky: 'Жаңы сырсөз (8+ белги)',
-                          uz: 'Yangi parol (8+ belgi)')
-                      : registering
-                          ? tr3('密码（至少 8 位）', 'Құпиясөз (кемінде 8 таңба)', 'Пароль (от 8 символов)', 'Password (8+ characters)',
-                              ky: 'Сырсөз (8+ белги)', uz: 'Parol (8+ belgi)')
-                          : tr3('密码', 'Құпиясөз', 'Пароль', 'Password',
-                              ky: 'Сырсөз', uz: 'Parol'),
-                  suffixIcon: IconButton(
-                      tooltip: showPassword
-                          ? tr3('隐藏密码', 'Жасыру', 'Скрыть пароль', 'Hide password',
-                              ky: 'Сырсөздү жашыруу', uz: 'Parolni yashirish')
-                          : tr3('显示密码', 'Көрсету', 'Показать пароль', 'Show password',
-                              ky: 'Сырсөздү көрсөтүү',
-                              uz: 'Parolni koʻrsatish'),
-                      icon: Icon(showPassword ? YIcons.eyeOff : YIcons.eye),
-                      onPressed: () =>
-                          setState(() => showPassword = !showPassword)))),
+        const SizedBox(height: 12),
+        TextField(
+            key: const Key('email-password'),
+            controller: password,
+            obscureText: !showPassword,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            autofillHints: [
+              registering || resetting
+                  ? AutofillHints.newPassword
+                  : AutofillHints.password
+            ],
+            inputFormatters: [LengthLimitingTextInputFormatter(72)],
+            onSubmitted: (_) =>
+                resetting ? resetPassword(api) : emailSignIn(api),
+            onChanged: (_) {
+              if (passwordError != null) setState(() => passwordError = null);
+            },
+            decoration: InputDecoration(
+                errorText: passwordError,
+                labelText: resetting
+                    ? tr3('新密码（至少 8 位）', 'Жаңа құпиясөз (кемінде 8 таңба)',
+                        'Новый пароль (от 8 символов)',
+                        'New password (8+ characters)',
+                        ky: 'Жаңы сырсөз (8+ белги)', uz: 'Yangi parol (8+ belgi)')
+                    : registering
+                    ? tr3('密码（至少 8 位）', 'Құпиясөз (кемінде 8 таңба)',
+                        'Пароль (от 8 символов)',
+                        'Password (8+ characters)', ky: 'Сырсөз (8+ белги)', uz: 'Parol (8+ belgi)')
+                    : tr3('密码', 'Құпиясөз', 'Пароль', 'Password', ky: 'Сырсөз', uz: 'Parol'),
+                suffixIcon: IconButton(
+                    tooltip: showPassword
+                        ? tr3('隐藏密码', 'Жасыру', 'Скрыть пароль', 'Hide password', ky: 'Сырсөздү жашыруу', uz: 'Parolni yashirish')
+                        : tr3('显示密码', 'Көрсету', 'Показать пароль', 'Show password', ky: 'Сырсөздү көрсөтүү', uz: 'Parolni koʻrsatish'),
+                    icon: Icon(showPassword
+                        ? YIcons.eyeOff
+                        : YIcons.eye),
+                    onPressed: () =>
+                        setState(() => showPassword = !showPassword)))),
         ],
       ])),
       if (canReset && !registering && !resetting)
@@ -450,8 +434,7 @@ class _LoginPageState extends State<LoginPage> {
                 onPressed: () => _setResetting(true),
                 child: Text(tr3('忘记密码？', 'Құпиясөзді ұмыттыңыз ба?',
                     'Забыли пароль?', 'Forgot password?',
-                    ky: 'Сырсөздү унуттуңузбу?',
-                    uz: 'Parolni unutdingizmi?')))),
+                    ky: 'Сырсөздү унуттуңузбу?', uz: 'Parolni unutdingizmi?')))),
       const SizedBox(height: 16),
       if (resetting) ...[
         BusyButton(
@@ -468,38 +451,29 @@ class _LoginPageState extends State<LoginPage> {
         TextButton(
             key: const Key('email-back'),
             onPressed: () => _setResetting(false),
-            child: Text(tr3(
-                '返回登录', 'Кіруге оралу', 'Назад ко входу', 'Back to sign in',
-                ky: 'Кирүүгө кайтуу', uz: 'Kirishga qaytish'))),
+            child: Text(tr3('返回登录', 'Кіруге оралу', 'Назад ко входу',
+                'Back to sign in', ky: 'Кирүүгө кайтуу', uz: 'Kirishga qaytish'))),
       ] else ...[
-        BusyButton(
-            key: const Key('email-submit'),
-            label: registering
-                ? tr3('注册', 'Тіркелу', 'Зарегистрироваться', 'Sign up',
-                    ky: 'Катталуу', uz: 'Roʻyxatdan oʻtish')
-                : tr3('登录', 'Кіру', 'Войти', 'Sign in',
-                    ky: 'Кирүү', uz: 'Kirish'),
-            // The page's main button where email is the only way in.
-            outlined: social,
-            onPressed: () => emailSignIn(api)),
-        TextButton(
-            key: const Key('email-toggle'),
-            onPressed: () => setState(() {
-                  registering = !registering;
-                  passwordError = null;
-                }),
-            child: Text(registering
-                ? tr3(
-                    '已有账号？去登录',
-                    'Аккаунт бар ма? Кіру',
-                    'Уже есть аккаунт? Войти',
-                    'Already have an account? Sign in',
-                    ky: 'Аккаунтуңуз барбы? Кириңиз',
-                    uz: 'Akkauntingiz bormi? Kiring')
-                : tr3('没有账号？用邮箱注册', 'Аккаунт жоқ па? Тіркелу',
-                    'Нет аккаунта? Зарегистрироваться', 'No account? Sign up',
-                    ky: 'Аккаунт жокпу? Катталыңыз',
-                    uz: 'Akkaunt yoʻqmi? Roʻyxatdan oʻting'))),
+      BusyButton(
+          key: const Key('email-submit'),
+          label: registering
+              ? tr3('注册', 'Тіркелу', 'Зарегистрироваться', 'Sign up', ky: 'Катталуу', uz: 'Roʻyxatdan oʻtish')
+              : tr3('登录', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'),
+          // The page's main button where email is the only way in.
+          outlined: social,
+          onPressed: () => emailSignIn(api)),
+      TextButton(
+          key: const Key('email-toggle'),
+          onPressed: () => setState(() {
+                registering = !registering;
+                passwordError = null;
+              }),
+          child: Text(registering
+              ? tr3(
+                  '已有账号？去登录', 'Аккаунт бар ма? Кіру', 'Уже есть аккаунт? Войти', 'Already have an account? Sign in', ky: 'Аккаунтуңуз барбы? Кириңиз', uz: 'Akkauntingiz bormi? Kiring')
+              : tr3('没有账号？用邮箱注册', 'Аккаунт жоқ па? Тіркелу',
+                  'Нет аккаунта? Зарегистрироваться',
+                  'No account? Sign up', ky: 'Аккаунт жокпу? Катталыңыз', uz: 'Akkaunt yoʻqmi? Roʻyxatdan oʻting'))),
       ],
     ];
   }
@@ -510,8 +484,7 @@ class _LoginPageState extends State<LoginPage> {
     super.initState();
     WidgetsBinding.instance
         .addPostFrameCallback((_) => VoiceSlot.hidden.value++);
-    if (context.read(authRepositoryProvider)
-        case final HttpAuthRepository api) {
+    if (context.read(authRepositoryProvider) case final HttpAuthRepository api) {
       api.canResetPassword().then((on) {
         if (mounted && on) setState(() => canReset = true);
       });
@@ -535,14 +508,11 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-        title: tr3('登录或注册', 'Кіру не тіркелу', 'Вход или регистрация',
-            'Sign in or sign up',
-            ky: 'Кирүү же катталуу', uz: 'Kirish yoki roʻyxatdan oʻtish'),
+        title: tr3('登录或注册', 'Кіру не тіркелу', 'Вход или регистрация', 'Sign in or sign up', ky: 'Кирүү же катталуу', uz: 'Kirish yoki roʻyxatdan oʻtish'),
         body: switch (context.read(authRepositoryProvider)) {
           final HttpAuthRepository api => _socialBody(context, api),
-          _ => Hint(tr3('暂时无法登录。', 'Қазір кіру мүмкін емес.',
-              'Вход сейчас недоступен.', "Sign-in isn't available right now.",
-              ky: 'Азыр кирүү мүмкүн эмес.', uz: 'Hozir kirib boʻlmaydi.')),
+          _ => Hint(tr3(
+              '暂时无法登录。', 'Қазір кіру мүмкін емес.', 'Вход сейчас недоступен.', "Sign-in isn't available right now.", ky: 'Азыр кирүү мүмкүн эмес.', uz: 'Hozir kirib boʻlmaydi.')),
         });
   }
 }

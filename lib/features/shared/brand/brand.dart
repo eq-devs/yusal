@@ -97,8 +97,7 @@ class YusalMarkIcon extends StatelessWidget {
                     height: s * 0.96,
                     color: selected
                         ? null
-                        : ink.withValues(
-                            alpha: ink.a * (theme.opacity ?? 1))))));
+                        : ink.withValues(alpha: ink.a * (theme.opacity ?? 1))))));
   }
 }
 
@@ -162,7 +161,6 @@ class _BrandPainter extends CustomPainter {
     final wave = d < 0.5 ? 1 - (d / 0.5) : 0.0;
     return 0.35 + 0.65 * Curves.easeInOut.transform(wave);
   }
-
   final List<(_Piece, List<double>)> parts;
   final Size box;
   final bool dark;

@@ -1467,10 +1467,10 @@ class HouseEditorState extends ConsumerState<HouseEditor>
             noteChange(before, cost);
             keepQuoteWas(was, earlier!);
             costWas = changeNote == null ? null : priced;
-            changeWas =
-                changeNote == null || (estimate.total - cost).abs() < 1000
-                    ? null
-                    : earlier;
+            changeWas = changeNote == null ||
+                    (estimate.total - cost).abs() < 1000
+                ? null
+                : earlier;
           }
           if (onlySiteRecords(was, history.present)) {
             // No step of undo: the last one is still the one on top.

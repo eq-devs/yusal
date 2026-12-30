@@ -302,6 +302,7 @@ void main() {
   testWidgets('a product over the house and in one stage', (t) async {
     await open(t);
     await tap(t, 'cost-stage-found');
+    await tap(t, 'quote-goods-rest');
     await tap(t, 'quote-good-rebar/Ø12');
     expect(editor.quoteGood!.stage, 'found');
     expect(editor.quoteGood!.good.at('found')!.count, 33);

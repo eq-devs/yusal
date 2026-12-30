@@ -29,7 +29,9 @@ HouseDocument withSiteRecords(HouseDocument design, HouseDocument now) {
                   ownedQty: cost.ownedQty,
                   details: then.details.copyWith(
                       offers: cost.details.offers,
-                      events: cost.details.events))));
+                      events: cost.details.events,
+                      // And the stages they were written down by.
+                      sevenStages: cost.details.sevenStages))));
 }
 
 bool _sameList<T>(List<T> a, List<T> b) =>
@@ -48,7 +50,8 @@ bool _sameRecords(HouseDocument a, HouseDocument b) {
       _sameList(x.owned, y.owned) &&
       _sameMap(x.ownedQty, y.ownedQty) &&
       _sameList(x.details.offers, y.details.offers) &&
-      _sameList(x.details.events, y.details.events);
+      _sameList(x.details.events, y.details.events) &&
+      x.details.sevenStages == y.details.sevenStages;
 }
 
 bool _hasSums(CostSpec c) =>
@@ -70,20 +73,26 @@ HouseDocument withEventsOf(HouseDocument doc, HouseDocument other) {
     for (final e in other.extras.cost.details.events)
       if (!ids.contains(e.id)) e
   ];
-  return more.isEmpty ? doc : _withEvents(doc, [...mine, ...more]);
+  return more.isEmpty
+      ? doc
+      : _withEvents(doc, [...mine, ...more],
+          sevenStages: doc.extras.cost.details.sevenStages ||
+              other.extras.cost.details.sevenStages);
 }
 
-HouseDocument _withEvents(HouseDocument doc, List<SiteEvent> events) {
+HouseDocument _withEvents(HouseDocument doc, List<SiteEvent> events,
+    {required bool sevenStages}) {
   final cost = doc.extras.cost;
   return withExtras(
       doc,
       doc.extras.copyWith(
-          cost: cost.copyWith(details: cost.details.copyWith(events: events))));
+          cost: cost.copyWith(details: cost.details.copyWith(
+                  events: events, sevenStages: sevenStages))));
 }
 
 /// Whether [a] and [b] are one house by one name, but for the entries in
 /// the book of the site.
 bool sameButEvents(HouseDocument a, HouseDocument b) =>
     a.meta.name == b.meta.name &&
-    extractDesignState(_withEvents(a, const [])) ==
-        extractDesignState(_withEvents(b, const []));
+    extractDesignState(_withEvents(a, const [], sevenStages: true)) ==
+        extractDesignState(_withEvents(b, const [], sevenStages: true));

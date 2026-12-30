@@ -58,20 +58,8 @@ Future<bool> confirmAction(
               title: Text(action.title.of(lang)),
               content: Text(what ??
                   (action.risk == Risk.outbound
-                      ? tr3(
-                          '确认后才会执行。',
-                          'Растасаңыз ғана орындалады.',
-                          'Выполнится только после подтверждения.',
-                          'Runs only after you confirm.',
-                          ky: 'Сиз ырастагандан кийин гана аткарылат.',
-                          uz: 'Faqat siz tasdiqlagandan keyin bajariladi.')
-                      : tr3(
-                          '确认后才会改图。',
-                          'Растасаңыз ғана сызба өзгереді.',
-                          'Чертёж изменится только после подтверждения.',
-                          'The drawing changes only after you confirm.',
-                          ky: 'Сиз ырастагандан кийин гана чийме өзгөрөт.',
-                          uz: 'Chizma faqat siz tasdiqlagandan keyin oʻzgaradi.'))),
+                      ? tr3('确认后才会执行。', 'Растасаңыз ғана орындалады.', 'Выполнится только после подтверждения.', 'Runs only after you confirm.', ky: 'Сиз ырастагандан кийин гана аткарылат.', uz: 'Faqat siz tasdiqlagandan keyin bajariladi.')
+                      : tr3('确认后才会改图。', 'Растасаңыз ғана сызба өзгереді.', 'Чертёж изменится только после подтверждения.', 'The drawing changes only after you confirm.', ky: 'Сиз ырастагандан кийин гана чийме өзгөрөт.', uz: 'Chizma faqat siz tasdiqlagandan keyin oʻzgaradi.'))),
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
@@ -85,9 +73,7 @@ Future<bool> confirmAction(
                         settings.setAskBeforeChanges(true);
                         Navigator.pop(context, true);
                       },
-                      child: Text(tr3('改，以后先问我', 'Өзгерт, келесіде сұра',
-                          'Да, но спрашивай', 'Yes, but ask me',
-                          ky: 'Ооба, бирок сура', uz: 'Ha, lekin soʻra'))),
+                      child: Text(tr3('改，以后先问我', 'Өзгерт, келесіде сұра', 'Да, но спрашивай', 'Yes, but ask me', ky: 'Ооба, бирок сура', uz: 'Ha, lekin soʻra'))),
                 FilledButton(
                     key: const Key('voice-confirm-yes'),
                     onPressed: () {
@@ -95,11 +81,8 @@ Future<bool> confirmAction(
                       Navigator.pop(context, true);
                     },
                     child: Text(first
-                        ? tr3('改，以后直接改', 'Өзгерт, сұрамай-ақ',
-                            'Да, не спрашивай', 'Yes, just do it',
-                            ky: 'Ооба, сурабай эле', uz: 'Ha, soʻramay')
-                        : tr3('确认', 'Растау', 'Подтвердить', 'Confirm',
-                            ky: 'Ырастоо', uz: 'Tasdiqlash'))),
+                        ? tr3('改，以后直接改', 'Өзгерт, сұрамай-ақ', 'Да, не спрашивай', 'Yes, just do it', ky: 'Ооба, сурабай эле', uz: 'Ha, soʻramay')
+                        : tr3('确认', 'Растау', 'Подтвердить', 'Confirm', ky: 'Ырастоо', uz: 'Tasdiqlash'))),
               ]));
   return yes ?? false;
 }
@@ -117,8 +100,8 @@ String? _describe(AppAction action, Args args) {
 
 /// Says what a call would take away, whatever the user's setting, and
 /// offers the way that keeps it first where there is one.
-Future<Heed> warnAction(
-    BuildContext context, AppAction action, Args args, Caution caution) async {
+Future<Heed> warnAction(BuildContext context, AppAction action, Args args,
+    Caution caution) async {
   final colors = Theme.of(context).colorScheme;
   final what = _describe(action, args);
   final instead = caution.instead;
@@ -152,11 +135,9 @@ Future<Heed> warnAction(
                 if (instead != null) ...[
                   TextButton(
                       key: const Key('voice-warn-proceed'),
-                      style:
-                          TextButton.styleFrom(foregroundColor: colors.error),
+                      style: TextButton.styleFrom(foregroundColor: colors.error),
                       onPressed: () => Navigator.pop(context, Heed.proceed),
-                      child: Text(tr3('换掉', 'Ауыстыру', 'Заменить', 'Replace',
-                          ky: 'Алмаштыруу', uz: 'Almashtirish'))),
+                      child: Text(tr3('换掉', 'Ауыстыру', 'Заменить', 'Replace', ky: 'Алмаштыруу', uz: 'Almashtirish'))),
                   FilledButton(
                       key: const Key('voice-warn-instead'),
                       onPressed: () => Navigator.pop(context, Heed.instead),
@@ -168,8 +149,7 @@ Future<Heed> warnAction(
                           backgroundColor: colors.error,
                           foregroundColor: colors.onError),
                       onPressed: () => Navigator.pop(context, Heed.proceed),
-                      child: Text(tr3('删掉', 'Жою', 'Удалить', 'Remove',
-                          ky: 'Өчүрүү', uz: 'Oʻchirish'))),
+                      child: Text(tr3('删掉', 'Жою', 'Удалить', 'Remove', ky: 'Өчүрүү', uz: 'Oʻchirish'))),
               ]));
   return heed ?? Heed.cancel;
 }
@@ -196,15 +176,13 @@ Widget _answerText(
             : working
                 ? ScrambleText(text,
                     maxLines: maxLines, overflow: overflow, style: style)
-                : failed
-                    ? Glitch(
-                        trigger: text,
-                        child: Text(text,
-                            maxLines: maxLines,
-                            overflow: overflow,
-                            style: style))
-                    : Text(text,
-                        maxLines: maxLines, overflow: overflow, style: style);
+            : failed
+                ? Glitch(
+                    trigger: text,
+                    child: Text(text,
+                        maxLines: maxLines, overflow: overflow, style: style))
+                : Text(text,
+                    maxLines: maxLines, overflow: overflow, style: style);
 
 String _failure(String? code) => switch (code) {
       // The client's own code (an answer that never came, or a timeout)
@@ -213,39 +191,27 @@ String _failure(String? code) => switch (code) {
           '现在连不上服务器，请再试一次',
           'Серверге қосылу мүмкін болмады, қайталап көріңіз',
           'Нет связи с сервером, попробуйте ещё раз',
-          "Can't reach the server; try again",
-          ky: 'Серверге туташуу мүмкүн эмес; кайра аракет кылыңыз',
-          uz: 'Serverga ulanib boʻlmadi; qayta urining'),
-      ApiCodes.notSignedIn => tr3('请先登录', 'Алдымен жүйеге кіріңіз',
-          'Сначала войдите в аккаунт', 'Sign in first',
-          ky: 'Адегенде кириңиз', uz: 'Avval kiring'),
-      ApiCodes.rateLimited => tr3(
-          '用得太频繁了，请稍后再试',
-          'Тым жиі, сәл кейінірек көріңіз',
+          "Can't reach the server; try again", ky: 'Серверге туташуу мүмкүн эмес; кайра аракет кылыңыз', uz: 'Serverga ulanib boʻlmadi; qayta urining'),
+      ApiCodes.notSignedIn =>
+        tr3('请先登录', 'Алдымен жүйеге кіріңіз', 'Сначала войдите в аккаунт', 'Sign in first', ky: 'Адегенде кириңиз', uz: 'Avval kiring'),
+      ApiCodes.rateLimited => tr3('用得太频繁了，请稍后再试', 'Тым жиі, сәл кейінірек көріңіз',
           'Слишком часто, попробуйте чуть позже',
-          'Too many tries; try again a bit later',
-          ky: 'Аракеттер өтө көп; бир аздан кийин кайталаңыз',
-          uz: 'Urinishlar juda koʻp; birozdan keyin qayta urining'),
+          'Too many tries; try again a bit later', ky: 'Аракеттер өтө көп; бир аздан кийин кайталаңыз', uz: 'Urinishlar juda koʻp; birozdan keyin qayta urining'),
       ApiCodes.voiceBusy => tr3(
           '语音服务正忙，请稍后再试',
           'Дауыс қызметі бос емес, сәл кейінірек көріңіз',
           'Голосовой сервис занят, попробуйте чуть позже',
-          'The voice service is busy; try again a bit later',
-          ky: 'Үн кызматы бош эмес; бир аздан кийин кайталаңыз',
-          uz: 'Ovoz xizmati band; birozdan keyin qayta urining'),
+          'The voice service is busy; try again a bit later', ky: 'Үн кызматы бош эмес; бир аздан кийин кайталаңыз', uz: 'Ovoz xizmati band; birozdan keyin qayta urining'),
       VoiceCodes.cancelled => tr3('停下了', 'Тоқтатылды', 'Остановлено', 'Stopped',
           ky: 'Токтотулду', uz: 'Toʻxtatildi'),
       VoiceCodes.tooManySteps => tr3(
           '这句话要做的步骤太多，请分开说',
           'Қадам тым көп, бөліп айтыңыз',
           'Слишком много шагов, скажите по частям',
-          'Too many steps; say it in parts',
-          ky: 'Кадамдар өтө көп; бөлүп айтыңыз',
-          uz: 'Qadamlar juda koʻp; qismlarga boʻlib ayting'),
+          'Too many steps; say it in parts', ky: 'Кадамдар өтө көп; бөлүп айтыңыз', uz: 'Qadamlar juda koʻp; qismlarga boʻlib ayting'),
       _ => tr3('没有成功，请再试一次', 'Сәтсіз болды, қайталап көріңіз',
-          'Не получилось, попробуйте ещё раз', "That didn't work; try again",
-          ky: 'Болбой калды; кайра аракет кылыңыз',
-          uz: 'Boʻlmadi; qayta urining'),
+          'Не получилось, попробуйте ещё раз',
+          "That didn't work; try again", ky: 'Болбой калды; кайра аракет кылыңыз', uz: 'Boʻlmadi; qayta urining'),
     };
 
 /// Actions shown as "you can say" suggestions, most useful first.
@@ -519,8 +485,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         (s.phase == VoicePhase.failed || s.reply.length <= _shortReply)) {
       away = Timer(s.phase == VoicePhase.failed ? _failedFor : _doneFor, () {
         // Opened to read the steps, or being read aloud: it stays.
-        if (!mounted || expanded || (widget.reader?.speaking.value ?? false))
-          return;
+        if (!mounted || expanded || (widget.reader?.speaking.value ?? false)) return;
         setState(() => bannerShown = false);
       });
     }
@@ -657,16 +622,12 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         speech.onDevice &&
         identical(speech.chosen, OfflineSpeech.standard);
     return both
-        ? tr3(
-            '语音现在听得懂哈萨克语和俄语',
-            'Дауыс қазір қазақ және орыс тілін түсінеді',
+        ? tr3('语音现在听得懂哈萨克语和俄语', 'Дауыс қазір қазақ және орыс тілін түсінеді',
             'Голос пока понимает казахский и русский',
             'Voice understands Kazakh and Russian for now',
             ky: 'Үн азырынча казак жана орус тилин түшүнөт',
             uz: 'Ovoz hozircha qozoq va rus tilini tushunadi')
-        : tr3(
-            '语音现在只听得懂哈萨克语',
-            'Дауыс қазір тек қазақ тілін түсінеді',
+        : tr3('语音现在只听得懂哈萨克语', 'Дауыс қазір тек қазақ тілін түсінеді',
             'Голос пока понимает только казахский',
             'Voice understands only Kazakh for now',
             ky: 'Үн азырынча казак тилин гана түшүнөт',
@@ -710,22 +671,16 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     try {
       ok = await speech.start();
       if (!ok) {
-        note = tr3(
-            '请在系统设置里允许使用麦克风',
-            'Баптаулардан микрофонға рұқсат беріңіз',
+        note = tr3('请在系统设置里允许使用麦克风', 'Баптаулардан микрофонға рұқсат беріңіз',
             'Разрешите доступ к микрофону в настройках',
-            'Allow microphone access in settings',
-            ky: 'Жөндөөлөрдөн микрофонго уруксат бериңиз',
-            uz: 'Sozlamalarda mikrofonga ruxsat bering');
+            'Allow microphone access in settings', ky: 'Жөндөөлөрдөн микрофонго уруксат бериңиз', uz: 'Sozlamalarda mikrofonga ruxsat bering');
       }
     } on Object catch (e) {
       // Allowed, and still it would not start: another app has it, or a
       // call is on.
       if (kDebugMode) debugPrint('microphone: $e');
       ok = false;
-      note = tr3(
-          '麦克风正被别的应用或通话占用',
-          'Микрофонды басқа қолданба не қоңырау алып тұр',
+      note = tr3('麦克风正被别的应用或通话占用', 'Микрофонды басқа қолданба не қоңырау алып тұр',
           'Микрофон занят другим приложением или звонком',
           'Another app or a call is using the microphone',
           ky: 'Микрофонду башка колдонмо же чалуу ээлеп турат',
@@ -765,9 +720,8 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
       text = (await widget.speech!.heard()).trim();
       if (text.isEmpty) {
         note = tr3('没听清，请再说一次', 'Естілмеді, қайталап айтыңыз',
-            'Не расслышал, повторите', "Didn't catch that; say it again",
-            ky: 'Түшүнгөн жокмун; кайра айтыңыз',
-            uz: 'Tushunmadim; qayta ayting');
+            'Не расслышал, повторите',
+            "Didn't catch that; say it again", ky: 'Түшүнгөн жокмун; кайра айтыңыз', uz: 'Tushunmadim; qayta ayting');
       }
     } catch (e) {
       final code = e is ApiFailure ? e.code : VoiceCodes.network;
@@ -806,13 +760,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
             'Скачать модель распознавания', 'Download the speech model',
             ky: 'Сөз таануу моделин жүктөп алуу',
             uz: 'Nutqni tanish modelini yuklab olish'),
-        about: tr3(
-            '下载后在手机上识别，录音不上传。',
-            'Жүктелген соң телефонда таниды, жазба жіберілмейді.',
-            'После загрузки распознаёт на телефоне, запись не отправляется.',
-            'Once downloaded, speech is recognized on the phone and the recording is not sent.',
-            ky: 'Жүктөлгөндөн кийин телефондо тааныйт, жазуу жөнөтүлбөйт.',
-            uz: 'Yuklangach, telefonda taniydi, yozuv yuborilmaydi.'));
+        about: tr3('下载后在手机上识别，录音不上传。', 'Жүктелген соң телефонда таниды, жазба жіберілмейді.', 'После загрузки распознаёт на телефоне, запись не отправляется.', 'Once downloaded, speech is recognized on the phone and the recording is not sent.', ky: 'Жүктөлгөндөн кийин телефондо тааныйт, жазуу жөнөтүлбөйт.', uz: 'Yuklangach, telefonda taniydi, yozuv yuborilmaydi.'));
     // Null: put away with the download still running.
     if (got == false || (got == null && !model.status.value.busy)) return;
     VoiceSettings.instance.setStt(SttEngine.device);
@@ -839,8 +787,8 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   List<String> suggestions() {
     final Object? screen = VoiceScreens.current;
     if (screen is DesignHost) {
-      final tips =
-          designTips(screen.document, screen.currentFloorId, screen.floorBase);
+      final tips = designTips(
+          screen.document, screen.currentFloorId, screen.floorBase);
       if (tips.isNotEmpty) return tips;
     }
     final ctx = VoiceScreens.context(s.repos, loggedIn: s.loggedIn());
@@ -861,8 +809,8 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
   }
 
   /// The sentence changed something, even if it failed later on.
-  bool get changedDesign => s.steps
-      .any((step) => step.result.ok && step.action?.risk == Risk.undoable);
+  bool get changedDesign => s.steps.any((step) =>
+      step.result.ok && step.action?.risk == Risk.undoable);
 
   void undo() {
     final Object? screen = VoiceScreens.current;
@@ -916,170 +864,150 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                 borderRadius: BorderRadius.circular(round),
                 clipBehavior: Clip.antiAlias,
                 child: Padding(
-                    padding: padding ??
-                        const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 10),
-                    child: child)));
+                padding: padding ??
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: child)));
 
     // What came of the sentence, beside the orb. It stays until closed
     // or the next sentence starts.
     final cancelled = failed && s.error == VoiceCodes.cancelled;
     final banner = bannerShown &&
             (s.busy || s.phase == VoicePhase.done || failed)
-        ? KeyedSubtree(
-            key: _bubble,
-            child: card(
-                key: const Key('voice-bar'),
-                child: InkWell(
-                    onTap: () => setState(() => expanded = !expanded),
-                    // A long answer scrolls inside its bubble.
-                    child: SingleChildScrollView(
-                        child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          // What was heard stays above what came of it, so a
-                          // wrong word can be told from a wrong deed.
-                          if (!s.busy && s.heard.isNotEmpty)
-                            Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Text('“${s.heard}”',
-                                    key: const Key('voice-heard'),
-                                    maxLines: expanded ? null : 2,
-                                    overflow:
-                                        expanded ? null : TextOverflow.ellipsis,
-                                    style: quiet)),
-                          // Only as wide as its text: a short answer is a
-                          // small bubble.
-                          Row(
-                              mainAxisSize:
-                                  beside ? MainAxisSize.max : MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                    fit: beside ? FlexFit.tight : FlexFit.loose,
-                                    // The assistant's answer is written out, a few
-                                    // letters at a time; status lines just show.
-                                    child: _answerText(
-                                        typed: !s.busy &&
-                                            !failed &&
-                                            s.reply.isNotEmpty,
-                                        heard: s.busy && s.heard.isNotEmpty,
-                                        working: s.busy && s.heard.isEmpty,
-                                        failed: !s.busy && failed,
-                                        text: s.busy
-                                            ? (s.heard.isEmpty
-                                                ? tr3('正在处理…', 'Орындалуда…',
-                                                    'Выполняю…', 'Working…',
-                                                    ky: 'Иштеп жатат…',
-                                                    uz: 'Bajarilmoqda…')
-                                                : s.heard)
-                                            : failed
-                                                ? _failure(s.error)
-                                                : s.reply.isNotEmpty
-                                                    ? s.reply
-                                                    : tr3('完成了', 'Дайын',
-                                                        'Готово', 'Done',
-                                                        ky: 'Даяр',
-                                                        uz: 'Tayyor'),
-                                        maxLines: expanded ? null : 4,
-                                        overflow: expanded
-                                            ? null
-                                            : TextOverflow.ellipsis,
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                                color: failed && !cancelled
-                                                    ? colors.error
-                                                    : null))),
-                                // Gone with the reply: closing the bubble or a new
-                                // sentence stops the voice.
-                                if (widget.reader case final reader?
-                                    when reader.available &&
-                                        !s.busy &&
-                                        !failed &&
-                                        ReadAloud.canRead(s.reply))
-                                  ReadAloudButton(
-                                      reader: reader, text: s.reply),
-                                if (canUndo)
-                                  TextButton(
-                                      key: const Key('voice-undo'),
-                                      onPressed: undo,
-                                      child: Text(tr3(
-                                          '撤销', 'Болдырмау', 'Отменить', 'Undo',
-                                          ky: 'Артка кайтаруу',
-                                          uz: 'Bekor qilish'))),
-                                if (failed &&
-                                    !cancelled &&
-                                    s.heard.isNotEmpty &&
-                                    s.error != ApiCodes.notSignedIn)
-                                  TextButton(
-                                      key: const Key('voice-retry'),
-                                      onPressed: s.retry,
-                                      child: Text(tr3('再试一次', 'Қайталау',
-                                          'Ещё раз', 'Try again',
-                                          ky: 'Кайталоо', uz: 'Qayta'))),
-                                // Thinking or acting, the sentence can be given up.
-                                if (s.busy)
-                                  IconButton(
-                                      key: const Key('voice-cancel'),
-                                      tooltip: cancelText,
-                                      icon: const Icon(YIcons.stop),
-                                      onPressed: s.cancel),
-                                if (!s.busy)
-                                  IconButton(
-                                      key: const Key('voice-close'),
-                                      visualDensity: VisualDensity.compact,
-                                      tooltip: closeText,
-                                      icon: const Icon(YIcons.close, size: 18),
-                                      onPressed: () =>
-                                          setState(() => bannerShown = false)),
-                              ]),
-                          if (s.busy) _Progress(session: s, style: quiet),
-                          if (s.steps.isNotEmpty &&
-                              (expanded || s.busy || changedDesign))
-                            Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      for (final step in s.steps)
-                                        Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                  step.result.ok
-                                                      ? YIcons.checkCircle
-                                                      : YIcons.alert,
-                                                  size: 14,
-                                                  color: step.result.ok
-                                                      ? colors.primary
-                                                      : colors.error),
-                                              const SizedBox(width: 6),
-                                              Flexible(
-                                                  child: Text(
-                                                      step.action?.title
-                                                              .of(lang) ??
-                                                          '?',
-                                                      style: quiet)),
-                                            ]),
-                                    ])),
-                          if (briefLine(s.brief).isNotEmpty)
-                            Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(briefLine(s.brief),
-                                    key: const Key('voice-brief'),
-                                    style: quiet)),
-                          if (s.options.isNotEmpty)
-                            Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Wrap(spacing: 8, children: [
-                                  for (final o in s.options)
-                                    ActionChip(
-                                        label: Text(o,
-                                            style: theme.textTheme.bodyMedium),
-                                        onPressed: () => send(o)),
+        ? KeyedSubtree(key: _bubble, child: card(
+            key: const Key('voice-bar'),
+            child: InkWell(
+                onTap: () => setState(() => expanded = !expanded),
+                // A long answer scrolls inside its bubble.
+                child: SingleChildScrollView(
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      // What was heard stays above what came of it, so a
+                      // wrong word can be told from a wrong deed.
+                      if (!s.busy && s.heard.isNotEmpty)
+                        Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('“${s.heard}”',
+                                key: const Key('voice-heard'),
+                                maxLines: expanded ? null : 2,
+                                overflow:
+                                    expanded ? null : TextOverflow.ellipsis,
+                                style: quiet)),
+                      // Only as wide as its text: a short answer is a
+                      // small bubble.
+                      Row(
+                          mainAxisSize:
+                              beside ? MainAxisSize.max : MainAxisSize.min,
+                          children: [
+                        Flexible(
+                            fit: beside ? FlexFit.tight : FlexFit.loose,
+                            // The assistant's answer is written out, a few
+                            // letters at a time; status lines just show.
+                            child: _answerText(
+                                typed: !s.busy && !failed && s.reply.isNotEmpty,
+                                heard: s.busy && s.heard.isNotEmpty,
+                                working: s.busy && s.heard.isEmpty,
+                                failed: !s.busy && failed,
+                                text: s.busy
+                                    ? (s.heard.isEmpty
+                                        ? tr3(
+                                            '正在处理…', 'Орындалуда…', 'Выполняю…', 'Working…', ky: 'Иштеп жатат…', uz: 'Bajarilmoqda…')
+                                        : s.heard)
+                                    : failed
+                                        ? _failure(s.error)
+                                        : s.reply.isNotEmpty
+                                            ? s.reply
+                                            : tr3('完成了', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor'),
+                                maxLines: expanded ? null : 4,
+                                overflow:
+                                    expanded ? null : TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: failed && !cancelled
+                                        ? colors.error
+                                        : null))),
+                        // Gone with the reply: closing the bubble or a new
+                        // sentence stops the voice.
+                        if (widget.reader case final reader?
+                            when reader.available &&
+                                !s.busy &&
+                                !failed &&
+                                ReadAloud.canRead(s.reply))
+                          ReadAloudButton(reader: reader, text: s.reply),
+                        if (canUndo)
+                          TextButton(
+                              key: const Key('voice-undo'),
+                              onPressed: undo,
+                              child: Text(tr3('撤销', 'Болдырмау', 'Отменить', 'Undo', ky: 'Артка кайтаруу', uz: 'Bekor qilish'))),
+                        if (failed &&
+                            !cancelled &&
+                            s.heard.isNotEmpty &&
+                            s.error != ApiCodes.notSignedIn)
+                          TextButton(
+                              key: const Key('voice-retry'),
+                              onPressed: s.retry,
+                              child: Text(tr3('再试一次', 'Қайталау', 'Ещё раз', 'Try again', ky: 'Кайталоо', uz: 'Qayta'))),
+                        // Thinking or acting, the sentence can be given up.
+                        if (s.busy)
+                          IconButton(
+                              key: const Key('voice-cancel'),
+                              tooltip: cancelText,
+                              icon: const Icon(YIcons.stop),
+                              onPressed: s.cancel),
+                        if (!s.busy)
+                          IconButton(
+                              key: const Key('voice-close'),
+                              visualDensity: VisualDensity.compact,
+                              tooltip: closeText,
+                              icon: const Icon(YIcons.close, size: 18),
+                              onPressed: () =>
+                                  setState(() => bannerShown = false)),
+                      ]),
+                      if (s.busy)
+                        _Progress(session: s, style: quiet),
+                      if (s.steps.isNotEmpty &&
+                          (expanded || s.busy || changedDesign))
+                        Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  for (final step in s.steps)
+                                    Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                              step.result.ok
+                                                  ? YIcons.checkCircle
+                                                  : YIcons.alert,
+                                              size: 14,
+                                              color: step.result.ok
+                                                  ? colors.primary
+                                                  : colors.error),
+                                          const SizedBox(width: 6),
+                                          Flexible(
+                                              child: Text(
+                                                  step.action?.title.of(lang) ??
+                                                      '?',
+                                                  style: quiet)),
+                                        ]),
                                 ])),
-                        ])))))
+                      if (briefLine(s.brief).isNotEmpty)
+                        Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(briefLine(s.brief),
+                                key: const Key('voice-brief'), style: quiet)),
+                      if (s.options.isNotEmpty)
+                        Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Wrap(spacing: 8, children: [
+                              for (final o in s.options)
+                                ActionChip(
+                                    label: Text(o,
+                                        style: theme.textTheme.bodyMedium),
+                                    onPressed: () => send(o)),
+                            ])),
+                    ])))))
         : null;
 
     // Bottom: what is being heard, or the text field.
@@ -1110,15 +1038,13 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           disabledBorder: InputBorder.none,
-                          hintText: tr3('想做什么？', 'Не істейміз?', 'Что сделать?',
-                              'What should I do?',
-                              ky: 'Эмне кылайын?', uz: 'Nima qilay?')))),
+                          hintText:
+                              tr3('想做什么？', 'Не істейміз?', 'Что сделать?', 'What should I do?', ky: 'Эмне кылайын?', uz: 'Nima qilay?')))),
               if (widget.speech != null)
                 IconButton(
                     key: const Key('voice-mic'),
-                    tooltip: tr3('说话（哈萨克语）', 'Сөйлеу', 'Говорить (по-казахски)',
-                        'Speak (in Kazakh)',
-                        ky: 'Сүйлөңүз (казакча)', uz: 'Gapiring (qozoqcha)'),
+                    tooltip:
+                        tr3('说话（哈萨克语）', 'Сөйлеу', 'Говорить (по-казахски)', 'Speak (in Kazakh)', ky: 'Сүйлөңүз (казакча)', uz: 'Gapiring (qozoqcha)'),
                     icon: const YusalIcon(YIcon.mic),
                     onPressed: s.busy ? null : startListening),
               IconButton(
@@ -1191,16 +1117,12 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                     Flexible(
                         child: Text(
                             widget.speech != null
-                                ? tr3(
-                                    '点一下，说出你想做的',
-                                    'Басып, не керегін айтыңыз',
+                                ? tr3('点一下，说出你想做的', 'Басып, не керегін айтыңыз',
                                     'Нажмите и скажите, что сделать',
                                     'Tap and say what you want',
                                     ky: 'Басып, эмне керегин айтыңыз',
                                     uz: 'Bosing va nima kerakligini ayting')
-                                : tr3(
-                                    '点一下，写下你想做的',
-                                    'Басып, не керегін жазыңыз',
+                                : tr3('点一下，写下你想做的', 'Басып, не керегін жазыңыз',
                                     'Нажмите и напишите, что сделать',
                                     'Tap and type what you want',
                                     ky: 'Басып, эмне керегин жазыңыз',
@@ -1209,8 +1131,7 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                     IconButton(
                         key: const Key('voice-intro-close'),
                         visualDensity: VisualDensity.compact,
-                        tooltip: tr3('知道了', 'Түсінікті', 'Понятно', 'Got it',
-                            ky: 'Түшүндүм', uz: 'Tushundim'),
+                        tooltip: tr3('知道了', 'Түсінікті', 'Понятно', 'Got it', ky: 'Түшүндүм', uz: 'Tushundim'),
                         icon: const Icon(YIcons.close, size: 18),
                         onPressed: closeIntro),
                   ]),
@@ -1261,7 +1182,8 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(spokenLanguages, style: theme.textTheme.bodyMedium),
+                      Text(spokenLanguages,
+                          style: theme.textTheme.bodyMedium),
                       Row(mainAxisSize: MainAxisSize.min, children: [
                         TextButton(
                             key: const Key('voice-languages-type'),
@@ -1308,38 +1230,35 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
         opacity: slot != null && VoiceSlot.holding.value ? 0 : 1,
         alwaysIncludeSemantics: true,
         child: Semantics(
-            button: true,
-            label: listening
-                ? tr3('说完了', 'Айтып болдым', 'Готово', 'Done',
-                    ky: 'Даяр', uz: 'Tayyor')
-                : tr3('语音操作', 'Дауыспен басқару', 'Голосовое управление',
-                    'Voice control',
-                    ky: 'Үн менен башкаруу', uz: 'Ovozli boshqaruv'),
-            child: GestureDetector(
-                key: const Key('voice-button'),
-                onTapDown: (_) => setState(() => pressed = true),
-                onTapCancel: () => setState(() => pressed = false),
-                onTapUp: (_) => setState(() => pressed = false),
-                onTap: orb,
-                onLongPress: () {
-                  setState(() => pressed = false);
-                  Haptic.thud();
-                  toggleTyping();
-                },
-                child: AnimatedScale(
-                    scale: pressed ? 0.9 : 1,
-                    duration: Motion.press,
-                    curve: Curves.easeOut,
-                    child: _Orb(
-                        size: orbSize,
-                        glow: glow,
-                        level: level,
-                        mood: mood,
-                        // Its own mark in every state; only closing the typed bar
-                        // shows another sign.
-                        icon: !listening && typing && widget.speech == null
-                            ? YIcons.close
-                            : null)))));
+        button: true,
+        label: listening
+            ? tr3('说完了', 'Айтып болдым', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor')
+            : tr3('语音操作', 'Дауыспен басқару', 'Голосовое управление', 'Voice control', ky: 'Үн менен башкаруу', uz: 'Ovozli boshqaruv'),
+        child: GestureDetector(
+            key: const Key('voice-button'),
+            onTapDown: (_) => setState(() => pressed = true),
+            onTapCancel: () => setState(() => pressed = false),
+            onTapUp: (_) => setState(() => pressed = false),
+            onTap: orb,
+            onLongPress: () {
+              setState(() => pressed = false);
+              Haptic.thud();
+              toggleTyping();
+            },
+            child: AnimatedScale(
+                scale: pressed ? 0.9 : 1,
+                duration: Motion.press,
+                curve: Curves.easeOut,
+                child: _Orb(
+                size: orbSize,
+                glow: glow,
+                level: level,
+                mood: mood,
+                // Its own mark in every state; only closing the typed bar
+                // shows another sign.
+                icon: !listening && typing && widget.speech == null
+                    ? YIcons.close
+                    : null)))));
     final bubbles = Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -1565,8 +1484,8 @@ class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
         decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: fill,
-            border:
-                Border.all(color: mood == _Mood.listening ? t.accent : t.line),
+            border: Border.all(
+                color: mood == _Mood.listening ? t.accent : t.line),
             // Lifted like the tab bar beside it.
             boxShadow: t.softShadow),
         child: widget.icon != null
@@ -1582,7 +1501,8 @@ class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
         animation: shake,
         builder: (context, child) => Transform.translate(
             offset: Offset(
-                5 * math.sin(shake.value * math.pi * 4) * (1 - shake.value), 0),
+                5 * math.sin(shake.value * math.pi * 4) * (1 - shake.value),
+                0),
             child: child),
         child: Stack(
             key: Key('orb-${switch (mood) {
@@ -1796,8 +1716,7 @@ String briefLine(Map<String, Object?> brief) {
   final width = brief['width_m'];
   final depth = brief['depth_m'];
   final entrance = switch (brief['entrance']) {
-    'north' =>
-      tr3('北', 'солтүстік', 'север', 'north', ky: 'түндүк', uz: 'shimol'),
+    'north' => tr3('北', 'солтүстік', 'север', 'north', ky: 'түндүк', uz: 'shimol'),
     'east' => tr3('东', 'шығыс', 'восток', 'east', ky: 'чыгыш', uz: 'sharq'),
     'south' => tr3('南', 'оңтүстік', 'юг', 'south', ky: 'түштүк', uz: 'janub'),
     'west' => tr3('西', 'батыс', 'запад', 'west', ky: 'батыш', uz: 'gʻarb'),
@@ -1809,17 +1728,12 @@ String briefLine(Map<String, Object?> brief) {
     else if (brief['area_m2'] case final area?)
       '${n(area)} ${tr3('平米', 'м²', 'м²', 'm²', ky: 'м²', uz: 'm²')}',
     if (brief['floors'] case final floors?)
-      tr3('${n(floors)} 层', '${n(floors)} қабат', 'этажей: ${n(floors)}',
-          'floors: ${n(floors)}',
-          ky: 'кабаттар: ${n(floors)}', uz: 'qavatlar: ${n(floors)}'),
+      tr3('${n(floors)} 层', '${n(floors)} қабат', 'этажей: ${n(floors)}', 'floors: ${n(floors)}', ky: 'кабаттар: ${n(floors)}', uz: 'qavatlar: ${n(floors)}'),
     if (brief['bedrooms'] case final bedrooms?)
       tr3('${n(bedrooms)} 间卧室', '${n(bedrooms)} жатын бөлме',
-          'спален: ${n(bedrooms)}', 'bedrooms: ${n(bedrooms)}',
-          ky: 'уктоочу бөлмөлөр: ${n(bedrooms)}',
-          uz: 'yotoqxonalar: ${n(bedrooms)}'),
+          'спален: ${n(bedrooms)}',
+          'bedrooms: ${n(bedrooms)}', ky: 'уктоочу бөлмөлөр: ${n(bedrooms)}', uz: 'yotoqxonalar: ${n(bedrooms)}'),
     if (entrance != null)
-      tr3('入口朝$entrance', 'кіреберіс: $entrance', 'вход: $entrance',
-          'entrance: $entrance',
-          ky: 'кире бериш: $entrance', uz: 'kirish: $entrance'),
+      tr3('入口朝$entrance', 'кіреберіс: $entrance', 'вход: $entrance', 'entrance: $entrance', ky: 'кире бериш: $entrance', uz: 'kirish: $entrance'),
   ].join(' · ');
 }

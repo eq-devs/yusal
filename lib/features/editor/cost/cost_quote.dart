@@ -106,7 +106,8 @@ extension CostQuotePart on HouseEditorState {
     final part = what.substring(5);
     if (part == 'outerWalls' || part == 'innerWalls') return what;
     final attic = history.present.roof.attic;
-    final s = stageOfPart(estimate, part, (l) => partOfLine(l, attic: attic));
+    final s =
+        stageOfPart(estimate, part, (l) => partOfLine(l, attic: attic));
     return s == null ? null : 'stage:$s';
   }
 
@@ -129,9 +130,9 @@ extension CostQuotePart on HouseEditorState {
 
   String get priceName =>
       tr3('价格', 'Баға', 'Цена', 'Price', ky: 'Баа', uz: 'Narx');
-  String get changeName =>
-      tr3('设计改了', 'Жоспар өзгерді', 'План изменился', 'The plan has changed',
-          ky: 'План өзгөрдү', uz: 'Reja oʻzgardi');
+  String get changeName => tr3(
+      '设计改了', 'Жоспар өзгерді', 'План изменился', 'The plan has changed',
+      ky: 'План өзгөрдү', uz: 'Reja oʻzgardi');
 
   String wallName(HouseWall w) {
     final name = switch (w.side) {
@@ -139,9 +140,11 @@ extension CostQuotePart on HouseEditorState {
       WallSide.front => tr3(
           '正面墙', 'Алдыңғы қабырға', 'Передняя стена', 'Front wall',
           ky: 'Алдыңкы дубал', uz: 'Old devor'),
-      WallSide.back => tr3('背面墙', 'Артқы қабырға', 'Задняя стена', 'Back wall',
+      WallSide.back => tr3(
+          '背面墙', 'Артқы қабырға', 'Задняя стена', 'Back wall',
           ky: 'Арткы дубал', uz: 'Orqa devor'),
-      WallSide.left => tr3('左侧墙', 'Сол жақ қабырға', 'Левая стена', 'Left wall',
+      WallSide.left => tr3(
+          '左侧墙', 'Сол жақ қабырға', 'Левая стена', 'Left wall',
           ky: 'Сол дубал', uz: 'Chap devor'),
       WallSide.right => tr3(
           '右侧墙', 'Оң жақ қабырға', 'Правая стена', 'Right wall',
@@ -161,16 +164,17 @@ extension CostQuotePart on HouseEditorState {
   String quoteSum(double v) => appLang == AppLang.zh && v >= 1e4 && v < 999500
       ? '${(v / 1e4).toStringAsFixed(1)}\u00a0万'
       : v < 999500 || appLang == AppLang.zh
-          ? shortCash(v)
-          : isEn
-              ? '${(v / 1e6).toStringAsFixed(2)}M'
-              : '${dec((v / 1e6).toStringAsFixed(2))} ${isUz ? 'mln' : 'млн'}'
-                  .replaceAll(' ', '\u00a0');
+      ? shortCash(v)
+      : isEn
+          ? '${(v / 1e6).toStringAsFixed(2)}M'
+          : '${dec((v / 1e6).toStringAsFixed(2))} ${isUz ? 'mln' : 'млн'}'
+              .replaceAll(' ', '\u00a0');
 
   String quoteCash(double v) =>
       '${currencySymbol(estimate.currency)}\u00a0${quoteSum(v)}';
 
-  String quoteSigned(double v) => '${v < 0 ? '−' : '+'}${quoteSum(v.abs())}';
+  String quoteSigned(double v) =>
+      '${v < 0 ? '−' : '+'}${quoteSum(v.abs())}';
 
   /// How many, as they are counted out: 355 bars, 8,5 m³.
   String quoteCount(double v, String unit) {
@@ -261,8 +265,9 @@ extension CostQuotePart on HouseEditorState {
                             deciding
                                 ? 24
                                 : dock + 28 + (changeNote == null ? 0 : 64)),
-                        children:
-                            home ? quoteHomeRows(split) : quoteRows(split)))),
+                        children: home
+                            ? quoteHomeRows(split)
+                            : quoteRows(split)))),
         if (!list)
           ValueListenableBuilder<double>(
               valueListenable: quoteScroll,
@@ -422,8 +427,7 @@ extension CostQuotePart on HouseEditorState {
                 opacity: a,
                 child: SlideTransition(
                     position: a.drive(Tween(
-                        begin: Offset(
-                            child.key == now ? from * 0.25 : -from * 0.25, 0),
+                        begin: Offset(child.key == now ? from * 0.25 : -from * 0.25, 0),
                         end: Offset.zero)),
                     child: child)),
             child: KeyedSubtree(key: now, child: child)));
@@ -451,7 +455,8 @@ extension CostQuotePart on HouseEditorState {
                         // Smaller rather than broken between its figures.
                         FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(costFigure(e).replaceAll(' ', '\u00a0'),
+                            child: Text(
+                                costFigure(e).replaceAll(' ', '\u00a0'),
                                 key: const Key('cost-total'),
                                 style: TextStyle(
                                     fontSize: 32,
@@ -462,13 +467,12 @@ extension CostQuotePart on HouseEditorState {
                                     fontFeatures: quoteFigures))),
                         ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: 32),
-                            child:
-                                Row(mainAxisSize: MainAxisSize.min, children: [
+                            child: Row(mainAxisSize: MainAxisSize.min, children: [
                               Flexible(
                                   child: Text(
                                       [
-                                        scopeName(history
-                                            .present.extras.cost.details.scope),
+                                        scopeName(history.present.extras.cost
+                                            .details.scope),
                                         if (e.missing.isEmpty && e.high > e.low)
                                           range(e),
                                       ].join(', '),
@@ -500,16 +504,12 @@ extension CostQuotePart on HouseEditorState {
             icon: YIcons.refresh,
             warn: true,
             text: priceBook == null
-                ? tr3(
-                    '没连上地区价格，点此重试',
-                    'Аймақ бағасы жүктелмеді, қайталау',
+                ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау',
                     'Цены региона не загрузились, повторить',
                     'Regional prices did not load. Try again',
                     ky: 'Аймак баасы жүктөлгөн жок, кайталоо',
                     uz: 'Hudud narxi yuklanmadi, qaytarish')
-                : tr3(
-                    '地区价格是上次存的，点此更新',
-                    'Аймақ бағасы бұрынғы, жаңарту',
+                : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту',
                     'Цены региона с прошлого раза, обновить',
                     'Regional prices are from last time. Update',
                     ky: 'Аймак баасы мурунку, жаңыртуу',
@@ -557,9 +557,9 @@ extension CostQuotePart on HouseEditorState {
         (estimate.total - was.estimate.total).abs() >= 1000;
   }
 
-  String get leftOutName =>
-      tr3('不包含', 'Есепке кірмейді', 'Не входит', 'Not included',
-          ky: 'Эсепке кирбейт', uz: 'Hisobga kirmaydi');
+  String get leftOutName => tr3(
+      '不包含', 'Есепке кірмейді', 'Не входит', 'Not included',
+      ky: 'Эсепке кирбейт', uz: 'Hisobga kirmaydi');
 
   List<Widget> _byStage(CostEstimate e) {
     final j = journeyFor(0);
@@ -682,9 +682,8 @@ extension CostQuotePart on HouseEditorState {
       }
       return;
     }
-    final part = source is RoomSource || source is StairSource
-        ? 'floors'
-        : partOfSource(source);
+    final part =
+        source is RoomSource || source is StairSource ? 'floors' : partOfSource(source);
     if (part == null) return;
     final at = costOpen;
     void go(String what) {
@@ -724,4 +723,5 @@ extension CostQuotePart on HouseEditorState {
     }
     go('stage:$stage');
   }
+
 }

@@ -145,8 +145,8 @@ extension VoiceWallPreviewPart on HouseEditorState {
     final lo = wall.start.pos.toDouble();
     final hi = wall.end.pos.toDouble();
     final before = estimate;
-    final after =
-        houseEstimate(next, currency: before.currency, book: priceBook);
+    final after = houseEstimate(next,
+        currency: before.currency, book: priceBook);
     final delta = after.total.round() - before.total.round();
     final symbol = currencySymbol(before.currency);
     final caption = tr3('预计总价变化', 'Сметаның өзгерісі', 'Изменение сметы',
@@ -282,10 +282,7 @@ extension VoiceWallPreviewPart on HouseEditorState {
         grows ? room : other, grows ? other : room, null, null,
         target: target, targetShrinking: !grows);
     if (!result.ok) {
-      notify(tr3('这面墙到不了这个面积', 'Бұл ауданға жету мүмкін емес',
-          'Такая площадь недостижима', 'This wall cannot reach that area',
-          ky: 'Бул аянтка жетүү мүмкүн эмес',
-          uz: 'Bu maydonga yetib boʻlmaydi'));
+      notify(tr3('这面墙到不了这个面积', 'Бұл ауданға жету мүмкін емес', 'Такая площадь недостижима', 'This wall cannot reach that area', ky: 'Бул аянтка жетүү мүмкүн эмес', uz: 'Bu maydonga yetib boʻlmaydi'));
     }
   }
 

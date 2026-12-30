@@ -66,8 +66,8 @@ final class HttpAdminRepository implements AdminRepository {
           item);
 
   @override
-  Future<AdminTodo> todo() async =>
-      todoFrom(await api.request('GET', '/admin/todo') as Map<String, dynamic>);
+  Future<AdminTodo> todo() async => todoFrom(
+      await api.request('GET', '/admin/todo') as Map<String, dynamic>);
 
   @override
   Future<AdminDashboard> dashboard() async => dashboardFrom(

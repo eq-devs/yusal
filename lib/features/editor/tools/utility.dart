@@ -49,15 +49,7 @@ extension UtilityToolPart on HouseEditorState {
                         Padding(
                             padding: const EdgeInsets.only(top: 4, bottom: 10),
                             child: Text(
-                                tr3(
-                                    '自动布置会按房间类型放灯、开关、插座、给排水、排气扇和窗下暖气片。',
-                                    'Автоматты орналастыру бөлме түріне қарай шам, ажыратқыш, розетка, су-кәріз, желдеткіш және терезе астына радиатор қояды.',
-                                    'Авторасстановка размещает по типу комнаты светильники, выключатели, розетки, водопровод и канализацию, вентиляторы и радиаторы под окнами.',
-                                    'Auto-place puts lights, switches, sockets, water and drains, fans and under-window radiators by room type.',
-                                    ky:
-                                        'Автоматтык жайгаштыруу бөлмөнүн түрүнө жараша шамдарды, өчүргүчтөрдү, розеткаларды, суу менен агызууну, желдеткичтерди жана терезе алдындагы радиаторлорду коёт.',
-                                    uz:
-                                        'Avtomatik joylash xona turiga qarab chiroqlar, oʻchirgichlar, rozetkalar, suv va oqova, ventilyatorlar va deraza ostidagi radiatorlarni qoʻyadi.'),
+                                tr3('自动布置会按房间类型放灯、开关、插座、给排水、排气扇和窗下暖气片。', 'Автоматты орналастыру бөлме түріне қарай шам, ажыратқыш, розетка, су-кәріз, желдеткіш және терезе астына радиатор қояды.', 'Авторасстановка размещает по типу комнаты светильники, выключатели, розетки, водопровод и канализацию, вентиляторы и радиаторы под окнами.', 'Auto-place puts lights, switches, sockets, water and drains, fans and under-window radiators by room type.', ky: 'Автоматтык жайгаштыруу бөлмөнүн түрүнө жараша шамдарды, өчүргүчтөрдү, розеткаларды, суу менен агызууну, желдеткичтерди жана терезе алдындагы радиаторлорду коёт.', uz: 'Avtomatik joylash xona turiga qarab chiroqlar, oʻchirgichlar, rozetkalar, suv va oqova, ventilyatorlar va deraza ostidagi radiatorlarni qoʻyadi.'),
                                 style:
                                     TextStyle(fontSize: 12, color: t.muted))),
                         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -157,13 +149,7 @@ extension UtilityToolPart on HouseEditorState {
     });
     if (placed is! Applied) return;
     notify(
-        tr3(
-            '已布置 ${spots.length} 个点位',
-            '${spots.length} нүкте қойылды',
-            'Расставлено точек: ${spots.length}',
-            'Points placed: ${spots.length}',
-            ky: 'Коюлган чекиттер: ${spots.length}',
-            uz: 'Qoʻyilgan nuqtalar: ${spots.length}'),
+        tr3('已布置 ${spots.length} 个点位', '${spots.length} нүкте қойылды', 'Расставлено точек: ${spots.length}', 'Points placed: ${spots.length}', ky: 'Коюлган чекиттер: ${spots.length}', uz: 'Qoʻyilgan nuqtalar: ${spots.length}'),
         undo: undo);
   }
 
@@ -268,7 +254,8 @@ extension UtilityToolPart on HouseEditorState {
 
   Future<void> moveUtility(UtilityPoint u) async {
     final x = await length(
-        tr3('离左墙外皮', 'Сол қабырғадан', 'От левой стены', 'From the left wall',
+        tr3('离左墙外皮', 'Сол қабырғадан', 'От левой стены',
+            'From the left wall',
             ky: 'Сол дубалдан', uz: 'Chap devordan'),
         u.x);
     if (x == null || !mounted) return;
@@ -292,7 +279,8 @@ extension UtilityToolPart on HouseEditorState {
             uz: 'Izoh (masalan, konditsioner 16A)'),
         u.label ?? '');
     if (v != null) {
-      action('UpdateUtility', {'utilityId': u.id, 'label': v.trim()});
+      action('UpdateUtility',
+          {'utilityId': u.id, 'label': v.trim()});
     }
   }
 
@@ -305,11 +293,12 @@ extension UtilityToolPart on HouseEditorState {
 
   /// The point's card on a phone, in the bar like any other selection's.
   Widget utilityBar(UtilityPoint u) {
-    final kind = tr3('类型', 'Түрі', 'Тип', 'Type', ky: 'Түрү', uz: 'Turi');
+    final kind =
+        tr3('类型', 'Түрі', 'Тип', 'Type', ky: 'Түрү', uz: 'Turi');
     final place = tr3('位置', 'Орны', 'Место', 'Location',
         ky: 'Жайгашкан жери', uz: 'Joylashuvi');
-    final note =
-        tr3('备注', 'Белгі', 'Заметка', 'Note', ky: 'Эскертме', uz: 'Izoh');
+    final note = tr3('备注', 'Белгі', 'Заметка', 'Note',
+        ky: 'Эскертме', uz: 'Izoh');
     return panel(
         title: titleText(u.label ?? utilityName(u.kind)),
         summary: '${m2dp(u.x)}, ${m2dp(u.y)} $unitM',
@@ -364,8 +353,7 @@ extension UtilityToolPart on HouseEditorState {
             Kv(
                 '${m2dp(u.x)}, ${m2dp(u.y)}',
                 tr3('位置 (米)', 'Орны (м)', 'Положение (м)', 'Position (m)',
-                    ky: 'Орду (м)', uz: 'Joylashuvi (m)'),
-                onTap: () => moveUtility(u)),
+                    ky: 'Орду (м)', uz: 'Joylashuvi (m)'), onTap: () => moveUtility(u)),
           ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             Btn(
@@ -379,13 +367,7 @@ extension UtilityToolPart on HouseEditorState {
                 danger: true,
                 onPressed: () => deleteUtility(u)),
           ]),
-          Note(tr3(
-              '拖动符号可移动。',
-              'Белгіні сүйреп жылжытыңыз.',
-              'Перетащите значок, чтобы переместить его.',
-              'Drag an icon to move it.',
-              ky: 'Жылдыруу үчүн белгини сүйрөңүз.',
-              uz: 'Surish uchun belgini suring.')),
+          Note(tr3('拖动符号可移动。', 'Белгіні сүйреп жылжытыңыз.', 'Перетащите значок, чтобы переместить его.', 'Drag an icon to move it.', ky: 'Жылдыруу үчүн белгини сүйрөңүз.', uz: 'Surish uchun belgini suring.')),
         ]);
   }
 

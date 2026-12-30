@@ -54,7 +54,8 @@ class Accordion extends StatefulWidget {
 /// (found by its scroll position).
 final _folds = Expando<_AccordionState>('accordion');
 
-class _AccordionState extends State<Accordion> with TickerProviderStateMixin {
+class _AccordionState extends State<Accordion>
+    with TickerProviderStateMixin {
   /// How far the folds are open, in pixels of the list's scroll: above zero
   /// past its end, below zero past its start. The rows far from the pulled
   /// end move by this much.
@@ -493,10 +494,7 @@ class _RenderAccordionItem extends RenderProxyBox {
     final open = f.open.value;
     final box = f.box;
     final trail = trails ? f.trail.value : 0.0;
-    if ((open == 0 && trail == 0) ||
-        box == null ||
-        !box.attached ||
-        !box.hasSize) {
+    if ((open == 0 && trail == 0) || box == null || !box.attached || !box.hasSize) {
       return Offset.zero;
     }
     final down = axisDirectionToAxis(f.direction) == Axis.vertical;
@@ -514,8 +512,9 @@ class _RenderAccordionItem extends RenderProxyBox {
     if (open == 0) {
       // Only the side the list comes from trails, so seams open and no row
       // is ever pushed onto the next.
-      final held =
-          f.anchor == null ? length / 2 : (down ? f.anchor!.dy : f.anchor!.dx);
+      final held = f.anchor == null
+          ? length / 2
+          : (down ? f.anchor!.dy : f.anchor!.dx);
       final behind = (at - held) * forward * trail.sign;
       if (behind <= 0) return Offset.zero;
       final move = forward * trail * math.min(behind / length, 1);

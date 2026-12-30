@@ -32,21 +32,16 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
                           '放弃未保存的内容？',
                           'Сақталмаған өзгерістерді жою керек пе?',
                           'Отменить несохранённые изменения?',
-                          'Discard unsaved changes?',
-                          ky: 'Сакталбаган өзгөртүүлөрдү өчүрөсүзбү?',
-                          uz: 'Saqlanmagan oʻzgarishlar oʻchirilsinmi?')),
+                          'Discard unsaved changes?', ky: 'Сакталбаган өзгөртүүлөрдү өчүрөсүзбү?', uz: 'Saqlanmagan oʻzgarishlar oʻchirilsinmi?')),
                       actions: [
                         TextButton(
                             onPressed: () => Navigator.pop(context, false),
-                            child: Text(tr3('继续编辑', 'Жалғастыру', 'Продолжить',
-                                'Keep editing',
-                                ky: 'Түзөтүүнү улантуу',
-                                uz: 'Tahrirlashni davom ettirish'))),
+                            child:
+                                Text(tr3('继续编辑', 'Жалғастыру', 'Продолжить', 'Keep editing', ky: 'Түзөтүүнү улантуу', uz: 'Tahrirlashni davom ettirish'))),
                         TextButton(
                             onPressed: () => Navigator.pop(context, true),
-                            child: Text(tr3('放弃并返回', 'Жойып, қайту',
-                                'Отменить и выйти', 'Discard and leave',
-                                ky: 'Өчүрүп, чыгуу', uz: 'Oʻchirib, chiqish'))),
+                            child: Text(tr3(
+                                '放弃并返回', 'Жойып, қайту', 'Отменить и выйти', 'Discard and leave', ky: 'Өчүрүп, чыгуу', uz: 'Oʻchirib, chiqish'))),
                       ],
                     )) ==
             true;

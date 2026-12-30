@@ -101,7 +101,9 @@ class GradientBorder extends StatelessWidget {
     final t = YTokens.of(context);
     return CustomPaint(
         foregroundPainter: _RingPainter(
-            colors ?? [t.accent, YTokens.sand, t.accent], width, borderRadius),
+            colors ?? [t.accent, YTokens.sand, t.accent],
+            width,
+            borderRadius),
         child: child);
   }
 }
@@ -119,17 +121,12 @@ class _RingPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = width
-          ..shader = SweepGradient(
-                  colors: colors,
-                  transform: const GradientRotation(-math.pi / 4))
-              .createShader(rect));
+          ..shader = SweepGradient(colors: colors, transform: const GradientRotation(-math.pi / 4)).createShader(rect));
   }
 
   @override
   bool shouldRepaint(_RingPainter old) =>
-      old.width != width ||
-      old.borderRadius != borderRadius ||
-      old.colors != colors;
+      old.width != width || old.borderRadius != borderRadius || old.colors != colors;
 }
 
 /// A well pressed into the page: a soft shadow along the inside of the top
@@ -267,8 +264,7 @@ class _AuroraPainter extends CustomPainter {
       final ph = a * (i.isEven ? 1 : -1) + i * 1.7;
       final c = Offset(
           size.width * (0.5 + 0.42 * math.cos(ph + i)),
-          size.height *
-              (0.5 + 0.46 * math.sin(ph * (i < 2 ? 1 : 2) + i * 0.6)));
+          size.height * (0.5 + 0.46 * math.sin(ph * (i < 2 ? 1 : 2) + i * 0.6)));
       canvas.drawCircle(
           c,
           r,
@@ -322,8 +318,7 @@ class Glow extends StatelessWidget {
 /// the edge: the halftone of an old print, behind an empty state's
 /// picture so it sits on something.
 class HalftoneDots extends StatelessWidget {
-  const HalftoneDots(
-      {super.key, required this.child, this.size = 176, this.color});
+  const HalftoneDots({super.key, required this.child, this.size = 176, this.color});
   final Widget child;
   final double size;
   final Color? color;
@@ -381,7 +376,8 @@ class ClayBadge extends StatelessWidget {
               blurRadius: 26,
               spreadRadius: -6,
               offset: const Offset(0, 16)),
-          BoxShadow(color: t.shadow, blurRadius: 6, offset: const Offset(0, 3)),
+          BoxShadow(
+              color: t.shadow, blurRadius: 6, offset: const Offset(0, 3)),
         ]),
         child: CustomPaint(
             foregroundPainter: _ClayPainter(radius, dark: t.dark),
@@ -395,8 +391,7 @@ class ClayBadge extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          Color.lerp(t.accentSoft, YTokens.glint,
-                              t.dark ? 0.06 : 0.5)!,
+                          Color.lerp(t.accentSoft, YTokens.glint, t.dark ? 0.06 : 0.5)!,
                           t.accentSoft,
                         ])),
                 child: child)));
@@ -426,16 +421,13 @@ class _ClayPainter extends CustomPainter {
       ..save()
       ..clipRRect(shape);
     // Light on the upper left edge, shade on the lower right.
-    inset(
-        const Offset(5, 6), YTokens.glint.withValues(alpha: dark ? 0.18 : 0.9));
-    inset(const Offset(-5, -7),
-        YTokens.ember.withValues(alpha: dark ? 0.30 : 0.45));
+    inset(const Offset(5, 6), YTokens.glint.withValues(alpha: dark ? 0.18 : 0.9));
+    inset(const Offset(-5, -7), YTokens.ember.withValues(alpha: dark ? 0.30 : 0.45));
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_ClayPainter old) =>
-      old.radius != radius || old.dark != dark;
+  bool shouldRepaint(_ClayPainter old) => old.radius != radius || old.dark != dark;
 }
 
 /// A printer's two inks: a flat ground with a screen of dots in the second
@@ -448,8 +440,7 @@ class DuotoneField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RepaintBoundary(
       child: CustomPaint(
-          painter: _DuotonePainter(ground, ink),
-          child: const SizedBox.expand()));
+          painter: _DuotonePainter(ground, ink), child: const SizedBox.expand()));
 }
 
 class _DuotonePainter extends CustomPainter {

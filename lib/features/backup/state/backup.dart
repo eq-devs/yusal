@@ -63,8 +63,7 @@ final backupRowsProvider =
   final cloud = {for (final b in await repo.backups()) b.projectId: b};
   return [
     for (final e in local)
-      BackupRow(
-          e, cloud.remove(e.id), await BackupMarks.read(e.id, account: me)),
+      BackupRow(e, cloud.remove(e.id), await BackupMarks.read(e.id, account: me)),
     for (final b in cloud.values) BackupRow(null, b, null),
   ];
 });

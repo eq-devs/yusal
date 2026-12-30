@@ -141,7 +141,8 @@ class _DialogObserver extends NavigatorObserver {
   /// A page is being swiped back.
   static bool _dragged = false;
 
-  static bool _isDialog(Route<dynamic> r) => r is RawDialogRoute;
+  static bool _isDialog(Route<dynamic> r) =>
+      r is RawDialogRoute;
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {

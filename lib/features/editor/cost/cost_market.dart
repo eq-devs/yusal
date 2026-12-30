@@ -104,7 +104,9 @@ extension CostMarketPart on HouseEditorState {
             ? v.toStringAsFixed(0)
             : v.toStringAsFixed(1));
     final of = '${n(now.all - now.left)} / ${n(now.all)}';
-    return unit ? '$of ${now.packs ? packName(l.pack) : unitName(l.unit)}' : of;
+    return unit
+        ? '$of ${now.packs ? packName(l.pack) : unitName(l.unit)}'
+        : of;
   }
 
   /// One product: its picture, its name, how much and for how much. With
@@ -230,9 +232,8 @@ extension CostMarketPart on HouseEditorState {
     ]);
   }
 
-  String _more(String much) =>
-      tr3('还要 $much', 'тағы $much', 'ещё $much', '$much more',
-          ky: 'дагы $much', uz: 'yana $much');
+  String _more(String much) => tr3('还要 $much', 'тағы $much', 'ещё $much',
+      '$much more', ky: 'дагы $much', uz: 'yana $much');
 
   /// The list, narrowed to a stage of the building, by where each thing is
   /// bought. Its sum is the materials of the total, or of that stage.
@@ -327,8 +328,8 @@ extension CostMarketPart on HouseEditorState {
                           fontFeatures: _figures)),
                   if (begun)
                     Padding(
-                        padding:
-                            const EdgeInsetsDirectional.only(top: 8, end: 12),
+                        padding: const EdgeInsetsDirectional.only(
+                            top: 8, end: 12),
                         child: ExcludeSemantics(
                             child: ClipRRect(
                                 borderRadius: BorderRadius.circular(3),
@@ -453,8 +454,8 @@ extension CostMarketPart on HouseEditorState {
             c
       ])))
         if (shop == null || at == shop)
-          for (final g in rows)
-            if (!boughtAll(g, got)) g
+        for (final g in rows)
+          if (!boughtAll(g, got)) g
     ];
     final what = stage == null
         ? tr3('盖房需要', 'Үйге керек', 'Для дома нужно', 'For a house I need',
@@ -492,10 +493,10 @@ extension CostMarketPart on HouseEditorState {
     final next = item != null
         ? null
         : costLens == 'list'
-            ? shoppingStage
-            : quoteStage != null
-                ? stageCosts[quoteStage]?.first
-                : nextStageToBuy();
+        ? shoppingStage
+        : quoteStage != null
+            ? stageCosts[quoteStage]?.first
+            : nextStageToBuy();
     final only =
         estimate.purchases.any((c) => c.line.stage == next) ? next : null;
     // The list goes to who sells it, the budget to who pays for it.
@@ -603,8 +604,7 @@ extension CostMarketPart on HouseEditorState {
                             ]),
                             if (shop == null && item == null)
                               factRow(
-                                  tr3(
-                                      '请施工方报价、图纸和其他',
+                                  tr3('请施工方报价、图纸和其他',
                                       'Құрылысшыдан баға сұрау, сызбалар',
                                       'Запрос цены строителю, чертежи',
                                       'Ask a builder, drawings and more',
@@ -639,9 +639,7 @@ extension CostMarketPart on HouseEditorState {
                                       borderRadius: BorderRadius.circular(14)),
                                   child: SingleChildScrollView(
                                       padding: const EdgeInsets.all(14),
-                                      child: Text(
-                                          sellerText(stage,
-                                              shop: shop, item: item),
+                                      child: Text(sellerText(stage, shop: shop, item: item),
                                           key: const Key('send-preview'),
                                           style: TextStyle(
                                               fontSize: 15,
@@ -679,8 +677,7 @@ extension CostMarketPart on HouseEditorState {
     if (done == null || !mounted) return;
     switch (done) {
       case 'copy':
-        await Clipboard.setData(
-            ClipboardData(text: sellerText(stage, shop: shop, item: item)));
+        await Clipboard.setData(ClipboardData(text: sellerText(stage, shop: shop, item: item)));
         notify(tr3('已复制', 'Көшірілді', 'Скопировано', 'Copied',
             ky: 'Көчүрүлдү', uz: 'Nusxalandi'));
       case 'seller':

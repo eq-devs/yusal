@@ -105,8 +105,8 @@ Caution? _replacing(ActionContext ctx, Args args) {
   final host = _host;
   if (host == null || !hasWork(host.document)) return null;
   return Caution(
-      tr3('现在这张图纸', 'қазіргі сызба', 'текущий чертёж',
-          'the drawing you have now', ky: 'азыркы чийме', uz: 'hozirgi chizma'),
+      tr3('现在这张图纸', 'қазіргі сызба', 'текущий чертёж', 'the drawing you have now',
+          ky: 'азыркы чийме', uz: 'hozirgi chizma'),
       instead: HouseLibrary.instance == null
           ? null
           : tr3('另存为新方案', 'Жаңа жоба етіп сақтау', 'Сохранить новым проектом',
@@ -175,8 +175,7 @@ Future<ActionResult> planWholeHouse(Args args) async {
           entrance: args.has('entrance') ? args.choice('entrance') : null),
       name: args.has('name')
           ? args.text('name')
-          : tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house',
-              ky: 'Менин үйүм', uz: 'Mening uyim'),
+          : tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house', ky: 'Менин үйүм', uz: 'Mening uyim'),
       timestamp: DateTime.now().toUtc().toIso8601String(),
       newId: () => const Uuid().v4(),
       names: wishRoomNames());
@@ -229,10 +228,8 @@ PlanRect _bounds(FloorBase base, String roomId) {
 /// A length for people: "4 米", "1,5 м".
 String _m(num mm) {
   final m = mm / 1000;
-  final text = dec(
-      m == m.roundToDouble() ? '${m.round()}' : '${(m * 100).round() / 100}');
-  return tr3('$text 米', '$text м', '$text м', '$text m',
-      ky: '$text м', uz: '$text m');
+  final text = dec(m == m.roundToDouble() ? '${m.round()}' : '${(m * 100).round() / 100}');
+  return tr3('$text 米', '$text м', '$text м', '$text m', ky: '$text м', uz: '$text m');
 }
 
 /// A side of a room: "北墙".
@@ -248,22 +245,17 @@ String _wall(String facing) => switch (facing) {
     };
 
 String _way(String facing) => switch (facing) {
-      'north' => tr3('往北', 'солтүстікке', 'на север', 'north',
-          ky: 'түндүккө', uz: 'shimolga'),
-      'east' =>
-        tr3('往东', 'шығысқа', 'на восток', 'east', ky: 'чыгышка', uz: 'sharqqa'),
-      'south' => tr3('往南', 'оңтүстікке', 'на юг', 'south',
-          ky: 'түштүккө', uz: 'janubga'),
-      _ =>
-        tr3('往西', 'батысқа', 'на запад', 'west', ky: 'батышка', uz: 'gʻarbga'),
+      'north' => tr3('往北', 'солтүстікке', 'на север', 'north', ky: 'түндүккө', uz: 'shimolga'),
+      'east' => tr3('往东', 'шығысқа', 'на восток', 'east', ky: 'чыгышка', uz: 'sharqqa'),
+      'south' => tr3('往南', 'оңтүстікке', 'на юг', 'south', ky: 'түштүккө', uz: 'janubga'),
+      _ => tr3('往西', 'батысқа', 'на запад', 'west', ky: 'батышка', uz: 'gʻarbga'),
     };
 
 String _opening(String kind) => kind == 'door'
     ? tr3('门', 'есік', 'дверь', 'door', ky: 'эшик', uz: 'eshik')
     : tr3('窗', 'терезе', 'окно', 'window', ky: 'терезе', uz: 'deraza');
 
-String _title(Args args, String name) =>
-    args.has(name) ? args.entity(name).title : '';
+String _title(Args args, String name) => args.has(name) ? args.entity(name).title : '';
 
 /// "主卧 · 东墙 → 4 米": the thing, then what it becomes.
 String _line(List<String> parts) =>
@@ -310,16 +302,12 @@ const _places = [
 final designActions = [
   AppAction(
     id: 'design.create_house',
-    title: const L3('设计整栋房子', 'Бүкіл үйді жобалау', 'Спроектировать весь дом',
-        'Design the whole house',
-        ky: 'Бүт үйдү долбоорлоо', uz: 'Butun uyni loyihalash'),
+    title: const L3('设计整栋房子', 'Бүкіл үйді жобалау', 'Спроектировать весь дом', 'Design the whole house', ky: 'Бүт үйдү долбоорлоо', uz: 'Butun uyni loyihalash'),
     examples: const L3(
         '设计一个三室一厅、十二乘十米的平房',
         'Үш жатын бөлмелі, он екіге он метр бір қабатты үй жобала',
         'Спроектируй одноэтажный дом двенадцать на десять с тремя спальнями',
-        'Design a one-storey house twelve by ten with three bedrooms',
-        ky: 'Он экиге он, үч уктоочу бөлмөлүү бир кабаттуу үй долбоорлоп бер',
-        uz: 'Oʻn ikkiga oʻn, uch yotoqxonali bir qavatli uy loyihalab ber'),
+        'Design a one-storey house twelve by ten with three bedrooms', ky: 'Он экиге он, үч уктоочу бөлмөлүү бир кабаттуу үй долбоорлоп бер', uz: 'Oʻn ikkiga oʻn, uch yotoqxonali bir qavatli uy loyihalab ber'),
     params: {'spec': Param.object(houseSpecSchema())},
     when: (ctx) => _host != null || HouseLibrary.instance != null,
     risk: Risk.undoable,
@@ -330,16 +318,11 @@ final designActions = [
   AppAction(
     id: 'design.plan_house',
     title: const L3('按需求排出整栋房子', 'Талап бойынша үйді жоспарлау',
-        'Спланировать дом по пожеланиям', 'Lay out a house from the wishes',
-        ky: 'Каалоолор боюнча үйдү пландоо',
-        uz: 'Istaklar boʻyicha uyni rejalash'),
+        'Спланировать дом по пожеланиям', 'Lay out a house from the wishes', ky: 'Каалоолор боюнча үйдү пландоо', uz: 'Istaklar boʻyicha uyni rejalash'),
     examples: const L3(
         '设计一个三室、十二乘十米的平房，大门朝北',
         'Үш жатын бөлмелі, он екіге он метр үй, есігі солтүстікке',
-        'Дом двенадцать на десять с тремя спальнями, вход с севера',
-        'Design a three-bedroom bungalow, twelve by ten metres, front door facing north',
-        ky: 'Үч уктоочу бөлмөлүү, он экиге он метр үй, эшиги түндүккө',
-        uz: 'Uch yotoqxonali, oʻn ikkiga oʻn metr uy, eshigi shimolga'),
+        'Дом двенадцать на десять с тремя спальнями, вход с севера', 'Design a three-bedroom bungalow, twelve by ten metres, front door facing north', ky: 'Үч уктоочу бөлмөлүү, он экиге он метр үй, эшиги түндүккө', uz: 'Uch yotoqxonali, oʻn ikkiga oʻn metr uy, eshigi shimolga'),
     params: {
       // The size: both sides, or the total floor area.
       'width_mm': const Param.integer(optional: true),
@@ -368,18 +351,15 @@ final designActions = [
   AppAction(
     id: 'design.add_room',
     describe: (args) => _line([
-      roomTypeName(RoomType.values.byName(args.choice('type'))),
-      '${_m(args.integer('w_mm'))} × ${_m(args.integer('d_mm'))}'
-    ]),
-    title: const L3('画一个房间', 'Бөлме қосу', 'Добавить комнату', 'Add a room',
-        ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish'),
+          roomTypeName(RoomType.values.byName(args.choice('type'))),
+          '${_m(args.integer('w_mm'))} × ${_m(args.integer('d_mm'))}'
+        ]),
+    title: const L3('画一个房间', 'Бөлме қосу', 'Добавить комнату', 'Add a room', ky: 'Бөлмө кошуу', uz: 'Xona qoʻshish'),
     examples: const L3(
         '在西南角画一个三乘四米的卧室',
         'Оңтүстік-батыс бұрышқа үшке төрт метр жатын бөлме қос',
         'Добавь спальню три на четыре метра в юго-западном углу',
-        'Add a three by four metre bedroom in the south-west corner',
-        ky: 'Түштүк-батыш бурчка үчкө төрт метр уктоочу бөлмө кош',
-        uz: 'Janubi-gʻarbiy burchakka uchga toʻrt metrlik yotoqxona qoʻsh'),
+        'Add a three by four metre bedroom in the south-west corner', ky: 'Түштүк-батыш бурчка үчкө төрт метр уктоочу бөлмө кош', uz: 'Janubi-gʻarbiy burchakka uchga toʻrt metrlik yotoqxona qoʻsh'),
     params: {
       'type': Param.choice([for (final t in RoomType.values) t.name]),
       'name': const Param.text(optional: true),
@@ -442,12 +422,10 @@ final designActions = [
   AppAction(
     id: 'design.split_room',
     describe: (args) => _title(args, 'room'),
-    title: const L3('把房间分成两间', 'Бөлмені екіге бөлу', 'Разделить комнату на две',
-        'Split a room in two',
-        ky: 'Бөлмөнү экиге бөлүү', uz: 'Xonani ikkiga boʻlish'),
-    examples: const L3('把这间从中间隔开', 'Бұл бөлмені ортасынан бөл',
-        'Раздели эту комнату пополам', 'Split this room in half',
-        ky: 'Бул бөлмөнү тең экиге бөл', uz: 'Bu xonani teng ikkiga boʻl'),
+    title:
+        const L3('把房间分成两间', 'Бөлмені екіге бөлу', 'Разделить комнату на две', 'Split a room in two', ky: 'Бөлмөнү экиге бөлүү', uz: 'Xonani ikkiga boʻlish'),
+    examples: const L3(
+        '把这间从中间隔开', 'Бұл бөлмені ортасынан бөл', 'Раздели эту комнату пополам', 'Split this room in half', ky: 'Бул бөлмөнү тең экиге бөл', uz: 'Bu xonani teng ikkiga boʻl'),
     params: {
       'room': const Param.entity('room'),
       // Which way the new wall runs.
@@ -492,10 +470,8 @@ final designActions = [
   ),
   AppAction(
     id: 'design.add_floor',
-    title: const L3('加一层楼', 'Қабат қосу', 'Добавить этаж', 'Add a floor',
-        ky: 'Кабат кошуу', uz: 'Qavat qoʻshish'),
-    examples: const L3('加一层楼', 'Бір қабат қос', 'Добавь этаж', 'Add a floor',
-        ky: 'Кабат кош', uz: 'Qavat qoʻsh'),
+    title: const L3('加一层楼', 'Қабат қосу', 'Добавить этаж', 'Add a floor', ky: 'Кабат кошуу', uz: 'Qavat qoʻshish'),
+    examples: const L3('加一层楼', 'Бір қабат қос', 'Добавь этаж', 'Add a floor', ky: 'Кабат кош', uz: 'Qavat qoʻsh'),
     params: const {'floor': Param.entity('floor', optional: true)},
     when: _inEditor,
     risk: Risk.undoable,
@@ -503,16 +479,11 @@ final designActions = [
   ),
   AppAction(
     id: 'design.copy_floor',
-    title: const L3('照这一层再盖一层', 'Қабатты көшіріп қосу',
-        'Добавить этаж как этот', 'Add a floor like this one',
-        ky: 'Ушундай кабат кошуу', uz: 'Shunday qavat qoʻshish'),
-    examples: const L3(
-        '二楼和一楼一样',
-        'Екінші қабат біріншідей болсын',
+    title:
+        const L3('照这一层再盖一层', 'Қабатты көшіріп қосу', 'Добавить этаж как этот', 'Add a floor like this one', ky: 'Ушундай кабат кошуу', uz: 'Shunday qavat qoʻshish'),
+    examples: const L3('二楼和一楼一样', 'Екінші қабат біріншідей болсын',
         'Сделай второй этаж таким же, как первый',
-        'Make the second floor the same as the first',
-        ky: 'Экинчи кабатты биринчиси сыяктуу кыл',
-        uz: 'Ikkinchi qavatni birinchisidek qil'),
+        'Make the second floor the same as the first', ky: 'Экинчи кабатты биринчиси сыяктуу кыл', uz: 'Ikkinchi qavatni birinchisidek qil'),
     params: const {'floor': Param.entity('floor', optional: true)},
     when: _inEditor,
     risk: Risk.undoable,
@@ -520,16 +491,10 @@ final designActions = [
   ),
   AppAction(
     id: 'design.add_stair',
-    title: const L3(
-        '放一部楼梯', 'Баспалдақ қою', 'Поставить лестницу', 'Place stairs',
-        ky: 'Тепкич коюу', uz: 'Zinapoya qoʻyish'),
-    examples: const L3(
-        '在西北角放一部楼梯',
-        'Солтүстік-батыс бұрышқа баспалдақ қой',
+    title: const L3('放一部楼梯', 'Баспалдақ қою', 'Поставить лестницу', 'Place stairs', ky: 'Тепкич коюу', uz: 'Zinapoya qoʻyish'),
+    examples: const L3('在西北角放一部楼梯', 'Солтүстік-батыс бұрышқа баспалдақ қой',
         'Поставь лестницу в северо-западном углу',
-        'Put stairs in the north-west corner',
-        ky: 'Тепкичти түндүк-батыш бурчка кой',
-        uz: 'Zinapoyani shimoli-gʻarbiy burchakka qoʻy'),
+        'Put stairs in the north-west corner', ky: 'Тепкичти түндүк-батыш бурчка кой', uz: 'Zinapoyani shimoli-gʻarbiy burchakka qoʻy'),
     // The rectangle the stair takes up, south-west corner and size. Left
     // out, a two-flight stair goes in the first corner where it fits.
     params: {
@@ -587,16 +552,10 @@ final designActions = [
   ),
   AppAction(
     id: 'design.move_stair',
-    title: const L3('挪楼梯或改大小', 'Баспалдақты жылжыту', 'Передвинуть лестницу',
-        'Move the stairs',
-        ky: 'Тепкичти жылдыруу', uz: 'Zinapoyani surish'),
-    examples: const L3(
-        '把楼梯挪到东北角',
-        'Баспалдақты солтүстік-шығыс бұрышқа жылжыт',
+    title: const L3('挪楼梯或改大小', 'Баспалдақты жылжыту', 'Передвинуть лестницу', 'Move the stairs', ky: 'Тепкичти жылдыруу', uz: 'Zinapoyani surish'),
+    examples: const L3('把楼梯挪到东北角', 'Баспалдақты солтүстік-шығыс бұрышқа жылжыт',
         'Передвинь лестницу в северо-восточный угол',
-        'Move the stairs to the north-east corner',
-        ky: 'Тепкичти түндүк-чыгыш бурчка жылдыр',
-        uz: 'Zinapoyani shimoli-sharqiy burchakka sur'),
+        'Move the stairs to the north-east corner', ky: 'Тепкичти түндүк-чыгыш бурчка жылдыр', uz: 'Zinapoyani shimoli-sharqiy burchakka sur'),
     params: const {
       'stair': Param.entity('stair', optional: true),
       'x_mm': Param.integer(),
@@ -628,12 +587,9 @@ final designActions = [
   ),
   AppAction(
     id: 'design.set_stair',
-    title: const L3('换楼梯样式', 'Баспалдақ түрін өзгерту', 'Сменить вид лестницы',
-        'Change the stair type',
-        ky: 'Тепкичтин түрүн өзгөртүү', uz: 'Zinapoya turini oʻzgartirish'),
-    examples: const L3('楼梯换成 L 型', 'Баспалдақты L тәрізді қыл',
-        'Сделай лестницу Г-образной', 'Make the stairs L-shaped',
-        ky: 'Тепкичти L түрүндө кыл', uz: 'Zinapoyani L shaklida qil'),
+    title: const L3('换楼梯样式', 'Баспалдақ түрін өзгерту', 'Сменить вид лестницы', 'Change the stair type', ky: 'Тепкичтин түрүн өзгөртүү', uz: 'Zinapoya turini oʻzgartirish'),
+    examples: const L3(
+        '楼梯换成 L 型', 'Баспалдақты L тәрізді қыл', 'Сделай лестницу Г-образной', 'Make the stairs L-shaped', ky: 'Тепкичти L түрүндө кыл', uz: 'Zinapoyani L shaklida qil'),
     params: {
       'stair': const Param.entity('stair', optional: true),
       'type': Param.choice([for (final t in StairType.values) t.name],
@@ -661,12 +617,8 @@ final designActions = [
   ),
   AppAction(
     id: 'design.delete_stair',
-    title: const L3('拆掉楼梯', 'Баспалдақты алып тастау', 'Убрать лестницу',
-        'Remove the stairs',
-        ky: 'Тепкичти алып салуу', uz: 'Zinapoyani olib tashlash'),
-    examples: const L3('把楼梯删掉', 'Баспалдақты алып таста', 'Убери лестницу',
-        'Remove the stairs',
-        ky: 'Тепкичти алып сал', uz: 'Zinapoyani olib tashla'),
+    title: const L3('拆掉楼梯', 'Баспалдақты алып тастау', 'Убрать лестницу', 'Remove the stairs', ky: 'Тепкичти алып салуу', uz: 'Zinapoyani olib tashlash'),
+    examples: const L3('把楼梯删掉', 'Баспалдақты алып таста', 'Убери лестницу', 'Remove the stairs', ky: 'Тепкичти алып сал', uz: 'Zinapoyani olib tashla'),
     params: const {'stair': Param.entity('stair', optional: true)},
     when: _inEditor,
     risk: Risk.undoable,
@@ -684,16 +636,11 @@ final designActions = [
   ),
   AppAction(
     id: 'design.set_floor_height',
-    describe: (args) =>
-        _line([_title(args, 'floor'), _m(args.integer('height_mm'))]),
-    title: const L3('改层高', 'Қабат биіктігін өзгерту', 'Изменить высоту этажа',
-        'Change the floor height',
-        ky: 'Кабаттын бийиктигин өзгөртүү',
-        uz: 'Qavat balandligini oʻzgartirish'),
+    describe: (args) => _line([_title(args, 'floor'), _m(args.integer('height_mm'))]),
+    title: const L3('改层高', 'Қабат биіктігін өзгерту', 'Изменить высоту этажа', 'Change the floor height', ky: 'Кабаттын бийиктигин өзгөртүү', uz: 'Qavat balandligini oʻzgartirish'),
     examples: const L3('层高改成三米', 'Қабат биіктігін үш метр қыл',
-        'Сделай высоту этажа три метра', 'Make the floor height three metres',
-        ky: 'Кабаттын бийиктигин үч метр кыл',
-        uz: 'Qavat balandligini uch metr qil'),
+        'Сделай высоту этажа три метра',
+        'Make the floor height three metres', ky: 'Кабаттын бийиктигин үч метр кыл', uz: 'Qavat balandligini uch metr qil'),
     params: const {
       'floor': Param.entity('floor', optional: true),
       'height_mm': Param.integer(),
@@ -710,19 +657,13 @@ final designActions = [
   AppAction(
     id: 'design.set_size',
     describe: (args) => [
-      if (args.has('width_mm')) _m(args.integer('width_mm')),
-      if (args.has('depth_mm')) _m(args.integer('depth_mm')),
-    ].join(' × '),
-    title: const L3('改房屋尺寸', 'Үй өлшемін өзгерту', 'Изменить размер дома',
-        'Change the house size',
-        ky: 'Үйдүн өлчөмүн өзгөртүү', uz: 'Uy oʻlchamini oʻzgartirish'),
-    examples: const L3(
-        '房子改成十米乘十二米',
-        'Үйді он да он екі метр қыл',
+          if (args.has('width_mm')) _m(args.integer('width_mm')),
+          if (args.has('depth_mm')) _m(args.integer('depth_mm')),
+        ].join(' × '),
+    title: const L3('改房屋尺寸', 'Үй өлшемін өзгерту', 'Изменить размер дома', 'Change the house size', ky: 'Үйдүн өлчөмүн өзгөртүү', uz: 'Uy oʻlchamini oʻzgartirish'),
+    examples: const L3('房子改成十米乘十二米', 'Үйді он да он екі метр қыл',
         'Сделай дом десять на двенадцать метров',
-        'Make the house ten by twelve metres',
-        ky: 'Үйдү онго он эки метр кыл',
-        uz: 'Uyni oʻnga oʻn ikki metr qil'),
+        'Make the house ten by twelve metres', ky: 'Үйдү онго он эки метр кыл', uz: 'Uyni oʻnga oʻn ikki metr qil'),
     params: const {
       'width_mm': Param.integer(optional: true),
       'depth_mm': Param.integer(optional: true),
@@ -736,13 +677,10 @@ final designActions = [
   ),
   AppAction(
     id: 'design.mirror',
-    title: const L3('把房子翻过来', 'Үйді айнадай аудару', 'Отразить дом зеркально',
-        'Mirror the house',
-        ky: 'Үйдү күзгүдөй чагылдыруу', uz: 'Uyni oynadek aks ettirish'),
+    title: const L3('把房子翻过来', 'Үйді айнадай аудару', 'Отразить дом зеркально', 'Mirror the house', ky: 'Үйдү күзгүдөй чагылдыруу', uz: 'Uyni oynadek aks ettirish'),
     examples: const L3('把整个房子左右翻过来', 'Бүкіл үйді оңнан солға аудар',
-        'Отрази весь дом слева направо', 'Mirror the whole house left to right',
-        ky: 'Бүт үйдү солдон оңго күзгүдөй чагылдыр',
-        uz: 'Butun uyni chapdan oʻngga oynadek aks ettir'),
+        'Отрази весь дом слева направо',
+        'Mirror the whole house left to right', ky: 'Бүт үйдү солдон оңго күзгүдөй чагылдыр', uz: 'Butun uyni chapdan oʻngga oynadek aks ettir'),
     params: const {
       // left_right swaps west and east on the plan; top_bottom swaps
       // the front and the back.
@@ -758,13 +696,9 @@ final designActions = [
   AppAction(
     id: 'design.rename_room',
     describe: (args) => '${_title(args, 'room')} → ${args.text('name')}',
-    title: const L3('给房间改名', 'Бөлме атауын өзгерту', 'Переименовать комнату',
-        'Rename a room',
-        ky: 'Бөлмөнүн атын өзгөртүү', uz: 'Xona nomini oʻzgartirish'),
-    examples: const L3('这间叫书房', 'Бұл бөлмені кабинет деп ата',
-        'Назови эту комнату кабинетом', 'Call this room the study',
-        ky: 'Бул бөлмөнү иш бөлмөсү деп ата',
-        uz: 'Bu xonani ish xonasi deb nomla'),
+    title: const L3('给房间改名', 'Бөлме атауын өзгерту', 'Переименовать комнату', 'Rename a room', ky: 'Бөлмөнүн атын өзгөртүү', uz: 'Xona nomini oʻzgartirish'),
+    examples: const L3(
+        '这间叫书房', 'Бұл бөлмені кабинет деп ата', 'Назови эту комнату кабинетом', 'Call this room the study', ky: 'Бул бөлмөнү иш бөлмөсү деп ата', uz: 'Bu xonani ish xonasi deb nomla'),
     params: const {'room': Param.entity('room'), 'name': Param.text()},
     when: _inEditor,
     risk: Risk.undoable,
@@ -774,14 +708,10 @@ final designActions = [
   ),
   AppAction(
     id: 'design.set_room_type',
-    describe: (args) =>
-        '${_title(args, 'room')} → ${roomTypeName(RoomType.values.byName(args.choice('type')))}',
-    title: const L3('改房间用途', 'Бөлме түрін өзгерту', 'Изменить тип комнаты',
-        'Change the room type',
-        ky: 'Бөлмөнүн түрүн өзгөртүү', uz: 'Xona turini oʻzgartirish'),
-    examples: const L3('这间改成卧室', 'Бұл бөлмені жатын бөлме қыл',
-        'Сделай эту комнату спальней', 'Make this room a bedroom',
-        ky: 'Бул бөлмөнү уктоочу бөлмө кыл', uz: 'Bu xonani yotoqxona qil'),
+    describe: (args) => '${_title(args, 'room')} → ${roomTypeName(RoomType.values.byName(args.choice('type')))}',
+    title: const L3('改房间用途', 'Бөлме түрін өзгерту', 'Изменить тип комнаты', 'Change the room type', ky: 'Бөлмөнүн түрүн өзгөртүү', uz: 'Xona turini oʻzgartirish'),
+    examples: const L3(
+        '这间改成卧室', 'Бұл бөлмені жатын бөлме қыл', 'Сделай эту комнату спальней', 'Make this room a bedroom', ky: 'Бул бөлмөнү уктоочу бөлмө кыл', uz: 'Bu xonani yotoqxona qil'),
     params: {
       'room': const Param.entity('room'),
       'type': Param.choice([for (final t in RoomType.values) t.name]),
@@ -798,13 +728,11 @@ final designActions = [
   AppAction(
     id: 'design.merge_rooms',
     describe: (args) => '${_title(args, 'a')} + ${_title(args, 'b')}',
-    title: const L3('合并两个房间', 'Екі бөлмені біріктіру', 'Объединить две комнаты',
-        'Merge two rooms',
-        ky: 'Эки бөлмөнү бириктирүү', uz: 'Ikki xonani birlashtirish'),
+    title:
+        const L3('合并两个房间', 'Екі бөлмені біріктіру', 'Объединить две комнаты', 'Merge two rooms', ky: 'Эки бөлмөнү бириктирүү', uz: 'Ikki xonani birlashtirish'),
     examples: const L3('把客厅和餐厅合并', 'Қонақ бөлме мен асхананы біріктір',
-        'Объедини гостиную и столовую', 'Merge the living room and dining room',
-        ky: 'Мейманкана менен ашкана-конок бөлмөнү бириктир',
-        uz: 'Mehmonxona va ovqatlanish xonasini birlashtir'),
+        'Объедини гостиную и столовую',
+        'Merge the living room and dining room', ky: 'Мейманкана менен ашкана-конок бөлмөнү бириктир', uz: 'Mehmonxona va ovqatlanish xonasini birlashtir'),
     params: const {'a': Param.entity('room'), 'b': Param.entity('room')},
     when: _inEditor,
     risk: Risk.undoable,
@@ -814,21 +742,13 @@ final designActions = [
   ),
   AppAction(
     id: 'design.add_opening',
-    describe: (args) => _line([
-      _title(args, 'room'),
-      _wall(args.choice('side')),
-      '+ ${_opening(args.choice('kind'))}'
-    ]),
-    title: const L3('加门或窗', 'Есік не терезе қосу', 'Добавить дверь или окно',
-        'Add a door or window',
-        ky: 'Эшик же терезе кошуу', uz: 'Eshik yoki deraza qoʻshish'),
+    describe: (args) => _line([_title(args, 'room'), _wall(args.choice('side')), '+ ${_opening(args.choice('kind'))}']),
+    title: const L3('加门或窗', 'Есік не терезе қосу', 'Добавить дверь или окно', 'Add a door or window', ky: 'Эшик же терезе кошуу', uz: 'Eshik yoki deraza qoʻshish'),
     examples: const L3(
         '客厅北墙加一扇窗',
         'Қонақ бөлменің солтүстік қабырғасына терезе қой',
         'Добавь окно на северную стену гостиной',
-        "Add a window on the living room's north wall",
-        ky: 'Мейманкананын түндүк дубалына терезе кош',
-        uz: 'Mehmonxonaning shimoliy devoriga deraza qoʻsh'),
+        "Add a window on the living room's north wall", ky: 'Мейманкананын түндүк дубалына терезе кош', uz: 'Mehmonxonaning shimoliy devoriga deraza qoʻsh'),
     params: {
       'room': const Param.entity('room'),
       'side': Param.choice([for (final f in Facing.values) f.name]),
@@ -873,8 +793,8 @@ final designActions = [
         if (tries.isEmpty) break;
         final free = tries
             .where((t) =>
-                executeCommand(state, DesignCommand('AddOpening', at(t)), trial)
-                    is Applied)
+                executeCommand(
+                    state, DesignCommand('AddOpening', at(t)), trial) is Applied)
             .firstOrNull;
         if (free != null) {
           tapT = free;
@@ -888,26 +808,22 @@ final designActions = [
       final (forward, back) = spot.wall.axis.dir == AxisDir.V
           ? (Facing.north, Facing.south)
           : (Facing.east, Facing.west);
-      return ActionResult.ok(changed: [
-        ...openings().difference(before)
-      ], say: {
-        if (shifted != 0) ...{
-          'shifted_mm': shifted.abs(),
-          'toward': (shifted > 0 ? forward : back).name,
-          'why': 'the middle of the wall was taken',
-        },
-      });
+      return ActionResult.ok(
+          changed: [...openings().difference(before)],
+          say: {
+            if (shifted != 0) ...{
+              'shifted_mm': shifted.abs(),
+              'toward': (shifted > 0 ? forward : back).name,
+              'why': 'the middle of the wall was taken',
+            },
+          });
     },
   ),
   AppAction(
     id: 'design.delete_opening',
     describe: (args) => _title(args, 'opening'),
-    title: const L3('删除门窗', 'Есік-терезені жою', 'Удалить дверь или окно',
-        'Delete a door or window',
-        ky: 'Эшикти же терезени өчүрүү', uz: 'Eshik yoki derazani oʻchirish'),
-    examples: const L3('删掉这扇窗', 'Осы терезені алып таста', 'Удали это окно',
-        'Delete this window',
-        ky: 'Бул терезени өчүр', uz: 'Bu derazani oʻchir'),
+    title: const L3('删除门窗', 'Есік-терезені жою', 'Удалить дверь или окно', 'Delete a door or window', ky: 'Эшикти же терезени өчүрүү', uz: 'Eshik yoki derazani oʻchirish'),
+    examples: const L3('删掉这扇窗', 'Осы терезені алып таста', 'Удали это окно', 'Delete this window', ky: 'Бул терезени өчүр', uz: 'Bu derazani oʻchir'),
     params: const {'opening': Param.entity('opening')},
     when: _inEditor,
     risk: Risk.undoable,
@@ -918,19 +834,12 @@ final designActions = [
   ),
   AppAction(
     id: 'design.resize_opening',
-    describe: (args) =>
-        _line([_title(args, 'opening'), _m(args.integer('width_mm'))]),
-    title: const L3('改门窗宽度', 'Есік-терезе енін өзгерту',
-        'Изменить ширину двери или окна', 'Change a door or window width',
-        ky: 'Эшиктин же терезенин туурасын өзгөртүү',
-        uz: 'Eshik yoki deraza enini oʻzgartirish'),
-    examples: const L3(
-        '这扇窗改成一米五宽',
-        'Осы терезенің енін бір жарым метр қыл',
+    describe: (args) => _line([_title(args, 'opening'), _m(args.integer('width_mm'))]),
+    title: const L3(
+        '改门窗宽度', 'Есік-терезе енін өзгерту', 'Изменить ширину двери или окна', 'Change a door or window width', ky: 'Эшиктин же терезенин туурасын өзгөртүү', uz: 'Eshik yoki deraza enini oʻzgartirish'),
+    examples: const L3('这扇窗改成一米五宽', 'Осы терезенің енін бір жарым метр қыл',
         'Сделай это окно шириной полтора метра',
-        'Make this window one and a half metres wide',
-        ky: 'Бул терезени бир жарым метр кенен кыл',
-        uz: 'Bu derazani bir yarim metr keng qil'),
+        'Make this window one and a half metres wide', ky: 'Бул терезени бир жарым метр кенен кыл', uz: 'Bu derazani bir yarim metr keng qil'),
     params: const {
       'opening': Param.entity('opening'),
       'width_mm': Param.integer(),
@@ -945,16 +854,11 @@ final designActions = [
     id: 'design.flip_door',
     describe: (args) => _title(args, 'opening'),
     title: const L3('门换个方向开', 'Есіктің ашылу жағын өзгерту',
-        'Открывать дверь в другую сторону', 'Swing a door the other way',
-        ky: 'Эшикти тескери ачылуучу кылуу',
-        uz: 'Eshikni teskari ochiladigan qilish'),
-    examples: const L3(
-        '这扇门朝另一边开',
-        'Осы есік екінші жаққа ашылсын',
+        'Открывать дверь в другую сторону',
+        'Swing a door the other way', ky: 'Эшикти тескери ачылуучу кылуу', uz: 'Eshikni teskari ochiladigan qilish'),
+    examples: const L3('这扇门朝另一边开', 'Осы есік екінші жаққа ашылсын',
         'Пусть эта дверь открывается в другую сторону',
-        'Make this door open the other way',
-        ky: 'Бул эшик тескери ачылсын',
-        uz: 'Bu eshik teskari ochilsin'),
+        'Make this door open the other way', ky: 'Бул эшик тескери ачылсын', uz: 'Bu eshik teskari ochilsin'),
     params: const {'opening': Param.entity('opening')},
     when: _inEditor,
     risk: Risk.undoable,
@@ -979,12 +883,10 @@ final designActions = [
   AppAction(
     id: 'design.set_main_entrance',
     describe: (args) => _title(args, 'opening'),
-    title: const L3('设为主入口', 'Басты кіреберіс ету', 'Сделать главным входом',
-        'Make it the main entrance',
-        ky: 'Негизги кире бериш кылуу', uz: 'Asosiy kirish qilish'),
+    title: const L3('设为主入口', 'Басты кіреберіс ету', 'Сделать главным входом', 'Make it the main entrance', ky: 'Негизги кире бериш кылуу', uz: 'Asosiy kirish qilish'),
     examples: const L3('这扇门是大门', 'Осы есік басты кіреберіс болсын',
-        'Эта дверь — главный вход', 'This door is the main entrance',
-        ky: 'Бул эшик негизги кире бериш', uz: 'Bu eshik asosiy kirish'),
+        'Эта дверь — главный вход',
+        'This door is the main entrance', ky: 'Бул эшик негизги кире бериш', uz: 'Bu eshik asosiy kirish'),
     params: const {'opening': Param.entity('opening')},
     when: _inEditor,
     risk: Risk.undoable,
@@ -994,12 +896,9 @@ final designActions = [
   ),
   AppAction(
     id: 'design.set_roof',
-    title: const L3('换屋顶样式', 'Шатыр түрін өзгерту', 'Изменить тип крыши',
-        'Change the roof type',
-        ky: 'Чатырдын түрүн өзгөртүү', uz: 'Tom turini oʻzgartirish'),
-    examples: const L3('屋顶改成四坡的', 'Шатырды төрт еңісті қыл',
-        'Сделай крышу четырёхскатной', 'Make the roof a hip roof',
-        ky: 'Чатырды төрт капталдуу кыл', uz: 'Tomni toʻrt nishabli qil'),
+    title: const L3('换屋顶样式', 'Шатыр түрін өзгерту', 'Изменить тип крыши', 'Change the roof type', ky: 'Чатырдын түрүн өзгөртүү', uz: 'Tom turini oʻzgartirish'),
+    examples: const L3(
+        '屋顶改成四坡的', 'Шатырды төрт еңісті қыл', 'Сделай крышу четырёхскатной', 'Make the roof a hip roof', ky: 'Чатырды төрт капталдуу кыл', uz: 'Tomni toʻrt nishabli qil'),
     params: {
       // flat, gable (two slopes) or hip (four slopes).
       'type': Param.choice([for (final t in RoofType.values) t.name]),
@@ -1030,19 +929,11 @@ final designActions = [
   ),
   AppAction(
     id: 'design.add_furniture',
-    describe: (args) => _line([
-      _title(args, 'room'),
-      '+ ${furnitureName(FurnitureKind.values.byName(args.choice('kind')))}'
-    ]),
-    title: const L3('放家具', 'Жиһаз қою', 'Поставить мебель', 'Place furniture',
-        ky: 'Эмерек коюу', uz: 'Mebel qoʻyish'),
-    examples: const L3(
-        '卧室放一张双人床',
-        'Жатын бөлмеге екі кісілік төсек қой',
+    describe: (args) => _line([_title(args, 'room'), '+ ${furnitureName(FurnitureKind.values.byName(args.choice('kind')))}']),
+    title: const L3('放家具', 'Жиһаз қою', 'Поставить мебель', 'Place furniture', ky: 'Эмерек коюу', uz: 'Mebel qoʻyish'),
+    examples: const L3('卧室放一张双人床', 'Жатын бөлмеге екі кісілік төсек қой',
         'Поставь в спальню двуспальную кровать',
-        'Put a double bed in the bedroom',
-        ky: 'Уктоочу бөлмөгө эки кишилик керебет кой',
-        uz: 'Yotoqxonaga ikki kishilik karavot qoʻy'),
+        'Put a double bed in the bedroom', ky: 'Уктоочу бөлмөгө эки кишилик керебет кой', uz: 'Yotoqxonaga ikki kishilik karavot qoʻy'),
     params: {
       'room': const Param.entity('room'),
       'kind': Param.choice([for (final k in FurnitureKind.values) k.name]),
@@ -1079,11 +970,8 @@ final designActions = [
   AppAction(
     id: 'design.delete_furniture',
     describe: (args) => _title(args, 'furniture'),
-    title: const L3('删除家具', 'Жиһазды жою', 'Удалить мебель', 'Remove furniture',
-        ky: 'Эмеректи алып салуу', uz: 'Mebelni olib tashlash'),
-    examples: const L3('删掉这个柜子', 'Осы шкафты алып таста', 'Убери этот шкаф',
-        'Remove this wardrobe',
-        ky: 'Бул шкафты алып сал', uz: 'Bu shkafni olib tashla'),
+    title: const L3('删除家具', 'Жиһазды жою', 'Удалить мебель', 'Remove furniture', ky: 'Эмеректи алып салуу', uz: 'Mebelni olib tashlash'),
+    examples: const L3('删掉这个柜子', 'Осы шкафты алып таста', 'Убери этот шкаф', 'Remove this wardrobe', ky: 'Бул шкафты алып сал', uz: 'Bu shkafni olib tashla'),
     params: const {'furniture': Param.entity('furniture')},
     when: _inEditor,
     risk: Risk.undoable,
@@ -1095,22 +983,19 @@ final designActions = [
   AppAction(
     id: 'design.resize_room',
     describe: (args) => _line([
-      _title(args, 'room'),
-      _wall(args.choice('side')),
-      if (args.has('size_mm')) '→ ${_m(args.integer('size_mm'))}',
-      if (args.has('by_mm'))
-        '${args.integer('by_mm') >= 0 ? '+' : '−'}${_m(args.integer('by_mm').abs())}',
-    ]),
-    title: const L3('改房间大小', 'Бөлме өлшемін өзгерту', 'Изменить размер комнаты',
-        'Resize a room',
-        ky: 'Бөлмөнүн өлчөмүн өзгөртүү', uz: 'Xona oʻlchamini oʻzgartirish'),
+          _title(args, 'room'),
+          _wall(args.choice('side')),
+          if (args.has('size_mm')) '→ ${_m(args.integer('size_mm'))}',
+          if (args.has('by_mm'))
+            '${args.integer('by_mm') >= 0 ? '+' : '−'}${_m(args.integer('by_mm').abs())}',
+        ]),
+    title:
+        const L3('改房间大小', 'Бөлме өлшемін өзгерту', 'Изменить размер комнаты', 'Resize a room', ky: 'Бөлмөнүн өлчөмүн өзгөртүү', uz: 'Xona oʻlchamini oʻzgartirish'),
     examples: const L3(
         '把主卧往东加宽到四米',
         'Жатын бөлмені шығысқа қарай төрт метрге кеңейт',
         'Расширь спальню на восток до четырёх метров',
-        'Extend the bedroom east to four metres',
-        ky: 'Уктоочу бөлмөнү чыгышка карай төрт метрге чейин узарт',
-        uz: 'Yotoqxonani sharqqa qarab toʻrt metrgacha uzaytir'),
+        'Extend the bedroom east to four metres', ky: 'Уктоочу бөлмөнү чыгышка карай төрт метрге чейин узарт', uz: 'Yotoqxonani sharqqa qarab toʻrt metrgacha uzaytir'),
     params: {
       'room': const Param.entity('room'),
       // The wall that moves; the opposite one stays. The whole wall line
@@ -1164,14 +1049,11 @@ final designActions = [
   AppAction(
     id: 'design.swap_rooms',
     describe: (args) => '${_title(args, 'a')} ↔ ${_title(args, 'b')}',
-    title: const L3('交换两个房间', 'Екі бөлмені ауыстыру',
-        'Поменять две комнаты местами', 'Swap two rooms',
-        ky: 'Эки бөлмөнүн ордун алмаштыруу',
-        uz: 'Ikki xona joyini almashtirish'),
+    title: const L3(
+        '交换两个房间', 'Екі бөлмені ауыстыру', 'Поменять две комнаты местами', 'Swap two rooms', ky: 'Эки бөлмөнүн ордун алмаштыруу', uz: 'Ikki xona joyini almashtirish'),
     examples: const L3('把厨房和书房对调', 'Асхана мен кабинетті ауыстыр',
-        'Поменяй местами кухню и кабинет', 'Swap the kitchen and the study',
-        ky: 'Ашкана менен иш бөлмөсүнүн ордун алмаштыр',
-        uz: 'Oshxona va ish xonasining joyini almashtir'),
+        'Поменяй местами кухню и кабинет',
+        'Swap the kitchen and the study', ky: 'Ашкана менен иш бөлмөсүнүн ордун алмаштыр', uz: 'Oshxona va ish xonasining joyini almashtir'),
     // The two rooms trade their use and name; walls, doors and windows
     // stay where they are.
     params: const {'a': Param.entity('room'), 'b': Param.entity('room')},
@@ -1200,22 +1082,17 @@ final designActions = [
   AppAction(
     id: 'design.move_opening',
     describe: (args) => _line([
-      _title(args, 'opening'),
-      if (args.has('toward') && args.has('by_mm'))
-        '${_way(args.choice('toward'))} ${_m(args.integer('by_mm'))}',
-      if (args.has('room') && args.has('side'))
-        '→ ${_title(args, 'room')} ${_wall(args.choice('side'))}',
-    ]),
-    title: const L3('移动门窗', 'Есік-терезені жылжыту',
-        'Передвинуть дверь или окно', 'Move a door or window',
-        ky: 'Эшикти же терезени жылдыруу', uz: 'Eshik yoki derazani surish'),
-    examples: const L3(
-        '这扇窗往东移半米',
-        'Осы терезені шығысқа жарты метр жылжыт',
+          _title(args, 'opening'),
+          if (args.has('toward') && args.has('by_mm'))
+            '${_way(args.choice('toward'))} ${_m(args.integer('by_mm'))}',
+          if (args.has('room') && args.has('side'))
+            '→ ${_title(args, 'room')} ${_wall(args.choice('side'))}',
+        ]),
+    title:
+        const L3('移动门窗', 'Есік-терезені жылжыту', 'Передвинуть дверь или окно', 'Move a door or window', ky: 'Эшикти же терезени жылдыруу', uz: 'Eshik yoki derazani surish'),
+    examples: const L3('这扇窗往东移半米', 'Осы терезені шығысқа жарты метр жылжыт',
         'Передвинь это окно на полметра к востоку',
-        'Move this window half a metre east',
-        ky: 'Бул терезени жарым метр чыгышка жылдыр',
-        uz: 'Bu derazani yarim metr sharqqa sur'),
+        'Move this window half a metre east', ky: 'Бул терезени жарым метр чыгышка жылдыр', uz: 'Bu derazani yarim metr sharqqa sur'),
     params: {
       'opening': const Param.entity('opening'),
       // Along its wall: to the east or north when positive, to the west
@@ -1303,17 +1180,14 @@ final designActions = [
   AppAction(
     id: 'design.move_furniture',
     describe: (args) => _line([
-      _title(args, 'furniture'),
-      if (args.has('toward') && args.has('by_mm'))
-        '${_way(args.choice('toward'))} ${_m(args.integer('by_mm'))}',
-    ]),
-    title: const L3(
-        '移动家具', 'Жиһазды жылжыту', 'Передвинуть мебель', 'Move furniture',
-        ky: 'Эмеректи жылдыруу', uz: 'Mebelni surish'),
+          _title(args, 'furniture'),
+          if (args.has('toward') && args.has('by_mm'))
+            '${_way(args.choice('toward'))} ${_m(args.integer('by_mm'))}',
+        ]),
+    title: const L3('移动家具', 'Жиһазды жылжыту', 'Передвинуть мебель', 'Move furniture', ky: 'Эмеректи жылдыруу', uz: 'Mebelni surish'),
     examples: const L3('把床往北挪一米', 'Төсекті солтүстікке бір метр жылжыт',
-        'Передвинь кровать на метр к северу', 'Move the bed a metre north',
-        ky: 'Керебетти бир метр түндүккө жылдыр',
-        uz: 'Karavotni bir metr shimolga sur'),
+        'Передвинь кровать на метр к северу',
+        'Move the bed a metre north', ky: 'Керебетти бир метр түндүккө жылдыр', uz: 'Karavotni bir metr shimolga sur'),
     params: const {
       'furniture': Param.entity('furniture'),
       // On the plan; negative is west or south.
@@ -1369,13 +1243,9 @@ final designActions = [
   ),
   AppAction(
     id: 'editor.select',
-    title: const L3(
-        '选中并显示', 'Таңдап көрсету', 'Выбрать и показать', 'Select and show',
-        ky: 'Тандап көрсөтүү', uz: 'Tanlab koʻrsatish'),
-    examples: const L3('哪个是主卧，指给我看', 'Жатын бөлме қайсы, көрсет',
-        'Покажи, где спальня', 'Show me where the bedroom is',
-        ky: 'Уктоочу бөлмө кайда экенин көрсөт',
-        uz: 'Yotoqxona qayerdaligini koʻrsat'),
+    title: const L3('选中并显示', 'Таңдап көрсету', 'Выбрать и показать', 'Select and show', ky: 'Тандап көрсөтүү', uz: 'Tanlab koʻrsatish'),
+    examples: const L3(
+        '哪个是主卧，指给我看', 'Жатын бөлме қайсы, көрсет', 'Покажи, где спальня', 'Show me where the bedroom is', ky: 'Уктоочу бөлмө кайда экенин көрсөт', uz: 'Yotoqxona qayerdaligini koʻrsat'),
     // One of the three: what to select on the plan.
     params: const {
       'room': Param.entity('room', optional: true),
@@ -1397,12 +1267,8 @@ final designActions = [
   ),
   AppAction(
     id: 'editor.show_floor',
-    title: const L3(
-        '切换楼层', 'Қабатты ауыстыру', 'Перейти на этаж', 'Go to a floor',
-        ky: 'Кабатка өтүү', uz: 'Qavatga oʻtish'),
-    examples: const L3('看二楼', 'Екінші қабатты көрсет', 'Покажи второй этаж',
-        'Show the second floor',
-        ky: 'Экинчи кабатты көрсөт', uz: 'Ikkinchi qavatni koʻrsat'),
+    title: const L3('切换楼层', 'Қабатты ауыстыру', 'Перейти на этаж', 'Go to a floor', ky: 'Кабатка өтүү', uz: 'Qavatga oʻtish'),
+    examples: const L3('看二楼', 'Екінші қабатты көрсет', 'Покажи второй этаж', 'Show the second floor', ky: 'Экинчи кабатты көрсөт', uz: 'Ikkinchi qavatni koʻrsat'),
     params: const {'floor': Param.entity('floor')},
     when: _inEditor,
     risk: Risk.read,
@@ -1413,10 +1279,8 @@ final designActions = [
   ),
   AppAction(
     id: 'editor.undo',
-    title: const L3('撤销', 'Болдырмау', 'Отменить', 'Undo',
-        ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
-    examples: const L3('撤销', 'Соңғы әрекетті болдырма', 'Отмени', 'Undo that',
-        ky: 'Муну артка кайтар', uz: 'Buni bekor qil'),
+    title: const L3('撤销', 'Болдырмау', 'Отменить', 'Undo', ky: 'Артка кайтаруу', uz: 'Bekor qilish'),
+    examples: const L3('撤销', 'Соңғы әрекетті болдырма', 'Отмени', 'Undo that', ky: 'Муну артка кайтар', uz: 'Buni bekor qil'),
     // How many steps back; one when left out.
     params: const {'steps': Param.integer(optional: true)},
     when: _inEditor,
@@ -1438,11 +1302,8 @@ final designActions = [
   ),
   AppAction(
     id: 'editor.redo',
-    title: const L3('重做', 'Қайталау', 'Повторить', 'Redo',
-        ky: 'Кайра жасоо', uz: 'Qayta bajarish'),
-    examples: const L3('刚才撤销的再做回来', 'Болдырмағанды қайтар',
-        'Верни, что отменил', 'Redo what I undid',
-        ky: 'Жокко чыгарганды кайтар', uz: 'Bekor qilganimni qaytar'),
+    title: const L3('重做', 'Қайталау', 'Повторить', 'Redo', ky: 'Кайра жасоо', uz: 'Qayta bajarish'),
+    examples: const L3('刚才撤销的再做回来', 'Болдырмағанды қайтар', 'Верни, что отменил', 'Redo what I undid', ky: 'Жокко чыгарганды кайтар', uz: 'Bekor qilganimni qaytar'),
     params: const {'steps': Param.integer(optional: true)},
     when: _inEditor,
     risk: Risk.undoable,
@@ -1464,11 +1325,8 @@ final designActions = [
   AppAction(
     id: 'design.delete_room',
     describe: (args) => _title(args, 'room'),
-    title: const L3('删除房间', 'Бөлмені жою', 'Удалить комнату', 'Delete a room',
-        ky: 'Бөлмөнү өчүрүү', uz: 'Xonani oʻchirish'),
-    examples: const L3('把储藏室删掉', 'Қойманы алып таста', 'Удали кладовую',
-        'Delete the storeroom',
-        ky: 'Кампаны өчүр', uz: 'Omborxonani oʻchir'),
+    title: const L3('删除房间', 'Бөлмені жою', 'Удалить комнату', 'Delete a room', ky: 'Бөлмөнү өчүрүү', uz: 'Xonani oʻchirish'),
+    examples: const L3('把储藏室删掉', 'Қойманы алып таста', 'Удали кладовую', 'Delete the storeroom', ky: 'Кампаны өчүр', uz: 'Omborxonani oʻchir'),
     params: const {'room': Param.entity('room')},
     when: _inEditor,
     risk: Risk.undoable,
@@ -1485,23 +1343,14 @@ final designActions = [
   AppAction(
     id: 'design.set_opening_height',
     describe: (args) => _line([
-      _title(args, 'opening'),
-      if (args.has('height_mm'))
-        '${tr3('高', 'биіктігі', 'высота', 'height', ky: 'бийиктиги', uz: 'balandligi')} ${_m(args.integer('height_mm'))}',
-      if (args.has('sill_mm'))
-        '${tr3('离地', 'еденнен', 'от пола', 'sill', ky: 'полдон', uz: 'poldan')} ${_m(args.integer('sill_mm'))}',
-    ]),
-    title: const L3('改门窗高度', 'Есік-терезе биіктігін өзгерту',
-        'Изменить высоту двери или окна', 'Change a door or window height',
-        ky: 'Эшиктин же терезенин бийиктигин өзгөртүү',
-        uz: 'Eshik yoki deraza balandligini oʻzgartirish'),
-    examples: const L3(
-        '这扇窗高一米五，离地九十公分',
-        'Терезенің биіктігі бір жарым метр, еденнен тоқсан сантиметр болсын',
-        'Сделай окно высотой полтора метра, от пола девяносто сантиметров',
-        'Make this window one and a half metres tall, ninety centimetres off the floor',
-        ky: 'Терезенин бийиктиги бир жарым метр, полдон токсон сантиметр болсун',
-        uz: 'Deraza balandligi bir yarim metr, poldan toʻqson santimetr boʻlsin'),
+          _title(args, 'opening'),
+          if (args.has('height_mm'))
+            '${tr3('高', 'биіктігі', 'высота', 'height', ky: 'бийиктиги', uz: 'balandligi')} ${_m(args.integer('height_mm'))}',
+          if (args.has('sill_mm'))
+            '${tr3('离地', 'еденнен', 'от пола', 'sill', ky: 'полдон', uz: 'poldan')} ${_m(args.integer('sill_mm'))}',
+        ]),
+    title: const L3('改门窗高度', 'Есік-терезе биіктігін өзгерту', 'Изменить высоту двери или окна', 'Change a door or window height', ky: 'Эшиктин же терезенин бийиктигин өзгөртүү', uz: 'Eshik yoki deraza balandligini oʻzgartirish'),
+    examples: const L3('这扇窗高一米五，离地九十公分', 'Терезенің биіктігі бір жарым метр, еденнен тоқсан сантиметр болсын', 'Сделай окно высотой полтора метра, от пола девяносто сантиметров', 'Make this window one and a half metres tall, ninety centimetres off the floor', ky: 'Терезенин бийиктиги бир жарым метр, полдон токсон сантиметр болсун', uz: 'Deraza balandligi bir yarim metr, poldan toʻqson santimetr boʻlsin'),
     // The height of the opening itself, and of a window its sill above
     // the floor; at least one.
     params: const {
@@ -1528,21 +1377,12 @@ final designActions = [
   AppAction(
     id: 'design.set_wall_thickness',
     describe: (args) => _line([
-      _title(args, 'room'),
-      _wall(args.choice('side')),
-      _m(args.integer('thickness_mm')),
-    ]),
-    title: const L3('改墙厚', 'Қабырға қалыңдығын өзгерту',
-        'Изменить толщину стены', 'Change a wall thickness',
-        ky: 'Дубалдын калыңдыгын өзгөртүү',
-        uz: 'Devor qalinligini oʻzgartirish'),
-    examples: const L3(
-        '客厅北墙加厚到五十公分',
-        'Қонақ бөлменің солтүстік қабырғасын елу сантиметр қыл',
-        'Сделай северную стену гостиной толщиной пятьдесят сантиметров',
-        "Make the living room's north wall fifty centimetres thick",
-        ky: 'Мейманкананын түндүк дубалын элүү сантиметр кыл',
-        uz: 'Mehmonxonaning shimoliy devorini ellik santimetr qil'),
+          _title(args, 'room'),
+          _wall(args.choice('side')),
+          _m(args.integer('thickness_mm')),
+        ]),
+    title: const L3('改墙厚', 'Қабырға қалыңдығын өзгерту', 'Изменить толщину стены', 'Change a wall thickness', ky: 'Дубалдын калыңдыгын өзгөртүү', uz: 'Devor qalinligini oʻzgartirish'),
+    examples: const L3('客厅北墙加厚到五十公分', 'Қонақ бөлменің солтүстік қабырғасын елу сантиметр қыл', 'Сделай северную стену гостиной толщиной пятьдесят сантиметров', "Make the living room's north wall fifty centimetres thick", ky: 'Мейманкананын түндүк дубалын элүү сантиметр кыл', uz: 'Mehmonxonaning shimoliy devorini ellik santimetr qil'),
     params: {
       'room': const Param.entity('room'),
       'side': Param.choice([for (final f in Facing.values) f.name]),
@@ -1557,9 +1397,7 @@ final designActions = [
         return const ActionResult.fail(ActionCodes.badArgs,
             say: {'param': 'thickness_mm', 'hint': '80 to 1000'});
       }
-      final spot = roomWall(
-          host.floorBase,
-          args.id('room'),
+      final spot = roomWall(host.floorBase, args.id('room'),
           Facing.values.byName(args.choice('side')),
           host.document.footprint.northAngleDeg);
       if (spot == null) return const ActionResult.fail(noWallThere);
@@ -1576,8 +1414,8 @@ final designActions = [
 ];
 
 /// Whether [roomId] is a room of the floor being edited.
-bool _onFloor(String roomId) => _host!.document.floors.any(
-    (f) => f.id == _host!.currentFloorId && f.rooms.any((r) => r.id == roomId));
+bool _onFloor(String roomId) => _host!.document.floors.any((f) =>
+    f.id == _host!.currentFloorId && f.rooms.any((r) => r.id == roomId));
 
 Map<String, Object?> _deleteRoom(String roomId) => {
       'floorId': _host!.currentFloorId,

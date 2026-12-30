@@ -48,7 +48,8 @@ extension PhoneCostPart on HouseEditorState {
           ky: 'Баалар жана эсеп', uz: 'Narxlar va hisob');
 
   /// The page opened over the cost page, by name; null on the cost itself.
-  String? get costPageTitle => costPageName(costOpen);
+  String? get costPageTitle =>
+      costPageName(costOpen);
 
   Widget phoneCost() => Stack(children: [
         costSlide(
@@ -204,8 +205,8 @@ extension PhoneCostPart on HouseEditorState {
     final small =
         TextStyle(fontSize: 14, color: t.muted, fontFeatures: _figures);
     final title = Text(name,
-        style:
-            TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: t.ink));
+        style: TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w500, color: t.ink));
     final money = [
       if (source != null)
         Padding(
@@ -236,9 +237,7 @@ extension PhoneCostPart on HouseEditorState {
                           spacing: 12,
                           children: [
                             title,
-                            Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: money),
+                            Row(mainAxisSize: MainAxisSize.min, children: money),
                           ])
                     else
                       Row(
@@ -402,7 +401,8 @@ extension PhoneCostPart on HouseEditorState {
             sum:
                 '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)} $sym',
             source: markOf(e, l.source),
-            onTap: l.key == 'contract' ? null : () => editPrice(l, e.currency));
+            onTap:
+                l.key == 'contract' ? null : () => editPrice(l, e.currency));
       }
       if (kit.length == 1) {
         final k = kit.single;
@@ -623,18 +623,14 @@ extension PhoneCostPart on HouseEditorState {
                   e.lines.any((l) => l.key == 'formwork'))
                 row(
                     'form-uses',
-                    tr3(
-                        '模板用几次',
-                        'Қалып неше рет қолданылады',
+                    tr3('模板用几次', 'Қалып неше рет қолданылады',
                         'Сколько раз служит опалубка',
                         'Times the formwork is used',
                         ky: 'Калып канча жолу колдонулат',
                         uz: 'Qolip necha marta ishlatiladi'),
                     '${spec.details.formUses}', () async {
                   final v = await askNumber(
-                      tr3(
-                          '模板用几次',
-                          'Қалып неше рет қолданылады',
+                      tr3('模板用几次', 'Қалып неше рет қолданылады',
                           'Сколько раз служит опалубка',
                           'Times the formwork is used',
                           ky: 'Калып канча жолу колдонулат',

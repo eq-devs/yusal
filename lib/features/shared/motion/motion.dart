@@ -300,11 +300,11 @@ class Pressable extends StatefulWidget {
 
   /// A card under a mouse pointer comes up to this.
   static const double hoverScale = 1.012;
-
   /// Whether the [Pressable] around [context] has a mouse over it, so a
   /// card can deepen its shadow as it comes up. False on touch.
   static bool hovering(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_PressHover>()?.hover ?? false;
+      context.dependOnInheritedWidgetOfExactType<_PressHover>()?.hover ??
+      false;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -459,7 +459,8 @@ class _PressableState extends State<Pressable> {
             builder: (context, scale, child) {
               var lit = child;
               if (widget.light && scale < 0.9995 && widget.scale < 1) {
-                final p = ((1 - scale) / (1 - widget.scale)).clamp(0.0, 1.0);
+                final p =
+                    ((1 - scale) / (1 - widget.scale)).clamp(0.0, 1.0);
                 lit = CustomPaint(
                     foregroundPainter:
                         _TouchLight(_spot, p, widget.borderRadius),
@@ -1027,8 +1028,8 @@ class RiseIn extends StatefulWidget {
 }
 
 class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
-  late final motor.SingleMotionController _c =
-      motor.SingleMotionController(motion: Motion.spring, vsync: this);
+  late final motor.SingleMotionController _c = motor.SingleMotionController(
+      motion: Motion.spring, vsync: this);
   bool _started = false;
 
   @override
@@ -1062,7 +1063,8 @@ class _RiseInState extends State<RiseIn> with SingleTickerProviderStateMixin {
         return Opacity(
             opacity: v,
             child: Transform.translate(
-                offset: Offset(0, done ? 0 : widget.distance * (1 - _c.value)),
+                offset: Offset(
+                    0, done ? 0 : widget.distance * (1 - _c.value)),
                 child: child));
       });
 }

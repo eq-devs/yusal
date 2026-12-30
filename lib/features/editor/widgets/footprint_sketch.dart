@@ -68,9 +68,8 @@ class _FootprintSketchState extends State<FootprintSketch> {
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(
-          title: Text(tr3('拖出房屋外形', 'Үй пішінін сызу', 'Нарисовать контур дома',
-              'Draw the house outline',
-              ky: 'Үйдүн контурун чийүү', uz: 'Uy konturini chizish'))),
+          title:
+              Text(tr3('拖出房屋外形', 'Үй пішінін сызу', 'Нарисовать контур дома', 'Draw the house outline', ky: 'Үйдүн контурун чийүү', uz: 'Uy konturini chizish'))),
       body: SafeArea(
           child: LayoutBuilder(
               builder: (context, viewport) => SingleChildScrollView(
@@ -79,13 +78,7 @@ class _FootprintSketchState extends State<FootprintSketch> {
                       child: Column(children: [
                         Padding(
                             padding: const EdgeInsets.all(16),
-                            child: Text(tr3(
-                                '从一个角拖到另一个角。1 格为 1 米。',
-                                'Бір бұрыштан екіншісіне тартыңыз. 1 тор — 1 м.',
-                                'Протяните от одного угла к другому. 1 клетка — 1 м.',
-                                'Drag from one corner to the other. 1 cell = 1 m.',
-                                ky: 'Бир бурчтан экинчисине чейин сүйрөңүз. 1 уяча = 1 м.',
-                                uz: 'Bir burchakdan ikkinchisigacha suring. 1 katak = 1 m.'))),
+                            child: Text(tr3('从一个角拖到另一个角。1 格为 1 米。', 'Бір бұрыштан екіншісіне тартыңыз. 1 тор — 1 м.', 'Протяните от одного угла к другому. 1 клетка — 1 м.', 'Drag from one corner to the other. 1 cell = 1 m.', ky: 'Бир бурчтан экинчисине чейин сүйрөңүз. 1 уяча = 1 м.', uz: 'Bir burchakdan ikkinchisigacha suring. 1 katak = 1 m.'))),
                         Expanded(child:
                             LayoutBuilder(builder: (context, constraints) {
                           final size =
@@ -169,9 +162,8 @@ class _FootprintSketchState extends State<FootprintSketch> {
                                             .numberWithOptions(decimal: true),
                                         decoration: InputDecoration(
                                             labelText: tr3('宽（米）', 'Ені (м)',
-                                                'Ширина (м)', 'Width (m)',
-                                                ky: 'Туурасы (м)',
-                                                uz: 'Eni (m)')))),
+                                                'Ширина (м)',
+                                                'Width (m)', ky: 'Туурасы (м)', uz: 'Eni (m)')))),
                                 const SizedBox(width: 16),
                                 Expanded(
                                     child: TextField(
@@ -180,13 +172,8 @@ class _FootprintSketchState extends State<FootprintSketch> {
                                         keyboardType: const TextInputType
                                             .numberWithOptions(decimal: true),
                                         decoration: InputDecoration(
-                                            labelText: tr3(
-                                                '长（米）',
-                                                'Ұзындығы (м)',
-                                                'Длина (м)',
-                                                'Length (m)',
-                                                ky: 'Узундугу (м)',
-                                                uz: 'Uzunligi (m)'))))
+                                            labelText: tr3('长（米）',
+                                                'Ұзындығы (м)', 'Длина (м)', 'Length (m)', ky: 'Узундугу (м)', uz: 'Uzunligi (m)'))))
                               ]),
                               const SizedBox(height: 12),
                               Text(dimensions == null
@@ -194,14 +181,8 @@ class _FootprintSketchState extends State<FootprintSketch> {
                                       '长宽至少 3 米，可重新拖动或输入尺寸',
                                       'Өлшем кемінде 3 м: қайта тартыңыз не енгізіңіз',
                                       'Длина и ширина — не менее 3 м: протяните заново или введите размеры',
-                                      'Length and width must be at least 3 m: drag again or enter the dimensions',
-                                      ky:
-                                          'Узундугу жана туурасы кеминде 3 м болушу керек: кайра сүйрөңүз же өлчөмдөрдү киргизиңиз',
-                                      uz:
-                                          'Uzunlik va eni kamida 3 m boʻlishi kerak: qayta suring yoki oʻlchamlarni kiriting')
-                                  : tr3('外形已确定', 'Пішін дайын', 'Контур готов',
-                                      'Outline ready',
-                                      ky: 'Контур даяр', uz: 'Kontur tayyor')),
+                                      'Length and width must be at least 3 m: drag again or enter the dimensions', ky: 'Узундугу жана туурасы кеминде 3 м болушу керек: кайра сүйрөңүз же өлчөмдөрдү киргизиңиз', uz: 'Uzunlik va eni kamida 3 m boʻlishi kerak: qayta suring yoki oʻlchamlarni kiriting')
+                                  : tr3('外形已确定', 'Пішін дайын', 'Контур готов', 'Outline ready', ky: 'Контур даяр', uz: 'Kontur tayyor')),
                               const SizedBox(height: 12),
                               SizedBox(
                                   width: double.infinity,
@@ -214,9 +195,7 @@ class _FootprintSketchState extends State<FootprintSketch> {
                                           '使用这个外形',
                                           'Осы пішінді қолдану',
                                           'Использовать этот контур',
-                                          'Use this outline',
-                                          ky: 'Бул контурду колдонуу',
-                                          uz: 'Bu konturdan foydalanish')))),
+                                          'Use this outline', ky: 'Бул контурду колдонуу', uz: 'Bu konturdan foydalanish')))),
                             ])),
                       ]))))));
 }

@@ -1756,6 +1756,7 @@
             "AddIssue",
             "UpdateIssue",
             "DeleteIssue",
+            "SetStructure",
             "SetFoundation",
             "SetLayers",
             "AddSleeve",

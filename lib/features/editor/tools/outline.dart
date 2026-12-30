@@ -54,13 +54,7 @@ extension OutlineToolPart on HouseEditorState {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                             Text(
-                                tr3(
-                                    '切口处的门窗要先移走。',
-                                    'Кесікке түсетін есік-терезені алдымен алып тастаңыз.',
-                                    'Окна и двери, попадающие в вырез, сначала уберите.',
-                                    'Remove windows and doors inside the cut first.',
-                                    ky: 'Адегенде кесик ичиндеги терезе менен эшиктерди алып салыңыз.',
-                                    uz: 'Avval kesim ichidagi deraza va eshiklarni olib tashlang.'),
+                                tr3('切口处的门窗要先移走。', 'Кесікке түсетін есік-терезені алдымен алып тастаңыз.', 'Окна и двери, попадающие в вырез, сначала уберите.', 'Remove windows and doors inside the cut first.', ky: 'Адегенде кесик ичиндеги терезе менен эшиктерди алып салыңыз.', uz: 'Avval kesim ichidagi deraza va eshiklarni olib tashlang.'),
                                 style: TextStyle(fontSize: 12, color: t.muted)),
                             const SizedBox(height: 12),
                             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -174,9 +168,7 @@ extension OutlineToolPart on HouseEditorState {
                             return;
                           }
                           notify(
-                              tr3('已切出缺角', 'Бұрыш кесілді', 'Угол вырезан',
-                                  'Corner cut',
-                                  ky: 'Бурч кесилди', uz: 'Burchak kesildi'),
+                              tr3('已切出缺角', 'Бұрыш кесілді', 'Угол вырезан', 'Corner cut', ky: 'Бурч кесилди', uz: 'Burchak kesildi'),
                               undo: undo);
                         },
                         child: Text(tr3('切掉', 'Кесу', 'Отрезать', 'Cut',
@@ -188,9 +180,7 @@ extension OutlineToolPart on HouseEditorState {
   void restoreOutlineAction() {
     if (action('RestoreOutline', {}) is! Applied) return;
     notify(
-        tr3('已恢复矩形外形', 'Тіктөртбұрыш қалпына келді',
-            'Прямоугольная форма восстановлена', 'Rectangle restored',
-            ky: 'Тик бурчтук калыбына келди', uz: 'Toʻrtburchak tiklandi'),
+        tr3('已恢复矩形外形', 'Тіктөртбұрыш қалпына келді', 'Прямоугольная форма восстановлена', 'Rectangle restored', ky: 'Тик бурчтук калыбына келди', uz: 'Toʻrtburchak tiklandi'),
         undo: undo);
   }
 }

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
-import 'package:yusal/features/editor/engine/core/document/extras_planning.dart';
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 
 void main() {
@@ -27,6 +27,14 @@ void main() {
     for (final key in doc['keys'] as List) {
       expect(units[key], priceUnitOf(key as String), reason: key);
     }
+  });
+
+  test('the walling catalogue is the one the server hands out', () {
+    // yusal-api keeps it as internal/module/pricing/catalogue.json; this is
+    // a copy.
+    expect(
+        jsonDecode(File('docs/materials_catalogue.json').readAsStringSync()),
+        jsonDecode(jsonEncode(masonryCatalogJson())));
   });
 
   test('every line the app estimates can be priced on the server', () {

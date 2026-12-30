@@ -38,7 +38,8 @@ extension PlanDockPart on HouseEditorState {
         _ => PlanPanel.room,
       };
 
-  PlanPanel? get openPlanPanel => tab == 'plan' ? heldPanel ?? planPanel : null;
+  PlanPanel? get openPlanPanel =>
+      tab == 'plan' ? heldPanel ?? planPanel : null;
 
   void closePlanPanel() => update(() {
         resetInteraction();
@@ -53,8 +54,9 @@ extension PlanDockPart on HouseEditorState {
         planPanel = panel;
         furnishRoomId = null;
         furnished = null;
-        dockDetent =
-            panel == PlanPanel.furniture ? DockDetent.medium : DockDetent.small;
+        dockDetent = panel == PlanPanel.furniture
+            ? DockDetent.medium
+            : DockDetent.small;
         if (panel == PlanPanel.wall) startWallDrawing();
         if (panel == PlanPanel.opening) startOpening(nextOpening);
       });
@@ -72,19 +74,19 @@ extension PlanDockPart on HouseEditorState {
           tr3('房间', 'Бөлме', 'Комната', 'Room', ky: 'Бөлмө', uz: 'Xona'),
         PlanPanel.wall =>
           tr3('墙', 'Қабырға', 'Стена', 'Wall', ky: 'Дубал', uz: 'Devor'),
-        PlanPanel.opening => tr3(
-            '门窗', 'Есік-терезе', 'Двери и окна', 'Doors & windows',
+        PlanPanel.opening => tr3('门窗', 'Есік-терезе', 'Двери и окна',
+            'Doors & windows',
             ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
-        PlanPanel.furniture =>
-          tr3('家具', 'Жиһаз', 'Мебель', 'Furniture', ky: 'Эмерек', uz: 'Mebel'),
+        PlanPanel.furniture => tr3('家具', 'Жиһаз', 'Мебель', 'Furniture',
+            ky: 'Эмерек', uz: 'Mebel'),
         PlanPanel.show => sceneShowName,
       };
 
   Widget planBar() {
     Widget button(String key, IconData icon, PlanPanel panel,
             {bool accent = false}) =>
-        dockButton(
-            key, icon, planPanelName(panel), false, () => showPlanPanel(panel),
+        dockButton(key, icon, planPanelName(panel), false,
+            () => showPlanPanel(panel),
             accent: accent);
     return Padding(
         // The same bar as the 3D view's.
@@ -142,11 +144,10 @@ extension PlanDockPart on HouseEditorState {
         .width;
     // The sheet's inner width: the screen less the panel's own margins.
     final room = MediaQuery.sizeOf(context).width - 2 * 16 - 20 - 8;
-    final needs =
-        wide(planPanelName(PlanPanel.furniture), 20, FontWeight.w700) +
-            16 +
-            (13 + 16 + 6 + wide(label, 13, FontWeight.w500) + 13) +
-            48;
+    final needs = wide(planPanelName(PlanPanel.furniture), 20, FontWeight.w700) +
+        16 +
+        (13 + 16 + 6 + wide(label, 13, FontWeight.w500) + 13) +
+        48;
     if (needs <= room) {
       return Btn(
           key: const Key('add-utility'),
@@ -183,14 +184,15 @@ extension PlanDockPart on HouseEditorState {
                   constraints: const BoxConstraints(minHeight: 48),
                   child: Row(children: [
                     if (held)
-                      for (final c in hintChildren(t, false)) c
+                      for (final c in hintChildren(t, false))
+                        c
                     else ...[
                       Expanded(child: panelTitle(planPanelName(panel), '')),
                       if (panel == PlanPanel.furniture && justFurnished) ...[
                         Btn(
                             key: const Key('furnish-other'),
-                            label: tr3('换一种', 'Басқаша', 'Иначе', 'Another way',
-                                ky: 'Башкача', uz: 'Boshqacha'),
+                            label: tr3('换一种', 'Басқаша', 'Иначе',
+                                'Another way', ky: 'Башкача', uz: 'Boshqacha'),
                             icon: YIcons.refresh,
                             onPressed: furnishAnotherWay),
                         const SizedBox(width: 8),
@@ -205,10 +207,10 @@ extension PlanDockPart on HouseEditorState {
                         utilityButton(),
                       if (panel != PlanPanel.furniture || !justFurnished)
                         IconButton(
-                            key: const Key('plan-panel-close'),
-                            tooltip: closeText,
-                            onPressed: closePlanPanel,
-                            icon: const Icon(YIcons.close, size: 20)),
+                          key: const Key('plan-panel-close'),
+                          tooltip: closeText,
+                          onPressed: closePlanPanel,
+                          icon: const Icon(YIcons.close, size: 20)),
                     ],
                   ])),
               for (final (i, row) in rows.indexed)
@@ -307,10 +309,7 @@ extension PlanDockPart on HouseEditorState {
                     resetInteraction();
                     toolBody('selectWall');
                   })),
-          _choice(
-              'add-resize',
-              toolLabel('房屋尺寸'),
-              tool == EditorTool.resize,
+          _choice('add-resize', toolLabel('房屋尺寸'), tool == EditorTool.resize,
               () => update(() {
                     resetInteraction();
                     toolBody('resize');
@@ -350,8 +349,8 @@ extension PlanDockPart on HouseEditorState {
                   contentPadding: tilePad,
                   key: const Key('flip-horizontal'),
                   leading: const Icon(YIcons.flip),
-                  title: Text(tr3(
-                      '左右翻转', 'Оңнан солға', 'Слева направо', 'Left to right',
+                  title: Text(tr3('左右翻转', 'Оңнан солға', 'Слева направо',
+                      'Left to right',
                       ky: 'Солдон оңго', uz: 'Chapdan oʻngga')),
                   onTap: () => Navigator.pop(context, 'horizontal')),
               ListTile(
@@ -359,8 +358,8 @@ extension PlanDockPart on HouseEditorState {
                   key: const Key('flip-vertical'),
                   leading: const RotatedBox(
                       quarterTurns: 1, child: Icon(YIcons.flip)),
-                  title: Text(tr3('上下翻转', 'Жоғарыдан төменге', 'Сверху вниз',
-                      'Top to bottom',
+                  title: Text(tr3('上下翻转', 'Жоғарыдан төменге',
+                      'Сверху вниз', 'Top to bottom',
                       ky: 'Үстүдөн ылдый', uz: 'Tepadan pastga')),
                   onTap: () => Navigator.pop(context, 'vertical')),
             ])));
@@ -402,8 +401,8 @@ extension PlanDockPart on HouseEditorState {
               PillToggle(label: label, selected: on, onChanged: set),
           ]),
           fadeRow([
-            _choice(
-                'add-measure', measureLabel, false, () => toggleMeasure(true),
+            _choice('add-measure', measureLabel, false,
+                () => toggleMeasure(true),
                 icon: YIcons.ruler),
             _choice(
                 'plan-fit',
@@ -448,8 +447,8 @@ extension PlanDockPart on HouseEditorState {
     if (furnishRoomId case final id?) return [id];
     bool bare(Room room) {
       final clear = base.roomsById[room.id]?.clearRects ?? const [];
-      return !floorFurniture.any((f) =>
-          clear.any((r) => r.contains(f.x + f.width / 2, f.y + f.depth / 2)));
+      return !floorFurniture.any((f) => clear
+          .any((r) => r.contains(f.x + f.width / 2, f.y + f.depth / 2)));
     }
 
     return [
@@ -465,8 +464,8 @@ extension PlanDockPart on HouseEditorState {
   /// Furnishes [rooms]; when one already has furniture, asks first whether
   /// to replace it or only add what is missing.
   Future<void> askAndFurnish(List<String> rooms) async {
-    final furnished = rooms
-        .any((id) => furnitureInRoom(history.present, floor.id, id).isNotEmpty);
+    final furnished = rooms.any(
+        (id) => furnitureInRoom(history.present, floor.id, id).isNotEmpty);
     var replace = false;
     if (furnished) {
       final choice = await showMotionSheet<bool>(

@@ -4,8 +4,7 @@ import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
-import 'package:yusal/features/editor/engine/core/analysis/purchase.dart'
-    show buy;
+import 'package:yusal/features/editor/engine/core/analysis/purchase.dart' show buy;
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -53,20 +52,20 @@ String get _total =>
     tr3('合计', 'Барлығы', 'Итого', 'Total', ky: 'Бардыгы', uz: 'Jami');
 String get _stage =>
     tr3('阶段', 'Кезең', 'Этап', 'Stage', ky: 'Этап', uz: 'Bosqich');
-String get _material => tr3('材料', 'Материал', 'Материал', 'Material',
-    ky: 'Материал', uz: 'Material');
+String get _material =>
+    tr3('材料', 'Материал', 'Материал', 'Material', ky: 'Материал', uz: 'Material');
 String get _size =>
     tr3('规格', 'Өлшемі', 'Размер', 'Size', ky: 'Өлчөмү', uz: 'Oʻlchami');
 String get _date => tr3('日期', 'Күні', 'Дата', 'Date', ky: 'Күнү', uz: 'Sana');
-String get _vendor => tr3('供应商', 'Жеткізуші', 'Поставщик', 'Supplier',
-    ky: 'Жеткирүүчү', uz: 'Taʼminotchi');
+String get _vendor =>
+    tr3('供应商', 'Жеткізуші', 'Поставщик', 'Supplier', ky: 'Жеткирүүчү', uz: 'Taʼminotchi');
 String get _materials => tr3('材料与服务', 'Материалдар мен қызметтер',
     'Материалы и услуги', 'Materials and services',
     ky: 'Материалдар жана кызматтар', uz: 'Materiallar va xizmatlar');
 String get _labour =>
     tr3('人工', 'Жұмыс ақысы', 'Работа', 'Labour', ky: 'Жумуш', uz: 'Ish haqi');
-String get _reserve =>
-    tr3('预备费', 'Резерв', 'Резерв', 'Contingency', ky: 'Резерв', uz: 'Zaxira');
+String get _reserve => tr3('预备费', 'Резерв', 'Резерв', 'Contingency',
+    ky: 'Резерв', uz: 'Zaxira');
 
 /// The workbook's sheets. Money is whole units in a column of its own, the
 /// currency said once on the first sheet and beside every heading.
@@ -83,43 +82,45 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
   String money(String s) => '$s, $cur';
 
   final first = XlsxSheet(
-      tr3('汇总', 'Жиынтық', 'Сводка', 'Summary', ky: 'Жыйынтык', uz: 'Xulosa'), [
-    [doc.meta.name, null],
-    [_date, input.date],
-    [
-      tr3('建筑面积', 'Жалпы аудан', 'Общая площадь', 'Floor area',
-          ky: 'Жалпы аянт', uz: 'Umumiy maydon'),
-      _r(e.buildingArea),
-      unitM2
-    ],
-    if (e.region != null)
+      tr3('汇总', 'Жиынтық', 'Сводка', 'Summary', ky: 'Жыйынтык', uz: 'Xulosa'),
       [
-        tr3('地区', 'Аймақ', 'Регион', 'Region', ky: 'Аймак', uz: 'Hudud'),
-        priceRegionName(e.region!)
-      ],
-    if (owner) ...[
-      [
-        tr3('币种', 'Валюта', 'Валюта', 'Currency', ky: 'Валюта', uz: 'Valyuta'),
-        cur
-      ],
-      [_materials, e.materials.round()],
-      [_labour, e.labour.round()],
-      [_reserve, e.contingency.round()],
-      [_total, e.total.round()],
-      [
-        tr3('没有价格的材料', 'Бағасы жоқ материалдар', 'Материалы без цены',
-            'Materials without a price',
-            ky: 'Баасы жок материалдар', uz: 'Narxsiz materiallar'),
-        e.missing.length
-      ],
-      [
-        tr3('用示例价的项目', 'Үлгі бағалы жолдар', 'Строк с примерной ценой',
-            'Lines at example prices',
-            ky: 'Үлгү баадагы саптар', uz: 'Namuna narxdagi qatorlar'),
-        e.examplePrices
-      ],
-    ],
-  ]);
+        [doc.meta.name, null],
+        [_date, input.date],
+        [
+          tr3('建筑面积', 'Жалпы аудан', 'Общая площадь', 'Floor area',
+              ky: 'Жалпы аянт', uz: 'Umumiy maydon'),
+          _r(e.buildingArea),
+          unitM2
+        ],
+        if (e.region != null)
+          [
+            tr3('地区', 'Аймақ', 'Регион', 'Region', ky: 'Аймак', uz: 'Hudud'),
+            priceRegionName(e.region!)
+          ],
+        if (owner) ...[
+          [
+            tr3('币种', 'Валюта', 'Валюта', 'Currency',
+                ky: 'Валюта', uz: 'Valyuta'),
+            cur
+          ],
+          [_materials, e.materials.round()],
+          [_labour, e.labour.round()],
+          [_reserve, e.contingency.round()],
+          [_total, e.total.round()],
+          [
+            tr3('没有价格的材料', 'Бағасы жоқ материалдар', 'Материалы без цены',
+                'Materials without a price',
+                ky: 'Баасы жок материалдар', uz: 'Narxsiz materiallar'),
+            e.missing.length
+          ],
+          [
+            tr3('用示例价的项目', 'Үлгі бағалы жолдар', 'Строк с примерной ценой',
+                'Lines at example prices',
+                ky: 'Үлгү баадагы саптар', uz: 'Namuna narxdagi qatorlar'),
+            e.examplePrices
+          ],
+        ],
+      ]);
 
   final parts = XlsxSheet(
       tr3('构件', 'Бөліктер', 'Конструкции', 'Parts',
@@ -183,44 +184,43 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           ],
         ],
         for (final c in e.purchases)
-          if (!inquiry || toBuy[orderKey(c)]!.quantity > 0)
-            [
-              costStageName(c.line.stage),
-              buyName(c.line.key),
-              c.line.detail,
-              _r(inquiry
-                  ? toBuy[orderKey(c)]!.quantity
-                  : owner
-                      ? c.ownerNeed
-                      : c.line.quantity),
-              unitName(c.line.unit),
-              // Sold loose, the full packs alone would be short of it.
-              c.line.packs == null || c.divisible
-                  ? null
-                  : inquiry
-                      ? toBuy[orderKey(c)]!.packs
-                      : owner && c.covered > 0 && c.line.packSize != null
-                          ? buy(c.ownerNeed, pack: c.line.packSize).packs ?? 0
-                          : c.line.packs,
-              c.line.packs == null ? null : packName(c.line.pack),
-              if (inquiry) ...[
-                null,
-                unitName(c.unit),
-                _exact(c.inPriceUnits(toBuy[orderKey(c)]!.quantity)),
-              ],
-              if (owner) ...[
-                c.price,
-                unitName(c.unit),
-                // Exact, so price × quantity comes to the amount beside it.
-                _exact(c.quantity * (1 - c.covered)),
-                c.price == null ? null : c.total.round(),
-                c.price == null
-                    ? tr3('待询价', 'баға керек', 'нужна цена', 'needs a quote',
-                        ky: 'баа керек', uz: 'narx kerak')
-                    : input.sourceName(c.source),
-                c.quote?.date,
-              ],
+          if (!inquiry || toBuy[orderKey(c)]!.quantity > 0) [
+            costStageName(c.line.stage),
+            buyName(c.line.key),
+            c.line.detail,
+            _r(inquiry
+                ? toBuy[orderKey(c)]!.quantity
+                : owner
+                    ? c.ownerNeed
+                    : c.line.quantity),
+            unitName(c.line.unit),
+            // Sold loose, the full packs alone would be short of it.
+            c.line.packs == null || c.divisible
+                ? null
+                : inquiry
+                    ? toBuy[orderKey(c)]!.packs
+                    : owner && c.covered > 0 && c.line.packSize != null
+                        ? buy(c.ownerNeed, pack: c.line.packSize).packs ?? 0
+                        : c.line.packs,
+            c.line.packs == null ? null : packName(c.line.pack),
+            if (inquiry) ...[
+              null,
+              unitName(c.unit),
+              _exact(c.inPriceUnits(toBuy[orderKey(c)]!.quantity)),
             ],
+            if (owner) ...[
+              c.price,
+              unitName(c.unit),
+              // Exact, so price × quantity comes to the amount beside it.
+              _exact(c.quantity * (1 - c.covered)),
+              c.price == null ? null : c.total.round(),
+              c.price == null
+                  ? tr3('待询价', 'баға керек', 'нужна цена', 'needs a quote',
+                      ky: 'баа керек', uz: 'narx kerak')
+                  : input.sourceName(c.source),
+              c.quote?.date,
+            ],
+          ],
         if (owner)
           [
             _total,
@@ -250,16 +250,13 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
       [
         [
           _stage,
-          tr3('开始', 'Басталуы', 'Начало', 'Start',
-              ky: 'Башталышы', uz: 'Boshlanishi'),
+          tr3('开始', 'Басталуы', 'Начало', 'Start', ky: 'Башталышы', uz: 'Boshlanishi'),
           tr3('结束', 'Аяқталуы', 'Конец', 'End', ky: 'Аягы', uz: 'Tugashi'),
           tr3('天数', 'Күн', 'Дней', 'Days', ky: 'Күн', uz: 'Kun'),
           tr3('状态', 'Күйі', 'Состояние', 'Status', ky: 'Абалы', uz: 'Holati'),
           if (owner) ...[
-            money(tr3('预算', 'Смета', 'Смета', 'Budget',
-                ky: 'Смета', uz: 'Smeta')),
-            money(tr3('已付', 'Төленді', 'Заплачено', 'Paid',
-                ky: 'Төлөндү', uz: 'Toʻlandi')),
+            money(tr3('预算', 'Смета', 'Смета', 'Budget', ky: 'Смета', uz: 'Smeta')),
+            money(tr3('已付', 'Төленді', 'Заплачено', 'Paid', ky: 'Төлөндү', uz: 'Toʻlandi')),
           ],
         ],
         for (final p in planStages(doc.extras.stages))
@@ -277,16 +274,11 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
       ]);
   if (!owner) {
     // A full-project cutting list can include contractor-supplied stock.
-    return [
-      first,
-      bought,
-      if (!inquiry) ...[cuts, stages]
-    ];
+    return [first, bought, if (!inquiry) ...[cuts, stages]];
   }
 
   final sources = XlsxSheet(
-      tr3('来源', 'Дереккөз', 'Источники', 'Sources',
-          ky: 'Булактар', uz: 'Manbalar'),
+      tr3('来源', 'Дереккөз', 'Источники', 'Sources', ky: 'Булактар', uz: 'Manbalar'),
       [
         [
           tr3('价格来源', 'Баға көзі', 'Источник цены', 'Price from',
@@ -300,23 +292,12 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           ],
       ]);
   final events = cost.details.events;
-  String back(SiteEvent x) => book.reversed.contains(x.id)
-      ? input.eventName(SiteEventKind.reverse)
-      : '';
+  String back(SiteEvent x) =>
+      book.reversed.contains(x.id) ? input.eventName(SiteEventKind.reverse) : '';
   final orders = XlsxSheet(
-      tr3('订单', 'Тапсырыстар', 'Заказы', 'Orders',
-          ky: 'Буйрутмалар', uz: 'Buyurtmalar'),
+      tr3('订单', 'Тапсырыстар', 'Заказы', 'Orders', ky: 'Буйрутмалар', uz: 'Buyurtmalar'),
       [
-        [
-          _date,
-          tr3('事项', 'Не болды', 'Событие', 'What', ky: 'Окуя', uz: 'Voqea'),
-          _material,
-          _size,
-          _quantity,
-          _unit,
-          _vendor,
-          null
-        ],
+        [_date, tr3('事项', 'Не болды', 'Событие', 'What', ky: 'Окуя', uz: 'Voqea'), _material, _size, _quantity, _unit, _vendor, null],
         for (final x in events)
           if (goodsEvents.contains(x.kind))
             [
@@ -334,30 +315,9 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
       tr3('实际支出', 'Нақты шығын', 'Фактические расходы', 'Money spent',
           ky: 'Чыныгы чыгым', uz: 'Haqiqiy xarajat'),
       [
-        [
-          _date,
-          tr3('事项', 'Не болды', 'Событие', 'What', ky: 'Окуя', uz: 'Voqea'),
-          _stage,
-          _vendor,
-          money(tr3('合同', 'Шарт', 'Договор', 'Contract',
-              ky: 'Келишим', uz: 'Shartnoma')),
-          money(
-              tr3('付款', 'Төлем', 'Оплата', 'Paid', ky: 'Төлөм', uz: 'Toʻlov')),
-          tr3('备注', 'Ескерту', 'Примечание', 'Note',
-              ky: 'Эскертүү', uz: 'Izoh'),
-          null
-        ],
+        [_date, tr3('事项', 'Не болды', 'Событие', 'What', ky: 'Окуя', uz: 'Voqea'), _stage, _vendor, money(tr3('合同', 'Шарт', 'Договор', 'Contract', ky: 'Келишим', uz: 'Shartnoma')), money(tr3('付款', 'Төлем', 'Оплата', 'Paid', ky: 'Төлөм', uz: 'Toʻlov')), tr3('备注', 'Ескерту', 'Примечание', 'Note', ky: 'Эскертүү', uz: 'Izoh'), null],
         for (final p in writtenAsPaid(doc.extras).entries)
-          [
-            null,
-            input.eventName(SiteEventKind.pay),
-            _scheduleStage(p.key),
-            null,
-            null,
-            p.value,
-            null,
-            null
-          ],
+          [null, input.eventName(SiteEventKind.pay), _scheduleStage(p.key), null, null, p.value, null, null],
         for (final x in events)
           if (!goodsEvents.contains(x.kind) && x.kind != SiteEventKind.reverse)
             [
@@ -390,6 +350,5 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
   return [first, parts, bought, cuts, stages, sources, orders, spent];
 }
 
-String _scheduleStage(String key) => stageNames.containsKey(key)
-    ? tr(stageNames[key]!.$1, stageNames[key]!.$2)
-    : key;
+String _scheduleStage(String key) =>
+    stageNames.containsKey(key) ? tr(stageNames[key]!.$1, stageNames[key]!.$2) : key;

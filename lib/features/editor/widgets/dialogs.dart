@@ -23,7 +23,8 @@ import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/shared/ui/scope.dart' show pushPage;
+import 'package:yusal/features/shared/ui/scope.dart'
+    show pushPage;
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
@@ -36,52 +37,33 @@ extension EditorDialogsPart on HouseEditorState {
         builder: (context) => SafeArea(
                 child: ListView(shrinkWrap: true, children: [
               for (final e in {
-                'width': tr3('房屋宽度', 'Үйдің ені', 'Ширина дома', 'House width',
-                    ky: 'Үйдүн туурасы', uz: 'Uy eni'),
-                'depth': tr3(
-                    '房屋进深', 'Үйдің тереңдігі', 'Глубина дома', 'House depth',
-                    ky: 'Үйдүн тереңдиги', uz: 'Uy chuqurligi'),
-                'north': tr3('正北方向', 'Солтүстік бағыты', 'Направление на север',
-                    'North direction',
-                    ky: 'Түндүк багыты', uz: 'Shimol yoʻnalishi'),
-                'flat': tr3('平屋顶', 'Тегіс шатыр', 'Плоская крыша', 'Flat roof',
-                    ky: 'Жалпак чатыр', uz: 'Tekis tom'),
-                'gable': tr3('双坡屋顶', 'Қос беткейлі шатыр', 'Двускатная крыша',
-                    'Gable roof',
-                    ky: 'Эки капталдуу чатыр', uz: 'Ikki nishabli tom'),
-                'hip': tr3('四坡屋顶', 'Төрт беткейлі шатыр', 'Вальмовая крыша',
-                    'Hip roof',
-                    ky: 'Төрт капталдуу чатыр', uz: 'Toʻrt nishabli tom'),
-                'cut': tr3(
-                    '切掉一个角（L 形）',
-                    'Бұрышты кесу (L пішін)',
+                'width': tr3('房屋宽度', 'Үйдің ені', 'Ширина дома', 'House width', ky: 'Үйдүн туурасы', uz: 'Uy eni'),
+                'depth': tr3('房屋进深', 'Үйдің тереңдігі', 'Глубина дома', 'House depth', ky: 'Үйдүн тереңдиги', uz: 'Uy chuqurligi'),
+                'north':
+                    tr3('正北方向', 'Солтүстік бағыты', 'Направление на север', 'North direction', ky: 'Түндүк багыты', uz: 'Shimol yoʻnalishi'),
+                'flat': tr3('平屋顶', 'Тегіс шатыр', 'Плоская крыша', 'Flat roof', ky: 'Жалпак чатыр', uz: 'Tekis tom'),
+                'gable': tr3('双坡屋顶', 'Қос беткейлі шатыр', 'Двускатная крыша', 'Gable roof', ky: 'Эки капталдуу чатыр', uz: 'Ikki nishabli tom'),
+                'hip': tr3('四坡屋顶', 'Төрт беткейлі шатыр', 'Вальмовая крыша', 'Hip roof', ky: 'Төрт капталдуу чатыр', uz: 'Toʻrt nishabli tom'),
+                'cut': tr3('切掉一个角（L 形）', 'Бұрышты кесу (L пішін)',
                     'Вырезать угол (Г-образная форма)',
-                    'Cut a corner (L shape)',
-                    ky: 'Бурчту кесүү (L түрү)',
-                    uz: 'Burchakni kesish (L shakli)'),
+                    'Cut a corner (L shape)', ky: 'Бурчту кесүү (L түрү)', uz: 'Burchakni kesish (L shakli)'),
                 if (hasOutline)
                   'restore': tr3('恢复矩形外形', 'Тіктөртбұрышқа қайтару',
-                      'Вернуть прямоугольник', 'Back to a rectangle',
-                      ky: 'Тик бурчтукка кайтуу', uz: 'Toʻrtburchakka qaytish'),
-                'grid': tr3(
-                    '编辑网格', 'Торды өзгерту', 'Изменить сетку', 'Edit the grid',
-                    ky: 'Торду түзөтүү', uz: 'Toʻrni tahrirlash'),
-                'defaults': tr3('默认尺寸', 'Әдепкі өлшемдер',
-                    'Размеры по умолчанию', 'Default dimensions',
-                    ky: 'Демейки өлчөмдөр', uz: 'Standart oʻlchamlar')
+                      'Вернуть прямоугольник',
+                      'Back to a rectangle', ky: 'Тик бурчтукка кайтуу', uz: 'Toʻrtburchakka qaytish'),
+                'grid': tr3('编辑网格', 'Торды өзгерту', 'Изменить сетку', 'Edit the grid', ky: 'Торду түзөтүү', uz: 'Toʻrni tahrirlash'),
+                'defaults':
+                    tr3('默认尺寸', 'Әдепкі өлшемдер', 'Размеры по умолчанию', 'Default dimensions', ky: 'Демейки өлчөмдөр', uz: 'Standart oʻlchamlar')
               }.entries)
-                ListTile(
-                    contentPadding: tilePad,
+                ListTile(contentPadding: tilePad, 
                     title: Text(e.value),
                     onTap: () => Navigator.pop(context, e.key))
             ])));
     if (choice == 'width' || choice == 'depth') {
       final value = await length(
           choice == 'width'
-              ? tr3('房屋宽度', 'Үйдің ені', 'Ширина дома', 'House width',
-                  ky: 'Үйдүн туурасы', uz: 'Uy eni')
-              : tr3('房屋进深', 'Үйдің тереңдігі', 'Глубина дома', 'House depth',
-                  ky: 'Үйдүн тереңдиги', uz: 'Uy chuqurligi'),
+              ? tr3('房屋宽度', 'Үйдің ені', 'Ширина дома', 'House width', ky: 'Үйдүн туурасы', uz: 'Uy eni')
+              : tr3('房屋进深', 'Үйдің тереңдігі', 'Глубина дома', 'House depth', ky: 'Үйдүн тереңдиги', uz: 'Uy chuqurligi'),
           choice == 'width'
               ? history.present.footprint.width
               : history.present.footprint.depth);
@@ -89,8 +71,7 @@ extension EditorDialogsPart on HouseEditorState {
     }
     if (choice == 'flat') {
       final height = await length(
-          tr3('女儿墙高度', 'Парапет биіктігі', 'Высота парапета', 'Parapet height',
-              ky: 'Парапеттин бийиктиги', uz: 'Parapet balandligi'),
+          tr3('女儿墙高度', 'Парапет биіктігі', 'Высота парапета', 'Parapet height', ky: 'Парапеттин бийиктиги', uz: 'Parapet balandligi'),
           history.present.roof.parapetHeight ?? 900);
       if (height != null) {
         action('SetRoof', {
@@ -100,16 +81,13 @@ extension EditorDialogsPart on HouseEditorState {
     }
     if (choice == 'hip') {
       final pitchText = await ask(
-          tr3('屋顶坡度（5–60°）', 'Шатыр еңісі (5–60°)', 'Уклон крыши (5–60°)',
-              'Roof slope (5–60°)',
-              ky: 'Чатырдын жантаюусу (5–60°)', uz: 'Tom nishabi (5–60°)'),
+          tr3('屋顶坡度（5–60°）', 'Шатыр еңісі (5–60°)', 'Уклон крыши (5–60°)', 'Roof slope (5–60°)', ky: 'Чатырдын жантаюусу (5–60°)', uz: 'Tom nishabi (5–60°)'),
           '${history.present.roof.pitchDeg ?? 25}',
           number: true);
       final pitch = parseNumber(pitchText ?? '')?.round();
       if (pitch == null) return;
       final overhang = await length(
-          tr3('屋檐伸出', 'Карниз шығыңқылығы', 'Карнизный свес', 'Eaves overhang',
-              ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'),
+          tr3('屋檐伸出', 'Карниз шығыңқылығы', 'Карнизный свес', 'Eaves overhang', ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'),
           history.present.roof.overhang ?? 500);
       if (overhang == null) return;
       action('SetRoof', {
@@ -118,17 +96,14 @@ extension EditorDialogsPart on HouseEditorState {
     }
     if (choice == 'gable') {
       final pitchText = await ask(
-          tr3('屋顶坡度（5–60°）', 'Шатыр еңісі (5–60°)', 'Уклон крыши (5–60°)',
-              'Roof slope (5–60°)',
-              ky: 'Чатырдын жантаюусу (5–60°)', uz: 'Tom nishabi (5–60°)'),
+          tr3('屋顶坡度（5–60°）', 'Шатыр еңісі (5–60°)', 'Уклон крыши (5–60°)', 'Roof slope (5–60°)', ky: 'Чатырдын жантаюусу (5–60°)', uz: 'Tom nishabi (5–60°)'),
           '${history.present.roof.pitchDeg ?? 30}',
           number: true);
       if (pitchText == null) return;
       final pitch = parseNumber(pitchText)?.round();
       if (pitch == null) return;
       final overhang = await length(
-          tr3('屋檐伸出', 'Карниз шығыңқылығы', 'Карнизный свес', 'Eaves overhang',
-              ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'),
+          tr3('屋檐伸出', 'Карниз шығыңқылығы', 'Карнизный свес', 'Eaves overhang', ky: 'Карниздин чыгышы', uz: 'Karniz chiqishi'),
           history.present.roof.overhang ?? 500);
       if (overhang == null) return;
       if (!mounted) return;
@@ -136,18 +111,14 @@ extension EditorDialogsPart on HouseEditorState {
           context: context,
           builder: (context) => SafeArea(
                   child: ListView(shrinkWrap: true, children: [
-                ListTile(
-                    contentPadding: tilePad,
+                ListTile(contentPadding: tilePad, 
                     title: Text(tr3('屋脊沿进深方向', 'Жота тереңдік бойымен',
-                        'Конёк вдоль глубины', 'Ridge along the depth',
-                        ky: 'Кырча тереңдик боюнча',
-                        uz: 'Tizma chuqurlik boʻylab')),
+                        'Конёк вдоль глубины',
+                        'Ridge along the depth', ky: 'Кырча тереңдик боюнча', uz: 'Tizma chuqurlik boʻylab')),
                     onTap: () => Navigator.pop(context, 'V')),
-                ListTile(
-                    contentPadding: tilePad,
-                    title: Text(tr3('屋脊沿宽度方向', 'Жота ені бойымен',
-                        'Конёк вдоль ширины', 'Ridge along the width',
-                        ky: 'Кырча туурасы боюнча', uz: 'Tizma en boʻylab')),
+                ListTile(contentPadding: tilePad, 
+                    title: Text(tr3(
+                        '屋脊沿宽度方向', 'Жота ені бойымен', 'Конёк вдоль ширины', 'Ridge along the width', ky: 'Кырча туурасы боюнча', uz: 'Tizma en boʻylab')),
                     onTap: () => Navigator.pop(context, 'H')),
               ])));
       if (direction != null) {
@@ -166,48 +137,32 @@ extension EditorDialogsPart on HouseEditorState {
           jsonDecode(encodeHouse(history.present)) as Map<String, dynamic>;
       final defaults = raw['defaults'] as Map<String, dynamic>;
       final labels = {
-        'outerWallThickness': tr3('外墙厚度', 'Сыртқы қабырға қалыңдығы',
-            'Толщина наружной стены', 'Outer wall thickness',
-            ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi'),
-        'innerWallThickness': tr3('内墙厚度', 'Ішкі қабырға қалыңдығы',
-            'Толщина перегородки', 'Partition thickness',
-            ky: 'Тосмонун калыңдыгы', uz: 'Toʻsiq qalinligi'),
-        'slabThickness': tr3(
-            '楼板厚度', 'Плита қалыңдығы', 'Толщина плиты', 'Slab thickness',
-            ky: 'Жабуунун калыңдыгы', uz: 'Yopma qalinligi'),
+        'outerWallThickness':
+            tr3('外墙厚度', 'Сыртқы қабырға қалыңдығы', 'Толщина наружной стены', 'Outer wall thickness', ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi'),
+        'innerWallThickness':
+            tr3('内墙厚度', 'Ішкі қабырға қалыңдығы', 'Толщина перегородки', 'Partition thickness', ky: 'Тосмонун калыңдыгы', uz: 'Toʻsiq qalinligi'),
+        'slabThickness': tr3('楼板厚度', 'Плита қалыңдығы', 'Толщина плиты', 'Slab thickness', ky: 'Жабуунун калыңдыгы', uz: 'Yopma qalinligi'),
         'stairRiserMax': tr3('楼梯最大步高', 'Баспалдақтың ең үлкен биіктігі',
-            'Максимальная высота ступени', 'Maximum step height',
-            ky: 'Тепкичтин максималдуу бийиктиги',
-            uz: 'Zinaning maksimal balandligi'),
+            'Максимальная высота ступени',
+            'Maximum step height', ky: 'Тепкичтин максималдуу бийиктиги', uz: 'Zinaning maksimal balandligi'),
         'stairTread': tr3('楼梯踏步进深', 'Баспалдақ табанының тереңдігі',
-            'Глубина проступи лестницы', 'Stair tread depth',
-            ky: 'Тепкич басамагынын тереңдиги',
-            uz: 'Zina pogʻonasi chuqurligi'),
-        'stairWidthMin': tr3('楼梯最小宽度', 'Баспалдақтың ең аз ені',
-            'Минимальная ширина лестницы', 'Minimum stair width',
-            ky: 'Тепкичтин минималдуу туурасы', uz: 'Zinapoyaning minimal eni'),
-        'floorHeight': tr3('默认层高', 'Әдепкі қабат биіктігі',
-            'Высота этажа по умолчанию', 'Default floor height',
-            ky: 'Кабаттын демейки бийиктиги',
-            uz: 'Qavatning standart balandligi'),
-        'doorWidth': tr3('默认门宽', 'Әдепкі есік ені', 'Ширина двери по умолчанию',
-            'Default door width',
-            ky: 'Эшиктин демейки туурасы', uz: 'Eshikning standart eni'),
-        'doorHeight': tr3('默认门高', 'Әдепкі есік биіктігі',
-            'Высота двери по умолчанию', 'Default door height',
-            ky: 'Эшиктин демейки бийиктиги',
-            uz: 'Eshikning standart balandligi'),
-        'windowWidth': tr3('默认窗宽', 'Әдепкі терезе ені',
-            'Ширина окна по умолчанию', 'Default window width',
-            ky: 'Терезенин демейки туурасы', uz: 'Derazaning standart eni'),
-        'windowHeight': tr3('默认窗高', 'Әдепкі терезе биіктігі',
-            'Высота окна по умолчанию', 'Default window height',
-            ky: 'Терезенин демейки бийиктиги',
-            uz: 'Derazaning standart balandligi'),
+            'Глубина проступи лестницы',
+            'Stair tread depth', ky: 'Тепкич басамагынын тереңдиги', uz: 'Zina pogʻonasi chuqurligi'),
+        'stairWidthMin': tr3(
+            '楼梯最小宽度', 'Баспалдақтың ең аз ені', 'Минимальная ширина лестницы', 'Minimum stair width', ky: 'Тепкичтин минималдуу туурасы', uz: 'Zinapoyaning minimal eni'),
+        'floorHeight':
+            tr3('默认层高', 'Әдепкі қабат биіктігі', 'Высота этажа по умолчанию', 'Default floor height', ky: 'Кабаттын демейки бийиктиги', uz: 'Qavatning standart balandligi'),
+        'doorWidth':
+            tr3('默认门宽', 'Әдепкі есік ені', 'Ширина двери по умолчанию', 'Default door width', ky: 'Эшиктин демейки туурасы', uz: 'Eshikning standart eni'),
+        'doorHeight':
+            tr3('默认门高', 'Әдепкі есік биіктігі', 'Высота двери по умолчанию', 'Default door height', ky: 'Эшиктин демейки бийиктиги', uz: 'Eshikning standart balandligi'),
+        'windowWidth':
+            tr3('默认窗宽', 'Әдепкі терезе ені', 'Ширина окна по умолчанию', 'Default window width', ky: 'Терезенин демейки туурасы', uz: 'Derazaning standart eni'),
+        'windowHeight':
+            tr3('默认窗高', 'Әдепкі терезе биіктігі', 'Высота окна по умолчанию', 'Default window height', ky: 'Терезенин демейки бийиктиги', uz: 'Derazaning standart balandligi'),
         'windowSill': tr3('默认窗台高度', 'Әдепкі терезе алды биіктігі',
-            'Высота подоконника по умолчанию', 'Default sill height',
-            ky: 'Терезе алдынын демейки бийиктиги',
-            uz: 'Deraza tokchasining standart balandligi')
+            'Высота подоконника по умолчанию',
+            'Default sill height', ky: 'Терезе алдынын демейки бийиктиги', uz: 'Deraza tokchasining standart balandligi')
       };
       if (!mounted) return;
       final field = await showMotionSheet<String>(
@@ -215,8 +170,7 @@ extension EditorDialogsPart on HouseEditorState {
           builder: (context) => SafeArea(
                   child: ListView(shrinkWrap: true, children: [
                 for (final entry in labels.entries)
-                  ListTile(
-                      contentPadding: tilePad,
+                  ListTile(contentPadding: tilePad, 
                       title: Text(entry.value),
                       subtitle: Text(
                           '${dec(((defaults[entry.key] as int) / 1000).toString())} $unitM'),
@@ -236,15 +190,12 @@ extension EditorDialogsPart on HouseEditorState {
           builder: (context) => SafeArea(
                   child: ListView(shrinkWrap: true, children: [
                 for (final angle in [0, 90, 180, 270])
-                  ListTile(
-                      contentPadding: tilePad,
+                  ListTile(contentPadding: tilePad, 
                       title: Text(tr3(
                           '正北指向 $angle°',
                           'Солтүстік $angle° бағытта',
                           'Направление на север: $angle°',
-                          'North direction: $angle°',
-                          ky: 'Түндүк багыты: $angle°',
-                          uz: 'Shimol yoʻnalishi: $angle°')),
+                          'North direction: $angle°', ky: 'Түндүк багыты: $angle°', uz: 'Shimol yoʻnalishi: $angle°')),
                       onTap: () => Navigator.pop(context, angle))
               ])));
       if (value != null) action('SetNorthAngle', {'value': value});
@@ -261,44 +212,29 @@ extension EditorDialogsPart on HouseEditorState {
             child: SizedBox(
                 height: 360,
                 child: ListView(children: [
-                  ListTile(
-                      contentPadding: tilePad,
-                      title: Text(tr3(
-                          '新增竖向分隔线',
-                          'Тік бөлу сызығын қосу',
+                  ListTile(contentPadding: tilePad, 
+                      title: Text(tr3('新增竖向分隔线', 'Тік бөлу сызығын қосу',
                           'Добавить вертикальную разделительную линию',
-                          'Add a vertical dividing line',
-                          ky: 'Тик бөлүүчү сызык кошуу',
-                          uz: 'Vertikal boʻluvchi chiziq qoʻshish')),
+                          'Add a vertical dividing line', ky: 'Тик бөлүүчү сызык кошуу', uz: 'Vertikal boʻluvchi chiziq qoʻshish')),
                       onTap: () => Navigator.pop(context, AxisDir.V)),
-                  ListTile(
-                      contentPadding: tilePad,
-                      title: Text(tr3(
-                          '新增横向分隔线',
-                          'Көлденең бөлу сызығын қосу',
+                  ListTile(contentPadding: tilePad, 
+                      title: Text(tr3('新增横向分隔线', 'Көлденең бөлу сызығын қосу',
                           'Добавить горизонтальную разделительную линию',
-                          'Add a horizontal dividing line',
-                          ky: 'Туурасынан бөлүүчү сызык кошуу',
-                          uz: 'Gorizontal boʻluvchi chiziq qoʻshish')),
+                          'Add a horizontal dividing line', ky: 'Туурасынан бөлүүчү сызык кошуу', uz: 'Gorizontal boʻluvchi chiziq qoʻshish')),
                       onTap: () => Navigator.pop(context, AxisDir.H)),
                   for (final axis
                       in base.axes.all.where((a) => a.kind != 'boundary'))
-                    ListTile(
-                        contentPadding: tilePad,
+                    ListTile(contentPadding: tilePad, 
                         title: Text(tr3(
                             '${axis.dir == AxisDir.V ? '竖' : '横'}线 · ${(axis.pos / 1000).toStringAsFixed(2)} 米',
                             '${axis.dir == AxisDir.V ? 'Тік' : 'Көлденең'} сызық · ${m2dp(axis.pos)} м',
                             '${axis.dir == AxisDir.V ? 'Вертикальная' : 'Горизонтальная'} линия · ${m2dp(axis.pos)} м',
-                            '${axis.dir == AxisDir.V ? 'Vertical' : 'Horizontal'} line · ${m2dp(axis.pos)} m',
-                            ky: '${axis.dir == AxisDir.V ? 'Тик' : 'Туурасынан'} сызык · ${m2dp(axis.pos)} м',
-                            uz: '${axis.dir == AxisDir.V ? 'Vertikal' : 'Gorizontal'} chiziq · ${m2dp(axis.pos)} m')),
+                            '${axis.dir == AxisDir.V ? 'Vertical' : 'Horizontal'} line · ${m2dp(axis.pos)} m', ky: '${axis.dir == AxisDir.V ? 'Тик' : 'Туурасынан'} сызык · ${m2dp(axis.pos)} м', uz: '${axis.dir == AxisDir.V ? 'Vertikal' : 'Gorizontal'} chiziq · ${m2dp(axis.pos)} m')),
                         onTap: () => Navigator.pop(context, axis))
                 ]))));
     if (selected is AxisDir) {
       final value = await length(
-          tr3('新分隔线位置', 'Жаңа сызықтың орны', 'Положение новой линии',
-              'New line position',
-              ky: 'Сызыктын жаңы орду', uz: 'Chiziqning yangi joyi'),
+          tr3('新分隔线位置', 'Жаңа сызықтың орны', 'Положение новой линии', 'New line position', ky: 'Сызыктын жаңы орду', uz: 'Chiziqning yangi joyi'),
           selected == AxisDir.V
               ? history.present.footprint.width ~/ 2
               : history.present.footprint.depth ~/ 2);
@@ -308,17 +244,12 @@ extension EditorDialogsPart on HouseEditorState {
             context: context,
             builder: (context) => SafeArea(
                     child: ListView(shrinkWrap: true, children: [
-                  ListTile(
-                      contentPadding: tilePad,
-                      title: Text(tr3(
-                          '所有楼层', 'Барлық қабат', 'Все этажи', 'All floors',
-                          ky: 'Бардык кабаттар', uz: 'Barcha qavatlar')),
+                  ListTile(contentPadding: tilePad, 
+                      title: Text(tr3('所有楼层', 'Барлық қабат', 'Все этажи', 'All floors', ky: 'Бардык кабаттар', uz: 'Barcha qavatlar')),
                       onTap: () => Navigator.pop(context, 'global')),
-                  ListTile(
-                      contentPadding: tilePad,
-                      title: Text(tr3('仅本层', 'Тек осы қабат',
-                          'Только этот этаж', 'This floor only',
-                          ky: 'Ушул кабат гана', uz: 'Faqat shu qavat')),
+                  ListTile(contentPadding: tilePad, 
+                      title:
+                          Text(tr3('仅本层', 'Тек осы қабат', 'Только этот этаж', 'This floor only', ky: 'Ушул кабат гана', uz: 'Faqat shu qavat')),
                       onTap: () => Navigator.pop(context, 'floor')),
                 ])));
         if (scope != null) {
@@ -336,33 +267,23 @@ extension EditorDialogsPart on HouseEditorState {
         context: context,
         builder: (context) => SafeArea(
             child: ListView(shrinkWrap: true, children: [
-          ListTile(
-              contentPadding: tilePad,
-              title: Text(tr3('修改位置', 'Орнын өзгерту', 'Изменить положение',
-                  'Change the position',
-                  ky: 'Ордун өзгөртүү', uz: 'Joyini oʻzgartirish')),
+          ListTile(contentPadding: tilePad, 
+              title: Text(tr3('修改位置', 'Орнын өзгерту', 'Изменить положение', 'Change the position', ky: 'Ордун өзгөртүү', uz: 'Joyini oʻzgartirish')),
               onTap: () => Navigator.pop(context, 'move')),
           if (selected.kind == 'floor')
-            ListTile(
-                contentPadding: tilePad,
+            ListTile(contentPadding: tilePad, 
                 title: Text(tr3('同步到所有楼层', 'Барлық қабатқа тарату',
-                    'Применить ко всем этажам', 'Apply to all floors',
-                    ky: 'Бардык кабаттарга колдонуу',
-                    uz: 'Barcha qavatlarga qoʻllash')),
+                    'Применить ко всем этажам',
+                    'Apply to all floors', ky: 'Бардык кабаттарга колдонуу', uz: 'Barcha qavatlarga qoʻllash')),
                 onTap: () => Navigator.pop(context, 'promote')),
-          ListTile(
-              contentPadding: tilePad,
-              title: Text(tr3(
-                  '删除分隔线', 'Сызықты жою', 'Удалить линию', 'Delete the line',
-                  ky: 'Сызыкты өчүрүү', uz: 'Chiziqni oʻchirish')),
+          ListTile(contentPadding: tilePad, 
+              title: Text(tr3('删除分隔线', 'Сызықты жою', 'Удалить линию', 'Delete the line', ky: 'Сызыкты өчүрүү', uz: 'Chiziqni oʻchirish')),
               onTap: () => Navigator.pop(context, 'delete')),
         ])),
       );
       if (operation == 'move') {
         final value = await length(
-            tr3('分隔线位置', 'Сызықтың орны', 'Положение линии', 'Line position',
-                ky: 'Сызыктын орду', uz: 'Chiziq joyi'),
-            selected.pos);
+            tr3('分隔线位置', 'Сызықтың орны', 'Положение линии', 'Line position', ky: 'Сызыктын орду', uz: 'Chiziq joyi'), selected.pos);
         if (value != null) {
           action('MoveAxis', {'axisId': selected.id, 'pos': value});
         }
@@ -377,9 +298,7 @@ extension EditorDialogsPart on HouseEditorState {
           final resolution = await showDialog<String>(
               context: context,
               builder: (context) => AlertDialog(
-                    title: Text(tr3('删除分隔线', 'Сызықты жою', 'Удалить линию',
-                        'Delete the line',
-                        ky: 'Сызыкты өчүрүү', uz: 'Chiziqni oʻchirish')),
+                    title: Text(tr3('删除分隔线', 'Сызықты жою', 'Удалить линию', 'Delete the line', ky: 'Сызыкты өчүрүү', uz: 'Chiziqni oʻchirish')),
                     content: Text(
                         '${coreMessage(result.message ?? '')}\n${result.hasHosted ? tr3('这条线上的门窗和墙设置将删除。\n', 'Осы сызықтағы есік-терезе мен қабырға баптаулары жойылады.\n', 'Окна, двери и настройки стен на этой линии будут удалены.\n', 'Windows, doors and wall settings on this line will be deleted.\n', ky: 'Бул сызыктагы терезелер, эшиктер жана дубал жөндөөлөрү өчүрүлөт.\n', uz: 'Bu chiziqdagi derazalar, eshiklar va devor sozlamalari oʻchiriladi.\n') : ''}${result.hasStairs ? tr3('受影响的楼梯将删除。\n', 'Әсер ететін баспалдақтар жойылады.\n', 'Затронутые лестницы будут удалены.\n', 'Affected stairs will be deleted.\n', ky: 'Тийиштүү тепкичтер өчүрүлөт.\n', uz: 'Tegishli zinapoyalar oʻchiriladi.\n') : ''}${tr3('请选择合并后保留的房间。', 'Біріктірген соң қалатын бөлмені таңдаңыз.', 'Выберите комнату, которая останется после объединения.', 'Pick the room that stays after merging.', ky: 'Бириктиргенден кийин кала турган бөлмөнү тандаңыз.', uz: 'Birlashtirilgandan keyin qoladigan xonani tanlang.')}'),
                     actions: [
@@ -388,23 +307,18 @@ extension EditorDialogsPart on HouseEditorState {
                           child: Text(cancelText)),
                       for (final entry in {
                         'mergeRooms': tr3('合并房间', 'Бөлмелерді біріктіру',
-                            'Объединить комнаты', 'Merge rooms',
-                            ky: 'Бөлмөлөрдү бириктирүү',
-                            uz: 'Xonalarni birlashtirish'),
+                            'Объединить комнаты',
+                            'Merge rooms', ky: 'Бөлмөлөрдү бириктирүү', uz: 'Xonalarni birlashtirish'),
                         'keepLowSide': tr3(
                             '保留左 / 下侧',
                             'Сол / төменгі жағын қалдыру',
                             'Оставить левую / нижнюю сторону',
-                            'Keep the left / bottom side',
-                            ky: 'Сол / ылдыйкы тарапты калтыруу',
-                            uz: 'Chap / pastki tomonni qoldirish'),
+                            'Keep the left / bottom side', ky: 'Сол / ылдыйкы тарапты калтыруу', uz: 'Chap / pastki tomonni qoldirish'),
                         'keepHighSide': tr3(
                             '保留右 / 上侧',
                             'Оң / жоғарғы жағын қалдыру',
                             'Оставить правую / верхнюю сторону',
-                            'Keep the right / top side',
-                            ky: 'Оң / үстүнкү тарапты калтыруу',
-                            uz: 'Oʻng / yuqori tomonni qoldirish')
+                            'Keep the right / top side', ky: 'Оң / үстүнкү тарапты калтыруу', uz: 'Oʻng / yuqori tomonni qoldirish')
                       }.entries)
                         TextButton(
                             onPressed: () => Navigator.pop(context, entry.key),
@@ -428,10 +342,9 @@ extension EditorDialogsPart on HouseEditorState {
           });
         } else {
           notify(result.message ??
-              tr3('无法删除分隔线', 'Сызықты жою мүмкін емес', 'Линию нельзя удалить',
-                  "This line can't be deleted",
-                  ky: 'Бул сызыкты өчүрүүгө болбойт',
-                  uz: 'Bu chiziqni oʻchirib boʻlmaydi'));
+              tr3('无法删除分隔线', 'Сызықты жою мүмкін емес',
+                  'Линию нельзя удалить',
+                  "This line can't be deleted", ky: 'Бул сызыкты өчүрүүгө болбойт', uz: 'Bu chiziqni oʻchirib boʻlmaydi'));
         }
       }
     }
@@ -457,26 +370,16 @@ extension EditorDialogsPart on HouseEditorState {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Text(
-                                  tr3(
-                                      '房屋长宽',
-                                      'Үйдің ені мен ұзындығы',
+                                  tr3('房屋长宽', 'Үйдің ені мен ұзындығы',
                                       'Ширина и длина дома',
-                                      'House width and length',
-                                      ky: 'Үйдүн туурасы жана узундугу',
-                                      uz: 'Uy eni va uzunligi'),
+                                      'House width and length', ky: 'Үйдүн туурасы жана узундугу', uz: 'Uy eni va uzunligi'),
                                   style: const TextStyle(
                                       fontSize: 22,
                                       fontWeight: FontWeight.w600)),
                               Padding(
                                   padding:
                                       const EdgeInsets.symmetric(vertical: 12),
-                                  child: Text(tr3(
-                                      '外形尺寸用于全部楼层。',
-                                      'Сыртқы өлшем барлық қабатқа қолданылады.',
-                                      'Наружный размер применяется ко всем этажам.',
-                                      'The outer size applies to all floors.',
-                                      ky: 'Сырткы өлчөм бардык кабаттарга тиешелүү.',
-                                      uz: 'Tashqi oʻlcham barcha qavatlarga tegishli.'))),
+                                  child: Text(tr3('外形尺寸用于全部楼层。', 'Сыртқы өлшем барлық қабатқа қолданылады.', 'Наружный размер применяется ко всем этажам.', 'The outer size applies to all floors.', ky: 'Сырткы өлчөм бардык кабаттарга тиешелүү.', uz: 'Tashqi oʻlcham barcha qavatlarga tegishli.'))),
                               TextField(
                                   textInputAction: TextInputAction.next,
                                   controller: width,
@@ -488,9 +391,7 @@ extension EditorDialogsPart on HouseEditorState {
                                           '宽（米，左右方向）',
                                           'Ені (м, солдан оңға)',
                                           'Ширина (м, слева направо)',
-                                          'Width (m, left to right)',
-                                          ky: 'Туурасы (м, солдон оңго)',
-                                          uz: 'Eni (m, chapdan oʻngga)'))),
+                                          'Width (m, left to right)', ky: 'Туурасы (м, солдон оңго)', uz: 'Eni (m, chapdan oʻngga)'))),
                               TextField(
                                   controller: depth,
                                   keyboardType:
@@ -501,9 +402,7 @@ extension EditorDialogsPart on HouseEditorState {
                                           '长（米，上下方向）',
                                           'Ұзындығы (м, төменнен жоғары)',
                                           'Длина (м, снизу вверх)',
-                                          'Length (m, bottom to top)',
-                                          ky: 'Узундугу (м, ылдыйдан өйдө)',
-                                          uz: 'Uzunligi (m, pastdan tepaga)'))),
+                                          'Length (m, bottom to top)', ky: 'Узундугу (м, ылдыйдан өйдө)', uz: 'Uzunligi (m, pastdan tepaga)'))),
                               if (error != null)
                                 Padding(
                                     padding: const EdgeInsets.only(top: 8),
@@ -529,9 +428,7 @@ extension EditorDialogsPart on HouseEditorState {
                                           '长宽需在 3–100 米之间',
                                           'Өлшем 3–100 м аралығында болуы керек',
                                           'Размер должен быть в пределах 3–100 м',
-                                          'Size must be 3–100 m',
-                                          ky: 'Өлчөм 3–100 м болушу керек',
-                                          uz: 'Oʻlcham 3–100 m boʻlishi kerak'));
+                                          'Size must be 3–100 m', ky: 'Өлчөм 3–100 м болушу керек', uz: 'Oʻlcham 3–100 m boʻlishi kerak'));
                                       return;
                                     }
                                     final args = <String, dynamic>{
@@ -549,13 +446,16 @@ extension EditorDialogsPart on HouseEditorState {
                                       // nearest the one typed that works,
                                       // put in the fields to take.
                                       final fp = history.present.footprint;
-                                      bool fits(int w, int d) => executeCommand(
-                                          presentState,
-                                          DesignCommand('SetFootprintSize',
-                                              {'width': w, 'depth': d}),
-                                          CommandContext(
-                                              newId: () => const Uuid().v4(),
-                                              now: () => 'unused')) is Applied;
+                                      bool fits(int w, int d) =>
+                                          executeCommand(
+                                              presentState,
+                                              DesignCommand('SetFootprintSize',
+                                                  {'width': w, 'depth': d}),
+                                              CommandContext(
+                                                  newId: () =>
+                                                      const Uuid().v4(),
+                                                  now: () => 'unused'))
+                                          is Applied;
                                       final bw =
                                           HouseEditorState.nearestThatWorks(
                                               fp.width,
@@ -570,8 +470,8 @@ extension EditorDialogsPart on HouseEditorState {
                                           openingInTheWay(result.objectIds)
                                                   ?.$1 ??
                                               coreMessage(result.message);
-                                      final moved =
-                                          bw != fp.width || bd != fp.depth;
+                                      final moved = bw != fp.width ||
+                                          bd != fp.depth;
                                       final most =
                                           '${dec((bw / 1000).toStringAsFixed(2))} × ${dec((bd / 1000).toStringAsFixed(2))} $unitM';
                                       update(() {
@@ -579,10 +479,10 @@ extension EditorDialogsPart on HouseEditorState {
                                             ? '$reason ${tr3('最多能改到 $most，已填好。', 'Ең көбі $most, толтырылды.', 'Можно до $most, уже подставлено.', 'It can go as far as $most; filled in.', ky: 'Эң көбү $most, толтурулду.', uz: 'Koʻpi bilan $most, toʻldirildi.')}'
                                             : reason;
                                         if (moved) {
-                                          width.text = dec(
-                                              (bw / 1000).toStringAsFixed(2));
-                                          depth.text = dec(
-                                              (bd / 1000).toStringAsFixed(2));
+                                          width.text =
+                                              dec((bw / 1000).toStringAsFixed(2));
+                                          depth.text =
+                                              dec((bd / 1000).toStringAsFixed(2));
                                         }
                                       });
                                       return;
@@ -591,9 +491,8 @@ extension EditorDialogsPart on HouseEditorState {
                                     resizeHouse(args);
                                   },
                                   child: Text(tr3('应用尺寸', 'Өлшемді қолдану',
-                                      'Применить размер', 'Apply size',
-                                      ky: 'Өлчөмдү колдонуу',
-                                      uz: 'Oʻlchamni qoʻllash'))),
+                                      'Применить размер',
+                                      'Apply size', ky: 'Өлчөмдү колдонуу', uz: 'Oʻlchamni qoʻllash'))),
                               TextButton.icon(
                                   onPressed: () {
                                     Navigator.pop(context);
@@ -608,9 +507,7 @@ extension EditorDialogsPart on HouseEditorState {
                                       '拖动外边框调整',
                                       'Сыртқы жиекті сүйреп өзгерту',
                                       'Изменить, перетаскивая внешний контур',
-                                      'Change by dragging the outline',
-                                      ky: 'Контурду сүйрөп өзгөртүү',
-                                      uz: 'Konturni surib oʻzgartirish'))),
+                                      'Change by dragging the outline', ky: 'Контурду сүйрөп өзгөртүү', uz: 'Konturni surib oʻzgartirish'))),
                               TextButton.icon(
                                   onPressed: () {
                                     Navigator.pop(context);
@@ -621,9 +518,7 @@ extension EditorDialogsPart on HouseEditorState {
                                       '切掉一个角（L 形）',
                                       'Бұрышты кесу (L пішін)',
                                       'Вырезать угол (Г-образная форма)',
-                                      'Cut a corner (L shape)',
-                                      ky: 'Бурчту кесүү (L түрү)',
-                                      uz: 'Burchakni kesish (L shakli)'))),
+                                      'Cut a corner (L shape)', ky: 'Бурчту кесүү (L түрү)', uz: 'Burchakni kesish (L shakli)'))),
                               // The same plan for a plot whose road or sun
                               // is on the other side.
                               TextButton.icon(
@@ -637,9 +532,7 @@ extension EditorDialogsPart on HouseEditorState {
                                       '整个房子左右翻转',
                                       'Бүкіл үйді оңнан солға аудару',
                                       'Отразить весь дом слева направо',
-                                      'Mirror the whole house left to right',
-                                      ky: 'Бүт үйдү солдон оңго күзгүдөй чагылдыруу',
-                                      uz: 'Butun uyni chapdan oʻngga oynadek aks ettirish'))),
+                                      'Mirror the whole house left to right', ky: 'Бүт үйдү солдон оңго күзгүдөй чагылдыруу', uz: 'Butun uyni chapdan oʻngga oynadek aks ettirish'))),
                               TextButton.icon(
                                   onPressed: () {
                                     Navigator.pop(context);
@@ -647,15 +540,12 @@ extension EditorDialogsPart on HouseEditorState {
                                         {'direction': 'vertical'});
                                   },
                                   icon: const RotatedBox(
-                                      quarterTurns: 1,
-                                      child: Icon(YIcons.flip)),
+                                      quarterTurns: 1, child: Icon(YIcons.flip)),
                                   label: Text(tr3(
                                       '整个房子上下翻转',
                                       'Бүкіл үйді жоғарыдан төменге аудару',
                                       'Отразить весь дом сверху вниз',
-                                      'Mirror the whole house top to bottom',
-                                      ky: 'Бүт үйдү үстүдөн ылдый күзгүдөй чагылдыруу',
-                                      uz: 'Butun uyni tepadan pastga oynadek aks ettirish'))),
+                                      'Mirror the whole house top to bottom', ky: 'Бүт үйдү үстүдөн ылдый күзгүдөй чагылдыруу', uz: 'Butun uyni tepadan pastga oynadek aks ettirish'))),
                               if (hasOutline)
                                 TextButton.icon(
                                     onPressed: () {
@@ -667,9 +557,7 @@ extension EditorDialogsPart on HouseEditorState {
                                         '恢复矩形外形',
                                         'Тіктөртбұрышқа қайтару',
                                         'Вернуть прямоугольник',
-                                        'Back to a rectangle',
-                                        ky: 'Тик бурчтукка кайтуу',
-                                        uz: 'Toʻrtburchakka qaytish'))),
+                                        'Back to a rectangle', ky: 'Тик бурчтукка кайтуу', uz: 'Toʻrtburchakka qaytish'))),
                             ]))))));
   }
 
@@ -685,9 +573,7 @@ extension EditorDialogsPart on HouseEditorState {
                   Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                          tr3('更多工具', 'Басқа құралдар', 'Другие инструменты',
-                              'More tools',
-                              ky: 'Дагы аспаптар', uz: 'Boshqa asboblar'),
+                          tr3('更多工具', 'Басқа құралдар', 'Другие инструменты', 'More tools', ky: 'Дагы аспаптар', uz: 'Boshqa asboblar'),
                           style: const TextStyle(
                               fontSize: 18, fontWeight: FontWeight.w600))),
                   if (phoneTools)
@@ -705,8 +591,7 @@ extension EditorDialogsPart on HouseEditorState {
                                 child: w)
                         ])),
                   for (final entry in addChoices.entries)
-                    ListTile(
-                        contentPadding: tilePad,
+                    ListTile(contentPadding: tilePad,
                         title: Text(entry.value),
                         onTap: () => Navigator.pop(context, entry.key)),
                 ]))));
@@ -717,21 +602,16 @@ extension EditorDialogsPart on HouseEditorState {
   /// The rest of what the add sheet offers, past its tool tiles.
   Map<String, String> get addChoices => {
         'fit': tr3(
-            '恢复画布视角', 'Көріністі қалпына келтіру', 'Сбросить вид', 'Reset view',
-            ky: 'Көрүнүштү баштапкы абалга келтирүү',
-            uz: 'Koʻrinishni asliga qaytarish'),
+            '恢复画布视角', 'Көріністі қалпына келтіру', 'Сбросить вид', 'Reset view', ky: 'Көрүнүштү баштапкы абалга келтирүү', uz: 'Koʻrinishni asliga qaytarish'),
         'addRoom': tr3('按尺寸加房间', 'Өлшеммен бөлме қосу',
-            'Добавить комнату по размерам', 'Add a room by size',
-            ky: 'Өлчөмү боюнча бөлмө кошуу',
-            uz: 'Oʻlcham boʻyicha xona qoʻshish'),
+            'Добавить комнату по размерам',
+            'Add a room by size', ky: 'Өлчөмү боюнча бөлмө кошуу', uz: 'Oʻlcham boʻyicha xona qoʻshish'),
         'grid': tr3('网格', 'Тор', 'Сетка', 'Grid', ky: 'Тор', uz: 'Toʻr'),
-        'opening': tr3('门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors',
-            ky: 'Терезелер жана эшиктер', uz: 'Derazalar va eshiklar'),
-        'stair': tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
-            ky: 'Тепкич', uz: 'Zinapoya'),
-        for (final type in RoomType.values) type.name: roomTypeName(type),
-        'erase': tr3('擦除', 'Өшіру', 'Стереть', 'Erase',
-            ky: 'Өчүргүч', uz: 'Oʻchirgʻich')
+        'opening': tr3('门窗', 'Есік-терезе', 'Окна и двери', 'Windows and doors', ky: 'Терезелер жана эшиктер', uz: 'Derazalar va eshiklar'),
+        'stair': tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs', ky: 'Тепкич', uz: 'Zinapoya'),
+        for (final type in RoomType.values)
+          type.name: roomTypeName(type),
+        'erase': tr3('擦除', 'Өшіру', 'Стереть', 'Erase', ky: 'Өчүргүч', uz: 'Oʻchirgʻich')
       };
 
   /// Takes up what was picked on the add sheet: `tool:<key>` for a tile,
@@ -790,9 +670,9 @@ extension EditorDialogsPart on HouseEditorState {
         selectedTileColor: t.accent.withValues(alpha: 0.14),
         leading: Icon(icon, size: 22),
         title: Text(title,
-            style:
-                TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
-        trailing: Text(value, style: TextStyle(fontSize: 14, color: t.muted)),
+            style: TextStyle(fontWeight: on ? FontWeight.w700 : FontWeight.w400)),
+        trailing: Text(value,
+            style: TextStyle(fontSize: 14, color: t.muted)),
         onTap: () => Navigator.pop(context, choice));
   }
 
@@ -812,11 +692,11 @@ extension EditorDialogsPart on HouseEditorState {
                     value: switch (history.present.roof.type) {
                       RoofType.flat => tr3('平顶', 'Тегіс', 'Плоская', 'Flat',
                           ky: 'Жалпак', uz: 'Tekis'),
-                      RoofType.gable => tr3(
-                          '双坡', 'Қос беткейлі', 'Двускатная', 'Gable',
+                      RoofType.gable => tr3('双坡', 'Қос беткейлі',
+                          'Двускатная', 'Gable',
                           ky: 'Эки капталдуу', uz: 'Ikki nishabli'),
-                      RoofType.hip => tr3(
-                          '四坡', 'Төрт беткейлі', 'Вальмовая', 'Hip',
+                      RoofType.hip => tr3('四坡', 'Төрт беткейлі', 'Вальмовая',
+                          'Hip',
                           ky: 'Төрт капталдуу', uz: 'Toʻrt nishabli'),
                     },
                     choice: 'roof'),
@@ -852,34 +732,22 @@ extension EditorDialogsPart on HouseEditorState {
                     key: const Key('add-floor'),
                     contentPadding: tilePad,
                     leading: const Icon(YIcons.add),
-                    title: Text(tr3(
-                        '加一层', 'Қабат қосу', 'Добавить этаж', 'Add a floor',
-                        ky: 'Кабат кошуу', uz: 'Qavat qoʻshish')),
+                    title: Text(tr3('加一层', 'Қабат қосу', 'Добавить этаж', 'Add a floor', ky: 'Кабат кошуу', uz: 'Qavat qoʻshish')),
                     onTap: () => Navigator.pop(context, 'above')),
                 const Divider(height: 17, indent: 20, endIndent: 20),
               ],
               for (final entry in {
                 // On a phone 加一层 above asks empty or copy.
                 if (!phone)
-                  'AddFloor': tr3('新增空层', 'Бос қабат қосу',
-                      'Добавить пустой этаж', 'Add an empty floor',
-                      ky: 'Бош кабат кошуу', uz: 'Boʻsh qavat qoʻshish'),
+                'AddFloor':
+                    tr3('新增空层', 'Бос қабат қосу', 'Добавить пустой этаж', 'Add an empty floor', ky: 'Бош кабат кошуу', uz: 'Boʻsh qavat qoʻshish'),
                 if (!phone)
-                  'CopyFloor': tr3('复制本层', 'Қабатты көшіру', 'Копировать этаж',
-                      'Copy the floor',
-                      ky: 'Кабатты көчүрүү', uz: 'Qavatdan nusxa olish'),
-                'RenameFloor': tr3(
-                    '楼层名称', 'Қабат атауы', 'Название этажа', 'Floor name',
-                    ky: 'Кабаттын аталышы', uz: 'Qavat nomi'),
-                'SetFloorHeight': tr3(
-                    '层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height',
-                    ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'),
-                'DeleteFloor': tr3(
-                    '删除本层', 'Қабатты жою', 'Удалить этаж', 'Delete the floor',
-                    ky: 'Кабатты өчүрүү', uz: 'Qavatni oʻchirish')
+                'CopyFloor': tr3('复制本层', 'Қабатты көшіру', 'Копировать этаж', 'Copy the floor', ky: 'Кабатты көчүрүү', uz: 'Qavatdan nusxa olish'),
+                'RenameFloor': tr3('楼层名称', 'Қабат атауы', 'Название этажа', 'Floor name', ky: 'Кабаттын аталышы', uz: 'Qavat nomi'),
+                'SetFloorHeight': tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'),
+                'DeleteFloor': tr3('删除本层', 'Қабатты жою', 'Удалить этаж', 'Delete the floor', ky: 'Кабатты өчүрүү', uz: 'Qavatni oʻchirish')
               }.entries)
-                ListTile(
-                    contentPadding: tilePad,
+                ListTile(contentPadding: tilePad, 
                     title: Text(entry.value),
                     onTap: () => Navigator.pop(context, entry.key))
             ])));
@@ -896,36 +764,28 @@ extension EditorDialogsPart on HouseEditorState {
     if (choice == 'above') return addFloorAbove();
     if (choice == 'SetFloorHeight') {
       final value = await length(
-          tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height',
-              ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'),
-          floor.height,
+          tr3('层高', 'Қабат биіктігі', 'Высота этажа', 'Floor height', ky: 'Кабаттын бийиктиги', uz: 'Qavat balandligi'), floor.height,
           range: DocumentLimits.floorHeight);
       if (value != null) setFloorHeight(floor.id, value);
     } else if (choice == 'RenameFloor') {
-      final value = await ask(
-          tr3('楼层名称', 'Қабат атауы', 'Название этажа', 'Floor name',
-              ky: 'Кабаттын аталышы', uz: 'Qavat nomi'),
-          floor.name);
+      final value =
+          await ask(tr3('楼层名称', 'Қабат атауы', 'Название этажа', 'Floor name', ky: 'Кабаттын аталышы', uz: 'Qavat nomi'), floor.name);
       if (value != null) action(choice, {'floorId': floor.id, 'value': value});
     } else {
       if (choice == 'DeleteFloor') {
         if (!mounted) return;
         final yes = await confirmAlert(context,
-            title: tr3(
-                '删除本层及其全部内容？',
-                'Қабатты бүкіл ішімен жою керек пе?',
-                'Удалить этаж со всем содержимым?',
-                'Delete the floor and everything on it?',
-                ky: 'Кабатты жана андагы бардык нерсени өчүрөсүзбү?',
-                uz: 'Qavat va undagi hamma narsa oʻchirilsinmi?'),
-            body: tr3(
-                '本层房间和门窗将删除。删除顶层时，下层通向本层的楼梯也会删除。',
-                'Қабаттағы бөлмелер мен есік-терезелер жойылады. Жоғарғы қабат жойылса, оған апаратын баспалдақ та жойылады.',
-                'Комнаты, окна и двери этажа будут удалены. При удалении верхнего этажа лестница, ведущая на него, тоже удаляется.',
-                "The floor's rooms, windows and doors will be deleted. Deleting the top floor also deletes the stairs leading to it.",
-                ky: 'Кабаттын бөлмөлөрү, терезелери жана эшиктери өчүрүлөт. Үстүнкү кабатты өчүрсөңүз, ага алып баруучу тепкич да өчүрүлөт.',
-                uz: 'Qavatdagi xonalar, derazalar va eshiklar oʻchiriladi. Yuqori qavat oʻchirilsa, unga olib boradigan zinapoya ham oʻchiriladi.'),
-            ok: deleteText);
+          title: tr3(
+                        '删除本层及其全部内容？',
+                        'Қабатты бүкіл ішімен жою керек пе?',
+                        'Удалить этаж со всем содержимым?',
+                        'Delete the floor and everything on it?', ky: 'Кабатты жана андагы бардык нерсени өчүрөсүзбү?', uz: 'Qavat va undagi hamma narsa oʻchirilsinmi?'),
+          body: tr3(
+                        '本层房间和门窗将删除。删除顶层时，下层通向本层的楼梯也会删除。',
+                        'Қабаттағы бөлмелер мен есік-терезелер жойылады. Жоғарғы қабат жойылса, оған апаратын баспалдақ та жойылады.',
+                        'Комнаты, окна и двери этажа будут удалены. При удалении верхнего этажа лестница, ведущая на него, тоже удаляется.',
+                        "The floor's rooms, windows and doors will be deleted. Deleting the top floor also deletes the stairs leading to it.", ky: 'Кабаттын бөлмөлөрү, терезелери жана эшиктери өчүрүлөт. Үстүнкү кабатты өчүрсөңүз, ага алып баруучу тепкич да өчүрүлөт.', uz: 'Qavatdagi xonalar, derazalar va eshiklar oʻchiriladi. Yuqori qavat oʻchirilsa, unga olib boradigan zinapoya ham oʻchiriladi.'),
+          ok: deleteText);
         if (!yes) return;
       }
       final before = history.present;
@@ -946,15 +806,8 @@ extension EditorDialogsPart on HouseEditorState {
       });
       notify(
           choice == 'DeleteFloor'
-              ? tr3('已删除楼层', 'Қабат жойылды', 'Этаж удалён', 'Floor deleted',
-                  ky: 'Кабат өчүрүлдү', uz: 'Qavat oʻchirildi')
-              : tr3(
-                  '已加上「${displayFloorName(floor.name)}」',
-                  '«${displayFloorName(floor.name)}» қосылды',
-                  'Добавлен «${displayFloorName(floor.name)}»',
-                  'Added “${displayFloorName(floor.name)}”',
-                  ky: '«${displayFloorName(floor.name)}» кошулду',
-                  uz: '“${displayFloorName(floor.name)}” qoʻshildi'),
+              ? tr3('已删除楼层', 'Қабат жойылды', 'Этаж удалён', 'Floor deleted', ky: 'Кабат өчүрүлдү', uz: 'Qavat oʻchirildi')
+              : tr3('已加上「${displayFloorName(floor.name)}」', '«${displayFloorName(floor.name)}» қосылды', 'Добавлен «${displayFloorName(floor.name)}»', 'Added “${displayFloorName(floor.name)}”', ky: '«${displayFloorName(floor.name)}» кошулду', uz: '“${displayFloorName(floor.name)}” qoʻshildi'),
           undo: undo);
     }
   }
@@ -986,13 +839,9 @@ extension EditorDialogsPart on HouseEditorState {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                              tr3(
-                                  '按尺寸加房间',
-                                  'Өлшеммен бөлме қосу',
+                              tr3('按尺寸加房间', 'Өлшеммен бөлме қосу',
                                   'Добавить комнату по размерам',
-                                  'Add a room by size',
-                                  ky: 'Өлчөмү боюнча бөлмө кошуу',
-                                  uz: 'Oʻlcham boʻyicha xona qoʻshish'),
+                                  'Add a room by size', ky: 'Өлчөмү боюнча бөлмө кошуу', uz: 'Oʻlcham boʻyicha xona qoʻshish'),
                               style: const TextStyle(
                                   fontSize: 20, fontWeight: FontWeight.w600)),
                           const SizedBox(height: 12),
@@ -1017,12 +866,7 @@ extension EditorDialogsPart on HouseEditorState {
                                             decimal: true),
                                     decoration: InputDecoration(
                                         labelText: tr3(
-                                            '净宽（米）',
-                                            'Таза ені (м)',
-                                            'Ширина в свету (м)',
-                                            'Clear width (m)',
-                                            ky: 'Таза туурасы (м)',
-                                            uz: 'Sof eni (m)')))),
+                                            '净宽（米）', 'Таза ені (м)', 'Ширина в свету (м)', 'Clear width (m)', ky: 'Таза туурасы (м)', uz: 'Sof eni (m)')))),
                             const SizedBox(width: 12),
                             Expanded(
                                 child: TextField(
@@ -1031,34 +875,21 @@ extension EditorDialogsPart on HouseEditorState {
                                         const TextInputType.numberWithOptions(
                                             decimal: true),
                                     decoration: InputDecoration(
-                                        labelText: tr3(
-                                            '净长（米）',
-                                            'Таза ұзындығы (м)',
+                                        labelText: tr3('净长（米）', 'Таза ұзындығы (м)',
                                             'Длина в свету (м)',
-                                            'Clear length (m)',
-                                            ky: 'Таза узундугу (м)',
-                                            uz: 'Sof uzunligi (m)')))),
+                                            'Clear length (m)', ky: 'Таза узундугу (м)', uz: 'Sof uzunligi (m)')))),
                           ]),
                           const SizedBox(height: 12),
                           Text(tr3('放在房子的哪个角', 'Үйдің қай бұрышына',
-                              'В какой угол дома', 'Which corner of the house',
-                              ky: 'Үйдүн кайсы бурчу',
-                              uz: 'Uyning qaysi burchagi')),
+                              'В какой угол дома',
+                              'Which corner of the house', ky: 'Үйдүн кайсы бурчу', uz: 'Uyning qaysi burchagi')),
                           const SizedBox(height: 6),
                           Wrap(spacing: 8, runSpacing: 4, children: [
                             for (final c in {
-                              'tl': tr3('左上', 'Сол жақ жоғары', 'Слева вверху',
-                                  'Top left',
-                                  ky: 'Сол жогору', uz: 'Chap yuqori'),
-                              'tr': tr3('右上', 'Оң жақ жоғары', 'Справа вверху',
-                                  'Top right',
-                                  ky: 'Оң жогору', uz: 'Oʻng yuqori'),
-                              'bl': tr3('左下', 'Сол жақ төмен', 'Слева внизу',
-                                  'Bottom left',
-                                  ky: 'Сол ылдый', uz: 'Chap past'),
-                              'br': tr3('右下', 'Оң жақ төмен', 'Справа внизу',
-                                  'Bottom right',
-                                  ky: 'Оң ылдый', uz: 'Oʻng past'),
+                              'tl': tr3('左上', 'Сол жақ жоғары', 'Слева вверху', 'Top left', ky: 'Сол жогору', uz: 'Chap yuqori'),
+                              'tr': tr3('右上', 'Оң жақ жоғары', 'Справа вверху', 'Top right', ky: 'Оң жогору', uz: 'Oʻng yuqori'),
+                              'bl': tr3('左下', 'Сол жақ төмен', 'Слева внизу', 'Bottom left', ky: 'Сол ылдый', uz: 'Chap past'),
+                              'br': tr3('右下', 'Оң жақ төмен', 'Справа внизу', 'Bottom right', ky: 'Оң ылдый', uz: 'Oʻng past'),
                             }.entries)
                               ChoiceChip(
                                   key: Key('add-room-${c.key}'),
@@ -1094,9 +925,7 @@ extension EditorDialogsPart on HouseEditorState {
                                       '房间要在 0.3 米到房屋长宽之间',
                                       'Бөлме 0,3 м мен үй өлшемі аралығында болуы керек',
                                       'Комната должна быть от 0,3 м до размеров дома',
-                                      'The room must be from 0.3 m up to the house size',
-                                      ky: 'Бөлмө 0,3 мден үйдүн өлчөмүнө чейин болушу керек',
-                                      uz: 'Xona 0,3 m dan uy oʻlchamigacha boʻlishi kerak'));
+                                      'The room must be from 0.3 m up to the house size', ky: 'Бөлмө 0,3 мден үйдүн өлчөмүнө чейин болушу керек', uz: 'Xona 0,3 m dan uy oʻlchamigacha boʻlishi kerak'));
                                   return;
                                 }
                                 final left =
@@ -1112,9 +941,8 @@ extension EditorDialogsPart on HouseEditorState {
                                   'corner': corner
                                 });
                               },
-                              child: Text(tr3('放到图上', 'Сызбаға қою',
-                                  'Поставить на план', 'Place on the plan',
-                                  ky: 'Планга коюу', uz: 'Rejaga joylash'))),
+                              child: Text(tr3(
+                                  '放到图上', 'Сызбаға қою', 'Поставить на план', 'Place on the plan', ky: 'Планга коюу', uz: 'Rejaga joylash'))),
                         ])))));
     if (args != null && mounted) {
       // Typed sizes are clear sizes, as on the room's own card: the walls
@@ -1132,22 +960,14 @@ extension EditorDialogsPart on HouseEditorState {
             context: context,
             builder: (context) => SafeArea(
                     child: ListView(shrinkWrap: true, children: [
-                  ListTile(
-                      contentPadding: tilePad,
-                      title: Text(tr3('调整墙厚', 'Қалыңдығын өзгерту',
-                          'Изменить толщину', 'Change thickness',
-                          ky: 'Калыңдыгын өзгөртүү',
-                          uz: 'Qalinligini oʻzgartirish')),
-                      onTap: () => Navigator.pop(context, 'thickness')),
-                  ListTile(
-                      contentPadding: tilePad,
+                  ListTile(contentPadding: tilePad, 
                       title: Text(tr3(
-                          '恢复默认墙厚',
-                          'Әдепкі қалыңдықты қайтару',
+                          '调整墙厚', 'Қалыңдығын өзгерту', 'Изменить толщину', 'Change thickness', ky: 'Калыңдыгын өзгөртүү', uz: 'Qalinligini oʻzgartirish')),
+                      onTap: () => Navigator.pop(context, 'thickness')),
+                  ListTile(contentPadding: tilePad, 
+                      title: Text(tr3('恢复默认墙厚', 'Әдепкі қалыңдықты қайтару',
                           'Вернуть толщину по умолчанию',
-                          'Restore the default thickness',
-                          ky: 'Демейки калыңдыкты калыбына келтирүү',
-                          uz: 'Standart qalinlikni tiklash')),
+                          'Restore the default thickness', ky: 'Демейки калыңдыкты калыбына келтирүү', uz: 'Standart qalinlikni tiklash')),
                       onTap: () => Navigator.pop(context, 'default'))
                 ])));
     if (choice == null) return;
@@ -1190,12 +1010,8 @@ extension EditorDialogsPart on HouseEditorState {
       update(() => editingDimension = span);
       final value = await length(
           span.horizontal
-              ? tr3('房屋总宽', 'Үйдің жалпы ені', 'Общая ширина дома',
-                  'Overall house width',
-                  ky: 'Үйдүн жалпы туурасы', uz: 'Uyning umumiy eni')
-              : tr3('房屋总深', 'Үйдің жалпы тереңдігі', 'Общая глубина дома',
-                  'Overall house depth',
-                  ky: 'Үйдүн жалпы тереңдиги', uz: 'Uyning umumiy chuqurligi'),
+              ? tr3('房屋总宽', 'Үйдің жалпы ені', 'Общая ширина дома', 'Overall house width', ky: 'Үйдүн жалпы туурасы', uz: 'Uyning umumiy eni')
+              : tr3('房屋总深', 'Үйдің жалпы тереңдігі', 'Общая глубина дома', 'Overall house depth', ky: 'Үйдүн жалпы тереңдиги', uz: 'Uyning umumiy chuqurligi'),
           span.length.round(),
           range: (3000, 100000));
       if (mounted) update(() => editingDimension = null);
@@ -1221,9 +1037,7 @@ extension EditorDialogsPart on HouseEditorState {
           '这是墙的厚度。点一下墙可以改厚度。',
           'Бұл қабырғаның қалыңдығы. Өзгерту үшін қабырғаны басыңыз.',
           'Это толщина стены. Нажмите на стену, чтобы изменить её.',
-          'This is the wall thickness. Tap a wall to change it.',
-          ky: 'Бул дубалдын калыңдыгы. Өзгөртүү үчүн дубалды басыңыз.',
-          uz: 'Bu devor qalinligi. Oʻzgartirish uchun devorga bosing.'));
+          'This is the wall thickness. Tap a wall to change it.', ky: 'Бул дубалдын калыңдыгы. Өзгөртүү үчүн дубалды басыңыз.', uz: 'Bu devor qalinligi. Oʻzgartirish uchun devorga bosing.'));
       return;
     }
     bool inner(WallInfo w) => w.segment.axis.kind != 'boundary';
@@ -1233,19 +1047,11 @@ extension EditorDialogsPart on HouseEditorState {
         walls.where((w) => (lo(w) - span.b).abs() < 2 && inner(w)).firstOrNull;
     update(() => editingDimension = span);
     final lowName = span.horizontal
-        ? tr3('动左边的墙', 'Сол қабырға жылжиды', 'Двигать левую стену',
-            'Move the left wall',
-            ky: 'Сол дубалды жылдыруу', uz: 'Chap devorni surish')
-        : tr3('动下边的墙', 'Төменгі қабырға жылжиды', 'Двигать нижнюю стену',
-            'Move the bottom wall',
-            ky: 'Ылдыйкы дубалды жылдыруу', uz: 'Pastki devorni surish');
+        ? tr3('动左边的墙', 'Сол қабырға жылжиды', 'Двигать левую стену', 'Move the left wall', ky: 'Сол дубалды жылдыруу', uz: 'Chap devorni surish')
+        : tr3('动下边的墙', 'Төменгі қабырға жылжиды', 'Двигать нижнюю стену', 'Move the bottom wall', ky: 'Ылдыйкы дубалды жылдыруу', uz: 'Pastki devorni surish');
     final highName = span.horizontal
-        ? tr3('动右边的墙', 'Оң қабырға жылжиды', 'Двигать правую стену',
-            'Move the right wall',
-            ky: 'Оң дубалды жылдыруу', uz: 'Oʻng devorni surish')
-        : tr3('动上边的墙', 'Жоғарғы қабырға жылжиды', 'Двигать верхнюю стену',
-            'Move the top wall',
-            ky: 'Үстүнкү дубалды жылдыруу', uz: 'Yuqori devorni surish');
+        ? tr3('动右边的墙', 'Оң қабырға жылжиды', 'Двигать правую стену', 'Move the right wall', ky: 'Оң дубалды жылдыруу', uz: 'Oʻng devorni surish')
+        : tr3('动上边的墙', 'Жоғарғы қабырға жылжиды', 'Двигать верхнюю стену', 'Move the top wall', ky: 'Үстүнкү дубалды жылдыруу', uz: 'Yuqori devorni surish');
     final field =
         TextEditingController(text: (span.length / 1000).toStringAsFixed(2));
     field.selection =
@@ -1275,20 +1081,12 @@ extension EditorDialogsPart on HouseEditorState {
 
               return AlertDialog(
                   title: Text(span.horizontal
-                      ? tr3(
-                          '这一段的净宽（米）',
-                          'Осы бөліктің таза ені (м)',
+                      ? tr3('这一段的净宽（米）', 'Осы бөліктің таза ені (м)',
                           'Ширина этого участка в свету (м)',
-                          'Clear width of this bay (m)',
-                          ky: 'Бул аралыктын таза туурасы (м)',
-                          uz: 'Bu oraliqning sof eni (m)')
-                      : tr3(
-                          '这一段的净深（米）',
-                          'Осы бөліктің таза тереңдігі (м)',
+                          'Clear width of this bay (m)', ky: 'Бул аралыктын таза туурасы (м)', uz: 'Bu oraliqning sof eni (m)')
+                      : tr3('这一段的净深（米）', 'Осы бөліктің таза тереңдігі (м)',
                           'Глубина этого участка в свету (м)',
-                          'Clear depth of this bay (m)',
-                          ky: 'Бул аралыктын таза тереңдиги (м)',
-                          uz: 'Bu oraliqning sof chuqurligi (m)')),
+                          'Clear depth of this bay (m)', ky: 'Бул аралыктын таза тереңдиги (м)', uz: 'Bu oraliqning sof chuqurligi (m)')),
                   content: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1327,11 +1125,7 @@ extension EditorDialogsPart on HouseEditorState {
                                       '两边都是外墙，房屋会跟着变大或变小。',
                                       'Екі жағы да сыртқы қабырға, үй өлшемі өзгереді.',
                                       'С обеих сторон наружные стены: изменится размер дома.',
-                                      'Outer walls on both sides: the house size will change.',
-                                      ky:
-                                          'Эки тарабында сырткы дубалдар: үйдүн өлчөмү өзгөрөт.',
-                                      uz:
-                                          'Ikki tomonda tashqi devorlar: uy oʻlchami oʻzgaradi.')
+                                      'Outer walls on both sides: the house size will change.', ky: 'Эки тарабында сырткы дубалдар: үйдүн өлчөмү өзгөрөт.', uz: 'Ikki tomonda tashqi devorlar: uy oʻlchami oʻzgaradi.')
                                   : (high != null ? highName : lowName),
                               style: TextStyle(
                                   fontSize: 13,
@@ -1344,8 +1138,7 @@ extension EditorDialogsPart on HouseEditorState {
                     FilledButton(
                         key: const Key('dim-ok'),
                         onPressed: done,
-                        child: Text(tr3('好了', 'Дайын', 'Готово', 'Done',
-                            ky: 'Даяр', uz: 'Tayyor'))),
+                        child: Text(tr3('好了', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor'))),
                   ]);
             }));
     if (mounted) update(() => editingDimension = null);
@@ -1391,90 +1184,73 @@ extension EditorDialogsPart on HouseEditorState {
     final size = await showDialog<(int, int)>(
         context: context,
         builder: (context) => StatefulBuilder(builder: (context, setDialog) {
-              // What is wrong with one side, said under it: a room is at least
-              // 0.60 m across and never more than the house.
-              String? wrong(TextEditingController c, int most) {
-                final v = parseNumber(c.text);
-                if (v == null || !v.isFinite) return enterANumber;
-                if (v < 0.6 || v * 1000 > most) {
-                  return between('0.60', m2dp(most), unitM);
-                }
-                return null;
-              }
+          // What is wrong with one side, said under it: a room is at least
+          // 0.60 m across and never more than the house.
+          String? wrong(TextEditingController c, int most) {
+            final v = parseNumber(c.text);
+            if (v == null || !v.isFinite) return enterANumber;
+            if (v < 0.6 || v * 1000 > most) {
+              return between('0.60', m2dp(most), unitM);
+            }
+            return null;
+          }
 
-              void done() {
-                setDialog(() {
-                  errors[width] = wrong(width, fp.width);
-                  errors[depth] = wrong(depth, fp.depth);
-                });
-                if (errors.values.any((e) => e != null)) {
-                  Haptic.error();
-                  return;
-                }
-                final w = parseNumber(width.text)!;
-                final d = parseNumber(depth.text)!;
-                Navigator.pop(
-                    context, ((w * 1000).round(), (d * 1000).round()));
-              }
+          void done() {
+            setDialog(() {
+              errors[width] = wrong(width, fp.width);
+              errors[depth] = wrong(depth, fp.depth);
+            });
+            if (errors.values.any((e) => e != null)) {
+              Haptic.error();
+              return;
+            }
+            final w = parseNumber(width.text)!;
+            final d = parseNumber(depth.text)!;
+            Navigator.pop(context, ((w * 1000).round(), (d * 1000).round()));
+          }
 
-              Widget field(Key key, TextEditingController c, String label) =>
-                  TextField(
-                      key: key,
-                      controller: c,
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(
-                          labelText: label,
-                          suffixText: unitM,
-                          errorText: errors[c]),
-                      onChanged: (_) {
-                        if (errors[c] != null)
-                          setDialog(() => errors[c] = null);
-                      },
-                      onSubmitted: (_) => done());
-              return AlertDialog(
-                  title: Text(tr3(
-                      '房间大小', 'Бөлме өлшемі', 'Размер комнаты', 'Room size',
-                      ky: 'Бөлмөнүн өлчөмү', uz: 'Xona oʻlchami')),
-                  content: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        field(
-                            const Key('room-size-width'),
-                            width,
-                            tr3('净宽', 'Таза ені', 'Ширина в свету',
-                                'Clear width',
-                                ky: 'Таза туурасы', uz: 'Sof eni')),
-                        const SizedBox(height: 8),
-                        field(
-                            const Key('room-size-depth'),
-                            depth,
-                            tr3('净深', 'Таза тереңдігі', 'Глубина в свету',
-                                'Clear depth',
-                                ky: 'Таза тереңдиги', uz: 'Sof chuqurligi')),
-                        const SizedBox(height: 12),
-                        Text(
-                            tr3(
-                                '隔壁的房间会跟着变大或变小，挡路的门窗会自动挪开。',
-                                'Көрші бөлме үлкейеді не кішірейеді, кедергі есік-терезе өзі жылжиды.',
-                                'Соседняя комната станет больше или меньше, мешающие окна и двери сдвинутся сами.',
-                                'The room next door grows or shrinks, and doors or windows in the way slide aside.',
-                                ky: 'Коңшу бөлмө чоңоёт же кичирейет, тоскоол болгон эшик-терезелер өзү жылат.',
-                                uz: 'Qoʻshni xona kattalashadi yoki kichrayadi, xalaqit bergan eshik-derazalar oʻzi suriladi.'),
-                            style: TextStyle(fontSize: 13, color: t.muted)),
-                      ]),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(cancelText)),
-                    FilledButton(
-                        key: const Key('room-size-ok'),
-                        onPressed: done,
-                        child: Text(tr3('好了', 'Дайын', 'Готово', 'Done',
-                            ky: 'Даяр', uz: 'Tayyor'))),
-                  ]);
-            }));
+          Widget field(Key key, TextEditingController c, String label) =>
+              TextField(
+                  key: key,
+                  controller: c,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                      labelText: label,
+                      suffixText: unitM,
+                      errorText: errors[c]),
+                  onChanged: (_) {
+                    if (errors[c] != null) setDialog(() => errors[c] = null);
+                  },
+                  onSubmitted: (_) => done());
+          return AlertDialog(
+              title: Text(tr3('房间大小', 'Бөлме өлшемі', 'Размер комнаты',
+                  'Room size',
+                  ky: 'Бөлмөнүн өлчөмү', uz: 'Xona oʻlchami')),
+              content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    field(const Key('room-size-width'), width,
+                        tr3('净宽', 'Таза ені', 'Ширина в свету', 'Clear width', ky: 'Таза туурасы', uz: 'Sof eni')),
+                    const SizedBox(height: 8),
+                    field(const Key('room-size-depth'), depth,
+                        tr3('净深', 'Таза тереңдігі', 'Глубина в свету', 'Clear depth', ky: 'Таза тереңдиги', uz: 'Sof chuqurligi')),
+                    const SizedBox(height: 12),
+                    Text(
+                        tr3('隔壁的房间会跟着变大或变小，挡路的门窗会自动挪开。', 'Көрші бөлме үлкейеді не кішірейеді, кедергі есік-терезе өзі жылжиды.', 'Соседняя комната станет больше или меньше, мешающие окна и двери сдвинутся сами.', 'The room next door grows or shrinks, and doors or windows in the way slide aside.', ky: 'Коңшу бөлмө чоңоёт же кичирейет, тоскоол болгон эшик-терезелер өзү жылат.', uz: 'Qoʻshni xona kattalashadi yoki kichrayadi, xalaqit bergan eshik-derazalar oʻzi suriladi.'),
+                        style: TextStyle(fontSize: 13, color: t.muted)),
+                  ]),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(cancelText)),
+                FilledButton(
+                    key: const Key('room-size-ok'),
+                    onPressed: done,
+                    child: Text(tr3('好了', 'Дайын', 'Готово', 'Done', ky: 'Даяр', uz: 'Tayyor'))),
+              ]);
+        }));
     if (size == null || !mounted) return;
     if (size.$1 == stats.clearWidth.round() &&
         size.$2 == stats.clearDepth.round()) {
@@ -1502,15 +1278,15 @@ extension EditorDialogsPart on HouseEditorState {
       // Refused: say what is in the way, and how far it can go instead.
       final w0 = stats.clearWidth.round();
       final d0 = stats.clearDepth.round();
-      bool fits(int w, int d) => executeCommand(
-          presentState,
-          DesignCommand('ResizeRoom', {...args, 'width': w, 'depth': d}),
-          CommandContext(
-              newId: () => const Uuid().v4(), now: () => 'unused')) is Applied;
-      final w =
-          HouseEditorState.nearestThatWorks(w0, size.$1, (v) => fits(v, d0));
-      final d =
-          HouseEditorState.nearestThatWorks(d0, size.$2, (v) => fits(w, v));
+      bool fits(int w, int d) =>
+          executeCommand(
+              presentState,
+              DesignCommand('ResizeRoom', {...args, 'width': w, 'depth': d}),
+              CommandContext(
+                  newId: () => const Uuid().v4(),
+                  now: () => 'unused')) is Applied;
+      final w = HouseEditorState.nearestThatWorks(w0, size.$1, (v) => fits(v, d0));
+      final d = HouseEditorState.nearestThatWorks(d0, size.$2, (v) => fits(w, v));
       final blocked = openingInTheWay(trial.objectIds);
       if (blocked != null) flash([blocked.$2], brief: true);
       final reason = blocked?.$1 ?? coreMessage(trial.message);
@@ -1521,14 +1297,14 @@ extension EditorDialogsPart on HouseEditorState {
       final most = '${dec((w / 1000).toStringAsFixed(2))} × '
           '${dec((d / 1000).toStringAsFixed(2))} $unitM';
       final take = await confirmAlert(context,
-          body:
-              '$reason\n\n${tr3('最多能改到 $most。', 'Ең көбі: $most.', 'Можно изменить до $most.', 'It can go as far as $most.', ky: 'Эң көбү: $most.', uz: 'Koʻpi bilan: $most.')}',
-          cancel: tr3('不改了', 'Өзгертпеймін', 'Не менять', 'Keep as is',
-              ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'),
+          body: '$reason\n\n${tr3('最多能改到 $most。', 'Ең көбі: $most.', 'Можно изменить до $most.', 'It can go as far as $most.', ky: 'Эң көбү: $most.', uz: 'Koʻpi bilan: $most.')}',
+          cancel: tr3('不改了', 'Өзгертпеймін', 'Не менять',
+                            'Keep as is',
+                            ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'),
           okKey: const Key('room-size-most'),
-          ok: tr3('改成 $most', '$most етіп өзгерту', 'Сделать $most',
-              'Make it $most',
-              ky: '$most кылуу', uz: '$most qilish'));
+          ok: tr3('改成 $most', '$most етіп өзгерту',
+                            'Сделать $most', 'Make it $most',
+                            ky: '$most кылуу', uz: '$most qilish'));
       if (!take || !mounted) return;
       args['width'] = w;
       args['depth'] = d;
@@ -1552,27 +1328,26 @@ extension EditorDialogsPart on HouseEditorState {
       final more = will.crit + will.warn - was.crit - was.warn;
       if (shrink.isNotEmpty && more > 0) {
         final go = await confirmAlert(context,
-            title: tr3('旁边的房间会变小', 'Көрші бөлме кішірейеді',
-                'Соседние комнаты станут меньше', 'Rooms next door get smaller',
-                ky: 'Коңшу бөлмөлөр кичирейет',
-                uz: 'Qoʻshni xonalar kichrayadi'),
-            body: [
-              ...shrink,
-              '',
-              tr3(
-                  '要改的问题会多 $more 个（房间偏窄或偏小）。可以先改，之后随时撤销。',
-                  'Түзететін мәселе $more көбейеді (бөлме тар не кіші). Өзгертіп, кейін кез келген уақытта болдырмауға болады.',
-                  'Замечаний станет больше на $more (узкие или маленькие комнаты). Можно изменить и в любой момент отменить.',
-                  '$more more issues to fix (rooms too narrow or small). You can change it and undo at any time.',
-                  ky: 'Оңдоочу маселе $more көбөйөт (бөлмө тар же кичине). Өзгөртүп, каалаган убакта артка кайтарсаңыз болот.',
-                  uz: 'Tuzatiladigan muammo $more taga koʻpayadi (xona tor yoki kichik). Oʻzgartirib, istalgan vaqtda bekor qilishingiz mumkin.'),
-            ].join('\n'),
-            cancel: tr3('不改了', 'Өзгертпеймін', 'Не менять', 'Keep as is',
-                ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'),
-            okKey: const Key('room-size-anyway'),
-            ok: tr3(
-                '仍然改', 'Бәрібір өзгерту', 'Всё равно изменить', 'Change anyway',
-                ky: 'Баары бир өзгөртүү', uz: 'Baribir oʻzgartirish'));
+          title: tr3('旁边的房间会变小', 'Көрші бөлме кішірейеді',
+                        'Соседние комнаты станут меньше', 'Rooms next door get smaller',
+                        ky: 'Коңшу бөлмөлөр кичирейет', uz: 'Qoʻshni xonalar kichrayadi'),
+          body: [
+                      ...shrink,
+                      '',
+                      tr3(
+                          '要改的问题会多 $more 个（房间偏窄或偏小）。可以先改，之后随时撤销。',
+                          'Түзететін мәселе $more көбейеді (бөлме тар не кіші). Өзгертіп, кейін кез келген уақытта болдырмауға болады.',
+                          'Замечаний станет больше на $more (узкие или маленькие комнаты). Можно изменить и в любой момент отменить.',
+                          '$more more issues to fix (rooms too narrow or small). You can change it and undo at any time.',
+                          ky: 'Оңдоочу маселе $more көбөйөт (бөлмө тар же кичине). Өзгөртүп, каалаган убакта артка кайтарсаңыз болот.',
+                          uz: 'Tuzatiladigan muammo $more taga koʻpayadi (xona tor yoki kichik). Oʻzgartirib, istalgan vaqtda bekor qilishingiz mumkin.'),
+                    ].join('\n'),
+          cancel: tr3('不改了', 'Өзгертпеймін', 'Не менять', 'Keep as is',
+                              ky: 'Өзгөртпөйм', uz: 'Oʻzgartirmayman'),
+          okKey: const Key('room-size-anyway'),
+          ok: tr3('仍然改', 'Бәрібір өзгерту', 'Всё равно изменить',
+                              'Change anyway',
+                              ky: 'Баары бир өзгөртүү', uz: 'Baribir oʻzgartirish'));
         if (!go || !mounted) return;
       }
     }
@@ -1640,13 +1415,8 @@ extension EditorDialogsPart on HouseEditorState {
   Future<void> exportDrawings({bool png = false, bool prices = true}) async {
     await save();
     if (!mounted) return;
-    final progress = ValueNotifier<String>(tr3(
-        '正在准备图纸…',
-        'Сызбалар дайындалып жатыр…',
-        'Подготовка чертежей…',
-        'Preparing drawings…',
-        ky: 'Чиймелер даярдалууда…',
-        uz: 'Chizmalar tayyorlanmoqda…'));
+    final progress = ValueNotifier<String>(
+        tr3('正在准备图纸…', 'Сызбалар дайындалып жатыр…', 'Подготовка чертежей…', 'Preparing drawings…', ky: 'Чиймелер даярдалууда…', uz: 'Chizmalar tayyorlanmoqda…'));
     final input = drawingInput(prices: prices);
     showDialog<void>(
         context: context,
@@ -1673,9 +1443,7 @@ extension EditorDialogsPart on HouseEditorState {
                   '正在绘制第 $done / $total 张图纸…',
                   '$done / $total сызба салынып жатыр…',
                   'Создаётся чертёж $done / $total…',
-                  'Drawing sheet $done / $total…',
-                  ky: 'Чийме барагы $done / $total…',
-                  uz: 'Chizma varagʻi $done / $total…'));
+                  'Drawing sheet $done / $total…', ky: 'Чийме барагы $done / $total…', uz: 'Chizma varagʻi $done / $total…'));
       final base = exportBaseName(history.present.meta.name);
       final filename = png
           ? '$base ${displayFloorName(floor.name)}.png'
@@ -1686,13 +1454,9 @@ extension EditorDialogsPart on HouseEditorState {
       FirebaseSetup.report(e, s, where: 'drawings.export');
       if (mounted) {
         Navigator.of(context, rootNavigator: true).maybePop();
-        notify(tr3(
-            '暂时无法生成图纸',
-            'Сызбаларды қазір жасау мүмкін емес',
+        notify(tr3('暂时无法生成图纸', 'Сызбаларды қазір жасау мүмкін емес',
             'Сейчас не удаётся создать чертежи',
-            "Can't create drawings right now",
-            ky: 'Азыр чиймелерди түзүү мүмкүн эмес',
-            uz: 'Hozir chizmalarni yaratib boʻlmaydi'));
+            "Can't create drawings right now", ky: 'Азыр чиймелерди түзүү мүмкүн эмес', uz: 'Hozir chizmalarni yaratib boʻlmaydi'));
       }
     } finally {
       progress.dispose();

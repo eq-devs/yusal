@@ -77,8 +77,9 @@ class QuoteRow extends StatelessWidget {
               style: TextStyle(
                   fontSize: 16,
                   height: 1.25,
-                  fontWeight:
-                      more || (on ?? false) ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: more || (on ?? false)
+                      ? FontWeight.w600
+                      : FontWeight.w400,
                   color: ink)),
           if (note.isNotEmpty)
             Text(note,
@@ -117,9 +118,8 @@ class QuoteRow extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: TextStyle(
                     fontSize: faint ? 14 : 16,
-                    fontWeight: number != null && !faint
-                        ? FontWeight.w600
-                        : FontWeight.w400,
+                    fontWeight:
+                        number != null && !faint ? FontWeight.w600 : FontWeight.w400,
                     color: warn
                         ? t.warnText
                         : less
@@ -229,8 +229,7 @@ class QuoteTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     return DecoratedBox(
-        decoration:
-            BoxDecoration(border: Border(bottom: BorderSide(color: t.line))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: t.line))),
         child: Wrap(spacing: 22, children: [
           for (final (i, name) in names.indexed)
             Semantics(
@@ -377,8 +376,8 @@ class _QuotePageState extends State<QuotePage> {
 
   void _go() {
     if (!mounted || !_at.hasClients) return;
-    final to = math.min(
-        _at.position.maxScrollExtent, _at.position.viewportDimension * 0.45);
+    final to = math.min(_at.position.maxScrollExtent,
+        _at.position.viewportDimension * 0.45);
     if (Motion.reduced(context)) {
       _at.jumpTo(to);
     } else {
@@ -401,13 +400,7 @@ class _QuotePageState extends State<QuotePage> {
       children: widget.children);
 }
 
-typedef QuoteStop = ({
-  String id,
-  int number,
-  String name,
-  double amount,
-  String said
-});
+typedef QuoteStop = ({String id, int number, String name, double amount, String said});
 
 /// The whole price in one line: a length for each stage, as long as what it
 /// costs, in the order they are built. A finger along it builds the house.
@@ -501,7 +494,8 @@ class QuoteRail extends StatelessWidget {
                               top: i == at ? 6 : 9,
                               height: i == at ? 18 : 12,
                               child: AnimatedContainer(
-                                  duration: still ? Duration.zero : Motion.fast,
+                                  duration:
+                                      still ? Duration.zero : Motion.fast,
                                   decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(3),
                                       color: i == at

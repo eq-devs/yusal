@@ -30,7 +30,9 @@ void main() {
     final shares = exteriorWallShares(doc, derived);
     expect(shares, isNotEmpty);
     expect(shares.fold(0.0, (s, w) => s + w.share), closeTo(1, 1e-9));
-    final total = exteriorWallMasonry(doc, derived);
+    final total = masonryVolumes(doc, wallTakeoff(doc, derived),
+            structureTakeoff(doc, derived))
+        .exterior;
     final costs = [for (final s in shares) wallCost(doc, derived, s.ref)!];
     expect(costs.fold(0.0, (s, c) => s + c.masonry), closeTo(total, 1e-6));
     // Rounding each wall to whole pieces is off by at most half a piece
@@ -50,7 +52,7 @@ void main() {
         closeTo((wall.length * wall.height - wall.openings) / 1e6, 1e-9));
     final c = wallCost(doc, derived, wall.ref)!;
     expect(c.unit, MasonryUnit.brick);
-    final m3 = exteriorWallMasonry(doc, derived) * wall.share;
+    final m3 = wall.masonry;
     expect(c.pieces, (m3 * 394).round());
     expect(c.materials.first.key, 'brick',
         reason: 'the bricks come first, never folded away');
@@ -94,7 +96,9 @@ void main() {
     final derived = deriveHouse(doc);
     final wall = windowed(exteriorWallShares(doc, derived));
     final swaps = unitSwaps(doc, derived, wall.ref);
-    expect(swaps.map((s) => s.unit), MasonryUnit.values);
+    // Only what there is a price for: the rest would look like a saving.
+    expect(swaps.map((s) => s.unit),
+        [MasonryUnit.aerated, MasonryUnit.brick, MasonryUnit.cinder]);
     final now = swaps.firstWhere((s) => s.unit == doc.extras.cost.outerUnit);
     expect(
         now.houseTotal,

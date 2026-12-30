@@ -100,9 +100,7 @@ extension PlanCanvasPart on HouseEditorState {
                               final plan = FloorPlanPainter(
                                   layered: true,
                                   beforeDrag: spatialBase != null &&
-                                          (roomSide != null ||
-                                              draggingAxis != null ||
-                                              dragKind == 'MoveLocalWall')
+                                          (roomSide != null || draggingAxis != null || dragKind == 'MoveLocalWall')
                                       ? base
                                       : null,
                                   areaBasis: history.present.extras.areaBasis,
@@ -122,8 +120,7 @@ extension PlanCanvasPart on HouseEditorState {
                                             0.42)!
                                   },
                                   viewportInsets: canvasInsets,
-                                  showGaps: history.present.floors[floorIndex]
-                                          .explicitWalls &&
+                                  showGaps: history.present.floors[floorIndex].explicitWalls &&
                                       drawingEnd == null,
                                   openings: displayOpenings,
                                   below: floorIndex > 0 && showBelow
@@ -135,26 +132,53 @@ extension PlanCanvasPart on HouseEditorState {
                                           .floors[floorIndex - 1].stairs)
                                         s.opening
                                   ],
-                                  belowLabel: tr3('楼梯口', 'Баспалдақ ойығы',
-                                      'Проём лестницы', 'Stair opening',
+                                  belowLabel: tr3('楼梯口', 'Баспалдақ ойығы', 'Проём лестницы', 'Stair opening',
                                       ky: 'Тепкич оюгу',
                                       uz: 'Zinapoya teshigi'),
                                   stairs: derived.floors[floorIndex].stairs,
-                                  balconies: balconiesOn(history.present,
+                                  balconies: balconiesOn(
+                                      history.present,
                                       history.present.floors[floorIndex].id),
-                                  chimneys: history.present.extras.chimneys,
-                                  underlay:
-                                      traceImages[history.present.floors[floorIndex].id],
-                                  underlaySetup: traces[history.present.floors[floorIndex].id],
+                                  chimneys:
+                                      history.present.extras.chimneys,
+                                  underlay: traceImages[history
+                                      .present.floors[floorIndex].id],
+                                  underlaySetup: traces[history
+                                      .present.floors[floorIndex].id],
                                   stoves: floorIndex == 0,
-                                  basement: floorIndex == 0 ? basementRect(history.present) : null,
-                                  basementLabel: history.present.extras.basement == null ? null : basementLabel(history.present.extras.basement!),
-                                  lowCeiling: floorIndex == history.present.floors.length - 1 ? atticLowZones(history.present) : const [],
-                                  northAngleDeg: history.present.footprint.northAngleDeg,
+                                  basement: floorIndex == 0
+                                      ? basementRect(history.present)
+                                      : null,
+                                  basementLabel:
+                                      history.present.extras.basement == null
+                                          ? null
+                                          : basementLabel(history
+                                              .present.extras.basement!),
+                                  lowCeiling: floorIndex ==
+                                          history.present.floors.length - 1
+                                      ? atticLowZones(history.present)
+                                      : const [],
+                                  northAngleDeg:
+                                      history.present.footprint.northAngleDeg,
                                   focus: focus,
-                                  editableWall: (tool == EditorTool.editWall || tool == EditorTool.drawWall) && editStart != null && editEnd != null ? PlanRect((editPreviewStart ?? editStart)!.dx, (editPreviewStart ?? editStart)!.dy, (editPreviewEnd ?? editEnd)!.dx, (editPreviewEnd ?? editEnd)!.dy) : null,
-                                  wallSeed: tool == EditorTool.drawWall ? drawingOrigin : null,
-                                  wallAttachments: (tool == EditorTool.drawWall || tool == EditorTool.selectWall) && drawingEnd == null && editPreviewStart == null ? visibleWallAttachments(size) : const [],
+                                  editableWall: (tool == EditorTool.editWall || tool == EditorTool.drawWall) &&
+                                          editStart != null &&
+                                          editEnd != null
+                                      ? PlanRect(
+                                          (editPreviewStart ?? editStart)!.dx,
+                                          (editPreviewStart ?? editStart)!.dy,
+                                          (editPreviewEnd ?? editEnd)!.dx,
+                                          (editPreviewEnd ?? editEnd)!.dy)
+                                      : null,
+                                  wallSeed: tool == EditorTool.drawWall
+                                      ? drawingOrigin
+                                      : null,
+                                  wallAttachments:
+                                      (tool == EditorTool.drawWall || tool == EditorTool.selectWall) &&
+                                              drawingEnd == null &&
+                                              editPreviewStart == null
+                                          ? visibleWallAttachments(size)
+                                          : const [],
                                   handleScale: canvasZoom,
                                   selectedDimension: editingDimension,
                                   draftLabel: wallTrial?.distanceLabel ?? wallDraftLabel,
@@ -202,18 +226,7 @@ extension PlanCanvasPart on HouseEditorState {
                                         f
                                   ],
                                   furnitureDraft: furnitureDraft,
-                                  utilities: showUtilities
-                                      ? [
-                                          for (final u in (spatialDocument ??
-                                                  history.present)
-                                              .extras
-                                              .utilities)
-                                            if (u.floorId == floor.id)
-                                              u.id == utilityDraft?.id
-                                                  ? utilityDraft!
-                                                  : u
-                                        ]
-                                      : const [],
+                                  utilities: showUtilities ? [for (final u in (spatialDocument ?? history.present).extras.utilities) if (u.floorId == floor.id) u.id == utilityDraft?.id ? utilityDraft! : u] : const [],
                                   selectedUtility: selectedUtilityId,
                                   selectedFurniture: selectedFurnitureId,
                                   selectedOpening: selectedOpeningId,
@@ -226,7 +239,9 @@ extension PlanCanvasPart on HouseEditorState {
                                   sleeves: history.present.extras.sleeves,
                                   highlights: [...highlights, ...pickedOpeningAreas, if (barOuterWall case final r?) r],
                                   pulse: pulse,
-                                  measure: tool == EditorTool.trace ? tracePoints : measurePoints,
+                                  measure: tool == EditorTool.trace
+                                      ? tracePoints
+                                      : measurePoints,
                                   preview: List.of(stroke));
                               return Stack(children: [
                                 RepaintBoundary(

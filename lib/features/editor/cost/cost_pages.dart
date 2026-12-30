@@ -39,7 +39,8 @@ extension CostPagesPart on HouseEditorState {
         'heat' => heatPage(),
         final String w when w.startsWith('buy:') => buyPage(w),
         final String w when wallOfPage(w) != null => wallPage(wallOfPage(w)!),
-        final String w when w.startsWith('works:') => worksPage(w.substring(6)),
+        final String w when w.startsWith('works:') =>
+          worksPage(w.substring(6)),
         final String w when w.startsWith('compare:') =>
           comparePage(w.substring(8)),
         _ => costBasisPage(),
@@ -61,9 +62,8 @@ extension CostPagesPart on HouseEditorState {
 
   void costBackStep() {
     final to = costTrail.lastOrNull;
-    final rest = costTrail.isEmpty
-        ? costTrail
-        : costTrail.sublist(0, costTrail.length - 1);
+    final rest =
+        costTrail.isEmpty ? costTrail : costTrail.sublist(0, costTrail.length - 1);
     openCost(to);
     update(() {
       costTrail = rest;
@@ -84,16 +84,16 @@ extension CostPagesPart on HouseEditorState {
 
   /// A page's rows on a phone and on a wide screen alike.
   Widget costPageList(String name, List<Widget> rows) => ListView(
-          key: PageStorageKey('cost-page-$name'),
-          // The last row scrolls clear of the change bubble.
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),
-          children: [
-            for (final r in rows)
-              Center(
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 720),
-                      child: SizedBox(width: double.infinity, child: r)))
-          ]);
+      key: PageStorageKey('cost-page-$name'),
+      // The last row scrolls clear of the change bubble.
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 88),
+      children: [
+        for (final r in rows)
+          Center(
+              child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: SizedBox(width: double.infinity, child: r)))
+      ]);
 
   Widget pageHeading(String text, {String? value}) {
     final t = Tokens.of(context);
@@ -106,20 +106,18 @@ extension CostPagesPart on HouseEditorState {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 12,
                 children: [
-                  Text(text,
-                      style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: t.ink)),
-                  if (value != null)
-                    Text(value,
-                        style: TextStyle(
-                            fontSize: 15,
-                            color: t.muted,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
-                ])));
+              Text(text,
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: t.ink)),
+              if (value != null)
+                Text(value,
+                    style: TextStyle(
+                        fontSize: 15,
+                        color: t.muted,
+                        fontFeatures: const [FontFeature.tabularFigures()])),
+            ])));
   }
 
   List<Widget> pageRows(List<Widget> rows) => [

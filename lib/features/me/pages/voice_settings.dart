@@ -25,13 +25,12 @@ String voiceName(String raw, int index) {
   return m[1] == 'F'
       ? tr3('女声 ${m[2]}', 'Әйел дауысы ${m[2]}', 'Женский ${m[2]}',
           'Woman ${m[2]}', ky: 'Аял үнү ${m[2]}', uz: 'Ayol ovozi ${m[2]}')
-      : tr3('男声 ${m[2]}', 'Ер дауысы ${m[2]}', 'Мужской ${m[2]}', 'Man ${m[2]}',
-          ky: 'Эркек үнү ${m[2]}', uz: 'Erkak ovozi ${m[2]}');
+      : tr3('男声 ${m[2]}', 'Ер дауысы ${m[2]}', 'Мужской ${m[2]}',
+          'Man ${m[2]}', ky: 'Эркек үнү ${m[2]}', uz: 'Erkak ovozi ${m[2]}');
 }
 
 String _ttsName(TtsEngine e) => switch (e) {
-      TtsEngine.device => tr3(
-          '手机本地', 'Телефонда', 'На телефоне', 'On the phone',
+      TtsEngine.device => tr3('手机本地', 'Телефонда', 'На телефоне', 'On the phone',
           ky: 'Телефондо', uz: 'Telefonda'),
       TtsEngine.server => tr3('服务器', 'Серверде', 'На сервере', 'On the server',
           ky: 'Серверде', uz: 'Serverda'),
@@ -40,17 +39,16 @@ String _ttsName(TtsEngine e) => switch (e) {
 String _sttName(SttEngine e) => switch (e) {
       SttEngine.server => tr3('服务器', 'Серверде', 'На сервере', 'On the server',
           ky: 'Серверде', uz: 'Serverda'),
-      SttEngine.device => tr3(
-          '手机本地', 'Телефонда', 'На телефоне', 'On the phone',
+      SttEngine.device => tr3('手机本地', 'Телефонда', 'На телефоне', 'On the phone',
           ky: 'Телефондо', uz: 'Telefonda'),
-      SttEngine.deviceAccurate => tr3('手机本地（高精度）', 'Телефонда (дәлірек)',
-          'На телефоне (точнее)', 'On the phone (more accurate)',
-          ky: 'Телефондо (тагыраак)', uz: 'Telefonda (aniqroq)'),
+      SttEngine.deviceAccurate =>
+        tr3('手机本地（高精度）', 'Телефонда (дәлірек)', 'На телефоне (точнее)',
+            'On the phone (more accurate)',
+            ky: 'Телефондо (тагыраак)', uz: 'Telefonda (aniqroq)'),
     };
 
-String _speedName(double v) => v == 1.0
-    ? tr3('正常', 'Қалыпты', 'Обычная', 'Normal', ky: 'Кадимки', uz: 'Oddiy')
-    : '$v×';
+String _speedName(double v) =>
+    v == 1.0 ? tr3('正常', 'Қалыпты', 'Обычная', 'Normal', ky: 'Кадимки', uz: 'Oddiy') : '$v×';
 
 String _modelState(VoiceModel m) {
   final s = m.status.value;
@@ -63,9 +61,8 @@ String _modelState(VoiceModel m) {
       '${tr3('正在下载', 'Жүктелуде', 'Загрузка', 'Downloading', ky: 'Жүктөлүүдө', uz: 'Yuklanmoqda')} ${(s.fraction * 100).round()}%',
     VoiceModelPhase.paused => tr3('已暂停', 'Тоқтатылды', 'Пауза', 'Paused',
         ky: 'Тындырылды', uz: 'Toʻxtatildi'),
-    VoiceModelPhase.failed => tr3(
-        '下载失败', 'Жүктелмеді', 'Не скачалось', 'Download failed',
-        ky: 'Жүктөлгөн жок', uz: 'Yuklab boʻlmadi'),
+    VoiceModelPhase.failed => tr3('下载失败', 'Жүктелмеді', 'Не скачалось',
+        'Download failed', ky: 'Жүктөлгөн жок', uz: 'Yuklab boʻlmadi'),
     VoiceModelPhase.notInstalled =>
       '${tr3('未下载', 'Жүктелмеген', 'Не скачано', 'Not downloaded', ky: 'Жүктөлгөн жок', uz: 'Yuklab olinmagan')} · ${_mb(m.downloadBytes)}',
   };
@@ -113,8 +110,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                 ky: 'Казакча үн', uz: 'Qozoqcha ovoz'),
             tr3('用来朗读回答', 'Жауапты дауыстап оқиды', 'Озвучивает ответы',
                 'Reads replies aloud',
-                ky: 'Жоопторду үн чыгарып окуйт',
-                uz: 'Javoblarni ovoz chiqarib oʻqiydi')
+                ky: 'Жоопторду үн чыгарып окуйт', uz: 'Javoblarni ovoz chiqarib oʻqiydi')
           ),
         if (OfflineSpeech.standard case final m?)
           (
@@ -128,16 +124,11 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
         if (OfflineSpeech.accurate case final m?)
           (
             m,
-            tr3(
-                '语音识别（高精度）',
-                'Сөз тану (дәлірек)',
+            tr3('语音识别（高精度）', 'Сөз тану (дәлірек)',
                 'Распознавание речи (точнее)',
                 'Speech recognition (more accurate)',
-                ky: 'Сөз таануу (тагыраак)',
-                uz: 'Nutqni tanish (aniqroq)'),
-            tr3(
-                '更准，但更慢更大',
-                'Дәлірек, бірақ баяу әрі үлкен',
+                ky: 'Сөз таануу (тагыраак)', uz: 'Nutqni tanish (aniqroq)'),
+            tr3('更准，但更慢更大', 'Дәлірек, бірақ баяу әрі үлкен',
                 'Точнее, но медленнее и больше',
                 'More accurate, but slower and larger',
                 ky: 'Тагыраак, бирок жайыраак жана чоңураак',
@@ -183,8 +174,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
     final v = await pickOne<TtsEngine>(
         context,
         tr3('在哪里朗读', 'Қайда оқылады', 'Где озвучивать',
-            'Where replies are read',
-            ky: 'Кайда окулат', uz: 'Qayerda oʻqiladi'),
+            'Where replies are read', ky: 'Кайда окулат', uz: 'Qayerda oʻqiladi'),
         [
           if (tts != null) (TtsEngine.device, _ttsName(TtsEngine.device)),
           if (reader.server != null)
@@ -198,13 +188,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
       await ensure(
           m,
           title,
-          tr3(
-              '下载后不用联网也能朗读。',
-              'Жүктелген соң интернетсіз оқиды.',
-              'После загрузки читает без интернета.',
-              'Once downloaded, it reads aloud with no internet.',
-              ky: 'Жүктөлгөндөн кийин интернетсиз окуйт.',
-              uz: 'Yuklangach, internetsiz oʻqiydi.'));
+          tr3('下载后不用联网也能朗读。', 'Жүктелген соң интернетсіз оқиды.', 'После загрузки читает без интернета.', 'Once downloaded, it reads aloud with no internet.', ky: 'Жүктөлгөндөн кийин интернетсиз окуйт.', uz: 'Yuklangach, internetsiz oʻqiydi.'));
     }
   }
 
@@ -235,13 +219,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
             'Скачать модель распознавания', 'Download the speech model',
             ky: 'Сөз таануу моделин жүктөп алуу',
             uz: 'Nutqni tanish modelini yuklab olish'),
-        tr3(
-            '下载后在手机上识别，录音不上传。',
-            'Жүктелген соң телефонда таниды, жазба жіберілмейді.',
-            'После загрузки распознаёт на телефоне, запись не отправляется.',
-            'Once downloaded, speech is recognized on the phone and the recording is not sent.',
-            ky: 'Жүктөлгөндөн кийин телефондо тааныйт, жазуу жөнөтүлбөйт.',
-            uz: 'Yuklangach, telefonda taniydi, yozuv yuborilmaydi.'));
+        tr3('下载后在手机上识别，录音不上传。', 'Жүктелген соң телефонда таниды, жазба жіберілмейді.', 'После загрузки распознаёт на телефоне, запись не отправляется.', 'Once downloaded, speech is recognized on the phone and the recording is not sent.', ky: 'Жүктөлгөндөн кийин телефондо тааныйт, жазуу жөнөтүлбөйт.', uz: 'Yuklangach, telefonda taniydi, yozuv yuborilmaydi.'));
   }
 
   Future<void> pickVoice() async {
@@ -260,10 +238,8 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
   static const _fallback = ['F1', 'F2', 'F3', 'M1', 'M2', 'M3'];
 
   Future<void> pickSpeed() async {
-    final v = await pickOne<double>(
-        context,
-        tr3('语速', 'Жылдамдық', 'Скорость', 'Speed',
-            ky: 'Ылдамдык', uz: 'Tezlik'),
+    final v = await pickOne<double>(context, tr3('语速', 'Жылдамдық', 'Скорость', 'Speed',
+        ky: 'Ылдамдык', uz: 'Tezlik'),
         [for (final s in VoiceSettings.speeds) (s, _speedName(s))],
         selected: settings.speed);
     if (v != null) settings.setSpeed(v);
@@ -283,9 +259,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
       if (mounted) {
         toast(
             context,
-            tr3(
-                '没能读出来，请再试一次',
-                'Оқылмады, қайталап көріңіз',
+            tr3('没能读出来，请再试一次', 'Оқылмады, қайталап көріңіз',
                 'Не удалось озвучить, попробуйте ещё раз',
                 'Could not read it aloud; try again',
                 ky: 'Окулган жок, кайра аракет кылыңыз',
@@ -300,19 +274,17 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
       return;
     }
     final yes = await confirmAlert(context,
-        key: const Key('voice-model-delete'),
-        title: title,
-        body: tr3(
-            '从手机里删除？占用 ${_mb(m.diskBytes)}，以后可以再下载。',
-            'Телефоннан өшірілсін бе? ${_mb(m.diskBytes)} босайды, кейін қайта жүктеуге болады.',
-            'Удалить с телефона? Освободится ${_mb(m.diskBytes)}, потом можно скачать снова.',
-            'Delete it from the phone? That frees ${_mb(m.diskBytes)}; you can download it again later.',
-            ky:
-                'Телефондон өчүрүлсүнбү? ${_mb(m.diskBytes)} бошойт, кийин кайра жүктөп алса болот.',
-            uz:
-                'Telefondan oʻchirilsinmi? ${_mb(m.diskBytes)} boʻshaydi, keyin qayta yuklab olish mumkin.'),
-        ok: tr3('删除', 'Өшіру', 'Удалить', 'Delete',
-            ky: 'Өчүрүү', uz: 'Oʻchirish'));
+          key: const Key('voice-model-delete'),
+          title: title,
+          body: tr3(
+                    '从手机里删除？占用 ${_mb(m.diskBytes)}，以后可以再下载。',
+                    'Телефоннан өшірілсін бе? ${_mb(m.diskBytes)} босайды, кейін қайта жүктеуге болады.',
+                    'Удалить с телефона? Освободится ${_mb(m.diskBytes)}, потом можно скачать снова.',
+                    'Delete it from the phone? That frees ${_mb(m.diskBytes)}; you can download it again later.',
+                    ky: 'Телефондон өчүрүлсүнбү? ${_mb(m.diskBytes)} бошойт, кийин кайра жүктөп алса болот.',
+                    uz: 'Telefondan oʻchirilsinmi? ${_mb(m.diskBytes)} boʻshaydi, keyin qayta yuklab olish mumkin.'),
+          ok: tr3('删除', 'Өшіру', 'Удалить', 'Delete',
+                          ky: 'Өчүрүү', uz: 'Oʻchirish'));
     if (yes) await m.delete();
   }
 
@@ -344,8 +316,8 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                             SettingsRow(
                                 key: const Key('voice-tts-engine'),
                                 icon: YIcons.speaker,
-                                title: tr3('在哪里朗读', 'Қайда оқылады',
-                                    'Где озвучивать', 'Where replies are read',
+                                title: tr3('在哪里朗读', 'Қайда оқылады', 'Где озвучивать',
+                                    'Where replies are read',
                                     ky: 'Кайда окулат', uz: 'Qayerda oʻqiladi'),
                                 value: _ttsName(reader.usesDevice
                                     ? TtsEngine.device
@@ -355,8 +327,7 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                               SettingsRow(
                                   key: const Key('voice-tts-voice'),
                                   icon: YIcons.profile,
-                                  title: tr3('声音', 'Дауыс', 'Голос', 'Voice',
-                                      ky: 'Үн', uz: 'Ovoz'),
+                                  title: tr3('声音', 'Дауыс', 'Голос', 'Voice', ky: 'Үн', uz: 'Ovoz'),
                                   value: voiceName(
                                       settings.voice < names.length
                                           ? names[settings.voice]
@@ -367,17 +338,14 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                             SettingsRow(
                                 key: const Key('voice-tts-speed'),
                                 icon: YIcons.speed,
-                                title: tr3(
-                                    '语速', 'Жылдамдық', 'Скорость', 'Speed',
-                                    ky: 'Ылдамдык', uz: 'Tezlik'),
+                                title: tr3('语速', 'Жылдамдық', 'Скорость', 'Speed',
+        ky: 'Ылдамдык', uz: 'Tezlik'),
                                 value: _speedName(settings.speed),
                                 onTap: pickSpeed),
                             SettingsRow(
                                 key: const Key('voice-auto-read'),
                                 icon: YIcons.play,
-                                title: tr3(
-                                    '自动朗读每条回答',
-                                    'Әр жауапты өзі оқысын',
+                                title: tr3('自动朗读每条回答', 'Әр жауапты өзі оқысын',
                                     'Озвучивать каждый ответ',
                                     'Read every reply aloud',
                                     ky: 'Ар бир жоопту өзү окусун',
@@ -395,10 +363,8 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                                 title: reader.speaking.value
                                     ? tr3('停止', 'Тоқтату', 'Остановить', 'Stop',
                                         ky: 'Токтотуу', uz: 'Toʻxtatish')
-                                    : tr3('试听', 'Тыңдап көру', 'Послушать',
-                                        'Listen',
-                                        ky: 'Угуп көрүү',
-                                        uz: 'Tinglab koʻrish'),
+                                    : tr3('试听', 'Тыңдап көру', 'Послушать', 'Listen',
+                                        ky: 'Угуп көрүү', uz: 'Tinglab koʻrish'),
                                 onTap: listen),
                           ]),
                     SettingsGroup(
@@ -408,41 +374,33 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
                           SettingsRow(
                               key: const Key('voice-ask-first'),
                               icon: YIcons.hand,
-                              title: tr3(
-                                  '改设计前先问我',
-                                  'Жобаны өзгертпес бұрын сұрасын',
+                              title: tr3('改设计前先问我', 'Жобаны өзгертпес бұрын сұрасын',
                                   'Спрашивать перед изменением проекта',
                                   'Ask before changing my design',
                                   ky: 'Долбоорду өзгөртүүдөн мурун сурасын',
-                                  uz:
-                                      'Loyihani oʻzgartirishdan oldin soʻrasin'),
+                                  uz: 'Loyihani oʻzgartirishdan oldin soʻrasin'),
                               subtitle: settings.askBeforeChanges
-                                  ? tr3(
-                                      '每次改图前先给你确认',
+                                  ? tr3('每次改图前先给你确认',
                                       'Әр өзгерісті алдымен растатады',
                                       'Каждое изменение сначала подтверждаете вы',
                                       'You confirm each change first',
                                       ky: 'Ар бир өзгөрүүнү алгач ырастатат',
-                                      uz:
-                                          'Har bir oʻzgarishni avval siz tasdiqlaysiz')
-                                  : tr3(
-                                      '直接改图，每一步都能撤销；对外的事总会先问',
+                                      uz: 'Har bir oʻzgarishni avval siz tasdiqlaysiz')
+                                  : tr3('直接改图，每一步都能撤销；对外的事总会先问',
                                       'Бірден өзгертеді, әр қадамды болдырмауға болады; басқаларға жететінін әрқашан сұрайды',
                                       'Меняет сразу, каждый шаг можно отменить; то, что уходит другим, всегда спрашивает',
                                       'Changes at once, every step can be undone; always asks before anything reaches others',
-                                      ky:
-                                          'Дароо өзгөртөт, ар бир кадамды артка кайтарса болот; башкаларга жетчүнү ар дайым сурайт',
-                                      uz:
-                                          'Darhol oʻzgartiradi, har qadamni bekor qilish mumkin; boshqalarga yetadiganini har doim soʻraydi'),
+                                      ky: 'Дароо өзгөртөт, ар бир кадамды артка кайтарса болот; башкаларга жетчүнү ар дайым сурайт',
+                                      uz: 'Darhol oʻzgartiradi, har qadamni bekor qilish mumkin; boshqalarga yetadiganini har doim soʻraydi'),
                               trailing: SoftSwitch(
                                   value: settings.askBeforeChanges,
                                   onChanged: settings.setAskBeforeChanges),
-                              onTap: () => settings.setAskBeforeChanges(!settings.askBeforeChanges)),
+                              onTap: () => settings.setAskBeforeChanges(
+                                  !settings.askBeforeChanges)),
                         ]),
                     SettingsGroup(
-                        title: tr3('语音识别', 'Сөз тану', 'Распознавание речи',
-                            'Speech recognition',
-                            ky: 'Сөз таануу', uz: 'Nutqni tanish'),
+                        title: tr3('语音识别', 'Сөз тану', 'Распознавание речи', 'Speech recognition',
+                ky: 'Сөз таануу', uz: 'Nutqni tanish'),
                         children: [
                           SettingsRow(
                               key: const Key('voice-stt-engine'),

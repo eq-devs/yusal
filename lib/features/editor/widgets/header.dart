@@ -16,7 +16,8 @@ import 'package:yusal/features/editor/editor_parts.dart';
 extension EditorHeaderPart on HouseEditorState {
   Widget editorHeader(bool roomy) {
     // Text twice as large needs the narrow header's two rows.
-    final wide = roomy && MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    final wide =
+        roomy && MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     final t = Tokens.of(context);
     final app = ref.watch(settingsProvider);
     final choose = ref.read(settingsProvider.notifier);
@@ -26,14 +27,9 @@ extension EditorHeaderPart on HouseEditorState {
     String meters(int mm) => dec((mm / 1000)
         .toStringAsFixed(mm % 1000 == 0 ? 0 : (mm % 100 == 0 ? 1 : 2)));
     final roof = switch (doc.roof.type) {
-      RoofType.flat => tr3('平屋顶', 'тегіс шатыр', 'плоская крыша', 'flat roof',
-          ky: 'жалпак чатыр', uz: 'tekis tom'),
-      RoofType.gable => tr3(
-          '双坡屋顶', 'қос беткейлі шатыр', 'двускатная крыша', 'gable roof',
-          ky: 'эки капталдуу чатыр', uz: 'ikki nishabli tom'),
-      RoofType.hip => tr3(
-          '四坡屋顶', 'төрт беткейлі шатыр', 'вальмовая крыша', 'hip roof',
-          ky: 'төрт капталдуу чатыр', uz: 'toʻrt nishabli tom'),
+      RoofType.flat => tr3('平屋顶', 'тегіс шатыр', 'плоская крыша', 'flat roof', ky: 'жалпак чатыр', uz: 'tekis tom'),
+      RoofType.gable => tr3('双坡屋顶', 'қос беткейлі шатыр', 'двускатная крыша', 'gable roof', ky: 'эки капталдуу чатыр', uz: 'ikki nishabli tom'),
+      RoofType.hip => tr3('四坡屋顶', 'төрт беткейлі шатыр', 'вальмовая крыша', 'hip roof', ky: 'төрт капталдуу чатыр', uz: 'toʻrt nishabli tom'),
     };
     final title = InkWell(
         borderRadius: BorderRadius.circular(6),
@@ -74,20 +70,9 @@ extension EditorHeaderPart on HouseEditorState {
     final theme = Seg<ThemeChoice>(
         value: app.theme,
         items: [
-          (
-            ThemeChoice.auto,
-            tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto',
-                ky: '◐ Авто', uz: '◐ Avto')
-          ),
-          (
-            ThemeChoice.day,
-            tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day',
-                ky: '☀ Күндүз', uz: '☀ Kunduzi')
-          ),
-          (
-            ThemeChoice.night,
-            tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun')
-          ),
+          (ThemeChoice.auto, tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto', ky: '◐ Авто', uz: '◐ Avto')),
+          (ThemeChoice.day, tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day', ky: '☀ Күндүз', uz: '☀ Kunduzi')),
+          (ThemeChoice.night, tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun')),
         ],
         onChanged: choose.setTheme);
     final floors = Seg<int>(
@@ -99,7 +84,8 @@ extension EditorHeaderPart on HouseEditorState {
         ],
         onChanged: selectFloor);
     Widget icon(String zh, String kk, String ru, String en, IconData data,
-            VoidCallback? onTap, {double size = 20, String? ky, String? uz}) =>
+            VoidCallback? onTap,
+            {double size = 20, String? ky, String? uz}) =>
         IconButton(
             tooltip: zh.trKey(kk, ru, en, ky, uz),
             onPressed: onTap,
@@ -110,8 +96,7 @@ extension EditorHeaderPart on HouseEditorState {
     final addFloor = wide
         ? IconButton(
             key: const Key('add-floor'),
-            tooltip: '加一层'.trKey('Қабат қосу', 'Добавить этаж', 'Add a floor',
-                'Кабат кошуу', 'Qavat qoʻshish'),
+            tooltip: '加一层'.trKey('Қабат қосу', 'Добавить этаж', 'Add a floor', 'Кабат кошуу', 'Qavat qoʻshish'),
             onPressed: addFloorAbove,
             icon: const Icon(YIcons.add, size: 20))
         : Padding(
@@ -123,20 +108,11 @@ extension EditorHeaderPart on HouseEditorState {
                     padding: const EdgeInsets.symmetric(horizontal: 10)),
                 onPressed: addFloorAbove,
                 icon: const Icon(YIcons.add, size: 16),
-                label: Text(tr3('加一层', 'Қабат қосу', 'Этаж', 'Floor',
-                    ky: 'Кабат', uz: 'Qavat'))));
+                label: Text(tr3('加一层', 'Қабат қосу', 'Этаж', 'Floor', ky: 'Кабат', uz: 'Qavat'))));
     final floorOps = icon('楼层操作', 'Қабат әрекеттері', 'Действия с этажом',
-        'Floor actions', YIcons.layers, floorOptions,
-        ky: 'Кабат боюнча аракеттер', uz: 'Qavat amallari');
-    final sizeButton = icon(
-        '房屋长宽',
-        'Үйдің ені мен ұзындығы',
-        'Ширина и длина дома',
-        'House width and length',
-        YIcons.fit,
-        footprintOptions,
-        ky: 'Үйдүн туурасы жана узундугу',
-        uz: 'Uy eni va uzunligi');
+        'Floor actions', YIcons.layers, floorOptions, ky: 'Кабат боюнча аракеттер', uz: 'Qavat amallari');
+    final sizeButton = icon('房屋长宽', 'Үйдің ені мен ұзындығы',
+        'Ширина и длина дома', 'House width and length', YIcons.fit, footprintOptions, ky: 'Үйдүн туурасы жана узундугу', uz: 'Uy eni va uzunligi');
     final history_ = Row(mainAxisSize: MainAxisSize.min, children: [
       icon('撤销', 'Болдырмау', 'Отменить', 'Undo', YIcons.undo,
           history.canUndo ? undo : null,
@@ -145,9 +121,9 @@ extension EditorHeaderPart on HouseEditorState {
           history.canRedo ? redo : null,
           size: 21, ky: 'Кайра аткаруу', uz: 'Qaytarish'),
     ]);
-    final saveButton = icon('立即保存', 'Қазір сақтау', 'Сохранить сейчас',
-        'Save now', YIcons.save, save,
-        ky: 'Азыр сактоо', uz: 'Hozir saqlash');
+    final saveButton = icon(
+        '立即保存', 'Қазір сақтау', 'Сохранить сейчас', 'Save now',
+        YIcons.save, save, ky: 'Азыр сактоо', uz: 'Hozir saqlash');
     final more = moreMenu(prefs: !wide);
     final back = BackButton(color: t.ink);
     if (wide) {
@@ -168,7 +144,8 @@ extension EditorHeaderPart on HouseEditorState {
             const SizedBox(width: 8),
             // Four languages: on a narrower desktop the switch shrinks
             // rather than pushing the row off the screen.
-            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: language)),
+            Flexible(
+                child: FittedBox(fit: BoxFit.scaleDown, child: language)),
             const SizedBox(width: 8),
             theme,
           ]));
@@ -289,21 +266,10 @@ extension EditorHeaderPart on HouseEditorState {
                                   offset: const Offset(0, 1))
                             ]))))),
             Row(children: [
-              segment(
-                  'draw',
-                  tr3('画图', 'Сызу', 'Чертёж', 'Drawing',
-                      ky: 'Чийме', uz: 'Chizma')),
-              segment(
-                  'view',
-                  tr3('看效果', 'Көрініс', 'Вид', 'View',
-                      ky: 'Көрүнүш', uz: 'Koʻrinish')),
-              segment(
-                  'build',
-                  tr3('造价与施工', 'Смета, құрылыс', 'Смета и стройка',
-                      'Estimate and build',
-                      ky: 'Смета жана курулуш', uz: 'Smeta va qurilish')),
-            ])
-          ])),
+            segment('draw', tr3('画图', 'Сызу', 'Чертёж', 'Drawing', ky: 'Чийме', uz: 'Chizma')),
+            segment('view', tr3('看效果', 'Көрініс', 'Вид', 'View', ky: 'Көрүнүш', uz: 'Koʻrinish')),
+            segment('build', tr3('造价与施工', 'Смета, құрылыс', 'Смета и стройка', 'Estimate and build', ky: 'Смета жана курулуш', uz: 'Smeta va qurilish')),
+          ])])),
       Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
           child: Row(children: [
@@ -318,19 +284,18 @@ extension EditorHeaderPart on HouseEditorState {
                         // A switch to a screen reader: on or off.
                         MergeSemantics(
                             child: Semantics(
-                                toggled: proPages,
-                                child: TextButton.icon(
-                                    key: const ValueKey('pro-pages'),
-                                    style: TextButton.styleFrom(
-                                        foregroundColor: t.muted,
-                                        visualDensity: VisualDensity.compact),
-                                    onPressed: () => setProPages(!proPages),
-                                    icon: Icon(
-                                        proPages ? YIcons.check : YIcons.add,
-                                        size: 16),
-                                    label: Text(proPagesLabel,
-                                        style:
-                                            const TextStyle(fontSize: 13))))),
+                            toggled: proPages,
+                            child: TextButton.icon(
+                            key: const ValueKey('pro-pages'),
+                            style: TextButton.styleFrom(
+                                foregroundColor: t.muted,
+                                visualDensity: VisualDensity.compact),
+                            onPressed: () => setProPages(!proPages),
+                            icon: Icon(
+                                proPages ? YIcons.check : YIcons.add,
+                                size: 16),
+                            label: Text(proPagesLabel,
+                                style: const TextStyle(fontSize: 13))))),
                     ]))),
             // Drawing and looking are one tap apart, either way.
             if (group != 'build')
@@ -339,12 +304,12 @@ extension EditorHeaderPart on HouseEditorState {
                   key: ValueKey(
                       flat || group == 'draw' ? 'quick-3d' : 'quick-2d'),
                   onPressed: () => showTab(group == 'draw' ? 'ext' : 'plan'),
-                  icon: group == 'draw' ? YIcons.cube : YIcons.plan,
+                  icon: group == 'draw'
+                      ? YIcons.cube
+                      : YIcons.plan,
                   label: group == 'draw'
-                      ? tr3('看 3D', '3D көру', 'В 3D', 'To 3D',
-                          ky: '3D көрүнүшкө', uz: '3D ga')
-                      : tr3('回平面', 'Жоспарға', 'К плану', 'To the plan',
-                          ky: 'Планга', uz: 'Rejaga')),
+                      ? tr3('看 3D', '3D көру', 'В 3D', 'To 3D', ky: '3D көрүнүшкө', uz: '3D ga')
+                      : tr3('回平面', 'Жоспарға', 'К плану', 'To the plan', ky: 'Планга', uz: 'Rejaga')),
           ])),
       Divider(height: 1, color: t.line),
     ]);
@@ -374,14 +339,12 @@ extension EditorHeaderPart on HouseEditorState {
                   TabStrip(tabs: editorTabs, current: tab, onSelect: showTab)),
           const VoiceSlot(size: 40),
           IconButton(
-              tooltip: '撤销'.trKey('Болдырмау', 'Отменить', 'Undo',
-                  'Артка кайтаруу', 'Bekor qilish'),
+              tooltip: '撤销'.trKey('Болдырмау', 'Отменить', 'Undo', 'Артка кайтаруу', 'Bekor qilish'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(YIcons.undo, size: 20),
               onPressed: history.canUndo ? undo : null),
           IconButton(
-              tooltip: '重做'.trKey('Қайталау', 'Повторить', 'Redo',
-                  'Кайра аткаруу', 'Qaytarish'),
+              tooltip: '重做'.trKey('Қайталау', 'Повторить', 'Redo', 'Кайра аткаруу', 'Qaytarish'),
               visualDensity: VisualDensity.compact,
               icon: const Icon(YIcons.redo, size: 20),
               onPressed: history.canRedo ? redo : null),
@@ -394,89 +357,68 @@ extension EditorHeaderPart on HouseEditorState {
   Widget moreMenu({required bool prefs, bool divider = true}) {
     final app = ref.watch(settingsProvider);
     return PopupMenuButton<String>(
-        tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия',
-            'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
+        tooltip: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия', 'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
         onSelected: menuAction,
         itemBuilder: (context) => [
-              PopupMenuItem(
-                  value: 'roof',
-                  child: Text(tr3(
-                      '屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type',
-                      ky: 'Чатырдын түрү', uz: 'Tom turi'))),
-              PopupMenuItem(
-                  value: 'exterior',
-                  child: Text(tr3('外观和材料', 'Сыртқы көрінісі мен материалы',
-                      'Внешний вид и материалы', 'Exterior and materials',
-                      ky: 'Сырткы көрүнүшү жана материалдары',
-                      uz: 'Tashqi koʻrinish va materiallar'))),
-              PopupMenuItem(
-                  key: const ValueKey('more-checks'),
-                  value: 'checks',
-                  child: Text(tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта',
-                      'Design check',
-                      ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
-              CheckedPopupMenuItem(
-                  key: const ValueKey('more-pro'),
-                  value: 'pro',
-                  checked: app.pro,
-                  child: Text(proPagesLabel)),
-              PopupMenuItem(
-                  value: 'variant',
-                  child: Text(tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру',
-                      'Копировать как новый вариант', 'Copy as a new option',
-                      ky: 'Жаңы вариант катары көчүрүү',
-                      uz: 'Yangi variant sifatida nusxalash'))),
-              PopupMenuItem(
-                  value: 'compare',
-                  child: Text(tr3('方案对比', 'Нұсқаларды салыстыру',
-                      'Сравнение вариантов', 'Compare options',
-                      ky: 'Варианттарды салыштыруу',
-                      uz: 'Variantlarni solishtirish'))),
-              PopupMenuItem(
-                  value: 'settings',
-                  child: Text(tr3('设置', 'Баптаулар', 'Настройки', 'Settings',
-                      ky: 'Жөндөөлөр', uz: 'Sozlamalar'))),
-              PopupMenuItem(
-                  value: 'pdf',
-                  child: Text(tr3('导出图纸 PDF', 'Сызбаларды PDF ету',
-                      'Экспорт чертежей в PDF', 'Export drawings to PDF',
-                      ky: 'Чиймелерди PDF форматына экспорттоо',
-                      uz: 'Chizmalarni PDF ga eksport qilish'))),
-              PopupMenuItem(
-                  value: 'excel',
-                  child: Text(tr3('造价 Excel', 'Смета Excel', 'Смета в Excel',
-                      'Cost as Excel',
-                      ky: 'Смета Excel', uz: 'Smeta Excel'))),
-              PopupMenuItem(
-                  value: 'png',
-                  child: Text(tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету',
-                      'Экспорт плана этажа в PNG', 'Export floor plan to PNG',
-                      ky: 'Кабат планын PNG форматына экспорттоо',
-                      uz: 'Qavat rejasini PNG ga eksport qilish'))),
-              PopupMenuItem(
-                  value: 'export',
-                  child: Text(tr3('导出 .uisal', '.uisal файлын шығару',
-                      'Экспорт .uisal', 'Export .uisal',
-                      ky: '.uisal экспорттоо', uz: '.uisal eksport qilish'))),
-              if (prefs) ...[
-                if (divider) const PopupMenuDivider(),
-                const PopupMenuItem(
-                    value: 'lang', child: Text('Тіл / Язык / 语言 / Language')),
-                PopupMenuItem(
-                    value: 'theme',
-                    child: Text(switch (app.theme) {
-                      ThemeChoice.auto => tr3(
-                          '☀ 日间', '☀ Күндіз', '☀ День', '☀ Day',
-                          ky: '☀ Күндүз', uz: '☀ Kunduzi'),
-                      ThemeChoice.day => tr3(
-                          '☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night',
-                          ky: '☾ Түн', uz: '☾ Tun'),
-                      ThemeChoice.night => tr3(
-                          '◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto',
-                          ky: '◐ Авто', uz: '◐ Avto'),
-                    })),
-              ],
-            ]);
+          PopupMenuItem(
+              value: 'roof',
+              child: Text(tr3('屋顶样式', 'Шатыр түрі', 'Тип крыши', 'Roof type', ky: 'Чатырдын түрү', uz: 'Tom turi'))),
+          PopupMenuItem(
+              value: 'exterior',
+              child: Text(tr3('外观和材料', 'Сыртқы көрінісі мен материалы', 'Внешний вид и материалы', 'Exterior and materials', ky: 'Сырткы көрүнүшү жана материалдары', uz: 'Tashqi koʻrinish va materiallar'))),
+          PopupMenuItem(
+              key: const ValueKey('more-checks'),
+              value: 'checks',
+              child:
+                  Text(tr3('设计检查', 'Жобаны тексеру', 'Проверка проекта', 'Design check', ky: 'Долбоорду текшерүү', uz: 'Loyihani tekshirish'))),
+          CheckedPopupMenuItem(
+              key: const ValueKey('more-pro'),
+              value: 'pro',
+              checked: app.pro,
+              child: Text(proPagesLabel)),
+          PopupMenuItem(
+              value: 'variant',
+              child: Text(tr3('复制为新方案', 'Жаңа нұсқа ретінде көшіру',
+                  'Копировать как новый вариант',
+                  'Copy as a new option', ky: 'Жаңы вариант катары көчүрүү', uz: 'Yangi variant sifatida nusxalash'))),
+          PopupMenuItem(
+              value: 'compare',
+              child: Text(tr3(
+                  '方案对比', 'Нұсқаларды салыстыру', 'Сравнение вариантов', 'Compare options', ky: 'Варианттарды салыштыруу', uz: 'Variantlarni solishtirish'))),
+          PopupMenuItem(
+              value: 'settings',
+              child: Text(tr3('设置', 'Баптаулар', 'Настройки', 'Settings', ky: 'Жөндөөлөр', uz: 'Sozlamalar'))),
+          PopupMenuItem(
+              value: 'pdf',
+              child: Text(tr3('导出图纸 PDF', 'Сызбаларды PDF ету',
+                  'Экспорт чертежей в PDF',
+                  'Export drawings to PDF', ky: 'Чиймелерди PDF форматына экспорттоо', uz: 'Chizmalarni PDF ga eksport qilish'))),
+          PopupMenuItem(
+              value: 'excel',
+              child: Text(tr3('造价 Excel', 'Смета Excel', 'Смета в Excel',
+                  'Cost as Excel', ky: 'Смета Excel', uz: 'Smeta Excel'))),
+          PopupMenuItem(
+              value: 'png',
+              child: Text(tr3('导出本层平面图 PNG', 'Қабат жоспарын PNG ету',
+                  'Экспорт плана этажа в PNG',
+                  'Export floor plan to PNG', ky: 'Кабат планын PNG форматына экспорттоо', uz: 'Qavat rejasini PNG ga eksport qilish'))),
+          PopupMenuItem(
+              value: 'export',
+              child: Text(tr3(
+                  '导出 .uisal', '.uisal файлын шығару', 'Экспорт .uisal', 'Export .uisal', ky: '.uisal экспорттоо', uz: '.uisal eksport qilish'))),
+          if (prefs) ...[
+            if (divider) const PopupMenuDivider(),
+            const PopupMenuItem(
+                value: 'lang', child: Text('Тіл / Язык / 语言 / Language')),
+            PopupMenuItem(
+                value: 'theme',
+                child: Text(switch (app.theme) {
+                  ThemeChoice.auto => tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day', ky: '☀ Күндүз', uz: '☀ Kunduzi'),
+                  ThemeChoice.day => tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun'),
+                  ThemeChoice.night => tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto', ky: '◐ Авто', uz: '◐ Avto'),
+                })),
+          ],
+        ]);
   }
 
   /// One entry of the "more" menu, whichever layout showed it.
@@ -517,8 +459,7 @@ extension EditorHeaderPart on HouseEditorState {
         builder: (context) => SafeArea(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
               for (final (value, label) in languageNames)
-                ListTile(
-                    contentPadding: tilePad,
+                ListTile(contentPadding: tilePad, 
                     title: Text(label),
                     trailing:
                         value == app.lang ? const Icon(YIcons.check) : null,
@@ -535,8 +476,7 @@ extension EditorHeaderPart on HouseEditorState {
 
   Future<void> renameProject() async {
     final value = await promptText(context,
-        title: tr3('设计名称', 'Жоба атауы', 'Название проекта', 'Design name',
-            ky: 'Долбоордун аталышы', uz: 'Loyiha nomi'),
+        title: tr3('设计名称', 'Жоба атауы', 'Название проекта', 'Design name', ky: 'Долбоордун аталышы', uz: 'Loyiha nomi'),
         initial: history.present.meta.name,
         maxLength: maxHouseName,
         cancel: cancelText,

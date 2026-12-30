@@ -457,14 +457,16 @@ const _enByKk = <String, String>{
       'The house must be 3–100 m long and wide',
   'Үй ішкі қабырғалардан кіші бола алмайды: алдымен ішкі қабырғаларды жылжытыңыз':
       "The house can't be smaller than its inside walls; move those walls first",
-  'Бұл жиһазды қоятын орын жоқ': 'There is no room for these pieces',
+  'Бұл жиһазды қоятын орын жоқ':
+      'There is no room for these pieces',
   'Есік пен қабырға бұрышының арасында кемінде 0,10 м қалдырыңыз':
       'Leave at least 0.10 m between a door and the corner',
   'Кіреберіс есігі бірінші қабаттың сыртқы қабырғасында болуы керек':
       'The front door has to be in an outside wall of the ground floor',
   'Қасындағы қабырғаға тым жақын, кемінде 0,30 м алшақ болсын':
       'Too close to the wall beside it; keep at least 0.30 m apart',
-  'Атауы 30 таңбадан аспасын': 'A name can be up to 30 characters',
+  'Атауы 30 таңбадан аспасын':
+      'A name can be up to 30 characters',
   'Су-электр нүктесі үйдің ішінде болуы керек':
       'An electrical or water point must be inside the house',
 };

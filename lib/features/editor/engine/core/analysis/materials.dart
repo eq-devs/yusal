@@ -223,6 +223,9 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
     final paid = seven && key == 'screed' && stage == 'finish'
         ? 'mep'
         : costStageOf(line ?? key, stage, seven: seven);
+    if (paid == 'mep' && key == 'screed' && skipped.contains('floorScreed')) {
+      return;
+    }
     final r = raw.putIfAbsent(
         (paid, key, detail),
         () => _Raw(

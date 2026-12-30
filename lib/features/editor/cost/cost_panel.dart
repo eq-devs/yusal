@@ -98,7 +98,7 @@ extension CostPanelPart on HouseEditorState {
           costPreview = null;
           costMore = false;
           costHudExpanded = false;
-          costRender = CostRender.hologram;
+        costRender = CostRender.hologram;
           costStage = null;
           costPlanMode = false;
           costSheet = 0;
@@ -193,7 +193,8 @@ extension CostPanelPart on HouseEditorState {
     if (!plan.first.comparable(split.estimate)) return const {};
     // At today's prices, as the list of plans shows it.
     final was = costPlanToday(plan.first).parts;
-    double off(String part) => (was[part] ?? 0) - (split.of(part)?.budget ?? 0);
+    double off(String part) =>
+        (was[part] ?? 0) - (split.of(part)?.budget ?? 0);
     return {
       for (final part in {...was.keys, for (final p in split.parts) p.part})
         if (off(part).abs() >= 0.5) part: off(part)
@@ -225,21 +226,13 @@ extension CostPanelPart on HouseEditorState {
     ]..sort((a, b) => b.budget.compareTo(a.budget));
     String? material(PartCost part) {
       final row = part.rows.where((row) => row.quantity > 0).firstOrNull;
-      return row == null
-          ? null
-          : '${costMaterialName(row.key)} ${costQty(row.quantity, row.unit)}';
+      return row == null ? null :
+          '${costMaterialName(row.key)} ${costQty(row.quantity, row.unit)}';
     }
-
     return [
       for (final p in parts)
-        costHeatOn
-            ? heatTag(p.part)
-            : SceneTag(
-                p.part,
-                costPartName(p.part),
-                costCash(p.budget.round(), cur),
-                look.colors?[p.part] ?? costPartColors[p.part]!,
-                material: material(p))
+        costHeatOn ? heatTag(p.part) : SceneTag(p.part, costPartName(p.part),
+            costCash(p.budget.round(), cur), look.colors?[p.part] ?? costPartColors[p.part]!, material: material(p))
     ];
   }
 
@@ -248,9 +241,7 @@ extension CostPanelPart on HouseEditorState {
     final doc = history.present;
     final e = estimate;
     final c = costPartsCache;
-    if (c != null &&
-        identical(c.doc, doc) &&
-        identical(c.book, priceBook) &&
+    if (c != null && identical(c.doc, doc) && identical(c.book, priceBook) &&
         identical(c.parts.estimate, e)) {
       return c.parts;
     }
@@ -337,9 +328,7 @@ extension CostPanelPart on HouseEditorState {
 
   CostWorkspace get costMode => costStage != null
       ? CostWorkspace.build
-      : costPlanMode
-          ? CostWorkspace.plans
-          : CostWorkspace.estimate;
+      : costPlanMode ? CostWorkspace.plans : CostWorkspace.estimate;
 
   void setCostMode(CostWorkspace mode) => update(() {
         costStage = mode == CostWorkspace.build ? costStage ?? 0 : null;
@@ -352,13 +341,11 @@ extension CostPanelPart on HouseEditorState {
         }
       });
 
-  String get modelCostsLabel =>
-      tr3('构件造价', 'Бөліктер құны', 'Стоимость элементов', 'Part costs',
-          ky: 'Бөлүктөрдүн наркы', uz: 'Qismlar narxi');
+  String get modelCostsLabel => tr3('构件造价', 'Бөліктер құны', 'Стоимость элементов',
+      'Part costs', ky: 'Бөлүктөрдүн наркы', uz: 'Qismlar narxi');
 
-  String get budgetDetailsLabel =>
-      tr3('预算明细', 'Смета жолдары', 'Детали сметы', 'Estimate details',
-          ky: 'Смета саптары', uz: 'Smeta tafsilotlari');
+  String get budgetDetailsLabel => tr3('预算明细', 'Смета жолдары', 'Детали сметы',
+      'Estimate details', ky: 'Смета саптары', uz: 'Smeta tafsilotlari');
 
   void inspectBudgetPart(String? part) {
     if (budgetDetailsOpen) {
@@ -432,9 +419,7 @@ extension CostPanelPart on HouseEditorState {
         key: const ValueKey('cost-hud'),
         padding: const EdgeInsets.fromLTRB(14, 6, 6, 8),
         decoration: BoxDecoration(
-            color: t.panel.withValues(alpha: 0.96),
-            border: Border.all(color: t.line),
-            borderRadius: BorderRadius.circular(14)),
+            color: t.panel.withValues(alpha: 0.96), border: Border.all(color: t.line), borderRadius: BorderRadius.circular(14)),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -445,40 +430,37 @@ extension CostPanelPart on HouseEditorState {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                      Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                                tr3('预算总额', 'Смета барлығы', 'Итого по смете',
-                                    'Budget total',
-                                    ky: 'Сметанын жыйындысы', uz: 'Smeta jami'),
-                                style: muted),
-                            if (delta != null) ...[
-                              const SizedBox(width: 8),
-                              TweenAnimationBuilder<double>(
-                                  key: ObjectKey(made),
-                                  tween: Tween(begin: 1, end: 0),
-                                  duration: left,
-                                  // Plain until the last moments, then gone.
-                                  curve: const Interval(0.85, 1),
-                                  builder: (context, v, child) =>
-                                      Opacity(opacity: v, child: child),
-                                  child: Container(
-                                      key: const ValueKey('cost-delta'),
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8),
-                                      decoration: BoxDecoration(
-                                          color: (delta < 0 ? t.ok : t.warn)
-                                              .withValues(alpha: 0.16),
-                                          borderRadius:
-                                              BorderRadius.circular(10)),
-                                      child: Text(costSigned(delta, currency),
-                                          style: TextStyle(
-                                              color: delta < 0 ? t.ok : t.warn,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600)))),
-                            ],
-                          ]),
+                      Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                        Text(
+                            tr3('预算总额', 'Смета барлығы', 'Итого по смете',
+                                'Budget total',
+                                ky: 'Сметанын жыйындысы', uz: 'Smeta jami'),
+                            style: muted),
+                        if (delta != null) ...[
+                          const SizedBox(width: 8),
+                          TweenAnimationBuilder<double>(
+                              key: ObjectKey(made),
+                              tween: Tween(begin: 1, end: 0),
+                              duration: left,
+                              // Plain until the last moments, then gone.
+                              curve: const Interval(0.85, 1),
+                              builder: (context, v, child) =>
+                                  Opacity(opacity: v, child: child),
+                              child: Container(
+                                  key: const ValueKey('cost-delta'),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8),
+                                  decoration: BoxDecoration(
+                                      color: (delta < 0 ? t.ok : t.warn)
+                                          .withValues(alpha: 0.16),
+                                      borderRadius: BorderRadius.circular(10)),
+                                  child: Text(costSigned(delta, currency),
+                                      style: TextStyle(
+                                          color: delta < 0 ? t.ok : t.warn,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600)))),
+                        ],
+                      ]),
                       FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
@@ -501,13 +483,9 @@ extension CostPanelPart on HouseEditorState {
                     key: const ValueKey('cost-hud-details'),
                     tooltip: costHudExpanded
                         ? MaterialLocalizations.of(context).expandedIconTapHint
-                        : MaterialLocalizations.of(context)
-                            .collapsedIconTapHint,
-                    onPressed: () =>
-                        update(() => costHudExpanded = !costHudExpanded),
-                    icon: Icon(costHudExpanded
-                        ? YIcons.chevronUp
-                        : YIcons.chevronDown)),
+                        : MaterialLocalizations.of(context).collapsedIconTapHint,
+                    onPressed: () => update(() => costHudExpanded = !costHudExpanded),
+                    icon: Icon(costHudExpanded ? YIcons.chevronUp : YIcons.chevronDown)),
                 IconButton(
                     key: const ValueKey('cost-close'),
                     tooltip: tr3('离开成本视图', 'Құн көрінісінен шығу',
@@ -517,45 +495,38 @@ extension CostPanelPart on HouseEditorState {
                     onPressed: backFromCost,
                     icon: const Icon(YIcons.close, size: 22)),
               ]),
-              if (costHudExpanded)
-                Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(costRangeText(split),
-                              key: const ValueKey('cost-range'), style: muted),
-                          const SizedBox(height: 6),
-                          costBar(split, staged ? null : costFocus, t),
-                          if (split.owned.isNotEmpty ||
-                              split.ownedShare.isNotEmpty)
-                            Padding(
-                                padding: const EdgeInsets.only(top: 4),
-                                child: Text(
-                                    key: const ValueKey('cost-owned-note'),
-                                    tr3(
-                                            '已有材料 {n} 项，少付 {x}',
-                                            'Бар материал: {n}, {x} аз төлейсіз',
-                                            'Уже есть материалов: {n}, платить меньше на {x}',
-                                            'Materials you have: {n}, paying {x} less',
-                                            ky:
-                                                'Бар материал: {n}, {x} аз төлөйсүз',
-                                            uz:
-                                                'Bor material: {n}, {x} kam toʻlaysiz')
-                                        .replaceAll(
-                                            '{n}', '${split.ownedShare.length}')
-                                        .replaceAll(
-                                            '{x}',
-                                            costCash(split.ownedAmount.round(),
-                                                currency)),
-                                    style:
-                                        TextStyle(color: t.ok, fontSize: 13))),
-                          ...costTargetRows(split, t),
-                          Align(
-                              alignment: Alignment.centerLeft,
-                              child: budgetDetailsButton()),
-                        ])),
+              if (costHudExpanded) Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(costRangeText(split),
+                            key: const ValueKey('cost-range'), style: muted),
+                        const SizedBox(height: 6),
+                        costBar(split, staged ? null : costFocus, t),
+                        if (split.owned.isNotEmpty ||
+                            split.ownedShare.isNotEmpty)
+                          Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(
+                                  key: const ValueKey('cost-owned-note'),
+                                  tr3('已有材料 {n} 项，少付 {x}',
+                                          'Бар материал: {n}, {x} аз төлейсіз',
+                                          'Уже есть материалов: {n}, платить меньше на {x}',
+                                          'Materials you have: {n}, paying {x} less',
+                                          ky: 'Бар материал: {n}, {x} аз төлөйсүз',
+                                          uz: 'Bor material: {n}, {x} kam toʻlaysiz')
+                                      .replaceAll(
+                                          '{n}', '${split.ownedShare.length}')
+                                      .replaceAll(
+                                          '{x}',
+                                          costCash(split.ownedAmount.round(),
+                                              currency)),
+                                  style: TextStyle(color: t.ok, fontSize: 13))),
+                        ...costTargetRows(split, t),
+                        Align(alignment: Alignment.centerLeft, child: budgetDetailsButton()),
+                      ])),
             ]));
   }
 
@@ -625,8 +596,8 @@ extension CostPanelPart on HouseEditorState {
                       for (final c in shown)
                         c.part == contingencyChange
                             ? row(
-                                tr3('不可预见费', 'Күтпеген шығын', 'Непредвиденные',
-                                    'Contingency',
+                                tr3('不可预见费', 'Күтпеген шығын',
+                                    'Непредвиденные', 'Contingency',
                                     ky: 'Күтүлбөгөн чыгым',
                                     uz: 'Kutilmagan xarajat'),
                                 c.delta)
@@ -656,8 +627,8 @@ extension CostPanelPart on HouseEditorState {
         key: const ValueKey('cost-modes'),
         height: 40,
         padding: const EdgeInsets.all(3),
-        decoration:
-            BoxDecoration(color: t.bg, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+            color: t.bg, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
           for (final workspace in CostWorkspace.values)
             Expanded(
@@ -671,7 +642,8 @@ extension CostPanelPart on HouseEditorState {
                         child: AnimatedContainer(
                             duration: CostMotion.quick,
                             alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 4),
                             decoration: BoxDecoration(
                                 color: mode == workspace ? t.accent : null,
                                 borderRadius: BorderRadius.circular(9)),
@@ -714,7 +686,8 @@ extension CostPanelPart on HouseEditorState {
     final cur = split.estimate.currency;
     final mode = costMode;
     final muted = TextStyle(color: t.muted, fontSize: 13);
-    Widget line(String name, String amount, {Color? dot, String note = ''}) =>
+    Widget line(String name, String amount,
+            {Color? dot, String note = ''}) =>
         InkWell(
             key: const ValueKey('cost-summary'),
             onTap: () => update(() => costSheet = 1),
@@ -722,43 +695,43 @@ extension CostPanelPart on HouseEditorState {
             child: LayoutBuilder(builder: (context, box) {
               final said = box.maxHeight < 40 ? '' : note;
               return Row(children: [
-                if (dot != null) ...[
-                  Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                          color: dot, borderRadius: BorderRadius.circular(3))),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                      Text(name,
+              if (dot != null) ...[
+                Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                        color: dot, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                    Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 16)),
+                    if (said.isNotEmpty)
+                      Text(said,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 16)),
-                      if (said.isNotEmpty)
-                        Text(said,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: muted),
-                    ])),
-                Text(amount,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
-                        fontFeatures: [FontFeature.tabularFigures()])),
-                const SizedBox(width: 2),
-                Icon(YIcons.chevronUp, size: 18, color: t.muted),
-              ]);
+                          style: muted),
+                  ])),
+              Text(amount,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                      fontFeatures: [FontFeature.tabularFigures()])),
+              const SizedBox(width: 2),
+              Icon(YIcons.chevronUp, size: 18, color: t.muted),
+            ]);
             }));
     String share(double v) {
       final total = split.estimate.total;
-      return tr3(
-              '占总额 {p}%', 'жалпының {p}%', '{p}% от итога', '{p}% of the total',
+      return tr3('占总额 {p}%', 'жалпының {p}%', '{p}% от итога',
+              '{p}% of the total',
               ky: 'жалпынын {p}%', uz: 'jamining {p}%')
           .replaceAll('{p}', '${total <= 0 ? 0 : (v / total * 100).round()}');
     }
@@ -782,7 +755,9 @@ extension CostPanelPart on HouseEditorState {
       final c = costFor(picked.wall).cost;
       if (c != null) {
         final amount = c.budgetMaterials + c.budgetLabour;
-        return line(wallCostName(c.wall), costCash(amount.round(), cur),
+        return line(
+            wallCostName(c.wall),
+            costCash(amount.round(), cur),
             dot: costColor(c.wall.inner ? 'innerWalls' : 'outerWalls'),
             note: share(amount));
       }
@@ -857,19 +832,16 @@ extension CostPanelPart on HouseEditorState {
               ky: 'Бөлүшүү', uz: 'Ulashish')),
           onPressed: () => shareCostSummary(split));
       // Where the cost is read, not over the build order or the plans.
-      if (mode == CostWorkspace.estimate)
-        putAll(costChangeRows(split.estimate.currency, t));
+      if (mode == CostWorkspace.estimate) putAll(costChangeRows(split.estimate.currency, t));
       if (staged) {
         putAll(costStageRows(split, t));
       } else if (cost != null) {
         put(costBack(t));
-        put(Align(
-            alignment: Alignment.centerLeft, child: budgetDetailsButton()));
+        put(Align(alignment: Alignment.centerLeft, child: budgetDetailsButton()));
         putAll(wallCostRows(cost, wall!.swaps, t));
       } else if (part != null) {
         put(costBack(t));
-        put(Align(
-            alignment: Alignment.centerLeft, child: budgetDetailsButton()));
+        put(Align(alignment: Alignment.centerLeft, child: budgetDetailsButton()));
         putAll(partCostRows(split, part, t));
       } else if (mode == CostWorkspace.plans) {
         if ((costPlans ?? const <SavedPlan>[]).isEmpty) {
@@ -940,8 +912,7 @@ extension CostPanelPart on HouseEditorState {
         atMin: () => sheetAt() <= low + 0.5,
         atMax: () => sheetAt() >= snaps.last - 0.5,
         onStart: () => costDrag.value = sheetAt(),
-        onMove: (dy) =>
-            costDrag.value = (sheetAt() - dy).clamp(low, snaps.last),
+        onMove: (dy) => costDrag.value = (sheetAt() - dy).clamp(low, snaps.last),
         onEnd: sheetRest,
         padding: const EdgeInsets.only(right: 6, top: 6),
         child: Column(
@@ -952,8 +923,7 @@ extension CostPanelPart on HouseEditorState {
     final grip = GestureDetector(
         key: const ValueKey('cost-handle'),
         behavior: HitTestBehavior.opaque,
-        onVerticalDragStart: (_) =>
-            costDrag.value = snaps[costSheet.clamp(0, 2)],
+        onVerticalDragStart: (_) => costDrag.value = snaps[costSheet.clamp(0, 2)],
         onVerticalDragUpdate: (d) => costDrag.value =
             ((costDrag.value ?? snaps[costSheet.clamp(0, 2)]) - d.delta.dy)
                 .clamp(low, snaps.last),
@@ -983,7 +953,8 @@ extension CostPanelPart on HouseEditorState {
                                   color: t.line,
                                   borderRadius: BorderRadius.circular(2))))))),
           Padding(
-              padding: const EdgeInsets.only(right: 6), child: costModeRow(t)),
+              padding: const EdgeInsets.only(right: 6),
+              child: costModeRow(t)),
         ]));
     return ValueListenableBuilder<double?>(
         valueListenable: costDrag,
@@ -1011,8 +982,9 @@ extension CostPanelPart on HouseEditorState {
                           child: costLiftSlider()),
                     // Kept while a drag lowers the sheet, so the drag holds.
                     Expanded(
-                        child:
-                            height > low + 28 || drag != null ? list : summary),
+                        child: height > low + 28 || drag != null
+                            ? list
+                            : summary),
                   ]));
         });
   }
@@ -1035,8 +1007,9 @@ extension CostPanelPart on HouseEditorState {
           const least = 4.0;
           bool thin(PartCost p) => box.maxWidth * p.budget / sum < least;
           final thinCount = parts.where(thin).length;
-          final wide =
-              parts.where((p) => !thin(p)).fold(0.0, (s, p) => s + p.budget);
+          final wide = parts
+              .where((p) => !thin(p))
+              .fold(0.0, (s, p) => s + p.budget);
           final free = math.max(0.0, box.maxWidth - least * thinCount);
           double widthOf(PartCost p) =>
               thin(p) || wide <= 0 ? least : free * p.budget / wide;
@@ -1048,8 +1021,7 @@ extension CostPanelPart on HouseEditorState {
                   onTap: () => update(() {
                         costStage = null;
                         costPlanMode = false;
-                        scenePicked =
-                            focus == p.part ? null : PartSource(p.part);
+                        scenePicked = focus == p.part ? null : PartSource(p.part);
                         costMore = false;
                       }),
                   child: Semantics(
@@ -1062,9 +1034,11 @@ extension CostPanelPart on HouseEditorState {
                           decoration: BoxDecoration(
                               color: focus == null || focus == p.part
                                   ? costColor(p.part)
-                                  : costColor(p.part)!.withValues(alpha: 0.35),
-                              border:
-                                  Border(right: BorderSide(color: t.panel)))))),
+                                  : costColor(p.part)!
+                                      .withValues(alpha: 0.35),
+                              border: Border(
+                                  right:
+                                      BorderSide(color: t.panel)))))),
           ]);
         }));
   }
@@ -1107,38 +1081,36 @@ extension CostPanelPart on HouseEditorState {
                         alignment: WrapAlignment.spaceBetween,
                         spacing: 12,
                         children: [
-                            Text(name,
-                                style: TextStyle(
-                                    fontWeight: strong
-                                        ? FontWeight.w600
-                                        : FontWeight.w400)),
-                            if (qty.isNotEmpty) Text(qty),
-                            Text(amount,
-                                style: const TextStyle(fontFeatures: figures)),
-                          ])
+                          Text(name,
+                              style: TextStyle(
+                                  fontWeight: strong
+                                      ? FontWeight.w600
+                                      : FontWeight.w400)),
+                          if (qty.isNotEmpty) Text(qty),
+                          Text(amount,
+                              style: const TextStyle(fontFeatures: figures)),
+                        ])
                     : Row(children: [
-                        Expanded(
-                            flex: 5,
-                            child: Text(name,
-                                style: TextStyle(
-                                    fontWeight: strong
-                                        ? FontWeight.w600
-                                        : FontWeight.w400))),
-                        Expanded(
-                            flex: 4,
-                            child: Text(qty,
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                    fontWeight: strong
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    fontFeatures: figures))),
-                        Expanded(
-                            flex: 4,
-                            child: Text(amount,
-                                textAlign: TextAlign.right,
-                                style: const TextStyle(fontFeatures: figures))),
-                      ])));
+                  Expanded(
+                      flex: 5,
+                      child: Text(name,
+                          style: TextStyle(
+                              fontWeight:
+                                  strong ? FontWeight.w600 : FontWeight.w400))),
+                  Expanded(
+                      flex: 4,
+                      child: Text(qty,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                              fontWeight:
+                                  strong ? FontWeight.w600 : FontWeight.w400,
+                              fontFeatures: figures))),
+                  Expanded(
+                      flex: 4,
+                      child: Text(amount,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontFeatures: figures))),
+                ])));
     final main = c.materials.first;
     final about = tr3('约', 'шамамен', 'около', 'about',
         ky: 'болжол менен', uz: 'taxminan');
@@ -1148,12 +1120,9 @@ extension CostPanelPart on HouseEditorState {
       Text(size, style: muted),
       const SizedBox(height: 6),
       // The blocks or bricks always come first and are never folded away.
-      row(
-          '${masonryUnitName(c.unit)}${main.detail.isEmpty ? '' : ' ${main.detail}'}',
-          '${groupDigits(laidBlocks(c.wall.ref, history.present))} ${unitName('pcs')}',
-          amountOf(main),
-          strong: true,
-          key: const ValueKey('cost-main')),
+      row('${masonryUnitName(c.unit)}${main.detail.isEmpty ? '' : ' ${main.detail}'}',
+          '${groupDigits(laidBlocks(c.wall.ref, history.present))} ${unitName('pcs')}', amountOf(main),
+          strong: true, key: const ValueKey('cost-main')),
     ];
     void add(Widget w) => rows.add(w);
     for (final m in c.materials.skip(1)) {
@@ -1295,7 +1264,8 @@ extension CostPanelPart on HouseEditorState {
       child: TextButton.icon(
           key: const ValueKey('cost-back'),
           style: TextButton.styleFrom(
-              visualDensity: VisualDensity.compact, padding: EdgeInsets.zero),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero),
           onPressed: () => update(() {
                 scenePicked = null;
                 costPreview = null;
@@ -1305,12 +1275,11 @@ extension CostPanelPart on HouseEditorState {
           label: Text(tr3('整栋房子', 'Бүкіл үй', 'Весь дом', 'Whole house',
               ky: 'Бүт үй', uz: 'Butun uy'))));
 
-  String get costHideLabel => tr3('收起此项', 'Жасыру', 'Свернуть', 'Fold away',
-      ky: 'Жашыруу', uz: 'Yigʻish');
+  String get costHideLabel => tr3('收起此项', 'Жасыру', 'Свернуть',
+      'Fold away', ky: 'Жашыруу', uz: 'Yigʻish');
 
-  String get costShowLabel =>
-      tr3('重新显示', 'Қайта көрсету', 'Показать снова', 'Show again',
-          ky: 'Кайра көрсөтүү', uz: 'Qayta koʻrsatish');
+  String get costShowLabel => tr3('重新显示', 'Қайта көрсету', 'Показать снова',
+      'Show again', ky: 'Кайра көрсөтүү', uz: 'Qayta koʻrsatish');
 
   /// One line of the cost panel: name, quantity, amount, and its "⋯".
   Widget costLine(Tokens t,
@@ -1358,16 +1327,16 @@ extension CostPanelPart on HouseEditorState {
                                           fontFeatures: figures)),
                                 ])
                           : Text.rich(TextSpan(children: [
-                              TextSpan(
-                                  text: name,
-                                  style: TextStyle(fontWeight: weight)),
-                              TextSpan(
-                                  text: '  $note',
-                                  style: TextStyle(
-                                      color: t.muted,
-                                      fontSize: 13,
-                                      fontFeatures: figures)),
-                            ]))),
+                          TextSpan(
+                              text: name,
+                              style: TextStyle(fontWeight: weight)),
+                          TextSpan(
+                              text: '  $note',
+                              style: TextStyle(
+                                  color: t.muted,
+                                  fontSize: 13,
+                                  fontFeatures: figures)),
+                        ]))),
               if (qty.isNotEmpty)
                 Expanded(
                     flex: 4,
@@ -1415,7 +1384,8 @@ extension CostPanelPart on HouseEditorState {
   }
 
   /// What else can be said of a line: have it already, hide it.
-  Widget costRowMenu(Tokens t, String key, List<(String, VoidCallback)> menu) =>
+  Widget costRowMenu(
+          Tokens t, String key, List<(String, VoidCallback)> menu) =>
       PopupMenuButton<int>(
           key: ValueKey('$key-menu'),
           padding: EdgeInsets.zero,
@@ -1463,15 +1433,17 @@ extension CostPanelPart on HouseEditorState {
               '${tr3('不可预见费', 'Күтпеген шығын', 'Непредвиденные', 'Contingency', ky: 'Күтүлбөгөн чыгым', uz: 'Kutilmagan xarajat')} ${split.estimate.contingencyPct}%',
           amount: costCash(contingency, cur)));
     }
-    rows.addAll(foldedRows(t, [
-      for (final p in folded)
-        (
-          'p:${p.part}',
-          costPartName(p.part),
-          costCash(p.budget, cur),
-          costColor(p.part)
-        )
-    ]));
+    rows.addAll(foldedRows(
+        t,
+        [
+          for (final p in folded)
+            (
+              'p:${p.part}',
+              costPartName(p.part),
+              costCash(p.budget, cur),
+              costColor(p.part)
+            )
+        ]));
     return rows;
   }
 
@@ -1508,8 +1480,8 @@ extension CostPanelPart on HouseEditorState {
         'chimney' => chooseChimneys,
         'balcony' => () {
             final doc = history.present;
-            final i =
-                doc.floors.indexWhere((f) => balconiesOn(doc, f.id).isNotEmpty);
+            final i = doc.floors
+                .indexWhere((f) => balconiesOn(doc, f.id).isNotEmpty);
             chooseBalconies(math.max(0, i));
           },
         'roof' || 'attic' => chooseRoof,
@@ -1567,8 +1539,8 @@ extension CostPanelPart on HouseEditorState {
           )
         else
           (
-            tr3('材料已有 (全部)', 'Материал бар (түгел)', 'Материал уже есть (весь)',
-                'Already have it (all)',
+            tr3('材料已有 (全部)', 'Материал бар (түгел)',
+                'Материал уже есть (весь)', 'Already have it (all)',
                 ky: 'Материал бар (баары)', uz: 'Material bor (hammasi)'),
             () => action('SetCost', {'ownedKey': m.key, 'owned': true})
           ),
@@ -1598,18 +1570,18 @@ extension CostPanelPart on HouseEditorState {
             onTap: all(m) ? null : () => editRowPrice(m, cur),
             trailing: costRowMenu(t, key, menuOf(m, main: main)))
         : costLine(t,
-            key: ValueKey(key),
-            name: nameOf(m),
-            note: [
-              '$about ${costQty(m.quantity, m.unit)}',
-              if (markOf(m).isNotEmpty) markOf(m),
-            ].join(' · '),
-            below: true,
-            amount: amountOf(m),
-            strong: main,
-            struck: all(m),
-            onAmount: all(m) ? null : () => editRowPrice(m, cur),
-            menu: menuOf(m, main: main));
+        key: ValueKey(key),
+        name: nameOf(m),
+        note: [
+          '$about ${costQty(m.quantity, m.unit)}',
+          if (markOf(m).isNotEmpty) markOf(m),
+        ].join(' · '),
+        below: true,
+        amount: amountOf(m),
+        strong: main,
+        struck: all(m),
+        onAmount: all(m) ? null : () => editRowPrice(m, cur),
+        menu: menuOf(m, main: main));
 
     final rows = <Widget>[
       if (head) ...[
@@ -1658,26 +1630,21 @@ extension CostPanelPart on HouseEditorState {
           for (final c in choices)
             if (c.group == g)
               GestureDetector(
-                onLongPressStart: c.current
-                    ? null
-                    : (_) {
-                        update(() => heldCostChoice = c);
-                      },
+                onLongPressStart: c.current ? null : (_) {
+                  update(() => heldCostChoice = c);
+                },
                 onLongPressEnd: (_) {
-                  if (identical(heldCostChoice, c))
-                    update(() => heldCostChoice = null);
+                  if (identical(heldCostChoice, c)) update(() => heldCostChoice = null);
                 },
                 onLongPressCancel: () {
-                  if (identical(heldCostChoice, c))
-                    update(() => heldCostChoice = null);
+                  if (identical(heldCostChoice, c)) update(() => heldCostChoice = null);
                 },
                 child: ChoiceChip(
                   key: ValueKey('cost-choice-$g-${c.value.name}'),
-                  selected:
-                      choices.contains(heldCostChoice ?? pendingCostChoice) &&
-                              (heldCostChoice ?? pendingCostChoice)?.group == g
-                          ? identical(heldCostChoice ?? pendingCostChoice, c)
-                          : c.current,
+                  selected: choices.contains(heldCostChoice ?? pendingCostChoice) &&
+                          (heldCostChoice ?? pendingCostChoice)?.group == g
+                      ? identical(heldCostChoice ?? pendingCostChoice, c)
+                      : c.current,
                   label: Text(c.current
                       ? costChoiceName(c)
                       : '${costChoiceName(c)} ${costSigned(c.delta, cur)}'),
@@ -1687,15 +1654,11 @@ extension CostPanelPart on HouseEditorState {
                 ),
               ),
         ]))
-        ..add(Text(
-            tr3(
-                '长按预览全屋总价，轻点后确认更换',
-                'Үй бағасын көру үшін басып тұрыңыз. Ауыстыру үшін түртіп, растаңыз.',
-                'Удерживайте для просмотра суммы. Нажмите и подтвердите замену.',
-                'Hold for the house total. Tap and confirm to change.',
-                ky: 'Жалпы бааны көрүү үчүн басып туруңуз. Өзгөртүү үчүн тийип, ырастаңыз.',
-                uz: 'Jami narx uchun bosib turing. Almashtirish uchun bosing va tasdiqlang.'),
-            style: muted))
+        ..add(Text(tr3('长按预览全屋总价，轻点后确认更换', 'Үй бағасын көру үшін басып тұрыңыз. Ауыстыру үшін түртіп, растаңыз.',
+            'Удерживайте для просмотра суммы. Нажмите и подтвердите замену.',
+            'Hold for the house total. Tap and confirm to change.',
+            ky: 'Жалпы бааны көрүү үчүн басып туруңуз. Өзгөртүү үчүн тийип, ырастаңыз.',
+            uz: 'Jami narx uchun bosib turing. Almashtirish uchun bosing va tasdiqlang.'), style: muted))
         ..addAll([
           for (final c in choices)
             if (c.group == g && !c.current)
@@ -1710,8 +1673,7 @@ extension CostPanelPart on HouseEditorState {
                   clearCostTrial();
                   applyChoice(c);
                 },
-                child: Text(
-                    '${tr3('确认更换', 'Ауыстыру', 'Заменить', 'Apply', ky: 'Алмаштыруу', uz: 'Almashtirish')} · ${costGroupName(g)}'),
+                child: Text('${tr3('确认更换', 'Ауыстыру', 'Заменить', 'Apply', ky: 'Алмаштыруу', uz: 'Almashtirish')} · ${costGroupName(g)}'),
               ),
             ],
         ]);
@@ -1734,13 +1696,7 @@ extension CostPanelPart on HouseEditorState {
     }
     if (visible.isEmpty) {
       rows.add(Text(
-          tr3(
-              '这部分没有要买的材料。',
-              'Бұл бөлікте сатып алатын материал жоқ.',
-              'Здесь нет материалов к покупке: считается по расценке.',
-              'Nothing to buy here: it is priced as a whole.',
-              ky: 'Бул бөлүктө сатып ала турган материал жок.',
-              uz: 'Bu qismda xarid qilinadigan material yoʻq.'),
+          tr3('这部分没有要买的材料。', 'Бұл бөлікте сатып алатын материал жоқ.', 'Здесь нет материалов к покупке: считается по расценке.', 'Nothing to buy here: it is priced as a whole.', ky: 'Бул бөлүктө сатып ала турган материал жок.', uz: 'Bu qismda xarid qilinadigan material yoʻq.'),
           style: muted));
     }
     for (var i = 0; i < visible.length && i < 4; i++) {
@@ -1789,13 +1745,9 @@ extension CostPanelPart on HouseEditorState {
     if (costHow) {
       rows.add(costLine(t,
           key: const ValueKey('cost-part-budget'),
-          name: tr3(
-              '预算里的材料和工程',
-              'Сметадағы материал мен жұмыс',
-              'Материалы и работы по смете',
-              'Materials and works in the budget',
-              ky: 'Сметадагы материал жана иш',
-              uz: 'Smetadagi material va ishlar'),
+          name: tr3('预算里的材料和工程', 'Сметадағы материал мен жұмыс',
+              'Материалы и работы по смете', 'Materials and works in the budget',
+              ky: 'Сметадагы материал жана иш', uz: 'Smetadagi material va ishlar'),
           amount: costCash(p.materials.round(), cur)));
       if (p.labour > 0) {
         rows.add(costLine(t,
@@ -1832,8 +1784,8 @@ extension CostPanelPart on HouseEditorState {
             key: const ValueKey('cost-quote'),
             onPressed: () => shareCostQuote(split, p),
             icon: const Icon(YIcons.send, size: 16),
-            label: Text(tr3(
-                '找人报价', 'Баға сұрау', 'Запросить цену', 'Ask for a quote',
+            label: Text(tr3('找人报价', 'Баға сұрау', 'Запросить цену',
+                'Ask for a quote',
                 ky: 'Баа суроо', uz: 'Narx soʻrash'))),
       if (link != null)
         TextButton(

@@ -59,13 +59,11 @@ abstract interface class DesignList {
   /// Opens the "how to start" sheet, or starts from template [key].
   Future<void> createFromTemplate([String? key]);
   Future<void> import();
-
   /// Opens a design in the design tool, on [tab] when one is named.
   Future<void> open(ProjectEntry entry, {String? tab});
 
   /// [anchor] is where the share sheet points on a tablet.
   Future<void> export(ProjectEntry entry, BuildContext anchor);
-
   /// Moves it to the trash at once and offers to take it back. [undo]
   /// is kept for callers; every place deletes the same way.
   Future<void> delete(ProjectEntry entry, {bool undo = false});
@@ -165,44 +163,44 @@ Map<String, String> kazakhTemplateNames() => isKy
         'boil': 'Казандык',
       }
     : isUz
+    ? const {
+        'b1': 'Yotoqxona 1',
+        'b2': 'Yotoqxona 2',
+        'cor': 'Koridor',
+        'ent': 'Dahliz',
+        'boil': 'Qozonxona',
+      }
+    : isEn
+    ? const {
+        'b1': 'Bedroom 1',
+        'b2': 'Bedroom 2',
+        'cor': 'Corridor',
+        'ent': 'Hallway',
+        'boil': 'Boiler room',
+      }
+    : isRu
+    ? const {
+        'b1': 'Спальня 1',
+        'b2': 'Спальня 2',
+        'cor': 'Коридор',
+        'ent': 'Прихожая',
+        'boil': 'Котельная',
+      }
+    : appLang == AppLang.kk
         ? const {
-            'b1': 'Yotoqxona 1',
-            'b2': 'Yotoqxona 2',
-            'cor': 'Koridor',
-            'ent': 'Dahliz',
-            'boil': 'Qozonxona',
+            'b1': 'Жатын бөлме 1',
+            'b2': 'Жатын бөлме 2',
+            'cor': 'Дәліз',
+            'ent': 'Кіреберіс',
+            'boil': 'Қазандық',
           }
-        : isEn
-            ? const {
-                'b1': 'Bedroom 1',
-                'b2': 'Bedroom 2',
-                'cor': 'Corridor',
-                'ent': 'Hallway',
-                'boil': 'Boiler room',
-              }
-            : isRu
-                ? const {
-                    'b1': 'Спальня 1',
-                    'b2': 'Спальня 2',
-                    'cor': 'Коридор',
-                    'ent': 'Прихожая',
-                    'boil': 'Котельная',
-                  }
-                : appLang == AppLang.kk
-                    ? const {
-                        'b1': 'Жатын бөлме 1',
-                        'b2': 'Жатын бөлме 2',
-                        'cor': 'Дәліз',
-                        'ent': 'Кіреберіс',
-                        'boil': 'Қазандық',
-                      }
-                    : const {
-                        'b1': '卧室 1',
-                        'b2': '卧室 2',
-                        'cor': '走廊',
-                        'ent': '门厅',
-                        'boil': '锅炉房',
-                      };
+        : const {
+            'b1': '卧室 1',
+            'b2': '卧室 2',
+            'cor': '走廊',
+            'ent': '门厅',
+            'boil': '锅炉房',
+          };
 
 class _HouseHomeState extends ConsumerState<HouseHome>
     implements DesignList, HouseLibrary {
@@ -264,9 +262,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
 
   String _importProblem(LoadResult read) => needsNewerApp(read)
       ? corruptReason(newerFile)
-      : tr3(
-          '这个文件的内容有误，无法打开',
-          'Файлдың мазмұны қате, ашу мүмкін емес',
+      : tr3('这个文件的内容有误，无法打开', 'Файлдың мазмұны қате, ашу мүмкін емес',
           'Файл повреждён, открыть нельзя',
           "The file is damaged and can't be opened",
           ky: 'Файл бузулган, аны ачуу мүмкүн эмес',
@@ -276,20 +272,12 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     if (!mounted || payload is! Map) return;
     if (payload['bytes'] is! Uint8List) {
       message(payload['error'] == 'FILE_TOO_LARGE'
-          ? tr3(
-              '文件超过 10 MiB，无法打开',
-              'Файл 10 MiB-тан үлкен, ашу мүмкін емес',
+          ? tr3('文件超过 10 MiB，无法打开', 'Файл 10 MiB-тан үлкен, ашу мүмкін емес',
               'Файл больше 10 МиБ, открыть нельзя',
-              "The file is over 10 MiB and can't be opened",
-              ky: 'Файл 10 MiB ашык, аны ачуу мүмкүн эмес',
-              uz: 'Fayl 10 MiB dan katta, uni ochib boʻlmaydi')
-          : tr3(
-              '无法读取设计文件',
-              'Жоба файлын оқу мүмкін емес',
+              "The file is over 10 MiB and can't be opened", ky: 'Файл 10 MiB ашык, аны ачуу мүмкүн эмес', uz: 'Fayl 10 MiB dan katta, uni ochib boʻlmaydi')
+          : tr3('无法读取设计文件', 'Жоба файлын оқу мүмкін емес',
               'Не удалось прочитать файл проекта',
-              "Couldn't read the design file",
-              ky: 'Долбоор файлын окуу мүмкүн болбоду',
-              uz: 'Loyiha faylini oʻqib boʻlmadi'));
+              "Couldn't read the design file", ky: 'Долбоор файлын окуу мүмкүн болбоду', uz: 'Loyiha faylini oʻqib boʻlmadi'));
       return;
     }
     final loaded = loadImported(payload['bytes'] as Uint8List);
@@ -303,13 +291,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       if (mounted) await open(ProjectEntry(id, loaded.document!));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.import_save');
-      message(tr3(
-          '无法保存导入的设计',
-          'Импортталған жобаны сақтау мүмкін емес',
+      message(tr3('无法保存导入的设计', 'Импортталған жобаны сақтау мүмкін емес',
           'Не удалось сохранить импортированный проект',
-          "Couldn't save the imported design",
-          ky: 'Импорттолгон долбоорду сактоо мүмкүн болбоду',
-          uz: 'Import qilingan loyihani saqlab boʻlmadi'));
+          "Couldn't save the imported design", ky: 'Импорттолгон долбоорду сактоо мүмкүн болбоду', uz: 'Import qilingan loyihani saqlab boʻlmadi'));
     }
   }
 
@@ -335,13 +319,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
           projects = list;
           error = store.indexWarning == null
               ? null
-              : tr3(
-                  '设计都在，列表暂时没更新。',
-                  'Жобалар сақталған, тізім жаңартылмады.',
-                  'Проекты на месте, список пока не обновился.',
-                  "Your designs are safe; the list hasn't updated yet.",
-                  ky: 'Долбоорлор сакталган, тизме жаңыланган жок.',
-                  uz: 'Loyihalar saqlangan, roʻyxat yangilanmadi.');
+              : tr3('设计都在，列表暂时没更新。', 'Жобалар сақталған, тізім жаңартылмады.', 'Проекты на месте, список пока не обновился.', "Your designs are safe; the list hasn't updated yet.", ky: 'Долбоорлор сакталган, тизме жаңыланган жок.', uz: 'Loyihalar saqlangan, roʻyxat yangilanmadi.');
         });
       }
     } catch (e, s) {
@@ -354,9 +332,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
               '暂时无法读取设计，请稍后重试',
               'Жобаларды оқу мүмкін болмады, кейін қайталаңыз',
               'Не удалось прочитать проекты, попробуйте позже',
-              "Couldn't read the designs; try again later",
-              ky: 'Долбоорлорду окуу мүмкүн болбоду; кийинчерээк кайталаңыз',
-              uz: 'Loyihalarni oʻqib boʻlmadi; keyinroq qayta urining');
+              "Couldn't read the designs; try again later", ky: 'Долбоорлорду окуу мүмкүн болбоду; кийинчерээк кайталаңыз', uz: 'Loyihalarni oʻqib boʻlmadi; keyinroq qayta urining');
         });
       }
     }
@@ -384,13 +360,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.open');
-      message(tr3(
-          '这个设计无法打开，请检查文件',
-          'Жобаны ашу мүмкін емес, файлды тексеріңіз',
+      message(tr3('这个设计无法打开，请检查文件', 'Жобаны ашу мүмкін емес, файлды тексеріңіз',
           'Не удалось открыть проект, проверьте файл',
-          "Couldn't open the design; check the file",
-          ky: 'Долбоорду ачуу мүмкүн болбоду; файлды текшериңиз',
-          uz: 'Loyihani ochib boʻlmadi; faylni tekshiring'));
+          "Couldn't open the design; check the file", ky: 'Долбоорду ачуу мүмкүн болбоду; файлды текшериңиз', uz: 'Loyihani ochib boʻlmadi; faylni tekshiring'));
     }
   }
 
@@ -430,8 +402,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     var doc = template == 'blank'
         ? withRoof(
             createHouse(
-                name: tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house',
-                    ky: 'Менин үйүм', uz: 'Mening uyim'),
+                name: tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house', ky: 'Менин үйүм', uz: 'Mening uyim'),
                 width: width ?? 12000,
                 depth: depth ?? 10000,
                 columns: 1,
@@ -456,9 +427,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     final now = DateTime.now().toUtc().toIso8601String();
     if (key == 'kz') {
       return createKazakhTemplate(now, () => const Uuid().v4(),
-          name: tr3('哈萨克乡村住宅', 'Қазақ ауыл үйі', 'Казахский сельский дом',
-              'Kazakh village house',
-              ky: 'Казак айылындагы үй', uz: 'Qozoq qishlogʻidagi uy'),
+          name: tr3('哈萨克乡村住宅', 'Қазақ ауыл үйі', 'Казахский сельский дом', 'Kazakh village house', ky: 'Казак айылындагы үй', uz: 'Qozoq qishlogʻidagi uy'),
           names: kazakhTemplateNames());
     }
     final names = _templateNames[key];
@@ -505,139 +474,131 @@ class _HouseHomeState extends ConsumerState<HouseHome>
             context: context,
             isScrollControlled: true,
             builder: (context) => StartSheet(ways: (context, toSize) {
-                  final t = Tokens.of(context);
-                  Widget way(String key, IconData icon, String title,
-                          {String? example}) =>
-                      SettingsRow(
-                          key: Key('start-$key'),
-                          icon: icon,
-                          title: title,
-                          subtitle: example,
-                          // The size form is the next page of this sheet.
-                          onTap: () => key == 'blank'
-                              ? toSize()
-                              : Navigator.pop(context, key));
-                  Widget template(
-                          MapEntry<String, (String, String, String)> e) =>
-                      InkWell(
-                          borderRadius: BorderRadius.circular(12),
-                          onTap: () => Navigator.pop(context, e.key),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                DecoratedBox(
-                                    decoration: BoxDecoration(
-                                        color: softFill(t),
-                                        borderRadius:
-                                            BorderRadius.circular(12)),
-                                    child: AspectRatio(
-                                        aspectRatio: 1.25,
-                                        child: Padding(
-                                            padding: const EdgeInsets.all(8),
-                                            child: templatePreview(e.key)))),
-                                const SizedBox(height: 6),
-                                Text(tr(e.value.$1, e.value.$2),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w700)),
-                                Text('${e.value.$3} $unitM',
-                                    style: mono(size: 12, color: t.muted)),
-                              ]));
-                  return ListView(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      children: [
-                        Text(
-                            tr3('怎么开始？', 'Қалай бастаймыз?', 'С чего начнём?',
-                                'Where shall we start?',
-                                ky: 'Эмнеден баштайбыз?',
-                                uz: 'Nimadan boshlaymiz?'),
-                            style: const TextStyle(
-                                fontSize: 20, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 8),
-                        // Said aloud first, where the assistant is
-                        // there to hear it. Signed out it is still
-                        // offered, and says it needs an account.
-                        if (VoiceSession.current case final voice?) ...[
-                          way(
-                              'voice',
-                              YIcons.mic,
-                              tr3(
-                                  '说出你想要的家',
-                                  'Қалаған үйіңізді айтыңыз',
-                                  'Расскажите, какой дом нужен',
-                                  'Say the home you want',
-                                  ky: 'Каалаган үйүңүздү айтыңыз',
-                                  uz: 'Xohlagan uyingizni ayting'),
-                              example: !voice.loggedIn()
-                                  ? tr3(
-                                      '登录后就能用',
-                                      'Кіргеннен кейін қолдануға болады',
-                                      'Доступно после входа',
-                                      'Available after you sign in',
-                                      ky: 'Киргенден кийин колдонсо болот',
-                                      uz: 'Kirgandan keyin ishlaydi')
-                                  : tr3(
-                                      '比如“两层，四间卧室，10 乘 12 米”',
+              final t = Tokens.of(context);
+              Widget way(String key, IconData icon, String title,
+                      {String? example}) =>
+                  SettingsRow(
+                      key: Key('start-$key'),
+                      icon: icon,
+                      title: title,
+                      subtitle: example,
+                      // The size form is the next page of this sheet.
+                      onTap: () => key == 'blank'
+                          ? toSize()
+                          : Navigator.pop(context, key));
+              Widget template(MapEntry<String, (String, String, String)> e) =>
+                  InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.pop(context, e.key),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            DecoratedBox(
+                                decoration: BoxDecoration(
+                                    color: softFill(t),
+                                    borderRadius: BorderRadius.circular(12)),
+                                child: AspectRatio(
+                                    aspectRatio: 1.25,
+                                    child: Padding(
+                                        padding: const EdgeInsets.all(8),
+                                        child: templatePreview(e.key)))),
+                            const SizedBox(height: 6),
+                            Text(tr(e.value.$1, e.value.$2),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700)),
+                            Text('${e.value.$3} $unitM',
+                                style: mono(size: 12, color: t.muted)),
+                          ]));
+              return ListView(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                          children: [
+                            Text(
+                                tr3('怎么开始？', 'Қалай бастаймыз?',
+                                    'С чего начнём?',
+                                    'Where shall we start?', ky: 'Эмнеден баштайбыз?', uz: 'Nimadan boshlaymiz?'),
+                                style: const TextStyle(
+                                    fontSize: 20, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 8),
+                            // Said aloud first, where the assistant is
+                            // there to hear it. Signed out it is still
+                            // offered, and says it needs an account.
+                            if (VoiceSession.current case final voice?) ...[
+                              way(
+                                  'voice',
+                                  YIcons.mic,
+                                  tr3('说出你想要的家', 'Қалаған үйіңізді айтыңыз',
+                                      'Расскажите, какой дом нужен',
+                                      'Say the home you want',
+                                      ky: 'Каалаган үйүңүздү айтыңыз',
+                                      uz: 'Xohlagan uyingizni ayting'),
+                                  example: !voice.loggedIn()
+                                      ? tr3('登录后就能用', 'Кіргеннен кейін қолдануға болады',
+                                          'Доступно после входа', 'Available after you sign in',
+                                          ky: 'Киргенден кийин колдонсо болот',
+                                          uz: 'Kirgandan keyin ishlaydi')
+                                      : tr3('比如“两层，四间卧室，10 乘 12 米”',
                                       'Мысалы: «екі қабат, төрт жатын бөлме, 10 × 12 м»',
                                       'Например: «два этажа, четыре спальни, 10 на 12 м»',
                                       'For example: “two floors, four bedrooms, 10 by 12 m”',
                                       ky: 'Мисалы: «эки кабат, төрт уктоочу бөлмө, 10 × 12 м»',
                                       uz: 'Masalan: “ikki qavat, toʻrtta yotoqxona, 10 × 12 m”')),
-                        ],
-                        // The questions come next: most people know how
-                        // many rooms they want before any size of wall.
-                        way(
-                            'wizard',
-                            YIcons.ai,
-                            tr3(
-                                '回答几个问题，帮我出一套',
-                                'Сұрақтарға жауап беріп, жоба алу',
-                                'Ответить на вопросы и получить проект',
-                                'Answer questions and get a design',
-                                ky: 'Суроолорго жооп берип, долбоор алыңыз',
-                                uz: 'Savollarga javob bering va loyiha oling')),
-                        way(
-                            'blank',
-                            YIcons.room,
-                            tr3('按长宽新建', 'Өлшеммен бастау', 'Начать с размеров',
-                                'Start from dimensions',
-                                ky: 'Өлчөмдөрдөн баштоо',
-                                uz: 'Oʻlchamlardan boshlash')),
-                        way(
-                            'sketch',
-                            YIcons.sketch,
-                            tr3('在画布上拖出外形', 'Пішінді сызып беру',
-                                'Нарисовать контур', 'Draw the outline',
-                                ky: 'Контурду чийүү', uz: 'Konturni chizish')),
-                        // A design somebody sent is one more way to
-                        // start, so it sits with the others.
-                        way(
-                            'import',
-                            YIcons.doc,
-                            tr3('从文件打开', 'Файлдан ашу', 'Открыть из файла',
-                                'Open from a file',
-                                ky: 'Файлдан ачуу', uz: 'Fayldan ochish')),
-                        const SizedBox(height: 16),
-                        Text(
-                            tr3('或者从模板改', 'Немесе үлгіден', 'Или с шаблона',
-                                'Or from a template',
-                                ky: 'Же үлгүдөн', uz: 'Yoki namunadan'),
-                            style: const TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 10),
-                        LayoutBuilder(builder: (context, c) {
-                          final columns =
-                              math.max(2, (c.maxWidth / 220).floor());
-                          final w = (c.maxWidth - 10 * (columns - 1)) / columns;
-                          return Wrap(spacing: 10, runSpacing: 10, children: [
-                            for (final e in _templateNames.entries)
-                              SizedBox(width: w, child: template(e)),
+                            ],
+                            // The questions come next: most people know how
+                            // many rooms they want before any size of wall.
+                            way(
+                                'wizard',
+                                YIcons.ai,
+                                tr3(
+                                    '回答几个问题，帮我出一套',
+                                    'Сұрақтарға жауап беріп, жоба алу',
+                                    'Ответить на вопросы и получить проект',
+                                    'Answer questions and get a design', ky: 'Суроолорго жооп берип, долбоор алыңыз', uz: 'Savollarga javob bering va loyiha oling')),
+                            way(
+                                'blank',
+                                YIcons.room,
+                                tr3('按长宽新建', 'Өлшеммен бастау',
+                                    'Начать с размеров',
+                                    'Start from dimensions', ky: 'Өлчөмдөрдөн баштоо', uz: 'Oʻlchamlardan boshlash')),
+                            way(
+                                'sketch',
+                                YIcons.sketch,
+                                tr3('在画布上拖出外形', 'Пішінді сызып беру',
+                                    'Нарисовать контур',
+                                    'Draw the outline', ky: 'Контурду чийүү', uz: 'Konturni chizish')),
+                            // A design somebody sent is one more way to
+                            // start, so it sits with the others.
+                            way(
+                                'import',
+                                YIcons.doc,
+                                tr3('从文件打开', 'Файлдан ашу',
+                                    'Открыть из файла', 'Open from a file',
+                                    ky: 'Файлдан ачуу', uz: 'Fayldan ochish')),
+                            const SizedBox(height: 16),
+                            Text(
+                                tr3('或者从模板改', 'Немесе үлгіден',
+                                    'Или с шаблона',
+                                    'Or from a template', ky: 'Же үлгүдөн', uz: 'Yoki namunadan'),
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w700)),
+                            const SizedBox(height: 10),
+                            LayoutBuilder(builder: (context, c) {
+                              final columns =
+                                  math.max(2, (c.maxWidth / 220).floor());
+                              final w =
+                                  (c.maxWidth - 10 * (columns - 1)) / columns;
+                              return Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: [
+                                    for (final e in _templateNames.entries)
+                                      SizedBox(width: w, child: template(e)),
+                                  ]);
+                            }),
                           ]);
-                        }),
-                      ]);
-                }));
+            }));
     if (picked == null || !mounted) return;
     if (picked is NewDesign) return _createFrom(picked);
     final key = picked as String;
@@ -645,7 +606,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       final voice = VoiceSession.current;
       if (voice == null) return;
       // Signed out, the sign-in comes first and the listening right after.
-      if (!voice.loggedIn() && !(await widget.signIn?.call(context) ?? false)) {
+      if (!voice.loggedIn() &&
+          !(await widget.signIn?.call(context) ?? false)) {
         return;
       }
       if (!mounted || !voice.loggedIn()) return;
@@ -657,14 +619,13 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     if (key == 'wizard') {
       // Raising a house is for a signed-in account: asked for on the
       // button, with the answers still open behind it.
-      final wish =
-          await showHouseWizard(context, draft: true, gate: widget.signIn);
+      final wish = await showHouseWizard(context,
+          draft: true, gate: widget.signIn);
       if (wish == null) return;
       // Drawn here, at once and offline, by the same layout the
       // assistant's plan_house uses; the assistant can change it after.
       final plans = housePlans(wish.brief,
-          name: tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house',
-              ky: 'Менин үйүм', uz: 'Mening uyim'),
+          name: tr3('我的房屋', 'Менің үйім', 'Мой дом', 'My house', ky: 'Менин үйүм', uz: 'Mening uyim'),
           timestamp: DateTime.now().toUtc().toIso8601String(),
           newId: () => const Uuid().v4(),
           names: wishRoomNames());
@@ -673,9 +634,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
             '这套要求画不出来，换个大小或少几间试试',
             'Бұл талаппен сызу мүмкін болмады, өлшемін не бөлме санын өзгертіп көріңіз',
             'По этим пожеланиям начертить не удалось, измените размер или число комнат',
-            "Couldn't draw with these wishes; change the size or the number of rooms",
-            ky: 'Бул каалоолор менен чийүү мүмкүн болбоду; өлчөмдү же бөлмөлөрдүн санын өзгөртүңүз',
-            uz: 'Bu istaklar bilan chizib boʻlmadi; oʻlcham yoki xonalar sonini oʻzgartiring'));
+            "Couldn't draw with these wishes; change the size or the number of rooms", ky: 'Бул каалоолор менен чийүү мүмкүн болбоду; өлчөмдү же бөлмөлөрдүн санын өзгөртүңүз', uz: 'Bu istaklar bilan chizib boʻlmadi; oʻlcham yoki xonalar sonini oʻzgartiring'));
         return;
       }
       if (!mounted) return;
@@ -691,13 +650,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         if (mounted) await open(ProjectEntry(id, doc));
       } catch (e, s) {
         FirebaseSetup.report(e, s, where: 'home.create_planned');
-        message(tr3(
-            '无法创建，请检查存储空间',
-            'Жасау мүмкін емес, жадты тексеріңіз',
+        message(tr3('无法创建，请检查存储空间', 'Жасау мүмкін емес, жадты тексеріңіз',
             'Не удалось создать, проверьте свободное место',
-            "Couldn't create it; check free storage",
-            ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз',
-            uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
+            "Couldn't create it; check free storage", ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз', uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
       }
       return;
     }
@@ -708,13 +663,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       if (mounted) await open(ProjectEntry(id, doc));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.create_template');
-      message(tr3(
-          '无法创建，请检查存储空间',
-          'Жасау мүмкін емес, жадты тексеріңіз',
+      message(tr3('无法创建，请检查存储空间', 'Жасау мүмкін емес, жадты тексеріңіз',
           'Не удалось создать, проверьте свободное место',
-          "Couldn't create it; check free storage",
-          ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз',
-          uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
+          "Couldn't create it; check free storage", ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз', uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
     }
   }
 
@@ -766,13 +717,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       if (mounted) await open(ProjectEntry(id, doc));
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.create_design');
-      message(tr3(
-          '无法创建，请检查存储空间',
-          'Жасау мүмкін емес, жадты тексеріңіз',
+      message(tr3('无法创建，请检查存储空间', 'Жасау мүмкін емес, жадты тексеріңіз',
           'Не удалось создать, проверьте свободное место',
-          "Couldn't create it; check free storage",
-          ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз',
-          uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
+          "Couldn't create it; check free storage", ky: 'Түзүү мүмкүн болбоду; бош эстутумду текшериңиз', uz: 'Yaratib boʻlmadi; boʻsh xotirani tekshiring'));
     }
   }
 
@@ -781,8 +728,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     try {
       final file = await openFile(acceptedTypeGroups: [
         XTypeGroup(
-            label: tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design',
-                ky: 'Үй долбоору', uz: 'Uy loyihasi'),
+            label: tr3('房屋设计', 'Үй жобасы', 'Проект дома', 'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi'),
             // .house is what earlier versions exported; iOS knows it as data.
             extensions: const ['uisal', 'house'],
             uniformTypeIdentifiers: const ['com.yusal.uisal', 'public.data'])
@@ -793,9 +739,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
             '文件超过 10 MiB，无法打开',
             'Файл 10 MiB-тан үлкен, ашу мүмкін емес',
             'Файл больше 10 МиБ, открыть нельзя',
-            "The file is over 10 MiB and can't be opened",
-            ky: 'Файл 10 MiB ашык, аны ачуу мүмкүн эмес',
-            uz: 'Fayl 10 MiB dan katta, uni ochib boʻlmaydi'));
+            "The file is over 10 MiB and can't be opened", ky: 'Файл 10 MiB ашык, аны ачуу мүмкүн эмес', uz: 'Fayl 10 MiB dan katta, uni ochib boʻlmaydi'));
         return;
       }
       final loaded = await loadHouseStream(file.openRead(0, maxHouseBytes + 1),
@@ -810,19 +754,19 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.import_file');
       message(tr3('无法导入设计', 'Жобаны импорттау мүмкін емес',
-          'Не удалось импортировать проект', "Couldn't import the design",
-          ky: 'Долбоорду импорттоо мүмкүн болбоду',
-          uz: 'Loyihani import qilib boʻlmadi'));
+          'Не удалось импортировать проект',
+          "Couldn't import the design", ky: 'Долбоорду импорттоо мүмкүн болбоду', uz: 'Loyihani import qilib boʻlmadi'));
     }
   }
 
-  Future<bool> confirmDelete(String title, String name) => confirmAlert(context,
-      title: title,
-      body: name,
-      okStyle: FilledButton.styleFrom(
-          backgroundColor: Theme.of(context).colorScheme.error,
-          foregroundColor: Theme.of(context).colorScheme.onError),
-      ok: deleteText);
+  Future<bool> confirmDelete(String title, String name) =>
+      confirmAlert(context,
+          title: title,
+          body: name,
+          okStyle: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError),
+          ok: deleteText);
 
   @override
   Future<void> export(ProjectEntry entry, BuildContext anchor) async {
@@ -830,7 +774,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     final packed = packDesign(encodeHouse(doc, compact: true));
     final filename = '${exportBaseName(doc.meta.name)}.uisal';
     await _share(
-        XFile.fromData(packed, mimeType: 'application/x-uisal', name: filename),
+        XFile.fromData(packed,
+            mimeType: 'application/x-uisal', name: filename),
         filename,
         anchor);
   }
@@ -851,13 +796,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       }
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.export');
-      message(tr3(
-          '导出失败，请重试',
-          'Экспорт сәтсіз, қайталаңыз',
+      message(tr3('导出失败，请重试', 'Экспорт сәтсіз, қайталаңыз',
           'Не удалось экспортировать. Повторите.',
-          "Couldn't export. Try again.",
-          ky: 'Экспорттоо мүмкүн болбоду. Кайра аракет кылыңыз.',
-          uz: 'Eksport qilib boʻlmadi. Qayta urining.'));
+          "Couldn't export. Try again.", ky: 'Экспорттоо мүмкүн болбоду. Кайра аракет кылыңыз.', uz: 'Eksport qilib boʻlmadi. Qayta urining.'));
     }
   }
 
@@ -870,10 +811,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.rename');
-      message(tr3('改名失败', 'Атауын өзгерту сәтсіз', 'Не удалось переименовать',
-          "Couldn't rename",
-          ky: 'Атын өзгөртүү мүмкүн болбоду',
-          uz: 'Nomini oʻzgartirib boʻlmadi'));
+      message(tr3('改名失败', 'Атауын өзгерту сәтсіз', 'Не удалось переименовать', "Couldn't rename", ky: 'Атын өзгөртүү мүмкүн болбоду', uz: 'Nomini oʻzgartirib boʻlmadi'));
     }
   }
 
@@ -894,9 +832,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.duplicate');
-      message(tr3(
-          '复制失败', 'Көшіру сәтсіз', 'Не удалось скопировать', "Couldn't copy",
-          ky: 'Көчүрүү мүмкүн болбоду', uz: 'Nusxa olib boʻlmadi'));
+      message(tr3('复制失败', 'Көшіру сәтсіз', 'Не удалось скопировать', "Couldn't copy", ky: 'Көчүрүү мүмкүн болбоду', uz: 'Nusxa olib boʻlmadi'));
     }
   }
 
@@ -921,22 +857,15 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.delete');
-      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete",
-          ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
+      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
       return;
     }
     if (!mounted) return;
     showToast(
         context,
-        tr3(
-            '「${entry.document.meta.name}」已移到回收站',
-            '«${entry.document.meta.name}» себетке жіберілді',
-            '«${entry.document.meta.name}» в корзине',
-            '“${entry.document.meta.name}” moved to the bin',
-            ky: '«${entry.document.meta.name}» себетке жөнөтүлдү',
-            uz: '“${entry.document.meta.name}” savatga oʻtkazildi'),
-        actionLabel: tr3('撤销', 'Қайтару', 'Отменить', 'Undo',
-            ky: 'Кайтаруу', uz: 'Qaytarish'), action: () async {
+        tr3('「${entry.document.meta.name}」已移到回收站', '«${entry.document.meta.name}» себетке жіберілді', '«${entry.document.meta.name}» в корзине', '“${entry.document.meta.name}” moved to the bin', ky: '«${entry.document.meta.name}» себетке жөнөтүлдү', uz: '“${entry.document.meta.name}” savatga oʻtkazildi'),
+        actionLabel: tr3('撤销', 'Қайтару', 'Отменить', 'Undo', ky: 'Кайтаруу', uz: 'Qaytarish'),
+        action: () async {
       try {
         // The same id and place: its backup and its post still know it.
         await store.restoreProject(entry.id);
@@ -944,10 +873,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         await refresh();
       } catch (e, s) {
         FirebaseSetup.report(e, s, where: 'home.undelete');
-        message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть',
-            "Couldn't bring it back",
-            ky: 'Калыбына келтирүү мүмкүн болгон жок',
-            uz: 'Qaytarib boʻlmadi'));
+        message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
       }
     });
   }
@@ -965,9 +891,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.restore');
-      message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть',
-          "Couldn't bring it back",
-          ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
+      message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
     }
   }
 
@@ -978,8 +902,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.purge');
-      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete",
-          ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
+      message(tr3('删除失败', 'Жою сәтсіз', 'Не удалось удалить', "Couldn't delete", ky: 'Өчүрүү мүмкүн болбоду', uz: 'Oʻchirib boʻlmadi'));
     }
   }
 
@@ -993,9 +916,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     return doc;
   }
 
-  String get _versionWontOpen => tr3('这一版打不开', 'Бұл нұсқа ашылмайды',
-      'Эта версия не открывается', "This version won't open",
-      ky: 'Бул версия ачылбайт', uz: 'Bu versiya ochilmaydi');
+  String get _versionWontOpen => tr3('这一版打不开', 'Бұл нұсқа ашылмайды', 'Эта версия не открывается', "This version won't open", ky: 'Бул версия ачылбайт', uz: 'Bu versiya ochilmaydi');
 
   @override
   Future<bool> restoreVersion(String id, ProjectVersion version) async {
@@ -1008,9 +929,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
       return ok;
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.restore_version');
-      message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть',
-          "Couldn't bring it back",
-          ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
+      message(tr3('没能恢复', 'Қалпына келтіру сәтсіз', 'Не удалось вернуть', "Couldn't bring it back", ky: 'Калыбына келтирүү мүмкүн болгон жок', uz: 'Qaytarib boʻlmadi'));
       return false;
     }
   }
@@ -1019,19 +938,12 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   Future<void> exportCorrupt(String id, BuildContext anchor) async {
     final bytes = await store.recoveryBytes(id);
     if (bytes == null) {
-      message(tr3(
-          '文件不在了，没法导出',
-          'Файл жоқ, экспорттау мүмкін емес',
-          'Файла нет, экспортировать нечего',
-          'The file is gone; nothing to export',
-          ky: 'Файл жок, экспорттоого эч нерсе жок',
-          uz: 'Fayl yoʻq, eksport qilib boʻlmaydi'));
+      message(tr3('文件不在了，没法导出', 'Файл жоқ, экспорттау мүмкін емес', 'Файла нет, экспортировать нечего', 'The file is gone; nothing to export', ky: 'Файл жок, экспорттоого эч нерсе жок', uz: 'Fayl yoʻq, eksport qilib boʻlmaydi'));
       return;
     }
     if (!anchor.mounted) return;
     await _share(
-        XFile.fromData(bytes,
-            mimeType: 'application/x-uisal', name: '$id.uisal'),
+        XFile.fromData(bytes, mimeType: 'application/x-uisal', name: '$id.uisal'),
         '$id.uisal',
         anchor);
   }
@@ -1039,13 +951,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   @override
   Future<void> deleteCorrupt(String id) async {
     if (!await confirmDelete(
-        tr3(
-            '删除无法打开的设计？',
-            'Ашылмайтын жобаны жою керек пе?',
+        tr3('删除无法打开的设计？', 'Ашылмайтын жобаны жою керек пе?',
             'Удалить проект, который не открывается?',
-            "Delete the design that won't open?",
-            ky: 'Ачылбаган долбоорду өчүрөсүзбү?',
-            uz: 'Ochilmaydigan loyiha oʻchirilsinmi?'),
+            "Delete the design that won't open?", ky: 'Ачылбаган долбоорду өчүрөсүзбү?', uz: 'Ochilmaydigan loyiha oʻchirilsinmi?'),
         id)) {
       return;
     }
@@ -1100,11 +1008,10 @@ class _HouseHomeState extends ConsumerState<HouseHome>
               children: [
                 Text(
                     embedded
-                        ? tr3('我的设计', 'Жобаларым', 'Мои проекты', 'My designs',
-                            ky: 'Менин долбоорлорум', uz: 'Mening loyihalarim')
+                        ? tr3('我的设计', 'Жобаларым', 'Мои проекты', 'My designs', ky: 'Менин долбоорлорум', uz: 'Mening loyihalarim')
                         : tr3('自建房设计工具', 'Үй жобалау құралы',
-                            'Проектирование дома', 'House design',
-                            ky: 'Үй долбоору', uz: 'Uy loyihasi'),
+                            'Проектирование дома',
+                            'House design', ky: 'Үй долбоору', uz: 'Uy loyihasi'),
                     style: const TextStyle(
                         fontSize: 22, fontWeight: FontWeight.w700)),
                 if (!embedded)
@@ -1113,48 +1020,32 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                           '定长宽 · 拖出隔墙 · 放门窗 · 看 3D',
                           'өлшем · қабырға · есік-терезе · 3D',
                           'размеры · стены · окна и двери · 3D',
-                          'dimensions · walls · windows and doors · 3D',
-                          ky: 'өлчөмдөр · дубалдар · терезе-эшиктер · 3D',
-                          uz: 'oʻlchamlar · devorlar · deraza va eshiklar · 3D'),
+                          'dimensions · walls · windows and doors · 3D', ky: 'өлчөмдөр · дубалдар · терезе-эшиктер · 3D', uz: 'oʻlchamlar · devorlar · deraza va eshiklar · 3D'),
                       style: mono(size: 12, color: t.muted)),
               ]),
           Wrap(spacing: 8, runSpacing: 8, children: [
             if (!embedded)
               FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Seg<AppLang>(
-                      label: 'Тіл / 语言 / Language',
-                      value: app.lang,
-                      items: languageNames,
-                      onChanged: choose.setLang)),
+                fit: BoxFit.scaleDown,
+                child: Seg<AppLang>(
+                  label: 'Тіл / 语言 / Language',
+                  value: app.lang,
+                  items: languageNames,
+                  onChanged: choose.setLang)),
             if (!embedded)
               Seg<ThemeChoice>(
                   value: app.theme,
                   items: [
-                    (
-                      ThemeChoice.auto,
-                      tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto',
-                          ky: '◐ Авто', uz: '◐ Avto')
-                    ),
-                    (
-                      ThemeChoice.day,
-                      tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day',
-                          ky: '☀ Күндүз', uz: '☀ Kunduzi')
-                    ),
-                    (
-                      ThemeChoice.night,
-                      tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night',
-                          ky: '☾ Түн', uz: '☾ Tun')
-                    ),
+                    (ThemeChoice.auto, tr3('◐ 自动', '◐ Авто', '◐ Авто', '◐ Auto', ky: '◐ Авто', uz: '◐ Avto')),
+                    (ThemeChoice.day, tr3('☀ 日间', '☀ Күндіз', '☀ День', '☀ Day', ky: '☀ Күндүз', uz: '☀ Kunduzi')),
+                    (ThemeChoice.night, tr3('☾ 夜间', '☾ Түн', '☾ Ночь', '☾ Night', ky: '☾ Түн', uz: '☾ Tun')),
                   ],
                   onChanged: choose.setTheme),
             Btn(
-                label: tr3('导入', 'Импорт', 'Импорт', 'Import',
-                    ky: 'Импорт', uz: 'Import'),
+                label: tr3('导入', 'Импорт', 'Импорт', 'Import', ky: 'Импорт', uz: 'Import'),
                 icon: YIcons.doc,
-                tooltip: tr3('导入 .uisal', '.uisal файлын ашу', 'Открыть .uisal',
-                    'Open .uisal',
-                    ky: '.uisal файлын ачуу', uz: '.uisal faylini ochish'),
+                tooltip: tr3(
+                    '导入 .uisal', '.uisal файлын ашу', 'Открыть .uisal', 'Open .uisal', ky: '.uisal файлын ачуу', uz: '.uisal faylini ochish'),
                 onPressed: import),
           ]),
         ]);
@@ -1162,13 +1053,9 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(
-              tr3(
-                  '从长宽开始，设计你的家',
-                  'Өлшемнен бастап, үйіңізді жобалаңыз',
+              tr3('从长宽开始，设计你的家', 'Өлшемнен бастап, үйіңізді жобалаңыз',
                   'Начните с размеров и спроектируйте свой дом',
-                  'Start with dimensions and design your house',
-                  ky: 'Өлчөмдөрдөн баштап, үйүңүздү долбоорлоңуз',
-                  uz: 'Oʻlchamlardan boshlab uyingizni loyihalang'),
+                  'Start with dimensions and design your house', ky: 'Өлчөмдөрдөн баштап, үйүңүздү долбоорлоңуз', uz: 'Oʻlchamlardan boshlab uyingizni loyihalang'),
               style: TextStyle(
                   fontSize: width < 420 ? 22 : 28,
                   fontWeight: FontWeight.w700,
@@ -1179,9 +1066,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                   '定长宽 · 拖出隔墙 · 放门窗与家具 · 看 3D 与室内漫游 · 构造与工程量',
                   'Өлшем · қабырға · есік-терезе мен жиһаз · 3D және ішкі серуен · құрылым мен көлем',
                   'Размеры · стены · окна, двери и мебель · 3D и прогулка внутри · конструкции и объёмы',
-                  'Dimensions · walls · windows, doors and furniture · 3D and walk-through · structure and quantities',
-                  ky: 'Өлчөмдөр · дубалдар · терезе, эшик жана эмерек · 3D жана кыдыруу · конструкция жана көлөмдөр',
-                  uz: 'Oʻlchamlar · devorlar · deraza, eshik va mebel · 3D va aylanish · konstruksiya va miqdorlar'),
+                  'Dimensions · walls · windows, doors and furniture · 3D and walk-through · structure and quantities', ky: 'Өлчөмдөр · дубалдар · терезе, эшик жана эмерек · 3D жана кыдыруу · конструкция жана көлөмдөр', uz: 'Oʻlchamlar · devorlar · deraza, eshik va mebel · 3D va aylanish · konstruksiya va miqdorlar'),
               style: TextStyle(color: t.muted)),
           const SizedBox(height: 16),
           Wrap(spacing: 10, runSpacing: 10, children: [
@@ -1192,17 +1077,14 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                 icon: const Icon(YIcons.add),
                 label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(tr3(
-                        '新建设计', 'Жаңа жоба', 'Новый проект', 'New design',
-                        ky: 'Жаңы долбоор', uz: 'Yangi loyiha')))),
+                    child: Text(tr3('新建设计', 'Жаңа жоба', 'Новый проект', 'New design', ky: 'Жаңы долбоор', uz: 'Yangi loyiha')))),
             OutlinedButton.icon(
                 onPressed: createFromTemplate,
                 icon: const Icon(YIcons.grid),
                 label: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(tr3('也可以从示例开始', 'Үлгіден бастау',
-                        'Начать с примера', 'Start from an example',
-                        ky: 'Мисалдан баштоо', uz: 'Namunadan boshlash')))),
+                    child: Text(tr3(
+                        '也可以从示例开始', 'Үлгіден бастау', 'Начать с примера', 'Start from an example', ky: 'Мисалдан баштоо', uz: 'Namunadan boshlash')))),
           ]),
         ]));
     return Scaffold(
@@ -1224,11 +1106,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                             featuredCard(width),
                           ],
                           const SizedBox(height: 24),
-                          Text(
-                              tr3('最近设计', 'Соңғы жобалар', 'Недавние проекты',
-                                  'Recent designs',
-                                  ky: 'Акыркы долбоорлор',
-                                  uz: 'Soʻnggi loyihalar'),
+                          Text(tr3('最近设计', 'Соңғы жобалар', 'Недавние проекты', 'Recent designs', ky: 'Акыркы долбоорлор', uz: 'Soʻnggi loyihalar'),
                               style: const TextStyle(
                                   fontSize: 18, fontWeight: FontWeight.w700)),
                           const SizedBox(height: 10),
@@ -1243,36 +1121,28 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                                         '还没有设计，创建你的第一栋房屋。',
                                         'Әзірге жоба жоқ, алғашқы үйіңізді жасаңыз.',
                                         'Проектов пока нет. Создайте свой первый дом.',
-                                        'No designs yet. Create your first house.',
-                                        ky: 'Азырынча долбоор жок. Биринчи үйүңүздү түзүңүз.',
-                                        uz: 'Hozircha loyiha yoʻq. Birinchi uyingizni yarating.'),
+                                        'No designs yet. Create your first house.', ky: 'Азырынча долбоор жок. Биринчи үйүңүздү түзүңүз.', uz: 'Hozircha loyiha yoʻq. Birinchi uyingizni yarating.'),
                                     style: TextStyle(color: t.muted))),
                           for (final entry in store.corruptProjects.entries)
                             Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: Sheet(
-                                    child: ListTile(
-                                        contentPadding: tilePad,
+                                    child: ListTile(contentPadding: tilePad, 
                                         leading: Icon(YIcons.alert,
                                             color: t.crit),
                                         title: Text(entry.key),
-                                        subtitle:
-                                            Text(corruptReason(entry.value)),
-                                        trailing: entry.value == newerFile
-                                            ? null
-                                            : IconButton(
-                                                tooltip: tr3(
-                                                    '删除损坏的设计',
-                                                    'Бүлінген жобаны жою',
-                                                    'Удалить повреждённый проект',
-                                                    'Delete the damaged design',
-                                                    ky:
-                                                        'Бузулган долбоорду өчүрүү',
-                                                    uz:
-                                                        'Buzilgan loyihani oʻchirish'),
-                                                icon: const Icon(YIcons.delete),
-                                                onPressed: () => deleteCorrupt(
-                                                    entry.key))))),
+                                        subtitle: Text(
+                                            corruptReason(entry.value)),
+                                        trailing: entry.value == newerFile ? null : IconButton(
+                                            tooltip: tr3(
+                                                '删除损坏的设计',
+                                                'Бүлінген жобаны жою',
+                                                'Удалить повреждённый проект',
+                                                'Delete the damaged design', ky: 'Бузулган долбоорду өчүрүү', uz: 'Buzilgan loyihani oʻchirish'),
+                                            icon: const Icon(
+                                                YIcons.delete),
+                                            onPressed: () =>
+                                                deleteCorrupt(entry.key))))),
                           LayoutBuilder(builder: (context, c) {
                             final columns =
                                 math.max(1, (c.maxWidth / 280).floor());
@@ -1333,9 +1203,8 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                             style: mono(size: 12, color: t.muted)),
                       ])),
                   PopupMenuButton<String>(
-                    tooltip: tr3('项目操作', 'Жоба әрекеттері',
-                        'Действия с проектом', 'Design actions',
-                        ky: 'Долбоор боюнча аракеттер', uz: 'Loyiha amallari'),
+                    tooltip:
+                        tr3('项目操作', 'Жоба әрекеттері', 'Действия с проектом', 'Design actions', ky: 'Долбоор боюнча аракеттер', uz: 'Loyiha amallari'),
                     onSelected: (action) async {
                       switch (action) {
                         case 'edit':
@@ -1355,41 +1224,34 @@ class _HouseHomeState extends ConsumerState<HouseHome>
                     itemBuilder: (_) => [
                       PopupMenuItem(
                           value: 'edit',
-                          child: Text(tr3(
-                              '编辑设计', 'Жобаны өңдеу', 'Редактировать', 'Edit',
-                              ky: 'Түзөтүү', uz: 'Tahrirlash'))),
+                          child: Text(
+                              tr3('编辑设计', 'Жобаны өңдеу', 'Редактировать', 'Edit', ky: 'Түзөтүү', uz: 'Tahrirlash'))),
                       if (widget.onPublishPost != null)
                         PopupMenuItem(
                             value: 'post',
                             child: Text(tr3('发布作品', 'Жобаны жариялау',
-                                'Опубликовать проект', 'Publish the design',
-                                ky: 'Долбоорду жарыялоо',
-                                uz: 'Loyihani eʼlon qilish'))),
+                                'Опубликовать проект',
+                                'Publish the design', ky: 'Долбоорду жарыялоо', uz: 'Loyihani eʼlon qilish'))),
                       if (widget.onFindBuilders != null)
                         PopupMenuItem(
                             value: 'builders',
-                            child: Text(tr3('找施工方', 'Мердігер табу',
-                                'Найти подрядчика', 'Find a contractor',
-                                ky: 'Подрядчы табуу', uz: 'Pudratchi topish'))),
+                            child: Text(tr3(
+                                '找施工方', 'Мердігер табу', 'Найти подрядчика', 'Find a contractor', ky: 'Подрядчы табуу', uz: 'Pudratchi topish'))),
                       PopupMenuItem(
                           value: 'export',
                           child: Text(tr3('导出设计文件', 'Жоба файлын экспорттау',
-                              'Экспорт файла проекта', 'Export the design file',
-                              ky: 'Долбоор файлын экспорттоо',
-                              uz: 'Loyiha faylini eksport qilish'))),
+                              'Экспорт файла проекта',
+                              'Export the design file', ky: 'Долбоор файлын экспорттоо', uz: 'Loyiha faylini eksport qilish'))),
                       if (widget.onBackup != null)
                         PopupMenuItem(
                             value: 'backup',
-                            child: Text(tr3('备份', 'Сақтық көшірме',
-                                'Резервная копия', 'Backup',
-                                ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa'))),
+                            child: Text(tr3(
+                                '备份', 'Сақтық көшірме', 'Резервная копия', 'Backup', ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa'))),
                       const PopupMenuDivider(),
                       PopupMenuItem(
                           value: 'delete',
-                          child: Text(tr3('删除设计', 'Жобаны жою',
-                              'Удалить проект', 'Delete the design',
-                              ky: 'Долбоорду өчүрүү',
-                              uz: 'Loyihani oʻchirish'))),
+                          child: Text(
+                              tr3('删除设计', 'Жобаны жою', 'Удалить проект', 'Delete the design', ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'))),
                     ],
                   ),
                 ]))));
@@ -1426,34 +1288,23 @@ class _HouseHomeState extends ConsumerState<HouseHome>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          TagPill(
-              tr3('示例', 'Үлгі', 'Пример', 'Example', ky: 'Мисал', uz: 'Namuna'),
-              t.accent),
+          TagPill(tr3('示例', 'Үлгі', 'Пример', 'Example', ky: 'Мисал', uz: 'Namuna'), t.accent),
           const SizedBox(height: 6),
           Text(
               tr3('哈萨克乡村住宅 10×13', 'Қазақ ауыл үйі 10×13',
-                  'Казахский сельский дом 10×13', 'Kazakh village house 10×13',
-                  ky: 'Казак айылындагы үй 10×13',
-                  uz: 'Qozoq qishlogʻidagi uy 10×13'),
+                  'Казахский сельский дом 10×13',
+                  'Kazakh village house 10×13', ky: 'Казак айылындагы үй 10×13', uz: 'Qozoq qishlogʻidagi uy 10×13'),
               style:
                   const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(
-              tr3(
-                  '一层 · 外墙 400 mm · 平屋顶 · 8 个房间。',
-                  'Бір қабат · сыртқы қабырға 400 мм · тегіс шатыр · 8 бөлме.',
-                  'Один этаж · наружные стены 400 мм · плоская крыша · 8 комнат.',
-                  'One floor · 400 mm outer walls · flat roof · 8 rooms.',
-                  ky: 'Бир кабат · 400 мм сырткы дубалдар · жалпак чатыр · 8 бөлмө.',
-                  uz: 'Bir qavat · 400 mm tashqi devorlar · tekis tom · 8 xona.'),
+              tr3('一层 · 外墙 400 mm · 平屋顶 · 8 个房间。', 'Бір қабат · сыртқы қабырға 400 мм · тегіс шатыр · 8 бөлме.', 'Один этаж · наружные стены 400 мм · плоская крыша · 8 комнат.', 'One floor · 400 mm outer walls · flat roof · 8 rooms.', ky: 'Бир кабат · 400 мм сырткы дубалдар · жалпак чатыр · 8 бөлмө.', uz: 'Bir qavat · 400 mm tashqi devorlar · tekis tom · 8 xona.'),
               style: TextStyle(color: t.muted, height: 1.5)),
           const SizedBox(height: 12),
           FilledButton.icon(
               onPressed: () => createFromTemplate('kz'),
               icon: const Icon(YIcons.openExternal, size: 18),
-              label: Text(tr3(
-                  '打开这个示例', 'Үлгіні ашу', 'Открыть пример', 'Open the example',
-                  ky: 'Мисалды ачуу', uz: 'Namunani ochish'))),
+              label: Text(tr3('打开这个示例', 'Үлгіні ашу', 'Открыть пример', 'Open the example', ky: 'Мисалды ачуу', uz: 'Namunani ochish'))),
         ]);
     return Sheet(
         padding: const EdgeInsets.all(14),

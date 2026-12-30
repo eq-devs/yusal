@@ -41,8 +41,10 @@ const regionPlaces = <String, (double, double)>{
 /// where the phone's clock says.
 ({double hour, SunDay day}) sunNow(String? region, DateTime now) {
   final place = regionPlaces[region];
-  final offset = place == null ? now.timeZoneOffset.inMinutes / 60 : 5.0;
-  final local = now.toUtc().add(Duration(minutes: (offset * 60).round()));
+  final offset =
+      place == null ? now.timeZoneOffset.inMinutes / 60 : 5.0;
+  final local =
+      now.toUtc().add(Duration(minutes: (offset * 60).round()));
   final (lat, lon) = place ?? (43.0, offset * 15);
   return (
     hour: local.hour + local.minute / 60,
@@ -100,8 +102,7 @@ extension SceneDockPart on HouseEditorState {
                       icon: const Icon(YIcons.close, size: 20)),
                 ]),
                 for (final child in children)
-                  Padding(
-                      padding: const EdgeInsets.only(right: 12), child: child),
+                  Padding(padding: const EdgeInsets.only(right: 12), child: child),
               ]));
 
   /// A name and, beside it, what there is to say about it.
@@ -169,8 +170,8 @@ extension SceneDockPart on HouseEditorState {
         ]));
   }
 
-  String get sceneAngleName =>
-      tr3('角度', 'Бұрыш', 'Ракурс', 'Angle', ky: 'Бурч', uz: 'Burchak');
+  String get sceneAngleName => tr3('角度', 'Бұрыш', 'Ракурс', 'Angle',
+      ky: 'Бурч', uz: 'Burchak');
 
   String get sceneShowName => tr3('显示', 'Көрсету', 'Показать', 'Show',
       ky: 'Көрсөтүү', uz: 'Koʻrsatish');
@@ -191,8 +192,10 @@ extension SceneDockPart on HouseEditorState {
         title: panelTitle(sceneShowName, ''),
         children: [
           fadeRow([
-            toggle(tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
-                s.roof, (v) => s.copyWith(roof: v)),
+            toggle(
+                tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+                s.roof,
+                (v) => s.copyWith(roof: v)),
             toggle(
                 tr3('家具', 'Жиһаз', 'Мебель', 'Furniture',
                     ky: 'Эмерек', uz: 'Mebel'),
@@ -204,10 +207,8 @@ extension SceneDockPart on HouseEditorState {
                 s.foundation,
                 (v) => s.copyWith(foundation: v)),
             if (history.present.extras.site != null)
-              toggle(
-                  tr3('院子', 'Аула', 'Двор', 'Yard', ky: 'Короо', uz: 'Hovli'),
-                  s.site,
-                  (v) => s.copyWith(site: v)),
+              toggle(tr3('院子', 'Аула', 'Двор', 'Yard', ky: 'Короо', uz: 'Hovli'),
+                  s.site, (v) => s.copyWith(site: v)),
           ]),
           const SizedBox(height: 8),
           fadeRow([
@@ -254,7 +255,8 @@ extension SceneDockPart on HouseEditorState {
                   '${dec(v.toStringAsFixed(2))} $unitM',
               onChangeStart: (_) => update(() => sceneAdjusting = true),
               onChangeEnd: (_) => update(() => sceneAdjusting = false),
-              onChanged: (v) => setScene(s.copyWith(cutHeight: v, cut: true))),
+              onChanged: (v) =>
+                  setScene(s.copyWith(cutHeight: v, cut: true))),
         ]);
   }
 
@@ -263,7 +265,8 @@ extension SceneDockPart on HouseEditorState {
     final t = Tokens.of(context);
     // As the scene has it: a dark app opens in the evening.
     final s = sceneSettings.copyWith(dark: t.dark);
-    final now = sunNow(history.present.extras.cost.region, DateTime.now());
+    final now =
+        sunNow(history.present.extras.cost.region, DateTime.now());
     final day = now.day;
     void show(double hour) {
       hourTicks.update(hour);
@@ -281,8 +284,8 @@ extension SceneDockPart on HouseEditorState {
           const SizedBox(width: 8),
           Btn(
               key: const Key('scene-now'),
-              label:
-                  tr3('现在', 'Қазір', 'Сейчас', 'Now', ky: 'Азыр', uz: 'Hozir'),
+              label: tr3('现在', 'Қазір', 'Сейчас', 'Now',
+                  ky: 'Азыр', uz: 'Hozir'),
               onPressed: () {
                 Haptic.tick();
                 show(now.hour);
@@ -297,14 +300,16 @@ extension SceneDockPart on HouseEditorState {
               onStart: hourTicks.reset,
               onChanged: show),
           const SizedBox(height: 4),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(
-                '${tr3('日出', 'Күн шығуы', 'Восход', 'Sunrise', ky: 'Күн чыгыш', uz: 'Quyosh chiqishi')} ${clockText(day.rise)}',
-                style: small),
-            Text(
-                '${tr3('日落', 'Күн батуы', 'Закат', 'Sunset', ky: 'Күн батыш', uz: 'Quyosh botishi')} ${clockText(day.set)}',
-                style: small),
-          ]),
+          Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                    '${tr3('日出', 'Күн шығуы', 'Восход', 'Sunrise', ky: 'Күн чыгыш', uz: 'Quyosh chiqishi')} ${clockText(day.rise)}',
+                    style: small),
+                Text(
+                    '${tr3('日落', 'Күн батуы', 'Закат', 'Sunset', ky: 'Күн батыш', uz: 'Quyosh botishi')} ${clockText(day.set)}',
+                    style: small),
+              ]),
         ]);
   }
 
@@ -315,8 +320,8 @@ extension SceneDockPart on HouseEditorState {
       return m < 60
           ? tr3('$m 分', '$m мин', '$m мин', '$m min',
               ky: '$m мүн', uz: '$m daqiqa')
-          : tr3(
-              '${m ~/ 60} 小时', '${m ~/ 60} сағ', '${m ~/ 60} ч', '${m ~/ 60} h',
+          : tr3('${m ~/ 60} 小时', '${m ~/ 60} сағ', '${m ~/ 60} ч',
+              '${m ~/ 60} h',
               ky: '${m ~/ 60} саат', uz: '${m ~/ 60} soat');
     }
 
@@ -388,8 +393,8 @@ extension SceneDockPart on HouseEditorState {
     final look = Btn(
         key: const Key('scene-exterior'),
         icon: YIcons.palette,
-        label: tr3(
-            '饰面和颜色', 'Әрлеу мен түс', 'Отделка и цвет', 'Finish and colour',
+        label: tr3('饰面和颜色', 'Әрлеу мен түс', 'Отделка и цвет',
+            'Finish and colour',
             ky: 'Жасалга жана түс', uz: 'Pardoz va rang'),
         onPressed: chooseExterior);
     return switch (part) {
@@ -429,8 +434,8 @@ extension SceneDockPart on HouseEditorState {
         clipBehavior: Clip.antiAlias,
         child: IconButton(
             key: const ValueKey('scene-fit'),
-            tooltip: tr3(
-                '适配画面', 'Экранға сыйғызу', 'Вписать в экран', 'Fit to screen',
+            tooltip: tr3('适配画面', 'Экранға сыйғызу', 'Вписать в экран',
+                'Fit to screen',
                 ky: 'Экранга батыруу', uz: 'Ekranga sigʻdirish'),
             constraints: const BoxConstraints(minWidth: 52, minHeight: 52),
             onPressed: refitScene,
@@ -503,8 +508,8 @@ class DayTrack extends StatelessWidget {
               semanticFormatterCallback: label,
               onChangeStart: (_) => onStart(),
               // Five minutes a step; midnight is 0:00, not 24:00.
-              onChanged: (v) => onChanged(
-                  math.min((v * 12).roundToDouble() / 12, 23 + 55 / 60)))),
+              onChanged: (v) =>
+                  onChanged(math.min((v * 12).roundToDouble() / 12, 23 + 55 / 60)))),
     ]);
   }
 }

@@ -22,9 +22,9 @@ extension CostHomePart on HouseEditorState {
       costJourney(estimate, funds: funds, paid: paidSoFar);
 
   /// Something in it has no price, so it can only come to more.
-  String atLeast(String sum) =>
-      tr3('至少 $sum', 'кемінде $sum', 'от $sum', 'at least $sum',
-          ky: 'кеминде $sum', uz: 'kamida $sum');
+  String atLeast(String sum) => tr3(
+      '至少 $sum', 'кемінде $sum', 'от $sum', 'at least $sum',
+      ky: 'кеминде $sum', uz: 'kamida $sum');
 
   /// The total as it is written away from this page: with something
   /// unpriced it can only be more.
@@ -46,16 +46,12 @@ extension CostHomePart on HouseEditorState {
   String costVerdict(CostJourney j) {
     if (j.done) {
       return estimate.missing.isEmpty
-          ? tr3(
-              '预计够把整栋房子盖完',
-              'Үйді аяқтауға жетуі керек',
+          ? tr3('预计够把整栋房子盖完', 'Үйді аяқтауға жетуі керек',
               'Должно хватить на весь дом',
               'Should be enough for the whole house',
               ky: 'Үйдү бүтүрүүгө жетиши керек',
               uz: 'Uyni bitirishga yetishi kerak')
-          : tr3(
-              '有价格的部分都够了',
-              'Бағасы белгілі бөлігіне жетеді',
+          : tr3('有价格的部分都够了', 'Бағасы белгілі бөлігіне жетеді',
               'Хватает на всё, у чего есть цена',
               'Enough for all that has a price',
               ky: 'Баасы белгилүү бөлүгүнө жетет',
@@ -80,8 +76,8 @@ extension CostHomePart on HouseEditorState {
         if (keys.length > 2) '+${keys.length - 2}',
       ].join(appLang == AppLang.zh ? '、' : ', ');
 
-  String get _undoText =>
-      tr3('撤销', 'Қайтару', 'Вернуть', 'Undo', ky: 'Кайтаруу', uz: 'Qaytarish');
+  String get _undoText => tr3('撤销', 'Қайтару', 'Вернуть', 'Undo',
+      ky: 'Кайтаруу', uz: 'Qaytarish');
 
   /// What the last change did to the total, and the way back.
   Widget costChangeBar() {
@@ -99,19 +95,17 @@ extension CostHomePart on HouseEditorState {
               child: InkWell(
                   onTap: openChange,
                   child: Padding(
-                      padding:
-                          const EdgeInsetsDirectional.fromSTEB(16, 16, 8, 16),
-                      child: Semantics(
-                          liveRegion: true,
-                          child: Text(changeNote ?? '',
-                              key: const Key('change-note'),
-                              style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: ink,
-                                  fontFeatures: _figures)))))),
-          if (changeWas != null)
-            Icon(YIcons.chevronRight, size: 16, color: ink),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 8, 16),
+                  child: Semantics(
+                      liveRegion: true,
+                      child: Text(changeNote ?? '',
+                          key: const Key('change-note'),
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: ink,
+                              fontFeatures: _figures)))))),
+          if (changeWas != null) Icon(YIcons.chevronRight, size: 16, color: ink),
           if (history.canUndo)
             TextButton(
                 key: const Key('phone-undo'),
@@ -120,7 +114,8 @@ extension CostHomePart on HouseEditorState {
                     minimumSize: const Size(64, 52),
                     padding: const EdgeInsets.symmetric(horizontal: 16)),
                 onPressed: undo,
-                child: Text(_undoText,
+                child: Text(
+                    _undoText,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700))),
         ]));

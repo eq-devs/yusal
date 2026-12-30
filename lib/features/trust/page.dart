@@ -22,16 +22,10 @@ Future<void> reportContent(
     BuildContext context, ReportTarget target, String targetId) async {
   if (!await requireLogin(context) || !context.mounted) return;
   final code = await pickOne<String>(
-      context,
-      tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report',
-          ky: 'Арыздын себеби', uz: 'Shikoyat sababi'),
-      [
-        for (final c in _reportReasons) (c, reasonCodeText(c)),
-        (
-          'other',
-          tr3('其他', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa')
-        ),
-      ]);
+      context, tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report', ky: 'Арыздын себеби', uz: 'Shikoyat sababi'), [
+    for (final c in _reportReasons) (c, reasonCodeText(c)),
+    ('other', tr3('其他', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa')),
+  ]);
   if (code == null || !context.mounted) return;
   var reason = 'code:$code';
   // Drafts are the signed-in account's own; a report goes out as the
@@ -40,14 +34,9 @@ Future<void> reportContent(
   final key = '$me/report/$targetId';
   if (code == 'other') {
     final text = await askText(
-        context,
-        tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report',
-            ky: 'Арыздын себеби', uz: 'Shikoyat sababi'),
-        hint: tr3('说明发生了什么', 'Не болғанын жазыңыз', 'Опишите, что произошло',
-            'Describe what happened',
-            ky: 'Эмне болгонун сүрөттөңүз', uz: 'Nima boʻlganini tasvirlang'),
-        ok: tr3('提交', 'Жіберу', 'Отправить', 'Send',
-            ky: 'Жөнөтүү', uz: 'Yuborish'),
+        context, tr3('举报原因', 'Шағым себебі', 'Причина жалобы', 'Reason for the report', ky: 'Арыздын себеби', uz: 'Shikoyat sababi'),
+        hint: tr3('说明发生了什么', 'Не болғанын жазыңыз', 'Опишите, что произошло', 'Describe what happened', ky: 'Эмне болгонун сүрөттөңүз', uz: 'Nima boʻlganini tasvirlang'),
+        ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
         initial: _drafts[key] ?? '',
         watch: context.session.changes,
         stillValid: () =>
@@ -63,13 +52,9 @@ Future<void> reportContent(
           .read(moderationRepositoryProvider)
           .report(target, targetId, reason)
           .then((_) => true),
-      success: tr3(
-          '已提交，审核人员会处理并告诉你结果',
-          'Жіберілді, нәтижесін хабарлаймыз',
+      success: tr3('已提交，审核人员会处理并告诉你结果', 'Жіберілді, нәтижесін хабарлаймыз',
           'Жалоба отправлена, мы сообщим о результате',
-          "Report sent; we'll let you know the outcome",
-          ky: 'Арыз жөнөтүлдү; жыйынтыгын билдиребиз',
-          uz: 'Shikoyat yuborildi; natijasini maʼlum qilamiz'));
+          "Report sent; we'll let you know the outcome", ky: 'Арыз жөнөтүлдү; жыйынтыгын билдиребиз', uz: 'Shikoyat yuborildi; natijasini maʼlum qilamiz'));
   if (sent == true) _drafts.remove(key);
 }
 
@@ -78,16 +63,8 @@ Future<void> reportOrBlock(
     BuildContext context, ReportTarget target, String targetId,
     {required String accountId, required String name}) async {
   final c = await pickOne<String>(context, name, [
-    (
-      'report',
-      tr3('举报', 'Шағымдану', 'Пожаловаться', 'Report',
-          ky: 'Арыз берүү', uz: 'Shikoyat qilish')
-    ),
-    (
-      'block',
-      tr3('拉黑这个人', 'Бұл адамды бұғаттау', 'Заблокировать', 'Block this person',
-          ky: 'Бул адамды бөгөттөө', uz: 'Bu odamni bloklash')
-    ),
+    ('report', tr3('举报', 'Шағымдану', 'Пожаловаться', 'Report', ky: 'Арыз берүү', uz: 'Shikoyat qilish')),
+    ('block', tr3('拉黑这个人', 'Бұл адамды бұғаттау', 'Заблокировать', 'Block this person', ky: 'Бул адамды бөгөттөө', uz: 'Bu odamni bloklash')),
   ]);
   if (c == null || !context.mounted) return;
   if (c == 'report') return reportContent(context, target, targetId);
@@ -109,16 +86,8 @@ Future<bool> blockAccount(
               'Заблокировать пользователя «$name»?', 'Block $name?',
               ky: '«$name» колдонуучусун бөгөттөйсүзбү?',
               uz: '«$name» foydalanuvchisi bloklansinmi?'),
-          body: tr3(
-              '你们将互相看不到对方的房子和评论。',
-              'Бір-біріңіздің үйлеріңіз бен пікірлеріңізді көрмейсіздер.',
-              'Вы перестанете видеть дома и комментарии друг друга.',
-              "You won't see each other's houses or comments.",
-              ky:
-                  'Бири-бириңердин үйлөрүңөрдү жана комментарийлериңерди көрбөйсүңөр.',
-              uz: 'Bir-biringizning uylaringiz va izohlaringizni koʻrmaysiz.'),
-          ok: tr3('拉黑', 'Бұғаттау', 'Заблокировать', 'Block',
-              ky: 'Бөгөттөө', uz: 'Bloklash'),
+          body: tr3('你们将互相看不到对方的房子和评论。', 'Бір-біріңіздің үйлеріңіз бен пікірлеріңізді көрмейсіздер.', 'Вы перестанете видеть дома и комментарии друг друга.', "You won't see each other's houses or comments.", ky: 'Бири-бириңердин үйлөрүңөрдү жана комментарийлериңерди көрбөйсүңөр.', uz: 'Bir-biringizning uylaringiz va izohlaringizni koʻrmaysiz.'),
+          ok: tr3('拉黑', 'Бұғаттау', 'Заблокировать', 'Block', ky: 'Бөгөттөө', uz: 'Bloklash'),
           danger: true) ||
       !context.mounted) {
     return false;
@@ -129,8 +98,7 @@ Future<bool> blockAccount(
           .read(moderationRepositoryProvider)
           .block(accountId)
           .then((_) => true),
-      success: tr3('已拉黑', 'Бұғатталды', 'Заблокирован', 'Blocked',
-          ky: 'Бөгөттөлдү', uz: 'Bloklandi'));
+      success: tr3('已拉黑', 'Бұғатталды', 'Заблокирован', 'Blocked', ky: 'Бөгөттөлдү', uz: 'Bloklandi'));
   return done ?? false;
 }
 
@@ -142,15 +110,9 @@ Future<bool> appealDecision(
   // account that wrote it, or not at all.
   final me = context.session.currentAccount?.id;
   final key = '$me/appeal/$targetId';
-  final text = await askText(
-      context,
-      tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal',
-          ky: 'Даттануу', uz: 'Apellyatsiya'),
-      hint: tr3('为什么这个处理有误', 'Неге қате екенін жазыңыз',
-          'Почему решение ошибочно', 'Why the decision is wrong',
-          ky: 'Чечим эмне үчүн туура эмес', uz: 'Qaror nima uchun notoʻgʻri'),
-      ok: tr3('提交', 'Жіберу', 'Отправить', 'Send',
-          ky: 'Жөнөтүү', uz: 'Yuborish'),
+  final text = await askText(context, tr3('申诉', 'Апелляция беру', 'Обжаловать', 'Appeal', ky: 'Даттануу', uz: 'Apellyatsiya'),
+      hint: tr3('为什么这个处理有误', 'Неге қате екенін жазыңыз', 'Почему решение ошибочно', 'Why the decision is wrong', ky: 'Чечим эмне үчүн туура эмес', uz: 'Qaror nima uchun notoʻgʻri'),
+      ok: tr3('提交', 'Жіберу', 'Отправить', 'Send', ky: 'Жөнөтүү', uz: 'Yuborish'),
       initial: _drafts[key] ?? '',
       watch: context.session.changes,
       stillValid: () =>
@@ -169,9 +131,8 @@ Future<bool> appealDecision(
           .read(moderationRepositoryProvider)
           .fileAppeal(target, targetId, text)
           .then((_) => true),
-      success: tr3('申诉已提交', 'Апелляция жіберілді', 'Обжалование отправлено',
-          'Appeal sent',
-          ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
+      success:
+          tr3('申诉已提交', 'Апелляция жіберілді', 'Обжалование отправлено', 'Appeal sent', ky: 'Даттануу жөнөтүлдү', uz: 'Apellyatsiya yuborildi'));
   if (sent == true) _drafts.remove(key);
   return sent ?? false;
 }
@@ -180,15 +141,11 @@ Future<bool> appealDecision(
 final _drafts = <String, String>{};
 
 String appealStatusText(AppealStatus s) => switch (s) {
-      AppealStatus.open => tr3(
-          '处理中', 'Қаралуда', 'На рассмотрении', 'Under review',
-          ky: 'Каралууда', uz: 'Koʻrib chiqilmoqda'),
-      AppealStatus.accepted => tr3(
-          '已恢复', 'Қалпына келтірілді', 'Восстановлено', 'Restored',
-          ky: 'Калыбына келтирилди', uz: 'Tiklandi'),
-      AppealStatus.rejected => tr3('维持原处理', 'Шешім өзгеріссіз қалды',
-          'Решение оставлено в силе', 'Decision upheld',
-          ky: 'Чечим күчүндө калды', uz: 'Qaror kuchda qoldi'),
+      AppealStatus.open => tr3('处理中', 'Қаралуда', 'На рассмотрении', 'Under review', ky: 'Каралууда', uz: 'Koʻrib chiqilmoqda'),
+      AppealStatus.accepted =>
+        tr3('已恢复', 'Қалпына келтірілді', 'Восстановлено', 'Restored', ky: 'Калыбына келтирилди', uz: 'Tiklandi'),
+      AppealStatus.rejected =>
+        tr3('维持原处理', 'Шешім өзгеріссіз қалды', 'Решение оставлено в силе', 'Decision upheld', ky: 'Чечим күчүндө калды', uz: 'Qaror kuchda qoldi'),
     };
 
 /// The appeals I have filed and their answers.
@@ -196,18 +153,13 @@ class MyAppealsPage extends StatelessWidget {
   const MyAppealsPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(
-          title: Text(tr3(
-              '我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals',
-              ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'))),
+      appBar: AppBar(title: Text(tr3('我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'))),
       body: Live<List<Appeal>>(
           provider: myAppealsProvider,
           builder: (context, list) => list.isEmpty
               ? EmptyState(
                   icon: YIcons.gavel,
-                  title: tr3('没有申诉记录', 'Апелляция жоқ', 'Обжалований нет',
-                      'No appeals',
-                      ky: 'Даттануулар жок', uz: 'Apellyatsiyalar yoʻq'))
+                  title: tr3('没有申诉记录', 'Апелляция жоқ', 'Обжалований нет', 'No appeals', ky: 'Даттануулар жок', uz: 'Apellyatsiyalar yoʻq'))
               : ListView(
                   padding: const EdgeInsets.all(YSpace.gutter),
                   children: [
@@ -228,18 +180,16 @@ class MyAppealsPage extends StatelessWidget {
                                       spacing: YSpace.sm,
                                       runSpacing: YSpace.xs,
                                       children: [
-                                        Text(
+                                    Text(
                                             // Your own account: not your name.
-                                            a.targetTitle.isEmpty ||
-                                                    a.target == 'account'
+                                            a.targetTitle.isEmpty || a.target == 'account'
                                                 ? tr3('我的账号', 'Аккаунтым',
-                                                    'Мой аккаунт', 'My account',
-                                                    ky: 'Менин аккаунтум',
-                                                    uz: 'Mening akkauntim')
+                                                    'Мой аккаунт',
+                                                    'My account', ky: 'Менин аккаунтум', uz: 'Mening akkauntim')
                                                 : a.targetTitle,
                                             style: YText.bodyStrong),
-                                        StatusPill(appealStatusText(a.status)),
-                                      ]),
+                                    StatusPill(appealStatusText(a.status)),
+                                  ]),
                                   const SizedBox(height: YSpace.xs),
                                   Text(a.text, style: YText.body),
                                   if (a.resolution.isNotEmpty) ...[
@@ -262,10 +212,7 @@ class NotificationSettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     return Scaffold(
-        appBar: AppBar(
-            title: Text(tr3(
-                '通知设置', 'Хабарламалар', 'Уведомления', 'Notifications',
-                ky: 'Билдирмелер', uz: 'Bildirishnomalar'))),
+        appBar: AppBar(title: Text(tr3('通知设置', 'Хабарламалар', 'Уведомления', 'Notifications', ky: 'Билдирмелер', uz: 'Bildirishnomalar'))),
         body: Live<NotificationSettings>(
             provider: notificationSettingsProvider,
             builder: (context, s) {
@@ -281,17 +228,13 @@ class NotificationSettingsPage extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: YSpace.gutter),
                   children: [
                     SettingsGroup(
-                        title: tr3('推送到手机', 'Телефонға жіберу',
-                            'Пуш-уведомления', 'Push notifications',
-                            ky: 'Push-билдирмелер',
-                            uz: 'Push-bildirishnomalar'),
+                        title:
+                            tr3('推送到手机', 'Телефонға жіберу', 'Пуш-уведомления', 'Push notifications', ky: 'Push-билдирмелер', uz: 'Push-bildirishnomalar'),
                         children: [
                           SettingsRow(
                               icon: YIcons.chat,
-                              title: tr3('点赞与评论', 'Ұнату мен пікір',
-                                  'Лайки и комментарии', 'Likes and comments',
-                                  ky: 'Жактыруулар жана комментарийлер',
-                                  uz: 'Yoqtirishlar va izohlar'),
+                              title: tr3(
+                                  '点赞与评论', 'Ұнату мен пікір', 'Лайки и комментарии', 'Likes and comments', ky: 'Жактыруулар жана комментарийлер', uz: 'Yoqtirishlar va izohlar'),
                               trailing: SoftSwitch(
                                   value: on(PushCategory.community),
                                   onChanged: (v) => _save(context,
@@ -300,13 +243,7 @@ class NotificationSettingsPage extends StatelessWidget {
                     Padding(
                         padding: const EdgeInsets.only(top: YSpace.sm),
                         child: Text(
-                            tr3(
-                                '关掉后，通知页里仍能看到。',
-                                'Өшірілгендер хабарламалар тізімінде қалады.',
-                                'Отключённые уведомления остаются во входящих.',
-                                'Turned-off notifications stay in your inbox.',
-                                ky: 'Өчүрүлгөн билдирмелер кирүүчү кутуңузда калат.',
-                                uz: 'Oʻchirilgan bildirishnomalar kiruvchi qutingizda qoladi.'),
+                            tr3('关掉后，通知页里仍能看到。', 'Өшірілгендер хабарламалар тізімінде қалады.', 'Отключённые уведомления остаются во входящих.', 'Turned-off notifications stay in your inbox.', ky: 'Өчүрүлгөн билдирмелер кирүүчү кутуңузда калат.', uz: 'Oʻchirilgan bildirishnomalar kiruvchi qutingizda qoladi.'),
                             style: YText.caption.copyWith(color: t.muted))),
                   ]);
             }));
@@ -316,14 +253,11 @@ class NotificationSettingsPage extends StatelessWidget {
 /// The row into my appeals, for the profile's help group.
 Widget appealsRow(BuildContext context, Account account, {Color? tint}) =>
     SettingsRow(
-        key: const Key('me-appeals'),
-        tint: tint,
-        icon: YIcons.gavel,
-        title: tr3('我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals',
-            ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
-        subtitle: account.restricted
-            ? tr3('账号受限中，可在这里申诉', 'Аккаунт шектелген', 'Аккаунт ограничен',
-                'Account restricted',
-                ky: 'Аккаунт чектелген', uz: 'Akkaunt cheklangan')
-            : null,
-        onTap: () => pushPage<void>(context, (_) => const MyAppealsPage()));
+          key: const Key('me-appeals'),
+          tint: tint,
+          icon: YIcons.gavel,
+          title: tr3('我的申诉', 'Апелляцияларым', 'Мои обжалования', 'My appeals', ky: 'Менин даттанууларым', uz: 'Mening apellyatsiyalarim'),
+          subtitle: account.restricted
+              ? tr3('账号受限中，可在这里申诉', 'Аккаунт шектелген', 'Аккаунт ограничен', 'Account restricted', ky: 'Аккаунт чектелген', uz: 'Akkaunt cheklangan')
+              : null,
+          onTap: () => pushPage<void>(context, (_) => const MyAppealsPage()));

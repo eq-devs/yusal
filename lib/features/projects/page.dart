@@ -42,10 +42,7 @@ class ProjectsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     watchLang(context);
-    final title = Text(
-        tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses',
-            ky: 'Үйлөрүм', uz: 'Uylarim'),
-        style: display());
+    final title = Text(tr3('我的房子', 'Үйлерім', 'Мои дома', 'My houses', ky: 'Үйлөрүм', uz: 'Uylarim'), style: display());
     Widget page(BuildContext context, DesignList list) => Scaffold(
         appBar: AppBar(titleSpacing: YSpace.gutter, title: title),
         body: _HousesView(list: list, reload: reload));
@@ -93,26 +90,22 @@ class _HousesView extends StatelessWidget {
                         key: const Key('designs-new'),
                         onPressed: list.createFromTemplate,
                         icon: const Icon(YIcons.add, size: 20),
-                        label: Text(tr3(
-                            '新建设计', 'Жаңа жоба', 'Новый проект', 'New design',
-                            ky: 'Жаңы долбоор', uz: 'Yangi loyiha'))),
+                        label: Text(tr3('新建设计', 'Жаңа жоба', 'Новый проект', 'New design', ky: 'Жаңы долбоор', uz: 'Yangi loyiha'))),
                     OutlinedButton.icon(
                         key: const Key('designs-template'),
                         style: OutlinedButton.styleFrom(
                             minimumSize: const Size(48, 48)),
                         onPressed: list.createFromTemplate,
-                        icon: const Icon(YIcons.grid, size: 18),
-                        label: Text(tr3('也可以从示例开始', 'Үлгіден бастау',
-                            'Начать с примера', 'Start from an example',
-                            ky: 'Мисалдан баштоо', uz: 'Namunadan boshlash'))),
+                        icon: const Icon(YIcons.grid,
+                            size: 18),
+                        label: Text(tr3(
+                            '也可以从示例开始', 'Үлгіден бастау', 'Начать с примера', 'Start from an example', ky: 'Мисалдан баштоо', uz: 'Namunadan boshlash'))),
                   ]),
                   if (list.error != null) ...[
                     const SizedBox(height: YSpace.md),
                     Hint(list.error!, warn: true),
                   ],
-                  SectionTitle(
-                      tr3('我的设计', 'Жобаларым', 'Мои проекты', 'My designs',
-                          ky: 'Менин долбоорлорум', uz: 'Mening loyihalarim'),
+                  SectionTitle(tr3('我的设计', 'Жобаларым', 'Мои проекты', 'My designs', ky: 'Менин долбоорлорум', uz: 'Mening loyihalarim'),
                       trailing: projects.isEmpty
                           ? null
                           : Text('${projects.length}',
@@ -127,7 +120,8 @@ class _HousesView extends StatelessWidget {
                       SignInForHouses(count: list.hiddenForAccount),
                     _FirstDesign(list: list),
                     if (list.trash.isNotEmpty) _TrashRow(list: list),
-                  ] else ...[
+                  ]
+                  else ...[
                     LayoutBuilder(builder: (context, c) {
                       final columns = c.maxWidth >= 720 ? 2 : 1;
                       final w =
@@ -164,23 +158,23 @@ class _HousesView extends StatelessWidget {
                                     grip: ReorderableDragStartListener(
                                         index: i,
                                         child: Tooltip(
-                                            message: tr3(
-                                                '拖动排序',
-                                                'Сүйреп реттеу',
+                                            message: tr3('拖动排序', 'Сүйреп реттеу',
                                                 'Перетащите, чтобы переставить',
                                                 'Drag to reorder',
                                                 ky: 'Иреттөө үчүн сүйрөңүз',
                                                 uz: 'Tartiblash uchun torting'),
                                             child: SizedBox.square(
-                                                key: Key('design-grip-${projects[i].id}'),
+                                                key: Key(
+                                                    'design-grip-${projects[i].id}'),
                                                 dimension: 44,
-                                                child: Icon(YIcons.move, size: 20, color: t.faint)))))));
+                                                child: Icon(YIcons.move,
+                                                    size: 20,
+                                                    color: t.faint)))))));
                       }
-                      return FlipScope(
-                          child: Wrap(
-                              spacing: YSpace.md,
-                              runSpacing: YSpace.md,
-                              children: [
+                      return FlipScope(child: Wrap(
+                          spacing: YSpace.md,
+                          runSpacing: YSpace.md,
+                          children: [
                             for (final entry in projects)
                               SizedBox(
                                   width: w,
@@ -233,26 +227,25 @@ class _NameFieldState extends State<_NameField> {
 
   @override
   Widget build(BuildContext context) => CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.escape): () =>
-                _finish(null)
-          },
-          child: TextField(
-              key: const Key('design-name-field'),
-              controller: _text,
-              autofocus: true,
-              maxLength: maxHouseName,
-              style: YText.bodyStrong,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                  isDense: true,
-                  counterText: '',
-                  contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                  hintText: tr3(
-                      '设计名称', 'Жоба атауы', 'Название проекта', 'Design name',
-                      ky: 'Долбоордун аталышы', uz: 'Loyiha nomi')),
-              onSubmitted: _finish,
-              onTapOutside: (_) => _finish(_text.text)));
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () => _finish(null)
+      },
+      child: TextField(
+          key: const Key('design-name-field'),
+          controller: _text,
+          autofocus: true,
+          maxLength: maxHouseName,
+          style: YText.bodyStrong,
+          textInputAction: TextInputAction.done,
+          decoration: InputDecoration(
+              isDense: true,
+              counterText: '',
+              contentPadding: const EdgeInsets.symmetric(vertical: 6),
+              hintText: tr3('设计名称', 'Жоба атауы', 'Название проекта',
+                  'Design name',
+                  ky: 'Долбоордун аталышы', uz: 'Loyiha nomi')),
+          onSubmitted: _finish,
+          onTapOutside: (_) => _finish(_text.text)));
 }
 
 /// Says that the account did not take the design's last save; a tap opens
@@ -324,210 +317,166 @@ class _DesignCard extends StatelessWidget {
     // there.
     return HoverReveal(
         child: Builder(
-            builder: (anchor) => PopupMenuButton<String>(
-                tooltip: tr3('项目操作', 'Жоба әрекеттері', 'Действия с проектом',
-                    'Design actions',
-                    ky: 'Долбоор боюнча аракеттер', uz: 'Loyiha amallari'),
-                icon: Icon(YIcons.more, color: t.muted),
-                onSelected: (action) => run(action, anchor),
-                itemBuilder: (_) => [
-                      _item(
-                          'rename',
-                          YIcons.edit,
-                          tr3('重命名', 'Атауын өзгерту', 'Переименовать',
-                              'Rename',
-                              ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish')),
-                      _item(
-                          'post',
-                          YIcons.share,
-                          tr3('发布作品', 'Жобаны жариялау', 'Опубликовать',
-                              'Publish',
-                              ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
-                      _item(
-                          'export',
-                          YIcons.download,
-                          tr3('导出设计文件', 'Жоба файлын экспорттау',
-                              'Экспорт файла', 'Export file',
-                              ky: 'Файлды экспорттоо',
-                              uz: 'Faylni eksport qilish')),
-                      _item(
-                          'backup',
-                          YIcons.cloud,
-                          tr3('备份', 'Сақтық көшірме', 'Резервная копия',
-                              'Backup',
-                              ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa')),
-                      _item(
-                          'versions',
-                          YIcons.clock,
-                          tr3('以前的版本', 'Бұрынғы нұсқалар', 'Прежние версии',
-                              'Earlier versions',
-                              ky: 'Мурунку версиялар',
-                              uz: 'Oldingi versiyalar')),
-                      const PopupMenuDivider(),
-                      _item(
-                          'delete',
-                          YIcons.delete,
-                          tr3('删除设计', 'Жобаны жою', 'Удалить проект',
-                              'Delete the design',
-                              ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
-                          color: t.crit),
-                    ])),
+                builder: (anchor) => PopupMenuButton<String>(
+                    tooltip:
+                        tr3('项目操作', 'Жоба әрекеттері', 'Действия с проектом', 'Design actions', ky: 'Долбоор боюнча аракеттер', uz: 'Loyiha amallari'),
+                    icon: Icon(YIcons.more, color: t.muted),
+                    onSelected: (action) => run(action, anchor),
+                    itemBuilder: (_) => [
+                          _item('rename', YIcons.edit,
+                              tr3('重命名', 'Атауын өзгерту', 'Переименовать', 'Rename', ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish')),
+                          _item('post', YIcons.share,
+                              tr3('发布作品', 'Жобаны жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
+                          _item(
+                              'export',
+                              YIcons.download,
+                              tr3('导出设计文件', 'Жоба файлын экспорттау',
+                                  'Экспорт файла',
+                                  'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
+                          _item('backup', YIcons.cloud,
+                              tr3('备份', 'Сақтық көшірме', 'Резервная копия', 'Backup', ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa')),
+                          _item('versions', YIcons.clock,
+                              tr3('以前的版本', 'Бұрынғы нұсқалар', 'Прежние версии', 'Earlier versions', ky: 'Мурунку версиялар', uz: 'Oldingi versiyalar')),
+                          const PopupMenuDivider(),
+                          _item('delete', YIcons.delete,
+                              tr3('删除设计', 'Жобаны жою', 'Удалить проект', 'Delete the design', ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
+                              color: t.crit),
+                        ])),
         area: (context, moreMenu) => Peekable(
-            actions: () => [
-                  PeekAction(
-                      label: tr3('打开', 'Ашу', 'Открыть', 'Open',
-                          ky: 'Ачуу', uz: 'Ochish'),
-                      icon: YIcons.home,
-                      onTap: () => list.open(entry)),
-                  PeekAction(
-                      label: tr3(
-                          '重命名', 'Атауын өзгерту', 'Переименовать', 'Rename',
-                          ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish'),
-                      icon: YIcons.edit,
-                      onTap: () => run('rename', context)),
-                  PeekAction(
-                      label: tr3(
-                          '发布作品', 'Жобаны жариялау', 'Опубликовать', 'Publish',
-                          ky: 'Жарыялоо', uz: 'Eʼlon qilish'),
-                      icon: YIcons.share,
-                      onTap: () => run('post', context)),
-                  PeekAction(
-                      label: tr3('导出设计文件', 'Жоба файлын экспорттау',
-                          'Экспорт файла', 'Export file',
-                          ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish'),
-                      icon: YIcons.download,
-                      onTap: () => run('export', context)),
-                  PeekAction(
-                      label: tr3(
-                          '备份', 'Сақтық көшірме', 'Резервная копия', 'Backup',
-                          ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa'),
-                      icon: YIcons.cloud,
-                      onTap: () => run('backup', context)),
-                  PeekAction(
-                      label: tr3('删除设计', 'Жобаны жою', 'Удалить проект',
-                          'Delete the design',
-                          ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
-                      icon: YIcons.delete,
-                      danger: true,
-                      onTap: () => run('delete', context)),
-                ],
-            child: SwipeActions(
-                // Swiped aside, the card shows the two things done most often
-                // after a design is drawn; the full pull deletes nothing: it
-                // publishes.
-                actions: () => [
-                      PeekAction(
-                          label: tr3('发布作品', 'Жобаны жариялау', 'Опубликовать',
-                              'Publish',
-                              ky: 'Жарыялоо', uz: 'Eʼlon qilish'),
-                          icon: YIcons.share,
-                          onTap: () => run('post', context)),
-                      PeekAction(
-                          label: tr3('删除设计', 'Жобаны жою', 'Удалить проект',
-                              'Delete the design',
-                              ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
-                          icon: YIcons.delete,
-                          danger: true,
-                          onTap: () => run('delete', context)),
-                    ],
-                child: ZoomSource(
-                    child: YCard(
-                        key: Key('design-card-${entry.id}'),
-                        padding: const EdgeInsets.all(YSpace.md),
-                        onTap: () => list.open(entry),
-                        child: Column(children: [
-                          Row(children: [
-                            _PlanThumb(preview: entry.preview, size: 72),
-                            const SizedBox(width: YSpace.md),
-                            Expanded(
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                  // A name too long for the card slides past. Renaming
-                                  // happens right here, where the name is.
-                                  ValueListenableBuilder<String?>(
-                                      valueListenable: _renaming,
-                                      builder: (context, id, _) =>
-                                          id != entry.id
-                                              ? Marquee(doc.meta.name,
-                                                  style: YText.bodyStrong)
-                                              : _NameField(
-                                                  name: doc.meta.name,
-                                                  onDone: (name) async {
-                                                    _renaming.value = null;
-                                                    if (name != null) {
-                                                      await list.rename(
-                                                          entry, name);
-                                                    }
-                                                  })),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                      '${m(doc.footprint.width)} × ${m(doc.footprint.depth)} $unitM · ${switch (floors) {
-                                        1 => tr3('一层', 'бір қабат', '1 этаж',
-                                            '1 floor',
-                                            ky: '1 кабат', uz: '1 qavat'),
-                                        2 => tr3('两层', 'екі қабат', '2 этажа',
-                                            '2 floors',
-                                            ky: '2 кабат', uz: '2 qavat'),
-                                        final n => tr3('$n 层', '$n қабат',
-                                            'этажей: $n', 'floors: $n',
-                                            ky: 'кабаттар: $n',
-                                            uz: 'qavatlar: $n'),
-                                      }}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: YText.label.copyWith(
-                                          color: t.muted,
-                                          fontFeatures: YText.tabular)),
-                                  Text(
-                                      '${tr3('更新于', 'Жаңартылды', 'Обновлён', 'Updated', ky: 'Жаңыланды', uz: 'Yangilandi')} ${fmtDay(DateTime.tryParse(doc.meta.updatedAt))}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: YText.caption.copyWith(
-                                          color: t.muted,
-                                          fontFeatures: YText.tabular)),
-                                ])),
-                            if (grip != null) grip!,
-                            moreMenu,
-                          ]),
-                          _NotBackedUp(entry.id),
-                          const SizedBox(height: YSpace.md),
-                          Row(children: [
-                            Expanded(
-                                child: FilledButton(
-                                    key: Key('design-continue-${entry.id}'),
-                                    style: FilledButton.styleFrom(
-                                        backgroundColor: t.surface,
-                                        foregroundColor: t.ink,
-                                        minimumSize: const Size(0, yTouch),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: YSpace.sm)),
-                                    onPressed: () => list.open(entry),
-                                    child: Text(
-                                        tr3('继续设计', 'Жалғастыру', 'Продолжить',
-                                            'Continue',
-                                            ky: 'Улантуу', uz: 'Davom etish'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis))),
-                            const SizedBox(width: YSpace.sm),
-                            Expanded(
-                                child: OutlinedButton(
-                                    key: Key('design-share-${entry.id}'),
-                                    style: OutlinedButton.styleFrom(
-                                        minimumSize: const Size(0, yTouch),
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: YSpace.sm)),
-                                    onPressed: () => pushPage<void>(context,
-                                        (_) => pageFor(ToPublishPost(entry))),
-                                    child: Text(
-                                        tr3('分享作品', 'Жобамен бөлісу',
-                                            'Поделиться', 'Share',
-                                            ky: 'Бөлүшүү', uz: 'Ulashish'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis))),
-                          ]),
-                        ]))))));
+        actions: () => [
+              PeekAction(
+                  label: tr3('打开', 'Ашу', 'Открыть', 'Open',
+                      ky: 'Ачуу', uz: 'Ochish'),
+                  icon: YIcons.home,
+                  onTap: () => list.open(entry)),
+              PeekAction(
+                  label: tr3('重命名', 'Атауын өзгерту', 'Переименовать',
+                      'Rename',
+                      ky: 'Атын өзгөртүү', uz: 'Nomini oʻzgartirish'),
+                  icon: YIcons.edit,
+                  onTap: () => run('rename', context)),
+              PeekAction(
+                  label: tr3('发布作品', 'Жобаны жариялау', 'Опубликовать',
+                      'Publish',
+                      ky: 'Жарыялоо', uz: 'Eʼlon qilish'),
+                  icon: YIcons.share,
+                  onTap: () => run('post', context)),
+              PeekAction(
+                  label: tr3('导出设计文件', 'Жоба файлын экспорттау',
+                      'Экспорт файла', 'Export file',
+                      ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish'),
+                  icon: YIcons.download,
+                  onTap: () => run('export', context)),
+              PeekAction(
+                  label: tr3('备份', 'Сақтық көшірме', 'Резервная копия',
+                      'Backup',
+                      ky: 'Резервдик көчүрмө', uz: 'Zaxira nusxa'),
+                  icon: YIcons.cloud,
+                  onTap: () => run('backup', context)),
+              PeekAction(
+                  label: tr3('删除设计', 'Жобаны жою', 'Удалить проект',
+                      'Delete the design',
+                      ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
+                  icon: YIcons.delete,
+                  danger: true,
+                  onTap: () => run('delete', context)),
+            ],
+        child: SwipeActions(
+        // Swiped aside, the card shows the two things done most often
+        // after a design is drawn; the full pull deletes nothing: it
+        // publishes.
+        actions: () => [
+              PeekAction(
+                  label: tr3('发布作品', 'Жобаны жариялау', 'Опубликовать',
+                      'Publish',
+                      ky: 'Жарыялоо', uz: 'Eʼlon qilish'),
+                  icon: YIcons.share,
+                  onTap: () => run('post', context)),
+              PeekAction(
+                  label: tr3('删除设计', 'Жобаны жою', 'Удалить проект',
+                      'Delete the design',
+                      ky: 'Долбоорду өчүрүү', uz: 'Loyihani oʻchirish'),
+                  icon: YIcons.delete,
+                  danger: true,
+                  onTap: () => run('delete', context)),
+            ],
+        child: ZoomSource(
+        child: YCard(
+        key: Key('design-card-${entry.id}'),
+        padding: const EdgeInsets.all(YSpace.md),
+        onTap: () => list.open(entry),
+        child: Column(children: [
+          Row(children: [
+            _PlanThumb(preview: entry.preview, size: 72),
+            const SizedBox(width: YSpace.md),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  // A name too long for the card slides past. Renaming
+                  // happens right here, where the name is.
+                  ValueListenableBuilder<String?>(
+                      valueListenable: _renaming,
+                      builder: (context, id, _) => id != entry.id
+                          ? Marquee(doc.meta.name, style: YText.bodyStrong)
+                          : _NameField(
+                              name: doc.meta.name,
+                              onDone: (name) async {
+                                _renaming.value = null;
+                                if (name != null) {
+                                  await list.rename(entry, name);
+                                }
+                              })),
+                  const SizedBox(height: 2),
+                  Text(
+                      '${m(doc.footprint.width)} × ${m(doc.footprint.depth)} $unitM · ${switch (floors) {
+                        1 => tr3('一层', 'бір қабат', '1 этаж', '1 floor', ky: '1 кабат', uz: '1 qavat'),
+                        2 => tr3('两层', 'екі қабат', '2 этажа', '2 floors', ky: '2 кабат', uz: '2 qavat'),
+                        final n => tr3('$n 层', '$n қабат', 'этажей: $n', 'floors: $n', ky: 'кабаттар: $n', uz: 'qavatlar: $n'),
+                      }}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: YText.label.copyWith(
+                          color: t.muted, fontFeatures: YText.tabular)),
+                  Text(
+                      '${tr3('更新于', 'Жаңартылды', 'Обновлён', 'Updated', ky: 'Жаңыланды', uz: 'Yangilandi')} ${fmtDay(DateTime.tryParse(doc.meta.updatedAt))}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: YText.caption.copyWith(
+                          color: t.muted, fontFeatures: YText.tabular)),
+                ])),
+            if (grip != null) grip!,
+            moreMenu,
+          ]),
+          _NotBackedUp(entry.id),
+          const SizedBox(height: YSpace.md),
+          Row(children: [
+            Expanded(
+                child: FilledButton(
+                    key: Key('design-continue-${entry.id}'),
+                    style: FilledButton.styleFrom(
+                        backgroundColor: t.surface,
+                        foregroundColor: t.ink,
+                        minimumSize: const Size(0, yTouch),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: YSpace.sm)),
+                    onPressed: () => list.open(entry),
+                    child: Text(tr3('继续设计', 'Жалғастыру', 'Продолжить', 'Continue', ky: 'Улантуу', uz: 'Davom etish'),
+                        maxLines: 1, overflow: TextOverflow.ellipsis))),
+            const SizedBox(width: YSpace.sm),
+            Expanded(
+                child: OutlinedButton(
+                    key: Key('design-share-${entry.id}'),
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, yTouch),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: YSpace.sm)),
+                    onPressed: () => pushPage<void>(
+                        context, (_) => pageFor(ToPublishPost(entry))),
+                    child: Text(tr3('分享作品', 'Жобамен бөлісу', 'Поделиться', 'Share', ky: 'Бөлүшүү', uz: 'Ulashish'),
+                        maxLines: 1, overflow: TextOverflow.ellipsis))),
+          ]),
+        ]))))));
   }
 
   static PopupMenuItem<String> _item(String value, IconData icon, String text,
@@ -582,16 +531,12 @@ class _FirstDesign extends StatelessWidget {
         key: const Key('designs-empty'),
         icon: YIcons.houseAdd,
         art: const PlanFan(scale: 1.15),
-        title: tr3(
-            '还没有设计', 'Әзірге жоба жоқ', 'Проектов пока нет', 'No designs yet',
-            ky: 'Азырынча долбоор жок', uz: 'Hozircha loyiha yoʻq'),
+        title: tr3('还没有设计', 'Әзірге жоба жоқ', 'Проектов пока нет', 'No designs yet', ky: 'Азырынча долбоор жок', uz: 'Hozircha loyiha yoʻq'),
         action: OutlinedButton.icon(
             key: const Key('designs-open-example'),
             onPressed: () => list.createFromTemplate('kz'),
             icon: const Icon(YIcons.openExternal, size: 18),
-            label: Text(tr3(
-                '打开这个示例', 'Үлгіні ашу', 'Открыть пример', 'Open the example',
-                ky: 'Мисалды ачуу', uz: 'Namunani ochish'))));
+            label: Text(tr3('打开这个示例', 'Үлгіні ашу', 'Открыть пример', 'Open the example', ky: 'Мисалды ачуу', uz: 'Namunani ochish'))));
   }
 }
 
@@ -619,9 +564,7 @@ class _ExampleRow extends StatelessWidget {
                         '示例：哈萨克乡村住宅 10 × 13 米',
                         'Үлгі: қазақ ауыл үйі 10 × 13 м',
                         'Пример: сельский дом 10 × 13 м',
-                        'Example: 10 × 13 m village house',
-                        ky: 'Мисал: 10 × 13 м айыл үйү',
-                        uz: 'Namuna: 10 × 13 m qishloq uyi'),
+                        'Example: 10 × 13 m village house', ky: 'Мисал: 10 × 13 м айыл үйү', uz: 'Namuna: 10 × 13 m qishloq uyi'),
                     style: YText.labelStrong),
               ])),
           Icon(YIcons.chevronRight, color: t.faint),
@@ -647,13 +590,7 @@ class SignInForHouses extends StatelessWidget {
             child: Row(children: [
               Expanded(
                   child: Text(
-                      tr3(
-                          '这台手机上还有 $count 栋房子，登录后就能看到',
-                          'Бұл телефонда тағы $count үй бар, кірсеңіз көрінеді',
-                          'На телефоне ещё домов: $count. Войдите, чтобы их увидеть',
-                          '$count more ${count == 1 ? 'house' : 'houses'} on this phone. Sign in to see them',
-                          ky: 'Бул телефондо дагы $count үй бар, кирсеңиз көрүнөт',
-                          uz: 'Bu telefonda yana $count ta uy bor, kirsangiz koʻrinadi'),
+                      tr3('这台手机上还有 $count 栋房子，登录后就能看到', 'Бұл телефонда тағы $count үй бар, кірсеңіз көрінеді', 'На телефоне ещё домов: $count. Войдите, чтобы их увидеть', '$count more ${count == 1 ? 'house' : 'houses'} on this phone. Sign in to see them', ky: 'Бул телефондо дагы $count үй бар, кирсеңиз көрүнөт', uz: 'Bu telefonda yana $count ta uy bor, kirsangiz koʻrinadi'),
                       style: YText.label)),
               const SizedBox(width: YSpace.sm),
               FilledButton(
@@ -661,8 +598,7 @@ class SignInForHouses extends StatelessWidget {
                   style: FilledButton.styleFrom(
                       minimumSize: const Size(0, yTouch)),
                   onPressed: () => requireLogin(context),
-                  child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in',
-                      ky: 'Кирүү', uz: 'Kirish'))),
+                  child: Text(tr3('登录', 'Кіру', 'Войти', 'Sign in', ky: 'Кирүү', uz: 'Kirish'))),
             ])));
   }
 }
@@ -683,8 +619,7 @@ class _DamagedRow extends StatelessWidget {
         case 'version':
           await showVersions(context, list, id, null);
         case 'backup':
-          await pushPage<void>(
-              context, (_) => pageFor(ToBackup(highlight: id)));
+          await pushPage<void>(context, (_) => pageFor(ToBackup(highlight: id)));
         case 'export':
           await list.exportCorrupt(id, anchor);
         case 'delete':
@@ -716,48 +651,24 @@ class _DamagedRow extends StatelessWidget {
                   builder: (anchor) => PopupMenuButton<String>(
                       key: Key('design-damaged-menu-$id'),
                       tooltip: newer
-                          ? tr3('更多', 'Тағы', 'Ещё', 'More',
-                              ky: 'Дагы', uz: 'Yana')
-                          : tr3('找回', 'Қалпына келтіру', 'Восстановить',
-                              'Recover',
-                              ky: 'Калыбына келтирүү', uz: 'Tiklash'),
+                          ? tr3('更多', 'Тағы', 'Ещё', 'More', ky: 'Дагы', uz: 'Yana')
+                          : tr3('找回', 'Қалпына келтіру', 'Восстановить', 'Recover', ky: 'Калыбына келтирүү', uz: 'Tiklash'),
                       icon: Icon(YIcons.more, color: t.muted),
                       onSelected: (action) => run(action, anchor),
                       itemBuilder: (_) => [
                             if (!newer) ...[
-                              _DesignCard._item(
-                                  'version',
-                                  YIcons.clock,
-                                  tr3(
-                                      '恢复以前的版本',
-                                      'Бұрынғы нұсқаны қайтару',
-                                      'Вернуть прежнюю версию',
-                                      'Restore an earlier version',
-                                      ky: 'Мурунку версияны кайтаруу',
-                                      uz: 'Oldingi versiyani tiklash')),
-                              _DesignCard._item(
-                                  'backup',
-                                  YIcons.cloud,
-                                  tr3(
-                                      '从备份恢复',
-                                      'Көшірмеден қайтару',
-                                      'Восстановить из копии',
-                                      'Restore from backup',
-                                      ky: 'Көчүрмөдөн калыбына келтирүү',
-                                      uz: 'Zaxiradan tiklash')),
+                            _DesignCard._item('version', YIcons.clock,
+                                tr3('恢复以前的版本', 'Бұрынғы нұсқаны қайтару', 'Вернуть прежнюю версию', 'Restore an earlier version', ky: 'Мурунку версияны кайтаруу', uz: 'Oldingi versiyani tiklash')),
+                            _DesignCard._item('backup', YIcons.cloud,
+                                tr3('从备份恢复', 'Көшірмеден қайтару', 'Восстановить из копии', 'Restore from backup', ky: 'Көчүрмөдөн калыбына келтирүү', uz: 'Zaxiradan tiklash')),
                             ],
-                            _DesignCard._item(
-                                'export',
-                                YIcons.download,
-                                tr3('导出文件', 'Файлды экспорттау',
-                                    'Экспорт файла', 'Export file',
-                                    ky: 'Файлды экспорттоо',
-                                    uz: 'Faylni eksport qilish')),
+                            _DesignCard._item('export', YIcons.download,
+                                tr3('导出文件', 'Файлды экспорттау', 'Экспорт файла', 'Export file', ky: 'Файлды экспорттоо', uz: 'Faylni eksport qilish')),
                             if (!newer) ...[
-                              const PopupMenuDivider(),
-                              _DesignCard._item(
-                                  'delete', YIcons.delete, deleteText,
-                                  color: t.crit),
+                            const PopupMenuDivider(),
+                            _DesignCard._item('delete', YIcons.delete,
+                                deleteText,
+                                color: t.crit),
                             ],
                           ])),
             ])));
@@ -772,30 +683,19 @@ Future<void> showVersions(
   final versions = await list.versions(id);
   if (!context.mounted) return;
   if (versions.isEmpty) {
-    showToast(
-        context,
-        tr3(
-            '这台手机上还没有以前的版本',
-            'Бұл телефонда бұрынғы нұсқа әлі жоқ',
-            'На этом телефоне прежних версий пока нет',
-            'No earlier versions on this phone yet',
-            ky: 'Бул телефондо мурунку версия азырынча жок',
-            uz: 'Bu telefonda hali oldingi versiya yoʻq'));
+    showToast(context, tr3('这台手机上还没有以前的版本', 'Бұл телефонда бұрынғы нұсқа әлі жоқ', 'На этом телефоне прежних версий пока нет', 'No earlier versions on this phone yet', ky: 'Бул телефондо мурунку версия азырынча жок', uz: 'Bu telefonda hali oldingi versiya yoʻq'));
     return;
   }
   final chosen = await showModalBottomSheet<ProjectVersion>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-              child: ListView(shrinkWrap: true, children: [
+          child: ListView(shrinkWrap: true, children: [
             Padding(
                 padding: const EdgeInsets.fromLTRB(
                     YSpace.gutter, 0, YSpace.gutter, YSpace.sm),
                 child: Text(
-                    name ??
-                        tr3('以前的版本', 'Бұрынғы нұсқалар', 'Прежние версии',
-                            'Earlier versions',
-                            ky: 'Мурунку версиялар', uz: 'Oldingi versiyalar'),
+                    name ?? tr3('以前的版本', 'Бұрынғы нұсқалар', 'Прежние версии', 'Earlier versions', ky: 'Мурунку версиялар', uz: 'Oldingi versiyalar'),
                     style: YText.bodyStrong)),
             for (final v in versions)
               ListTile(
@@ -817,15 +717,7 @@ Future<void> showVersions(
           restore: true)));
   if (back != true || !context.mounted) return;
   if (await list.restoreVersion(id, chosen) && context.mounted) {
-    showToast(
-        context,
-        tr3(
-            '已恢复到 ${fmtWhen(chosen.savedAt.toLocal())} 的样子',
-            '${fmtWhen(chosen.savedAt.toLocal())} күйіне қайтарылды',
-            'Возвращено к версии ${fmtWhen(chosen.savedAt.toLocal())}',
-            'Back to ${fmtWhen(chosen.savedAt.toLocal())}',
-            ky: '${fmtWhen(chosen.savedAt.toLocal())} абалына кайтарылды',
-            uz: '${fmtWhen(chosen.savedAt.toLocal())} holatiga qaytarildi'));
+    showToast(context, tr3('已恢复到 ${fmtWhen(chosen.savedAt.toLocal())} 的样子', '${fmtWhen(chosen.savedAt.toLocal())} күйіне қайтарылды', 'Возвращено к версии ${fmtWhen(chosen.savedAt.toLocal())}', 'Back to ${fmtWhen(chosen.savedAt.toLocal())}', ky: '${fmtWhen(chosen.savedAt.toLocal())} абалына кайтарылды', uz: '${fmtWhen(chosen.savedAt.toLocal())} holatiga qaytarildi'));
   }
 }
 
@@ -853,9 +745,7 @@ class _TrashRow extends StatelessWidget {
               Icon(YIcons.delete, color: t.ink),
               const SizedBox(width: YSpace.md),
               Expanded(
-                  child: Text(
-                      tr3('回收站', 'Себет', 'Корзина', 'Bin',
-                          ky: 'Себет', uz: 'Savat'),
+                  child: Text(tr3('回收站', 'Себет', 'Корзина', 'Bin', ky: 'Себет', uz: 'Savat'),
                       style: YText.labelStrong)),
               Text('${list.trash.length}',
                   style: YText.label.copyWith(color: t.muted)),
@@ -882,33 +772,22 @@ class _TrashSheetState extends State<_TrashSheet> {
       Padding(
           padding: const EdgeInsets.fromLTRB(
               YSpace.gutter, 0, YSpace.gutter, YSpace.sm),
-          child: Text(
-              tr3('回收站', 'Себет', 'Корзина', 'Bin', ky: 'Себет', uz: 'Savat'),
+          child: Text(tr3('回收站', 'Себет', 'Корзина', 'Bin', ky: 'Себет', uz: 'Savat'),
               style: YText.bodyStrong)),
       if (trash.isEmpty)
         Padding(
             padding: const EdgeInsets.all(YSpace.gutter),
-            child: Text(
-                tr3('空了', 'Бос', 'Пусто', 'Empty', ky: 'Бош', uz: 'Boʻsh'),
+            child: Text(tr3('空了', 'Бос', 'Пусто', 'Empty', ky: 'Бош', uz: 'Boʻsh'),
                 style: YText.label.copyWith(color: t.muted))),
       for (final item in trash)
         ListTile(
             key: Key('trash-${item.id}'),
             minTileHeight: yTouch,
             leading: _PlanThumb(preview: item.entry?.preview, size: 44),
-            title: Text(
-                item.entry?.document.meta.name ??
-                    corruptReason(item.problem ?? ''),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            title: Text(item.entry?.document.meta.name ?? corruptReason(item.problem ?? ''),
+                maxLines: 1, overflow: TextOverflow.ellipsis),
             subtitle: Text(
-                tr3(
-                    '${item.daysLeft} 天后彻底删除',
-                    '${item.daysLeft} күннен кейін біржола жойылады',
-                    'Удалится навсегда через ${item.daysLeft} дн.',
-                    'Gone for good in ${item.daysLeft} days',
-                    ky: '${item.daysLeft} күндөн кийин биротоло өчөт',
-                    uz: '${item.daysLeft} kundan keyin butunlay oʻchadi'),
+                tr3('${item.daysLeft} 天后彻底删除', '${item.daysLeft} күннен кейін біржола жойылады', 'Удалится навсегда через ${item.daysLeft} дн.', 'Gone for good in ${item.daysLeft} days', ky: '${item.daysLeft} күндөн кийин биротоло өчөт', uz: '${item.daysLeft} kundan keyin butunlay oʻchadi'),
                 style: YText.caption.copyWith(color: t.muted)),
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               TextButton(
@@ -917,13 +796,10 @@ class _TrashSheetState extends State<_TrashSheet> {
                     await widget.list.restore(item.id);
                     if (mounted) setState(() {});
                   },
-                  child: Text(tr3('恢复', 'Қайтару', 'Вернуть', 'Restore',
-                      ky: 'Кайтаруу', uz: 'Tiklash'))),
+                  child: Text(tr3('恢复', 'Қайтару', 'Вернуть', 'Restore', ky: 'Кайтаруу', uz: 'Tiklash'))),
               IconButton(
                   key: Key('trash-purge-${item.id}'),
-                  tooltip: tr3('彻底删除', 'Біржола жою', 'Удалить навсегда',
-                      'Delete for good',
-                      ky: 'Биротоло өчүрүү', uz: 'Butunlay oʻchirish'),
+                  tooltip: tr3('彻底删除', 'Біржола жою', 'Удалить навсегда', 'Delete for good', ky: 'Биротоло өчүрүү', uz: 'Butunlay oʻchirish'),
                   color: t.crit,
                   icon: const Icon(YIcons.delete),
                   onPressed: () async {

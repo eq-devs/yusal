@@ -31,8 +31,8 @@ List<int> unpackDesign(List<int> bytes) {
       bytes[2] != 8) {
     throw const FormatException('Invalid .uisal file');
   }
-  final trailer =
-      ByteData.sublistView(Uint8List.fromList(bytes.sublist(bytes.length - 8)));
+  final trailer = ByteData.sublistView(
+      Uint8List.fromList(bytes.sublist(bytes.length - 8)));
   final size = trailer.getUint32(4, Endian.little);
   if (size == 0 || size > maxHouseBytes) {
     throw const FormatException('Bad size');
@@ -47,8 +47,8 @@ List<int> unpackDesign(List<int> bytes) {
 
 LoadResult loadDesignFile(List<int> bytes) {
   if (bytes.length > maxHouseBytes) {
-    return const LoadResult.failure(
-        LoadFailure('file', [LoadError('FILE_TOO_LARGE', '', '文件超过 10 MiB')]));
+    return const LoadResult.failure(LoadFailure(
+        'file', [LoadError('FILE_TOO_LARGE', '', '文件超过 10 MiB')]));
   }
   const invalid = LoadResult.failure(
       LoadFailure('file', [LoadError('INVALID_FILE', '', '无法读取设计文件')]));

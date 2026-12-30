@@ -88,8 +88,8 @@ NextStep? nextStep(HouseDocument doc, List<Finding> findings) {
       findings.where(test).firstOrNull?.step;
   // No door and no way in are important, but a plan not yet divided into
   // rooms comes before them: they keep their place in the list below.
-  final wrong = first(
-      (f) => f.level == IssueLevel.crit && f.code != 'R04' && f.code != 'R08');
+  final wrong = first((f) =>
+      f.level == IssueLevel.crit && f.code != 'R04' && f.code != 'R08');
   if (wrong != null) return wrong;
   for (final code in const ['own', 'R09', 'R14', 'R04', 'R08', 'R05', 'R12']) {
     final missing = first((f) => f.code == code);
@@ -126,9 +126,7 @@ NextStep? nextStep(HouseDocument doc, List<Finding> findings) {
                 'Enter local prices',
                 ky: 'Жергиликтүү бааны киргизүү',
                 uz: 'Mahalliy narxlarni kiritish'),
-        reason: tr3(
-            '造价现在用的是示例价',
-            'Құны қазір үлгі бағамен есептелген',
+        reason: tr3('造价现在用的是示例价', 'Құны қазір үлгі бағамен есептелген',
             'Стоимость пока посчитана по примерным ценам',
             'The cost still uses example prices',
             ky: 'Наркы азыр үлгү баа менен эсептелген',
@@ -164,32 +162,22 @@ NextStep _building(ConstructionIssue c) {
   // Where the check speaks in figures of the trade, the reason is said
   // plainly.
   final plain = switch (c.code) {
-    'C02' => tr3(
-        '埋得浅，冻土会把它顶起来',
-        'Таяз, тоң топырақ көтеріп жіберуі мүмкін',
+    'C02' => tr3('埋得浅，冻土会把它顶起来', 'Таяз, тоң топырақ көтеріп жіберуі мүмкін',
         'Он неглубокий, мёрзлый грунт может его поднять',
         "It's shallow, and frozen ground can lift it",
         ky: 'Тайыз, тоң топурак көтөрүп жибериши мүмкүн',
         uz: 'U sayoz, muzlagan tuproq koʻtarib yuborishi mumkin'),
-    'C04' => tr3(
-        '窗太小，白天也会偏暗',
-        'Терезе кіші, күндіз де қараңғы болады',
+    'C04' => tr3('窗太小，白天也会偏暗', 'Терезе кіші, күндіз де қараңғы болады',
         'Окно мало, днём будет темно',
         "The window is small, so it's dim even by day",
         ky: 'Терезе кичине, күндүз да караңгы болот',
         uz: 'Deraza kichik, kunduzi ham qorongʻi boʻladi'),
-    'H01' => tr3(
-        '冬天热量会从墙上跑掉',
-        'Қыста жылу қабырғадан кетеді',
-        'Зимой тепло уходит через стены',
-        'Heat leaves through the walls in winter',
+    'H01' => tr3('冬天热量会从墙上跑掉', 'Қыста жылу қабырғадан кетеді',
+        'Зимой тепло уходит через стены', 'Heat leaves through the walls in winter',
         ky: 'Кышында жылуулук дубалдан кетет',
         uz: 'Qishda issiqlik devordan chiqib ketadi'),
-    'H02' => tr3(
-        '冬天热量会从屋顶跑掉',
-        'Қыста жылу шатырдан кетеді',
-        'Зимой тепло уходит через крышу',
-        'Heat leaves through the roof in winter',
+    'H02' => tr3('冬天热量会从屋顶跑掉', 'Қыста жылу шатырдан кетеді',
+        'Зимой тепло уходит через крышу', 'Heat leaves through the roof in winter',
         ky: 'Кышында жылуулук чатырдан кетет',
         uz: 'Qishda issiqlik tomdan chiqib ketadi'),
     _ => null,
@@ -217,11 +205,11 @@ NextStep _building(ConstructionIssue c) {
 
 /// What to do about each layout rule.
 String actionFor(String rule) => switch (rule) {
-      'R01' => tr3(
-          '加宽房间', 'Бөлмені кеңейту', 'Расширить комнату', 'Widen the room',
+      'R01' => tr3('加宽房间', 'Бөлмені кеңейту', 'Расширить комнату',
+          'Widen the room',
           ky: 'Бөлмөнү кеңейтүү', uz: 'Xonani kengaytirish'),
-      'R02' => tr3('给房间腾出空间', 'Бөлмеге орын босату',
-          'Освободить место в комнате', 'Make space in the room',
+      'R02' => tr3('给房间腾出空间', 'Бөлмеге орын босату', 'Освободить место в комнате',
+          'Make space in the room',
           ky: 'Бөлмөгө орун бошотуу', uz: 'Xonada joy ochish'),
       'R03' => tr3('加大房间', 'Бөлмені үлкейту', 'Увеличить комнату',
           'Make the room bigger',
@@ -249,15 +237,13 @@ String actionFor(String rule) => switch (rule) {
           uz: 'Hammom eshigini koʻchirish'),
       'R13' => tr3('加宽门', 'Есікті кеңейту', 'Расширить дверь', 'Widen the door',
           ky: 'Эшикти кеңейтүү', uz: 'Eshikni kengaytirish'),
-      'R14' => tr3(
-          '把墙接上', 'Қабырғаны жалғау', 'Соединить стену', 'Join up the wall',
+      'R14' => tr3('把墙接上', 'Қабырғаны жалғау', 'Соединить стену',
+          'Join up the wall',
           ky: 'Дубалды туташтыруу', uz: 'Devorni ulash'),
       'R15' => tr3('把家具挪进房间', 'Жиһазды бөлмеге жылжыту',
           'Передвинуть мебель в комнату', 'Move the furniture into a room',
           ky: 'Эмеректи бөлмөгө жылдыруу', uz: 'Mebelni xonaga surish'),
-      'R16' => tr3(
-          '加阳台或换成窗',
-          'Балкон қосу не терезеге ауыстыру',
+      'R16' => tr3('加阳台或换成窗', 'Балкон қосу не терезеге ауыстыру',
           'Добавить балкон или заменить на окно',
           'Add a balcony or make it a window',
           ky: 'Балкон кошуу же терезеге алмаштыруу',

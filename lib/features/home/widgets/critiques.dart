@@ -37,8 +37,8 @@ class FeedbackAsk extends StatelessWidget {
                   tr3('作者想听听', 'Автор пікір сұрайды', 'Автор спрашивает',
                       'The author asks about',
                       ky: 'Автор пикир сурайт', uz: 'Muallif soʻraydi'),
-                  style:
-                      YText.label.copyWith(color: YTokens.of(context).muted)),
+                  style: YText.label
+                      .copyWith(color: YTokens.of(context).muted)),
               for (final f in post.focus) StatusPill(feedbackTopicName(f)),
             ]));
   }
@@ -101,7 +101,8 @@ class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
     final pages = _pages..take(c.id);
     toast(
         context,
-        tr3('已删除评论', 'Пікір жойылды', 'Комментарий удалён', 'Comment deleted',
+        tr3('已删除评论', 'Пікір жойылды', 'Комментарий удалён',
+            'Comment deleted',
             ky: 'Комментарий өчүрүлдү', uz: 'Izoh oʻchirildi'),
         undo: () => pages.putBack(c.id),
         onPassed: () async {
@@ -207,10 +208,7 @@ class _CritiqueSectionState extends ConsumerState<CritiqueSection> {
             padding: const EdgeInsets.only(top: 8),
             child: Text(
                 widget.mine
-                    ? tr3('还没有评论', 'Әлі пікір жоқ', 'Комментариев пока нет',
-                        'No comments yet',
-                        ky: 'Азырынча комментарий жок',
-                        uz: 'Hozircha izoh yoʻq')
+                    ? tr3('还没有评论', 'Әлі пікір жоқ', 'Комментариев пока нет', 'No comments yet', ky: 'Азырынча комментарий жок', uz: 'Hozircha izoh yoʻq')
                     : tr3(
                         '还没有评论。第一个说说看法吧。',
                         'Әлі пікір жоқ. Бірінші болып жазыңыз.',
@@ -294,8 +292,7 @@ class _ComposerEntry extends StatelessWidget {
     final me = context.session.currentAccount;
     return Semantics(
         button: true,
-        label: tr3(
-            '写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment',
+        label: tr3('写评论', 'Пікір жазу', 'Написать комментарий', 'Write a comment',
             ky: 'Комментарий жазуу', uz: 'Izoh yozish'),
         excludeSemantics: true,
         child: InkWell(
@@ -574,103 +571,126 @@ class _CritiqueTile extends StatelessWidget {
 
   /// [known] is false while the author is loading or could not be read.
   Widget _tile(BuildContext context, Account? a, {bool known = true}) {
-    final t = YTokens.of(context);
-    final isAuthor = c.authorId == post.ownerId;
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Semantics(
-          label: a?.displayName,
-          child: Avatar(a?.displayName ?? '', size: reply ? 28 : 36)),
-      const SizedBox(width: 10),
-      Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(
-            spacing: 6,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(known ? deletedName(a) : '…',
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              if (isAuthor)
-                StatusPill(
-                    tr3('作者', 'Автор', 'Автор', 'Author',
-                        ky: 'Автор', uz: 'Muallif'),
-                    color: t.ink),
-              // The house's author found it helpful.
-              if (c.helpful)
-                StatusPill(
-                    key: Key('critique-helpful-${c.id}'),
-                    tr3('有用', 'Пайдалы', 'Полезно', 'Helpful',
-                        ky: 'Пайдалуу', uz: 'Foydali'),
-                    color: t.accent),
-              Text(ago(c.createdAt, context.now),
-                  style: TextStyle(color: t.muted, fontSize: YFont.caption)),
-              // The room it points at, by name.
-              if (c.room case final room? when post.snapshotId.isNotEmpty)
-                RoomOnPlan(
-                    snapshotId: post.snapshotId,
-                    postId: post.id,
-                    roomId: room,
-                    builder: (context, _, name) => name == null
-                        ? const SizedBox.shrink()
-                        : StatusPill(name,
-                            key: Key('critique-room-of-${c.id}'),
-                            color: t.muted)),
-            ]),
-        if (c.text.isNotEmpty)
-          Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(c.text, style: const TextStyle(height: 1.4))),
-        if (canReply)
-          // A finger's room: the top of it lies over
-          // the foot of the words above, so the
-          // comment is no taller for it.
-          Reach(
-              over: const EdgeInsets.only(top: _reach),
-              child: TextButton(
-                  key: Key('critique-reply-${c.id}'),
-                  style: TextButton.styleFrom(
-                      padding: const EdgeInsets.only(top: _reach),
-                      // Under the words' own edge.
-                      minimumSize: const Size(yTouch, yTouch),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      alignment: AlignmentDirectional.centerStart,
-                      foregroundColor: t.muted),
-                  onPressed: () => _reply(context),
-                  child: Text(tr3('回复', 'Жауап беру', 'Ответить', 'Reply',
-                      ky: 'Жооп берүү', uz: 'Javob berish')))),
-      ])),
-      // The small mark in the corner, drawn where it was,
-      // in a finger's room that lies a little over the
-      // words beside it.
-      Reach(
-          over: const EdgeInsetsDirectional.only(start: _reach, bottom: _reach),
-          child: onDelete != null
-              ? IconButton(
-                  key: Key('critique-delete-${c.id}'),
-                  style: _cornerMark,
-                  padding: _cornerInset,
-                  alignment: AlignmentDirectional.topEnd,
-                  tooltip: deleteText,
-                  icon: Icon(YIcons.delete, size: 16, color: t.muted),
-                  onPressed: onDelete)
-              : IconButton(
-                  key: Key('critique-report-${c.id}'),
-                  style: _cornerMark,
-                  padding: _cornerInset,
-                  alignment: AlignmentDirectional.topEnd,
-                  tooltip: tr3('举报或拉黑', 'Шағым не бұғаттау',
-                      'Пожаловаться или заблокировать', 'Report or block',
-                      ky: 'Арыз берүү же бөгөттөө',
-                      uz: 'Shikoyat yoki bloklash'),
-                  icon: Icon(YIcons.more, size: 18, color: t.muted),
-                  // Not before its author is known: it
-                  // would name them "deleted".
-                  onPressed: known
-                      ? () => reportOrBlock(context, ReportTarget.comment, c.id,
-                          accountId: c.authorId, name: deletedName(a))
-                      : null)),
-    ]);
+              final t = YTokens.of(context);
+              final isAuthor = c.authorId == post.ownerId;
+              return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                        label: a?.displayName,
+                        child: Avatar(a?.displayName ?? '',
+                            size: reply ? 28 : 36)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(known ? deletedName(a) : '…',
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700)),
+                                if (isAuthor)
+                                  StatusPill(
+                                      tr3('作者', 'Автор', 'Автор', 'Author',
+                                          ky: 'Автор', uz: 'Muallif'),
+                                      color: t.ink),
+                                // The house's author found it helpful.
+                                if (c.helpful)
+                                  StatusPill(
+                                      key: Key('critique-helpful-${c.id}'),
+                                      tr3('有用', 'Пайдалы', 'Полезно', 'Helpful',
+                                          ky: 'Пайдалуу', uz: 'Foydali'),
+                                      color: t.accent),
+                                Text(ago(c.createdAt, context.now),
+                                    style: TextStyle(
+                                        color: t.muted,
+                                        fontSize: YFont.caption)),
+                                // The room it points at, by name.
+                                if (c.room case final room?
+                                    when post.snapshotId.isNotEmpty)
+                                  RoomOnPlan(
+                                      snapshotId: post.snapshotId,
+                                      postId: post.id,
+                                      roomId: room,
+                                      builder: (context, _, name) => name == null
+                                          ? const SizedBox.shrink()
+                                          : StatusPill(name,
+                                              key: Key('critique-room-of-${c.id}'),
+                                              color: t.muted)),
+                              ]),
+                          if (c.text.isNotEmpty)
+                            Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(c.text,
+                                    style: const TextStyle(height: 1.4))),
+                          if (canReply)
+                            // A finger's room: the top of it lies over
+                            // the foot of the words above, so the
+                            // comment is no taller for it.
+                            Reach(
+                                over: const EdgeInsets.only(top: _reach),
+                                child: TextButton(
+                                    key: Key('critique-reply-${c.id}'),
+                                    style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.only(
+                                            top: _reach),
+                                        // Under the words' own edge.
+                                        minimumSize:
+                                            const Size(yTouch, yTouch),
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        foregroundColor: t.muted),
+                                    onPressed: () => _reply(context),
+                                    child: Text(tr3('回复', 'Жауап беру',
+                                        'Ответить', 'Reply',
+                                        ky: 'Жооп берүү',
+                                        uz: 'Javob berish')))),
+                        ])),
+                    // The small mark in the corner, drawn where it was,
+                    // in a finger's room that lies a little over the
+                    // words beside it.
+                    Reach(
+                        over: const EdgeInsetsDirectional.only(
+                            start: _reach, bottom: _reach),
+                        child: onDelete != null
+                            ? IconButton(
+                                key: Key('critique-delete-${c.id}'),
+                                style: _cornerMark,
+                                padding: _cornerInset,
+                                alignment: AlignmentDirectional.topEnd,
+                                tooltip: deleteText,
+                                icon: Icon(YIcons.delete,
+                                    size: 16, color: t.muted),
+                                onPressed: onDelete)
+                            : IconButton(
+                                key: Key('critique-report-${c.id}'),
+                                style: _cornerMark,
+                                padding: _cornerInset,
+                                alignment: AlignmentDirectional.topEnd,
+                                tooltip: tr3(
+                                    '举报或拉黑',
+                                    'Шағым не бұғаттау',
+                                    'Пожаловаться или заблокировать',
+                                    'Report or block',
+                                    ky: 'Арыз берүү же бөгөттөө',
+                                    uz: 'Shikoyat yoki bloklash'),
+                                icon: Icon(YIcons.more,
+                                    size: 18, color: t.muted),
+                                // Not before its author is known: it
+                                // would name them "deleted".
+                                onPressed: known
+                                    ? () => reportOrBlock(
+                                        context, ReportTarget.comment, c.id,
+                                        accountId: c.authorId,
+                                        name: deletedName(a))
+                                    : null)),
+                  ]);
   }
 }
 
@@ -696,7 +716,10 @@ Future<void> openCritiqueSheet(BuildContext context, HousePost post) =>
             builder: (context, scroll) => SingleChildScrollView(
                 key: const Key('critique-sheet'),
                 controller: scroll,
-                padding: EdgeInsets.fromLTRB(YSpace.gutter, 0, YSpace.gutter,
+                padding: EdgeInsets.fromLTRB(
+                    YSpace.gutter,
+                    0,
+                    YSpace.gutter,
                     MediaQuery.viewInsetsOf(context).bottom + 24),
                 child: Live<PostPageData>(
                     provider: postPageProvider(post.id),

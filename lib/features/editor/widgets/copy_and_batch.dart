@@ -16,8 +16,7 @@ import 'package:yusal/service/settings/settings.dart';
 extension CopyAndBatchPart on HouseEditorState {
   String get copyRoomLabel => tr3('照这间布置另一间', 'Басқа бөлмені осылай жабдықтау',
       'Обставить другую комнату так же', 'Fit out another room like this',
-      ky: 'Башка бөлмөнү ушундай жабдуу',
-      uz: 'Boshqa xonani shunday jihozlash');
+      ky: 'Башка бөлмөнү ушундай жабдуу', uz: 'Boshqa xonani shunday jihozlash');
 
   Future<void> copyRoomTo(Room room) async {
     final doc = history.present;
@@ -25,54 +24,57 @@ extension CopyAndBatchPart on HouseEditorState {
     final to = await showDialog<Room>(
         context: context,
         builder: (context) => StatefulBuilder(
-            builder: (context, redraw) =>
-                SimpleDialog(title: Text(copyRoomLabel), children: [
-                  Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Wrap(spacing: 8, children: [
-                        for (final (key, name) in [
-                          (
-                            null,
-                            tr3('照搬', 'Солай', 'Так же', 'As it is',
-                                ky: 'Ошондой', uz: 'Shunday')
-                          ),
-                          (
-                            'horizontal',
-                            tr3('左右对调', 'Солды оңға', 'Слева направо',
-                                'Left to right',
-                                ky: 'Солду оңго', uz: 'Chapdan oʻngga')
-                          ),
-                          (
-                            'vertical',
-                            tr3('上下对调', 'Үстін астына', 'Сверху вниз',
-                                'Top to bottom',
-                                ky: 'Үстүн астына', uz: 'Tepadan pastga')
-                          ),
-                        ])
-                          ChoiceChip(
-                              key: ValueKey('copy-mirror-${key ?? 'none'}'),
-                              label: Text(name),
-                              selected: mirror == key,
-                              onSelected: (_) => redraw(() => mirror = key)),
-                      ])),
-                  const SizedBox(height: 8),
-                  for (final f in doc.floors)
-                    for (final r in f.rooms)
-                      if (r.id != room.id)
-                        SimpleDialogOption(
-                            key: ValueKey('copy-to-${r.id}'),
-                            onPressed: () => Navigator.pop(context, r),
-                            child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 6),
-                                child: Text(
-                                    [
-                                      if (doc.floors.length > 1)
-                                        displayFloorName(f.name),
-                                      displayRoomName(r),
-                                    ].join(' · '),
-                                    style: const TextStyle(fontSize: 16)))),
-                ])));
+            builder: (context, redraw) => SimpleDialog(
+                    title: Text(copyRoomLabel),
+                    children: [
+                      Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Wrap(spacing: 8, children: [
+                            for (final (key, name) in [
+                              (
+                                null,
+                                tr3('照搬', 'Солай', 'Так же', 'As it is',
+                                    ky: 'Ошондой', uz: 'Shunday')
+                              ),
+                              (
+                                'horizontal',
+                                tr3('左右对调', 'Солды оңға', 'Слева направо',
+                                    'Left to right',
+                                    ky: 'Солду оңго', uz: 'Chapdan oʻngga')
+                              ),
+                              (
+                                'vertical',
+                                tr3('上下对调', 'Үстін астына', 'Сверху вниз',
+                                    'Top to bottom',
+                                    ky: 'Үстүн астына', uz: 'Tepadan pastga')
+                              ),
+                            ])
+                              ChoiceChip(
+                                  key: ValueKey('copy-mirror-${key ?? 'none'}'),
+                                  label: Text(name),
+                                  selected: mirror == key,
+                                  onSelected: (_) =>
+                                      redraw(() => mirror = key)),
+                          ])),
+                      const SizedBox(height: 8),
+                      for (final f in doc.floors)
+                        for (final r in f.rooms)
+                          if (r.id != room.id)
+                            SimpleDialogOption(
+                                key: ValueKey('copy-to-${r.id}'),
+                                onPressed: () => Navigator.pop(context, r),
+                                child: Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 6),
+                                    child: Text(
+                                        [
+                                          if (doc.floors.length > 1)
+                                            displayFloorName(f.name),
+                                          displayRoomName(r),
+                                        ].join(' · '),
+                                        style:
+                                            const TextStyle(fontSize: 16)))),
+                    ])));
     if (to == null || !mounted) return;
     final args = <String, dynamic>{
       'roomId': room.id,
@@ -99,10 +101,9 @@ extension CopyAndBatchPart on HouseEditorState {
     }
     // Windows go with the rest where that room has none and a place for
     // them; what was left out is said.
-    final index =
-        doc.floors.indexWhere((f) => f.rooms.any((r) => r.id == to.id));
-    bool hasWindow(String id, int floor) =>
-        derived.floors[floor].openings.any((p) =>
+    final index = doc.floors.indexWhere((f) => f.rooms.any((r) => r.id == to.id));
+    bool hasWindow(String id, int floor) => derived.floors[floor].openings.any(
+        (p) =>
             p.opening is WindowOpening &&
             openingTouches(p, derived.floors[floor].base, id));
     final wanted = hasWindow(room.id, floorIndex) && !hasWindow(to.id, index);
@@ -110,9 +111,7 @@ extension CopyAndBatchPart on HouseEditorState {
     final withWindows = wanted && probe(all) is Applied;
     if (action('CopyRoom', withWindows ? all : args) is! Applied) return;
     if (identical(history.present, doc)) {
-      notify(tr3(
-          '这间房里没有东西可以照搬',
-          'Бұл бөлмеде көшіретін ештеңе жоқ',
+      notify(tr3('这间房里没有东西可以照搬', 'Бұл бөлмеде көшіретін ештеңе жоқ',
           'В этой комнате нечего копировать',
           'There is nothing in this room to copy',
           ky: 'Бул бөлмөдө көчүрө турган эч нерсе жок',
@@ -127,9 +126,7 @@ extension CopyAndBatchPart on HouseEditorState {
       selectedRoomId = to.id;
     });
     if (wanted && !withWindows) {
-      notify(tr3(
-          '那间房的外墙放不下同样的窗，窗没抄过去',
-          'Терезе сыймады, көшірілмеді',
+      notify(tr3('那间房的外墙放不下同样的窗，窗没抄过去', 'Терезе сыймады, көшірілмеді',
           'Окно туда не помещается и не скопировано',
           'The window has no place there and was left out',
           ky: 'Терезе батпады, көчүрүлгөн жок',
@@ -166,12 +163,13 @@ extension CopyAndBatchPart on HouseEditorState {
     final of = [for (final p in pickedPlacements) p.opening];
     final n = of.length;
     final kinds = {for (final o in of) o.kind};
-    final mixed =
-        tr3('不一样', 'әртүрлі', 'разные', 'mixed', ky: 'ар башка', uz: 'har xil');
+    final mixed = tr3('不一样', 'әртүрлі', 'разные', 'mixed',
+        ky: 'ар башка', uz: 'har xil');
     Kv size(String field, String title, int Function(Opening) read) {
       final values = {for (final o in of) read(o)};
-      return Kv(values.length == 1 ? '${values.first}' : mixed, '$title mm',
-          onTap: () async {
+      return Kv(
+          values.length == 1 ? '${values.first}' : mixed,
+          '$title mm', onTap: () async {
         final v = await askMm(title, values.first);
         if (v == null) return;
         action('ResizeOpenings', {
@@ -182,8 +180,8 @@ extension CopyAndBatchPart on HouseEditorState {
     }
 
     return panel(
-        title: titleText(tr3(
-            '已选 $n 扇门窗', '$n есік-терезе таңдалды', 'Выбрано: $n', '$n picked',
+        title: titleText(tr3('已选 $n 扇门窗', '$n есік-терезе таңдалды',
+            'Выбрано: $n', '$n picked',
             ky: '$n эшик-терезе тандалды', uz: '$n ta tanlandi')),
         actions: [
           Btn(
@@ -209,20 +207,13 @@ extension CopyAndBatchPart on HouseEditorState {
         ],
         children: [
           KvGrid([
-            size(
-                'width',
-                tr3('宽', 'Ені', 'Ширина', 'Width', ky: 'Туурасы', uz: 'Eni'),
+            size('width', tr3('宽', 'Ені', 'Ширина', 'Width', ky: 'Туурасы', uz: 'Eni'),
                 (o) => o.width),
-            size(
-                'height',
-                tr3('高', 'Биіктігі', 'Высота', 'Height',
-                    ky: 'Бийиктиги', uz: 'Balandligi'),
+            size('height',
+                tr3('高', 'Биіктігі', 'Высота', 'Height', ky: 'Бийиктиги', uz: 'Balandligi'),
                 (o) => o.height),
             if (!kinds.contains(OpeningKind.door))
-              size(
-                  'sill',
-                  tr3('窗台高', 'Терезе алды', 'Подоконник', 'Sill',
-                      ky: 'Терезе алды', uz: 'Deraza tokchasi'),
+              size('sill', tr3('窗台高', 'Терезе алды', 'Подоконник', 'Sill', ky: 'Терезе алды', uz: 'Deraza tokchasi'),
                   (o) => o.sill),
           ]),
         ]);

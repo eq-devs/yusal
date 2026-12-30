@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/history/design_history.dart';
 
@@ -14,6 +15,16 @@ void main() {
     expect(g.wallSegments.length, 4);
     expect(g.roomGeometry.single.clearArea, 5520 * 4520);
     expect(g.roomGeometry.single.minClearSpan, 4520);
+  });
+  test('an open doorway at the edge of a room is not its narrowest part', () {
+    var id = 0;
+    final d = createKazakhTemplate('2026-12-31T00:00:00Z', () => 'k${id++}');
+    final living = d.floors.first.rooms
+        .firstWhere((r) => r.type == RoomType.living)
+        .id;
+    final g = deriveFloorBase(d, d.floors.first.id).roomsById[living]!;
+    // 5.2 m by 4.8 m between the axes; the corridor it opens into is 1.4 m.
+    expect(g.minClearSpan, greaterThan(4000));
   });
   test('paint connects cells, derives no shared wall, and supports undo', () {
     var id = 0;

@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 A living room 5.2 m wide was called narrow, 1.40 m: the open doorway to the corridor, inside the wall's own thickness, was measured as part of the room. It is left out of the span, not of the area. → `test/geometry_test.dart` 'an open doorway at the edge of a room is not its narrowest part'.
 - 2026-12-31 The floors sheet said the foundation was strips whatever the house had: the word was written into the row. It asks the house now. → `test/phone_editor_test.dart` 'the floor sheet names the foundation the house has'.
 - 2026-12-31 A benchmark run on a phone uninstalled the real app and the designs on it: `flutter drive` picks the app it will uninstall before it builds, so the id given to the build came too late. The build comes first, its id is checked and the file is handed over. → `scripts/perf_id.sh`, called by `scripts/perf.sh`.
 - 2026-12-30 One wall's masonry was its share of the house by area, so a wall with a big window was off by up to a fifth. Each wall is laid by its own length, openings, lintels and belt now. → `test/structure_takeoff_test.dart` 'walls add up to the house'.

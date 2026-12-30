@@ -552,6 +552,12 @@ extension CostBuyPart on HouseEditorState {
                       'дешевле всего с доставкой', 'cheapest on the site',
                       ky: 'курулушка чейин эң арзаны',
                       uz: 'qurilishgacha eng arzoni'),
+                if (o.offer.days > 0)
+                  tr3('${o.offer.days} 天送到', '${o.offer.days} күнде жеткізеді',
+                      'доставка за ${o.offer.days} дн.',
+                      'brought in ${o.offer.days} days',
+                      ky: '${o.offer.days} күндө жеткирет',
+                      uz: '${o.offer.days} kunda yetkazadi'),
                 for (final g in o.gaps) gap(g),
               ].join(' · '),
               amount: costCash(o.total, cur),
@@ -579,7 +585,16 @@ extension CostBuyPart on HouseEditorState {
     final unit = unitName(c.unit);
     String n(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
     final steps = (o?.prices.keys.toList() ?? [])..sort();
-    final bulk = steps.length > 1 ? steps.last : null;
+    final base = steps.firstOrNull ?? 0;
+    final bulk = steps.skip(1).toList();
+    // One empty step follows the last filled one, so more can be added.
+    final rows = bulk.length + 5;
+    bool filled(Map<String, String> v, int i) =>
+        v['from$i']!.isNotEmpty || v['bulk$i']!.isNotEmpty;
+    bool Function(Map<String, String>) shown(int i) =>
+        (v) => i == 0 || filled(v, i) || filled(v, i - 1);
+    int hundredths(String s) =>
+        ((parseAmount(s) ?? 0) * 100).round().clamp(0, 1 << 40);
     final v = await askCostForm(context,
         title: buyName(c.line.key),
         ok: okText,
@@ -591,10 +606,12 @@ extension CostBuyPart on HouseEditorState {
               number: true,
               suffix: '$sym/$unit',
               initial: o == null ? '' : '${o.prices[steps.first]}'),
-          CostField('from', tr3('买多少起有优惠', 'Қанша алса жеңілдік', 'Скидка от количества', 'Better price from', ky: 'Канча алса арзандатуу', uz: 'Chegirma miqdoridan'),
-              more: true, number: true, suffix: unit, initial: bulk == null ? '' : n(bulk / 100)),
-          CostField('bulk', tr3('优惠价', 'Жеңілдік бағасы', 'Цена со скидкой', 'That price', ky: 'Арзандатылган баа', uz: 'Chegirma narxi'),
-              more: true, number: true, suffix: '$sym/$unit', initial: bulk == null ? '' : '${o!.prices[bulk]}'),
+          for (var i = 0; i < rows; i++) ...[
+            CostField('from$i', tr3('买多少起有优惠', 'Қанша алса жеңілдік', 'Скидка от количества', 'Better price from', ky: 'Канча алса арзандатуу', uz: 'Chegirma miqdoridan'),
+                more: true, number: true, suffix: unit, when: shown(i), initial: i < bulk.length ? n(bulk[i] / 100) : ''),
+            CostField('bulk$i', tr3('优惠价', 'Жеңілдік бағасы', 'Цена со скидкой', 'That price', ky: 'Арзандатылган баа', uz: 'Chegirma narxi'),
+                more: true, number: true, suffix: '$sym/$unit', when: shown(i), initial: i < bulk.length ? '${o!.prices[bulk[i]]}' : ''),
+          ],
           CostField('pack', tr3('整包多少', 'Бір қаптамада', 'В упаковке', 'Whole pack', ky: 'Бир таңгакта', uz: 'Bir qadoqda'),
               more: true, number: true, suffix: unit, initial: o == null || o.pack == 0 ? '' : n(o.pack / 100)),
           CostField('minimum', tr3('最少买', 'Ең аз алу', 'Минимум', 'Least sold', ky: 'Эң аз алуу', uz: 'Eng kam'),
@@ -608,6 +625,8 @@ extension CostBuyPart on HouseEditorState {
                 ('yes', tr3('含', 'иә', 'да', 'yes', ky: 'ооба', uz: 'ha')),
                 ('no', tr3('不含', 'жоқ', 'нет', 'no', ky: 'жок', uz: 'yoʻq')),
               ]),
+          CostField('days', tr3('几天送到', 'Неше күнде жеткізеді', 'Срок доставки', 'Days to bring', ky: 'Канча күндө жеткирет', uz: 'Necha kunda yetkazadi'),
+              more: true, number: true, suffix: tr3('天', 'күн', 'дн.', 'days', ky: 'күн', uz: 'kun'), initial: o == null || o.days == 0 ? '' : '${o.days}'),
           CostField('until', tr3('有效到', 'Жарамды күні', 'Действует до', 'Valid until', ky: 'Жарактуу күнү', uz: 'Amal qiladi'),
               day: true, initial: o?.validUntil ?? ''),
         ],
@@ -620,14 +639,24 @@ extension CostBuyPart on HouseEditorState {
             return tr3('写上单价', 'Бағасын жазыңыз', 'Укажите цену',
                 'Put in the price', ky: 'Баасын жазыңыз', uz: 'Narxini yozing');
           }
-          final from = parseAmount(v['from']!) ?? 0;
-          final bulk = parseAmount(v['bulk']!) ?? 0;
-          if ((from > 0) != (bulk > 0)) {
-            return tr3('优惠要同时写数量和价格', 'Жеңілдіктің мөлшері мен бағасын жазыңыз',
-                'Для скидки нужны и количество, и цена',
-                'A better price needs both its quantity and price',
-                ky: 'Арзандатуунун саны менен баасын жазыңыз',
-                uz: 'Chegirmaning miqdori va narxini yozing');
+          final from = {base};
+          for (var i = 0; i < rows; i++) {
+            if (!filled(v, i)) continue;
+            final step = hundredths(v['from$i']!);
+            if (step <= 0 || (parseAmount(v['bulk$i']!) ?? 0) <= 0) {
+              return tr3('优惠要同时写数量和价格', 'Жеңілдіктің мөлшері мен бағасын жазыңыз',
+                  'Для скидки нужны и количество, и цена',
+                  'A better price needs both its quantity and price',
+                  ky: 'Арзандатуунун саны менен баасын жазыңыз',
+                  uz: 'Chegirmaning miqdori va narxini yozing');
+            }
+            if (!from.add(step)) {
+              return tr3('同一个数量写了两个价', 'Бір мөлшерге екі баға жазылған',
+                  'Для одного количества две цены',
+                  'One quantity has two prices',
+                  ky: 'Бир санга эки баа жазылган',
+                  uz: 'Bitta miqdorga ikki narx yozilgan');
+            }
           }
           return null;
         });
@@ -638,8 +667,6 @@ extension CostBuyPart on HouseEditorState {
         if (x.id != id) x.toJson()
     ];
     if (v['remove'] != null) return patchCost({'offers': rest});
-    int hundredths(String k) =>
-        ((parseAmount(v[k]!) ?? 0) * 100).round().clamp(0, 1 << 40);
     final next = Offer(
         id: id,
         vendor: v['vendor']!,
@@ -647,17 +674,19 @@ extension CostBuyPart on HouseEditorState {
         detail: c.line.detail,
         unit: c.unit,
         prices: {
-          0: parseAmount(v['price']!)!.round(),
-          if (hundredths('from') > 0)
-            hundredths('from'): parseAmount(v['bulk']!)!.round()
+          base: parseAmount(v['price']!)!.round(),
+          for (var i = 0; i < rows; i++)
+            if (filled(v, i))
+              hundredths(v['from$i']!): parseAmount(v['bulk$i']!)!.round()
         },
-        pack: hundredths('pack'),
-        minimum: hundredths('minimum'),
+        pack: hundredths(v['pack']!),
+        minimum: hundredths(v['minimum']!),
         delivery: v['delivery']!.isEmpty
             ? null
             : parseAmount(v['delivery']!)?.round(),
         taxIncluded: v['tax']!.isEmpty ? null : v['tax'] == 'yes',
-        validUntil: v['until']!);
+        validUntil: v['until']!,
+        days: (parseAmount(v['days']!) ?? 0).round().clamp(0, 3650));
     patchCost({
       'offers': [...rest, next.toJson()]
     });

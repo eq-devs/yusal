@@ -13,6 +13,7 @@ class CostField {
       this.number = false,
       this.day = false,
       this.more = false,
+      this.when,
       this.choices = const []});
   final String key;
   final String label;
@@ -23,6 +24,9 @@ class CostField {
 
   /// Seldom needed: behind "More" until it is asked for or filled in.
   final bool more;
+
+  /// Whether what is put in so far calls for it; null is always.
+  final bool Function(Map<String, String> v)? when;
 
   /// Value and name; the answer is the value.
   final List<(String, String)> choices;
@@ -147,7 +151,7 @@ class _CostFormState extends State<_CostForm> {
       }
       return TextFormField(
           key: ValueKey('form-${f.key}'),
-          initialValue: f.initial,
+          initialValue: values[f.key],
           textInputAction: TextInputAction.next,
           keyboardType: f.number
               ? const TextInputType.numberWithOptions(decimal: true)
@@ -169,7 +173,7 @@ class _CostFormState extends State<_CostForm> {
                       fontWeight: FontWeight.w700,
                       color: t.ink)),
               for (final f in widget.fields)
-                if (all || !f.more)
+                if ((all || !f.more) && (f.when?.call(values) ?? true))
                   Padding(
                       key: ValueKey('row-${f.key}'),
                       padding: const EdgeInsets.only(top: 8),

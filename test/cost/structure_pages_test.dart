@@ -9,6 +9,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
+import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
 import 'package:yusal/features/editor/engine/core/analysis/structure_members.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
@@ -200,15 +203,15 @@ void main() {
             .study
             ?.faces
             ?.call(1),
-        hasLength(6 *
-            memberTakeoff(editor.history.present, editor.derived)
-                .of(MemberKind.column)
-                .length));
+        // With the lintels over the openings.
+        hasLength(editor.lintelFaces().length +
+            6 *
+                [
+                  for (final k in MemberKind.values)
+                    ...memberTakeoff(editor.history.present, editor.derived)
+                        .of(k)
+                ].length));
     await snap(t, '08-columns');
-    final beamStage =
-        editor.estimate.lines.firstWhere((l) => l.key == 'beam').stage;
-    await go(t, 'line:$beamStage/beam');
-    await snap(t, '09-beams');
     await end(t);
   });
 
@@ -243,14 +246,18 @@ void main() {
     await open(t);
     if (editor.phone) {
       await go(t, 'stage:walls');
-      await tap(t, 'quote-part-outerWalls');
-      await tap(t, 'cost-wall-0');
+      // A tap on a wall of the house opens it over the page.
+      final w = houseWalls(editor.history.present, editor.derived, inner: false);
+      t.widget<SceneView>(at('cost-model')).onPick!(WallSource(w.first.ref));
+      await t.pumpAndSettle();
+      expect(at('wall-sheet'), findsOneWidget);
     } else {
       final w = houseWalls(editor.history.present, editor.derived, inner: false);
       await go(t, editor.wallPageOf(w.first.ref));
     }
     await snap(t, '10-wall');
-    final wall = editor.wallAt(editor.costOpen!)!;
+    final wall =
+        houseWalls(editor.history.present, editor.derived, inner: false).first;
     await tap(t, 'wall-masonry');
     await snap(t, '11-picker');
     await tap(t, 'masonry-brick');
@@ -290,16 +297,12 @@ void main() {
     await open(t);
     await go(t, 'stage:walls');
     final stage = editor.journeyFor(0).of('walls')!.step.amount;
-    final parts = [
-      for (final p in ['outerWalls', 'innerWalls'])
-        editor.sumInStage('walls', p)
-    ];
-    expect(parts.every((p) => p > 0), isTrue);
-    expect(parts.fold(0.0, (a, b) => a + b), lessThanOrEqualTo(stage + 1));
-    // What of the walls is paid later is said on their own page.
-    if (!editor.phone) return end(t);
-    await go(t, 'part:outerWalls');
-    expect(at('cost-walls-later-openings'), findsOneWidget);
+    final items = editor.stageItems('walls');
+    final made = costMakeup(editor.estimate, stageCosts['walls']);
+    expect(items.every((i) => i.amount > 0), isTrue);
+    expect(
+        items.fold(0.0, (a, i) => a + i.amount) + made.labour + made.reserve,
+        closeTo(stage, 1));
     await end(t);
   });
 }

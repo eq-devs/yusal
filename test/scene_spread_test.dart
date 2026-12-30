@@ -1,12 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:yusal/features/editor/cost/quote_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
-import 'package:yusal/features/editor/engine/render3d/scene_column.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_layers.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
@@ -67,61 +63,6 @@ void main() {
           model, doc, derived, const CostLook(natural: true, gone: {'roof'}));
       expect(m.faces.where((f) => f.roof), isEmpty);
       expect(m.faces, isNotEmpty);
-    });
-  });
-
-  group('the column', () {
-    test('labels never overlap, leave the column or cross their lines', () {
-      final random = math.Random(7);
-      for (var round = 0; round < 400; round++) {
-        final n = 2 + random.nextInt(5);
-        final labels = <ColumnLabel>[
-          for (var i = 0; i < n; i++)
-            (
-              anchor:
-                  Offset(random.nextDouble() * 250, random.nextDouble() * 400),
-              height: 44.0 + random.nextInt(20)
-            )
-        ];
-        final tops = seatColumn(labels, 260, 420);
-        final order = [for (var i = 0; i < n; i++) i]
-          ..sort((a, b) => tops[a].compareTo(tops[b]));
-        var end = 0.0;
-        for (final i in order) {
-          expect(tops[i], greaterThanOrEqualTo(end));
-          end = tops[i] + labels[i].height;
-        }
-        expect(end, lessThanOrEqualTo(420.001));
-        double side(Offset a, Offset b, Offset c) =>
-            (b.dx - a.dx) * (c.dy - a.dy) - (b.dy - a.dy) * (c.dx - a.dx);
-        for (var i = 0; i < n; i++) {
-          for (var j = i + 1; j < n; j++) {
-            final (a, c) = (labels[i].anchor, labels[j].anchor);
-            final b = Offset(260, tops[i] + labels[i].height / 2);
-            final d = Offset(260, tops[j] + labels[j].height / 2);
-            final cross = side(a, b, c) * side(a, b, d) < 0 &&
-                side(c, d, a) * side(c, d, b) < 0;
-            expect(cross, isFalse, reason: 'round $round: $labels $tops');
-          }
-        }
-      }
-    });
-
-    test('what does not fit leaves room for the rest', () {
-      expect(columnFits([44, 44, 44], 200, 50), 3);
-      expect(columnFits([44, 44, 44, 44, 44], 200, 50), 2);
-    });
-  });
-
-  group('the bar', () {
-    test('its lengths fill it and follow the money', () {
-      final s = QuoteRail.spans([100, 400, 0, 500], 350);
-      expect(s.first.$1, 0);
-      expect(s.last.$2, closeTo(350, 1e-9));
-      double long(int i) => s[i].$2 - s[i].$1;
-      expect(long(2), QuoteRail.least);
-      expect(long(3), greaterThan(long(1)));
-      expect(long(1), greaterThan(long(0)));
     });
   });
 

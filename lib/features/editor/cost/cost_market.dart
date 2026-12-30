@@ -380,7 +380,7 @@ extension CostMarketPart on HouseEditorState {
           child: ListView(
               key: PageStorageKey('shopping-$stage'),
               padding:
-                  const EdgeInsets.fromLTRB(20, 0, 20, CostHomePart.costFoot),
+                  const EdgeInsets.fromLTRB(20, 0, 20, 88),
               children: [
             for (final (shop, rows) in byShop(found)) ...[
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -493,7 +493,7 @@ extension CostMarketPart on HouseEditorState {
     final item = purchaseOf(costOpen ?? '')?.line.id;
     final next = item != null
         ? null
-        : costLens == 'list'
+        : costOpen == 'list'
         ? shoppingStage
         : quoteStage != null
             ? stageCosts[quoteStage]?.first
@@ -501,7 +501,7 @@ extension CostMarketPart on HouseEditorState {
     final only =
         estimate.purchases.any((c) => c.line.stage == next) ? next : null;
     // The list goes to who sells it, the budget to who pays for it.
-    final goods = item != null || costLens != 'parts';
+    final goods = item != null || costOpen == 'list';
     var to = goods ? 'seller' : 'family';
     String? stage = only;
     final done = await showMotionSheet<String>(
@@ -694,12 +694,9 @@ extension CostMarketPart on HouseEditorState {
 
   /// The house as it stands on the page, with what it comes to.
   Future<void> sendToFamily() async {
-    if (costLens == 'list') {
-      // The picture is of the house, so the page with it opens first.
-      update(() {
-        costLens = 'parts';
-        costOpen = null;
-      });
+    if (phone && !quoteHome) {
+      // The picture is of the whole house, so the page with it opens first.
+      openCost(null);
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
     }

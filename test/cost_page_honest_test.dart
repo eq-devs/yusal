@@ -63,19 +63,11 @@ void main() {
             made.services +
             made.reserve,
         closeTo(e.total, 1));
-    final page = t
-        .state<ScrollableState>(find
-            .descendant(
-                of: find.byKey(const PageStorageKey('quote-rows')),
-                matching: find.byType(Scrollable))
-            .first)
-        .position;
-    await Scrollable.ensureVisible(t.element(key('quote-by-goods')),
+    // Each stage says its own share of the reserve.
+    await Scrollable.ensureVisible(t.element(key('cost-stage-walls')),
         alignment: 0.5);
     await t.pumpAndSettle();
-    await t.tap(key('quote-by-goods'));
-    await t.pumpAndSettle();
-    page.jumpTo(page.maxScrollExtent);
+    await t.tap(key('cost-stage-walls'));
     await t.pumpAndSettle();
     expect(key('cost-stage-reserve'), findsOneWidget);
     await end(t);
@@ -84,12 +76,13 @@ void main() {
   testWidgets('a switch of language writes the total again at once',
       (t) async {
     await mount(t);
-    final zh = t.widget<Text>(key('cost-total')).data;
+    // The total is a number; what it may come to is said in words.
+    final zh = t.widget<Text>(key('cost-scope-line')).data;
     expect(zh, contains('万'));
     appLang = AppLang.en;
     t.state<HouseEditorState>(find.byType(HouseEditor)).update(() {});
     await t.pumpAndSettle();
-    final en = t.widget<Text>(key('cost-total')).data;
+    final en = t.widget<Text>(key('cost-scope-line')).data;
     expect(en, isNot(zh));
     expect(en, contains('M'));
     await end(t);

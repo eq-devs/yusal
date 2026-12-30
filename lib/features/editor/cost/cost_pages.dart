@@ -15,6 +15,7 @@ extension CostPagesPart on HouseEditorState {
   /// a part of it or a stage stay on the cost itself.
   String? costPageName(String? what) => switch (what) {
         null => null,
+        'list' => shoppingTitle,
         'basis' => costBasisTitle,
         'gaps' => gapsTitle,
         'site' => siteTitle,
@@ -25,7 +26,7 @@ extension CostPagesPart on HouseEditorState {
         _ when what.startsWith('buy:') => purchaseOf(what) == null
             ? shoppingTitle
             : buyName(purchaseOf(what)!.line.key),
-        // On a phone a wall is looked at on the house itself.
+        // On a phone a wall opens over the page of the walls.
         _ when !phone && wallOfPage(what) != null =>
           wallCostName(wallOfPage(what)!.wall),
         _ when what.startsWith('works:') => worksTitle,
@@ -34,6 +35,7 @@ extension CostPagesPart on HouseEditorState {
       };
 
   Widget costPageBody() => switch (costOpen) {
+        'list' => shoppingPage(),
         'gaps' => gapsPage(),
         'site' => sitePage(),
         'savings' => savingsPage(),
@@ -54,13 +56,22 @@ extension CostPagesPart on HouseEditorState {
     final to = quotePlace(what) ?? '';
     if (to == costOpen) return;
     final from = [...costTrail, costOpen];
-    // Where this page was read to, for the way back; the next one is read
-    // from its beginning.
-    quoteRead[costOpen ?? ''] = quoteScroll.value;
+    // The next page is read from its beginning; the way back leads to where
+    // this one was left.
     quoteRead.remove(to);
-    quoteMore.removeAll({to, 'ways $to'});
+    quoteMore.remove(to);
     openCost(what);
     update(() => costTrail = from);
+  }
+
+  /// What to buy for [stage]; else at the first stage with something still to
+  /// buy.
+  void openList([String? stage]) {
+    update(() {
+      shoppingStage = stage ?? nextStageToBuy();
+      goodsSearch = null;
+    });
+    openCostPage('list');
   }
 
   void costBackStep() {

@@ -172,7 +172,9 @@ void main() {
     }
 
     Future<void> open(WidgetTester t) async {
-      await t.tap(find.byKey(const Key('editor-send')));
+      await t.tap(find.byKey(const Key('editor-more')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('more-exports')));
       await t.pumpAndSettle();
       // From the cost the sheet asks who it is for; the builder's link is
       // among the other ways of sending the house.

@@ -74,6 +74,22 @@ class Face3 {
       ghost: ghost)
     ..enclosed = enclosed;
 
+  /// The same face of a house whose roof is not on yet: nothing hides it.
+  Face3 get uncovered => Face3(points, color,
+      alpha: alpha,
+      layer: layer,
+      source: source,
+      doubleSided: doubleSided,
+      glow: glow,
+      roof: roof,
+      furniture: furniture,
+      floorIndex: floorIndex,
+      normal: normal,
+      castsShadow: castsShadow,
+      covering: covering,
+      capOnly: capOnly,
+      ghost: ghost);
+
   /// The same face in another colour.
   Face3 withColor(Color c) => Face3(points, c,
       alpha: alpha,
@@ -788,7 +804,7 @@ SceneModel _buildScene(HouseDocument doc, DerivedHouse derived,
                 out < 0 ? fz : fz + 80)
             : PlanRect(out < 0 ? fz - 80 : fz, p.start - 50,
                 out < 0 ? fz : fz + 80, p.end + 50);
-        planBox(r, y0 - 0.04, y0, Mat.plinth, floor: f);
+        planBox(r, y0 - 0.04, y0, Mat.plinth, source: source, floor: f);
       }
     }
     // Stairs.

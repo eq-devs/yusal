@@ -53,9 +53,9 @@ extension PhoneLayoutPart on HouseEditorState {
   /// The view switch and the space under it.
   static const switchRow = 54.0;
 
-  /// The pages the view switch moves between: plan, 3D (and walking
-  /// inside it) and the cost.
-  bool get switchTab => mainTab || tab == 'cost' && costPageTitle == null;
+  /// The pages under the view switch: plan and 3D, and walking inside it.
+  /// The cost it also leads to has the whole screen, with a way back.
+  bool get switchTab => mainTab;
 
   /// The drawing and its two views; any other page opens over them.
   bool get mainTab => tab == 'plan' || tab == 'ext' || tab == 'walk';
@@ -100,6 +100,12 @@ extension PhoneLayoutPart on HouseEditorState {
                     constraints:
                         const BoxConstraints(minWidth: 48, minHeight: 48),
                     icon: const Icon(YIcons.close, size: 22)))),
+      ]);
+    }
+    // The price has the whole screen too, in colours of its own.
+    if (priceWhole) {
+      return Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(top: -up, bottom: -down, child: tabBody(false)),
       ]);
     }
     return LayoutBuilder(
@@ -525,7 +531,9 @@ extension PhoneLayoutPart on HouseEditorState {
                 icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
               ],
               if (switchTab ||
-                  tab == 'cost' && (costOpen ?? '').startsWith('buy:'))
+                  tab == 'cost' &&
+                      (costOpen == 'list' ||
+                          (costOpen ?? '').startsWith('buy:')))
                 IconButton(
                     key: const Key('editor-send'),
                     tooltip: tr3('发出去', 'Жіберу', 'Отправить', 'Send out',
@@ -942,6 +950,11 @@ extension PhoneLayoutPart on HouseEditorState {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                    // The price has no bar to keep these in.
+                    if (priceWhole) ...[
+                      if (history.canUndo) row('undo', YIcons.undo, _undoTip),
+                      if (history.canRedo) row('redo', YIcons.redo, _redoTip),
+                    ],
                     group(tr3('页面', 'Беттер', 'Страницы', 'Pages', ky: 'Барактар', uz: 'Sahifalar')),
                     for (final key in pageIcons.keys)
                       if (listedTab(key))
@@ -981,7 +994,11 @@ extension PhoneLayoutPart on HouseEditorState {
                   ]))));
         }));
     if (choice == null || !mounted) return;
-    if (choice == 'exports') return exportOptions();
+    if (choice == 'undo') return undo();
+    if (choice == 'redo') return redo();
+    if (choice == 'exports') {
+      return tab == 'cost' ? sendCost() : exportOptions();
+    }
     menuAction(choice);
   }
 

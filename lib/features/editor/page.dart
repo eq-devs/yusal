@@ -655,35 +655,17 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     pendingCostChoice = null;
   }
 
-  /// What a phone's cost page shows: 'parts' (the house and its price) or
-  /// 'list' (what to buy).
-  String costLens = 'parts';
-
-  /// The house read by what it is made of, not by how it is built.
-  bool quoteByGoods = false;
-
   /// The pages of the quotation showing all their rows, by [costOpen].
   final quoteMore = <String>{};
 
-  /// How far each page was read, for the way back to it; and how far the
-  /// one open is, which the house over it gives way to.
+  /// How far each page was read, for the way back to it.
   final quoteRead = <String, double>{};
-  final quoteScroll = ValueNotifier<double>(0);
-  bool quoteTucked = false;
 
-  /// Goes up by one when the rows are to be brought into sight.
-  final quoteGoTo = ValueNotifier<int>(0);
-
-  /// How far the house is taken apart, 0 to 1, and whether a finger is
-  /// pulling at it.
-  final quoteOpen = ValueNotifier<double>(1);
-  bool quotePulling = false;
+  /// The drawing the cost was opened from, which its way back leads to.
+  String costFrom = 'plan';
 
   /// The last step was a way back, so the pages move the other way.
   bool quoteBack = false;
-
-  /// The layers of the wall looked at stand apart.
-  bool quoteLayers = false;
 
   /// The house before the plan was changed, until the person has seen what
   /// the change costs; [quoteWasBrief] when it was changed on the cost
@@ -772,16 +754,13 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     if (value == tab) return;
     budgetDetailsOpen = false;
     modelFromBudget = false;
-    final from = value == 'cost' ? costFromPlan() : null;
+    final from = value == 'cost' ? quotePlace(costFromPlan()) : null;
     costOpen = from;
     costTrail = const [];
     costLeft = null;
     costHeld.value = null;
     quoteRead.clear();
-    quoteScroll.value = 0;
-    quoteTucked = false;
-    // Opened anew, the cost starts at the house; the list stays the list.
-    if (from != null) costLens = 'parts';
+    if (value == 'cost' && (tab == 'plan' || tab == 'ext')) costFrom = tab;
     listPro(value);
     wallTrial = null;
     Haptic.tick();
@@ -1196,9 +1175,6 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     flashTimer?.cancel();
     previewTimer?.cancel();
     costHeld.dispose();
-    quoteScroll.dispose();
-    quoteOpen.dispose();
-    quoteGoTo.dispose();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();

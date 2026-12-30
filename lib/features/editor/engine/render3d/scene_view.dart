@@ -1582,6 +1582,8 @@ class SceneViewState extends State<SceneView> with TickerProviderStateMixin {
     rebuild();
     applyView(widget.view);
     placeWalker();
+    // A page that begins at a close-up opens it as it comes.
+    if (widget.study != null) startMotion();
     if (widget.walk) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) focusNode.requestFocus();

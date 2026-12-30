@@ -37,11 +37,13 @@ void main() {
       // It leads to the budget page.
       await t.tap(chip);
       await t.pumpAndSettle();
+      expect(chip, findsNothing);
       if (phone) {
-        // The switch stays, with the cost chosen.
-        expect(t.widget<InkWell>(chip).onTap, isNull);
-      } else {
-        expect(chip, findsNothing);
+        // The price has the whole screen, with a way back to the plan.
+        expect(find.byKey(const Key('cost-total')), findsOneWidget);
+        await t.tap(find.byKey(const Key('price-back')));
+        await t.pumpAndSettle();
+        expect(chip, findsOneWidget);
       }
       expect(t.takeException(), isNull);
       await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));

@@ -33,9 +33,6 @@ extension PhoneCostPart on HouseEditorState {
       scenePicked = null;
       quoteBack = false;
       quoteBefore = false;
-      quoteLayers = false;
-      // A page of its own leaves the tab it was opened from as it was.
-      if (to != null && costPageName(to) == null) costLens = 'parts';
     });
     if (costHidden == null) loadCostHidden();
     if (costPlans == null) loadCostPlans();
@@ -65,7 +62,10 @@ extension PhoneCostPart on HouseEditorState {
               end: PhoneLayoutPart.sideGap,
               bottom: costPageTitle != null
                   ? 16 + safeInsets.bottom
-                  : PhoneLayoutPart.dockGap + 56 + 12,
+                  : 16 +
+                      safeInsets.bottom +
+                      // Over the assistant at the foot of a stage.
+                      (quoteStage != null && VoiceSlot.wanted() ? 64 : 0),
               child: costChangeBar()),
       ]);
 

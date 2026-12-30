@@ -142,10 +142,7 @@ extension CostSitePart on HouseEditorState {
               key: const Key('site-goods'),
               icon: YIcons.list,
               label: tr3('从清单记材料', 'Тізімнен материал жазу', 'Записать материал из списка', 'Record goods from the list', ky: 'Тизмеден материал жазуу', uz: 'Roʻyxatdan material yozish'),
-              onPressed: () {
-                openCost(null);
-                update(() => costLens = 'list');
-              }),
+              onPressed: openList),
         ]),
         if (deals.isNotEmpty) ...[
           pageHeading(tr3('合同', 'Шарттар', 'Договоры', 'Contracts', ky: 'Келишимдер', uz: 'Shartnomalar')),

@@ -60,6 +60,8 @@ flutter:
     - shorebird.yaml
     # The 3D view's GPU shaders, compiled by hook/build.dart.
     - build/shaderbundles/scene.shaderbundle
+    # What is bought for the house, for the price pages.
+    - assets/goods/
   fonts:
     # Inter and Inter Display, per the Üisal logo book; full Kazakh and
     # Russian Cyrillic.

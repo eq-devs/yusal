@@ -28,10 +28,24 @@ fi
 slug=$(echo "$slug" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')
 out="docs/perf/$(date +%F)-$slug.json"
 
-# Installs as com.yusal.app.perf: `flutter drive` uninstalls the app it ran,
-# and the real one keeps designs on the phone.
-ORG_GRADLE_PROJECT_yusalPerfApp=true \
-  PERF_OUT="$out" PERF_DEVICE="$name" PERF_NOTE="$note" flutter drive $mode -d "$id" \
-  --driver=test_driver/perf_driver.dart \
-  --target=integration_test/perf_baseline_test.dart
+export PERF_OUT="$out" PERF_DEVICE="$name" PERF_NOTE="$note"
+driver=test_driver/perf_driver.dart
+target=integration_test/perf_baseline_test.dart
+
+if ! adb -s "$id" get-state >/dev/null 2>&1; then
+  flutter drive "$mode" -d "$id" --driver="$driver" --target="$target"
+  echo "wrote $out"
+  exit
+fi
+
+# `flutter drive` uninstalls an app when it ends, with every design kept in it,
+# and picks which one before it builds: left to itself that is the real app,
+# whatever id the build gets. So the build comes first, under an id of its own,
+# is checked, and is handed over ready made.
+ORG_GRADLE_PROJECT_yusalPerfApp=true flutter build apk "$mode" \
+  --target-platform android-arm64 --target="$target"
+apk=build/app/outputs/flutter-apk/app-profile.apk
+scripts/perf_id.sh "$apk"
+flutter drive "$mode" -d "$id" --driver="$driver" --target="$target" \
+  --use-application-binary="$apk"
 echo "wrote $out"

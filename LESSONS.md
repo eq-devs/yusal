@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 A benchmark run on a phone uninstalled the real app and the designs on it: `flutter drive` picks the app it will uninstall before it builds, so the id given to the build came too late. The build comes first, its id is checked and the file is handed over. → `scripts/perf_id.sh`, called by `scripts/perf.sh`.
 - 2026-12-30 One wall's masonry was its share of the house by area, so a wall with a big window was off by up to a fifth. Each wall is laid by its own length, openings, lintels and belt now. → `test/structure_takeoff_test.dart` 'walls add up to the house'.
 - 2026-12-30 A belt on an inner bearing wall was counted twice where it runs into another wall. → `test/structure_takeoff_test.dart` 'a belt is cast once where two walls meet'.
 - 2026-12-30 A belt or a foundation taken out of the estimate only made the house cheaper. It is missing now, and the total says so. → `test/structure_takeoff_test.dart` 'left out, it is missing and not saved'.

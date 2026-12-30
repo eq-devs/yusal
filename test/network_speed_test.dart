@@ -176,7 +176,11 @@ void main() {
     final b = await _open(api);
     await b.posts.myPosts();
     final first = await b.posts.postPreview('h3');
-    await pumpEventQueue();
+    // It is written to the phone behind the answer.
+    for (var i = 0; i < 200 && await PictureCache.read('sh3') == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(await PictureCache.read('sh3'), first);
     // The app starts again.
     final later = TestHttp('https://api.test', client: MockClient(api.handle));
     await later.api.loadSession();

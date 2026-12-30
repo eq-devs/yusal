@@ -224,6 +224,27 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('the floor sheet names the foundation the house has', (t) async {
+    for (final (type, said) in [
+      (FoundationType.slab, '筏板基础'),
+      (FoundationType.pile, '桩基础'),
+      (FoundationType.strip, '条形基础')
+    ]) {
+      final doc = house();
+      final done = executeCommand(extractDesignState(doc),
+          DesignCommand('SetFoundation', {'type': type}), ctx) as Applied;
+      await mount(t, composeDocument(doc.meta, done.newState));
+      await t.tap(find.byKey(const Key('floor-pill')));
+      await t.pumpAndSettle();
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('level-foundation')),
+              matching: find.text(said)),
+          findsOneWidget);
+      await t.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   testWidgets('an upright tablet gets the same layout', (t) async {
     await mount(t, house(), size: const Size(820, 1180));
     expect(find.byKey(const Key('quick-wall')), findsOneWidget);

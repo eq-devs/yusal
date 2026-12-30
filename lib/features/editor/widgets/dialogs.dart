@@ -1,4 +1,5 @@
 import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert;
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -713,8 +714,8 @@ extension EditorDialogsPart on HouseEditorState {
                     icon: YIcons.foundation,
                     title: tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
                         ky: 'Пайдубал', uz: 'Poydevor'),
-                    value: tr3('条形', 'Таспалы', 'Ленточный', 'Strip',
-                        ky: 'Тасмалуу', uz: 'Lentali'),
+                    value: foundationTypeName(
+                        history.present.extras.foundation.type),
                     choice: 'tab:det'),
                 houseLevel(context,
                     key: 'level-yard',

@@ -2,6 +2,7 @@
 /// import at once. Not for use outside the editor.
 library;
 
+export 'util/edits.dart';
 export 'widgets/roof_picker.dart';
 export 'widgets/exterior_picker.dart';
 export 'widgets/basement_card.dart';

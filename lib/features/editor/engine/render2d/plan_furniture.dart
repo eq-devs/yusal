@@ -160,7 +160,9 @@ extension PlanFurniture on FloorPlanPainter {
       // Previews draw shapes only.
     } else if (f.kind == FurnitureKind.rug) {
       // Rug names sit along the lower edge, clear of what stands on them.
-      if (FloorPlanPainter.captionedRug(f) && w > px(name.length * 7.0 + 16) && h > px(40)) {
+      if (FloorPlanPainter.captionedRug(f) &&
+          w > px(name.length * 7.0 + 16) &&
+          h > px(40)) {
         label(canvas, name, Offset(r.center.dx, r.bottom - px(11)),
             font: 10.5, color: rug);
       }

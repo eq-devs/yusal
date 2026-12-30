@@ -73,6 +73,10 @@ void main() {
         'raster_ms_p50': at(raster, 0.5),
         'raster_ms_p90': at(raster, 0.9),
         'slow_frames': frames.where((f) => ms(f.totalSpan) > 16.7).length,
+        'over_budget': frames
+            .where((f) =>
+                ms(f.buildDuration) > 16.7 || ms(f.rasterDuration) > 16.7)
+            .length,
       };
       report[name] = row;
       // ignore: avoid_print

@@ -1,0 +1,187 @@
+{
+  "date": "2026-12-31",
+  "device": "Pixel 8 Pro, Android 16 (API 36)",
+  "note": "Device, profile mode.",
+  "mode": "profile",
+  "engine": {
+    "typical": {
+      "size": {
+        "floors": 2,
+        "rooms": 16,
+        "openings": 27,
+        "jsonBytes": 20638,
+        "localBytes": 9831,
+        "sceneElements": 242
+      },
+      "ms": {
+        "validateHouse": 0.195,
+        "encodeHouse.local": 0.385,
+        "encodeHouse": 0.539,
+        "loadHouse": 1.649,
+        "deriveFloorBase.cold": 0.232,
+        "deriveHouse.cold": 0.509,
+        "deriveHouse.withScene.cold": 0.739,
+        "runChecks": 0.042,
+        "estimateCost": 1.5,
+        "command.AddFurniture": 0.111,
+        "command.RenameRoom": 0.238,
+        "command.SetFloorHeight": 0.239,
+        "command.ResizeOpening": 0.273,
+        "command.MoveOpening": 0.284,
+        "command.MoveAxis": 1.036,
+        "dragFrame.resizeOpening": 0.3,
+        "dragFrame.moveAxis": 1.062,
+        "dragFrame.carveRoom": 0.911,
+        "dragFrame.splitSpace": 0.849,
+        "dragFrame.addOpening": 0.265,
+        "dragFrame.moveDrawnWall": 2.482
+      },
+      "size3d": {
+        "faces": 1061,
+        "vertices": 4240,
+        "lines": 0,
+        "bspFragments": 2089,
+        "drawnItems": 3600,
+        "culled": 115
+      },
+      "ms3d": {
+        "buildScene": 4.676,
+        "bspBuild": 8.767,
+        "paintScene": 14.879,
+        "paintSceneFast": 1.788
+      },
+      "ms2d": {
+        "paintPlan": 0.572
+      }
+    },
+    "large": {
+      "size": {
+        "floors": 2,
+        "rooms": 72,
+        "openings": 60,
+        "jsonBytes": 77026,
+        "localBytes": 36175,
+        "sceneElements": 475
+      },
+      "ms": {
+        "validateHouse": 0.134,
+        "encodeHouse.local": 0.715,
+        "encodeHouse": 1.058,
+        "loadHouse": 5.034,
+        "deriveFloorBase.cold": 0.596,
+        "deriveHouse.cold": 1.314,
+        "deriveHouse.withScene.cold": 1.742,
+        "runChecks": 0.35,
+        "estimateCost": 4.541,
+        "command.AddFurniture": 0.099,
+        "command.RenameRoom": 0.409,
+        "command.SetFloorHeight": 0.369,
+        "command.ResizeOpening": 0.485,
+        "command.MoveOpening": 0.485,
+        "command.MoveAxis": 1.212,
+        "dragFrame.resizeOpening": 0.466,
+        "dragFrame.moveAxis": 1.47,
+        "dragFrame.carveRoom": 4.716,
+        "dragFrame.splitSpace": 4.359,
+        "dragFrame.addOpening": 0.48,
+        "dragFrame.moveDrawnWall": 2.527
+      },
+      "size3d": {
+        "faces": 1863,
+        "vertices": 7448,
+        "lines": 0,
+        "bspFragments": 2755,
+        "drawnItems": 1725,
+        "culled": 1005
+      },
+      "ms3d": {
+        "buildScene": 8.513,
+        "bspBuild": 12.16,
+        "paintScene": 9.412,
+        "paintSceneFast": 1.94
+      },
+      "ms2d": {
+        "paintPlan": 1.163
+      }
+    }
+  },
+  "whole editor rebuild": {
+    "frames": 121,
+    "ui_ms_p50": 4.164,
+    "ui_ms_p90": 5.206,
+    "ui_ms_max": 13.956,
+    "raster_ms_p50": 9.064,
+    "raster_ms_p90": 12.282,
+    "slow_frames": 60,
+    "over_budget": 2
+  },
+  "pinch zoom": {
+    "frames": 121,
+    "ui_ms_p50": 3.539,
+    "ui_ms_p90": 4.114,
+    "ui_ms_max": 17.49,
+    "raster_ms_p50": 8.986,
+    "raster_ms_p90": 10.894,
+    "slow_frames": 53,
+    "over_budget": 4
+  },
+  "pan": {
+    "frames": 121,
+    "ui_ms_p50": 1.102,
+    "ui_ms_p90": 1.449,
+    "ui_ms_max": 6.157,
+    "raster_ms_p50": 8.954,
+    "raster_ms_p90": 9.553,
+    "slow_frames": 35,
+    "over_budget": 5
+  },
+  "painter ms": {
+    "full": 0.73488,
+    "no labels": 0.433745,
+    "no dimensions": 0.5878150000000001,
+    "no furniture": 0.49944,
+    "bare": 0.20261,
+    "canvas size": "448x739"
+  },
+  "cost scroll": {
+    "frames": 241,
+    "ui_ms_p50": 2.303,
+    "ui_ms_p90": 8.794,
+    "ui_ms_max": 16.496,
+    "raster_ms_p50": 2.331,
+    "raster_ms_p90": 3.692,
+    "slow_frames": 7,
+    "over_budget": 0
+  },
+  "3d orbit": {
+    "frames": 241,
+    "ui_ms_p50": 1.187,
+    "ui_ms_p90": 7.522,
+    "ui_ms_max": 21.946,
+    "raster_ms_p50": 1.96,
+    "raster_ms_p90": 3.089,
+    "slow_frames": 4,
+    "over_budget": 1
+  },
+  "72 rooms: wall drag": {
+    "frames": 121,
+    "ui_ms_p50": 5.346,
+    "ui_ms_p90": 20.922,
+    "ui_ms_max": 64.892,
+    "raster_ms_p50": 7.52,
+    "raster_ms_p90": 9.75,
+    "slow_frames": 41,
+    "over_budget": 19
+  },
+  "72 rooms: wall drag held": "WallGesture.edit",
+  "72 rooms: 3d orbit": {
+    "frames": 241,
+    "ui_ms_p50": 1.074,
+    "ui_ms_p90": 8.952,
+    "ui_ms_max": 21.764,
+    "raster_ms_p50": 2.024,
+    "raster_ms_p90": 2.893,
+    "slow_frames": 1,
+    "over_budget": 1
+  }
+}

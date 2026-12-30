@@ -13,8 +13,8 @@ set -euo pipefail
 
 runs=${1:-20}
 shift || true
-pkg=com.yusal.app
-activity=$pkg/.MainActivity
+pkg=${PKG:-com.yusal.app}
+activity=$pkg/com.yusal.app.MainActivity
 
 launch() {
   adb shell am force-stop $pkg

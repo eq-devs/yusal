@@ -434,6 +434,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   HouseDocument? dragCostFor;
   double dragCost = 0;
   Timer? dragCostTimer;
+  Stopwatch? dragCostClock;
 
   /// How many findings of the issues tab ask for a change (严重 and 建议改),
   /// counted once per document for the plan page's reminder.

@@ -20,6 +20,8 @@ analyzer:
     - ios/**
     - web/**
     - macos/**
+    # An app of its own, with its own pubspec and checks.
+    - zamer_demo/**
 
 linter:
   rules:

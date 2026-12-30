@@ -110,6 +110,9 @@ void main() {
     await t.pumpAndSettle();
     // Five rows at most, each a page of its own.
     expect(find.byType(SettingsRow).evaluate().length, lessThanOrEqualTo(5));
+    // Theme and language are on the sheet; only what is not is here.
+    expect(find.byKey(const Key('me-theme')).hitTestable(), findsNothing);
+    expect(find.byKey(const Key('me-haptics')), findsOneWidget);
     await t.tap(find.byKey(const Key('me-about')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('me-intro')), findsOneWidget);

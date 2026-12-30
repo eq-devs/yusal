@@ -468,7 +468,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('cost-total')), findsOneWidget);
     final stages = find.descendant(
-        of: find.byKey(const PageStorageKey('cost-road')),
+        of: find.byKey(const PageStorageKey('quote-rows')),
         matching: find.byWidgetPredicate((w) =>
             w.key is ValueKey<String> &&
             (w.key! as ValueKey<String>).value.startsWith('cost-stage-')));

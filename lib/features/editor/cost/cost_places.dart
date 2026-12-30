@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
 import 'package:yusal/features/editor/engine/core/analysis/part_places.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
-import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 
@@ -66,7 +66,8 @@ extension CostPlacesPart on HouseEditorState {
             key: ValueKey('cost-place-$floor'),
             onTap: () =>
                 _toPlan(floor, areas, foundation: part == 'foundation')),
-      if (part == 'outerWalls' || part == 'innerWalls') ..._wallRows(part),
+      if (!phone && (part == 'outerWalls' || part == 'innerWalls'))
+        ..._wallRows(part),
     ];
   }
 
@@ -130,11 +131,8 @@ extension CostPlacesPart on HouseEditorState {
     ]);
   }
 
-  /// A second tap on the walls opened in the model: the wall itself.
-  bool openTappedWall(SourceRef? source, String part) {
-    if (source is! WallSource || costOpen != 'part:$part') return false;
-    if (costFor(source.wall).cost == null) return false;
-    openCostPage(wallPageOf(source.wall));
-    return true;
+  void wallToPlan(HouseWall w) {
+    final floor = history.present.floors[w.floor].id;
+    _toPlan(floor, w.rects);
   }
 }

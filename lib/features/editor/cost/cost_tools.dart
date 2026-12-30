@@ -1184,7 +1184,6 @@ extension CostToolsPart on HouseEditorState {
     if (phone) {
       if (tab != 'cost') showTab('cost');
       costLens = 'parts';
-      costStep = null;
       openCost(p == null ? null : 'part:${p.part}');
     } else {
       if (tab != 'ext') showTab('ext');
@@ -1297,7 +1296,6 @@ extension CostToolsPart on HouseEditorState {
       }
     };
     if (phone) {
-      costStep = null;
       openCost(null);
       costHeld.value = have.round();
     } else {

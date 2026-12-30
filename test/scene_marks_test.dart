@@ -85,6 +85,15 @@ void main() {
     await t.tap(four);
     expect(picked, ['roof']);
 
+    // A finger that sets down on it and moves turns the house all the same.
+    await t.drag(four, const Offset(60, 0));
+    await t.pumpAndSettle();
+    expect(state.yaw, isNot(closeTo(home.$1, 0.05)));
+    expect(picked, ['roof']);
+    await t.tap(find.byKey(const Key('home')));
+    await t.pumpAndSettle();
+    expect(state.yaw, closeTo(home.$1, 0.001));
+
     var last = state.yaw;
     var biggest = 0.0;
     await t.pumpWidget(at(study));

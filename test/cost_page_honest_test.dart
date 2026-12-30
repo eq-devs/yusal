@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -42,28 +45,32 @@ void main() {
       'the total says furniture is not in it and that the prices are '
       'examples, and its rows add up to it with the reserve', (t) async {
     await mount(t);
-    expect(t.widget<Text>(key('cost-total-is')).data, '按示例价算的');
-    await t.tap(key('cost-makeup'));
+    await t.tap(key('cost-scope-open'));
     await t.pumpAndSettle();
     expect(find.textContaining('不含家具'), findsOneWidget);
-    expect(key('cost-sources'), findsOneWidget);
-    // Its rows, the reserve among them, are the total to the tenge.
-    final sheet = key('cost-makeup-sheet');
-    for (final name in ['材料', '预备费']) {
-      expect(find.descendant(of: sheet, matching: find.text(name)),
-          findsOneWidget);
-    }
-    int money(String s) => int.parse(s.replaceAll(RegExp(r'\D'), ''));
-    final sums = [
-      for (final w in t.widgetList<Text>(
-          find.descendant(of: sheet, matching: find.byType(Text))))
-        if (RegExp(r'^₸[\s\d]+$').hasMatch(w.data ?? '')) money(w.data!)
-    ];
-    final total =
-        t.state<HouseEditorState>(find.byType(HouseEditor)).estimate.total;
-    expect(sums.last, total.round());
-    expect(sums.take(sums.length - 1).fold(0, (a, b) => a + b),
-        closeTo(total, 2));
+    expect(key('sure-example'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    // The two readings, the reserve in both, are the total to the tenge.
+    final e = t.state<HouseEditorState>(find.byType(HouseEditor)).estimate;
+    expect(stageBudgets(e).values.fold(0.0, (a, b) => a + b),
+        closeTo(e.total, 1));
+    final made = costMakeup(e);
+    expect(made.reserve, greaterThan(0));
+    expect(
+        quoteGoods(e).fold(0.0, (a, g) => a + g.total) +
+            made.labour +
+            made.services +
+            made.reserve,
+        closeTo(e.total, 1));
+    await t.tap(key('quote-by-goods'));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(key('cost-stage-reserve'), 100,
+        scrollable: find
+            .descendant(
+                of: find.byKey(const PageStorageKey('quote-rows')),
+                matching: find.byType(Scrollable))
+            .first);
     await end(t);
   });
 
@@ -84,7 +91,7 @@ void main() {
   testWidgets('a cost of my own reads 1,200 as twelve hundred, and says so',
       (t) async {
     await mount(t);
-    await t.tap(key('cost-makeup'));
+    await t.tap(key('cost-scope-open'));
     await t.pumpAndSettle();
     await t.ensureVisible(key('cost-basis'));
     await t.tap(key('cost-basis'));

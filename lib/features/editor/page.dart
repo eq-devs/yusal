@@ -650,30 +650,39 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     pendingCostChoice = null;
   }
 
-  /// What a phone's cost page shows: 'parts' (the road, or a part of the
-  /// house), 'stage' (a stop of the road) or 'list' (what to buy).
+  /// What a phone's cost page shows: 'parts' (the house and its price) or
+  /// 'list' (what to buy).
   String costLens = 'parts';
 
-  /// The stop open under 'stage'; it stays while a part is looked at from
-  /// there, for the way back.
-  String? costStep;
+  /// The house read by what it is made of, not by how it is built.
+  bool quoteByGoods = false;
 
-  /// Whether that stop shows its works and payments.
-  bool stageMore = false;
+  /// The pages of the quotation showing all their rows, by [costOpen].
+  final quoteMore = <String>{};
 
-  /// Whether the house stands taken apart, with the page to itself.
-  bool costApart = false;
+  /// How far each page was read, for the way back to it; and how far the
+  /// one open is, which the house over it gives way to.
+  final quoteRead = <String, double>{};
+  final quoteScroll = ValueNotifier<double>(0);
+  bool quoteTucked = false;
 
-  /// The money in hand while a finger moves it, or as the assistant was
-  /// told it; null when what is kept with the design counts.
+  /// The last step was a way back, so the pages move the other way.
+  bool quoteBack = false;
+
+  /// The layers of the wall looked at stand apart.
+  bool quoteLayers = false;
+
+  /// The house before the plan was changed, until the person has seen what
+  /// the change costs; [quoteWasBrief] when it was changed on the cost
+  /// itself, which says so at once.
+  ({HouseDocument doc, CostEstimate estimate})? quoteWas;
+  bool quoteWasBrief = false;
+
+  /// The change page shows the house as it was.
+  bool quoteBefore = false;
+
+  /// The money the assistant was told of, whose reach the house shows.
   final costHeld = ValueNotifier<int?>(null);
-
-  /// The sum the trial of the money started from, which is the page's own
-  /// and not the family's: it is not kept until it is moved.
-  int? costTrialStart;
-
-  /// The money block, for the road to be brought up under it.
-  final costMoneyKey = GlobalKey();
 
   /// The estimate before the change just made, while the page says what
   /// that did.
@@ -750,12 +759,11 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     costTrail = const [];
     costLeft = null;
     costHeld.value = null;
-    costApart = false;
-    // Opened anew, the cost starts at the road; the list stays the list.
-    if (from != null || costLens == 'stage') {
-      costLens = 'parts';
-      costStep = null;
-    }
+    quoteRead.clear();
+    quoteScroll.value = 0;
+    quoteTucked = false;
+    // Opened anew, the cost starts at the house; the list stays the list.
+    if (from != null) costLens = 'parts';
     listPro(value);
     wallTrial = null;
     Haptic.tick();
@@ -1170,6 +1178,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     flashTimer?.cancel();
     previewTimer?.cancel();
     costHeld.dispose();
+    quoteScroll.dispose();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();
@@ -1436,6 +1445,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
           changed();
           if (notes) {
             noteChange(before, cost);
+            keepQuoteWas(was, earlier!);
             costWas = changeNote == null ? null : priced;
             changeWas = changeNote == null ||
                     (estimate.total - cost).abs() < 1000

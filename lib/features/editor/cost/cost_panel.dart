@@ -127,7 +127,10 @@ extension CostPanelPart on HouseEditorState {
 
   /// The 3D view's look in the cost view: the part looked at, and the
   /// house taken apart.
-  String? get costFocus => switch (scenePicked) {
+  String? get costFocus => partOfSource(scenePicked);
+
+  /// The part of the house a thing picked in it belongs to.
+  String? partOfSource(SourceRef? source) => switch (source) {
         PartSource(:final part) => part,
         OpeningSource() => 'openings',
         WallSource(:final wall) => costFor(wall).cost?.wall.inner == true

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/goods_picture.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
@@ -493,8 +494,8 @@ extension CostMarketPart on HouseEditorState {
         ? null
         : costLens == 'list'
         ? shoppingStage
-        : costLens == 'stage'
-            ? costStep
+        : quoteStage != null
+            ? stageCosts[quoteStage]?.first
             : nextStageToBuy();
     final only =
         estimate.purchases.any((c) => c.line.stage == next) ? next : null;
@@ -697,7 +698,6 @@ extension CostMarketPart on HouseEditorState {
       update(() {
         costLens = 'parts';
         costOpen = null;
-        costStep = null;
       });
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;

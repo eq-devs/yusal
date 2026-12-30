@@ -1,5 +1,5 @@
 import 'dart:ui' show Color;
-import 'package:flutter/foundation.dart' show mapEquals, setEquals;
+import 'package:flutter/foundation.dart' show listEquals, mapEquals, setEquals;
 import 'package:meta/meta.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -33,7 +33,8 @@ class CostLook {
       this.ghosts = false,
       this.lit = const {},
       this.only,
-      this.changed = const {}});
+      this.changed = const {},
+      this.grown = const []});
 
   final CostRender render;
   final SourceRef? source;
@@ -62,6 +63,9 @@ class CostLook {
   /// What a change made anew or altered: in the colour of what is pointed
   /// out, whatever part it belongs to.
   final Set<SourceRef> changed;
+
+  /// What the house has grown by: boxes over the ground.
+  final List<GrownBox> grown;
 
   /// The colour of each part when it is not its own ([costPartColors]):
   /// by how much of the money it takes (see [costHeat]).
@@ -98,7 +102,8 @@ class CostLook {
       ghosts: ghosts,
       lit: lit,
       only: only,
-      changed: changed);
+      changed: changed,
+      grown: grown);
 
   @override
   bool operator ==(Object other) =>
@@ -113,6 +118,7 @@ class CostLook {
       setEquals(other.lit, lit) &&
       setEquals(other.only, only) &&
       setEquals(other.changed, changed) &&
+      listEquals(other.grown, grown) &&
       setEquals(other.built, built) &&
       setEquals(other.marked, marked) &&
       mapEquals(other.colors, colors);
@@ -128,6 +134,7 @@ class CostLook {
       Object.hashAllUnordered(lit),
       only == null ? null : Object.hashAllUnordered(only!),
       Object.hashAllUnordered(changed),
+      Object.hashAll(grown),
       built == null ? null : Object.hashAllUnordered(built!),
       marked == null ? null : Object.hashAllUnordered(marked!),
       colors == null ? null : Object.hashAllUnordered(colors!.values));
@@ -140,6 +147,11 @@ const costShell = Color(0xff9AA0A6);
 /// warmed with: the orange a picked wall is.
 const costGhost = Color(0xff57C9E3);
 const costLit = Color(0xffE5952F);
+
+/// The same in daylight, whose shade takes the brightness out of it.
+const costLitDay = Color(0xffFF8A3D);
+
+typedef GrownBox = ({double x0, double x1, double z0, double z1, double high});
 
 /// The colour of each part, shared by the 3D view and the panel's list.
 const costPartColors = {
@@ -334,7 +346,7 @@ SceneModel costScene(
                         : 1.0;
     final partColor = costPartColors[part]!;
     final tint = look.natural
-        ? (warm ? Color.lerp(f.color, costLit, 0.6)! : f.color)
+        ? (warm ? Color.lerp(f.color, costLitDay, 0.8)! : f.color)
         : look.changed.contains(f.source)
             ? costLit
             : look.colors?[part] ??
@@ -359,6 +371,9 @@ SceneModel costScene(
         capOnly: f.capOnly)
       ..enclosed = shut && f.enclosed);
   }
+  for (final b in look.grown) {
+    faces.addAll(_box(b));
+  }
   final out = SceneModel(
       faces,
       const [],
@@ -375,6 +390,22 @@ SceneModel costScene(
     out.sections.addAll(model.sections);
   }
   return out;
+}
+
+/// A box of see-through orange, open at the foot.
+List<Face3> _box(GrownBox b) {
+  Vec3 at(int x, int y, int z) =>
+      Vec3(x == 0 ? b.x0 : b.x1, y == 0 ? 0 : b.high, z == 0 ? b.z0 : b.z1);
+  return [
+    for (final side in [
+      [at(0, 0, 0), at(0, 0, 1), at(0, 1, 1), at(0, 1, 0)],
+      [at(1, 0, 0), at(1, 1, 0), at(1, 1, 1), at(1, 0, 1)],
+      [at(0, 0, 0), at(0, 1, 0), at(1, 1, 0), at(1, 0, 0)],
+      [at(0, 0, 1), at(1, 0, 1), at(1, 1, 1), at(0, 1, 1)],
+      [at(0, 1, 0), at(0, 1, 1), at(1, 1, 1), at(1, 1, 0)],
+    ])
+      Face3(side, costLitDay, alpha: 0.55, castsShadow: false)
+  ];
 }
 
 /// The box around the body of [part] in [model], or null when it has

@@ -23,16 +23,19 @@ extension PhoneCostPart on HouseEditorState {
   static const _figures = [FontFeature.tabularFigures()];
 
   void openCost(String? what) {
+    final to = quotePlace(what);
     update(() {
       clearCostTrial();
-      // Out of a part opened at a stop is back at the stop.
-      if (what == null && costStep != null) costLens = 'stage';
-      costOpen = what;
+      costOpen = to;
       costTrail = const [];
       costMore = false;
       costHow = false;
       scenePicked = null;
-      if (what != null && what.startsWith('part:')) costLens = 'parts';
+      quoteBack = false;
+      quoteBefore = false;
+      quoteLayers = false;
+      // A page of its own leaves the tab it was opened from as it was.
+      if (to != null && costPageName(to) == null) costLens = 'parts';
     });
     if (costHidden == null) loadCostHidden();
     if (costPlans == null) loadCostPlans();
@@ -56,7 +59,7 @@ extension PhoneCostPart on HouseEditorState {
             deep: costPageTitle != null,
             child: costPageTitle == null ? costMain() : costPageBody()),
         // What the last change came to, over the foot of every page.
-        if (changeNote != null)
+        if (changeNote != null && !quoteSaysChange)
           PositionedDirectional(
               start: PhoneLayoutPart.sideGap,
               end: PhoneLayoutPart.sideGap,
@@ -637,7 +640,6 @@ extension PhoneCostPart on HouseEditorState {
       _heading(tr3('付款', 'Төлем', 'Оплата', 'Payments',
           ky: 'Төлөм', uz: 'Toʻlovlar')),
       ...costPaidRows(steps, step, e.currency, t),
-      ...costFundsRows(steps, e.currency, t),
     ];
   }
 

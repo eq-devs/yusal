@@ -8,7 +8,6 @@ import 'package:yusal/features/editor/engine/render3d/scene_tags.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// The colour of a level of dearness, 1 to 3; grey where nothing is known.
@@ -64,31 +63,6 @@ extension CostHeatPart on HouseEditorState {
         h?.value == null ? '–' : heatValue(h!.value!),
         heatColor(h?.level ?? 0));
   }
-
-  /// Turns the colours on and off; the camera and what is open stay.
-  Widget heatButton() => Material(
-      color: costHeatOn
-          ? Tokens.of(context).ink
-          : Tokens.mix(Tokens.of(context).ink, 0.07, Tokens.of(context).bg)
-              .withValues(alpha: 0.9),
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: IconButton(
-          key: const ValueKey('cost-heat'),
-          isSelected: costHeatOn,
-          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-          tooltip: tr3('按花费深浅上色', 'Шығынға қарай бояу',
-              'Окрасить по затратам', 'Colour by cost',
-              ky: 'Чыгымга жараша боёо', uz: 'Xarajatga qarab boʻyash'),
-          onPressed: () {
-            Haptic.tick();
-            update(() => costHeatOn = !costHeatOn);
-          },
-          icon: Icon(YIcons.palette,
-              size: 22,
-              color: costHeatOn
-                  ? Tokens.of(context).bg
-                  : Tokens.of(context).ink)));
 
   /// What each colour stands for, over the house; a tap opens the list.
   Widget heatLegend() {

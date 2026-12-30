@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
@@ -20,3 +21,14 @@ CostEstimate houseEstimate(HouseDocument doc,
       () => estimateCost(doc, deriveHouse(doc),
           currency: currency, book: book, today: day));
 }
+
+/// What [doc], which comes to [now], costs built with [choice] instead: the
+/// quotes [now] stands on are kept, as in what the choice is said to save.
+CostEstimate choiceEstimate(
+        HouseDocument doc, CostEstimate now, CostChoice choice,
+        {required PriceBook? book}) =>
+    estimateCost(withChoice(doc, choice.group, choice.value), deriveHouse(doc),
+        currency: now.currency,
+        book: book,
+        keepQuotes: now.quotesInUse,
+        today: marketDay());

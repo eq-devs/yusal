@@ -111,11 +111,11 @@ IconData siteIcon(SiteKind kind) => switch (kind) {
 /// The stages that hold something else in the seven-stage building: the
 /// floors are cast with the roof, the facade goes on with the windows.
 String? sevenStageName(String stage) => switch (stage) {
-      'walls' => tr3('墙体与骨架', 'Қабырға және қаңқа', 'Стены и каркас',
-          'Walls and frame',
+      'walls' => tr3(
+          '墙体与骨架', 'Қабырға және қаңқа', 'Стены и каркас', 'Walls and frame',
           ky: 'Дубал жана каркас', uz: 'Devor va karkas'),
-      'roof' => tr3('楼板与屋顶', 'Жабын және шатыр', 'Перекрытия и крыша',
-          'Floors and roof',
+      'roof' => tr3(
+          '楼板与屋顶', 'Жабын және шатыр', 'Перекрытия и крыша', 'Floors and roof',
           ky: 'Жабуу жана чатыр', uz: 'Yopma va tom'),
       'openings' => tr3('门窗与外墙面', 'Терезе, есік, қасбет', 'Окна, двери, фасад',
           'Windows, doors, facade',

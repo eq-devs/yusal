@@ -505,23 +505,26 @@ extension CostStructurePart on HouseEditorState {
           'height': s.height,
         }, '', JsonReader((_, __, ___) {}), was);
 
-  Widget houseMasonryRow({required bool inner}) {
+  String houseMasonryTitle({required bool inner}) => inner
+      ? tr3('内墙用什么砌', 'Ішкі қабырға неден қаланады',
+          'Из чего внутренние стены', 'Inner walls are built of',
+          ky: 'Ички дубал эмнеден тургузулат',
+          uz: 'Ichki devor nimadan teriladi')
+      : tr3('外墙用什么砌', 'Сыртқы қабырға неден қаланады',
+          'Из чего наружные стены', 'Outer walls are built of',
+          ky: 'Сырткы дубал эмнеден тургузулат',
+          uz: 'Tashqi devor nimadan teriladi');
+
+  String houseMasonryNow({required bool inner}) {
     final spec = history.present.extras.cost;
     final u = inner ? spec.innerUnit : spec.outerUnit;
-    return factRow(
-        inner
-            ? tr3('内墙用什么砌', 'Ішкі қабырға неден қаланады',
-                'Из чего внутренние стены', 'Inner walls are built of',
-                ky: 'Ички дубал эмнеден тургузулат',
-                uz: 'Ichki devor nimadan teriladi')
-            : tr3('外墙用什么砌', 'Сыртқы қабырға неден қаланады',
-                'Из чего наружные стены', 'Outer walls are built of',
-                ky: 'Сырткы дубал эмнеден тургузулат',
-                uz: 'Tashqi devor nimadan teriladi'),
-        '${masonryUnitName(u)}, ${sizeText(spec.details.block(u))}',
-        key: Key('house-masonry-${inner ? 'inner' : 'outer'}'),
-        onTap: () => pickHouseMasonry(inner: inner));
+    return '${masonryUnitName(u)}, ${sizeText(spec.details.block(u))}';
   }
+
+  Widget houseMasonryRow({required bool inner}) => factRow(
+      houseMasonryTitle(inner: inner), houseMasonryNow(inner: inner),
+      key: Key('house-masonry-${inner ? 'inner' : 'outer'}'),
+      onTap: () => pickHouseMasonry(inner: inner));
 
   /// What this one wall is laid from, apart from the rest.
   List<Widget> wallMasonryRows(HouseWall w) {

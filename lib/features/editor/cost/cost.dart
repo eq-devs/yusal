@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
 import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
@@ -663,9 +664,21 @@ extension CostTabPart on HouseEditorState {
                 if (e.gaps.isNotEmpty)
                   structureNotice(e.gaps,
                       key: const Key('cost-structure-gaps')),
-                structureRow(),
-                houseMasonryRow(inner: false),
-                houseMasonryRow(inner: true),
+                setting(
+                    structureTitle,
+                    Btn(
+                        key: const Key('cost-structure'),
+                        label: structureSystemName(
+                            history.present.extras.structure.system),
+                        onPressed: () => openCostPage('structure'))),
+                for (final inner in const [false, true])
+                  setting(
+                      houseMasonryTitle(inner: inner),
+                      Btn(
+                          key: Key(
+                              'house-masonry-${inner ? 'inner' : 'outer'}'),
+                          label: houseMasonryNow(inner: inner),
+                          onPressed: () => pickHouseMasonry(inner: inner))),
                 setting(
                     tr3('混凝土怎么来', 'Бетон қайдан', 'Откуда бетон',
                         'Where the concrete comes from',

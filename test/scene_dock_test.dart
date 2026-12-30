@@ -336,37 +336,30 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    // It comes together for a stage, is gone round to for the inside of it,
-    // and closed in on for one wall; each way there and back is a glide.
-    final editor = t.state<HouseEditorState>(find.byType(HouseEditor))
-      ..openCostPage('stage:roof');
-    await glides('a stage');
-    editor.openCostPage('stage:finish');
-    await glides('inside');
-    final wall = editor.derived.floors.first.base.wallSegments
-        .firstWhere((w) => w.kind == 'exterior');
-    editor.openCostPage(editor.wallPageOf(wall.ref));
-    await glides('a wall');
-    for (final what in ['inside again', 'the stage again', 'the house']) {
-      await t.binding.handlePopRoute();
-      await glides(what);
-    }
-
-    // Turned by hand, it is seen from where it was turned to until it is
-    // put right.
-    await t.dragFrom(t.getCenter(find.byType(SceneView)), const Offset(70, 0));
+    // Turned by hand it goes back in a glide.
+    await t.drag(find.byKey(const Key('cost-model')), const Offset(90, 0));
     await t.pumpAndSettle();
-    final turned = corners();
-    editor.openCostPage('stage:roof');
-    await t.pumpAndSettle();
-    await t.binding.handlePopRoute();
-    await t.pumpAndSettle();
-    final again = corners();
-    for (final (i, at) in turned.indexed) {
-      expect((again[i] - at).distance, lessThan(1));
-    }
     await t.tap(find.byKey(const ValueKey('quote-view-home')));
     await glides('put right');
+
+    // A stage opens what it builds little by little, seen from one place.
+    t
+        .state<HouseEditorState>(find.byType(HouseEditor))
+        .openCostPage('stage:roof');
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    final view = t.state<SceneViewState>(find.byKey(const Key('cost-model')));
+    var open = view.studyOpen;
+    expect(open, lessThan(1));
+    final (yaw, distance) = (view.yaw, view.distance);
+    while (view.studyOpen < 1) {
+      await t.pump(const Duration(milliseconds: 16));
+      expect(view.studyOpen, greaterThan(open));
+      expect(view.studyOpen - open, lessThan(0.1));
+      expect((view.yaw, view.distance), (yaw, distance));
+      open = view.studyOpen;
+    }
+    await t.pumpAndSettle();
   });
 
   test('every price region has a place under the sun', () {

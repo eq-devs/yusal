@@ -595,7 +595,7 @@ extension HintsPart on HouseEditorState {
             return;
           }
           if (!didPop && phonePage) {
-            showTab('plan');
+            showTab(tab == 'cost' ? costFrom : 'plan');
             return;
           }
           if (!didPop) {

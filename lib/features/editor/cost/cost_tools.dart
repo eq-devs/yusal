@@ -1084,7 +1084,6 @@ extension CostToolsPart on HouseEditorState {
     final p = part == null ? null : split.of(part);
     if (phone) {
       if (tab != 'cost') showTab('cost');
-      costLens = 'parts';
       openCost(p == null ? null : 'part:${p.part}');
     } else {
       if (tab != 'ext') showTab('ext');

@@ -64,10 +64,8 @@ extension CostStructurePart on HouseEditorState {
           text: '$noDataName: ${gapNames(gaps)}',
           onTap: () => openCostPage('structure'));
 
-  /// The row that opens the page, with the system it is at.
-  Widget structureRow() => factRow(structureTitle, structureSystemName(_spec.system),
-      key: const Key('cost-structure'),
-      onTap: () => openCostPage('structure'));
+  /// The system the walls stand by.
+  String get structureNow => structureSystemName(_spec.system);
 
   Widget structurePage() {
     final t = Tokens.of(context);
@@ -227,7 +225,7 @@ extension CostStructurePart on HouseEditorState {
               }(),
           ],
           // The house stands beside the sums on a phone only.
-          if (memberLines[k] case final l? when phone && got.of(k).isNotEmpty)
+          if (phone && got.of(k).isNotEmpty)
             QuoteRow(
                 key: ValueKey('member-show-${k.name}'),
                 name: tr3('在 3D 里看', '3D-де көру', 'Показать в 3D', 'Show in 3D',
@@ -235,7 +233,7 @@ extension CostStructurePart on HouseEditorState {
                 value: costQty(
                     got.of(k).fold(0.0, (s, m) => s + m.volume) / 1e9, 'm3'),
                 arrow: true,
-                onTap: () => openCostPage('line:walls/$l')),
+                onTap: () => openCostPage('stage:walls')),
           QuoteRow(
               key: ValueKey('member-add-${k.name}'),
               value: estimate.gaps[line] == StructureGap.size
@@ -521,13 +519,8 @@ extension CostStructurePart on HouseEditorState {
     return '${masonryUnitName(u)}, ${sizeText(spec.details.block(u))}';
   }
 
-  Widget houseMasonryRow({required bool inner}) => factRow(
-      houseMasonryTitle(inner: inner), houseMasonryNow(inner: inner),
-      key: Key('house-masonry-${inner ? 'inner' : 'outer'}'),
-      onTap: () => pickHouseMasonry(inner: inner));
-
   /// What this one wall is laid from, apart from the rest.
-  List<Widget> wallMasonryRows(HouseWall w) {
+  List<Widget> wallMasonryRows(HouseWall w, {VoidCallback? after}) {
     final spec = history.present.extras.cost;
     final mine = spec.wallProduct(wallId(w.ref), outside: !w.inner);
     return pageRows([
@@ -537,7 +530,10 @@ extension CostStructurePart on HouseEditorState {
               ky: 'Бул дубал эмнеден', uz: 'Bu devor nimadan'),
           '${masonryUnitName(mine.unit)}, ${sizeText(mine.block)}',
           key: const Key('wall-masonry'),
-          onTap: () => _pickWall(w)),
+          onTap: () async {
+            await _pickWall(w);
+            after?.call();
+          }),
       if (mine.own)
         factRow(
             tr3('和其他墙一样', 'Басқа қабырғалардай ету', 'Как у остальных стен',
@@ -545,9 +541,12 @@ extension CostStructurePart on HouseEditorState {
                 ky: 'Башка дубалдардай', uz: 'Boshqa devorlardek'),
             '',
             key: const Key('wall-masonry-reset'),
-            onTap: () => patchCost({
-                  'walls': {for (final r in w.refs) wallId(r): null}
-                })),
+            onTap: () {
+              patchCost({
+                'walls': {for (final r in w.refs) wallId(r): null}
+              });
+              after?.call();
+            }),
     ]);
   }
 

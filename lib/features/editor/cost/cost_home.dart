@@ -6,17 +6,12 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_journey.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/shared/motion/motion.dart';
-import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// What the pages of the cost on a phone have in common: how its sums are
-/// said, the note of a change and the bar with the price and the shopping.
+/// said, and the note of a change.
 extension CostHomePart on HouseEditorState {
   static const _figures = [FontFeature.tabularFigures()];
-
-  /// Room under a page for the bar over its foot.
-  static const costFoot = 160.0;
 
   CostJourney journeyFor(num funds) =>
       costJourney(estimate, funds: funds, paid: paidSoFar);
@@ -129,130 +124,5 @@ extension CostHomePart on HouseEditorState {
       if (costOpen != null) openCost(null);
     }
     openCostPage('change');
-  }
-
-  // ------------------------------------------------------------- the bar
-
-  /// The budget and what to buy, and the assistant beside them.
-  Widget costDock() {
-    final t = Tokens.of(context);
-    final names = [
-      priceName,
-      tr3('采购', 'Сатып алу', 'Закупка', 'Shopping',
-          ky: 'Сатып алуу', uz: 'Xarid'),
-    ];
-    const keys = ['cost-lens-parts', 'cost-lens-list'];
-    const icons = [YIcons.home, YIcons.list];
-    final at = costLens == 'list' ? 1 : 0;
-    void go(int i) {
-      Haptic.tick();
-      final again = at == i;
-      // The price is come back to where it was left, and a second tap on
-      // it goes to the whole house.
-      if (i == 1 && !again) {
-        quoteRead[costOpen ?? ''] = quoteScroll.value;
-      }
-      if (i == 0 && !again) {
-        update(() => costLens = 'parts');
-        return;
-      }
-      if (i == 0) quoteRead.clear();
-      update(() {
-        clearCostTrial();
-        costHeld.value = null;
-        if (i == 0) {
-          costOpen = null;
-          costTrail = const [];
-          quoteBack = true;
-        }
-        scenePicked = null;
-        if (i == 0) {
-          costLens = 'parts';
-        } else {
-          costLens = 'list';
-          // The first stop with something still to buy; a second tap
-          // shows the whole house.
-          shoppingStage = again ? null : nextStageToBuy();
-          goodsSearch = null;
-        }
-      });
-    }
-
-    return Row(children: [
-      Expanded(
-          child: Material(
-              color: Tokens.mix(t.ink, t.dark ? 0.16 : 0.09, t.panel),
-              shape: const StadiumBorder(),
-              child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: LayoutBuilder(builder: (context, c) {
-                    final w = c.maxWidth / names.length;
-                    return ThumbRow(
-                        selected: at,
-                        color: t.panel,
-                        radius: 999,
-                        shadow:
-                            Colors.black.withValues(alpha: t.dark ? 0.3 : 0.08),
-                        children: [
-                          for (final (i, name) in names.indexed)
-                            Semantics(
-                                button: true,
-                                selected: at == i,
-                                label: name,
-                                excludeSemantics: true,
-                                child: Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                        key: ValueKey(keys[i]),
-                                        customBorder: const StadiumBorder(),
-                                        onTap: () => go(i),
-                                        child: SizedBox(
-                                            width: w,
-                                            height: 48,
-                                            child: Column(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  Icon(icons[i],
-                                                      size: 18,
-                                                      color: at == i
-                                                          ? t.ink
-                                                          : t.muted),
-                                                  const SizedBox(height: 1),
-                                                  Padding(
-                                                      padding: const EdgeInsets
-                                                          .symmetric(
-                                                          horizontal: 6),
-                                                      child: FittedBox(
-                                                          fit: BoxFit.scaleDown,
-                                                          child: Text(name,
-                                                              maxLines: 1,
-                                                              textScaler: MediaQuery
-                                                                      .textScalerOf(
-                                                                          context)
-                                                                  .clamp(
-                                                                      maxScaleFactor:
-                                                                          1.2),
-                                                              style: TextStyle(
-                                                                  fontSize: 12,
-                                                                  height: 1.2,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w600,
-                                                                  color: at == i
-                                                                      ? t.ink
-                                                                      : t.muted)))),
-                                                ]))))),
-                        ]);
-                  })))),
-      // A gap away when the assistant shows, as beside every bar.
-      ValueListenableBuilder<int>(
-          valueListenable: VoiceSlot.revision,
-          builder: (context, _, slot) => Padding(
-              padding: EdgeInsetsDirectional.only(
-                  start: VoiceSlot.wanted() ? 12 : 0),
-              child: slot),
-          child: const VoiceSlot(size: 52, beside: true)),
-    ]);
   }
 }

@@ -304,6 +304,8 @@ SceneModel costScene(
           look.only == null &&
           look.gone.isEmpty &&
           (look.built?.containsAll(const {'outerWalls', 'roof'}) ?? true);
+  // Built up to its walls, the house is open from above.
+  final roofless = look.built != null && look.gone.contains('roof');
   for (var i = 0; i < model.faces.length; i++) {
     final f = model.faces[i];
     final part = parts[i];
@@ -355,7 +357,7 @@ SceneModel costScene(
         !warm &&
         lift == null &&
         (shut || !look.ghosts)) {
-      faces.add(f);
+      faces.add(roofless && f.interior ? f.uncovered : f);
       continue;
     }
     final shell = look.render == CostRender.xray &&

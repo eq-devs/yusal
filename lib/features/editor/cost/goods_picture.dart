@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/cost/stage_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 
@@ -8,19 +9,26 @@ import 'package:yusal/features/editor/widgets/editor_kit.dart';
 /// whoever knows the thing better than the word. Says nothing the name
 /// does not, so a screen reader passes over it.
 class GoodsPicture extends StatelessWidget {
-  const GoodsPicture(this.product, {super.key, this.size = 40});
+  const GoodsPicture(this.product,
+      {super.key, this.detail = '', this.size = 40});
   final String product;
+  final String detail;
   final double size;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
       child: SizedBox.square(
           dimension: size,
-          child: DecoratedBox(
-              decoration: BoxDecoration(
-                  color: softFill(Tokens.of(context)),
-                  borderRadius: BorderRadius.circular(size / 4)),
-              child: CustomPaint(painter: _Goods(lookOf(product))))));
+          child: switch (goodsPhoto(product, detail)) {
+            final photo? => Image.asset('assets/goods/$photo.webp'),
+            _ => Padding(
+                padding: EdgeInsets.all(size * 0.1),
+                child: DecoratedBox(
+                    decoration: BoxDecoration(
+                        color: softFill(Tokens.of(context)),
+                        borderRadius: BorderRadius.circular(size / 5)),
+                    child: CustomPaint(painter: _Goods(lookOf(product))))),
+          }));
 }
 
 class _Goods extends CustomPainter {

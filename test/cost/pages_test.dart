@@ -11,17 +11,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/quote_parts.dart';
+import 'package:yusal/features/editor/cost/stage_kit.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_heat.dart';
-import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
 import 'package:yusal/features/editor/engine/core/analysis/market_list.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_ledger.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
+import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
@@ -130,11 +132,17 @@ void main() {
   }
 
   Finder at(String k) => find.byKey(Key(k));
+  Future<void> tapNow(WidgetTester t, Finder f) async {
+    await t.tap(f);
+    await t.pumpAndSettle();
+  }
+
   Future<void> to(WidgetTester t, Finder f) async {
     final scroll = find
         .descendant(
             of: find.byWidgetPredicate(
-                (w) => w is ListView && w.key is PageStorageKey),
+                (w) => w is ScrollView && w.key is PageStorageKey ||
+                    w is SingleChildScrollView && w.key is PageStorageKey),
             matching: find.byType(Scrollable))
         .first;
     // A fling on a live device can move an entire sheet instead of
@@ -324,55 +332,52 @@ void main() {
         'CopyFloor', {'floorId': editor.history.present.floors.first.id});
     await t.pumpAndSettle();
     final upstairs = editor.history.present.floors.last.id;
-    editor.openCost('part:outerWalls');
+    editor.openCostPage('part:outerWalls');
     await t.pumpAndSettle();
-    final place = at('cost-place-$upstairs');
-    await to(t, place);
-    await snap(t, '12_places');
-    await tap(t, place);
-    // The floor above is on the plan, its outside walls marked.
+    // All of the walls is on the page of their stage.
+    expect(editor.costOpen, 'stage:walls');
+    final walls = houseWalls(editor.history.present, editor.derived,
+        inner: false);
+    final wall = walls.firstWhere((w) => w.ref.floorId == upstairs);
+    void touch() => t
+        .widget<SceneView>(at('cost-model'))
+        .onPick!(WallSource(wall.ref));
+    touch();
+    await t.pumpAndSettle();
+    expect(at('wall-sheet'), findsOneWidget);
+    // It counts the blocks the estimate lays there.
+    expect(
+        t.widget<Text>(at('wall-blocks')).textSpan!.toPlainText(),
+        contains(groupDigits(editor.quoteWallCost(wall).blocks)));
+    await snap(t, '13_wall');
+    await tapNow(t, at('cost-wall-plan'));
+    // The floor above is on the plan, the whole wall marked, however many
+    // pieces it is in.
     expect(editor.tab, 'plan');
     expect(editor.floor.id, upstairs);
-    expect(editor.highlights, isNotEmpty);
-    // The cost opens where it was left.
-    editor.showTab('cost');
-    await t.pumpAndSettle();
-    expect(editor.costOpen, 'part:outerWalls');
-
-    // One wall, its place, and back to its part.
-    await to(t, at('cost-wall-0'));
-    await tap(t, at('cost-wall-0'));
-    expect(editor.costOpen, startsWith('wall:'));
-    expect(at('quote-wall-area'), findsOneWidget);
-    await snap(t, '13_wall');
-    final wall = editor.quoteWall!;
-    await to(t, at('cost-wall-plan'));
-    await tap(t, at('cost-wall-plan'));
-    expect(editor.floor.id, wall.ref.floorId);
-    // The whole wall is marked, however many pieces it is in.
     expect(editor.highlights, hasLength(wall.rects.length));
 
-    // A wall in hand on the plan opens as that wall.
+    // A wall in hand on the plan opens the walls.
     editor.update(() => editor.selectedWall = editor
         .derived.floors.first.base.wallSegments
         .firstWhere((w) => editor.costFor(w.ref).cost != null));
     editor.showTab('cost');
     await t.pumpAndSettle();
-    expect(at('quote-wall-area'), findsOneWidget);
-    final upper = editor.history.present.floors.last;
-    editor.openCost(editor.wallPageOf(editor
-        .derived.floors.last.base.wallSegments
-        .firstWhere((w) => editor.costFor(w.ref).cost != null)
-        .ref));
+    expect(editor.costOpen, 'stage:walls');
+    // A sheet over a wall whose floor is gone says nothing of another.
+    touch();
     await t.pumpAndSettle();
-    expect(at('quote-wall-area'), findsOneWidget);
-    // Its floor gone, the house is shown and no other wall.
-    editor.action('DeleteFloor', {'floorId': upper.id});
+    expect(at('wall-sheet'), findsOneWidget);
+    await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(at('quote-wall-area'), findsNothing);
+    editor.action('DeleteFloor', {'floorId': upstairs});
+    await t.pumpAndSettle();
     expect(at('cost-model'), findsOneWidget);
-    // Delivery stands nowhere on the plan.
-    expect(editor.partPlaceRows('general'), isEmpty);
+    touch();
+    await t.pumpAndSettle();
+    expect(at('wall-sheet'), findsNothing);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
     await end(t);
   });
 
@@ -865,18 +870,18 @@ void main() {
     final e = editor.estimate;
     final m = costMakeup(e);
     expect((m.total - e.total).abs(), lessThan(1));
-    // By material, what is not bought stands under what is; all of it
-    // together is the total.
-    await tap(t, at('quote-by-goods'));
+    // What is not bought stands at the foot of its stage.
     for (final (k, v) in [
-      ('labour', m.labour),
-      ('services', m.services),
-      ('reserve', m.reserve)
+      ('labour', costMakeup(e, stageCosts['walls']).labour),
+      ('reserve', costMakeup(e, stageCosts['walls']).reserve)
     ]) {
-      if (v <= 0) continue;
-      await to(t, at('cost-stage-$k'));
-      expect(t.widget<QuoteRow>(at('cost-stage-$k')).value, editor.quoteSum(v));
+      editor.openCostPage('stage:walls');
+      await t.pumpAndSettle();
+      expect(
+          t.widget<StageFact>(at('cost-stage-$k')).value, editor.itemMoney(v));
     }
+    editor.openCost(null);
+    await t.pumpAndSettle();
     expect(quoteGoods(e).fold(0.0, (a, g) => a + g.total),
         closeTo(m.materials, 1));
     await openScope(t);
@@ -901,7 +906,9 @@ void main() {
     expect(t.widget<QuoteRow>(at('cost-plan-total')).value,
         editor.costCash(editor.estimate.total.round(), e.currency));
     expect(t.widget<Text>(at('cost-total')).data!.replaceAll('\u00a0', ' '),
-        editor.costFigure(editor.estimate).replaceAll('\u00a0', ' '));
+        editor
+            .costCash(editor.estimate.total.round(), e.currency)
+            .replaceAll('\u00a0', ' '));
     await shut(t);
     editor.undo();
     await t.pumpAndSettle();
@@ -931,10 +938,10 @@ void main() {
     expect(goods, closeTo(m.materials, 1));
     expect(goods + m.labour + m.services + m.reserve, closeTo(m.total, 1));
     expect(t.widget<Text>(at('cost-inside-amount')).data,
-        editor.quoteCash(m.total));
+        editor.itemMoney(m.total));
     await to(t, at('cost-stage-reserve'));
-    expect(t.widget<QuoteRow>(at('cost-stage-reserve')).value,
-        editor.quoteSum(m.reserve));
+    expect(t.widget<StageFact>(at('cost-stage-reserve')).value,
+        editor.itemMoney(m.reserve));
     await to(t, at('cost-stage-more'));
     await tap(t, at('cost-stage-more'));
     // A work made of several products opens into them, written as the
@@ -975,9 +982,9 @@ void main() {
     // Its materials are the list narrowed to it.
     editor.costBackStep();
     await t.pumpAndSettle();
-    await to(t, at('cost-stage-buy'));
-    await tap(t, at('cost-stage-buy'));
-    expect(editor.costLens, 'list');
+    await to(t, at('cost-stage-materials'));
+    await tap(t, at('cost-stage-materials'));
+    expect(editor.costOpen, 'list');
     expect(editor.shoppingStage, 'found');
     expect(t.widget<Text>(at('cost-sum')).data,
         editor.costShort(m.materials.round(), e.currency));
@@ -1035,9 +1042,7 @@ void main() {
     editor.openCost(null);
     var sum = 0.0;
     for (final c in g.rows) {
-      editor.update(() => editor
-        ..costLens = 'list'
-        ..shoppingStage = c.line.stage);
+      editor.openList(c.line.stage);
       await t.pumpAndSettle();
       final part = find.byKey(ValueKey('buy-${c.line.stage}-rebar-Ø12'));
       await to(t, part);
@@ -1107,8 +1112,8 @@ void main() {
         find.descendant(
             of: at('buy-bought'), matching: find.textContaining('20 / $bars')),
         findsOneWidget);
-    editor.openCost(null);
-    await t.pumpAndSettle();
+    await shut(t);
+    expect(editor.costOpen, 'list');
     final row = find.byKey(const ValueKey('buy-found-rebar-Ø12'));
     expect(
         find.descendant(
@@ -1155,7 +1160,7 @@ void main() {
     await t.pumpAndSettle();
     // At its head with the reserve, among its works without it.
     expect(t.widget<Text>(at('cost-inside-amount')).data,
-        editor.quoteCash(made.total));
+        editor.itemMoney(made.total));
     editor.openCostPage('works:roof');
     await t.pumpAndSettle();
     await to(t, at('cost-stage-before'));
@@ -1170,7 +1175,7 @@ void main() {
     await t.pumpAndSettle();
     expect(editor.costOpen, 'stage:roof');
     expect(t.widget<Text>(at('cost-inside-amount')).data,
-        editor.quoteCash(made.total));
+        editor.itemMoney(made.total));
     await end(t);
   }, skip: lang != AppLang.zh);
 
@@ -1337,11 +1342,11 @@ void main() {
         context: editor.context,
         builder: (_) => Dialog(
             child: SingleChildScrollView(
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: editor.quoteHomeRows(
-                        costBreakdown(editor.history.present, editor.derived,
-                            currency: short.currency, estimate: short))))));
+                child: StageScope(
+                    look: StageLook.home,
+                    child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: editor.priceHead(short, StageLook.home))))));
     await t.pumpAndSettle();
     Finder here(Finder f) =>
         find.descendant(of: find.byType(Dialog), matching: f);

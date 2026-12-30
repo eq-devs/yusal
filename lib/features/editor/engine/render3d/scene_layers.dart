@@ -48,10 +48,10 @@ class HouseLayer {
 const _concrete = Color(0xffB9B6AE);
 const _insulation = Color(0xffE6D5A2);
 const _fill = Color(0xffC9C3B8);
-const _sand = Color(0xffC9B48A);
 const _timber = Color(0xffB58A5A);
 
-List<Face3> _box(
+/// The six sides of a box, in metres.
+List<Face3> boxFaces(
     double x0, double y0, double z0, double x1, double y1, double z1, Color c) {
   final p = [
     for (final y in [y0, y1])
@@ -87,7 +87,7 @@ List<HouseLayer> roofBuildUp(HouseDocument doc, DerivedHouse derived) {
   final wall = doc.defaults.outerWallThickness.toDouble();
   List<Face3> plate(List<PlanRect> rects, double y0, double y1, Color c) => [
         for (final r in rects)
-          ..._box(r.left / 1000, y0, deep - r.top / 1000, r.right / 1000, y1,
+          ...boxFaces(r.left / 1000, y0, deep - r.top / 1000, r.right / 1000, y1,
               deep - r.bottom / 1000, c)
       ];
   final whole = insideRects(base);
@@ -205,34 +205,6 @@ List<Face3> _rafters(Face3 plane, double step, double w, double d) {
   return out;
 }
 
-/// The bed of the ground floor under its finish. A slab foundation is that
-/// floor already.
-List<HouseLayer> groundBuildUp(HouseDocument doc, DerivedHouse derived) {
-  if (doc.extras.foundation.type == FoundationType.slab) return const [];
-  final deep = derived.depth / 1000;
-  final rects = _inside(
-      derived.floors.first.base, doc.defaults.outerWallThickness.toDouble());
-  final out = <HouseLayer>[];
-  var y = -0.02;
-  var up = 0.0;
-  for (final (of, c) in const [
-    (LayerMaterial.conc, _concrete),
-    (LayerMaterial.ins, _insulation),
-    (LayerMaterial.sand, _sand),
-  ]) {
-    final t = _thick(doc.extras.floorLayers, {of}) / 1000;
-    if (t <= 0) continue;
-    up -= 0.8;
-    out.add(HouseLayer('groundFloor', up, [
-      for (final r in rects)
-        ..._box(r.left / 1000, y - t, deep - r.top / 1000, r.right / 1000, y,
-            deep - r.bottom / 1000, c)
-    ]));
-    y -= t;
-  }
-  return out;
-}
-
 /// The columns, tie columns or beams of the project where they stand, by the
 /// line of the estimate they are counted in.
 HouseLayer? memberLayer(
@@ -242,7 +214,7 @@ HouseLayer? memberLayer(
   if (all.isEmpty) return null;
   return HouseLayer(memberLines[kind]!, 0, [
     for (final m in all)
-      ..._box(
+      ...boxFaces(
           m.body.x0 / 1000,
           _ground(doc, m.floor) + m.body.z0 / 1000,
           deep - m.body.y1 / 1000,

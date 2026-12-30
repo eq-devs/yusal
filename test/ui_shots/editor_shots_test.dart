@@ -145,6 +145,11 @@ void main() {
     ]) {
       await tapIf(find.byKey(ValueKey(key)));
       await snap('editor_view_$key');
+      // The price has no view switch: the way out is back.
+      if (key == 'quick-cost') {
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+      }
     }
 
     final canvas = find.byWidgetPredicate(

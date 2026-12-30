@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/cost/stage_kit.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
-import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -38,7 +39,8 @@ void main() {
         .state<ScrollableState>(find
             .descendant(
                 of: find.byWidgetPredicate(
-                    (w) => w is ListView && w.key is PageStorageKey),
+                    (w) => w is ScrollView && w.key is PageStorageKey ||
+                    w is SingleChildScrollView && w.key is PageStorageKey),
                 matching: find.byType(Scrollable))
             .first)
         .position;
@@ -56,7 +58,8 @@ void main() {
       final list = find
           .descendant(
               of: find.byWidgetPredicate(
-                  (w) => w is ListView && w.key is PageStorageKey),
+                  (w) => w is ScrollView && w.key is PageStorageKey ||
+                    w is SingleChildScrollView && w.key is PageStorageKey),
               matching: find.byType(Scrollable))
           .first;
       t.state<ScrollableState>(list).position.jumpTo(0);
@@ -85,35 +88,24 @@ void main() {
   Finder key(String k) => find.byWidgetPredicate(
       (w) => w.key is ValueKey<String> && (w.key! as ValueKey).value == k);
 
-  testWidgets('the house is never out of sight, however far the page is '
-      'pulled', (t) async {
+  testWidgets('the total, the house and all seven stages are on one '
+      'screen', (t) async {
     await mount(t);
     final screen = t.getRect(find.byType(HouseEditor));
     final house = t.getRect(find.byType(SceneView));
-    final bar = t.getRect(key('cost-lens-parts'));
-    // Half of the page, with the prices of its stages beside it and the
-    // total under it.
-    expect(house.height, greaterThan(screen.height / 2));
-    expect(t.getRect(key('cost-total')).top, greaterThan(house.bottom - 1));
-    expect(t.getRect(key('cost-total')).bottom, lessThan(bar.top));
+    // The total, the house with its numbers and all seven stages are on one
+    // screen, one under the other.
+    expect(t.getRect(key('cost-total')).bottom, lessThanOrEqualTo(house.top));
+    expect(house.height, greaterThanOrEqualTo(250));
+    expect(house.bottom, lessThan(t.getRect(key('cost-stage-prep')).top + 1));
+    expect(t.getRect(key('cost-stage-finish')).bottom,
+        lessThanOrEqualTo(screen.bottom + 1));
     for (final s in ['found', 'walls', 'roof', 'finish']) {
-      final price = t.getRect(key('house-label-$s'));
-      expect(house.intersect(screen).contains(price.topLeft), isTrue,
-          reason: s);
-      expect(price.right, lessThanOrEqualTo(screen.right), reason: s);
+      final number = t.getRect(key('house-stage-$s'));
+      expect(house.contains(number.center), isTrue, reason: s);
     }
-    // It gives way to the rows down to a part of its height, and stays there.
-    await t.dragFrom(Offset(190, bar.top - 60), const Offset(0, -600));
-    await t.pumpAndSettle();
-    final small = t.getRect(find.byType(SceneView));
-    expect(small.top, closeTo(house.top, 0.5));
-    expect(small.height, inInclusiveRange(150, house.height / 2));
-    expect(t.getRect(key('cost-lens-parts')), bar);
-    await t.dragFrom(Offset(190, bar.top - 60), const Offset(0, 900));
-    await t.pumpAndSettle();
-    expect(t.getRect(find.byType(SceneView)), house);
-    // Pulling the house itself down turns it and moves nothing.
-    await t.dragFrom(house.center, const Offset(0, 400));
+    // Moved sideways the house turns and stays where it is.
+    await t.dragFrom(house.center, const Offset(120, 0));
     await t.pumpAndSettle();
     expect(t.getRect(find.byType(SceneView)), house);
     // Turned, it can be put right with one tap.
@@ -124,129 +116,30 @@ void main() {
     await end(t);
   });
 
-  testWidgets('the house stands taken apart, its prices those of the rows, '
-      'and a price opens its stage', (t) async {
+  testWidgets('the house stands taken apart, and its numbers open the stages',
+      (t) async {
     await mount(t);
     SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
     expect(scene().cost!.lift, 1);
     final state = t.state<HouseEditorState>(find.byType(HouseEditor));
-    for (final l in state.quoteLabels()) {
-      final price = key('house-label-${l.id}');
-      if (price.evaluate().isEmpty) continue;
-      expect(find.descendant(of: price, matching: find.text(l.value)),
+    for (final s in state.journeyFor(0).stops) {
+      final number = key('house-stage-${s.stage}');
+      if (number.evaluate().isEmpty) continue;
+      expect(
+          find.descendant(
+              of: number, matching: find.text('${stageNumber(s.stage)}')),
           findsOneWidget);
-      expect(l.amount,
-          closeTo(state.journeyFor(0).of(l.id)!.step.amount, 0.5));
-      expect(t.getSize(price).shortestSide, greaterThanOrEqualTo(44));
+      expect(t.getSize(number).shortestSide, greaterThanOrEqualTo(44));
     }
-    await t.tap(key('house-label-roof'));
+    await t.tap(key('house-stage-roof'));
     await t.pumpAndSettle();
     expect(t.widget<Text>(key('cost-inside-name')).data, '楼板与屋顶');
-    // Built up to there, it is whole again.
+    // Built up to there, it is whole again, its roof in layers.
     expect(scene().cost!.lift, 0);
-    expect(scene().cost!.lit, contains('roof'));
+    expect(scene().study!.id, contains('roof'));
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(scene().cost!.lift, 1);
-    expect(key('cost-total'), findsOneWidget);
-    await end(t);
-  });
-
-  testWidgets('the page opens on the house and its total; the road under it '
-      'names every stage, and they add up to it', (t) async {
-    await mount(t);
-    final state = t.state<HouseEditorState>(find.byType(HouseEditor));
-    expect(key('cost-total'), findsOneWidget);
-    final road = state.journeyFor(0);
-    var sum = 0.0;
-    for (final s in road.stops) {
-      final row = key('cost-stage-${s.stage}');
-      await readTo(t, row);
-      expect(
-          find.descendant(
-              of: row,
-              matching: find.textContaining(state.shortCash(s.step.amount))),
-          findsOneWidget);
-      sum += s.step.amount;
-    }
-    // Those that stand nowhere in the house too.
-    expect(road.of('finish'), isNotNull);
-    expect(sum, closeTo(state.estimate.total, 1));
-    await end(t);
-  });
-
-  testWidgets('nobody is asked what money they have, and what the assistant '
-      'is told is shown and let go of', (t) async {
-    await mount(t);
-    final state = t.state<HouseEditorState>(find.byType(HouseEditor));
-    SceneView scene() => t.widget<SceneView>(find.byType(SceneView));
-    expect(find.byType(Slider), findsNothing);
-    for (final k in ['cost-try', 'cost-funds', 'cost-funds-slider']) {
-      expect(key(k), findsNothing);
-    }
-    final doc = state.history.present;
-    expect(scene().cost!.built, isNull);
-    expect(key('quote-reach'), findsNothing);
-    // Asked how far a sum goes, the assistant shows it on the house.
-    state.voiceFunds(state.estimate.total / 2);
-    await t.pumpAndSettle();
-    final road = state.journeyFor(state.costHeld.value!);
-    expect(scene().cost!.built, road.standing);
-    expect(scene().cost!.ghosts, isTrue);
-    expect(
-        find.descendant(
-            of: key('quote-reach'),
-            matching: find.textContaining(state.costVerdict(road))),
-        findsOneWidget);
-    await t.tap(key('quote-reach'));
-    await t.pumpAndSettle();
-    expect(scene().cost!.built, isNull);
-    expect(state.history.present, same(doc));
-    await end(t);
-  });
-
-  testWidgets('a tap on the lens already open closes what was opened in it',
-      (t) async {
-    await mount(t);
-    t
-        .widget<SceneView>(find.byType(SceneView))
-        .onPick!(const PartSource('roof'));
-    await t.pumpAndSettle();
-    expect(key('cost-inside-name'), findsOneWidget);
-    await t.tap(key('cost-lens-parts'));
-    await t.pumpAndSettle();
-    expect(key('cost-inside-name'), findsNothing);
-    expect(key('cost-total'), findsOneWidget);
-    await end(t);
-  });
-
-  testWidgets('a tap on the house opens the part under the finger', (t) async {
-    await mount(t);
-    final scene = t.widget<SceneView>(find.byType(SceneView));
-    scene.onPick!(const PartSource('roof'));
-    await t.pumpAndSettle();
-    expect(t.widget<Text>(key('cost-inside-name')).data, '楼板与屋顶');
-    expect(t.widget<SceneView>(find.byType(SceneView)).cost!.lit,
-        contains('roof'));
-    // A tap beside the house is back at the whole of it.
-    t.widget<SceneView>(find.byType(SceneView)).onPick!(null);
-    await t.pumpAndSettle();
-    expect(key('cost-inside-name'), findsNothing);
-    expect(key('cost-total'), findsOneWidget);
-    await end(t);
-  });
-
-  testWidgets(
-      'the bar is two places to go, a thumb wide and clear of the edge',
-      (t) async {
-    await mount(t);
-    final screen = t.getRect(find.byType(HouseEditor));
-    for (final ask in ['cost-lens-parts', 'cost-lens-list']) {
-      final r = t.getRect(key(ask));
-      expect(r.height, greaterThanOrEqualTo(44));
-      expect(r.left, greaterThanOrEqualTo(16));
-      expect(screen.bottom - r.bottom, greaterThanOrEqualTo(12));
-    }
     await end(t);
   });
 
@@ -256,6 +149,7 @@ void main() {
     final state = t.state<HouseEditorState>(find.byType(HouseEditor));
     await tap(t, key('cost-stage-walls'));
     final doc = state.history.present;
+    await tap(t, key('cost-stage-ways'));
     await tap(t, key('try-outerUnit-brick'));
     // The house and the sums are those of the other way; the plan is not.
     expect(state.history.present, same(doc));
@@ -266,6 +160,7 @@ void main() {
     await tap(t, key('cost-cancel-choice'));
     expect(state.history.present, same(doc));
     expect(state.costOpen, 'stage:walls');
+    await tap(t, key('cost-stage-ways'));
     await tap(t, key('try-outerUnit-brick'));
     await tap(t, key('cost-apply-choice'));
     expect(state.history.present.extras.cost.outerUnit.name, 'brick');
@@ -288,15 +183,13 @@ void main() {
     await tap(t, key('cost-stage-finish'));
     // A page is read from its beginning.
     expect(read(), 0);
-    await tap(t, key('quote-goods-rest'));
-    final good = 'quote-good-${quoteGoods(state.estimate, 'finish')[6].id}';
-    await tap(t, key(good));
-    expect(state.quoteGood, isNotNull);
+    await tap(t, key('cost-stage-more'));
+    expect(state.costOpen, 'works:finish');
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(state.costOpen, 'stage:finish');
     expect(read(), greaterThan(0));
-    expect(key(good).hitTestable(), findsOneWidget);
+    expect(key('cost-stage-more').hitTestable(), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(key('cost-inside-name'), findsNothing);
@@ -330,7 +223,7 @@ void main() {
         isNot(contains('roof')));
     expect(key('cost-stage-labour'), findsOneWidget);
     await tap(t, key('cost-self'));
-    expect(key('cost-stage-labour'), findsNothing);
+    expect(t.widget<StageFact>(key('cost-stage-labour')).value, endsWith('\u00a00'));
     await tap(t, key('cost-stage-more'));
     expect(key('cost-work-concrete'), findsNothing);
     await end(t);
@@ -443,12 +336,11 @@ void main() {
     // What to buy carries the same marks.
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    await t.tap(key('cost-lens-list'));
-    await t.pumpAndSettle();
+    await tap(t, key('cost-stage-materials'));
     expect(key('price-own'), findsWidgets);
     expect(key('price-example'), findsWidgets);
     // Where the prices are kept, the marks are named.
-    await t.tap(key('cost-lens-parts'));
+    await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     // The price is where it was left; the whole house is one step back.
     expect(t.state<HouseEditorState>(find.byType(HouseEditor)).costOpen,
@@ -485,7 +377,7 @@ void main() {
       expect(
           (e.widget.key! as ValueKey<String>).value, startsWith('buy-roof-'));
     }
-    await t.tap(key('cost-lens-parts'));
+    await t.binding.handlePopRoute();
     await t.pumpAndSettle();
     expect(key('cost-total'), findsOneWidget);
     await end(t);
@@ -532,27 +424,30 @@ void main() {
     }
 
     await tap(t, key('cost-stage-walls'));
-    await tap(t, key('quote-part-outerWalls'));
-    await tap(t, key('cost-wall-0'));
-    await tap(t, key('quote-wall-insulation'));
+    final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+    final good = state.stageItems('walls').first.id;
+    await tap(t, key('stage-item-$good'));
     await back();
+    t.widget<SceneView>(find.byType(SceneView)).onPick!(
+        WallSource(state.derived.floors.first.base.wallSegments.first.ref));
+    await t.pumpAndSettle();
+    expect(key('wall-sheet'), findsOneWidget);
     await back();
+    await tap(t, key('cost-stage-ways'));
     await tap(t, key('try-outerUnit-brick'));
     await back();
     await tap(t, key('cost-stage-more'));
     await back();
     await back();
-    await tap(t, key('quote-by-goods'));
-    await tap(t, key('quote-goods-rest'));
-    await tap(
-        t,
-        key('quote-good-'
-            '${quoteGoods(t.state<HouseEditorState>(find.byType(HouseEditor)).estimate).last.id}'));
-    await back();
+    for (final s in ['prep', 'found', 'roof', 'openings', 'mep', 'finish']) {
+      await tap(t, key('cost-stage-$s'));
+      await tap(t, key('stage-next'));
+      if (state.costOpen != null) await back();
+    }
     await tap(t, key('cost-lens-list'));
     await tap(t, key('editor-send'));
     await back();
-    await tap(t, key('cost-lens-parts'));
+    await back();
     await tap(t, key('cost-scope-open'));
     await tap(t, key('cost-basis'));
     await end(t);

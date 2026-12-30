@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/commands/design_commands.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/me/pages/intro/house.dart';
 import 'package:yusal/features/me/pages/intro/pieces.dart';
@@ -21,19 +23,48 @@ void main() {
     }
   });
 
-  test('the example costs what the app would say of such a house', () {
+  /// Two rooms, a window in every outside wall and a door between them, as
+  /// the model shows: an empty shell would cost a sixth less.
+  num real(int width) {
     var n = 0;
-    final doc = createHouse(
+    String id() => 'd${n++}';
+    var doc = createHouse(
         name: 'demo',
-        width: 8000,
+        width: width,
         depth: 6000,
         columns: 2,
         rows: 1,
         timestamp: '2026-12-31T00:00:00Z',
-        newId: () => 'd${n++}');
-    final real =
-        estimateCost(doc, deriveHouse(doc), currency: Currency.kzt).total;
-    expect(DemoHouse.price(5), closeTo(real, real * .1));
+        newId: id);
+    final floor = doc.floors.first.id;
+    doc = paintCells(doc, floor, [const Cell(0, 0)], RoomType.living, id);
+    doc = paintCells(doc, floor, [const Cell(1, 0)], RoomType.bedroom, id);
+    for (final w in deriveFloorBase(doc, floor).wallSegments) {
+      doc = executeDocumentCommand(
+              doc,
+              'AddOpening',
+              {
+                'floorId': floor,
+                'anchor': w.ref.anchor,
+                'kind': w.kind == 'exterior'
+                    ? OpeningKind.window
+                    : OpeningKind.door,
+                'centerAtTap': true,
+                'tapT': 1500
+              },
+              id)
+          .document!;
+    }
+    expect(doc.floors.first.openings, hasLength(7));
+    return estimateCost(doc, deriveHouse(doc), currency: Currency.kzt).total;
+  }
+
+  test('the example costs what the app would say of such a house', () {
+    // 48 m2 before the voice adds its room, 60 m2 after.
+    final small = real(8000);
+    expect(DemoHouse.price(5), closeTo(small, small * .1));
+    final large = real(10000);
+    expect(DemoHouse.price(5, extended: true), closeTo(large, large * .1));
   });
 
   test('blocks change the price of the walls and nothing else', () {

@@ -22,35 +22,35 @@ List<(String, Offset, double, Offset, int)> housePrices(bool block, double lift,
       Offset(6.5, 4.6 - 1.6 * lift),
       IntroDims.wallHeight + lift + .7,
       const Offset(.80, .07),
-      area(3500000)
+      area(4180000)
     ),
     (
       introFloors,
       const Offset(1.6, 1.6),
       .15,
       const Offset(.17, .13),
-      area(1640000)
+      area(1960000)
     ),
     (
       introOpenings,
       extended ? const Offset(10, 6.1) : const Offset(6.24, 6.1),
       1.5,
       const Offset(.87, .50),
-      area(1425000)
+      area(1700000)
     ),
     (
       introStages()[1],
       const Offset(2.4, 6.1),
       1.5,
       const Offset(.15, .60),
-      (extended ? 45 : 34) * (block ? 66000 : DemoHouse.wallPrice)
+      (extended ? 45 : 34) * (block ? 74000 : DemoHouse.wallPrice)
     ),
     (
       introStages()[0],
       const Offset(6, 6.45),
       .05,
       const Offset(.52, .70),
-      area(2735000)
+      area(3260000)
     ),
   ];
 }

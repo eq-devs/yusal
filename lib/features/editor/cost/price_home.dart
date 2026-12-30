@@ -133,6 +133,7 @@ extension PriceHomePart on HouseEditorState {
                   name: this.costStageName(s),
                   price: leftOutName,
                   onTap: openScope),
+          _payments(k),
           SizedBox(height: 6 + safeInsets.bottom),
         ]);
         return LayoutBuilder(
@@ -155,6 +156,36 @@ extension PriceHomePart on HouseEditorState {
                   rows,
                 ])));
       }));
+
+  /// After the stages, what is paid of them: where buying and paying are
+  /// written down.
+  Widget _payments(StageLook k) {
+    final paid = paidSoFar.values.fold<num>(0, (a, b) => a + b);
+    return StageTap(
+        key: const Key('price-payments'),
+        radius: 0,
+        onTap: () => openCostPage('site'),
+        child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(children: [
+                  Expanded(
+                      child: Text(siteTitle,
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w600))),
+                  if (paid > 0)
+                    Text(
+                        '${tr3('已付', 'Төленді', 'Оплачено', 'Paid', ky: 'Төлөндү', uz: 'Toʻlandi')} ${groupDigits(paid.round())}',
+                        key: const Key('price-paid'),
+                        style: TextStyle(
+                            fontSize: 16,
+                            color: k.soft,
+                            fontFeatures: stageFigures)),
+                  const SizedBox(width: 4),
+                  Icon(YIcons.chevronRight, size: 18, color: k.soft),
+                ]))));
+  }
 
   /// What the house costs by [e], what that is for, and what there is to
   /// know of it.

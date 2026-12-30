@@ -194,6 +194,14 @@ void main() {
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
 
+  testWidgets('buying and paying is one tap from the price', (t) async {
+    await open(t);
+    expect(at('price-paid'), findsNothing);
+    await tap(t, at('price-payments'));
+    expect(editor.costOpen, 'site');
+    await end(t);
+  });
+
   Future<void> back(WidgetTester t) async {
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();

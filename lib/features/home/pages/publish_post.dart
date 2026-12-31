@@ -37,13 +37,19 @@ class _PublishPostPageState extends State<PublishPostPage> {
   late final title =
       TextEditingController(text: widget.entry.document.meta.name);
   final story = TextEditingController();
-  String region = regionCodes.first;
+
+  /// Where the house is, when it says so and the feed has such a place;
+  /// null leaves it out.
+  late String? region =
+      regionCodes.contains(widget.entry.document.extras.cost.region)
+          ? widget.entry.document.extras.cost.region
+          : null;
 
   /// Default: share to hear opinions; building is one tap away later.
   bool openForBuilders = false;
 
-  /// The house's cost is shown to everyone; the owner may keep it back.
-  bool showCost = true;
+  /// Whether everyone sees what the house costs: only when the owner says.
+  bool showCost = false;
   final focus = <String>[];
   final tags = <String>{};
   DesignExtract? extract;
@@ -135,7 +141,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
           snapshotId: saved.id,
           title: title.text,
           story: story.text,
-          region: region,
+          region: region ?? '',
           createdAt: now,
           updatedAt: now,
           area: e?.buildingArea ?? 0,
@@ -168,9 +174,23 @@ class _PublishPostPageState extends State<PublishPostPage> {
         changes: Listenable.merge([title, story]),
         child: PageScaffold(
             title: tr3('听听大家的意见', 'Пікір сұрау', 'Спросить мнение', 'Ask for opinions', ky: 'Пикир суроо', uz: 'Fikr soʻrash'),
-            bottom: BusyButton(
-                onPressed: publish,
-                label: tr3('发布', 'Жариялау', 'Опубликовать', 'Publish', ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
+            bottom: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                      tr3('所有人都能看到', 'Мұны бәрі көреді', 'Это увидят все',
+                          'Everyone can see this',
+                          ky: 'Муну баары көрөт', uz: 'Buni hamma koʻradi'),
+                      key: const Key('publish-public'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: t.muted, fontSize: YFont.small)),
+                  const SizedBox(height: 8),
+                  BusyButton(
+                      onPressed: publish,
+                      label: tr3('发布', 'Жариялау', 'Опубликовать', 'Publish',
+                          ky: 'Жарыялоо', uz: 'Eʼlon qilish')),
+                ]),
             body: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -248,15 +268,18 @@ class _PublishPostPageState extends State<PublishPostPage> {
                   _Choice(
                       key: const Key('publish-region'),
                       label: tr3('地区', 'Аймақ', 'Район', 'District', ky: 'Район', uz: 'Tuman'),
-                      value: regionName(region),
+                      value: regionName(region ?? ''),
                       onTap: () async {
-                        final picked = await pickOne<String>(
+                        final picked = await pickFilter<String>(
                             context,
                             tr3('地区', 'Аймақ', 'Район', 'District', ky: 'Район', uz: 'Tuman'),
+                            tr3('不写地区', 'Көрсетпеу', 'Не указывать',
+                                "Don't show",
+                                ky: 'Көрсөтпөө', uz: 'Koʻrsatmaslik'),
                             [for (final c in regionCodes) (c, regionName(c))],
                             selected: region);
                         if (picked != null && mounted) {
-                          setState(() => region = picked);
+                          setState(() => region = picked.$1);
                         }
                       }),
                   const Divider(),

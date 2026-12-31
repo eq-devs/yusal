@@ -875,35 +875,39 @@ class _MetaLine extends StatelessWidget {
     Widget dot() => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Text('·', style: muted));
-    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-      YusalIcon(YIcon.location, size: 15, color: t.muted),
-      const SizedBox(width: 2),
-      Text(regionName(post.region), style: muted),
+    // The place is the owner's to leave out: a dot goes between what is
+    // there.
+    final parts = <List<Widget>>[
+      if (post.region.isNotEmpty)
+        [
+          YusalIcon(YIcon.location, size: 15, color: t.muted),
+          const SizedBox(width: 2),
+          Text(regionName(post.region), style: muted),
+        ],
       // The floors are among the figures below.
       for (final tag in post.tags)
-        if (tag != 'one_floor' && tag != 'two_floors') ...[
-          dot(),
-          Text(postTagName(tag), style: muted),
+        if (tag != 'one_floor' && tag != 'two_floors')
+          [Text(postTagName(tag), style: muted)],
+      if (post.rating != null)
+        [
+          Icon(YIcons.starFill, size: 15, color: t.accent),
+          const SizedBox(width: 2),
+          Text('${post.rating!.toStringAsFixed(1)} (${post.ratingCount})',
+              style:
+                  muted.copyWith(color: t.ink, fontWeight: FontWeight.w600)),
         ],
-      if (post.rating != null) ...[
-        dot(),
-        Icon(YIcons.starFill, size: 15, color: t.accent),
-        const SizedBox(width: 2),
-        Text('${post.rating!.toStringAsFixed(1)} (${post.ratingCount})',
-            style: muted.copyWith(color: t.ink, fontWeight: FontWeight.w600)),
-      ],
-      if (mine && post.likeCount > 0) ...[
-        dot(),
-        Text(
-            tr3('${post.likeCount} 人喜欢', '${post.likeCount} ұнатты',
-                'Нравится: ${post.likeCount}',
-                'Likes: ${post.likeCount}', ky: 'Жактыруулар: ${post.likeCount}', uz: 'Yoqtirishlar: ${post.likeCount}'),
-            style: muted),
-      ],
-      if (post.reuseCount > 0) ...[
-        dot(),
-        Text(reusedTimes(post.reuseCount), style: muted),
-      ],
+      if (mine && post.likeCount > 0)
+        [
+          Text(
+              tr3('${post.likeCount} 人喜欢', '${post.likeCount} ұнатты',
+                  'Нравится: ${post.likeCount}',
+                  'Likes: ${post.likeCount}', ky: 'Жактыруулар: ${post.likeCount}', uz: 'Yoqtirishlar: ${post.likeCount}'),
+              style: muted),
+        ],
+      if (post.reuseCount > 0) [Text(reusedTimes(post.reuseCount), style: muted)],
+    ];
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+      for (final (i, part) in parts.indexed) ...[if (i > 0) dot(), ...part],
     ]);
   }
 }

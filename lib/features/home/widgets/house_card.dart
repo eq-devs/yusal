@@ -365,7 +365,7 @@ String houseHeroKey(String postId) => 'house:$postId';
 
 /// "塔尔加尔 · 130 m² · 一层 · 4 个房间"
 String houseFacts(HousePost p) => [
-      regionName(p.region),
+      if (p.region.isNotEmpty) regionName(p.region),
       '${p.area.round()} $sqm',
       switch (p.floors) {
         1 => tr3('一层', 'Бір қабат', '1 этаж', '1 floor', ky: '1 кабат', uz: '1 qavat'),

@@ -90,6 +90,11 @@ Live<List<X>>(provider: xListProvider, builder: (context, list) => …);
 | `view_3d_opened` | 从别的页面切到 3D 外观或室内漫游（两者之间切换不算） | 无 |
 | `cost_opened` | 打开预算页（包括从首页的预算卡片直接打开） | 无 |
 | `post_published` | 房子发布到社区成功 | 无 |
+| `builder_link_created` | 给工匠的新链接建好（把同一条再发一次不算） | 无 |
+| `drawing_exported` | 图纸交出去了（在分享框里取消的不算） | `format`：`pdf` 整套 / `png` 一张平面图 |
+| `builder_price_received` | 工匠的回复第一次在这台设备上看到，每条回复只记一次 | 无 |
+| `builder_prices_used` | 工匠的价格放进了造价 | 无 |
+| `first_payment_recorded` | 一套房子记下第一笔付款 | 无 |
 | `sign_in` | 登录成功 | `method`：`google` / `apple` / `email`；邮箱另有 `register`：1 注册、0 登录 |
 | `comment_posted` | 点评或回复发出成功 | `reply`：0 点评、1 回复 |
 | `voice_command` | 说出的一句话有了结果（打字的不算，被下一句打断的不算） | `result`：`ok` / `failed` |

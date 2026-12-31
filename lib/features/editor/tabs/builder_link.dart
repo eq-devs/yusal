@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';
 import 'package:yusal/features/editor/util/line_specs.dart';
 import 'package:yusal/features/editor/util/safety_notes.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/builder_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
@@ -145,7 +146,9 @@ extension BuilderLinkPart on HouseEditorState {
             picture: await _linkPicture(scene, side: 1280),
             plan: await _linkPicture(plan, side: 1600));
       });
-      if (link == null || !page.mounted) return;
+      if (link == null) return;
+      Funnel.builderLinkCreated();
+      if (!page.mounted) return;
     }
     final text = '${doc.meta.name}\n${link.url}';
     try {
@@ -201,6 +204,7 @@ extension BuilderLinkPart on HouseEditorState {
         changed();
       }
     });
+    Funnel.builderPricesUsed();
     notify(
         tr3('已用上 ${quote.name} 的价格', '${quote.name} бағалары енгізілді',
             'Цены от ${quote.name} внесены', 'Prices from ${quote.name} set',

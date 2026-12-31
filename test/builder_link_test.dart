@@ -16,11 +16,13 @@ import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/repository/share_repository.dart';
 import 'package:yusal/features/editor/widgets/builder_links_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
+import 'funnel_test.dart' show names, recordEvents;
 import 'storage_test.dart' show MemoryFiles;
 import 'support/mock/mock_backend.dart';
 import 'support/mock/mock_seed.dart';
@@ -318,6 +320,29 @@ void main() {
         await end(t);
       });
     }
+
+    testWidgets('a link, an answer and its use are counted once each',
+        (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final seen = recordEvents();
+      await answered(t, BuilderCovers.materials);
+      // The link was sent a second time and the answer is read again.
+      await t.tap(find.byKey(const ValueKey('builder-answer-use-q1')));
+      await t.pumpAndSettle();
+      final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+      unawaited(state.openBuilderLinks());
+      await t.pumpAndSettle();
+      expect([
+        for (final e in names(seen))
+          if (e.startsWith('builder')) e
+      ], [
+        'builder_link_created',
+        'builder_price_received',
+        'builder_prices_used',
+      ]);
+      await t.pump(const Duration(seconds: 5));
+      await end(t);
+    });
 
     testWidgets('an answer that does not say what it covers is only read',
         (t) async {

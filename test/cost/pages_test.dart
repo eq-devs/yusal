@@ -32,6 +32,7 @@ import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
+import '../funnel_test.dart' show recordEvents;
 import '../storage_test.dart' show MemoryFiles;
 import '../ui_shots/editor_shots_test.dart' show loadFont, shotKey;
 
@@ -549,10 +550,12 @@ void main() {
 
     editor.openCostPage('site');
     await t.pumpAndSettle();
+    final seen = recordEvents();
     await tap(t, at('site-pay'));
     await t.enterText(at('form-amount'), '200 000');
     await t.pumpAndSettle();
     await tap(t, at('form-ok'));
+    expect(seen, ['first_payment_recorded']);
     final book = SiteLedger.of(details().events);
     expect(book.paid, 200000);
     await snap(t, '09_site');
@@ -562,6 +565,14 @@ void main() {
     await tap(t, at('entry-back-${pay.id}'));
     expect(SiteLedger.of(details().events).paid, 0);
     expect(at('entry-${pay.id}'), findsOneWidget);
+    // The next one is not the first, even with that one taken back.
+    await to(t, at('site-pay'));
+    await tap(t, at('site-pay'));
+    await t.enterText(at('form-amount'), '5000');
+    await t.pumpAndSettle();
+    await tap(t, at('form-ok'));
+    expect(SiteLedger.of(details().events).paid, 5000);
+    expect(seen, hasLength(1));
     await end(t);
   });
 
@@ -584,6 +595,7 @@ void main() {
     await t.enterText(at('form-amount'), '1000');
     await t.pump();
     files.failWrites = true;
+    final seen = recordEvents();
     await tap(t, at('form-ok'), settle: false);
     await t.pump(const Duration(milliseconds: 100));
     // Not written: the form stays with what was put in, and says so.
@@ -591,6 +603,7 @@ void main() {
     expect(find.textContaining('没记上'), findsOneWidget);
     expect(find.text('1000'), findsOneWidget);
     expect(details().events, isEmpty);
+    expect(seen, isEmpty);
     files.failWrites = false;
     // The same entry, once.
     await tap(t, at('form-ok'), settle: false);

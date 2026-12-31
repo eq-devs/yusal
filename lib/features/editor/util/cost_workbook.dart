@@ -13,6 +13,7 @@ import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/util/cut_list.dart';
 import 'package:yusal/features/editor/util/safety_notes.dart';
 import 'package:yusal/features/editor/util/xlsx.dart';
+import 'package:yusal/features/editor/util/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// Who a paper is for: the family sees everything; a shop gets quantities
@@ -111,6 +112,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           [_labour, e.labour.round()],
           [_reserve, e.contingency.round()],
           [_total, e.total.round()],
+          [leftOutText(doc, e)],
           [
             tr3('没有价格的材料', 'Бағасы жоқ материалдар', 'Материалы без цены',
                 'Materials without a price',

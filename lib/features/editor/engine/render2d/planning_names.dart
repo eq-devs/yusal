@@ -152,6 +152,25 @@ String _costStageName(String stage) => switch (stage) {
       _ => tr3('其他', 'Басқа', 'Другое', 'Other', ky: 'Башка', uz: 'Boshqa'),
     };
 
+/// A stage of the cost pages in a word or two.
+String costStageShortName(String key) => switch (key) {
+      'prep' || 'general' => tr3('准备', 'Дайындық', 'Подготовка', 'Prep',
+          ky: 'Даярдык', uz: 'Tayyorlov'),
+      'found' => tr3('基础', 'Іргетас', 'Фундамент', 'Footing',
+          ky: 'Пайдубал', uz: 'Poydevor'),
+      'walls' =>
+        tr3('墙体', 'Қабырға', 'Стены', 'Walls', ky: 'Дубал', uz: 'Devor'),
+      'roof' => tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
+      'openings' => tr3('门窗', 'Есік-терезе', 'Окна, двери', 'Openings',
+          ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
+      'mep' => tr3('水电', 'Желілер', 'Сети', 'Utilities',
+          ky: 'Тармактар', uz: 'Tarmoqlar'),
+      'finish' =>
+        tr3('装修', 'Әрлеу', 'Отделка', 'Finish', ky: 'Жасалга', uz: 'Pardoz'),
+      'site' => tr3('院子', 'Аула', 'Двор', 'Yard', ky: 'Короо', uz: 'Hovli'),
+      _ => costStageName(key),
+    };
+
 String costLineName(String key) => switch (key) {
       'concrete_pump' => tr3(
           '混凝土泵送', 'Бетон сорғысы', 'Подача бетононасосом', 'Concrete pumping',

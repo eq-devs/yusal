@@ -45,9 +45,13 @@ void main() {
       'the total says furniture is not in it and that the prices are '
       'examples, and its rows add up to it with the reserve', (t) async {
     await mount(t);
+    // Beside the total, and again where it is opened.
+    expect(t.widget<Text>(key('cost-not-in')).data,
+        matches(RegExp(r'^不含.*、家具$')));
     await t.tap(key('cost-scope-open'));
     await t.pumpAndSettle();
-    expect(find.textContaining('不含家具'), findsOneWidget);
+    expect(t.widget<Text>(key('cost-left-out')).data,
+        matches(RegExp('^不含.*、家具')));
     expect(key('sure-example'), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();

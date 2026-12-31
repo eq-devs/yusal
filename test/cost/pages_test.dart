@@ -886,7 +886,7 @@ void main() {
         closeTo(m.materials, 1));
     await openScope(t);
     expect(t.widget<Text>(at('cost-left-out')).data,
-        startsWith('不含门窗、水电、装修、院子、家具'));
+        matches(RegExp('^不含门窗、水电、装修、院子、设计和审批、.*、家具')));
     // The choices are there too, each with what it comes to.
     final finished = editor.totalIf('SetCostDetails', {
       'details': {'scope': 'simple'}
@@ -907,8 +907,7 @@ void main() {
         editor.costCash(editor.estimate.total.round(), e.currency));
     // It is an estimate, and the headline says so.
     expect(t.widget<Text>(at('cost-total')).data!.replaceAll('\u00a0', ' '),
-        '≈ ${editor.costCash(editor.estimate.total.round(), e.currency)}'
-            .replaceAll('\u00a0', ' '));
+        '≈ ${roughFigures(editor.estimate.total)} ${currencySymbol(e.currency)}');
     await shut(t);
     editor.undo();
     await t.pumpAndSettle();

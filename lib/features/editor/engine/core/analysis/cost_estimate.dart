@@ -733,6 +733,12 @@ class CostEstimate {
   /// Products without any price: the total is short of them.
   Set<String> get missing => {for (final l in lines) ...l.missing};
 
+  /// Whether any of the total stands on a built-in example, of a product or
+  /// of work.
+  bool get examplesInTotal => lines.any((l) =>
+      !l.custom &&
+      (l.from(PriceSource.example) > 0 || !l.ownLabour && lineLabour(l) > 0));
+
   /// Lines still priced by the built-in example.
   int get examplePrices =>
       lines.where((l) => !l.custom && l.source == PriceSource.example).length;

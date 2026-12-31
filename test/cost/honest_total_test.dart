@@ -1,0 +1,106 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/not_counted.dart';
+import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
+import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/util/left_out.dart';
+import 'package:yusal/service/settings/settings.dart';
+
+void main() {
+  tearDown(() => appLang = AppLang.zh);
+  var n = 0;
+  String id() => 'h${n++}';
+  HouseDocument run(HouseDocument doc, String kind, Map<String, dynamic> args) {
+    final r = executeCommand(extractDesignState(doc), DesignCommand(kind, args),
+        CommandContext(newId: id, now: () => 'x'));
+    expect(r, isA<Applied>(),
+        reason: r is Rejected ? '${r.message} $args' : '');
+    return composeDocument(doc.meta, (r as Applied).newState);
+  }
+
+  HouseDocument house() => createTemplate('three', '2026-12-31T00:00:00Z', id);
+  CostEstimate price(HouseDocument d) =>
+      estimateCost(d, deriveHouse(d), currency: Currency.kzt);
+
+  test('a headline with examples in it has no more figures than are true', () {
+    final e = price(house());
+    expect(e.examplesInTotal, isTrue);
+    for (final (lang, million) in [
+      (AppLang.ru, 'млн'),
+      (AppLang.kk, 'млн'),
+      (AppLang.en, 'M'),
+    ]) {
+      appLang = lang;
+      final said = headlineTotal(e, (v) => 'in full $v');
+      final m = (e.total / 1e6).round();
+      expect(said.replaceAll('\u00a0', ' '),
+          lang == AppLang.en ? '≈ ${m}M ₸' : '≈ $m $million ₸');
+    }
+    appLang = AppLang.zh;
+    expect(roughFigures(26682467), '2700 万');
+    appLang = AppLang.ru;
+    expect(roughFigures(9449000), '9,4 млн');
+    expect(roughFigures(9960000), '10 млн');
+    expect(roughFigures(999600), '1 000 000');
+    expect(roughFigures(455000), '460 000');
+  });
+
+  test('with no example left the sum is said in full', () {
+    // One line of the family's own is all this estimate has.
+    const e = CostEstimate(
+        currency: Currency.kzt,
+        lines: [
+          CostLine(
+              key: 'windows',
+              stage: 'openings',
+              quantity: 1,
+              unit: 'm2',
+              price: 12345678,
+              source: PriceSource.own,
+              service: true)
+        ],
+        labourPct: 0,
+        contingencyPct: 0,
+        buildingArea: 100);
+    expect(e.examplesInTotal, isFalse);
+    expect(headlineTotal(e, (v) => '$v ₸'), contains('12345678'));
+  });
+
+  group('what is not included', () {
+    List<NotCounted> of(HouseDocument d) => notCounted(d, price(d));
+
+    test('is what no line of this house counts', () {
+      expect(of(house()), [
+        NotCounted.design,
+        NotCounted.contractor,
+        NotCounted.crane,
+        NotCounted.waste,
+        NotCounted.ventilation,
+        NotCounted.switchboard,
+        NotCounted.yard,
+      ]);
+    });
+
+    test('has nothing that is counted', () {
+      final self = run(house(), 'SetCost', {'selfAll': true});
+      expect(of(self), isNot(contains(NotCounted.contractor)));
+      final allIn = run(house(), 'SetCost',
+          {'priceKey': 'windows', 'price': 90000, 'includesLabour': true});
+      expect(of(allIn), isNot(contains(NotCounted.contractor)));
+      final crane = run(house(), 'AddCostItem',
+          {'name': 'Кран на день', 'quantity': 1.0, 'unit': 'шт', 'price': 90000});
+      expect(of(crane), isNot(contains(NotCounted.crane)));
+      final flat = run(house(), 'SetRoof', {
+        'roof': {'type': 'flat', 'parapetHeight': 900}
+      });
+      expect(of(flat), contains(NotCounted.parapetFinish));
+    });
+  });
+
+  test('the sums in the details still add up to the total in full', () {
+    final e = price(house());
+    final lines = e.lines.fold(0.0, (s, l) => s + l.total + e.lineLabour(l));
+    expect(lines * (1 + e.contingencyPct / 100), closeTo(e.total, 0.01));
+  });
+}

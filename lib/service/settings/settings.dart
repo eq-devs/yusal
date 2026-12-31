@@ -270,6 +270,19 @@ String fewFigures(num v) {
   return wan(v);
 }
 
+/// An amount with no more figures than an estimate has: whole millions, a
+/// tenth of one below ten.
+String roughFigures(num v) {
+  final step = v >= 1e7 ? 1e6 : 1e5;
+  if (v < 1e6) return groupDigits((v / 1e4).round() * 10000);
+  final n = (v / step).round() * step;
+  final m = (n / 1e6).toStringAsFixed(n >= 1e7 ? 0 : 1);
+  if (isKk) return '${dec(m)} млн';
+  if (isUz) return '${dec(m)} mln';
+  if (isEn) return '${m}M';
+  return wan(n);
+}
+
 /// Metres from millimetres, two decimals: 3600 → "3.60".
 String m2dp(num mm) => dec((mm / 1000).toStringAsFixed(2));
 

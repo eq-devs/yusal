@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/util/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
@@ -559,7 +560,7 @@ List<_Sheet> _sheets(DrawingInput input) {
       if (input.prices)
         (
         tr3('预算合计', 'Смета барлығы', 'Итого по смете', 'Estimate total', ky: 'Сметанын жыйынтыгы', uz: 'Smeta jami'),
-        '${cost.complete ? '' : '≥ '}$sym ${groupDigits(cost.total)}'
+        headlineTotal(cost, (v) => '$sym ${groupDigits(v)}')
       ),
       (
         tr3('设计热负荷', 'Жылу жүктемесі', 'Тепловая нагрузка', 'Heat load', ky: 'Жылуулук жүгү', uz: 'Issiqlik yuklamasi'),
@@ -1039,6 +1040,7 @@ List<_Sheet> _sheets(DrawingInput input) {
           numeric: true, muted: true)
     ],
   ]);
+  final leftOut = leftOutText(doc, cost);
   const costPerColumn = 31;
   final costColumns = (costRows.length / costPerColumn).ceil();
   for (var page = 0;
@@ -1072,6 +1074,10 @@ List<_Sheet> _sheets(DrawingInput input) {
           'Бағалар — мысал не пайдаланушы енгізгені, көлемдер модельден есептелген. Тек бағалау және құрылысшымен сөйлесу үшін.',
           'Цены — примерные или введённые пользователем, объёмы рассчитаны по модели; изменения сверх запаса на отходы не учтены. Только для оценки и обсуждения со строителями.',
           "Prices are approximate or entered by you; quantities come from the model; changes beyond the waste allowance aren't included. For estimates and talks with builders only.", ky: 'Баалар болжолдуу же сиз киргизгенсиз; көлөмдөр моделден алынат; ысырап чегинен ашкан өзгөртүүлөр кирбейт. Эсеп-кысап жана куруучулар менен сүйлөшүү үчүн гана.', uz: 'Narxlar taxminiy yoki siz kiritgansiz; miqdorlar modeldan olinadi; isrof meʼyoridan ortiq oʻzgarishlar kirmaydi. Faqat hisob-kitob va quruvchilar bilan muzokara uchun.');
+      if (page == (costColumns / 2).ceil() - 1) {
+        _text(c, leftOut, Offset(area.left, area.bottom - 66),
+            weight: FontWeight.w600, maxWidth: area.width, maxLines: 2);
+      }
       _text(c, note, Offset(area.left, area.bottom - 22),
           size: 12, color: _muted, maxWidth: area.width, maxLines: 1);
     }));

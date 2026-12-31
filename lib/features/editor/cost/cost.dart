@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/util/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
@@ -555,7 +556,7 @@ extension CostTabPart on HouseEditorState {
     final summary = InfoCard(
         title: '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства',
                 'Construction estimate',
-                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${e.complete ? cash(e.total) : atLeast(cash(e.total))}',
+                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${headlineTotal(e, cash)}',
         // Prices are Kazakhstan's: said in words where ₸ is not known.
         subtitle: (e.currency == Currency.kzt &&
                     (appLang == AppLang.zh || appLang == AppLang.en)

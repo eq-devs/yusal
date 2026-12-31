@@ -6,6 +6,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_journey.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/util/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// What the pages of the cost on a phone have in common: how its sums are
@@ -16,17 +17,13 @@ extension CostHomePart on HouseEditorState {
   CostJourney journeyFor(num funds) =>
       costJourney(estimate, funds: funds, paid: paidSoFar);
 
-  /// Something in it has no price, so it can only come to more.
-  String atLeast(String sum) => tr3(
-      '至少 $sum', 'кемінде $sum', 'от $sum', 'at least $sum',
-      ky: 'кеминде $sum', uz: 'kamida $sum');
+  /// See [leastOf].
+  String atLeast(String sum) => leastOf(sum);
 
   /// The total as it is written away from this page: with something
   /// unpriced it can only be more.
-  String costFigure(CostEstimate e, [num? v]) {
-    final sum = costShort((v ?? e.total).round(), e.currency);
-    return e.complete ? '≈ $sum' : atLeast(sum);
-  }
+  String costFigure(CostEstimate e) =>
+      headlineTotal(e, (v) => costShort(v, e.currency));
 
   /// From the least to the most, the million said once.
   String range(CostEstimate e) {

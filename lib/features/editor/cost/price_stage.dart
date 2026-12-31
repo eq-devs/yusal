@@ -441,6 +441,10 @@ extension PriceStagePart on HouseEditorState {
                   ? tr3('山墙和余量', 'Маңдай, қор', 'Фронтоны, запас',
                       'Gables, spare',
                       ky: 'Маңдай, запас', uz: 'Peshtoq, zaxira')
+                  : part == 'outerWalls'
+                      ? tr3('女儿墙和余量', 'Парапет, қор', 'Парапет, запас',
+                          'Parapet, spare',
+                          ky: 'Парапет, запас', uz: 'Parapet, zaxira')
                   : tr3('余量', 'Қор', 'Запас', 'Spare',
                       ky: 'Запас', uz: 'Zaxira'),
               rest,

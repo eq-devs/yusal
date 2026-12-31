@@ -32,7 +32,7 @@ void main() {
               .widget<Text>(
                   find.descendant(of: chip, matching: find.byType(Text)))
               .data,
-          matches(r'^≈ \S+ \d[\d ]*( 万)?$'));
+          matches(r'^≈\s\d[\d\s]*(\s万)?\s\S+$'));
       expect(t.takeException(), isNull);
       // It leads to the budget page.
       await t.tap(chip);

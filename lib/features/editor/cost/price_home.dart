@@ -14,6 +14,7 @@ import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/fit_middle.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
+import 'package:yusal/features/editor/util/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// The price of the house on one screen: what it comes to, the house taken
@@ -190,7 +191,6 @@ extension PriceHomePart on HouseEditorState {
   /// What the house costs by [e], what that is for, and what there is to
   /// know of it.
   List<Widget> priceHead(CostEstimate e, StageLook k) {
-    final sum = costCash(e.total.round(), e.currency);
     return [
       StageTap(
           key: const Key('cost-scope-open'),
@@ -200,7 +200,8 @@ extension PriceHomePart on HouseEditorState {
               child: Column(children: [
                 FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(e.complete ? '≈\u00a0$sum' : atLeast(sum),
+                    child: Text(
+                        headlineTotal(e, (v) => costCash(v, e.currency)),
                         key: const Key('cost-total'),
                         style: const TextStyle(
                             fontSize: 42,
@@ -220,6 +221,12 @@ extension PriceHomePart on HouseEditorState {
                         color: k.soft,
                         fontFeatures: stageFigures)),
               ]))),
+      Padding(
+          padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
+          child: Text(costLeftOutText(),
+              key: const Key('cost-not-in'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 15, height: 1.35, color: k.soft))),
       ..._homeNotices(e),
     ];
   }

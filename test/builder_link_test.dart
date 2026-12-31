@@ -150,7 +150,7 @@ void main() {
         fingerprint: '',
         seismic: 'y' * 300,
         lines: [
-          (key: 'custom', name: 'x' * 200, quantity: 1, unit: 'm', spec: 'z' * 300)
+          (key: 'custom', name: 'x' * 200, quantity: 1, unit: 'm', spec: 'z' * 400)
         ]);
     expect(sent['seismic'], hasLength(maxShareSummary));
     expect(((sent['lines'] as List).single as Map)['spec'],
@@ -160,6 +160,23 @@ void main() {
     expect(((sent['lines'] as List).single as Map)['name'],
         hasLength(maxShareName));
     expect(shareName('Дом'), 'Дом');
+  });
+
+  test('what is priced reaches the builder whole, in every language', () {
+    addTearDown(() => appLang = AppLang.zh);
+    for (final kind in ['three', 'two']) {
+      var n = 0;
+      final doc = createTemplate(kind, 'x', () => 'i${n++}');
+      final derived = deriveHouse(doc);
+      final e = estimateCost(doc, derived, currency: Currency.kzt);
+      for (final lang in AppLang.values) {
+        appLang = lang;
+        for (final l in builderLines(e, doc, heatLoss(doc, derived))) {
+          expect(l.spec.runes.length, lessThanOrEqualTo(maxShareSpec),
+              reason: '$kind ${lang.name} ${l.key}: ${l.spec}');
+        }
+      }
+    }
   });
 
   group('in the design tool', () {

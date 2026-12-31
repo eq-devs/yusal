@@ -159,7 +159,7 @@ String shareText(String text, int most) => text.runes.length <= most
 /// The longest sentence about the house, and what one line may say of what
 /// is priced (yusal-api's `share.MaxSummary` and `share.MaxSpec`).
 const maxShareSummary = 200;
-const maxShareSpec = 160;
+const maxShareSpec = 300;
 
 /// The most lines a link may carry (yusal-api's `share.MaxLines`).
 const maxShareLines = 200;

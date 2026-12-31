@@ -26,6 +26,11 @@ extension PhoneCostPart on HouseEditorState {
     final to = quotePlace(what);
     update(() {
       clearCostTrial();
+      // Set beside another, a material is still looked at on the way back;
+      // on any other page it is let go.
+      bool beside(String? page) => page?.startsWith('beside:') ?? false;
+      if (!beside(to) && !beside(costOpen)) workPick = null;
+      workShow = false;
       costOpen = to;
       costTrail = const [];
       costMore = false;

@@ -844,7 +844,8 @@ extension PriceStagePart on HouseEditorState {
                       uz: '≈ taxminiy, olishdan oldin tekshiring.'),
                   style: TextStyle(fontSize: 14, color: k.soft)),
               const SizedBox(height: 12),
-              if (ways.isNotEmpty)
+              // On the one page they stand first in the stage.
+              if (ways.isNotEmpty && !(priceWorkOn && phone))
                 StageFact(anotherWay, '',
                     key: const Key('cost-stage-ways'),
                     onTap: () => openWays(ways)),

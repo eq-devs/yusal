@@ -150,6 +150,11 @@ enum WallGesture {
   fromWall,
 }
 
+/// What a part of the house is looked at in, before it is tried: a [value]
+/// of the choice [group], opened [at] a page of the price by a tap on
+/// [wall] or on no wall.
+typedef WorkPick = ({String group, Enum value, String? at, WallRef? wall});
+
 /// Whether the price opens as one page with the house over it. The pages
 /// before it are kept whole behind this, to go back to.
 bool priceWorkFirst = true;
@@ -722,6 +727,12 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   final workLift = ValueNotifier<double>(1);
   final workGlass = ValueNotifier<bool>(false);
 
+  /// How the house is shown is being set; the material being looked at, on
+  /// the page it was opened on; and the storey the walls are read of.
+  bool workShow = false;
+  WorkPick? workPick;
+  int? workFloor;
+
   CostDraft priceDraft = const CostDraft();
   (HouseDocument, PriceBook?, Map<String, DraftSum>)? draftTries;
   bool draftRead = false;
@@ -781,6 +792,8 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     costTrail = const [];
     costLeft = null;
     costHeld.value = null;
+    workPick = null;
+    workShow = false;
     quoteRead.clear();
     if (value == 'cost' && (tab == 'plan' || tab == 'ext')) costFrom = tab;
     listPro(value);

@@ -38,8 +38,7 @@ String _name(NotCounted n) => switch (n) {
 /// What the total does not have: the stages this state of the house leaves
 /// for later, the lines it or the family leaves out, what no line of it
 /// counts, and furniture.
-String leftOutText(HouseDocument doc, CostEstimate e) {
-  final out = [
+List<String> leftOutNames(HouseDocument doc, CostEstimate e) => [
     for (final s in stagesLeftOut(doc.extras.cost.details.scope))
       costStageShortName(s).toLowerCase(),
     for (final k in linesLeftOut(doc, e))
@@ -47,8 +46,15 @@ String leftOutText(HouseDocument doc, CostEstimate e) {
     for (final n in notCounted(doc, e)) _name(n),
     tr3('家具', 'жиһаз', 'мебель', 'furniture', ky: 'эмерек', uz: 'mebel'),
   ];
+
+String get notInName => tr3('不含', 'Кірмейді', 'Не входит', 'Not included',
+    ky: 'Кирбейт', uz: 'Kirmaydi');
+
+/// [leftOutNames] in one line.
+String leftOutText(HouseDocument doc, CostEstimate e) {
+  final out = leftOutNames(doc, e);
   final zh = appLang == AppLang.zh;
-  return '${tr3('不含', 'Кірмейді', 'Не входит', 'Not included', ky: 'Кирбейт', uz: 'Kirmaydi')}${zh ? '' : ': '}${out.join(zh ? '、' : ', ')}';
+  return '$notInName${zh ? '' : ': '}${out.join(zh ? '、' : ', ')}';
 }
 
 /// The total as a headline: while a price in it is an example, no more

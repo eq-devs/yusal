@@ -13,7 +13,9 @@ import 'package:yusal/features/editor/engine/core/commands/house_templates.dart'
 import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/model/left_out.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
@@ -50,7 +52,9 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     var n = 0;
-    final doc = createTemplate('two', '2026-12-31T00:00:00Z', () => 'w${n++}');
+    final doc = createTemplate(
+        'two', '2026-12-31T00:00:00Z', () => 'w${n++}',
+        name: 'Алматыдағы үй');
     await t.pumpWidget(ProviderScope(
         child: RepaintBoundary(
             key: shotKey,
@@ -88,12 +92,17 @@ void main() {
     await open(t);
     expect(at('work-sheet'), findsOneWidget);
     expect(at('cost-model'), findsOneWidget);
-    expect(at('cost-total'), findsOneWidget);
-    // Nobody is asked for their money: the one slider takes the house apart.
-    expect(t.widget<Slider>(find.byType(Slider)).key, const Key('work-lift'));
+    // Nobody is asked for their money.
+    expect(find.byType(Slider), findsNothing);
     for (final s in ['prep', 'found', 'walls', 'roof', 'openings', 'mep', 'finish']) {
-      expect(at('work-tab-$s'), findsOneWidget, reason: s);
       expect(at('cost-stage-$s'), findsOneWidget, reason: s);
+      // The number on the house is the one in the row.
+      expect(
+          find.descendant(
+              of: at('cost-stage-$s'),
+              matching: find.text('${stageNumber(s)}')),
+          findsOneWidget,
+          reason: s);
     }
     await snap(t, '01-whole');
     final house = t.getRect(at('cost-model'));
@@ -102,37 +111,250 @@ void main() {
     expect(house.height, greaterThan(height * 0.3));
     expect(sheet.height, greaterThan(height * 0.4));
 
-    await t.tap(at('work-tab-walls'));
+    await t.tap(at('cost-stage-walls'));
     await t.pumpAndSettle();
     expect(e.quoteStage, 'walls');
     expect(at('cost-model'), findsOneWidget);
     expect(at('cost-inside-name'), findsOneWidget);
     await snap(t, '02-walls');
+    await t.drag(at('cost-inside-name'), const Offset(0, -300));
+    await snap(t, '02-walls-down');
 
-    await t.tap(at('work-tab-found'));
+    expect(t.widget<Text>(at('work-at')).data, '3 / 7');
+
+    await t.tap(at('work-prev'));
     await t.pumpAndSettle();
     expect(e.quoteStage, 'found');
     await snap(t, '03-found');
 
-    await t.tap(at('work-tab-home'));
+    await t.tap(at('work-all'));
     await t.pumpAndSettle();
     expect(e.quoteStage, isNull);
-    expect(at('cost-total'), findsOneWidget);
+    expect(at('cost-stage-walls'), findsOneWidget);
   });
 
-  testWidgets('taken apart as far as the slider says, and looked through '
-      'while the eye is held', (t) async {
+  testWidgets('the price is the third view of the house: the same bar, the '
+      'same switch and the same foot as the drawing', (t) async {
+    await open(t);
+    Rect r(String k) => t.getRect(at(k));
+    final voice = find.byType(VoiceSlot);
+    final parts = ['editor-more', 'editor-send', 'floor-pill', 'quick-2d',
+        'quick-3d', 'quick-cost'];
+    final was = {for (final k in parts) k: r(k)};
+    final mic = t.getRect(voice);
+    // The sum is said once.
+    expect(find.textContaining('≈'), findsOneWidget);
+    await t.tap(at('quick-2d'));
+    await t.pumpAndSettle();
+    expect(e.tab, 'plan');
+    for (final k in parts) {
+      expect(r(k).topLeft.dy, closeTo(was[k]!.top, 0.5), reason: k);
+      if (k != 'floor-pill') {
+        expect(r(k).left, closeTo(was[k]!.left, 0.5), reason: k);
+      }
+    }
+    expect(t.getRect(voice), mic);
+  });
+
+  testWidgets('back leaves a panel, then the stage, then the design as from '
+      'the other views', (t) async {
+    await open(t);
+    e.openStop('walls');
+    await t.pumpAndSettle();
+    await t.tap(at('made-outerUnit'));
+    await t.pumpAndSettle();
+    expect(at('work-pick'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(at('work-pick'), findsNothing);
+    expect(e.quoteStage, 'walls');
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(e.quoteStage, isNull);
+    expect(e.tab, 'cost');
+  });
+
+  testWidgets('what is not in the price is counted, and read a line to each',
+      (t) async {
+    await open(t);
+    final names = leftOutNames(e.history.present, e.estimate);
+    expect(find.text('$notInName ${names.length}'), findsOneWidget);
+    await t.tap(at('cost-not-in'));
+    await t.pumpAndSettle();
+    expect(at('cost-not-in-sheet'), findsOneWidget);
+    await snap(t, '15-not-in');
+    await t.ensureVisible(at('cost-not-in-ok'));
+    await t.tap(at('cost-not-in-ok'));
+    await t.pumpAndSettle();
+    expect(at('cost-not-in-sheet'), findsNothing);
+  });
+
+  testWidgets('the roof tapped on the house: a covering is seen on it, kept '
+      'or set beside, and nothing changes by looking', (t) async {
+    await open(t);
+    final total = e.estimate.total;
+    e.pickOnHouse(const PartSource('roof'));
+    await t.pumpAndSettle();
+    expect(at('work-pick'), findsOneWidget);
+    expect(at('pick-mark'), findsOneWidget);
+    expect(t.widget<FilledButton>(at('pick-compare')).onPressed, isNull);
+    await snap(t, '16-pick-roof');
+    await t.ensureVisible(find.byKey(const ValueKey('pick-clayTile')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('pick-clayTile')));
+    await t.pumpAndSettle();
+    // The house on screen wears it; the design does not.
+    expect(e.houseShown.extras.exterior.roof, RoofCovering.clayTile);
+    expect(e.history.present.extras.exterior.roof, RoofCovering.metalTile);
+    expect(e.priceDraft.isEmpty, isTrue);
+    expect(e.estimate.total, total);
+    // What the engine warns of is said, in its own words.
+    expect(at('pick-caution'), findsWidgets);
+    await snap(t, '17-pick-roof-tile');
+    await t.ensureVisible(at('pick-compare'));
+    await t.pumpAndSettle();
+    await t.tap(at('pick-compare'));
+    await t.pumpAndSettle();
+    expect(e.costOpen, 'beside:roof/clayTile');
+    await t.ensureVisible(at('try-add'));
+    await t.pumpAndSettle();
+    await t.tap(at('try-add'));
+    await t.pumpAndSettle();
+    expect([for (final c in e.priceDraft.changes) c.slot], ['roof']);
+    expect(at('work-pick'), findsNothing);
+    expect(at('draft-bar'), findsOneWidget);
+    expect(e.estimate.total, total);
+  });
+
+  testWidgets('a wall tapped: its blocks, its finish and its own page, and '
+      'keeping it leaves all as it was', (t) async {
+    await open(t);
+    final wall = e.derived.floors.first.base.wallSegments
+        .firstWhere((w) => w.kind == 'exterior')
+        .ref;
+    e.pickOnHouse(WallSource(wall));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('pick-brick')));
+    await t.pumpAndSettle();
+    expect(e.houseShown.extras.cost.outerUnit, MasonryUnit.brick);
+    await snap(t, '18-pick-brick');
+    await t.tap(find.descendant(
+        of: at('pick-group'), matching: find.byType(Text)).last);
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('pick-siding')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('pick-brickTile')));
+    await t.pumpAndSettle();
+    await snap(t, '19-pick-facade');
+    await t.ensureVisible(at('pick-keep'));
+    await t.pumpAndSettle();
+    await t.tap(at('pick-keep'));
+    await t.pumpAndSettle();
+    expect(e.houseShown, same(e.history.present));
+    expect(e.priceDraft.isEmpty, isTrue);
+
+    e.pickOnHouse(WallSource(wall));
+    await t.pumpAndSettle();
+    await t.ensureVisible(at('pick-wall'));
+    await t.pumpAndSettle();
+    await t.tap(at('pick-wall'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('the difference under a material is the one the draft then '
+      'shows', (t) async {
+    await open(t);
+    for (final (group, value) in [
+      ('roof', RoofCovering.seam as Enum),
+      ('outerUnit', MasonryUnit.cinder),
+      ('facade', FacadeFinish.stone),
+    ]) {
+      e.openPick(group);
+      await t.pumpAndSettle();
+      final shown = t
+          .widget<Text>(find
+              .descendant(
+                  of: find.byKey(ValueKey('pick-${value.name}')),
+                  matching: find.byType(Text))
+              .last)
+          .data;
+      e
+        ..closeWorkPanel()
+        ..tryChange(DraftChange.choice(group, value));
+      await t.pumpAndSettle();
+      expect(t.widget<Text>(at('draft-bar-sum')).data, shown, reason: group);
+      e.dropChange(group);
+      await t.pumpAndSettle();
+    }
+  });
+
+  testWidgets('the walls of two storeys: the whole, or one of them, on the '
+      'house and in the rows', (t) async {
+    await open(t);
+    e.openStop('walls');
+    await t.pumpAndSettle();
+    expect(at('work-floors'), findsOneWidget);
+    await t.ensureVisible(at('work-floors'));
+    await t.pumpAndSettle();
+    await t.tap(find
+        .descendant(of: at('work-floors'), matching: find.byType(Text))
+        .last);
+    await t.pumpAndSettle();
+    expect(e.workFloorNow, 1);
+    final rows = find.byWidgetPredicate((w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('storey-wall-'));
+    expect(rows, findsWidgets);
+    final id = e.history.present.floors[1].id;
+    for (final w in t.widgetList(rows)) {
+      expect((w.key! as ValueKey<String>).value, contains(id));
+    }
+    await snap(t, '20-storey');
+  });
+
+  testWidgets('the insulation is tried thicker a step at a time, from the '
+      'stage whose sum it changes', (t) async {
+    await open(t);
+    e.openStop('openings');
+    await t.pumpAndSettle();
+    await t.ensureVisible(at('made-insulation'));
+    await t.pumpAndSettle();
+    await t.tap(at('made-insulation'));
+    await t.pumpAndSettle();
+    expect(e.costOpen, 'beside:insulation');
+    await t.tap(find.byKey(const ValueKey('insulation-more')));
+    await t.pumpAndSettle();
+    expect(e.draftSumNow!.together, greaterThan(0));
+    await snap(t, '21-insulation');
+    expect(e.draftSumNow!.stages['openings'], greaterThan(0));
+    // The step back is the house as it is: nothing is tried.
+    await t.tap(find.byKey(const ValueKey('insulation-less')));
+    await t.pumpAndSettle();
+    expect(e.priceDraft.isEmpty, isTrue);
+  });
+
+  testWidgets('how the house is shown is one button: apart as far as the '
+      'slider says, looked through, and put back', (t) async {
     await open(t);
     expect(e.workLift.value, 1);
-    await t.drag(at('work-lift'), const Offset(0, 200));
+    await t.tap(at('work-show'));
+    await t.pumpAndSettle();
+    expect(t.widget<Slider>(find.byType(Slider)).key, const Key('work-lift'));
+    await snap(t, '04-show');
+    await t.drag(at('work-lift'), const Offset(-400, 0));
     await t.pumpAndSettle();
     expect(e.workLift.value, lessThan(0.2));
-    await snap(t, '04-closed');
-    final g = await t.startGesture(t.getCenter(at('work-glass')));
-    await t.pump(const Duration(milliseconds: 50));
-    expect(e.workGlass.value, isTrue);
-    await g.up();
+    await t.ensureVisible(at('work-glass'));
     await t.pumpAndSettle();
+    await t.tap(at('work-glass'));
+    await t.pumpAndSettle();
+    expect(e.workGlass.value, isTrue);
+    await snap(t, '04-closed');
+    await t.ensureVisible(at('work-view-home'));
+    await t.pumpAndSettle();
+    await t.tap(at('work-view-home'));
+    await t.pumpAndSettle();
+    expect(e.workLift.value, 1);
     expect(e.workGlass.value, isFalse);
   });
 
@@ -144,11 +366,12 @@ void main() {
     await t.pumpAndSettle();
     expect(at('draft-bar'), findsOneWidget);
     await snap(t, '05-draft-whole');
-    await t.tap(at('work-tab-found'));
+    e.openStop('found');
     await t.pumpAndSettle();
     expect(at('draft-bar'), findsOneWidget);
-    await t.tap(at('work-tab-walls'));
+    await t.tap(at('work-next'));
     await t.pumpAndSettle();
+    expect(e.quoteStage, 'walls');
     await snap(t, '06-draft-walls');
 
     await t.tap(at('draft-bar'));
@@ -187,10 +410,10 @@ void main() {
     expect(at('draft-bar'), findsNothing);
     await snap(t, '09-taken');
     // One step back is the house as it was, and one forth the change.
-    await t.tap(at('work-undo'));
+    await t.tap(at('phone-undo'));
     await t.pumpAndSettle();
     expect(e.estimate.total, closeTo(total, 0.01));
-    await t.tap(at('work-redo'));
+    await t.tap(at('phone-redo'));
     await t.pumpAndSettle();
     expect(e.estimate.total, closeTo(total + sum.together, 0.01));
   });
@@ -257,7 +480,7 @@ void main() {
       'time, and never called sound', (t) async {
     await open(t);
     final was = e.history.present.extras.foundation.width;
-    await t.tap(at('work-tab-found'));
+    e.openStop('found');
     await t.pumpAndSettle();
     await t.ensureVisible(at('footing-size'));
     await t.tap(at('footing-size'));
@@ -346,26 +569,25 @@ void main() {
     expect([for (final p in e.costPlans!) p.name], ['Қызыл кірпіш 2']);
   });
 
-  testWidgets('a tap on the house opens what is tapped: a stage from the '
-      'whole, the footing and the roof from their stages', (t) async {
+  testWidgets('a number on the house opens its stage; the roof and the '
+      'footing are changed from theirs', (t) async {
     await open(t);
-    e.pickOnHouse(const PartSource('roof'));
+    await t.tap(find.byKey(const ValueKey('house-stage-roof')));
     await t.pumpAndSettle();
     expect(e.quoteStage, 'roof');
     e.pickOnStage('roof', const PartSource('roof'));
     await t.pumpAndSettle();
-    expect(e.costOpen, 'beside:roof');
-    e.costBackStep();
-    await t.pumpAndSettle();
+    expect(at('work-pick'), findsOneWidget);
     expect(e.quoteStage, 'roof');
-    await t.tap(at('work-tab-found'));
+    await snap(t, '22-stage-roof-pick');
+    e.openStop('found');
     await t.pumpAndSettle();
     e.pickOnStage('found', const PartSource('foundation'));
     await t.pumpAndSettle();
     expect(e.costOpen, 'beside:footing');
   });
 
-  testWidgets('the sum in the bar is no finer than the headline, and '
+  testWidgets('the sum in the switch is no finer than the headline, and '
       'buying and paying are one tap away', (t) async {
     await open(t);
     expect(e.estimate.examplesInTotal, isTrue);
@@ -377,26 +599,25 @@ void main() {
     expect(e.costOpen, 'site');
     e.costBackStep();
     await t.pumpAndSettle();
-    await t.tap(at('work-tab-walls'));
+    e.openStop('walls');
     await t.pumpAndSettle();
     String bar() => t
         .widget<Text>(
-            find.descendant(of: at('work-total'), matching: find.byType(Text)))
-        .textSpan!
-        .toPlainText();
+            find.descendant(of: at('quick-cost'), matching: find.byType(Text)))
+        .data!;
     String headline(CostEstimate c) =>
         headlineTotal(c, (v) => e.costShort(v, c.currency));
     expect(bar(), headline(e.estimate));
     e.tryChange(DraftChange.choice('outerUnit', MasonryUnit.brick));
     await t.pumpAndSettle();
-    expect(bar(), startsWith(headline(e.draftSumNow!.after)));
+    expect(bar(), headline(e.draftSumNow!.after));
     expect(t.takeException(), isNull);
   });
 
   testWidgets('a footing tried smaller says an engineer decides, wherever '
       'its price is said', (t) async {
     await open(t);
-    await t.tap(at('work-tab-found'));
+    e.openStop('found');
     await t.pumpAndSettle();
     e
       ..tryChange(DraftChange.footing('height', 600))

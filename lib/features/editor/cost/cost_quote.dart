@@ -67,6 +67,9 @@ extension CostQuotePart on HouseEditorState {
       quoteTrial == null &&
       !quoteChanging;
 
+  /// The same as the third view of the house: under the plan's own bar.
+  bool get priceShell => priceWorkOn && priceWhole;
+
   /// Where a page asked for by a part, a wall or a product is: on a phone
   /// all of it is on the page of its stage.
   String? quotePlace(String? what) {

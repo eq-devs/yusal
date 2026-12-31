@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/cost/stage_drawings.dart';
@@ -37,7 +38,11 @@ extension PriceTryPart on HouseEditorState {
 
   String tryTitle(String what) {
     final group = _groupOf(what);
-    return group == 'footing' ? footingName : costGroupName(group);
+    return switch (group) {
+      'footing' => footingName,
+      'insulation' => insulationName,
+      _ => costGroupName(group),
+    };
   }
 
   String _groupOf(String what) => what.substring(7).split('/').first;
@@ -65,7 +70,11 @@ extension PriceTryPart on HouseEditorState {
 
   Widget tryPage(String what) {
     final group = _groupOf(what);
-    return group == 'footing' ? _footingPage() : _choicePage(what, group);
+    return switch (group) {
+      'footing' => _footingPage(),
+      'insulation' => _insulationPage(),
+      _ => _choicePage(what, group),
+    };
   }
 
   Widget _choicePage(String what, String group) {
@@ -122,6 +131,94 @@ extension PriceTryPart on HouseEditorState {
     ]);
   }
 
+  /// The thicknesses of the insulation that can be tried, mm.
+  static const insulationSizes = (50, 300);
+
+  Widget _insulationPage() {
+    int thick(HouseDocument d) =>
+        d.extras.wallLayers
+            .where((l) => l.material == LayerMaterial.ins)
+            .firstOrNull
+            ?.thickness ??
+        0;
+    const slot = DraftChange.insulationSlot;
+    final was = thick(history.present);
+    final v = thick(priceDoc);
+    final (low, high) = insulationSizes;
+    void to(int next) {
+      Haptic.tick();
+      // Back at what the house has, nothing is tried.
+      if (next == was) return dropChange(slot);
+      if (DraftChange.insulation(history.present, next) case final change?) {
+        tryChange(change);
+      }
+    }
+
+    return costPageList('try-insulation', [
+      ...pageRows([
+        _sizeRow('insulation', insulationName, v, was,
+            low: math.min(low, was), high: math.max(high, was), to: to),
+      ]),
+      if (v != was) ...[
+        ..._difference(houseWith(priceDraft.without(slot)),
+            houseWith(priceDraft),
+            warmth: true),
+        const SizedBox(height: 8),
+        TextButton(
+            key: const Key('insulation-back'),
+            onPressed: () => dropChange(slot),
+            child: Text(_backToSize)),
+      ],
+    ]);
+  }
+
+  String get _backToSize => tr3('恢复原来的尺寸', 'Бұрынғы өлшемге қайтару',
+      'Вернуть прежний размер', 'Back to the size it has',
+      ky: 'Мурунку өлчөмгө кайтаруу', uz: 'Avvalgi oʻlchamga qaytarish');
+
+  /// One size, a step less and a step more.
+  Widget _sizeRow(String key, String name, int v, int was,
+      {required int low,
+      required int high,
+      int step = footingStep,
+      required void Function(int next) to}) {
+    final t = Tokens.of(context);
+    return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(children: [
+          Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                Text(name, style: TextStyle(fontSize: 16, color: t.ink)),
+                if (v != was)
+                  Text('$was → $v mm',
+                      style: TextStyle(fontSize: 13, color: t.muted)),
+              ])),
+          IconButton(
+              key: ValueKey('$key-less'),
+              tooltip: '−$step mm',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              onPressed: v - step < low ? null : () => to(v - step),
+              icon: const Icon(YIcons.remove, size: 20)),
+          SizedBox(
+              width: 84,
+              child: Text('$v mm',
+                  key: ValueKey(key),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()]))),
+          IconButton(
+              key: ValueKey('$key-more'),
+              tooltip: '+$step mm',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              onPressed: v + step > high ? null : () => to(v + step),
+              icon: const Icon(YIcons.add, size: 20)),
+        ]));
+  }
+
   Widget _footingPage() {
     final t = Tokens.of(context);
     final base = history.present.extras.foundation;
@@ -141,43 +238,8 @@ extension PriceTryPart on HouseEditorState {
         tryChange(DraftChange.footing(field, next));
       }
 
-      return ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Row(children: [
-            Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Text(name,
-                      style: TextStyle(fontSize: 16, color: t.ink)),
-                  if (v != was)
-                    Text('$was → $v mm',
-                        style: TextStyle(fontSize: 13, color: t.muted)),
-                ])),
-            IconButton(
-                key: ValueKey('footing-$field-less'),
-                tooltip: '−$footingStep mm',
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                onPressed:
-                    v - footingStep < low ? null : () => to(v - footingStep),
-                icon: const Icon(YIcons.remove, size: 20)),
-            SizedBox(
-                width: 84,
-                child: Text('$v mm',
-                    key: ValueKey('footing-$field'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        fontFeatures: [FontFeature.tabularFigures()]))),
-            IconButton(
-                key: ValueKey('footing-$field-more'),
-                tooltip: '+$footingStep mm',
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                onPressed:
-                    v + footingStep > high ? null : () => to(v + footingStep),
-                icon: const Icon(YIcons.add, size: 20)),
-          ]));
+      return _sizeRow('footing-$field', name, v, was,
+          low: low, high: high, to: to);
     }
 
     final slots = ['footing.width', 'footing.height'];
@@ -239,9 +301,7 @@ extension PriceTryPart on HouseEditorState {
                   dropChange(s);
                 }
               },
-              child: Text(tr3('恢复原来的尺寸', 'Бұрынғы өлшемге қайтару',
-                  'Вернуть прежний размер', 'Back to the size it has',
-                  ky: 'Мурунку өлчөмгө кайтаруу', uz: 'Avvalgi oʻlchamga qaytarish'))),
+              child: Text(_backToSize)),
       ]),
     ]);
   }
@@ -295,6 +355,7 @@ extension PriceTryPart on HouseEditorState {
         OutlinedButton(
             key: const Key('try-drop'),
             onPressed: () {
+              workPick = null;
               dropChange(change.slot);
               costBackStep();
             },
@@ -305,6 +366,7 @@ extension PriceTryPart on HouseEditorState {
             key: const Key('try-add'),
             onPressed: () {
               Haptic.tap();
+              workPick = null;
               tryChange(change);
               costBackStep();
             },

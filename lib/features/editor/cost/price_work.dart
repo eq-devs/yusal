@@ -6,11 +6,13 @@ import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/features/editor/cost/stage_kit.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_draft.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_journey.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
 import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
@@ -20,21 +22,19 @@ import 'package:yusal/service/settings/settings.dart';
 /// price or the stage worked on. Going from one to the other the house
 /// stays where it is; only what is shown of it changes.
 extension PriceWorkPart on HouseEditorState {
-  /// The picture of each stage, the same on the house and under it.
-  static const workIcons = {
-    'prep': YIcons.doc,
-    'found': YIcons.foundation,
-    'walls': YIcons.wall,
-    'roof': YIcons.roof,
-    'openings': YIcons.window,
-    'mep': YIcons.bolt,
-    'finish': YIcons.palette,
-    'site': YIcons.fence,
-  };
-
   /// How much of the screen the lower part takes: more where there is
   /// more to read.
-  double _share(String? stage) => stage == null ? 0.47 : 0.54;
+  double _share(String? stage) => workPickNow != null
+      ? 0.54
+      : stage == null
+          ? 0.45
+          : 0.5;
+
+  /// The stages the price is told in, those left out of it among them.
+  List<String> _told(CostJourney j) => [
+        for (final s in quoteOrder)
+          if (j.of(s) != null || s != 'handover' && s != 'site') s
+      ];
 
   Widget priceWork() => Builder(builder: (context) {
         final t = Tokens.of(context);
@@ -43,243 +43,386 @@ extension PriceWorkPart on HouseEditorState {
             LayoutBuilder(builder: (context, box) {
               final stage = quoteStage;
               final sum = draftSumNow;
+              final j = journeyFor(0);
               final high = box.maxHeight;
+              // Under the bar and the switch of the drawing, which stay.
+              final head = safeInsets.top + (priceShell ? topBar : 0);
+              final open = high - head;
               final large = stageLarge(context);
-              final sheet = (high * (_share(stage) + (large ? 0.08 : 0)))
-                  .clamp(math.min(260.0, high * 0.7), high * 0.7)
-                  .toDouble();
-              // The house runs a little under the sheet's round corners.
-              final house = high - sheet + 22;
-              final slow = Motion.reduced(context) ? Duration.zero : Motion.enter;
+              final low = math.min(
+                  high * (_share(stage) + (large ? 0.06 : 0)), open * 0.62);
+              final foot = safeInsets.bottom + PhoneLayoutPart.dockGap;
+              // The rows end where the bar does, or what is tried above it:
+              // no sum goes under the assistant.
+              final under = foot + 64 + (sum == null ? 0 : 60);
+              final slow =
+                  Motion.reduced(context) ? Duration.zero : Motion.enter;
               return Stack(children: [
                 AnimatedPositioned(
                     duration: slow,
                     curve: Curves.easeOutCubic,
-                    top: 0,
+                    top: head + 44,
                     left: 0,
                     right: 0,
-                    height: house,
+                    height: math.max(0, open - 44 - low),
                     child: _workHouse(stage)),
                 Positioned(
-                    top: safeInsets.top,
+                    top: head,
                     left: 0,
                     right: 0,
-                    child: _workBar(context, stage, sum)),
-                // At the foot of the house: clear of what is said at the top.
-                AnimatedPositionedDirectional(
-                    duration: slow,
-                    curve: Curves.easeOutCubic,
-                    start: 10,
-                    bottom: sheet + 10,
-                    child: _WorkTools(
-                        lift: stage == null ? workLift : null,
-                        glass: workGlass,
-                        onUndo: history.canUndo ? undo : null,
-                        onRedo: history.canRedo ? redo : null,
-                        high: math.max(0.0, house - safeInsets.top - 52 - 40))),
+                    height: 44,
+                    child: stage == null
+                        ? _wholeLine(context, sum?.after ?? estimate)
+                        : _stageLine(context, stage, j)),
                 AnimatedPositioned(
+                    key: const Key('work-sheet'),
                     duration: slow,
                     curve: Curves.easeOutCubic,
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    height: sheet,
-                    child: _workSheet(context, stage, sum)),
+                    height: low,
+                    child: ColoredBox(
+                        color: t.bg,
+                        child: Padding(
+                            padding: EdgeInsets.only(bottom: under),
+                            child: _FootFade(
+                            child: AnimatedSwitcher(
+                                duration: Motion.reduced(context)
+                                    ? Duration.zero
+                                    : Motion.fast,
+                                child: QuoteKeep(
+                                    key: ValueKey('work-${stage ?? ''}'),
+                                    start: quoteRead[costOpen ?? ''] ?? 0,
+                                    onRead: (v) =>
+                                        quoteRead[costOpen ?? ''] = v,
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          ...stage == null
+                                              ? _whole(context, j, sum)
+                                              : _stage(context, stage, j, sum),
+                                          const SizedBox(height: 28),
+                                        ]))))))),
+                // Undo stands where it does over the plan, on the
+                // assistant's line; with a panel up the assistant is here.
+                AnimatedPositionedDirectional(
+                    duration: slow,
+                    curve: Curves.easeOutCubic,
+                    end: PhoneLayoutPart.sideGap,
+                    bottom: low + 8,
+                    child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                            maxWidth: math.max(120, box.maxWidth - 110)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Flexible(child: undoRedo()),
+                          if (workPanelOpen) ...[
+                            const SizedBox(width: 8),
+                            const VoiceSlot(size: 52, beside: true),
+                          ],
+                        ]))),
+                Positioned(
+                    left: PhoneLayoutPart.sideGap,
+                    right: PhoneLayoutPart.sideGap,
+                    bottom: foot,
+                    child: _workDock(context, stage, sum, low - foot)),
               ]);
             }));
       });
 
-  Widget _workHouse(String? stage) => Padding(
-      padding: EdgeInsets.only(top: safeInsets.top + 44, bottom: 22),
-      child: LayoutBuilder(
-          builder: (context, room) => RepaintBoundary(
-              child: ListenableBuilder(
-                  listenable: Listenable.merge([workLift, workGlass, costHeld]),
-                  builder: (context, _) => stage == null
-                      ? priceHomeHouse(context, room.biggest,
-                          lift: workLift.value, glass: workGlass.value)
-                      : stageScene(context, stage, room.biggest,
-                          glass: workGlass.value)))));
+  Widget _workHouse(String? stage) => LayoutBuilder(
+      builder: (context, room) => RepaintBoundary(
+          child: ListenableBuilder(
+              listenable: Listenable.merge([workLift, workGlass, costHeld]),
+              builder: (context, _) => stage == null
+                  ? priceHomeHouse(context, room.biggest,
+                      // Whole while a material is looked at on it.
+                      lift: workPickNow == null ? workLift.value : 0,
+                      glass: workGlass.value)
+                  : stageScene(context, stage, room.biggest,
+                      glass: workGlass.value))));
 
-  /// The way back, what is looked at, and what the house comes to.
-  Widget _workBar(BuildContext context, String? stage, DraftSum? sum) {
-    final k = StageLook.of(context);
+  /// What the price is for and how sure it is, and what it does not have.
+  Widget _wholeLine(BuildContext context, CostEstimate e) {
     final t = Tokens.of(context);
-    final e = sum?.after ?? estimate;
-    final more =
-        sum == null ? 0.0 : shownGap(sum.after.total, sum.before.total);
-    // Large words need as much room as a narrower phone has.
-    final room = MediaQuery.sizeOf(context).width /
-        MediaQuery.textScalerOf(context).scale(1);
-    final narrow = sum != null ? room < 360 : stage != null && room < 300;
-    final pill = Padding(
-                padding: const EdgeInsetsDirectional.only(start: 8),
-                child: Material(
-                    color: t.panel,
-                    shape: StadiumBorder(side: BorderSide(color: t.line)),
-                    clipBehavior: Clip.antiAlias,
-                    child: StageTap(
-                        key: const Key('work-total'),
-                        radius: 22,
-                        onTap: sum != null
-                            ? () => openCostPage('draft')
-                            : () => openCost(null),
-                        child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 7),
-                            child: Text.rich(
-                                TextSpan(children: [
-                                  TextSpan(
-                                      text: headlineTotal(e,
-                                          (v) => costShort(v, e.currency))),
-                                  if (more.abs() >= 1)
-                                    TextSpan(
-                                        text:
-                                            '  ${more < 0 ? '−' : '+'}${_millions(more.abs())}',
-                                        style: TextStyle(
-                                            color: more < 0
-                                                ? t.ok
-                                                : t.warnText)),
-                                ]),
-                                style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: k.ink,
-                                    fontFeatures: stageFigures))))));
-    return SizedBox(
-        height: 44,
+    final out = leftOutNames(history.present, e).length;
+    return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(children: [
-          const SizedBox(width: 6),
-          priceBack(),
-          // On a narrow phone the sum stays whole and the size gives way.
-          if (!narrow)
-            Expanded(
-                child: Text(PriceHomePart(this).houseSize,
-                    key: const Key('price-size'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600))),
-          if (narrow)
-            Expanded(
-                child: Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: pill)))
-          else if (stage != null || sum != null)
-            pill,
-          if (stage == null && sum == null) ...[
-            priceButton(
-                key: const Key('cost-lens-list'),
-                name: marketListTitle,
-                icon: YIcons.list,
-                onTap: openList),
-            priceButton(
-                key: const Key('editor-more'),
-                name: '更多操作'.trKey('Басқа әрекеттер', 'Другие действия',
-                    'More actions', 'Дагы аракеттер', 'Boshqa amallar'),
-                icon: YIcons.more,
-                turns: 1,
-                onTap: phoneMore),
-          ],
-          const VoiceSlot(),
+          Expanded(
+              child: StageTap(
+                  key: const Key('cost-scope-open'),
+                  radius: 12,
+                  onTap: openScope,
+                  child: Container(
+                      height: 44,
+                      alignment: AlignmentDirectional.centerStart,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                              [
+                                scopeName(history
+                                    .present.extras.cost.details.scope),
+                                if (e.complete && e.high > e.low) range(e),
+                              ].join(' · '),
+                              key: const Key('cost-scope-line'),
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  color: t.muted,
+                                  fontFeatures: stageFigures)))))),
           const SizedBox(width: 8),
+          StageTap(
+              key: const Key('cost-not-in'),
+              radius: 22,
+              onTap: openNotIn,
+              child: SizedBox(
+                  height: 44,
+                  child: Center(
+                      widthFactor: 1,
+                      child: DecoratedBox(
+                          decoration: BoxDecoration(
+                              color: softFill(t),
+                              borderRadius: BorderRadius.circular(16)),
+                          child: Padding(
+                              padding: const EdgeInsetsDirectional.fromSTEB(
+                                  12, 6, 8, 6),
+                              child:
+                                  Row(mainAxisSize: MainAxisSize.min, children: [
+                                Text('$notInName $out',
+                                    textScaler: MediaQuery.textScalerOf(context)
+                                        .clamp(maxScaleFactor: 1.3),
+                                    style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: t.ink)),
+                                const SizedBox(width: 2),
+                                Icon(YIcons.chevronRight,
+                                    size: 14, color: t.muted),
+                              ])))))),
         ]));
   }
 
-  /// A difference short enough to stand beside the total: 1,1 or 0,09.
-  String _millions(double v) => dec((v / 1e6)
-      .toStringAsFixed(v >= 95000 ? 1 : 2));
+  /// What the total does not have, a line to each.
+  Future<void> openNotIn() => showMotionSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        final t = Tokens.of(context);
+        final names = leftOutNames(history.present, draftSumNow?.after ?? estimate);
+        return SafeArea(
+            child: SingleChildScrollView(
+                key: const Key('cost-not-in-sheet'),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                          header: true,
+                          child: Text(
+                              tr3('价格里不包括', 'Бағаға кірмейді',
+                                  'Не входит в цену', 'Not in the price',
+                                  ky: 'Баага кирбейт', uz: 'Narxga kirmaydi'),
+                              style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w700,
+                                  color: t.ink))),
+                      const SizedBox(height: 6),
+                      for (final (i, n) in names.indexed)
+                        Container(
+                            constraints: const BoxConstraints(minHeight: 46),
+                            alignment: AlignmentDirectional.centerStart,
+                            decoration: i == names.length - 1
+                                ? null
+                                : BoxDecoration(
+                                    border: Border(
+                                        bottom: BorderSide(color: t.line))),
+                            child: Text(
+                                n.isEmpty
+                                    ? n
+                                    : '${n[0].toUpperCase()}${n.substring(1)}',
+                                style: TextStyle(fontSize: 16, color: t.ink))),
+                      const SizedBox(height: 14),
+                      FilledButton(
+                          key: const Key('cost-not-in-ok'),
+                          style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 52)),
+                          onPressed: () => Navigator.pop(context),
+                          child: Text(tr3('知道了', 'Түсінікті', 'Понятно',
+                              'Got it', ky: 'Түшүнүктүү', uz: 'Tushunarli'))),
+                    ])));
+      });
 
-  Widget _workSheet(BuildContext context, String? stage, DraftSum? sum) {
+  /// Back to the whole, and from stage to stage.
+  Widget _stageLine(BuildContext context, String stage, CostJourney j) {
     final t = Tokens.of(context);
-    final k = StageLook.of(context);
-    final j = journeyFor(0);
-    return Material(
-        key: const Key('work-sheet'),
-        color: t.panel,
-        elevation: 12,
-        shadowColor: t.ink.withValues(alpha: 0.18),
-        shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-        clipBehavior: Clip.antiAlias,
-        child: StageScope(
-            look: StageLook(t.panel, t.ink),
-            child: Column(children: [
-              const SizedBox(height: 8),
-              _tabs(context, stage, j),
-              Expanded(
-                  child: AnimatedSwitcher(
-                      duration:
-                          Motion.reduced(context) ? Duration.zero : Motion.fast,
-                      child: QuoteKeep(
-                          key: ValueKey('work-${stage ?? ''}'),
-                          start: quoteRead[costOpen ?? ''] ?? 0,
-                          onRead: (v) => quoteRead[costOpen ?? ''] = v,
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: stage == null
-                                  ? _whole(context, j, sum)
-                                  : _stage(context, stage, j, sum))))),
-              if (sum != null) _draftBar(context, sum, k),
-            ])));
-  }
-
-  /// The whole and each stage, one tap from any of them.
-  Widget _tabs(BuildContext context, String? stage, CostJourney j) {
-    final k = StageLook.of(context);
-    Widget tab(String? s, IconData icon, String name) {
-      final on = s == stage;
-      // The name of the stage is the heading under the row: here its
-      // picture alone, each a full finger wide.
-      final pill = AnimatedContainer(
-          duration: Motion.reduced(context) ? Duration.zero : Motion.fast,
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-              color: on ? k.ink : k.ink.withValues(alpha: 0),
-              shape: BoxShape.circle),
-          child: Icon(icon, size: 20, color: on ? k.bg : k.soft));
-      final tap = Semantics(
-          button: true,
-          selected: on,
-          label: name,
-          excludeSemantics: true,
-          child: InkResponse(
-              key: ValueKey('work-tab-${s ?? 'home'}'),
-              radius: 26,
-              onTap: () {
-                if (on) return;
-                Haptic.tick();
-                if (s == null) {
-                  openCost(null);
-                } else {
-                  swapCost('stage:$s');
-                }
-              },
-              child: SizedBox(height: 44, child: Center(child: pill))));
-      return Expanded(child: tap);
+    final at = j.stops.indexWhere((o) => o.stage == stage);
+    void to(int i) {
+      Haptic.tick();
+      swapCost('stage:${j.stops[i].stage}');
     }
 
+    Widget step(String key, IconData icon, int i) => IconButton(
+        key: Key(key),
+        tooltip: i < 0 || i >= j.stops.length
+            ? null
+            : costStageName(j.stops[i].stage),
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        onPressed: at < 0 || i < 0 || i >= j.stops.length ? null : () => to(i),
+        icon: Icon(icon, size: 18));
     return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(children: [
-          tab(null, YIcons.home, priceName),
-          for (final o in j.stops)
-            tab(o.stage, workIcons[o.stage] ?? YIcons.dot,
-                costStageName(o.stage)),
+          Expanded(
+              child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: StageTap(
+                  key: const Key('work-all'),
+                  radius: 12,
+                  onTap: () {
+                    Haptic.tick();
+                    openCost(null);
+                  },
+                  child: SizedBox(
+                      height: 44,
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const SizedBox(width: 8),
+                        Icon(YIcons.chevronLeft, size: 18, color: t.muted),
+                        const SizedBox(width: 4),
+                        Flexible(
+                            child: Text(
+                                tr3('全部阶段', 'Барлық кезеңдер', 'Все этапы',
+                                    'All stages',
+                                    ky: 'Бардык этаптар',
+                                    uz: 'Barcha bosqichlar'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: t.ink))),
+                        const SizedBox(width: 8),
+                      ]))))),
+          step('work-prev', YIcons.chevronLeft, at - 1),
+          Text('${stageNumber(stage)} / ${stageNumber(_told(j).last)}',
+              key: const Key('work-at'),
+              textScaler: MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 1.3),
+              style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: t.ink,
+                  fontFeatures: stageFigures)),
+          step('work-next', YIcons.chevronRight, at + 1),
         ]));
+  }
+
+  /// The bar at the foot, in the place and form of the drawing's own; the
+  /// panel asked for rises in it, no higher than the house.
+  Widget _workDock(
+      BuildContext context, String? stage, DraftSum? sum, double most) {
+    final t = Tokens.of(context);
+    final pick = workPickNow;
+    final still = Motion.reduced(context);
+    final tools = Padding(
+        padding: const EdgeInsets.all(PhoneLayoutPart.barPad),
+        child: Row(children: [
+          dockButton(
+              'work-stages',
+              YIcons.budget,
+              tr3('阶段', 'Кезеңдер', 'Этапы', 'Stages',
+                  ky: 'Этаптар', uz: 'Bosqichlar'),
+              !workShow, () {
+            Haptic.tick();
+            if (workShow) closeWorkPanel();
+            if (stage != null) openCost(null);
+          }),
+          dockButton(
+              'cost-lens-list',
+              YIcons.list,
+              tr3('清单', 'Тізім', 'Список', 'List', ky: 'Тизме', uz: 'Roʻyxat'),
+              false, () {
+            workShow = false;
+            openList();
+          }),
+          dockButton('work-plans', YIcons.copy, plansTitle, false, () {
+            workShow = false;
+            openCostPage('plans');
+          }),
+          dockButton('work-show', YIcons.eye, sceneShowName, workShow, () {
+            Haptic.tick();
+            update(() => workShow = !workShow);
+          }),
+        ]));
+    final body = pick != null
+        ? pickPanel(pick)
+        : Column(mainAxisSize: MainAxisSize.min, children: [
+            if (workShow)
+              Flexible(
+                  child: SingleChildScrollView(
+                      child: showWorkPanel(apart: stage == null))),
+            tools,
+          ]);
+    final card = DecoratedBox(
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(PhoneLayoutPart.barRadius),
+            boxShadow: [
+              BoxShadow(
+                  color: Colors.black.withValues(alpha: t.dark ? 0.32 : 0.12),
+                  blurRadius: 18,
+                  offset: const Offset(0, 4))
+            ]),
+        child: Material(
+            color: t.panel,
+            borderRadius: BorderRadius.circular(PhoneLayoutPart.barRadius),
+            clipBehavior: Clip.antiAlias,
+            child: StageScope(
+                look: StageLook(t.panel, t.ink),
+                child: AnimatedSize(
+                    duration: still ? Duration.zero : Motion.enter,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.bottomCenter,
+                    child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                            minWidth: double.infinity,
+                            maxHeight: math.max(120, most)),
+                        child: body)))));
+    return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (sum != null && !workPanelOpen) ...[
+            _draftBar(context, sum),
+            const SizedBox(height: 8),
+          ],
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(child: card),
+            if (!workPanelOpen)
+              ValueListenableBuilder<int>(
+                  valueListenable: VoiceSlot.revision,
+                  builder: (context, _, slot) => Padding(
+                      padding: EdgeInsetsDirectional.only(
+                          start: VoiceSlot.wanted() ? 12 : 0),
+                      child: slot),
+                  child: const SizedBox(
+                      height: 64,
+                      child: Center(
+                          widthFactor: 1,
+                          child: VoiceSlot(size: 52, beside: true)))),
+          ]),
+        ]);
   }
 
   List<Widget> _whole(BuildContext context, CostJourney j, DraftSum? sum) {
     final k = StageLook.of(context);
     return [
-      ...priceHead(sum?.after ?? estimate, k),
-      const SizedBox(height: 6),
-      for (final s in quoteOrder)
+      ...homeNotices(sum?.after ?? estimate),
+      for (final s in _told(j))
         if (j.of(s) case final stop?)
           _WorkLine(
               key: ValueKey('cost-stage-$s'),
-              icon: workIcons[s] ?? YIcons.dot,
               number: stageNumber(s),
               name: costStageName(s),
               price: stop.step.amount < 1 && !stop.complete
@@ -292,23 +435,15 @@ extension PriceWorkPart on HouseEditorState {
               more: _signed(_stageGap(stop, sum)),
               up: _stageGap(stop, sum) > 0,
               onTap: () => openStop(s))
-        else if (s != 'handover' && s != 'site')
+        else
           _WorkLine(
               key: ValueKey('cost-stage-$s'),
-              icon: workIcons[s] ?? YIcons.dot,
               number: stageNumber(s),
               name: costStageName(s),
               price: leftOutName,
               out: true,
               onTap: openScope),
-      Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: factRow(
-              plansTitle, '${(costPlans ?? const []).length}',
-              key: const Key('work-plans'),
-              onTap: () => openCostPage('plans'))),
       paymentsRow(k),
-      SizedBox(height: 10 + safeInsets.bottom),
     ];
   }
 
@@ -332,21 +467,26 @@ extension PriceWorkPart on HouseEditorState {
         itemMoney(stop.step.amount + (sum?.stages[s] ?? 0));
     return [
       Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
           child: Wrap(
               alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 12,
               children: [
-                Semantics(
-                    header: true,
-                    child: Text(costStageName(s),
-                        key: const Key('cost-inside-name'),
-                        style: const TextStyle(
-                            fontSize: 24,
-                            height: 1.2,
-                            letterSpacing: -0.3,
-                            fontWeight: FontWeight.w700))),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  StageDot(stageNumber(s)),
+                  const SizedBox(width: 10),
+                  Flexible(
+                      child: Semantics(
+                          header: true,
+                          child: Text(costStageName(s),
+                              key: const Key('cost-inside-name'),
+                              style: const TextStyle(
+                                  fontSize: 24,
+                                  height: 1.2,
+                                  letterSpacing: -0.3,
+                                  fontWeight: FontWeight.w700)))),
+                ]),
                 Text.rich(
                     TextSpan(children: [
                       TextSpan(text: stop.complete ? amount : atLeast(amount)),
@@ -381,47 +521,52 @@ extension PriceWorkPart on HouseEditorState {
                 ky: 'Баасы жок: ${buyNames(stop.missing)}',
                 uz: 'Narxsiz: ${buyNames(stop.missing)}'),
             onTap: () => openCostPage('gaps')),
-      ...stageBody(s),
+      ...madeOf(s),
+      if (s == 'walls' && history.present.floors.length > 1) storeySwitch(),
+      if (s == 'walls' && workFloorNow != null)
+        ...storeyWalls(workFloorNow!)
+      else
+        ...stageBody(s),
       stageEnd(s),
-      SizedBox(height: safeInsets.bottom + 20),
     ];
   }
 
   /// What is tried and not yet taken: there on every page until it is.
-  Widget _draftBar(BuildContext context, DraftSum sum, StageLook k) {
-    final t = Tokens.of(context);
+  Widget _draftBar(BuildContext context, DraftSum sum) {
+    const ink = Color(0xff1b0e05);
     final n = sum.draft.changes.length;
     final more = shownGap(sum.after.total, sum.before.total);
     return Material(
-        color: t.panel,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Divider(height: 1, color: t.line),
-          StageTap(
-              key: const Key('draft-bar'),
-              radius: 0,
-              onTap: () => openCostPage('draft'),
-              child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                      20, 0, 14, math.max(0, safeInsets.bottom - 6)),
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 50),
-                      child: Row(children: [
-                        Expanded(
-                            child: Text(draftCountName(n),
-                                style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600))),
-                        Text(costSigned(more, sum.after.currency),
-                            key: const Key('draft-bar-sum'),
-                            style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                color: more < 0 ? t.ok : t.warnText,
-                                fontFeatures: stageFigures)),
-                        const SizedBox(width: 4),
-                        Icon(YIcons.chevronRight, size: 18, color: k.soft),
-                      ])))),
-        ]));
+        color: StageLook.point,
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+            key: const Key('draft-bar'),
+            onTap: () => openCostPage('draft'),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 52),
+                child: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 18, end: 12),
+                    child: Row(children: [
+                      Expanded(
+                          child: Text(draftCountName(n),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 16,
+                                  color: ink,
+                                  fontWeight: FontWeight.w600))),
+                      const SizedBox(width: 8),
+                      Text(costSigned(more, sum.after.currency),
+                          key: const Key('draft-bar-sum'),
+                          style: const TextStyle(
+                              fontSize: 16,
+                              color: ink,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: stageFigures)),
+                      const SizedBox(width: 4),
+                      const Icon(YIcons.chevronRight, size: 18, color: ink),
+                    ])))));
   }
 
   String draftCountName(int n) => tr3(
@@ -429,12 +574,11 @@ extension PriceWorkPart on HouseEditorState {
       ky: '$n өзгөртүү', uz: '$n ta oʻzgarish');
 }
 
-/// A stage under the house: its picture, its number, what it comes to, and
+/// A stage under the house: the number it has on it, what it comes to, and
 /// what a draft adds to it.
 class _WorkLine extends StatelessWidget {
   const _WorkLine(
       {super.key,
-      required this.icon,
       required this.number,
       required this.name,
       required this.price,
@@ -442,7 +586,6 @@ class _WorkLine extends StatelessWidget {
       this.up = false,
       this.out = false,
       required this.onTap});
-  final IconData icon;
   final int number;
   final String name;
   final String price;
@@ -456,6 +599,32 @@ class _WorkLine extends StatelessWidget {
     final k = StageLook.of(context);
     final t = Tokens.of(context);
     final ink = out ? k.soft : k.ink;
+    final title = Text(name,
+        style: TextStyle(
+            fontSize: 16,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: ink));
+    final money = Column(
+        crossAxisAlignment: stageLarge(context)
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
+        children: [
+          Text(price,
+              style: TextStyle(
+                  fontSize: out ? 14 : 16,
+                  height: 1.2,
+                  fontWeight: out ? FontWeight.w400 : FontWeight.w600,
+                  color: ink,
+                  fontFeatures: stageFigures)),
+          if (more.isNotEmpty)
+            Text(more,
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: up ? t.warnText : t.ok,
+                    fontFeatures: stageFigures)),
+        ]);
     return StageTap(
         onTap: onTap,
         radius: 0,
@@ -467,162 +636,80 @@ class _WorkLine extends StatelessWidget {
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 46),
                     child: Row(children: [
-                      Icon(icon, size: 19, color: ink),
-                      const SizedBox(width: 10),
-                      Text('$number',
-                          style: TextStyle(
-                              fontSize: 13,
-                              color: k.soft,
-                              fontFeatures: stageFigures)),
-                      const SizedBox(width: 8),
+                      StageDot(number, out: out),
+                      const SizedBox(width: 12),
                       Expanded(
                           child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 6),
-                              child: Wrap(
-                                  alignment: WrapAlignment.spaceBetween,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 10,
-                                  children: [
-                                    Text(name,
-                                        style: TextStyle(
-                                            fontSize: 16,
-                                            height: 1.25,
-                                            fontWeight: FontWeight.w600,
-                                            color: ink)),
-                                    Text.rich(
-                                        TextSpan(children: [
-                                          if (more.isNotEmpty)
-                                            TextSpan(
-                                                text: '$more   ',
-                                                style: TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: up
-                                                        ? t.warnText
-                                                        : t.ok)),
-                                          TextSpan(text: price),
-                                        ]),
-                                        style: TextStyle(
-                                            fontSize: out ? 14 : 16,
-                                            fontWeight: out
-                                                ? FontWeight.w400
-                                                : FontWeight.w600,
-                                            color: ink,
-                                            fontFeatures: stageFigures)),
-                                  ]))),
+                              // The sums stand in one column; large words
+                              // put them under the name.
+                              child: stageLarge(context)
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [title, money])
+                                  : Row(children: [
+                                      Expanded(child: title),
+                                      const SizedBox(width: 10),
+                                      money,
+                                    ]))),
                       const SizedBox(width: 2),
                       Icon(YIcons.chevronRight, size: 16, color: k.soft),
                     ])))));
   }
 }
 
-/// How far the house is taken apart, and a look through it: both in sight,
-/// neither a gesture to be found out.
-class _WorkTools extends StatelessWidget {
-  const _WorkTools(
-      {required this.lift,
-      required this.glass,
-      required this.high,
-      this.onUndo,
-      this.onRedo});
+/// The number of a stage, as it stands on the house.
+class StageDot extends StatelessWidget {
+  const StageDot(this.number, {super.key, this.out = false});
+  final int number;
 
-  /// A step back and forth in the house, there only when there is one.
-  final VoidCallback? onUndo;
-  final VoidCallback? onRedo;
-
-  /// Null where the house is not taken apart.
-  final ValueNotifier<double>? lift;
-  final ValueNotifier<bool> glass;
-  final double high;
+  /// Left out of the price: nothing of it stands on the house.
+  final bool out;
 
   @override
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
-    final k = StageLook.of(context);
-    final steps = (onUndo == null ? 0 : 1) + (onRedo == null ? 0 : 1);
-    final track = (high - 56 - 44.0 * steps).clamp(0.0, 132.0);
-    Widget step(Key key, IconData icon, String name, VoidCallback onTap) =>
-        IconButton(
-            key: key,
-            tooltip: name,
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            onPressed: () {
-              Haptic.tick();
-              onTap();
-            },
-            icon: Icon(icon, size: 20, color: k.ink));
-    final l = lift;
-    return Material(
-        color: t.panel.withValues(alpha: 0.92),
-        shape: StadiumBorder(side: BorderSide(color: t.line)),
-        clipBehavior: Clip.antiAlias,
-        child: SizedBox(
-            width: 44,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (l != null && track >= 72)
-                SizedBox(
-                    height: track,
-                    child: RotatedBox(
-                        quarterTurns: 3,
-                        child: ValueListenableBuilder<double>(
-                            valueListenable: l,
-                            builder: (context, v, _) => SliderTheme(
-                                data: SliderThemeData(
-                                    trackHeight: 3,
-                                    activeTrackColor: k.ink,
-                                    inactiveTrackColor: t.line,
-                                    thumbColor: k.ink,
-                                    overlayColor: k.ink.withValues(alpha: 0.08),
-                                    thumbShape: const RoundSliderThumbShape(
-                                        enabledThumbRadius: 8)),
-                                child: Slider(
-                                    key: const Key('work-lift'),
-                                    value: v,
-                                    semanticFormatterCallback: (v) =>
-                                        '${(v * 100).round()} %',
-                                    label: tr3('拆开', 'Ашу', 'Разобрать',
-                                        'Take apart',
-                                        ky: 'Ачуу', uz: 'Ochish'),
-                                    onChanged: (v) => l.value = v))))),
-              ValueListenableBuilder<bool>(
-                  valueListenable: glass,
-                  builder: (context, on, _) => Semantics(
-                      button: true,
-                      toggled: on,
-                      label: tr3('看里面', 'Ішін көру', 'Заглянуть внутрь',
-                          'See inside',
-                          ky: 'Ичин көрүү', uz: 'Ichini koʻrish'),
-                      excludeSemantics: true,
-                      child: GestureDetector(
-                          key: const Key('work-glass'),
-                          behavior: HitTestBehavior.opaque,
-                          // Held it shows; a tap keeps it for those who
-                          // cannot hold.
-                          onTapDown: (_) {
-                            Haptic.tick();
-                            glass.value = true;
-                          },
-                          onTapUp: (_) => glass.value = false,
-                          onTapCancel: () => glass.value = false,
-                          child: SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: Icon(on ? YIcons.eye : YIcons.eyeOff,
-                                  size: 20, color: k.ink))))),
-              if (onUndo case final undo?)
-                step(
-                    const Key('work-undo'),
-                    YIcons.undo,
-                    '撤销'.trKey('Болдырмау', 'Отменить', 'Undo',
-                        'Артка кайтаруу', 'Bekor qilish'),
-                    undo),
-              if (onRedo case final redo?)
-                step(
-                    const Key('work-redo'),
-                    YIcons.redo,
-                    '重做'.trKey('Қайталау', 'Повторить', 'Redo',
-                        'Кайра аткаруу', 'Qaytarish'),
-                    redo),
-            ])));
+    return Container(
+        width: 26,
+        height: 26,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+            color: out ? softFill(t) : StageLook.point,
+            shape: BoxShape.circle),
+        child: Text('$number',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+                fontSize: 14,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                color: out ? t.muted : const Color(0xff1b0e05))));
+  }
+}
+
+/// Rows that go out of sight over the bar at the foot instead of being cut
+/// by it.
+class _FootFade extends StatelessWidget {
+  const _FootFade({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = Tokens.of(context).bg;
+    return Stack(children: [
+      Positioned.fill(child: child),
+      Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 28,
+          child: IgnorePointer(
+              child: DecoratedBox(
+                  decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [bg.withValues(alpha: 0), bg]))))),
+    ]);
   }
 }

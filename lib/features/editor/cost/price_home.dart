@@ -227,12 +227,12 @@ extension PriceHomePart on HouseEditorState {
               key: const Key('cost-not-in'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, height: 1.35, color: k.soft))),
-      ..._homeNotices(e),
+      ...homeNotices(e),
     ];
   }
 
   /// What there is to know of the price, in sight with it.
-  List<Widget> _homeNotices(CostEstimate e) {
+  List<Widget> homeNotices(CostEstimate e) {
     return [
       if (e.gaps.isNotEmpty)
         StageNotice(

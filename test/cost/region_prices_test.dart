@@ -156,7 +156,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       expect(find.textContaining(words), findsOneWidget);
       // On the cost it changed, not on the page of settings.
-      expect(find.byKey(const Key('cost-total')), findsOneWidget);
+      expect(find.byKey(const Key('work-sheet')), findsOneWidget);
       expect(find.text('单价和算法'), findsNothing);
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);

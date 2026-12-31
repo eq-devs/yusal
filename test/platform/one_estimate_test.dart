@@ -8,6 +8,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/shared/ui/components.dart';
@@ -66,11 +67,19 @@ void main() {
     final shown = t.widget<Figure>(find.byKey(const Key('home-price'))).value;
     await t.tap(find.byKey(const Key('home-price')));
     await t.pumpAndSettle();
-    final e = t.state<HouseEditorState>(find.byType(HouseEditor)).estimate;
+    final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+    final e = editor.estimate;
     // Prices of it are examples: both say the same rounded sum.
     expect(e.examplesInTotal, isTrue);
     expect(shown, contains(roughFigures(e.total)));
-    expect(t.widget<Text>(find.byKey(const Key('cost-total'))).data, shown);
+    expect(shown, headlineTotal(e, (v) => editor.costCash(v, e.currency)));
+    expect(
+        t
+            .widget<Text>(find.descendant(
+                of: find.byKey(const ValueKey('quick-cost')),
+                matching: find.byType(Text)))
+            .data,
+        headlineTotal(e, (v) => editor.costShort(v, e.currency)));
     expect(e.coverage(PriceSource.region), greaterThan(0));
     await t.pumpWidget(const SizedBox.shrink());
     await t.pumpAndSettle();

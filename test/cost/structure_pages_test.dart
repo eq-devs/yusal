@@ -246,10 +246,12 @@ void main() {
     await open(t);
     if (editor.phone) {
       await go(t, 'stage:walls');
-      // A tap on a wall of the house opens it over the page.
+      // A tap on a wall of the house brings up what it is made of, and
+      // from there the wall alone opens over the page.
       final w = houseWalls(editor.history.present, editor.derived, inner: false);
       t.widget<SceneView>(at('cost-model')).onPick!(WallSource(w.first.ref));
       await t.pumpAndSettle();
+      await tap(t, 'pick-wall');
       expect(at('wall-sheet'), findsOneWidget);
     } else {
       final w = houseWalls(editor.history.present, editor.derived, inner: false);

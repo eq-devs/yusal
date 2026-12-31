@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/features/editor/widgets/scene_peek.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/editor/widgets/dock_sheet.dart';
@@ -53,9 +54,9 @@ extension PhoneLayoutPart on HouseEditorState {
   /// The view switch and the space under it.
   static const switchRow = 54.0;
 
-  /// The pages under the view switch: plan and 3D, and walking inside it.
-  /// The cost it also leads to has the whole screen, with a way back.
-  bool get switchTab => mainTab;
+  /// The pages under the view switch: plan, 3D and walking inside it, and
+  /// the price, which is the third of them.
+  bool get switchTab => mainTab || priceShell;
 
   /// The drawing and its two views; any other page opens over them.
   bool get mainTab => tab == 'plan' || tab == 'ext' || tab == 'walk';
@@ -103,7 +104,7 @@ extension PhoneLayoutPart on HouseEditorState {
       ]);
     }
     // The price has the whole screen too, in colours of its own.
-    if (priceWhole) {
+    if (priceWhole && !priceShell) {
       return Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(top: -up, bottom: -down, child: tabBody(false)),
       ]);
@@ -113,11 +114,15 @@ extension PhoneLayoutPart on HouseEditorState {
               Positioned.fill(
                   // Running under the bar at the top as well puts the house
                   // over the middle, clear of what opens at the bottom.
-                  top: topBar -
-                      (tab == 'ext' && !costView ? PhoneLayoutPart.sceneRise : 0),
+                  top: priceShell
+                      ? -up
+                      : topBar -
+                          (tab == 'ext' && !costView
+                              ? PhoneLayoutPart.sceneRise
+                              : 0),
                   // The drawing runs to the floating tools, not to the
                   // gap under them; the house in 3D runs under everything.
-                  bottom: tab == 'ext' && !costView
+                  bottom: priceShell || tab == 'ext' && !costView
                       ? -down
                       : main
                           ? phoneBar - PhoneLayoutPart.dockGap
@@ -422,7 +427,7 @@ extension PhoneLayoutPart on HouseEditorState {
         constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
         padding: EdgeInsets.zero,
         icon: Icon(data, size: 21));
-    final title = mainTab
+    final title = switchTab
         ? Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,37 +457,50 @@ extension PhoneLayoutPart on HouseEditorState {
                 LayoutBuilder(builder: (context, c) {
                 // Narrow, the floor keeps the line; the save state
                 // waits for room.
-                final roomy = c.maxWidth >= 120;
+                final roomy = c.maxWidth >= (priceShell ? 215 : 120);
+                Widget pill(Widget child) => priceShell
+                    ? ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxWidth: c.maxWidth * 0.8),
+                        child: child)
+                    : Flexible(child: child);
                 return Row(children: [
                   // The floor being drawn; a tap lists the floors. It
                   // gives way to the view switch on a narrow phone.
-                  Flexible(
-                      child: Material(
+                  pill(Material(
                       color: softFill(t),
                       shape: const StadiumBorder(),
                       child: InkWell(
                           key: const Key('floor-pill'),
                           customBorder: const StadiumBorder(),
-                          onTap: floorOptions,
+                          // The price is of the whole house, not a floor.
+                          onTap: priceShell ? null : floorOptions,
                           child: Padding(
-                              padding: const EdgeInsets.fromLTRB(9, 2, 4, 2),
+                              padding: EdgeInsets.fromLTRB(
+                                  9, 2, priceShell ? 9 : 4, 2),
                               child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Flexible(
                                         child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                            maxWidth: 110),
+                                        constraints: BoxConstraints(
+                                            maxWidth: priceShell ? 170 : 110),
                                         child: Text(
-                                            displayFloorName(floor.name),
+                                            priceShell
+                                                ? PriceHomePart(this).houseSize
+                                                : displayFloorName(floor.name),
+                                            key: priceShell
+                                                ? const Key('price-size')
+                                                : null,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w600,
                                                 color: t.ink)))),
-                                    Icon(YIcons.chevronDown,
-                                        size: 16, color: t.muted)
+                                    if (!priceShell)
+                                      Icon(YIcons.chevronDown,
+                                          size: 16, color: t.muted)
                                   ]))))),
                   if (roomy) ...[
                   const SizedBox(width: 8),
@@ -526,7 +544,7 @@ extension PhoneLayoutPart on HouseEditorState {
               // Over the plan undo and redo sit above the sheet, under the
               // thumb; every other page keeps them here, but for the lists
               // over the cost, which need the room for their name.
-              if (tab != 'plan' && costPageTitle == null) ...[
+              if (tab != 'plan' && costPageTitle == null && !priceShell) ...[
                 icon(_undoTip, YIcons.undo, history.canUndo ? undo : null),
                 icon(_redoTip, YIcons.redo, history.canRedo ? redo : null),
               ],
@@ -583,7 +601,7 @@ extension PhoneLayoutPart on HouseEditorState {
         color: on ? t.ink : t.muted,
         fontWeight: on ? FontWeight.w700 : FontWeight.w500);
     Widget segment(String key, String label, String tip, bool on, String to,
-            IconData icon, double width, {VoidCallback? go}) =>
+            IconData icon, double width, {VoidCallback? go, VoidCallback? again}) =>
         Semantics(
             button: true,
             selected: on,
@@ -594,7 +612,7 @@ extension PhoneLayoutPart on HouseEditorState {
                 child: InkWell(
                     key: ValueKey(key),
                     customBorder: const StadiumBorder(),
-                    onTap: on ? null : go ?? () => showTab(to),
+                    onTap: on ? again : go ?? () => showTab(to),
                     child: Tooltip(
                         message: tip,
                         excludeFromSemantics: true,
@@ -628,9 +646,12 @@ extension PhoneLayoutPart on HouseEditorState {
                   ky: 'План', uz: 'Reja');
               final cost = tr3('造价', 'Құны', 'Стоимость', 'Cost',
                   ky: 'Наркы', uz: 'Narxi');
-              // The cost itself says the sum, once.
-              final costLabel = tab == 'cost'
+              // The sum is said here, once, with what is tried in it.
+              final tried = priceShell ? draftSumNow?.after : null;
+              final costLabel = tab == 'cost' && !priceShell
                   ? priceName
+                  : tried != null
+                  ? headlineTotal(tried, (v) => costShort(v, tried.currency))
                   : dragCostText ??
                   (costChipText.isEmpty ? cost : costChipText);
               // Three equal parts while each label fits its third; on a
@@ -685,7 +706,11 @@ extension PhoneLayoutPart on HouseEditorState {
                         YIcons.tag,
                         widths[2],
                         // From a part, back to the whole estimate.
-                        go: priced ? backFromCost : null),
+                        go: priced ? backFromCost : null,
+                        // From a stage, back to the whole price.
+                        again: priceShell && costOpen != null
+                            ? () => openCost(null)
+                            : null),
                   ]);
             })));
   }
@@ -1019,7 +1044,7 @@ extension PhoneLayoutPart on HouseEditorState {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                     // The price has no bar to keep these in.
-                    if (priceWhole) ...[
+                    if (priceWhole && !priceShell) ...[
                       if (history.canUndo) row('undo', YIcons.undo, _undoTip),
                       if (history.canRedo) row('redo', YIcons.redo, _redoTip),
                     ],

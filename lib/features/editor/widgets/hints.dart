@@ -576,10 +576,14 @@ extension HintsPart on HouseEditorState {
     safeInsets = MediaQuery.paddingOf(context);
     final spatial = costView && tab == 'ext';
     final walkedIn = tab == 'walk' && (phone || compact);
+    // The price is one of the three views of the house: back leaves the
+    // design from it as from the others, once nothing is open on it.
+    final panel = priceShell && workPanelOpen;
+    final over = phonePage && !(priceShell && costOpen == null);
     return PopScope(
         // On a phone the other pages open over the drawing; back returns
         // to it before it leaves the design.
-        canPop: !spatial && !dirty && !phonePage && !walkedIn,
+        canPop: !spatial && !dirty && !over && !panel && !walkedIn,
         onPopInvokedWithResult: (didPop, result) async {
           if (!didPop && spatial) {
             backFromCost();
@@ -590,11 +594,15 @@ extension HintsPart on HouseEditorState {
             showTab('ext');
             return;
           }
+          if (!didPop && panel) {
+            closeWorkPanel();
+            return;
+          }
           if (!didPop && phonePage && tab == 'cost' && costOpen != null) {
             costBackStep();
             return;
           }
-          if (!didPop && phonePage) {
+          if (!didPop && over) {
             showTab(tab == 'cost' ? costFrom : 'plan');
             return;
           }

@@ -66,7 +66,12 @@ void main() {
     expect(await store.listProjects(), hasLength(1));
     await openTab(t, 'cost');
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('cost-total')), findsWidgets);
+    expect(find.byKey(const Key('work-sheet')), findsOneWidget);
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('quick-cost')),
+            matching: find.textContaining('≈')),
+        findsOneWidget);
     expect(showing<LoginPage>(t), isFalse);
     expect(t.takeException(), isNull);
   });

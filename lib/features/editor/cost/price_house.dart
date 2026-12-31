@@ -61,7 +61,7 @@ extension PriceHousePart on HouseEditorState {
       required Widget Function(BuildContext context, SceneShot shot) overlay,
       required ValueChanged<SourceRef?> onPick}) {
     final k = StageLook.of(context);
-    final doc = priceDoc;
+    final doc = houseShown;
     return Semantics(
         image: true,
         label: tr3('房子的 3D 画面', 'Үйдің 3D көрінісі', '3D-вид дома',
@@ -73,6 +73,7 @@ extension PriceHousePart on HouseEditorState {
             derived: derivedOf(doc),
             roomName: displayRoomName,
             settings: settings,
+            viewToken: sceneViewToken,
             walk: false,
             still: sceneStill,
             snug: true,
@@ -126,7 +127,9 @@ extension PriceHousePart on HouseEditorState {
             ghosts: built != null,
             built: built),
         onPick: pickOnHouse,
-        overlay: (context, shot) => StagePoints(
+        overlay: (context, shot) => workPickNow != null
+            ? pickMark(shot)
+            : StagePoints(
             size: shot.size,
             stops: [
               for (final s in j.stops)
@@ -189,8 +192,12 @@ extension PriceHousePart on HouseEditorState {
       'prep' || 'found' => const {'foundation'},
       _ => {...?step?.parts, 'foundation'},
     };
-    final study = stageStudy(stage);
-    final evening = stage == 'openings';
+    // What is picked for it is seen on the house as it stands, not on its
+    // layers.
+    final picking = workPickNow != null;
+    final storey = stage == 'walls' ? workFloorNow : null;
+    final study = picking ? null : stageStudy(stage, storey);
+    final evening = stage == 'openings' && !picking;
     return _view(context,
                   size: size,
                   sidePad: 10,
@@ -206,6 +213,9 @@ extension PriceHousePart on HouseEditorState {
                       opaque: !glass,
                       ghosts: stage == 'prep',
                       built: stage == 'site' ? null : stands,
+                      only: storey == null || picking
+                          ? null
+                          : storeySources(storey),
                       gone: stage == 'prep' || stage == 'site'
                           ? const {}
                           : {
@@ -217,7 +227,9 @@ extension PriceHousePart on HouseEditorState {
                               },
                             }),
                   onPick: (at) => pickOnStage(stage, at),
-                  overlay: (context, shot) => HeroNotes(
+                  overlay: (context, shot) => picking
+                      ? pickMark(shot)
+                      : HeroNotes(
                       notes: notes,
                       over: over,
                       points: [for (final n in notes) n.place?.call(shot)]));
@@ -227,6 +239,7 @@ extension PriceHousePart on HouseEditorState {
   /// tapped.
   void pickOnHouse(SourceRef? source) {
     final part = _partAt(source);
+    if (part != null && pickPart(part, source)) return;
     final to = part == null ? null : quotePlace('part:$part');
     if (to == null || to == costOpen) return;
     Haptic.tick();
@@ -246,14 +259,18 @@ extension PriceHousePart on HouseEditorState {
     // what they could be instead.
     if (priceWorkOn && phone && source != null) {
       final part = _partAt(source);
-      final to = switch ((stage, part)) {
-        ('found', 'foundation') => 'beside:footing',
-        ('roof', 'roof') => 'beside:roof',
-        _ => null,
-      };
-      if (to != null) {
+      if (stage == 'found' && part == 'foundation') {
         Haptic.tick();
-        openCostPage(to);
+        openCostPage('beside:footing');
+        return;
+      }
+      // Its stage has the finish of the walls, not the walls.
+      if (stage == 'openings' && part == 'outerWalls') {
+        Haptic.tick();
+        openPick('facade');
+        return;
+      }
+      if (part != null && stage != 'openings' && pickPart(part, source)) {
         return;
       }
     }
@@ -305,15 +322,15 @@ extension PriceHousePart on HouseEditorState {
 
   /// What the model does not draw of itself: the bars in the foundation, the
   /// lintels over the openings, the roof in its layers.
-  SceneStudy? stageStudy(String stage) =>
-      (_studies[derived] ??= {}).putIfAbsent(stage, () {
+  SceneStudy? stageStudy(String stage, [int? storey]) =>
+      (_studies[derived] ??= {}).putIfAbsent('$stage ${storey ?? ''}', () {
         final yaw = homeView.yaw;
         SceneStudy framed(Iterable<Vec3> points,
                 {double pitch = 0.5,
                 List<Face3> Function(double open)? faces,
                 List<SceneStroke> Function(double open)? strokes}) =>
             SceneStudy(
-                id: 'stage $stage',
+                id: 'stage $stage ${storey ?? ''}',
                 low: Vec3(
                     points.map((p) => p.x).reduce(math.min),
                     points.map((p) => p.y).reduce(math.min),
@@ -345,7 +362,7 @@ extension PriceHousePart on HouseEditorState {
                     ]);
           case 'walls':
             final faces = [
-              ...lintelFaces(),
+              ...lintelFaces(storey),
               for (final kind in MemberKind.values)
                 ...?memberLayer(history.present, derived, kind)?.at(0),
             ];
@@ -390,7 +407,7 @@ extension PriceHousePart on HouseEditorState {
 
   /// The lintels where the take-off counts them, a little proud of the wall
   /// so that they are seen.
-  List<Face3> lintelFaces() {
+  List<Face3> lintelFaces([int? storey]) {
     final by = structureTakeoff(history.present, derived).lintelByOpening;
     final deep = derived.depth / 1000;
     const proud = 0.02;
@@ -402,7 +419,7 @@ extension PriceHousePart on HouseEditorState {
         final i = o.host == null
             ? -1
             : f.base.wallSegments.indexWhere((w) => w.ref == o.host!.ref);
-        if (long == null || i < 0) continue;
+        if (long == null || i < 0 || storey != null && n != storey) continue;
         final r = f.base.wallRects[i];
         final (from, to) = (
           (o.start + o.end - long) / 2000,

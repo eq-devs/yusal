@@ -466,7 +466,12 @@ void main() {
     await mount(t, house());
     await t.tap(find.byKey(const ValueKey('quick-cost')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('cost-total')), findsOneWidget);
+    // The total stays in the switch, which does not go.
+    expect(
+        find.descendant(
+            of: find.byKey(const ValueKey('quick-cost')),
+            matching: find.textContaining('≈')),
+        findsOneWidget);
     final stages = find.descendant(
         of: find.byKey(const PageStorageKey('quote-rows')),
         matching: find.byWidgetPredicate((w) =>

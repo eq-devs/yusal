@@ -37,14 +37,16 @@ void main() {
       // It leads to the budget page.
       await t.tap(chip);
       await t.pumpAndSettle();
-      expect(chip, findsNothing);
       if (phone) {
-        // The price has the whole screen, with a way back to the plan.
-        expect(find.byKey(const Key('cost-total')), findsOneWidget);
-        await t.tap(find.byKey(const Key('price-back')));
-        await t.pumpAndSettle();
+        // The price is the third view: the switch stays, the plan a tap
+        // away.
+        expect(find.byKey(const Key('work-sheet')), findsOneWidget);
         expect(chip, findsOneWidget);
+        await t.tap(find.byKey(const ValueKey<String>('quick-2d')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('work-sheet')), findsNothing);
       }
+      expect(chip, phone ? findsOneWidget : findsNothing);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const ProviderScope(child: SizedBox.shrink()));
       await t.pumpAndSettle();

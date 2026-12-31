@@ -32,6 +32,7 @@ export 'cost/cost_quote.dart';
 export 'cost/price_draft.dart';
 export 'cost/price_home.dart';
 export 'cost/price_work.dart';
+export 'cost/price_pick.dart';
 export 'cost/price_draft_page.dart';
 export 'cost/price_try.dart';
 export 'cost/price_plans.dart';

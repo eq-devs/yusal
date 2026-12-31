@@ -77,6 +77,7 @@ export 'cost/cost_wall.dart';
 export 'cost/cost_part.dart';
 export 'cost/cost_saving_plan.dart';
 export 'cost/cost_tools.dart';
+export 'cost/voice_desk.dart';
 export 'cost/market_prices.dart';
 export 'widgets/plan_canvas.dart';
 export 'tabs/tab_list.dart';

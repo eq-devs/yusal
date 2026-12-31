@@ -59,13 +59,13 @@ String designScene({
     // From the negative side to the positive one, in plan coordinates.
     final (dx, dy) = e.axis.dir == AxisDir.V ? (1.0, 0.0) : (0.0, 1.0);
     if (e.kind == 'exterior') {
-      if (a != null) (outer[a] ??= {}).add(_facing(dx, dy, north));
-      if (b != null) (outer[b] ??= {}).add(_facing(-dx, -dy, north));
+      if (a != null) (outer[a] ??= {}).add(planFacing(dx, dy, north));
+      if (b != null) (outer[b] ??= {}).add(planFacing(-dx, -dy, north));
     } else if (a != null && b != null && a != b) {
       final x = aliases[a];
       final y = aliases[b];
       if (x != null && y != null) {
-        beside.add('$x-$y ${_facing(dx, dy, north).name}');
+        beside.add('$x-$y ${planFacing(dx, dy, north).name}');
       }
     }
   }
@@ -178,7 +178,7 @@ String designScene({
 
 /// The compass side the plan direction ([dx], [dy]) points to; north on
 /// the plan is (sin a, cos a), a = [northAngleDeg].
-Facing _facing(double dx, double dy, int northAngleDeg) {
+Facing planFacing(double dx, double dy, int northAngleDeg) {
   final a = northAngleDeg * math.pi / 180;
   final dn = dx * math.sin(a) + dy * math.cos(a);
   final de = dx * math.cos(a) - dy * math.sin(a);

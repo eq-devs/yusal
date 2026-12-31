@@ -10,7 +10,8 @@ import '../exam.dart';
 /// writes what came of it to EXAM_OUT. scripts/assistant_exam.sh runs it.
 void runShard(int n, int of) {
   final env = Platform.environment;
-  final url = env['GATEWAY_URL'], out = env['EXAM_OUT'];
+  final url = env['GATEWAY_URL'];
+  final out = env['EXAM_OUT'];
   if (url == null || out == null) {
     test('needs a gateway', () {}, skip: 'see docs/ai/exam.md');
     return;

@@ -224,18 +224,24 @@ void main() {
     expect(backend.reported.map((r) => r.turnId), ['t1', 't2']);
     expect(backend.reported.map((r) => r.results), [
       [
-        {'id': 'c0', 'ok': true},
+        {
+          'id': 'c0',
+          'ok': true,
+          'effects': ['house floors 1 → 2', 'f2 new, height 3000 mm']
+        },
         {
           'id': 'c1',
           'ok': true,
-          'changed': ['r1']
+          'changed': ['r1'],
+          'effects': ['r1 name "房间" → "书房"']
         }
       ],
       [
         {
           'id': 'c0',
           'ok': true,
-          'changed': ['o1']
+          'changed': ['o1'],
+          'effects': ['o1 new, width 1500 mm, height 1500 mm']
         }
       ],
     ]);

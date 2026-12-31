@@ -24,7 +24,7 @@ void main() {
                   store: ProjectStore(fileSystem: MemoryFiles())))));
       await t.pumpAndSettle();
       final host = VoiceScreens.current! as DesignHost;
-      host.showFloor(doc.floors[1].id);
+      expect(host.showFloor(doc.floors[1].id), isTrue);
       await t.pump(const Duration(milliseconds: 400));
       if (changed) {
         expect(

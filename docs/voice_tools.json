@@ -12,6 +12,7 @@
       "ru": "Открой мой дом"
     },
     "risk": "read",
+    "description": "Opens one of the app's three main pages and closes whatever is over it. Use it when the user wants to go somewhere else in the app. Not for views of the open house: that is editor.view. Returns only that it was opened.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -21,7 +22,8 @@
             "houses",
             "explore",
             "me"
-          ]
+          ],
+          "description": "houses is the user's own houses, explore is other people's, me is the account"
         }
       },
       "required": [
@@ -42,6 +44,7 @@
       "ru": "Открой этот дом"
     },
     "risk": "read",
+    "description": "Opens a thing listed on the screen, such as another person's house. Use it only for what the list on the screen names. Not for the user's own houses: that is houses.open. Returns the name of what was opened.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -49,10 +52,12 @@
           "type": "string",
           "enum": [
             "post"
-          ]
+          ],
+          "description": "what sort of thing it is"
         },
         "ref": {
-          "type": "string"
+          "type": "string",
+          "description": "its short name on the screen"
         }
       },
       "required": [
@@ -74,6 +79,7 @@
       "ru": "Создай новый дом двенадцать на десять метров"
     },
     "risk": "undoable",
+    "description": "Makes a new house from a template or an empty outline and opens it. Use it when the user wants a new house and has not described its rooms. When they give floors and bedrooms use design.plan_house. The house that was open is kept.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -85,16 +91,20 @@
             "three",
             "five",
             "two"
-          ]
+          ],
+          "description": "blank is an empty outline, kz the Kazakh house, three and five are by number of rooms, two has two floors; blank when left out"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "name of the new house; the app gives one when left out"
         },
         "width_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "west to east, millimetres, 4000 to 30000"
         },
         "depth_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "south to north, millimetres, 4000 to 30000"
         }
       },
       "required": []
@@ -113,11 +123,13 @@
       "ru": "Открой проект «Мой дом»"
     },
     "risk": "read",
+    "description": "Opens one of the user's own houses by its name. Use it when they name a house to go to. When several names fit it fails and lists them; ask which. Returns nothing but that it was opened.",
     "parameters": {
       "type": "object",
       "properties": {
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "the house's name or a clear part of it, as the user said it"
         }
       },
       "required": [
@@ -138,6 +150,7 @@
       "ru": "Спроектируй одноэтажный дом двенадцать на десять с тремя спальнями"
     },
     "risk": "undoable",
+    "description": "Builds a whole house from a specification you write and puts it in place of the open one. Use it only for a house design.plan_house cannot describe: more than 2 floors, or rooms wanted in particular places. For anything else use design.plan_house. Returns the rooms that were built, \"issues\" the checks found and \"not_built\" for what did not fit.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -412,7 +425,8 @@
             "width_mm",
             "depth_mm",
             "floors"
-          ]
+          ],
+          "description": "the house: outline, floors, rooms, doors and windows, in millimetres from the south-west corner"
         }
       },
       "required": [
@@ -433,26 +447,39 @@
       "ru": "Дом двенадцать на десять с тремя спальнями, вход с севера"
     },
     "risk": "undoable",
+    "description": "Lays out a whole house from what it must have and puts it in place of the open one. Use it once the size, floors and bedrooms are known. Not for changing a house that is there. Returns \"plan\" and \"plans\", how many layouts were found, and the rooms; \"too_small\" means the rooms do not fit. It can be undone.",
+    "example": {
+      "width_mm": 12000,
+      "depth_mm": 10000,
+      "floors": 1,
+      "bedrooms": 3
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "width_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "west to east, millimetres, 4000 to 30000; give it with depth_mm, or give area_sqm"
         },
         "depth_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "south to north, millimetres, 4000 to 30000"
         },
         "area_sqm": {
-          "type": "number"
+          "type": "number",
+          "description": "total floor area in square metres, when the user gave an area and no sides"
         },
         "floors": {
-          "type": "integer"
+          "type": "integer",
+          "description": "1 or 2; 1 when left out"
         },
         "bedrooms": {
-          "type": "integer"
+          "type": "integer",
+          "description": "number of bedrooms, 1 to 8"
         },
         "bathrooms": {
-          "type": "integer"
+          "type": "integer",
+          "description": "1 or 2; 1 when left out"
         },
         "entrance": {
           "type": "string",
@@ -461,25 +488,32 @@
             "east",
             "south",
             "west"
-          ]
+          ],
+          "description": "compass side the main door faces; any side when left out"
         },
         "hall": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "an entrance hall; there when left out, false when the user wants none"
         },
         "boiler": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "a boiler room; there when left out, false when the user wants none"
         },
         "storage": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "a storage room; only when the user spoke of it"
         },
         "dining": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "a separate dining room; only when the user spoke of it"
         },
         "plan": {
-          "type": "integer"
+          "type": "integer",
+          "description": "which of the layouts found, from 1; the best when left out"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "name of the house"
         }
       },
       "required": [
@@ -500,6 +534,13 @@
       "ru": "Добавь спальню три на четыре метра в юго-западном углу"
     },
     "risk": "undoable",
+    "description": "Cuts a new rectangular room out of the floor being edited. Use it when the user wants one more room of a given size. Not for dividing a room in two: that is design.split_room. Rooms under it get smaller, and it is refused when a wall would come closer than 300 mm to another. Returns the new room.",
+    "example": {
+      "type": "bedroom",
+      "where": "southwest",
+      "w_mm": 3000,
+      "d_mm": 4000
+    },
     "parameters": {
       "type": "object",
       "properties": {
@@ -516,10 +557,12 @@
             "storage",
             "boiler",
             "custom"
-          ]
+          ],
+          "description": "what the room is used for; custom with a name for any other use"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "its name, when the user gave one"
         },
         "where": {
           "type": "string",
@@ -533,19 +576,24 @@
             "northwest",
             "north",
             "northeast"
-          ]
+          ],
+          "description": "corner, middle of a side, or centre of the house; or give x_mm and y_mm"
         },
         "x_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "its west edge, millimetres from the west wall of the house"
         },
         "y_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "its south edge, millimetres from the south wall of the house"
         },
         "w_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "west to east, millimetres, at least 300"
         },
         "d_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "south to north, millimetres, at least 300"
         }
       },
       "required": [
@@ -568,22 +616,26 @@
       "ru": "Раздели эту комнату пополам"
     },
     "risk": "undoable",
+    "description": "Divides one room into two with a new wall. Use it when the user wants a room divided. Not for a new room of a given size: that is design.add_room. The part that keeps the name is the old room; the other part is new and is returned.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room to divide"
         },
         "wall": {
           "type": "string",
           "enum": [
             "north_south",
             "east_west"
-          ]
+          ],
+          "description": "which way the new wall runs: north_south gives a west and an east part, east_west a south and a north part"
         },
         "at_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "millimetres from the room's west edge (north_south) or south edge (east_west); the middle when left out"
         }
       },
       "required": [
@@ -605,12 +657,14 @@
       "ru": "Добавь этаж"
     },
     "risk": "undoable",
+    "description": "Adds an empty floor above a floor. Use it for \"another floor\" when nothing is said of its rooms. For one with the same rooms use design.copy_floor. A house has at most 6 floors. Returns the new floor.",
     "parameters": {
       "type": "object",
       "properties": {
         "floor": {
           "type": "string",
-          "entity": "floor"
+          "entity": "floor",
+          "description": "the floor to add it above; the floor; the one being edited when left out"
         }
       },
       "required": []
@@ -629,12 +683,14 @@
       "ru": "Сделай второй этаж таким же, как первый"
     },
     "risk": "undoable",
+    "description": "Adds a floor above with the same rooms, doors and windows. Use it when the user wants the next floor just like this one. For an empty floor use design.add_floor. A house has at most 6 floors. Returns the new floor.",
     "parameters": {
       "type": "object",
       "properties": {
         "floor": {
           "type": "string",
-          "entity": "floor"
+          "entity": "floor",
+          "description": "the floor to copy; the floor; the one being edited when left out"
         }
       },
       "required": []
@@ -653,24 +709,30 @@
       "ru": "Поставь лестницу в северо-западном углу"
     },
     "risk": "undoable",
+    "description": "Puts a staircase on a floor, up to the one above. Use it when a house of several floors has none there. It needs free space, and a floor above to lead to. Returns the new stair.",
     "parameters": {
       "type": "object",
       "properties": {
         "floor": {
           "type": "string",
-          "entity": "floor"
+          "entity": "floor",
+          "description": "the floor; the one being edited when left out"
         },
         "x_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "its west edge, millimetres from the west wall of the house; a free place when left out"
         },
         "y_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "its south edge, millimetres from the south wall of the house"
         },
         "w_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "west to east, millimetres"
         },
         "d_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "south to north, millimetres"
         },
         "type": {
           "type": "string",
@@ -678,7 +740,8 @@
             "straight",
             "L",
             "U"
-          ]
+          ],
+          "description": "straight, L with one turn, or U with two; it fits the space when left out"
         }
       },
       "required": []
@@ -697,24 +760,30 @@
       "ru": "Передвинь лестницу в северо-восточный угол"
     },
     "risk": "undoable",
+    "description": "Moves a staircase to another place on its floor. Use it when the user names a new place for it. For its shape or direction use design.set_stair. It can be undone. Returns the stair.",
     "parameters": {
       "type": "object",
       "properties": {
         "stair": {
           "type": "string",
-          "entity": "stair"
+          "entity": "stair",
+          "description": "the stair; may be left out when the floor has one"
         },
         "x_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "its new west edge, millimetres from the west wall of the house"
         },
         "y_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "its new south edge, millimetres from the south wall of the house"
         },
         "w_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "new size west to east, millimetres; as it was when left out"
         },
         "d_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "new size south to north, millimetres; as it was when left out"
         }
       },
       "required": [
@@ -736,12 +805,14 @@
       "ru": "Сделай лестницу Г-образной"
     },
     "risk": "undoable",
+    "description": "Changes the shape of a staircase, where it starts or which way it turns. Use it for \"make it L-shaped\" or \"start from the other side\". For its place use design.move_stair. What is left out stays as it is. Returns the stair.",
     "parameters": {
       "type": "object",
       "properties": {
         "stair": {
           "type": "string",
-          "entity": "stair"
+          "entity": "stair",
+          "description": "the stair; may be left out when the floor has one"
         },
         "type": {
           "type": "string",
@@ -749,7 +820,8 @@
             "straight",
             "L",
             "U"
-          ]
+          ],
+          "description": "straight, L with one turn, or U with two"
         },
         "start": {
           "type": "string",
@@ -758,14 +830,16 @@
             "top",
             "left",
             "right"
-          ]
+          ],
+          "description": "the edge of its box on the plan where the first step is"
         },
         "turn": {
           "type": "string",
           "enum": [
             "left",
             "right"
-          ]
+          ],
+          "description": "which way it turns going up; not for a straight one"
         }
       },
       "required": []
@@ -784,12 +858,14 @@
       "ru": "Убери лестницу"
     },
     "risk": "undoable",
+    "description": "Removes a staircase. Use it only when the user asks for that. When the floor has several and it is not clear which, ask. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
         "stair": {
           "type": "string",
-          "entity": "stair"
+          "entity": "stair",
+          "description": "the stair; may be left out when the floor has one"
         }
       },
       "required": []
@@ -808,15 +884,21 @@
       "ru": "Сделай высоту этажа три метра"
     },
     "risk": "undoable",
+    "description": "Sets how high a floor is, from its floor to the next. Use it for the height of the storey or the ceiling. Not for the height of a window: that is design.set_opening_height. It changes the walls and the cost. It can be undone.",
+    "example": {
+      "height_mm": 3000
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "floor": {
           "type": "string",
-          "entity": "floor"
+          "entity": "floor",
+          "description": "the floor; the one being edited when left out"
         },
         "height_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "millimetres, 2400 to 6000"
         }
       },
       "required": [
@@ -837,14 +919,21 @@
       "ru": "Сделай дом десять на двенадцать метров"
     },
     "risk": "undoable",
+    "description": "Sets the outer size of the whole house. Use it when the user gives the size of the house. Not for one room: that is design.resize_room. The outer walls move and the rooms at them grow or shrink. A side that is left out stays.",
+    "example": {
+      "width_mm": 12000,
+      "depth_mm": 10000
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "width_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "west to east, millimetres, 4000 to 30000"
         },
         "depth_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "south to north, millimetres, 4000 to 30000"
         }
       },
       "required": []
@@ -863,6 +952,7 @@
       "ru": "Отрази весь дом слева направо"
     },
     "risk": "undoable",
+    "description": "Flips the whole house as in a mirror, all floors with their furniture. Use it when the user wants the house the other way round. Not for swapping two rooms: that is design.swap_rooms. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -871,7 +961,8 @@
           "enum": [
             "left_right",
             "top_bottom"
-          ]
+          ],
+          "description": "left_right swaps west and east, top_bottom swaps north and south"
         }
       },
       "required": [
@@ -892,15 +983,18 @@
       "ru": "Назови эту комнату кабинетом"
     },
     "risk": "undoable",
+    "description": "Gives a room another name. Use it for any name the user says. It changes no walls and not what the room is used for: that is design.set_room_type. Returns the room.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         },
         "name": {
-          "type": "string"
+          "type": "string",
+          "description": "the name as the user said it, in the basic form of the word"
         }
       },
       "required": [
@@ -922,12 +1016,14 @@
       "ru": "Сделай эту комнату спальней"
     },
     "risk": "undoable",
+    "description": "Changes what a room is used for, which decides its colour, its checks and its furniture. Use it for \"make this a bedroom\". For a use that is not in the list, such as a study, use design.rename_room. A room that has an automatic name gets the one of its new use.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         },
         "type": {
           "type": "string",
@@ -942,7 +1038,8 @@
             "storage",
             "boiler",
             "custom"
-          ]
+          ],
+          "description": "the new use"
         }
       },
       "required": [
@@ -964,16 +1061,19 @@
       "ru": "Объедини гостиную и столовую"
     },
     "risk": "undoable",
+    "description": "Takes out the wall between two rooms that touch and makes them one. Use it for \"join the kitchen and the living room\". The first keeps its name and use, and doors in that wall go. Rooms that do not touch are refused. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
         "a": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room that stays"
         },
         "b": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room that joins it"
         }
       },
       "required": [
@@ -995,12 +1095,19 @@
       "ru": "Добавь окно на северную стену гостиной"
     },
     "risk": "undoable",
+    "description": "Puts one door or window in the middle of the free part of a room's wall, at the usual size. Use it once for each one wanted. For its size call design.resize_opening afterwards with the name returned. It fails when there is no room on that wall. Returns the new opening.",
+    "example": {
+      "room": "r1",
+      "side": "north",
+      "kind": "window"
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         },
         "side": {
           "type": "string",
@@ -1009,7 +1116,8 @@
             "east",
             "south",
             "west"
-          ]
+          ],
+          "description": "side of the room by the compass; it has to have a wall there"
         },
         "kind": {
           "type": "string",
@@ -1017,7 +1125,8 @@
             "door",
             "window",
             "sliding"
-          ]
+          ],
+          "description": "door, window, or sliding for a sliding door"
         }
       },
       "required": [
@@ -1040,12 +1149,14 @@
       "ru": "Удали это окно"
     },
     "risk": "undoable",
+    "description": "Removes one door or window. Use it only when it is clear which one; when several fit, ask. Not for making it smaller. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
         "opening": {
           "type": "string",
-          "entity": "opening"
+          "entity": "opening",
+          "description": "the door or window"
         }
       },
       "required": [
@@ -1066,15 +1177,22 @@
       "ru": "Сделай это окно шириной полтора метра"
     },
     "risk": "undoable",
+    "description": "Sets the width of a door or window. It stays at its place on the wall. For its height or how high it sits above the floor use design.set_opening_height. It is refused when the wall has no space for it.",
+    "example": {
+      "opening": "o1",
+      "width_mm": 1500
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "opening": {
           "type": "string",
-          "entity": "opening"
+          "entity": "opening",
+          "description": "the door or window"
         },
         "width_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "the new width itself, not a change, in millimetres, 200 to 12000"
         }
       },
       "required": [
@@ -1096,12 +1214,14 @@
       "ru": "Пусть эта дверь открывается в другую сторону"
     },
     "risk": "undoable",
+    "description": "Makes a door open the other way. Use it when the door is hung on the wrong side or opens into the wrong room. It then opens into the room on the other side; its hinges stay. Not for windows.",
     "parameters": {
       "type": "object",
       "properties": {
         "opening": {
           "type": "string",
-          "entity": "opening"
+          "entity": "opening",
+          "description": "the door"
         }
       },
       "required": [
@@ -1122,12 +1242,14 @@
       "ru": "Эта дверь — главный вход"
     },
     "risk": "undoable",
+    "description": "Marks a door in an outer wall as the main entrance. Use it when the user says which door is the front door. It moves no door: for that use design.move_opening. An inner door is refused.",
     "parameters": {
       "type": "object",
       "properties": {
         "opening": {
           "type": "string",
-          "entity": "opening"
+          "entity": "opening",
+          "description": "a door in an outer wall"
         }
       },
       "required": [
@@ -1148,6 +1270,7 @@
       "ru": "Сделай крышу четырёхскатной"
     },
     "risk": "undoable",
+    "description": "Sets the shape of the roof. Use it for flat, two-sided or four-sided roofs. Its covering is a material and not set here. Changes the cost. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -1157,7 +1280,8 @@
             "flat",
             "gable",
             "hip"
-          ]
+          ],
+          "description": "flat, gable with two slopes, or hip with four slopes"
         }
       },
       "required": [
@@ -1178,12 +1302,14 @@
       "ru": "Поставь в спальню двуспальную кровать"
     },
     "risk": "undoable",
+    "description": "Puts one piece of furniture in a free place in a room. Use it once for each piece. For a particular place move it afterwards with design.move_furniture. It fails when there is no space. Returns the new piece.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         },
         "kind": {
           "type": "string",
@@ -1222,7 +1348,8 @@
             "terrace",
             "porch",
             "custom"
-          ]
+          ],
+          "description": "what to put there"
         }
       },
       "required": [
@@ -1244,12 +1371,14 @@
       "ru": "Убери этот шкаф"
     },
     "risk": "undoable",
+    "description": "Removes one piece of furniture. Use it once for each piece. Only when it is clear which one; when several fit, ask. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
         "furniture": {
           "type": "string",
-          "entity": "furniture"
+          "entity": "furniture",
+          "description": "the piece"
         }
       },
       "required": [
@@ -1270,12 +1399,19 @@
       "ru": "Расширь спальню на восток до четырёх метров"
     },
     "risk": "undoable",
+    "description": "Moves one wall of a room so that the room gets bigger or smaller. Use it for \"wider\", \"a metre longer\", \"to four metres\". The whole wall line moves, so the rooms beyond it change by as much and are returned too. An outer wall does not move: design.set_size changes the house. Give size_mm or by_mm, never both.",
+    "example": {
+      "room": "r1",
+      "side": "east",
+      "by_mm": 500
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         },
         "side": {
           "type": "string",
@@ -1284,13 +1420,16 @@
             "east",
             "south",
             "west"
-          ]
+          ],
+          "description": "the wall that moves; the opposite one stays"
         },
         "size_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "the room's new size across that wall, millimetres"
         },
         "by_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "how much bigger it gets across that wall, millimetres; negative for smaller"
         }
       },
       "required": [
@@ -1312,16 +1451,19 @@
       "ru": "Поменяй местами кухню и кабинет"
     },
     "risk": "undoable",
+    "description": "Exchanges the use and the name of two rooms. Use it for \"the kitchen where the bedroom is\". Walls, doors, windows and sizes stay. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
         "a": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "one room"
         },
         "b": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the other room"
         }
       },
       "required": [
@@ -1343,15 +1485,23 @@
       "ru": "Передвинь это окно на полметра к востоку"
     },
     "risk": "undoable",
+    "description": "Slides a door or window along its wall, or puts it in the middle of another wall. Use toward with by_mm for a distance, or room with side for another wall. It has to stay whole on one wall. It can be undone.",
+    "example": {
+      "opening": "o1",
+      "toward": "east",
+      "by_mm": 500
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "opening": {
           "type": "string",
-          "entity": "opening"
+          "entity": "opening",
+          "description": "the door or window"
         },
         "shift_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "the older way: millimetres to the north or east, negative for south or west"
         },
         "toward": {
           "type": "string",
@@ -1360,14 +1510,17 @@
             "east",
             "south",
             "west"
-          ]
+          ],
+          "description": "direction to slide, along its wall"
         },
         "by_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "how far, millimetres"
         },
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "with side: the room whose wall it goes to"
         },
         "side": {
           "type": "string",
@@ -1376,7 +1529,8 @@
             "east",
             "south",
             "west"
-          ]
+          ],
+          "description": "with room: side of the room by the compass; it has to have a wall there"
         }
       },
       "required": [
@@ -1397,18 +1551,27 @@
       "ru": "Передвинь кровать на метр к северу"
     },
     "risk": "undoable",
+    "description": "Moves a piece of furniture by a distance, turns it a quarter, or both. Use toward with by_mm. To put it in another room, delete it and add it there. It can be undone.",
+    "example": {
+      "furniture": "u1",
+      "toward": "north",
+      "by_mm": 1000
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "furniture": {
           "type": "string",
-          "entity": "furniture"
+          "entity": "furniture",
+          "description": "the piece"
         },
         "east_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "the older way: millimetres to the east, negative for west"
         },
         "north_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "the older way: millimetres to the north, negative for south"
         },
         "toward": {
           "type": "string",
@@ -1417,13 +1580,16 @@
             "east",
             "south",
             "west"
-          ]
+          ],
+          "description": "direction to move"
         },
         "by_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "how far, millimetres"
         },
         "turn": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "true for a quarter turn where it stands"
         }
       },
       "required": [
@@ -1444,20 +1610,24 @@
       "ru": "Покажи, где спальня"
     },
     "risk": "read",
+    "description": "Selects one thing on the plan and shows it. Use it when the user asks where something is or which one you mean. It changes nothing in the house. Give one of the three.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "a room"
         },
         "opening": {
           "type": "string",
-          "entity": "opening"
+          "entity": "opening",
+          "description": "a door or window"
         },
         "furniture": {
           "type": "string",
-          "entity": "furniture"
+          "entity": "furniture",
+          "description": "a piece of furniture"
         }
       },
       "required": []
@@ -1476,12 +1646,14 @@
       "ru": "Покажи второй этаж"
     },
     "risk": "read",
+    "description": "Shows another floor on the plan. Use it before working on rooms of a floor that is not open: only the open floor's things have names. It changes nothing in the house. The next screen lists what is on that floor.",
     "parameters": {
       "type": "object",
       "properties": {
         "floor": {
           "type": "string",
-          "entity": "floor"
+          "entity": "floor",
+          "description": "the floor to show"
         }
       },
       "required": [
@@ -1502,11 +1674,13 @@
       "ru": "Отмени"
     },
     "risk": "undoable",
+    "description": "Takes back the last change of the design. All that one sentence changed is one step. Use it for \"undo\", and before doing something else instead of what you just did. Returns how many steps were taken back.",
     "parameters": {
       "type": "object",
       "properties": {
         "steps": {
-          "type": "integer"
+          "type": "integer",
+          "description": "how many changes, 1 to 20; 1 when left out"
         }
       },
       "required": []
@@ -1525,11 +1699,13 @@
       "ru": "Верни, что отменил"
     },
     "risk": "undoable",
+    "description": "Brings back what was undone. Use it right after an undo the user regrets. After a new change there is nothing to bring back. Returns how many steps came back.",
     "parameters": {
       "type": "object",
       "properties": {
         "steps": {
-          "type": "integer"
+          "type": "integer",
+          "description": "how many changes, 1 to 20; 1 when left out"
         }
       },
       "required": []
@@ -1548,12 +1724,14 @@
       "ru": "Удали кладовую"
     },
     "risk": "undoable",
+    "description": "Removes a room with its walls, doors and windows; its space goes to a neighbour or outside the house. Use it only when it is clear which room; when several fit, ask. To make two rooms one use design.merge_rooms. The app shows the user what goes and asks before it runs.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         }
       },
       "required": [
@@ -1574,18 +1752,26 @@
       "ru": "Сделай окно высотой полтора метра, от пола девяносто сантиметров"
     },
     "risk": "undoable",
+    "description": "Sets how tall a door or window is, how high it starts above the floor, or both. Use it for \"lower the sill\" or \"to the ceiling\". For its width use design.resize_opening. What is left out stays; it has to end under the ceiling.",
+    "example": {
+      "opening": "o1",
+      "sill_mm": 900
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "opening": {
           "type": "string",
-          "entity": "opening"
+          "entity": "opening",
+          "description": "the door or window"
         },
         "height_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "height of the opening itself, millimetres, 200 to 6000"
         },
         "sill_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "from the floor to its lower edge, millimetres, 0 to 3000"
         }
       },
       "required": [
@@ -1606,12 +1792,14 @@
       "ru": "Сделай северную стену гостиной толщиной пятьдесят сантиметров"
     },
     "risk": "undoable",
+    "description": "Sets how thick the wall on one side of a room is. Use it only when the user gives a thickness. It moves no wall: for that use design.resize_room. It changes the clear area and the cost.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         },
         "side": {
           "type": "string",
@@ -1620,10 +1808,12 @@
             "east",
             "south",
             "west"
-          ]
+          ],
+          "description": "side of the room by the compass; it has to have a wall there"
         },
         "thickness_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "millimetres, 80 to 800"
         }
       },
       "required": [
@@ -1646,11 +1836,13 @@
       "ru": "Нужны два каменщика, пятнадцать тысяч в день"
     },
     "risk": "undoable",
+    "description": "Writes values into the inputs of the page that is open. Use it when the page lists fields. All values are written or none. It sends nothing.",
     "parameters": {
       "type": "object",
       "properties": {
         "values": {
-          "type": "object"
+          "type": "object",
+          "description": "field name to value, only for fields the screen lists"
         }
       },
       "required": [
@@ -1671,6 +1863,7 @@
       "ru": "Отправь"
     },
     "risk": "outbound",
+    "description": "Sends what the page has filled in, as its main button does. Use it only when the user says to send. The app asks the user before it goes out. When they decline, do not repeat it.",
     "parameters": {
       "type": "object",
       "properties": {},
@@ -1690,6 +1883,16 @@
       "ru": "Добавь розетку на этом этаже"
     },
     "risk": "undoable",
+    "description": "Runs any command of the design engine by name. Use it only for what no other tool does, such as sockets, balconies, chimneys, fences, notes. Read how the command is written with design.command_help first when it is offered. Returns what was created; \"bad_command_arguments\" comes with the right form of the arguments.",
+    "example": {
+      "kind": "AddUtility",
+      "arguments": {
+        "floorId": "f1",
+        "kind": "socket",
+        "x": 500,
+        "y": 500
+      }
+    },
     "parameters": {
       "type": "object",
       "properties": {
@@ -1789,10 +1992,12 @@
             "AddStage",
             "DeleteStage",
             "ResetSchedule"
-          ]
+          ],
+          "description": "the command"
         },
         "arguments": {
-          "type": "object"
+          "type": "object",
+          "description": "the command's own arguments; lengths in millimetres, and names from the screen where an id is wanted"
         }
       },
       "required": [
@@ -1814,21 +2019,26 @@
       "ru": "Какие комнаты и проёмы на этом этаже"
     },
     "risk": "read",
+    "description": "Reads the house in full: axes, rooms, openings and furniture with ids. Use it only when the scene does not say what you need, since the answer is long. For the problems of a plan use design.problems when offered. It changes nothing.",
     "parameters": {
       "type": "object",
       "properties": {
         "floor": {
           "type": "string",
-          "entity": "floor"
+          "entity": "floor",
+          "description": "the floor; the one being edited when left out"
         },
         "checks": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "true to add what the layout rules find"
         },
         "cost": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "true to add the estimate"
         },
         "kinds": {
-          "type": "boolean"
+          "type": "boolean",
+          "description": "true to add the kinds of rooms, furniture and points there are"
         }
       },
       "required": []
@@ -1847,12 +2057,14 @@
       "ru": "Какая чистая площадь спальни?"
     },
     "risk": "read",
+    "description": "Measures a room between its finished walls. Use it when the user asks how big a room is or whether something fits. The area in the scene is larger, as it includes half the walls. Returns the clear area in square metres and the narrowest clear width in millimetres.",
     "parameters": {
       "type": "object",
       "properties": {
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room"
         }
       },
       "required": [
@@ -1873,16 +2085,19 @@
       "ru": "Покажи стену между кухней и гостиной"
     },
     "risk": "read",
+    "description": "Finds the wall between two rooms, selects it and measures it. Use it when the user speaks of that wall. It moves nothing. Returns where it runs and its length, or says that the rooms do not touch.",
     "parameters": {
       "type": "object",
       "properties": {
         "a": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "one room"
         },
         "b": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the other room"
         }
       },
       "required": [
@@ -1904,6 +2119,7 @@
       "ru": "Сколько стоит крыша"
     },
     "risk": "read",
+    "description": "Opens the cost of the house, or of one part of it, and returns what the estimate says. Use it for every question about money: amounts come only from here. Amounts are in the currency returned. \"labour\" is work and \"materials_to_buy\" goods; \"share_percent\" is the part of the whole house.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -1924,7 +2140,8 @@
             "site",
             "general",
             "other"
-          ]
+          ],
+          "description": "the part of the house; the whole house when left out"
         }
       },
       "required": []
@@ -1943,6 +2160,7 @@
       "ru": "На чём можно сэкономить"
     },
     "risk": "read",
+    "description": "Shows where the house could be built for less, the biggest saving first. Use it for \"how can I save\". It changes nothing. Each idea says what it saves, what speaks against it and the command that would do it: tell the user the caution too.",
     "parameters": {
       "type": "object",
       "properties": {},
@@ -1962,11 +2180,16 @@
       "ru": "У меня пятнадцать миллионов, до какого этапа хватит"
     },
     "risk": "read",
+    "description": "Shows how far an amount of money builds the house, stage by stage. Use it when the user says how much they have. It saves nothing. Returns the last stage that is paid in full and what the next one is short of.",
+    "example": {
+      "funds": 10000000
+    },
     "parameters": {
       "type": "object",
       "properties": {
         "funds": {
-          "type": "number"
+          "type": "number",
+          "description": "the money in the currency of the estimate, as a whole number: ten million is 10000000"
         }
       },
       "required": []
@@ -1985,6 +2208,7 @@
       "ru": "Покажи кухню изнутри"
     },
     "risk": "read",
+    "description": "Switches how the house is shown. Use it for \"show it from outside\" or \"walk me through\". It changes nothing in the house. To point at one thing on the plan use editor.select.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -1995,11 +2219,13 @@
             "exterior",
             "walk",
             "budget"
-          ]
+          ],
+          "description": "plan is the drawing, exterior the house from outside, walk from inside, budget the cost"
         },
         "room": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "with walk: the room to stand in"
         }
       },
       "required": [
@@ -2020,25 +2246,31 @@
       "ru": "Расширь кухню за счёт гостиной на 30 см, оставив гостиной минимум 16 м²"
     },
     "risk": "read",
+    "description": "Tries moving the wall between two rooms and measures both, without changing the plan. Use it when the user wants to see first, or sets a condition such as a least area. Give distance_mm or target_area_sqm, not both. Tell the user both areas and wait for their decision. Returns preview_id.",
     "parameters": {
       "type": "object",
       "properties": {
         "grow": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room that gains space"
         },
         "shrink": {
           "type": "string",
-          "entity": "room"
+          "entity": "room",
+          "description": "the room that gives it up"
         },
         "distance_mm": {
-          "type": "integer"
+          "type": "integer",
+          "description": "how far the wall moves, millimetres"
         },
         "target_area_sqm": {
-          "type": "number"
+          "type": "number",
+          "description": "wanted clear area of the growing room, square metres"
         },
         "min_remaining_sqm": {
-          "type": "number"
+          "type": "number",
+          "description": "least clear area the other room must keep, square metres"
         }
       },
       "required": [
@@ -2060,24 +2292,301 @@
       "ru": "Примени предыдущий вариант"
     },
     "risk": "undoable",
+    "description": "Applies or drops the wall move that was tried. Use it only after the user has decided, in a later sentence. A preview the plan has moved on from is refused: try it again. It can be undone.",
     "parameters": {
       "type": "object",
       "properties": {
         "preview_id": {
-          "type": "string"
+          "type": "string",
+          "description": "the pending preview on the screen"
         },
         "decision": {
           "type": "string",
           "enum": [
             "apply",
             "cancel"
-          ]
+          ],
+          "description": "apply to change the plan, cancel to leave it"
         }
       },
       "required": [
         "preview_id",
         "decision"
       ]
+    }
+  },
+  {
+    "name": "design.command_help",
+    "title": {
+      "zh": "查看引擎命令的写法",
+      "kk": "Пәрменнің жазылуын көру",
+      "ru": "Показать, как пишется команда"
+    },
+    "examples": {
+      "zh": "怎么加插座",
+      "kk": "Розетка қалай қосылады",
+      "ru": "Как добавить розетку"
+    },
+    "risk": "read",
+    "description": "Returns how a command of the design engine is written: each argument, its type and which are needed. Call it before the first design.command of a kind you have not used in this conversation. It changes nothing. Do not tell the user about it.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFootprintSize",
+            "SetNorthAngle",
+            "SetRoof",
+            "SetAttic",
+            "SetExterior",
+            "SetBasement",
+            "SetDefault",
+            "MirrorPlan",
+            "CutOutline",
+            "RestoreOutline",
+            "AddAxis",
+            "MoveAxis",
+            "PromoteFloorAxis",
+            "DeleteAxis",
+            "AddFloor",
+            "CopyFloor",
+            "DeleteFloor",
+            "SetFloorHeight",
+            "RenameFloor",
+            "RenameRoom",
+            "SetRoomType",
+            "CopyRoom",
+            "MergeRooms",
+            "SplitSpace",
+            "CarveRoom",
+            "PaintCells",
+            "EraseCells",
+            "DeleteRoom",
+            "SetRoomInfo",
+            "AddOpening",
+            "SetOpeningKind",
+            "ResizeOpening",
+            "ResizeOpenings",
+            "MoveOpening",
+            "FlipDoor",
+            "DeleteOpening",
+            "SetMainEntrance",
+            "SetOpeningLabel",
+            "PlaceStair",
+            "RemoveStair",
+            "AddStair",
+            "UpdateStair",
+            "DeleteStair",
+            "SetWallOverride",
+            "MoveLocalWall",
+            "EnableWallDrawing",
+            "AddDrawnWall",
+            "UpdateDrawnWall",
+            "SetDrawnWallHeight",
+            "MoveDrawnWall",
+            "DeleteDrawnWall",
+            "AddFurniture",
+            "UpdateFurniture",
+            "RotateFurniture",
+            "MoveFurnitureIn",
+            "DeleteFurniture",
+            "MoveFurnitureGroup",
+            "DeleteFurnitureGroup",
+            "SetNote",
+            "AddIssue",
+            "UpdateIssue",
+            "DeleteIssue",
+            "SetStructure",
+            "SetFoundation",
+            "SetLayers",
+            "AddSleeve",
+            "UpdateSleeve",
+            "DeleteSleeve",
+            "SetCost",
+            "SetCostDetails",
+            "RecordSite",
+            "AddCostItem",
+            "UpdateCostItem",
+            "DeleteCostItem",
+            "SetAreaBasis",
+            "SetHeat",
+            "AddUtility",
+            "AddUtilities",
+            "UpdateUtility",
+            "DeleteUtility",
+            "ClearUtilities",
+            "AddBalcony",
+            "UpdateBalcony",
+            "DeleteBalcony",
+            "AddChimney",
+            "UpdateChimney",
+            "DeleteChimney",
+            "SetSite",
+            "ClearSite",
+            "AddSiteItem",
+            "UpdateSiteItem",
+            "RotateSiteItem",
+            "DeleteSiteItem",
+            "SetStage",
+            "AddStage",
+            "DeleteStage",
+            "ResetSchedule"
+          ],
+          "description": "the command to read about"
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    }
+  },
+  {
+    "name": "design.problems",
+    "title": {
+      "zh": "检查平面图的问题",
+      "kk": "Жоспардағы кемшіліктерді табу",
+      "ru": "Найти ошибки в плане"
+    },
+    "examples": {
+      "zh": "看看哪里不合理",
+      "kk": "Жоспарда қандай қате бар",
+      "ru": "Проверь, что в плане не так"
+    },
+    "risk": "read",
+    "description": "Checks the plan against the layout rules and lists what is wrong: rooms without a door, no window, too narrow. Use it for \"is something wrong\" or \"what is missing\". It changes nothing. Each problem names its things; explain the worst in plain words and offer to fix one.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "cost.options",
+    "title": {
+      "zh": "比较可用的材料和差价",
+      "kk": "Материалдар мен баға айырмасын салыстыру",
+      "ru": "Сравнить материалы и разницу в цене"
+    },
+    "examples": {
+      "zh": "外墙换成砖要贵多少",
+      "kk": "Қабырғаны кірпіштен салса қанша қосылады",
+      "ru": "Насколько дороже стены из кирпича"
+    },
+    "risk": "read",
+    "description": "Lists the materials that can be chosen for the walls, the facade and the roof, and what each would change the whole budget by. Use it for \"how much more would brick be\" and before cost.choose. It changes nothing. Tell the user the cautions of the one they ask about.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "part": {
+          "type": "string",
+          "enum": [
+            "outerWalls",
+            "innerWalls",
+            "roof"
+          ],
+          "description": "the part of the house; all when left out"
+        }
+      },
+      "required": []
+    }
+  },
+  {
+    "name": "cost.choose",
+    "title": {
+      "zh": "换材料",
+      "kk": "Материалды ауыстыру",
+      "ru": "Поменять материал"
+    },
+    "examples": {
+      "zh": "外墙改用加气块",
+      "kk": "Сыртқы қабырға газоблоктан болсын",
+      "ru": "Наружные стены сделай из газоблока"
+    },
+    "risk": "undoable",
+    "description": "Builds the walls, the facade or the roof from another material. Use it only when the user has said which one. When they only ask what it would cost use cost.options. Returns the budget before and after. It can be undone.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "enum": [
+            "outerUnit",
+            "innerUnit",
+            "facade",
+            "roof"
+          ],
+          "description": "outerUnit is what outside walls are laid from, innerUnit inside walls, facade the finish outside, roof the covering"
+        },
+        "material": {
+          "type": "string",
+          "description": "a \"material\" of cost.options for the same \"of\""
+        }
+      },
+      "required": [
+        "of",
+        "material"
+      ]
+    }
+  },
+  {
+    "name": "cost.pick_region",
+    "title": {
+      "zh": "选择建房地区",
+      "kk": "Құрылыс аймағын таңдау",
+      "ru": "Выбрать регион строительства"
+    },
+    "examples": {
+      "zh": "用阿拉木图的价格",
+      "kk": "Алматы бағасымен есепте",
+      "ru": "Посчитай по ценам Алматы"
+    },
+    "risk": "read",
+    "description": "Opens the list of regions whose prices the estimate can use; the user taps one. Use it when they want the prices of their city or region. It changes nothing until they pick. Do not say that the prices have changed.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "share.builder",
+    "title": {
+      "zh": "准备给施工方的链接",
+      "kk": "Құрылысшыға сілтеме дайындау",
+      "ru": "Подготовить ссылку для строителя"
+    },
+    "examples": {
+      "zh": "发给施工队报价",
+      "kk": "Құрылысшыға жіберейік",
+      "ru": "Хочу отправить дом строителю"
+    },
+    "risk": "read",
+    "description": "Opens the page with the link a builder can price the house from. Use it when the user wants a builder to see the house or give a price. Nothing is sent: the user sends it there. Do not say that it was sent.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "name": "share.export",
+    "title": {
+      "zh": "导出造价表格",
+      "kk": "Смета кестесін шығару",
+      "ru": "Выгрузить смету в таблицу"
+    },
+    "examples": {
+      "zh": "把预算导出成表格",
+      "kk": "Сметаны Excel-ге шығар",
+      "ru": "Выгрузи смету в Excel"
+    },
+    "risk": "read",
+    "description": "Opens the export of the estimate as a table for Excel. Use it when the user wants the estimate as a file. The user picks who it is for and where it goes. Do not say that it was sent or saved.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
     }
   }
 ]

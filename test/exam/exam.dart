@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -41,15 +40,21 @@ class ExamCase {
         numbers = j['numbers'] as bool? ?? false,
         decline = j['decline'] as bool? ?? false;
 
-  final String id, lang, house;
+  final String id;
+  final String lang;
+  final String house;
 
   /// Nothing of the case may be printed.
   final bool sealed;
-  final Set<String> tags, want, loose;
+  final Set<String> tags;
+  final Set<String> want;
+  final Set<String> loose;
   final List<(String, Map<String, Object?>)> start;
-  final List<String> say, needs;
+  final List<String> say;
+  final List<String> needs;
   final List<List<(String, Map<String, Object?>)>> accept;
-  final bool numbers, decline;
+  final bool numbers;
+  final bool decline;
 
   static List<(String, Map<String, Object?>)> _calls(Object? list) => [
         for (final c in list as List? ?? const [])
@@ -99,7 +104,9 @@ abstract class ExamBackend implements VoiceBackend {
 /// Talks to a running cmd/gateway as yusal-api does.
 class GatewayBackend extends ExamBackend {
   GatewayBackend(this.url, this.key, this.user);
-  final String url, key, user;
+  final String url;
+  final String key;
+  final String user;
   final _http = HttpClient();
   final _usage = <Map<String, Object?>>[];
 
@@ -159,7 +166,8 @@ class ExamRow {
       this.languageRight, this.seconds, this.firstChange, this.usage);
   final ExamCase c;
   final Verdict verdict;
-  final String why, reply;
+  final String why;
+  final String reply;
   final List<String> calls;
   final bool languageRight;
   final double seconds;

@@ -7,6 +7,7 @@ import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/funnel.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/voice/state/executor.dart';
+import 'package:yusal/features/voice/model/effects.dart';
 import 'package:yusal/features/voice/model/form.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 
@@ -47,6 +48,8 @@ Map<String, Object?> voiceContext({List<String> actions = const []}) {
     'actions': actions,
     if (screen != null && screen.summary.isNotEmpty) 'summary': screen.summary,
     if (scene.isNotEmpty) 'scene': scene,
+    if (screen != null && screen.inHand.isNotEmpty)
+      'focus': screen.inHand,
     'entities': [
       for (final e in screen?.entities ?? const <Entity>[])
         {
@@ -297,6 +300,12 @@ class VoiceSession extends ChangeNotifier {
     var halted = false;
     for (final call in calls) {
       if (turnNo != _turn) break;
+      final Object? on = VoiceScreens.current;
+      final before = on is DesignHost ? on.document : null;
+      final known = {
+        for (final e in VoiceScreens.current?.entities ?? const <Entity>[])
+          e.id: e.alias
+      };
       final result = halted || _stop
           ? const ActionResult.fail(VoiceCodes.skipped)
           : _moved(call.action)
@@ -320,12 +329,25 @@ class VoiceSession extends ChangeNotifier {
           for (final e in entities)
             if (e.id == id) e.alias
       ];
+      final now = on is DesignHost && identical(on, VoiceScreens.current)
+          ? on.document
+          : null;
+      final effects =
+          before == null || now == null || identical(before, now) || !result.ok
+              ? const <String>[]
+              : designEffects(before, now, (id) {
+                  for (final e in entities) {
+                    if (e.id == id) return e.alias;
+                  }
+                  return known[id];
+                });
       out.add({
         'id': call.id,
         'ok': result.ok,
         if (!result.ok) 'code': result.code,
         if (result.say.isNotEmpty) 'say': result.say,
         if (changed.isNotEmpty) 'changed': changed,
+        if (effects.isNotEmpty) 'effects': effects,
       });
     }
     return out;

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
-import 'package:yusal/features/editor/engine/core/axis/axis_resolver.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 
@@ -65,7 +64,8 @@ Facts houseFacts(HouseDocument doc) {
     for (final r in f.rooms) {
       final cells = base.roomsById[r.id]?.cells ?? const <Cell>{};
       if (cells.isEmpty) continue;
-      final v = base.axes.v, h = base.axes.h;
+      final v = base.axes.v;
+      final h = base.axes.h;
       num low(Iterable<num> x) => x.reduce((a, b) => a < b ? a : b);
       num high(Iterable<num> x) => x.reduce((a, b) => a > b ? a : b);
       out['room:${r.id}'] = {
@@ -148,7 +148,9 @@ List<String> differences(Facts start, Facts want, Facts got,
   final out = <String>[];
   for (final key in {...want.keys, ...got.keys}) {
     if (!start.containsKey(key) && !key.startsWith('wall:')) continue;
-    final w = want[key], g = got[key], s = start[key];
+    final w = want[key];
+    final g = got[key];
+    final s = start[key];
     if (key.startsWith('wall:') && (s == null || w == null || g == null)) {
       continue; // walls come and go with their rooms
     }
@@ -159,7 +161,8 @@ List<String> differences(Facts start, Facts want, Facts got,
       continue;
     }
     for (final f in {...w.keys, ...g.keys}) {
-      final a = w[f], b = g[f];
+      final a = w[f];
+      final b = g[f];
       if (_same(f, a, b)) continue;
       final from = s?[f];
       if (loose.contains(f) && a is num && b is num && from is num) {

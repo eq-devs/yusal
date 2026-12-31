@@ -23,6 +23,11 @@ import 'package:yusal/service/storage/project_store.dart';
 import 'storage_test.dart' show MemoryFiles;
 
 void main() {
+  // These are the pages before the price became one page: kept whole to
+  // go back to, and tested as they were.
+  setUp(() => priceWorkFirst = false);
+  tearDown(() => priceWorkFirst = true);
+
   setUp(() => appLang = AppLang.zh);
 
   Future<void> mount(WidgetTester t,

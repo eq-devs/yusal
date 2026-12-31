@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_draft.dart';
 import 'package:yusal/features/editor/engine/core/analysis/saving_plan.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -147,6 +148,10 @@ enum WallGesture {
   /// release selects it.
   fromWall,
 }
+
+/// Whether the price opens as one page with the house over it. The pages
+/// before it are kept whole behind this, to go back to.
+bool priceWorkFirst = true;
 
 class HouseEditorState extends ConsumerState<HouseEditor>
     with WidgetsBindingObserver, TickerProviderStateMixin, VoiceScreen
@@ -702,6 +707,24 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// device (null until loaded) and the one open.
   CostChoicesCache? costChoicesCache;
   List<SavedPlan>? costPlans;
+  String? planNote;
+
+  /// What is tried on the house on the price pages and not yet taken,
+  /// whether what was put away of it has been read, and what it comes to
+  /// for the house and prices it was worked out with.
+  /// The price as one page, the house over the stage worked on; off, the
+  /// pages before it, one to a stage.
+  bool priceWorkOn = priceWorkFirst;
+
+  /// How far the house of that page is taken apart, 0 to 1, and whether it
+  /// is looked through.
+  final workLift = ValueNotifier<double>(1);
+  final workGlass = ValueNotifier<bool>(false);
+
+  CostDraft priceDraft = const CostDraft();
+  (HouseDocument, PriceBook?, Map<String, DraftSum>)? draftTries;
+  bool draftRead = false;
+  (HouseDocument, CostDraft, PriceBook?, DraftSum)? draftKept;
   String? costPlanOpen;
 
   /// What the family puts aside each month, kept on this phone, and
@@ -1060,6 +1083,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   void initState() {
     super.initState();
     canvasTransform.addListener(onCanvasTransformChanged);
+    loadPriceDraft();
     if (widget.initialView3d) tab = 'ext';
     if (widget.initialTab == 'send') {
       // Opened to be sent out: the plan, with the ways to send it.
@@ -1173,6 +1197,8 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     flashTimer?.cancel();
     previewTimer?.cancel();
     costHeld.dispose();
+    workLift.dispose();
+    workGlass.dispose();
     canvasTransform.removeListener(onCanvasTransformChanged);
     canvasTransform.dispose();
     canvasZoomChanged.dispose();

@@ -171,6 +171,10 @@ extension CostQuotePart on HouseEditorState {
         : quoteHome
             ? 'home'
             : 'change';
+    // The house stays in sight from the whole to a stage and back.
+    if (priceWorkOn && phone && (stage != null || quoteHome)) {
+      return priceWork();
+    }
     return quoteSlide(
         page: page,
         child: stage != null

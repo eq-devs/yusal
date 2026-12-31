@@ -145,7 +145,8 @@ class AutoBackup {
         await _send(owner, id);
         store.setBackedUp(id, true);
       } on StorageFailure {
-        // Deleted since, or unreadable: the list says so already.
+        // Deleted since, or unreadable: the list says so already. Saved
+        // since: that save is waiting its turn.
       } on ApiFailure catch (e, s) {
         if (e.code == ApiCodes.notSignedIn) continue;
         if (e.code == ApiCodes.conflict) {
@@ -237,12 +238,17 @@ class AutoBackup {
     final whole = withEventsOf(theirs, doc);
     if (identical(whole, theirs)) {
       // The account has all there is here.
-      if (!await store.takeCopy(id, theirs, over: doc.meta.updatedAt)) return;
+      if (!await store.takeCopy(id, theirs, over: doc.meta.updatedAt)) {
+        throw const StorageFailure('CHANGED', 'Saved again meanwhile');
+      }
       await BackupMarks.write(id, theirs.meta.updatedAt, account: owner);
       return;
     }
     if (account() != owner) return;
-    final saved = await store.saveProject(id, whole);
+    // Saved again while the copy was on its way, it is not written over:
+    // that save is sent, or asked about, in its turn.
+    final saved =
+        await store.saveProject(id, whole, over: doc.meta.updatedAt);
     if (!await _upload(owner, id, saved, cloud.designUpdatedAt)) return;
     await BackupMarks.write(id, saved.meta.updatedAt, account: owner);
   }

@@ -24,11 +24,18 @@ class _Cloud implements BackupRepository {
   /// The next upload is stored, but its answer is lost.
   bool loseAnswer = false;
 
+  /// What happens here while a copy is on its way.
+  Future<void> Function()? meanwhile;
+
   @override
   Future<BackupRecord?> backup(String projectId) async {
     reads++;
     if (offline) throw const ApiFailure(ApiCodes.network);
-    return kept[projectId];
+    final found = kept[projectId];
+    final then = meanwhile;
+    meanwhile = null;
+    await then?.call();
+    return found;
   }
 
   @override
@@ -260,7 +267,8 @@ void main() {
         {for (final e in d.extras.cost.details.events) e.id};
     const all = {'a1', 'a2', 'a3', 'b1', 'b2', 'b3'};
 
-    /// The same house on both, in step with the account.
+    /// The same house on both, in step with the account. The other phone is
+    /// the one in hand after it.
     Future<String> shared() async {
       auto.stop();
       auto = AutoBackup(store, cloud,
@@ -324,6 +332,21 @@ void main() {
       final saved = await other.saveProject(id, open);
       expect(book(saved), {'b1'});
       expect(book(await other.openProject(id)), {'b1'});
+    });
+
+    test('a house changed while two books are put together stays', () async {
+      final id = await shared();
+      await pay(other, id, 'b1');
+      await pumpEventQueue();
+      await otherAuto.flush();
+      await on(store);
+      await pay(store, id, 'a1');
+      await pumpEventQueue();
+      cloud.meanwhile = () => store.renameProject(id, 'Осында');
+      await auto.flush();
+      final now = await store.openProject(id);
+      expect(now.meta.name, 'Осында');
+      expect(book(now), contains('a1'));
     });
 
     test('a house changed too is left to the user, its entries here kept',

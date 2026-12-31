@@ -522,33 +522,54 @@ class ProjectStore {
     return text;
   }
 
-  /// [doc] in place of design [id], with the entries of its book that
-  /// [doc] lacks (another device's, brought in meanwhile).
-  Future<HouseDocument> saveProject(String id, HouseDocument doc) async {
-    await _checkOwner(id);
-    final before = _entries.where((e) => e.id == id).firstOrNull;
-    final whole = before == null ? doc : withEventsOf(doc, before.document);
-    return _write(
-        id,
-        composeDocument(
-            Meta(
-                name: doc.meta.name,
-                createdAt: doc.meta.createdAt,
-                updatedAt: DateTime.now().toUtc().toIso8601String()),
-            extractDesignState(whole)));
+  /// Saves wait for each other: what one looks at is still there when it
+  /// writes.
+  Future<void> _saves = Future.value();
+
+  Future<T> _inTurn<T>(Future<T> Function() save) {
+    final next = _saves.then((_) => save());
+    _saves = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
   }
+
+  /// Whether the design on disk is no longer the one saved at [over].
+  Future<bool> _savedSince(String id, String over) async =>
+      (await openProject(id)).meta.updatedAt != over;
+
+  /// [doc] in place of design [id], with the entries of its book that
+  /// [doc] lacks (another device's, brought in meanwhile). With [over],
+  /// only while the design here is still the one saved then.
+  Future<HouseDocument> saveProject(String id, HouseDocument doc,
+          {String? over}) =>
+      _inTurn(() async {
+        await _checkOwner(id);
+        if (over != null && await _savedSince(id, over)) {
+          throw const StorageFailure('CHANGED', 'Saved again meanwhile');
+        }
+        final before = _entries.where((e) => e.id == id).firstOrNull;
+        final whole =
+            before == null ? doc : withEventsOf(doc, before.document);
+        return _write(
+            id,
+            composeDocument(
+                Meta(
+                    name: doc.meta.name,
+                    createdAt: doc.meta.createdAt,
+                    updatedAt: DateTime.now().toUtc().toIso8601String()),
+                extractDesignState(whole)));
+      });
 
   /// Takes the account's copy [doc] of design [id] as it is, its time
   /// included. False, changing nothing, when the design here was saved
   /// since [over].
   Future<bool> takeCopy(String id, HouseDocument doc,
-      {required String over}) async {
-    await _checkOwner(id);
-    final now = _entries.where((e) => e.id == id).firstOrNull?.document;
-    if (now == null || now.meta.updatedAt != over) return false;
-    await _write(id, doc);
-    return true;
-  }
+          {required String over}) =>
+      _inTurn(() async {
+        await _checkOwner(id);
+        if (await _savedSince(id, over)) return false;
+        await _write(id, doc);
+        return true;
+      });
 
   Future<HouseDocument> _write(String id, HouseDocument saved) async {
     final text = _checked(saved);

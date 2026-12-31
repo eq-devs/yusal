@@ -139,7 +139,8 @@ extension CostMarketPart on HouseEditorState {
     final faint = done ? t.muted : t.ink;
     final scale = MediaQuery.textScalerOf(context).scale(1);
     final narrow = scale > 1.3 || MediaQuery.sizeOf(context).width < 340;
-    final money = Row(mainAxisSize: MainAxisSize.min, children: [
+    // The mark goes over a sum that takes the whole line.
+    final money = Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (c.price != null)
         if (markOf(estimate, c.source) case final s?)
           Padding(
@@ -259,7 +260,7 @@ extension CostMarketPart on HouseEditorState {
     final due = dueFor(here, got);
     final begun = here.any((c) => (got[c] ?? 0) > 0);
     String cash(double v) =>
-        costShort(v.round(), e.currency).replaceAll(' ', '\u00a0');
+        costShort(v.round(), e.currency);
     final plain = costShort(sum.round(), e.currency);
     final whole = unpriced ? atLeast(plain) : plain;
     final words = (goodsSearch ?? '').trim().toLowerCase();

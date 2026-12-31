@@ -244,28 +244,28 @@ void main() {
   });
 
   test('T10: a large amount reads in 亿, not tens of thousands of 万', () {
-    expect(wan(1151950000), '11.5 亿');
-    expect(wan(3560000), '356 万');
+    expect(wan(1151950000), '11.5\u00a0亿');
+    expect(wan(3560000), '356\u00a0万');
   });
 
   test('just under 1 亿, an amount that rounds to 10000 万 reads in 亿', () {
-    expect(wan(99994999), '9999 万');
-    expect(wan(99995000), '1.0 亿');
-    expect(wan(99999999), '1.0 亿');
+    expect(wan(99994999), '9999\u00a0万');
+    expect(wan(99995000), '1.0\u00a0亿');
+    expect(wan(99999999), '1.0\u00a0亿');
   });
 
   test('an amount that rounds to a million reads in millions, not "1 000 000"',
       () {
     addTearDown(() => appLang = AppLang.zh);
-    expect(fewFigures(999400), '999 000');
-    expect(fewFigures(999600), '100 万');
+    expect(fewFigures(999400), '999\u00a0000');
+    expect(fewFigures(999600), '100\u00a0万');
     appLang = AppLang.ru;
-    expect(fewFigures(999400), '999 000');
-    expect(fewFigures(999600), '1,0 млн');
+    expect(fewFigures(999400), '999\u00a0000');
+    expect(fewFigures(999600), '1,0\u00a0млн');
     appLang = AppLang.en;
     expect(fewFigures(999600), '1.0M');
     appLang = AppLang.uz;
-    expect(fewFigures(999600), '1,0 mln');
+    expect(fewFigures(999600), '1,0\u00a0mln');
   });
 
   test('T33: grown on the left, everything keeps its place to the right', () {

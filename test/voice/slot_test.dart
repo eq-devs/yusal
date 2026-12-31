@@ -390,8 +390,8 @@ void main() {
           clear('$page');
         }
       }
-      // Rows too wide for this text size are another matter.
-      t.takeException();
+      // And no sum runs off the side of its row.
+      expect(t.takeException(), isNull);
     });
   }
 

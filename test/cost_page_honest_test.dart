@@ -119,7 +119,7 @@ void main() {
     await t.pumpAndSettle();
     await answer('1,200');
     // How it is read, before it is kept.
-    expect(find.text('= 1 200'), findsOneWidget);
+    expect(find.text('= 1\u00a0200'), findsOneWidget);
     await t.tap(find.text('确定'));
     await t.pumpAndSettle();
     final editor = t.state<HouseEditorState>(find.byType(HouseEditor));

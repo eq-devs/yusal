@@ -28,7 +28,7 @@ extension CostHomePart on HouseEditorState {
   /// From the least to the most, the million said once.
   String range(CostEstimate e) {
     final (a, b) = (shortCash(e.low), shortCash(e.high));
-    final (x, y) = (a.split(' '), b.split(' '));
+    final (x, y) = (a.split('\u00a0'), b.split('\u00a0'));
     return x.length == 2 && y.length == 2 && x.last == y.last
         ? '${x.first}–$b'
         : '$a–$b';

@@ -113,7 +113,7 @@ void main() {
     final s = t.state<HouseEditorState>(find.byType(HouseEditor))
       ..showTab('build');
     await t.pumpAndSettle();
-    expect(find.textContaining('123 456'), findsWidgets);
+    expect(find.textContaining('123\u00a0456'), findsWidgets);
     s.update(() => s.expandedStage = 'found');
     await t.pumpAndSettle();
     await Scrollable.ensureVisible(t.element(find.text('已花费').last),

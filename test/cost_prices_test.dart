@@ -404,7 +404,7 @@ void main() {
     await t.enterText(find.byType(TextField).last, '12345');
     await t.tap(find.text('确定'));
     await t.pumpAndSettle();
-    expect(t.widget<Text>(mine).data, '12 345');
+    expect(t.widget<Text>(mine).data, '12\u00a0345');
     // The reference stays what it was.
     expect(t.widget<Text>(reference).data, before);
     await end(t);

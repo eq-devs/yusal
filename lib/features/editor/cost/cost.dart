@@ -428,7 +428,7 @@ extension CostTabPart on HouseEditorState {
             0.0, (s, c) => s + (c.quantity * v.round() * (1 - c.covered)));
     final delta = house == null ? 0.0 : house - e.total;
     // A large text may put the arrow on its own line, never half a number.
-    String whole(double v) => groupDigits(v).replaceAll(' ', '\u00a0');
+    String whole(double v) => groupDigits(v);
     Widget row(String name, double was, double? now) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child:
@@ -547,7 +547,7 @@ extension CostTabPart on HouseEditorState {
     final e = estimate;
     final spec = history.present.extras.cost;
     final sym = currencySymbol(e.currency);
-    String cash(num v) => '$sym ${groupDigits(v)}';
+    String cash(num v) => '$sym\u00a0${groupDigits(v)}';
     String qty(double v) => dec(
         v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(v >= 10 ? 1 : 2));
     final stages = [
@@ -601,8 +601,8 @@ extension CostTabPart on HouseEditorState {
                     uz: 'Jami (ish haqi va kutilmagan xarajatlar bilan)')),
             Kv(
                 // Two whole figures: never broken inside a number.
-                '${cash(e.low).replaceAll(' ', '\u00A0')} –\n'
-                '${groupDigits(e.high).replaceAll(' ', '\u00A0')}',
+                '${cash(e.low)} –\n'
+                '${groupDigits(e.high)}',
                 tr3(
                     '可能的区间 (±${(e.spreadShare * 100).round()}%)',
                     'Ықтимал аралық (±${(e.spreadShare * 100).round()}%)',
@@ -1060,7 +1060,7 @@ extension CostTabPart on HouseEditorState {
                                 style: TextStyle(fontSize: 15, color: t.ink)),
                             if (reference[l.key] case final r?)
                               Text(
-                                  '${costSourceName(r.source, recipe: r.recipe)} ${groupDigits(r.price).replaceAll(' ', '\u00A0')}',
+                                  '${costSourceName(r.source, recipe: r.recipe)} ${groupDigits(r.price)}',
                                   key: ValueKey('price-ref-${l.key}'),
                                   style: TextStyle(
                                       fontSize: 12,

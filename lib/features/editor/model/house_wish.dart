@@ -440,7 +440,7 @@ class _WishPreview extends StatelessWidget {
                   children: [
                 Text(
                     // To the thousand: the answers are rough, so is the sum.
-                    '≈ ${groupDigits((estimate.total / 1000).round() * 1000)} ${currencySymbol(estimate.currency)}',
+                    '≈ ${groupDigits((estimate.total / 1000).round() * 1000)}\u00a0${currencySymbol(estimate.currency)}',
                     key: const Key('wish-cost'),
                     style: const TextStyle(
                         fontSize: 22,

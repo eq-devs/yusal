@@ -238,12 +238,13 @@ String dec(String number) =>
     isWestern && !isEn ? number.replaceAll('.', ',') : number;
 
 /// Whole number in groups of three split by a space, in every language:
-/// 1250000 → "1 250 000". Used for money and other large amounts.
+/// 1250000 → "1 250 000". Used for money and other large amounts. The
+/// space never breaks: a sum is not cut in two at the end of a line.
 String groupDigits(num value) {
   final digits = value.round().abs().toString();
   final out = StringBuffer(value < 0 ? '-' : '');
   for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) out.write(' ');
+    if (i > 0 && (digits.length - i) % 3 == 0) out.write('\u00a0');
     out.write(digits[i]);
   }
   return out.toString();
@@ -254,7 +255,7 @@ String groupDigits(num value) {
 String wan(num v) {
   // Decided on the rounded figure, so 99 995 000 reads 1.0 亿, not 10000 万.
   final w = (v / 1e4).round();
-  return w < 10000 ? '$w 万' : '${(v / 1e8).toStringAsFixed(1)} 亿';
+  return w < 10000 ? '$w\u00a0万' : '${(v / 1e8).toStringAsFixed(1)}\u00a0亿';
 }
 
 /// An amount in a few figures: thousands below a million, then millions
@@ -264,8 +265,8 @@ String fewFigures(num v) {
   final k = (v / 1000).round() * 1000;
   if (k < 1e6) return groupDigits(k);
   final m = (v / 1e6).toStringAsFixed(1);
-  if (isKk) return '${dec(m)} млн';
-  if (isUz) return '${dec(m)} mln';
+  if (isKk) return '${dec(m)}\u00a0млн';
+  if (isUz) return '${dec(m)}\u00a0mln';
   if (isEn) return '${m}M';
   return wan(v);
 }

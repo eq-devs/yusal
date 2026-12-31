@@ -135,7 +135,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               row(
                   'cost',
                   tr3('造价', 'Құны', 'Стоимость', 'Cost', ky: 'Баасы', uz: 'Narxi'),
-                  (s) => s.total == null ? '—' : '≈ ${shortAmount(s.total!)} ${currencySymbol(s.currency)}',
+                  (s) => s.total == null ? '—' : '≈\u00a0${shortAmount(s.total!)}\u00a0${currencySymbol(s.currency)}',
                   // Totals in two currencies are not comparable.
                   better: (x, y) => x.total == null ||
                           y.total == null ||

@@ -255,7 +255,7 @@ void main() {
       await t.tap(find.byKey(const Key('builder-link-send')));
       await t.pumpAndSettle();
       expect(find.text('Erlan'), findsOneWidget);
-      expect(find.textContaining('24 100 000'), findsOneWidget);
+      expect(find.textContaining('24\u00a0100\u00a0000'), findsOneWidget);
       expect(find.textContaining('2 of ${shares.made[0].lines} priced'),
           findsOneWidget);
       expect(find.text('Without the roof'), findsOneWidget);

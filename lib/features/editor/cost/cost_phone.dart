@@ -234,7 +234,7 @@ extension PhoneCostPart on HouseEditorState {
                           spacing: 12,
                           children: [
                             title,
-                            Row(mainAxisSize: MainAxisSize.min, children: money),
+                            Wrap(children: money),
                           ])
                     else
                       Row(
@@ -396,7 +396,7 @@ extension PhoneCostPart on HouseEditorState {
             name: name,
             amount: groupDigits(l.total),
             sum:
-                '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)} $sym',
+                '${_quantity(l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.price)}\u00a0$sym',
             source: markOf(e, l.source),
             onTap:
                 l.key == 'contract' ? null : () => editPrice(l, e.currency));
@@ -488,7 +488,7 @@ extension PhoneCostPart on HouseEditorState {
                 amount: groupDigits(e.lineLabour(l)),
                 sum: l.labourByShare
                     ? '${costCash((l.labourBase ?? l.total).round(), e.currency)} × ${e.labourPct}%'
-                    : '${_quantity(l.labourQuantity ?? l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)} $sym',
+                    : '${_quantity(l.labourQuantity ?? l.quantity)} ${unitName(l.unit)} × ${groupDigits(l.labourRate)}\u00a0$sym',
                 onTap: () => editLabour(l, e.currency)),
         ]),
       ],

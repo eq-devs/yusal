@@ -244,7 +244,7 @@ class _Answer extends StatelessWidget {
                     Text(q.name,
                         style: const TextStyle(
                             fontSize: YFont.body, fontWeight: FontWeight.w600)),
-                    Text('$currency ${groupDigits(q.total)}',
+                    Text('$currency\u00a0${groupDigits(q.total)}',
                         style: const TextStyle(
                             fontSize: YFont.body,
                             fontWeight: FontWeight.w600,

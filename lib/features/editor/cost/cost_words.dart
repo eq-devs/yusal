@@ -9,11 +9,11 @@ import 'package:yusal/features/editor/page.dart';
 extension CostWordsPart on HouseEditorState {
   /// An amount to read at a glance: millions as millions.
   String costShort(num v, Currency c) =>
-      '${currencySymbol(c)} ${v < 1e6 ? groupDigits(v) : isKk ? '${dec((v / 1e6).toStringAsFixed(1))} млн' : isUz ? '${dec((v / 1e6).toStringAsFixed(1))} mln' : isEn ? '${(v / 1e6).toStringAsFixed(1)}M' : wan(v)}';
+      '${currencySymbol(c)}\u00a0${v < 1e6 ? groupDigits(v) : isKk ? '${dec((v / 1e6).toStringAsFixed(1))}\u00a0млн' : isUz ? '${dec((v / 1e6).toStringAsFixed(1))}\u00a0mln' : isEn ? '${(v / 1e6).toStringAsFixed(1)}M' : wan(v)}';
 
   /// A sum in full, never broken over two lines inside its figures.
   String costCash(num v, Currency c) =>
-      '${currencySymbol(c)} ${groupDigits(v)}'.replaceAll(' ', '\u00a0');
+      '${currencySymbol(c)}\u00a0${groupDigits(v)}';
 
   String costSourceName(PriceSource s, {bool recipe = false}) => recipe
       ? tr3('按材料价推算', 'материал бағасынан', 'по ценам материалов',

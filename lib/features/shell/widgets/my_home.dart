@@ -623,7 +623,7 @@ class _MyHomeState extends ConsumerState<MyHome> {
                 key: const Key('home-price'),
                 value: total == null
                     ? '—'
-                    : '≈ ${shortAmount(total)} ${currencySymbol(e!.currency)}',
+                    : '≈\u00a0${shortAmount(total)}\u00a0${currencySymbol(e!.currency)}',
                 label: tr3('造价', 'Құны', 'Стоимость', 'Cost',
                     ky: 'Наркы', uz: 'Narxi'),
                 onTap: () => list.open(entry, tab: 'cost')),

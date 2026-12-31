@@ -170,31 +170,36 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   bool get showsAssistant => tab != 'walk';
 
   /// Floors as f1, f2…, and on the floor being edited rooms as r1…,
-  /// openings as o1… and furniture as u1…, in document order.
+  /// openings as o1…, furniture as u1… and stairs as s1…, in document
+  /// order. Each keeps its name for good ([VoiceNames]).
   @override
-  List<Entity> get entities => [
-        for (final (i, f) in history.present.floors.indexed)
-          Entity('floor', f.id, alias: 'f${i + 1}', title: f.name),
-        for (final (i, r) in floor.rooms.indexed)
-          Entity('room', r.id,
-              alias: 'r${i + 1}',
-              title: r.name,
-              type: r.type.name,
-              size: base.roomsById[r.id]?.nominalArea ?? 0),
-        for (final (i, o) in floor.openings.indexed)
-          Entity('opening', o.id,
-              alias: 'o${i + 1}', title: openingKindName(o)),
-        for (final (i, f) in history.present.extras.furniture
-            .where((f) => f.floorId == floor.id)
-            .indexed)
+  List<Entity> get entities {
+    String name(String kind, String letter, String id) =>
+        VoiceScreens.names.of(kind, letter, widget.entry.id, id);
+    return [
+      for (final f in history.present.floors)
+        Entity('floor', f.id, alias: name('floor', 'f', f.id), title: f.name),
+      for (final r in floor.rooms)
+        Entity('room', r.id,
+            alias: name('room', 'r', r.id),
+            title: r.name,
+            type: r.type.name,
+            size: base.roomsById[r.id]?.nominalArea ?? 0),
+      for (final o in floor.openings)
+        Entity('opening', o.id,
+            alias: name('opening', 'o', o.id), title: openingKindName(o)),
+      for (final f in history.present.extras.furniture)
+        if (f.floorId == floor.id)
           Entity('furniture', f.id,
-              alias: 'u${i + 1}', title: furnitureName(f.kind)),
-        for (final (i, s) in floor.stairs.indexed)
-          Entity('stair', s.id,
-              alias: 's${i + 1}',
-              title: tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
-                  ky: 'Тепкич', uz: 'Zinapoya')),
-      ];
+              alias: name('furniture', 'u', f.id),
+              title: furnitureName(f.kind)),
+      for (final s in floor.stairs)
+        Entity('stair', s.id,
+            alias: name('stair', 's', s.id),
+            title: tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
+                ky: 'Тепкич', uz: 'Zinapoya')),
+    ];
+  }
 
   @override
   String get scene => designScene(

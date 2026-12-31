@@ -6,6 +6,7 @@ import 'package:yusal/features/voice/actions/design.dart';
 import 'package:yusal/features/voice/actions/losses.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/voice/model/action.dart';
+import 'package:yusal/features/voice/model/names.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 
 /// Commands about money and the site's book are written on their own
@@ -29,19 +30,46 @@ bool _inEditor(ActionContext ctx) => _host != null;
 /// `say.parameters` is the schema to write them by.
 const badCommandArguments = 'bad_command_arguments';
 
+/// The kind of thing each argument names, for the kinds that have names on
+/// the screen.
+const _kindOf = {
+  'floorId': 'floor',
+  'floorIds': 'floor',
+  'roomId': 'room',
+  'roomIdA': 'room',
+  'roomIdB': 'room',
+  'toRoomId': 'room',
+  'openingId': 'opening',
+  'openingIds': 'opening',
+  'furnitureId': 'furniture',
+  'furnitureIds': 'furniture',
+  'stairId': 'stair',
+};
+
+/// A name in the argument [param] that stands for nothing on the screen.
+class _NoSuchName implements Exception {
+  const _NoSuchName(this.param);
+  final String param;
+}
+
 /// [arguments] with every alias from the screen ("r1") put back to the id
-/// it stands for, where an argument names something by id.
+/// it stands for, where an argument names something by id. Throws
+/// [_NoSuchName] for one that stands for nothing there.
 Map<String, Object?> _withIds(
     ActionContext ctx, Map<String, Object?> arguments) {
-  final ids = {for (final e in ctx.entities) e.alias: e.id};
-  Object? id(Object? v) => v is String ? ids[v] ?? v : v;
+  Object? read(String key, Object? value) {
+    final kind = _kindOf[key];
+    if (value is List) return [for (final v in value) read(key, v)];
+    if (value is Map) return _withIds(ctx, value.cast<String, Object?>());
+    if (kind == null || value is! String) return value;
+    final found = ctx.find(kind, value);
+    if (found == null && VoiceNames.looksLike(value)) throw _NoSuchName(key);
+    return found?.id ?? value;
+  }
+
   return {
     for (final MapEntry(:key, :value) in arguments.entries)
-      key: key.endsWith('Id') || key == 'roomIdA' || key == 'roomIdB'
-          ? id(value)
-          : key == 'floorIds' && value is List
-              ? [for (final v in value) id(v)]
-              : value
+      key: read(key, value)
   };
 }
 
@@ -78,12 +106,18 @@ final engineActions = <AppAction>[
       try {
         decoded =
             decodeArguments(spec, _withIds(ctx, args.object('arguments')));
+      } on _NoSuchName catch (e) {
+        return ActionResult.fail(ActionCodes.unknownEntity,
+            say: {'param': e.param});
       } on BadArgument catch (e) {
         return ActionResult.fail(badCommandArguments, say: {
           'message': e.toString(),
           'parameters': spec.toJson()['parameters'],
         });
       }
+      // An id the model makes up could be one it used before, and with it
+      // the name of the piece it deleted.
+      if (spec.kind == 'AddFurniture') decoded.remove('id');
       final before = _ids(host.document);
       return switch (host.runDesign(spec.kind, decoded)) {
         Applied() => ActionResult.ok(

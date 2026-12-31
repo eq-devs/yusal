@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 "Delete o1 and o2" deleted o1 and o3: the assistant's short names were places in a list that was counted again after every step. A name is given to one thing once and never again (`VoiceNames`), a gone one fails, and a call may only use names the assistant was told. → `test/voice/names_test.dart`.
 - 2026-12-31 A stair moved on the plan became another stair: it was taken out and put down with a new id, so whatever was said of it before no longer found it. `PlaceStair` puts it down as itself. → `test/stair_object_test.dart` 'a stair moves and leaves nothing behind'.
 - 2026-12-31 The price as one page came with its own words: an exact total in its bar over example prices, "for a professional: none that we found" over a footing made smaller, no engineer beside what that saves, and no way to buying and paying. A new page over the same money keeps the rules of the one before. → `test/cost/price_work_test.dart`.
 - 2026-12-31 The same offer of a builder taken twice was a million tenge less: the floor's price had taken in the screed, so the second time there was no screed to add. An offer is measured against the house without the prices that hide a line (`withoutFoldedPrices`), and prices that find no place are said ("36 / 37"). → `test/builder_prices_test.dart` 'the same offer taken twice is the same sum'.

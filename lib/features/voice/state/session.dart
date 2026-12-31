@@ -226,11 +226,20 @@ class VoiceSession extends ChangeNotifier {
     }
   }
 
-  Map<String, Object?> _context() => voiceContext(actions: [
-        for (final a in executor.registry
-            .offered(VoiceScreens.context(repos, loggedIn: loggedIn())))
-          a.id
-      ]);
+  /// The names the server has been told in this conversation, and what
+  /// it was last told is on screen.
+  final _told = <String>{};
+  List<Entity> _seen = const [];
+
+  Map<String, Object?> _context() {
+    _seen = VoiceScreens.current?.entities ?? const [];
+    _told.addAll([for (final e in _seen) e.alias]);
+    return voiceContext(actions: [
+      for (final a in executor.registry
+          .offered(VoiceScreens.context(repos, loggedIn: loggedIn())))
+        a.id
+    ]);
+  }
 
   /// Runs a batch in order. After a failure, or once the user stops it,
   /// the rest are reported as skipped.
@@ -241,7 +250,8 @@ class VoiceSession extends ChangeNotifier {
       final result = halted || _stop
           ? const ActionResult.fail(VoiceCodes.skipped)
           : await executor.run(call.action, call.args,
-              VoiceScreens.context(repos, loggedIn: loggedIn()),
+              VoiceScreens.context(repos,
+                  loggedIn: loggedIn(), told: _told, seen: _seen),
               source: Source.voice);
       halted = halted || !result.ok;
       steps = [...steps, VoiceStep(executor.registry[call.action], result)];

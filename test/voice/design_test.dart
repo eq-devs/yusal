@@ -8,6 +8,7 @@ import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/voice/model/action.dart';
+import 'package:yusal/features/voice/model/names.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
@@ -18,6 +19,9 @@ import 'package:yusal/features/voice/state/screen.dart';
 import '../storage_test.dart' show MemoryFiles;
 
 void main() {
+  // The names count from 1 in every test.
+  setUp(() => VoiceScreens.names = VoiceNames());
+
   final executor = ActionExecutor(appActions, confirm: (_, __) async => true);
   final repos = MockBackend(
       clock: MockClock(DateTime.utc(2026, 11, 3, 9)),

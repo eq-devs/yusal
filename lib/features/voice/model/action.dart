@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show BuildContext;
 
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/shared/state/session.dart';
+import 'package:yusal/features/voice/model/names.dart';
 
 /// One piece of wording in the app's languages. English, Kyrgyz and Uzbek
 /// fall back to Russian where they are missing.
@@ -109,7 +110,8 @@ class Param {
 }
 
 /// Something the current screen shows that an action can act on. [alias]
-/// is the short name given to the language model ("r1", "w3").
+/// is the short name given to the language model ("r1", "w3"), which no
+/// other thing ever gets ([VoiceNames]).
 class Entity {
   const Entity(this.kind, this.id,
       {required this.alias, this.title = '', this.type = '', this.size = 0});
@@ -136,10 +138,17 @@ class ActionContext {
       {required this.repos,
       required this.loggedIn,
       this.entities = const [],
+      this.told,
+      this.seen,
       this.page});
   final VoiceRepositories repos;
   final bool loggedIn;
   final List<Entity> entities;
+
+  /// The names the language model has been told, and what it last saw on
+  /// screen: a call can mean nothing else. Null when a button calls.
+  final Set<String>? told;
+  final List<Entity>? seen;
 
   /// The page the user is on, for actions that navigate from it.
   final BuildContext? page;
@@ -147,9 +156,16 @@ class ActionContext {
   bool has(String kind) => entities.any((e) => e.kind == kind);
 
   /// The entity of [kind] whose alias or id is [ref].
-  Entity? find(String kind, String ref) => entities
-      .where((e) => e.kind == kind && (e.alias == ref || e.id == ref))
-      .firstOrNull;
+  Entity? find(String kind, String ref) {
+    final all = entities.where((e) => e.kind == kind);
+    final named = all
+        .where((e) => e.alias == ref && (told?.contains(ref) ?? true))
+        .firstOrNull;
+    if (named != null || (told != null && VoiceNames.looksLike(ref))) {
+      return named;
+    }
+    return all.where((e) => e.id == ref).firstOrNull;
+  }
 
   /// The entities of [kind] that [ref] names: an alias or id, or a type
   /// ("bedroom"), which may add ":largest" or ":smallest". More than one
@@ -157,6 +173,20 @@ class ActionContext {
   List<Entity> match(String kind, String ref) {
     final exact = find(kind, ref);
     if (exact != null) return [exact];
+    final now = _ofType(entities, kind, ref);
+    final then = _ofType(seen ?? const [], kind, ref);
+    if (then.isEmpty || now.length != 1) return now;
+    if (then.length == 1 && then.single.id == now.single.id) return now;
+    // An earlier call of the same answer, or a hand, changed which one
+    // fits: the one meant is the one that was seen, so ask.
+    final still = [
+      for (final e in entities)
+        if (e.id != now.single.id && then.any((t) => t.id == e.id)) e
+    ];
+    return still.isEmpty ? const [] : [now.single, ...still];
+  }
+
+  static List<Entity> _ofType(List<Entity> entities, String kind, String ref) {
     final parts = ref.split(':');
     final same = [
       for (final e in entities)

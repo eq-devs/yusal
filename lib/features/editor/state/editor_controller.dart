@@ -32,6 +32,7 @@ class EditorController extends ChangeNotifier {
       required this.projectId,
       this.onFirstSaveFailure})
       : history = DesignHistory(document) {
+    store.opened(projectId);
     derive();
   }
 
@@ -220,6 +221,7 @@ class EditorController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _timer?.cancel();
+    store.closed(projectId);
     super.dispose();
   }
 }

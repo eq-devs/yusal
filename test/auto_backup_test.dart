@@ -334,6 +334,81 @@ void main() {
       expect(book(await other.openProject(id)), {'b1'});
     });
 
+    /// What the account got from the other phone, looked for from this one.
+    Future<void> look() async {
+      await store.listProjects();
+      await settle();
+    }
+
+    test('a house changed on the other phone alone arrives, the old one kept',
+        () async {
+      final id = await shared();
+      await other.renameProject(id, 'Екі');
+      await pumpEventQueue();
+      await otherAuto.flush();
+      final there = cloud.kept[id];
+      await on(store);
+      await look();
+      expect((await store.openProject(id)).meta.name, 'Екі');
+      final old = await store.versions(id);
+      expect((await store.readVersion(id, old.first))!.meta.name, 'Үй');
+      expect(cloud.kept[id], same(there), reason: 'nothing is sent back');
+      expect(store.notBackedUp.value, isEmpty);
+      // One step on, the next change goes up from here as from there.
+      await store.renameProject(id, 'Үш');
+      await settle();
+      expect(cloud.kept[id]!.name, 'Үш');
+    });
+
+    test('a version kept a minute ago does not stop the old one being kept',
+        () async {
+      final id = await shared();
+      await on(store);
+      await store.renameProject(id, 'Бір');
+      await settle();
+      final mine = cloud.kept[id]!;
+      await on(other);
+      await other.listProjects();
+      await pumpEventQueue();
+      await otherAuto.flush();
+      await other.renameProject(id, 'Екі');
+      await pumpEventQueue();
+      await otherAuto.flush();
+      expect(cloud.kept[id], isNot(same(mine)));
+      await on(store);
+      await look();
+      expect((await store.openProject(id)).meta.name, 'Екі');
+      final old = await store.versions(id);
+      expect((await store.readVersion(id, old.first))!.meta.name, 'Бір');
+    });
+
+    test('a house open in the editor is not changed under it', () async {
+      final id = await shared();
+      await other.renameProject(id, 'Екі');
+      await pumpEventQueue();
+      await otherAuto.flush();
+      await on(store);
+      store.opened(id);
+      await look();
+      expect((await store.openProject(id)).meta.name, 'Үй');
+      store.closed(id);
+      await look();
+      expect((await store.openProject(id)).meta.name, 'Екі');
+    });
+
+    test('a house changed while the newer copy was on its way stays', () async {
+      final id = await shared();
+      await other.renameProject(id, 'Екі');
+      await pumpEventQueue();
+      await otherAuto.flush();
+      final there = cloud.kept[id];
+      await on(store);
+      cloud.meanwhile = () => store.renameProject(id, 'Осында');
+      await look();
+      expect((await store.openProject(id)).meta.name, 'Осында');
+      expect(cloud.kept[id], same(there), reason: 'both changed: asked about');
+    });
+
     test('a house changed while two books are put together stays', () async {
       final id = await shared();
       await pay(other, id, 'b1');

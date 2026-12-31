@@ -10,6 +10,7 @@ import 'package:yusal/features/backup/state/backup.dart';
 
 export 'package:yusal/features/backup/state/backup.dart' show BackupMarks;
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/storage/house_import.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -101,6 +102,7 @@ class _BackupTile extends StatelessWidget {
     final name = e?.document.meta.name ?? cloud!.name;
 
     late Future<void> Function() resolveConflict;
+    final untouched = tr3('本地设计未受影响', 'Жергілікті жоба сақталды', 'Локальный проект не затронут', "The local design wasn't touched", ky: 'Түзмөктөгү долбоорго тийилген жок', uz: 'Qurilmadagi loyihaga tegilmadi');
 
     Future<void> upload({bool force = false}) async {
       var doc = e!.document;
@@ -138,8 +140,67 @@ class _BackupTile extends StatelessWidget {
           await resolveConflict();
         } else {
           toast(context,
-              '${failureText(f)} · ${tr3('本地设计未受影响', 'Жергілікті жоба сақталды', 'Локальный проект не затронут', "The local design wasn't touched", ky: 'Түзмөктөгү долбоорго тийилген жок', uz: 'Qurilmadagi loyihaga tegilmadi')}');
+              '${failureText(f)} · $untouched');
         }
+      }
+    }
+
+    /// The account's copy, read; null, with the reason said, when there is
+    /// none to use or another account signed in meanwhile.
+    Future<HouseDocument?> fromCloud(String account) async {
+      if (cloud == null) return null;
+      final c = await attempt(
+          context,
+          () async =>
+              await context
+                  .read(backupRepositoryProvider)
+                  .backup(cloud.projectId) ??
+              (throw const ApiFailure(ApiCodes.notFound)));
+      if (!context.mounted || context.session.currentAccount?.id != account) {
+        return null;
+      }
+      if (c == null) return null;
+      final loaded = loadHouse(utf8.encode(c.houseText));
+      if (needsNewerApp(loaded)) {
+        toast(context, corruptReason(newerFile));
+      } else if (!loaded.isSuccess) {
+        toast(
+            context,
+            tr3('不支持这个备份的版本，原文件没动。', 'Бұл нұсқа қолдау көрсетілмейді.', 'Версия файла не поддерживается; ничего не изменено.', "This file version isn't supported; nothing changed.", ky: 'Файлдын бул версиясы колдоого алынбайт; эч нерсе өзгөргөн жок.', uz: 'Faylning bu versiyasi qoʻllab-quvvatlanmaydi; hech narsa oʻzgarmadi.'));
+      }
+      return loaded.document;
+    }
+
+    /// Only the cloud copy changed since the two were one: it takes this
+    /// one's place, and this one stays as an earlier version.
+    Future<void> takeCloud() async {
+      final reload = PlatformReload.of(context);
+      final account = context.session.currentAccount?.id;
+      if (account == null) return;
+      if (store.isOpen(e!.id)) {
+        toast(context, tr3('先关掉这个设计', 'Алдымен жобаны жабыңыз', 'Сначала закройте проект', 'Close the design first', ky: 'Адегенде долбоорду жабыңыз', uz: 'Avval loyihani yoping'));
+        return;
+      }
+      final theirs = await fromCloud(account);
+      if (theirs == null) return;
+      var taken = false;
+      try {
+        taken = await takeNewer(store, e.id,
+            mine: e.document,
+            theirs: theirs,
+            account: store.currentOwner?.call());
+      } on StorageFailure catch (f, s) {
+        FirebaseSetup.report(f, s, where: 'backup.take_newer');
+      }
+      if (taken) store.setBackedUp(e.id, true);
+      reload?.bump();
+      await onRestored();
+      if (context.mounted) {
+        toast(
+            context,
+            taken
+                ? tr3('已更新，原来的在“以前的版本”里', 'Жаңартылды. Ескісі «Бұрынғы нұсқаларда»', 'Обновлено. Старая — в «Прежних версиях»', 'Updated. The old one is in Earlier versions', ky: 'Жаңыртылды. Эскиси «Мурунку версияларда»', uz: 'Yangilandi. Eskisi «Oldingi versiyalar»da')
+                : untouched);
       }
     }
 
@@ -149,27 +210,8 @@ class _BackupTile extends StatelessWidget {
       final reload = PlatformReload.of(context);
       final account = context.session.currentAccount?.id;
       if (account == null || cloud == null) return;
-      final c = await attempt(
-          context,
-          () async =>
-              await context
-                  .read(backupRepositoryProvider)
-                  .backup(cloud.projectId) ??
-              (throw const ApiFailure(ApiCodes.notFound)));
-      if (!context.mounted || context.session.currentAccount?.id != account) {
-        return;
-      }
-      if (c == null) return;
-      final loaded = loadHouse(utf8.encode(c.houseText));
-      if (!loaded.isSuccess) {
-        if (context.mounted) {
-          toast(
-              context,
-              tr3('不支持这个备份的版本，原文件没动。', 'Бұл нұсқа қолдау көрсетілмейді.', 'Версия файла не поддерживается; ничего не изменено.', "This file version isn't supported; nothing changed.", ky: 'Файлдын бул версиясы колдоого алынбайт; эч нерсе өзгөргөн жок.', uz: 'Faylning bu versiyasi qoʻllab-quvvatlanmaydi; hech narsa oʻzgarmadi.'));
-        }
-        return;
-      }
-      final doc = loaded.document!;
+      final doc = await fromCloud(account);
+      if (doc == null) return;
       final id = await store.createProject(
           copy
               ? composeDocument(
@@ -203,20 +245,20 @@ class _BackupTile extends StatelessWidget {
               'Changed both here and in the cloud', ky: 'Бул жерде да, булутта да өзгөртүлгөн', uz: 'Bu yerda ham, bulutda ham oʻzgartirilgan'),
           [
             (
-              'local',
-              tr3(
-                  '用本机版本覆盖云端（本机 ${e!.document.meta.updatedAt.substring(0, 16)}）',
-                  'Бұлтқа осы құрылғыны жазу',
-                  'Записать в облако версию с этого устройства',
-                  "Write this device's version to the cloud", ky: 'Бул түзмөктүн версиясын булутка жазуу', uz: 'Bu qurilma versiyasini bulutga yozish')
-            ),
-            (
               'copy',
               tr3(
                   '把云端版本恢复为副本（云端 ${fmtDay(cloud?.backedUpAt)}）',
                   'Бұлт нұсқасын көшірме етіп алу',
                   'Восстановить облачную версию как копию',
                   'Restore the cloud version as a copy', ky: 'Булуттагы версияны көчүрмө катары калыбына келтирүү', uz: 'Bulutdagi versiyani nusxa sifatida tiklash')
+            ),
+            (
+              'local',
+              tr3(
+                  '用本机版本覆盖云端（本机 ${e!.document.meta.updatedAt.substring(0, 16)}）',
+                  'Бұлтқа осы құрылғыны жазу',
+                  'Записать в облако версию с этого устройства',
+                  "Write this device's version to the cloud", ky: 'Бул түзмөктүн версиясын булутка жазуу', uz: 'Bu qurilma versiyasini bulutga yozish')
             ),
           ]);
       if (choice == 'local') await upload(force: true);
@@ -245,7 +287,13 @@ class _BackupTile extends StatelessWidget {
     };
     final diverged = state == BackupState.diverged;
     // The one thing to do about it, beside its name.
-    final action = e != null && state != BackupState.inSync
+    final action = state == BackupState.cloudNewer
+        ? BusyButton(
+            expand: false,
+            outlined: true,
+            onPressed: takeCloud,
+            label: tr3('取回新版', 'Жаңасын алу', 'Взять новую', 'Get the newer one', ky: 'Жаңысын алуу', uz: 'Yangisini olish'))
+        : e != null && state != BackupState.inSync
         ? OutlinedButton(
             onPressed: diverged ? resolveConflict : upload,
             child: Text(diverged

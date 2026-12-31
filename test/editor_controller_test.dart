@@ -136,4 +136,13 @@ void main() {
       c.dispose();
     }
   });
+
+  test('while a design is open the store knows it', () {
+    final store = ProjectStore(fileSystem: MemoryFiles());
+    final c =
+        EditorController(document: _house(), store: store, projectId: 'p');
+    expect(store.isOpen('p'), isTrue);
+    c.dispose();
+    expect(store.isOpen('p'), isFalse);
+  });
 }

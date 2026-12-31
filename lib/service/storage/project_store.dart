@@ -141,6 +141,13 @@ class ProjectStore {
         : {..._notBackedUp.value, id};
   }
 
+  /// Designs open in an editor. It holds a whole house of its own and saves
+  /// that over what is here, so no other house is put in place meanwhile.
+  final _open = <String>[];
+  void opened(String id) => _open.add(id);
+  void closed(String id) => _open.remove(id);
+  bool isOpen(String id) => _open.contains(id);
+
   /// Whether design [id] belongs to [account].
   Future<bool> ownedBy(String id, String account) async =>
       owners == null || (await owners!.load())?[id] == account;
@@ -561,12 +568,21 @@ class ProjectStore {
 
   /// Takes the account's copy [doc] of design [id] as it is, its time
   /// included. False, changing nothing, when the design here was saved
-  /// since [over].
+  /// since [over]. [otherHouse] says it is not the same house: then it is
+  /// not put under an open editor, and the one here is first kept as an
+  /// earlier version, however recent the last one is.
   Future<bool> takeCopy(String id, HouseDocument doc,
-          {required String over}) =>
+          {required String over, bool otherHouse = false}) =>
       _inTurn(() async {
         await _checkOwner(id);
-        if (await _savedSince(id, over)) return false;
+        final now = await openProject(id);
+        if (now.meta.updatedAt != over) return false;
+        if (otherHouse) {
+          if (!await _keepVersion(id, now, always: true)) {
+            throw const StorageFailure('IO_ERROR', 'The old one was not kept');
+          }
+          if (isOpen(id)) return false;
+        }
         await _write(id, doc);
         return true;
       });

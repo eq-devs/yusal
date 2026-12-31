@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/document/site_records.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/service/firebase_setup.dart';
@@ -40,6 +42,32 @@ abstract final class BackupMarks {
   static Future<void> writeSent(String id, String updatedAt,
           {required String account}) =>
       write('$id-sent', updatedAt, account: account);
+}
+
+/// Puts [theirs], the account's copy of design [id], in place of [mine],
+/// which has not changed since the two were one. [mine] stays as an earlier
+/// version. False, changing nothing, when the design is open or was saved
+/// meanwhile.
+Future<bool> takeNewer(ProjectStore store, String id,
+    {required HouseDocument mine,
+    required HouseDocument theirs,
+    required String? account}) async {
+  var whole = withEventsOf(theirs, mine);
+  if (!identical(whole, theirs)) {
+    // An entry the account lacks makes it newer than the account's.
+    whole = composeDocument(
+        Meta(
+            name: theirs.meta.name,
+            createdAt: theirs.meta.createdAt,
+            updatedAt: DateTime.now().toUtc().toIso8601String()),
+        extractDesignState(whole));
+  }
+  if (!await store.takeCopy(id, whole,
+      over: mine.meta.updatedAt, otherHouse: true)) {
+    return false;
+  }
+  await BackupMarks.write(id, theirs.meta.updatedAt, account: account);
+  return true;
 }
 
 /// One design on the backup page: on this device, in the cloud, or both,

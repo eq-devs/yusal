@@ -397,7 +397,8 @@ void main() {
     final byStage = b.stages.values
         .expand((l) => l)
         .fold(0.0, (s, m) => s + m.amount * b.buyShare(m.key));
-    expect(byStage, closeTo(b.purchase, 1));
+    // Each product on the list is rounded to a tenge, half of one at most.
+    expect(byStage, closeTo(b.purchase, b.estimate.purchases.length / 2));
     // Every stage's products are bought in a stage the house is built in.
     final known = {for (final l in stageCosts.values) ...l};
     expect(b.stages.keys.every(known.contains), true,

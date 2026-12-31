@@ -1,9 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/build_schedule.dart';
+import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
+import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_story.dart';
+import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_walls.dart';
 import 'package:yusal/features/editor/engine/core/analysis/wall_cost.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
@@ -80,7 +83,19 @@ void main() {
             .where((c) =>
                 c.line.key == 'blockAerated' && c.line.parts.containsKey(part))
             .fold(0.0, (s, c) => s + (c.line.parts[part] ?? 0));
-        expect(laid, list.round(), reason: part);
+        // The parapet stands over the walls and is no wall of them.
+        final t = structuralThickness(doc);
+        final parapet = part != 'outerWalls'
+            ? 0.0
+            : (outlineLength(derived.floors.last.base) - 4 * t) *
+                (doc.roof.parapetHeight! - doc.defaults.slabThickness) *
+                t /
+                1e9 *
+                piecesPerM3(
+                    MasonryUnit.aerated,
+                    doc.extras.cost.details.block(MasonryUnit.aerated),
+                    t);
+        expect(laid, (list - parapet).round(), reason: part);
       }
     });
 

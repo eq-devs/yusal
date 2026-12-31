@@ -33,7 +33,21 @@ void main() {
     final rows = b.parts
         .expand((p) => p.rows)
         .fold(0.0, (s, r) => s + r.amount);
-    expect(rows, closeTo(list.fold(0.0, (s, m) => s + m.total), 1));
+    // A product's sum is rounded to a tenge on the list, not in the parts:
+    // each may differ by half of one.
+    for (final m in list) {
+      final inParts = b.parts
+          .expand((p) => p.rows)
+          .where((r) => r.key == m.line.key)
+          .fold(0.0, (s, r) => s + r.amount);
+      final listed =
+          list.where((o) => o.line.key == m.line.key).toList();
+      expect(inParts,
+          closeTo(listed.fold(0.0, (s, o) => s + o.total), listed.length / 2),
+          reason: m.key);
+    }
+    expect(rows,
+        closeTo(list.fold(0.0, (s, m) => s + m.total), list.length / 2));
     final names = b.parts.map((p) => p.part).toList();
     for (final p in ['foundation', 'outerWalls', 'innerWalls', 'roof']) {
       expect(names, contains(p));

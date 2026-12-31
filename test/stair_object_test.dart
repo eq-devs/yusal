@@ -92,6 +92,8 @@ void main() {
     expect(ys(doc), [0, 8400, 12000]);
     // Nudged by a hand's width: its own old lines are not in the way.
     final moved = doc.floors.first.stairs.single.id;
+    // The same stair, so what was said of it still holds.
+    expect(moved, id);
     doc = run(doc, 'PlaceStair',
         {...at(doc, 7300, 8100, 9700, 11500), 'stairId': moved});
     expect(xs(doc), [0, 7300, 9700, 10000]);

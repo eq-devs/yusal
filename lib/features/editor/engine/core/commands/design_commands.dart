@@ -791,8 +791,9 @@ HouseDocument _addStair(
   final floorId = args['floorId'] as String;
   final region = args['region'] as AxisRectangle;
   final cleared = _clearUnderStair(doc, floorId, region, newId);
-  final stair = _stair(newId(), region, args['type'] as StairType,
-      StairEdge.bottom, StairTurn.left);
+  // One that moves is put down again as itself (placeStair).
+  final stair = _stair(args['stairId'] as String? ?? newId(), region,
+      args['type'] as StairType, StairEdge.bottom, StairTurn.left);
   return _editFloor(
       cleared, floorId, (f) => f.copyWith(stairs: [...f.stairs, stair]));
 }

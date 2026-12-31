@@ -154,6 +154,13 @@ void main() {
     expect(at('draft-stage-walls'), findsOneWidget);
     expect(at('draft-stage-prep'), findsOneWidget);
     expect(at('draft-warm'), findsOneWidget);
+    // Every difference can be checked against the two sums beside it.
+    final shown = e.draftSumNow!;
+    expect(
+        t.widget<Text>(at('draft-alone-outerUnit')).data,
+        e.costSigned(
+            (shown.after.total.round() - shown.before.total.round()) + 0.0,
+            shown.after.currency));
     await snap(t, '07-review');
 
     await t.ensureVisible(at('draft-warm'));
@@ -176,6 +183,13 @@ void main() {
     expect(e.history.present.extras.cost.outerUnit, MasonryUnit.brick);
     expect(at('draft-bar'), findsNothing);
     await snap(t, '09-taken');
+    // One step back is the house as it was, and one forth the change.
+    await t.tap(at('work-undo'));
+    await t.pumpAndSettle();
+    expect(e.estimate.total, closeTo(total, 0.01));
+    await t.tap(at('work-redo'));
+    await t.pumpAndSettle();
+    expect(e.estimate.total, closeTo(total + sum.together, 0.01));
   });
 
   testWidgets('one change let go on the page of changes; the last one '
@@ -220,6 +234,7 @@ void main() {
     expect(e.priceDraft.isEmpty, isTrue);
     expect(e.estimate.total, total);
     await t.ensureVisible(at('try-more'));
+    await t.pumpAndSettle();
     await t.tap(at('try-more'));
     await t.pumpAndSettle();
     expect(at('try-u'), findsOneWidget);
@@ -255,9 +270,63 @@ void main() {
     expect(e.draftSumNow!.together, greaterThan(0));
     expect(at('try-delta'), findsOneWidget);
     await snap(t, '12-footing');
+    await t.ensureVisible(at('footing-back'));
+    await t.pumpAndSettle();
     await t.tap(at('footing-back'));
     await t.pumpAndSettle();
     expect(e.priceDraft.isEmpty, isTrue);
+  });
+
+  testWidgets('a draft kept as a plan is a house of its own: set against '
+      'the house now, renamed, copied, let go', (t) async {
+    await open(t);
+    final total = e.estimate.total;
+    e.tryChange(DraftChange.choice('outerUnit', MasonryUnit.brick));
+    await t.pumpAndSettle();
+    final more = e.draftSumNow!.together;
+    await e.keepDraftAsPlan('Кірпіш');
+    await t.pumpAndSettle();
+    expect(e.priceDraft.isEmpty, isTrue);
+    expect(e.estimate.total, total);
+
+    await t.ensureVisible(at('work-plans'));
+    await t.pumpAndSettle();
+    await t.tap(at('work-plans'));
+    await t.pumpAndSettle();
+    expect(e.costOpen, 'plans');
+    expect(find.byKey(const ValueKey('plan-Кірпіш')), findsOneWidget);
+    expect(e.costPlanToday(e.costPlans!.single).total,
+        closeTo(total + more, 1));
+    await snap(t, '13-plans');
+
+    expect(await e.renamePlan(e.costPlans!.single, 'Қызыл кірпіш'), isTrue);
+    await e.copyPlan(e.costPlans!.single);
+    await t.pumpAndSettle();
+    expect([for (final p in e.costPlans!) p.name],
+        ['Қызыл кірпіш', 'Қызыл кірпіш 2']);
+    // Two plans never share a name.
+    expect(await e.renamePlan(e.costPlans!.last, 'Қызыл кірпіш'), isFalse);
+    // They are kept beside the design, not only on screen.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(e.costPlansKey), contains('Қызыл кірпіш 2'));
+
+    await t.tap(find.byKey(const ValueKey('plan-Қызыл кірпіш')));
+    await t.pumpAndSettle();
+    expect(e.costOpen, 'compare:Қызыл кірпіш');
+    expect(at('compare-delta'), findsOneWidget);
+    await snap(t, '14-compare');
+    await t.ensureVisible(at('compare-take'));
+    await t.pumpAndSettle();
+    await t.tap(at('compare-take'));
+    await t.pumpAndSettle();
+    expect(e.history.present.extras.cost.outerUnit, MasonryUnit.brick);
+    expect(e.estimate.total, closeTo(total + more, 1));
+    e.undo();
+    await t.pumpAndSettle();
+    expect(e.estimate.total, closeTo(total, 0.01));
+
+    await e.dropPlan(e.costPlans!.first);
+    expect([for (final p in e.costPlans!) p.name], ['Қызыл кірпіш 2']);
   });
 
   testWidgets('the pages before it are still there', (t) async {

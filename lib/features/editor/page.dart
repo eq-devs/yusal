@@ -707,6 +707,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// device (null until loaded) and the one open.
   CostChoicesCache? costChoicesCache;
   List<SavedPlan>? costPlans;
+  String? planNote;
 
   /// What is tried on the house on the price pages and not yet taken,
   /// whether what was put away of it has been read, and what it comes to

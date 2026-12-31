@@ -34,6 +34,7 @@ export 'cost/price_home.dart';
 export 'cost/price_work.dart';
 export 'cost/price_draft_page.dart';
 export 'cost/price_try.dart';
+export 'cost/price_plans.dart';
 export 'cost/price_house.dart';
 export 'cost/price_items.dart';
 export 'cost/price_sheet.dart';

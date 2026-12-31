@@ -291,8 +291,8 @@ extension PriceTryPart on HouseEditorState {
     final cur = b.estimate.currency;
     final c = comparePlans(a.estimate, b.estimate);
     Color sign(num v) => v < 0 ? t.ok : t.warnText;
-    // The same figure as on every other page: rounded once.
-    final more = b.estimate.total - a.estimate.total;
+    // The same figure as on every other page.
+    final more = shownGap(b.estimate.total, a.estimate.total);
     final trips = (
       a.estimate.trips.fold(0.0, (s, l) => s + l.trips).round(),
       b.estimate.trips.fold(0.0, (s, l) => s + l.trips).round()
@@ -362,7 +362,10 @@ extension PriceTryPart on HouseEditorState {
                 '${warm.to} mm of insulation, to stay as warm',
                 ky: 'Азыркыдай жылуу болуш үчүн жылуулагыч ${warm.to} mm',
                 uz: 'Hozirgidek issiq boʻlishi uchun izolyatsiya ${warm.to} mm'),
-            costSigned(warm.together - (b.sum?.together ?? 0), cur),
+            costSigned(
+                shownGap(a.estimate.total - (a.sum?.together ?? 0) + warm.together,
+                    b.estimate.total),
+                cur),
             key: const Key('try-warm-cost')),
       ],
       _More(

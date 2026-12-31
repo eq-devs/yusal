@@ -43,6 +43,11 @@ extension PriceDraftPart on HouseEditorState {
     return sum;
   }
 
+  /// How far [after] is from [before] as the two are shown: a difference a
+  /// person can check by taking one figure on the page from the other.
+  double shownGap(double after, double before) =>
+      (after.round() - before.round()) + 0.0;
+
   /// The house with [draft] on it, whatever is tried now: for setting one
   /// way beside another before either is tried.
   ({HouseDocument doc, CostEstimate estimate, DraftSum? sum}) houseWith(

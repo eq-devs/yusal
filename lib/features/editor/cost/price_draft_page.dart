@@ -71,6 +71,14 @@ extension PriceDraftPagePart on HouseEditorState {
     final cur = sum.after.currency;
     final base = history.present;
     final many = sum.draft.changes.length > 1;
+    final was = sum.before.total;
+    final together = shownGap(sum.after.total, was);
+    double alone(String slot) => shownGap(was + (sum.alone[slot] ?? 0), was);
+    final j = journeyFor(0);
+    double stage(String s, double more) {
+      final at = j.of(s)?.step.amount ?? 0;
+      return shownGap(at + more, at);
+    }
     Color sign(double v) => v < 0 ? t.ok : t.warnText;
     final warm = sum.keepWarm;
     final trips = (sum.tripsBefore.round(), sum.tripsAfter.round());
@@ -95,16 +103,16 @@ extension PriceDraftPagePart on HouseEditorState {
             _changeRow(
                 slot: c.slot,
                 about: '${_slotValue(c.slot, base)} → ${_slotValue(c.slot, sum.doc)}',
-                amount: costSigned(sum.alone[c.slot] ?? 0, cur),
-                color: sign(sum.alone[c.slot] ?? 0)),
+                amount: costSigned(alone(c.slot), cur),
+                color: sign(alone(c.slot))),
           if (many)
             factRow(
                 tr3('一起算', 'Бәрі бірге', 'Всё вместе', 'All together',
                     ky: 'Баары чогуу', uz: 'Hammasi birga'),
-                costSigned(sum.together, cur),
+                costSigned(together, cur),
                 key: const Key('draft-together'),
                 strong: true,
-                color: sign(sum.together)),
+                color: sign(together)),
         ]),
         if (sum.refused.isNotEmpty)
           warnLine(
@@ -126,7 +134,7 @@ extension PriceDraftPagePart on HouseEditorState {
                 about: e.key == 'prep' && trips.$1 != trips.$2
                     ? '${costLineName('delivery')}: ${trips.$1} → ${trips.$2} $tripsName'
                     : '',
-                amount: costSigned(e.value, cur),
+                amount: costSigned(stage(e.key, e.value), cur),
                 onTap: () {
                   costBackStep();
                   openStop(e.key);
@@ -159,12 +167,12 @@ extension PriceDraftPagePart on HouseEditorState {
               style: TextStyle(fontSize: 15, height: 1.35, color: t.ink)),
           factRow(
               '$insulationName ${warm.from} → ${warm.to} mm',
-              costSigned(warm.together - sum.together, cur),
+              costSigned(shownGap(was + warm.together, sum.after.total), cur),
               key: const Key('draft-warm-cost')),
           factRow(
               tr3('那样一共', 'Сонда барлығы', 'Тогда всего', 'In all then',
                   ky: 'Ошондо баары', uz: 'Shunda jami'),
-              costSigned(warm.together, cur),
+              costSigned(shownGap(was + warm.together, was), cur),
               strong: true,
               color: sign(warm.together)),
           Align(

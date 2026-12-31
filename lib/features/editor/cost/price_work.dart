@@ -64,13 +64,18 @@ extension PriceWorkPart on HouseEditorState {
                     left: 0,
                     right: 0,
                     child: _workBar(context, stage, sum)),
-                PositionedDirectional(
+                // At the foot of the house: clear of what is said at the top.
+                AnimatedPositionedDirectional(
+                    duration: slow,
+                    curve: Curves.easeOutCubic,
                     start: 10,
-                    top: safeInsets.top + 52,
+                    bottom: sheet + 10,
                     child: _WorkTools(
                         lift: stage == null ? workLift : null,
                         glass: workGlass,
-                        high: math.max(0.0, house - safeInsets.top - 52 - 34))),
+                        onUndo: history.canUndo ? undo : null,
+                        onRedo: history.canRedo ? redo : null,
+                        high: math.max(0.0, house - safeInsets.top - 52 - 40))),
                 AnimatedPositioned(
                     duration: slow,
                     curve: Curves.easeOutCubic,
@@ -100,21 +105,10 @@ extension PriceWorkPart on HouseEditorState {
     final k = StageLook.of(context);
     final t = Tokens.of(context);
     final e = sum?.after ?? estimate;
-    final more = sum?.together ?? 0;
-    return SizedBox(
-        height: 44,
-        child: Row(children: [
-          const SizedBox(width: 6),
-          priceBack(),
-          Expanded(
-              child: Text(PriceHomePart(this).houseSize,
-                  key: const Key('price-size'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600))),
-          if (stage != null || sum != null)
-            Padding(
+    final more =
+        sum == null ? 0.0 : shownGap(sum.after.total, sum.before.total);
+    final narrow = sum != null && MediaQuery.sizeOf(context).width < 360;
+    final pill = Padding(
                 padding: const EdgeInsetsDirectional.only(start: 8),
                 child: Material(
                     color: t.panel,
@@ -146,7 +140,28 @@ extension PriceWorkPart on HouseEditorState {
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                     color: k.ink,
-                                    fontFeatures: stageFigures)))))),
+                                    fontFeatures: stageFigures))))));
+    return SizedBox(
+        height: 44,
+        child: Row(children: [
+          const SizedBox(width: 6),
+          priceBack(),
+          // On a narrow phone the sum stays whole and the size gives way.
+          if (!narrow)
+            Expanded(
+                child: Text(PriceHomePart(this).houseSize,
+                    key: const Key('price-size'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600))),
+          if (narrow)
+            Expanded(
+                child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FittedBox(fit: BoxFit.scaleDown, child: pill)))
+          else if (stage != null || sum != null)
+            pill,
           if (stage == null && sum == null) ...[
             priceButton(
                 key: const Key('cost-lens-list'),
@@ -269,8 +284,8 @@ extension PriceWorkPart on HouseEditorState {
                           (stop.step.amount + (sum?.stages[s] ?? 0)).round())
                       : atLeast(groupDigits(
                           (stop.step.amount + (sum?.stages[s] ?? 0)).round())),
-              more: _signed(sum?.stages[s]),
-              up: (sum?.stages[s] ?? 0) > 0,
+              more: _signed(_stageGap(stop, sum)),
+              up: _stageGap(stop, sum) > 0,
               onTap: () => openStop(s))
         else if (s != 'handover' && s != 'site')
           _WorkLine(
@@ -281,8 +296,20 @@ extension PriceWorkPart on HouseEditorState {
               price: leftOutName,
               out: true,
               onTap: openScope),
+      Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: factRow(
+              plansTitle, '${(costPlans ?? const []).length}',
+              key: const Key('work-plans'),
+              onTap: () => openCostPage('plans'))),
       SizedBox(height: 10 + safeInsets.bottom),
     ];
+  }
+
+  /// What the draft adds to the stage of [stop], as its two sums show it.
+  double _stageGap(JourneyStop stop, DraftSum? sum) {
+    final more = sum?.stages[stop.stage] ?? 0;
+    return shownGap(stop.step.amount + more, stop.step.amount);
   }
 
   String _signed(double? v) => v == null || v.abs() < 1
@@ -294,8 +321,9 @@ extension PriceWorkPart on HouseEditorState {
     final t = Tokens.of(context);
     final stop = j.of(s);
     if (stop == null) return const [];
-    final more = sum?.stages[s] ?? 0;
-    final amount = itemMoney(stop.step.amount + more);
+    final more = _stageGap(stop, sum);
+    final amount =
+        itemMoney(stop.step.amount + (sum?.stages[s] ?? 0));
     return [
       Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -357,7 +385,7 @@ extension PriceWorkPart on HouseEditorState {
   Widget _draftBar(BuildContext context, DraftSum sum, StageLook k) {
     final t = Tokens.of(context);
     final n = sum.draft.changes.length;
-    final more = sum.together;
+    final more = shownGap(sum.after.total, sum.before.total);
     return Material(
         color: t.panel,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -485,7 +513,16 @@ class _WorkLine extends StatelessWidget {
 /// How far the house is taken apart, and a look through it: both in sight,
 /// neither a gesture to be found out.
 class _WorkTools extends StatelessWidget {
-  const _WorkTools({required this.lift, required this.glass, required this.high});
+  const _WorkTools(
+      {required this.lift,
+      required this.glass,
+      required this.high,
+      this.onUndo,
+      this.onRedo});
+
+  /// A step back and forth in the house, there only when there is one.
+  final VoidCallback? onUndo;
+  final VoidCallback? onRedo;
 
   /// Null where the house is not taken apart.
   final ValueNotifier<double>? lift;
@@ -496,7 +533,18 @@ class _WorkTools extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     final k = StageLook.of(context);
-    final track = (high - 56).clamp(0.0, 132.0);
+    final steps = (onUndo == null ? 0 : 1) + (onRedo == null ? 0 : 1);
+    final track = (high - 56 - 44.0 * steps).clamp(0.0, 132.0);
+    Widget step(Key key, IconData icon, String name, VoidCallback onTap) =>
+        IconButton(
+            key: key,
+            tooltip: name,
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            onPressed: () {
+              Haptic.tick();
+              onTap();
+            },
+            icon: Icon(icon, size: 20, color: k.ink));
     final l = lift;
     return Material(
         color: t.panel.withValues(alpha: 0.92),
@@ -555,6 +603,20 @@ class _WorkTools extends StatelessWidget {
                               height: 44,
                               child: Icon(on ? YIcons.eye : YIcons.eyeOff,
                                   size: 20, color: k.ink))))),
+              if (onUndo case final undo?)
+                step(
+                    const Key('work-undo'),
+                    YIcons.undo,
+                    '撤销'.trKey('Болдырмау', 'Отменить', 'Undo',
+                        'Артка кайтаруу', 'Bekor qilish'),
+                    undo),
+              if (onRedo case final redo?)
+                step(
+                    const Key('work-redo'),
+                    YIcons.redo,
+                    '重做'.trKey('Қайталау', 'Повторить', 'Redo',
+                        'Кайра аткаруу', 'Qaytarish'),
+                    redo),
             ])));
   }
 }

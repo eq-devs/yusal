@@ -13,6 +13,7 @@ import 'package:yusal/features/voice/state/executor.dart';
 import 'package:yusal/features/voice/state/registry.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
+import 'package:yusal/features/voice/state/session.dart' show VoiceSession;
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 
 import 'package:yusal/service/api/api_failure.dart';
@@ -161,6 +162,27 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('voice-consent')), findsNothing);
     expect(backend.said.map((s) => s.text), ['加一扇窗']);
+  });
+
+  testWidgets('a page that asks the orb to listen waits for the yes too',
+      (t) async {
+    SharedPreferences.setMockInitialValues(
+        {'voice-intro-seen': true, 'voice-lang-seen': true});
+    VoiceSettings.instance.consented = false;
+    final backend = ScriptedBackend([const VoiceTurn(reply: 'ok')]);
+    final audio = FakeAudio();
+    await pump(t, SpeakingMock(backend, '加一扇窗'), audio: audio);
+    await t.pump();
+    VoiceSession.current!.listen();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-consent')), findsOneWidget);
+    // While it asks, and after a tap beside it: no sound, no words.
+    expect(audio.log, isNot(contains('record')));
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    expect(audio.log, isNot(contains('record')));
+    expect(backend.said, isEmpty);
+    expect(VoiceSettings.instance.consented, isFalse);
   });
 
   testWidgets('a typed request waits for the yes, and "no" keeps the words',

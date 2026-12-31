@@ -63,6 +63,24 @@ class _VoiceHostState extends State<VoiceHost> {
   OverlayEntry? entry;
   ReplyReader? reader;
 
+  /// Puts up a question about a call and takes it away again, unanswered,
+  /// when the sentence is stopped: a yes to it would do nothing.
+  Future<T> _untilStopped<T>(Future<T> Function() ask) async {
+    final s = session!;
+    late final VoidCallback look;
+    look = () {
+      if (s.busy) return;
+      s.removeListener(look);
+      widget.navigator.currentState?.pop();
+    };
+    s.addListener(look);
+    try {
+      return await ask();
+    } finally {
+      s.removeListener(look);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,10 +91,10 @@ class _VoiceHostState extends State<VoiceHost> {
     final s = session = VoiceSession(
         backend: backend,
         executor: ActionExecutor(appActions,
-            confirm: (action, args) =>
-                confirmAction(widget.navigator.currentContext!, action, args),
-            warn: (action, args, caution) => warnAction(
-                widget.navigator.currentContext!, action, args, caution),
+            confirm: (action, args) => _untilStopped(() =>
+                confirmAction(widget.navigator.currentContext!, action, args)),
+            warn: (action, args, caution) => _untilStopped(() => warnAction(
+                widget.navigator.currentContext!, action, args, caution)),
             askBeforeChanges: () => VoiceSettings.instance.askChosen
                 ? VoiceSettings.instance.askBeforeChanges
                 : null),

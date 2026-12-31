@@ -3,6 +3,9 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 What was said of one design or floor ran on the one opened while the assistant was thinking, "undo" took back an edit made by hand meanwhile, and an id of a design was good in its copy. A call runs only where the server was last told it is, with ids told in that design. → `test/voice/wrong_object_test.dart`, `test/voice/wrong_object_ui_test.dart`.
+- 2026-12-31 After Stop the question stayed up, and a yes to it still changed the house, with the rest of the stopped sentence behind it. The question goes with its sentence, and a stopped sentence runs nothing more. → `test/voice/wrong_object_ui_test.dart`.
+- 2026-12-31 "Remove the stairs" took the first of two without asking which. → `test/voice/wrong_object_test.dart` 'with two stairs, the one not named is asked about'.
 - 2026-12-31 "Delete o1 and o2" deleted o1 and o3: the assistant's short names were places in a list that was counted again after every step. A name is given to one thing once and never again (`VoiceNames`), a gone one fails, and a call may only use names the assistant was told. → `test/voice/names_test.dart`.
 - 2026-12-31 A stair moved on the plan became another stair: it was taken out and put down with a new id, so whatever was said of it before no longer found it. `PlaceStair` puts it down as itself. → `test/stair_object_test.dart` 'a stair moves and leaves nothing behind'.
 - 2026-12-31 The price as one page came with its own words: an exact total in its bar over example prices, "for a professional: none that we found" over a footing made smaller, no engineer beside what that saves, and no way to buying and paying. A new page over the same money keeps the rules of the one before. → `test/cost/price_work_test.dart`.

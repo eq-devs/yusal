@@ -31,11 +31,14 @@ class ActionExecutor {
   /// [confirm] asks, and a yes goes ahead as asked.
   final Warn? warn;
 
+  /// [over] says that the call is no longer wanted: asked again after the
+  /// user's answer, which can take as long as it likes.
   Future<ActionResult> run(
     String id,
     Map<String, Object?> rawArgs,
     ActionContext ctx, {
     required Source source,
+    bool Function()? over,
   }) async {
     final action = registry[id];
     if (action == null) {
@@ -102,6 +105,9 @@ class ActionExecutor {
       if (voice && ask && !await confirm(action, args)) {
         return const ActionResult.fail(ActionCodes.declined);
       }
+    }
+    if (over?.call() ?? false) {
+      return const ActionResult.fail(ActionCodes.declined);
     }
     try {
       return await action.run(ctx, args);

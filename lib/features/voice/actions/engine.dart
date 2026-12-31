@@ -46,7 +46,11 @@ const _kindOf = {
   'stairId': 'stair',
 };
 
-/// A name in the argument [param] that stands for nothing on the screen.
+/// The arguments that hold an id, those of [_kindOf] and of axes, sleeves
+/// and the rest.
+final _idKey = RegExp(r'Id([AB]|s)?$|^[xy][01]$');
+
+/// A name or an id in the argument [param] that stands for nothing here.
 class _NoSuchName implements Exception {
   const _NoSuchName(this.param);
   final String param;
@@ -54,17 +58,22 @@ class _NoSuchName implements Exception {
 
 /// [arguments] with every alias from the screen ("r1") put back to the id
 /// it stands for, where an argument names something by id. Throws
-/// [_NoSuchName] for one that stands for nothing there.
+/// [_NoSuchName] for one that stands for nothing there, and for an id the
+/// assistant was not told of in this design.
 Map<String, Object?> _withIds(
     ActionContext ctx, Map<String, Object?> arguments) {
   Object? read(String key, Object? value) {
     final kind = _kindOf[key];
     if (value is List) return [for (final v in value) read(key, v)];
     if (value is Map) return _withIds(ctx, value.cast<String, Object?>());
-    if (kind == null || value is! String) return value;
-    final found = ctx.find(kind, value);
-    if (found == null && VoiceNames.looksLike(value)) throw _NoSuchName(key);
-    return found?.id ?? value;
+    if (value is! String || !_idKey.hasMatch(key)) return value;
+    final found = kind == null ? null : ctx.find(kind, value);
+    if (found != null) return found.id;
+    if (kind != null && VoiceNames.looksLike(value) ||
+        !(ctx.ids?.contains(value) ?? true)) {
+      throw _NoSuchName(key);
+    }
+    return value;
   }
 
   return {

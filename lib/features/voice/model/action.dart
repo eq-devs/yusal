@@ -140,6 +140,7 @@ class ActionContext {
       this.entities = const [],
       this.told,
       this.seen,
+      this.ids,
       this.page});
   final VoiceRepositories repos;
   final bool loggedIn;
@@ -149,6 +150,10 @@ class ActionContext {
   /// screen: a call can mean nothing else. Null when a button calls.
   final Set<String>? told;
   final List<Entity>? seen;
+
+  /// The ids it has been told of in this very design. A copy of a design
+  /// holds the same ids for other things. Null when a button calls.
+  final Set<String>? ids;
 
   /// The page the user is on, for actions that navigate from it.
   final BuildContext? page;
@@ -164,6 +169,7 @@ class ActionContext {
     if (named != null || (told != null && VoiceNames.looksLike(ref))) {
       return named;
     }
+    if (!(ids?.contains(ref) ?? true)) return null;
     return all.where((e) => e.id == ref).firstOrNull;
   }
 

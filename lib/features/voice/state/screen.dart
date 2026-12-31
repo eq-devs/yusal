@@ -79,9 +79,9 @@ abstract final class VoiceScreens {
   }
 
   /// What an action may read right now: the current page and what it
-  /// shows. [told] and [seen] are what the language model knows of it.
+  /// shows. [told], [seen] and [ids] are what the language model knows of it.
   static ActionContext context(VoiceRepositories repos,
-      {required bool loggedIn, Set<String>? told, List<Entity>? seen}) {
+      {required bool loggedIn, Set<String>? told, List<Entity>? seen, Set<String>? ids}) {
     final screen = current;
     return ActionContext(
         repos: repos,
@@ -89,6 +89,7 @@ abstract final class VoiceScreens {
         entities: screen?.entities ?? const [],
         told: told,
         seen: seen,
+        ids: ids,
         page: screen?.context);
   }
 }

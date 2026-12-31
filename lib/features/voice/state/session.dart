@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/service/api/api_failure.dart';
@@ -25,6 +26,10 @@ abstract final class VoiceCodes {
 
   /// The user stopped the sentence before it was done.
   static const cancelled = 'cancelled';
+
+  /// The user opened another design or floor, or changed the one an "undo"
+  /// was said of, since the server was last told what is there.
+  static const screenChanged = 'screen_changed';
 
   /// Reported for calls after a failed one in the same batch.
   static const skipped = 'skipped';
@@ -203,7 +208,7 @@ class VoiceSession extends ChangeNotifier {
         }
         _set(VoicePhase.acting);
         _group?.resumeUndoGroup();
-        final results = await _run(turn.calls);
+        final results = await _run(turn.calls, turnNo);
         if (turnNo == _turn) _group?.pauseUndoGroup();
         if (gone()) return;
         _set(VoicePhase.thinking);
@@ -231,7 +236,49 @@ class VoiceSession extends ChangeNotifier {
   final _told = <String>{};
   List<Entity> _seen = const [];
 
+  /// The ids it has been told of in the design [_idsOf].
+  final _ids = <String>{};
+  DesignHost? _idsOf;
+
+  static DesignHost? get _design {
+    final Object? screen = VoiceScreens.current;
+    return screen is DesignHost ? screen : null;
+  }
+
+  /// The design, its floor and its state that the next call is about.
+  (DesignHost, String, HouseDocument)? _at;
+
+  void _look() {
+    final design = _design;
+    _at = design == null
+        ? null
+        : (design, design.currentFloorId, design.document);
+    if (design != null && design != _idsOf) {
+      _idsOf = design;
+      _ids.clear();
+    }
+  }
+
+  /// Whether a hand put something else before [action] since [_look]: what
+  /// was said of the one design or floor is not for the other.
+  bool _moved(String action) {
+    final design = _design;
+    if (design == null) return false;
+    final (was, floor, document) = _at ?? (null, null, null);
+    return design != was ||
+        design.currentFloorId != floor ||
+        const {'editor.undo', 'editor.redo'}.contains(action) &&
+            !identical(design.document, document);
+  }
+
+  void _learnIds(Object? said) {
+    if (said is String) _ids.add(said);
+    if (said is List) said.forEach(_learnIds);
+    if (said is Map) said.values.forEach(_learnIds);
+  }
+
   Map<String, Object?> _context() {
+    _look();
     _seen = VoiceScreens.current?.entities ?? const [];
     _told.addAll([for (final e in _seen) e.alias]);
     return voiceContext(actions: [
@@ -242,17 +289,26 @@ class VoiceSession extends ChangeNotifier {
   }
 
   /// Runs a batch in order. After a failure, or once the user stops it,
-  /// the rest are reported as skipped.
-  Future<List<Map<String, Object?>>> _run(List<ActionCall> calls) async {
+  /// the rest are reported as skipped. A sentence given up on ([turnNo] is
+  /// not the current one) runs nothing more, whatever comes after it.
+  Future<List<Map<String, Object?>>> _run(
+      List<ActionCall> calls, int turnNo) async {
     final out = <Map<String, Object?>>[];
     var halted = false;
     for (final call in calls) {
+      if (turnNo != _turn) break;
       final result = halted || _stop
           ? const ActionResult.fail(VoiceCodes.skipped)
+          : _moved(call.action)
+          ? const ActionResult.fail(VoiceCodes.screenChanged)
           : await executor.run(call.action, call.args,
               VoiceScreens.context(repos,
-                  loggedIn: loggedIn(), told: _told, seen: _seen),
-              source: Source.voice);
+                  loggedIn: loggedIn(), told: _told, seen: _seen, ids: _ids),
+              source: Source.voice,
+              over: () => turnNo != _turn || _moved(call.action));
+      if (turnNo != _turn) break;
+      _look();
+      _learnIds(result.say);
       halted = halted || !result.ok;
       steps = [...steps, VoiceStep(executor.registry[call.action], result)];
       notifyListeners();

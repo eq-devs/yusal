@@ -103,7 +103,6 @@ void main() {
     for (final page in [
       'me-notification-settings',
       'me-voice',
-      'me-look',
       'me-privacy',
       'me-about'
     ]) {

@@ -84,6 +84,7 @@ class MeSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final app = ref.watch(settingsProvider);
+    final choose = ref.read(settingsProvider.notifier);
     return OnChange(builder: (context) {
       final account = context.session.currentAccount;
       final muted = account == null
@@ -113,12 +114,13 @@ class MeSettingsPage extends ConsumerWidget {
               subtitle: voiceSummary(VoiceSettings.instance),
               onTap: () => open(VoiceSettingsPage(palette: palette))),
         SettingsRow(
-            key: const Key('me-look'),
-            icon: YIcons.globe,
-            title: _LookPage.name,
-            subtitle: [_languageName(app.lang), _themeName(app.theme)]
-                .join(' · '),
-            onTap: () => open(const _LookPage())),
+            key: const Key('me-haptics'),
+            icon: YIcons.tap,
+            title: tr3('触感反馈', 'Діріл', 'Тактильный отклик', 'Haptics',
+                ky: 'Титирөө', uz: 'Tebranish'),
+            trailing: SoftSwitch(
+                value: app.haptics, onChanged: choose.setHaptics),
+            onTap: () => choose.setHaptics(!app.haptics)),
         if (account != null)
           SettingsRow(
               key: const Key('me-privacy'),
@@ -161,37 +163,6 @@ class MeSettingsPage extends ConsumerWidget {
                 ],
               ]));
     });
-  }
-}
-
-/// How the app looks, speaks and feels.
-class _LookPage extends ConsumerWidget {
-  const _LookPage();
-
-  static String get name => tr3('语言和外观', 'Тіл және көрініс', 'Язык и тема', 'Language and look', ky: 'Тил жана көрүнүш', uz: 'Til va koʻrinish');
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final app = ref.watch(settingsProvider);
-    final choose = ref.read(settingsProvider.notifier);
-    return PageScaffold(
-        title: name,
-        body: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const ThemePick(),
-              const SizedBox(height: YSpace.md),
-              const LanguagePick(),
-              const Divider(height: 1),
-              SettingsRow(
-                  key: const Key('me-haptics'),
-                  icon: YIcons.tap,
-                  title: tr3('触感反馈', 'Діріл', 'Тактильный отклик', 'Haptics',
-                      ky: 'Титирөө', uz: 'Tebranish'),
-                  trailing: SoftSwitch(
-                      value: app.haptics, onChanged: choose.setHaptics),
-                  onTap: () => choose.setHaptics(!app.haptics)),
-            ]));
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/model/form.dart';
+import 'package:yusal/features/voice/model/names.dart';
 
 /// A page's contract with the voice layer: what it is, what it shows and
 /// what can be done on it. Pages keep their state privately, so each one
@@ -61,6 +62,10 @@ mixin VoiceScreen<T extends StatefulWidget> on State<T> {
 abstract final class VoiceScreens {
   static final _mounted = <VoiceScreen>[];
 
+  /// The names pages give what they show. One list for as long as the app
+  /// runs, so a page opened again gives the names it gave before.
+  static VoiceNames names = VoiceNames();
+
   static Iterable<VoiceScreen> get mounted => _mounted;
 
   /// The page the user is looking at: the newest one whose route is on
@@ -74,14 +79,17 @@ abstract final class VoiceScreens {
   }
 
   /// What an action may read right now: the current page and what it
-  /// shows.
+  /// shows. [told], [seen] and [ids] are what the language model knows of it.
   static ActionContext context(VoiceRepositories repos,
-      {required bool loggedIn}) {
+      {required bool loggedIn, Set<String>? told, List<Entity>? seen, Set<String>? ids}) {
     final screen = current;
     return ActionContext(
         repos: repos,
         loggedIn: loggedIn,
         entities: screen?.entities ?? const [],
+        told: told,
+        seen: seen,
+        ids: ids,
         page: screen?.context);
   }
 }

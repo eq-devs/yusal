@@ -39,6 +39,8 @@ void main() {
   final navigator = GlobalKey<NavigatorState>();
 
   setUp(() {
+    // The user agreed to the assistant already (overlay_test asks).
+    VoiceSettings.instance.consented = true;
     // A sheet a tap on the plan opened in the last test is not closed.
     VoiceSlot.hidden.value = 0;
     appLang = AppLang.zh;

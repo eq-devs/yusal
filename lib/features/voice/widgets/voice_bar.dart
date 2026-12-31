@@ -25,6 +25,7 @@ import 'package:yusal/features/voice/state/session.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/service/haptics/haptic.dart';
+import 'package:yusal/features/voice/widgets/voice_dialogs.dart';
 import 'package:yusal/features/voice/widgets/voice_lines.dart';
 import 'package:yusal/features/voice/widgets/voice_orb.dart';
 
@@ -479,9 +480,21 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     if (typing) focus.requestFocus();
   }
 
+  /// Asks for the user's agreement. The bar lies over dialogs, so its
+  /// field is away meanwhile; after "no" it is back with what was typed.
+  Future<bool> _consent() async {
+    final field = typing;
+    setState(() => typing = false);
+    final yes = await voiceConsent(context);
+    if (!mounted) return false;
+    if (!yes) setState(() => typing = field);
+    return yes;
+  }
+
   Future<void> startListening() async {
     // The microphone is already in use for the last sentence.
     if (mic != _Mic.off) return;
+    if (!VoiceSettings.instance.consented && !await _consent()) return;
     // The microphone must not hear the reply being read.
     if (widget.reader?.speaking.value ?? false) await widget.reader!.stop();
     final speech = widget.speech!;
@@ -604,15 +617,16 @@ class _VoiceBarState extends State<VoiceBar> with TickerProviderStateMixin {
     });
   }
 
-  void send([String? text]) {
+  Future<void> send([String? text]) async {
     final t = (text ?? input.text).trim();
     if (t.isEmpty) return;
+    if (!VoiceSettings.instance.consented && !await _consent()) return;
     closeIntro();
     input.clear();
     expanded = false;
     // The answer takes the field's place beside the orb.
     typing = false;
-    s.say(t, spoken: false);
+    await s.say(t, spoken: false);
   }
 
   /// What this page offers, as things to say: in the editor, about the

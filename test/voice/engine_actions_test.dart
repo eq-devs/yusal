@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
 import 'package:yusal/features/voice/actions/engine.dart';
 import 'package:yusal/features/voice/model/action.dart';
+import 'package:yusal/features/voice/model/names.dart';
 import 'package:yusal/features/voice/state/executor.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -19,6 +20,9 @@ import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 
 void main() {
+  // The names count from 1 in every test.
+  setUp(() => VoiceScreens.names = VoiceNames());
+
   final executor = ActionExecutor(appActions, confirm: (_, __) async => true);
   final repos = MockBackend(
       clock: MockClock(DateTime.utc(2026, 11, 3, 9)),
@@ -277,7 +281,7 @@ void main() {
       'kind': 'RenameRoom',
       'arguments': {'roomId': 'r9', 'value': 'A'}
     });
-    expect(lost.code, 'NOT_FOUND');
+    expect(lost.code, ActionCodes.unknownEntity);
     expect(identical(host.document, before), isTrue);
   });
 

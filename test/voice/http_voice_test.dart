@@ -7,9 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/voice/voice_settings.dart';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    VoiceSettings.instance.consented = true;
+  });
 
   http.Response json(Object body, [int status = 200]) =>
       http.Response.bytes(utf8.encode(jsonEncode(body)), status,
@@ -64,6 +68,36 @@ void main() {
     expect(seen.last.$2['results'], [
       {'id': 'c1', 'ok': true}
     ]);
+  });
+
+  test('no voice request of any kind leaves before the user agrees', () async {
+    VoiceSettings.instance.consented = false;
+    final sent = <String>[];
+    final api = TestHttp('https://api.test', client: MockClient((r) async {
+      sent.add(r.url.path);
+      return json({
+        'success': true,
+        'data': {'reply': '', 'text': '', 'events': []}
+      });
+    }));
+    final calls = <String, Future<Object?> Function()>{
+      'say': () => api.voice
+          .say(sessionId: 's', text: 'x', spoken: true, context: {}),
+      'results': () =>
+          api.voice.results(turnId: 't', results: [], context: {}),
+      'transcribe': () => api.voice.transcribe(Uint8List(4)),
+      'synthesize': () => api.voice.synthesize('Сәлем'),
+    };
+    for (final MapEntry(key: name, value: call) in calls.entries) {
+      await expectLater(call(), throwsStateError, reason: name);
+    }
+    expect(sent, isEmpty);
+    // The same calls go once they agreed.
+    VoiceSettings.instance.consented = true;
+    for (final call in calls.values) {
+      await call();
+    }
+    expect(sent, hasLength(4));
   });
 
   test('a refusal from the server keeps its code', () async {

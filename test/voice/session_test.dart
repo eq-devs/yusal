@@ -11,6 +11,7 @@ import '../support/mock/mock_backend.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/storage/project_store.dart';
 import 'package:yusal/features/voice/model/action.dart';
+import 'package:yusal/features/voice/model/names.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
 import 'package:yusal/features/voice/state/executor.dart';
 import 'package:yusal/features/voice/state/screen.dart';
@@ -90,6 +91,9 @@ VoiceTurn act(String turnId, List<(String, Map<String, Object?>)> calls) =>
     ]);
 
 void main() {
+  // The names count from 1 in every test.
+  setUp(() => VoiceScreens.names = VoiceNames());
+
   final repos = MockBackend(latency: Duration.zero, seed: false);
 
   VoiceSession session(ScriptedBackend backend) => VoiceSession(

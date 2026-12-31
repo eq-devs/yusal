@@ -10,6 +10,8 @@ import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/voice/state/reply_reader.dart';
 import 'package:yusal/features/voice/widgets/read_aloud_button.dart'
     show showVoiceDownload;
+import 'package:yusal/features/voice/widgets/voice_dialogs.dart'
+    show voiceConsent;
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/voice/offline_speech.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
@@ -252,6 +254,8 @@ class _VoiceSettingsPageState extends State<VoiceSettingsPage> {
       await ensure(m, title, about);
       if (!mounted || reader.needsDownload) return;
     }
+    if (reader.needsConsent && !await voiceConsent(context)) return;
+    if (!mounted) return;
     try {
       await reader.speak(sample);
     } catch (e, s) {

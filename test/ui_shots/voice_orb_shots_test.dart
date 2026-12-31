@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/service/voice/voice_settings.dart';
 import 'package:yusal/app.dart' show voiceAudio;
 import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
@@ -86,6 +87,7 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 47, bottom: 34);
     t.view.viewPadding = const FakeViewPadding(top: 47, bottom: 34);
     addTearDown(t.view.reset);
+    VoiceSettings.instance.consented = true;
     SharedPreferences.setMockInitialValues(
         {if (!intro) 'voice-intro-seen': true});
     appLang = AppLang.values.byName(Platform.environment['SHOTS_LANG'] ?? 'zh');

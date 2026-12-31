@@ -264,9 +264,21 @@ String _line(List<String> parts) =>
 /// Failure code when a stair is asked about on a floor that has none.
 const noStair = 'no_stair_here';
 
-Future<ActionResult> get _noStair async => const ActionResult.fail(noStair);
+/// Why [_stair] gave none: there is none, or several to choose from.
+Future<ActionResult> _noStair(ActionContext ctx, Args args) async {
+  final several = ctx.entities.where((e) => e.kind == 'stair').toList();
+  if (args.has('stair') || several.length < 2) {
+    return const ActionResult.fail(noStair);
+  }
+  return ActionResult.fail(ActionCodes.ambiguous, say: {
+    'param': 'stair',
+    'choices': [
+      for (final e in several) {'id': e.alias, 'title': e.title}
+    ],
+  });
+}
 
-/// The stair named, else the one on the floor being edited.
+/// The stair named, else the only one on the floor being edited.
 Stair? _stair(Args args) {
   final host = _host!;
   final floor =
@@ -275,7 +287,7 @@ Stair? _stair(Args args) {
     final id = args.id('stair');
     return floor.stairs.where((s) => s.id == id).firstOrNull;
   }
-  return floor.stairs.firstOrNull;
+  return floor.stairs.length == 1 ? floor.stairs.single : null;
 }
 
 Set<String> _rooms() => {
@@ -567,7 +579,7 @@ final designActions = [
     risk: Risk.undoable,
     run: (ctx, args) {
       final stair = _stair(args);
-      if (stair == null) return _noStair;
+      if (stair == null) return _noStair(ctx, args);
       final host = _host!;
       final axes = host.floorBase.axes;
       final at = resolveRect(axes, stair.region).rect!;
@@ -604,7 +616,7 @@ final designActions = [
     risk: Risk.undoable,
     run: (ctx, args) {
       final stair = _stair(args);
-      if (stair == null) return _noStair;
+      if (stair == null) return _noStair(ctx, args);
       return _design('UpdateStair', {
         'stairId': stair.id,
         if (args.has('type')) 'type': args.choice('type'),
@@ -630,7 +642,7 @@ final designActions = [
     },
     run: (ctx, args) {
       final stair = _stair(args);
-      if (stair == null) return _noStair;
+      if (stair == null) return _noStair(ctx, args);
       return _design('RemoveStair', {'stairId': stair.id});
     },
   ),

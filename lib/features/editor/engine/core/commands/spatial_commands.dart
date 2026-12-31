@@ -454,8 +454,16 @@ EditResult placeStair(HouseDocument input, String floorId, int left, int bottom,
     ({double a, double b})? need;
     String? refusal;
     for (final shape in shapes) {
-      final added = executeDocumentCommand(staged, 'AddStair',
-          {'floorId': floorId, 'type': shape, 'region': region}, newId);
+      final added = executeDocumentCommand(
+          staged,
+          'AddStair',
+          {
+            'floorId': floorId,
+            'type': shape,
+            'region': region,
+            if (stairId != null) 'stairId': stairId
+          },
+          newId);
       if (!added.accepted) {
         refusal = added.error;
         break;

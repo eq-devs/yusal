@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 A design put back while the second floor was open drew the first floor with the second one's walls and crashed: the floor was changed after it was derived. → `test/voice/replace_design_test.dart`.
 - 2026-12-31 What was said of one design or floor ran on the one opened while the assistant was thinking, "undo" took back an edit made by hand meanwhile, and an id of a design was good in its copy. A call runs only where the server was last told it is, with ids told in that design. → `test/voice/wrong_object_test.dart`, `test/voice/wrong_object_ui_test.dart`.
 - 2026-12-31 After Stop the question stayed up, and a yes to it still changed the house, with the rest of the stopped sentence behind it. The question goes with its sentence, and a stopped sentence runs nothing more. → `test/voice/wrong_object_ui_test.dart`.
 - 2026-12-31 "Remove the stairs" took the first of two without asking which. → `test/voice/wrong_object_test.dart` 'with two stairs, the one not named is asked about'.

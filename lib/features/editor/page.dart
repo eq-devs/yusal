@@ -272,10 +272,9 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     setState(() {
       cancelDrag();
       clearSelection();
-      if (editor.commitState(extractDesignState(doc))) {
-        changed();
-      }
-      floorIndex = 0;
+      final moved = editor.commitState(extractDesignState(doc));
+      floorIndex = 0; // before the floor is derived, or its walls stay
+      moved ? changed() : derive();
       dropStaleWallState();
     });
   }

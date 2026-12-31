@@ -907,7 +907,7 @@ List<_Sheet> _sheets(DrawingInput input) {
     for (final l in lines) {
       costRows.add([
         _Cell(
-            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}${assumedLine(l.stage, l.key) ? ' *' : ''}',
+            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}${assumedWork(l) ? ' *' : ''}',
             muted: l.estimated),
         _Cell(
             '${_n(l.quantity, l.quantity >= 100 ? 0 : 2)} ${l.custom ? l.unit : unitName(l.unit)}',

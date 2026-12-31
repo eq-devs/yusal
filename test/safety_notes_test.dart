@@ -1,16 +1,20 @@
 import 'dart:convert';
-import 'package:archive/archive.dart';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/seismic.dart';
 import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
+import 'package:yusal/features/editor/tabs/builder_link.dart';
 import 'package:yusal/features/editor/util/cost_workbook.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';
 import 'package:yusal/features/editor/util/safety_notes.dart';
@@ -140,13 +144,56 @@ void main() {
     }
   });
 
-  test('the estimate sheet marks the foundation it only assumes', () {
+  test('all steel on the lists for buying is marked as assumed', () {
     appLang = AppLang.en;
-    final doc = house('three');
+    final doc = house('two');
+    final derived = deriveHouse(doc);
+    final e = estimateCost(doc, derived);
+    expect(e.purchases.where((c) => c.line.key == 'rebar'), isNotEmpty);
+    for (final c in e.purchases.where((c) => c.line.key == 'rebar')) {
+      expect(assumedLine(c.line.stage, c.line.key), isTrue,
+          reason: c.line.stage);
+    }
+    final said = {
+      for (final l in builderLines(e, doc, heatLoss(doc, derived)))
+        l.key: l.spec
+    };
+    for (final key in ['concrete', 'rebar', 'ringBeam', 'lintel', 'floorSlab']) {
+      expect(said[key], endsWith(assumedNote), reason: key);
+    }
+  });
+
+  test('no check calls the foundation enough', () {
+    addTearDown(() => appLang = AppLang.zh);
+    for (final (lang, word) in [
+      (AppLang.zh, '可行'),
+      (AppLang.kk, 'жарайды'),
+      (AppLang.ru, 'достаточно'),
+      (AppLang.en, 'enough'),
+      (AppLang.ky, 'жетиштүү'),
+      (AppLang.uz, 'yetarli'),
+    ]) {
+      appLang = lang;
+      final doc = house('three');
+      final depth = drawingSheetTexts(input(doc)).first.join(' ');
+      expect(depth, isNot(contains(word)), reason: lang.name);
+    }
+  });
+
+  test('the estimate sheet marks what nobody calculated', () {
+    appLang = AppLang.en;
+    final doc = house('two');
     final words = drawingSheetTexts(input(doc))
         .firstWhere((s) => s.any((w) => w.startsWith('Construction estimate')));
-    expect(words.where((w) => w.startsWith('   ') && w.endsWith(' *')),
-        hasLength(2));
+    final starred = [
+      for (final w in words)
+        if (w.startsWith('   ') && w.endsWith(' *')) w.trim()
+    ];
+    // Foundation, then whatever else has steel nobody calculated.
+    for (final key in ['concrete', 'rebar', 'ringBeam', 'lintel', 'floorSlab']) {
+      expect(starred, contains('${costLineName(key)} *'));
+    }
+    expect(starred, isNot(contains('${costLineName('xps')} *')));
     expect(words, contains(starNote));
   });
 }

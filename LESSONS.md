@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 Under "not calculated" the sheet of warnings said the foundation was "enough" for sand, and steel in belts and slabs had no mark. What nobody calculated is told by one rule, `assumedWork`, for the PDF, Excel and the builder's page. → `test/safety_notes_test.dart` 'no check calls the foundation enough', 'all steel on the lists for buying is marked as assumed'.
 - 2026-12-31 The ground floor's layers were cut before the last size ("Щебень 200…") on the way to a builder: the limit was picked without measuring a real house. → `test/builder_link_test.dart` 'what is priced reaches the builder whole, in every language'.
 - 2026-12-31 The plan for a builder had no names and no places for doors and windows, so the schedule's C3 could be any of them. The exported plan names each as the schedule does (`openingMarks`) and gives its place in figures. → `test/drawing_facts_test.dart` 'every door and window has its name and its place on the plan'.
 - 2026-12-31 The total was exact to one tenge on example prices, and the page said only furniture was not in it. The headline is rounded while any price is an example (`headlineTotal`), and the list of what is missing is made from the house (`notCounted`). → `test/cost/honest_total_test.dart`.

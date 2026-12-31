@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/seismic.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
@@ -32,9 +33,18 @@ String get assumedSizes =>
 /// What the star beside a size or a quantity stands for.
 String get starNote => '* $assumedSizes';
 
-/// Whether a material is of the foundation's assumed sizes and steel.
+/// Whether a material to buy follows from sizes nobody calculated: the
+/// foundation's concrete, and steel wherever it goes.
 bool assumedLine(String stage, String key) =>
-    stage == 'found' && (key == 'concrete' || key == 'rebar');
+    key == 'rebar' || stage == 'found' && key == 'concrete';
+
+/// The same for a line of the estimate, which may have steel among what it is
+/// made of; a slab's thickness is assumed too.
+bool assumedWork(CostLine l) =>
+    assumedLine(l.stage, l.key) ||
+    l.key == 'roofSlab' ||
+    l.key == 'floorSlab' ||
+    l.kit.any((p) => p.product.line.key == 'rebar');
 
 /// What is known of earthquakes where the house will stand. [region] is a
 /// key of the price regions, null when none was chosen.

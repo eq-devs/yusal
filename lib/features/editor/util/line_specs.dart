@@ -30,24 +30,25 @@ String lineSpec(HouseDocument doc, HeatLoss loss, CostLine l) {
   final made = [
     for (final e in sizes.entries) '${e.key} ${e.value.join(', ')}'
   ].join('; ');
-  return switch (l.key) {
+  final said = switch (l.key) {
     'cushion' => '${f.cushion} $unitMm',
     'concrete' => [
         f.concrete,
         if (strip) '${f.width} × ${f.height}',
-        if (strip && f.partitions) '${f.partitionWidth} × ${f.partitionHeight}',
-        assumedNote
+        if (strip && f.partitions) '${f.partitionWidth} × ${f.partitionHeight}'
       ].join(', '),
-    'rebar' => [if (made.isNotEmpty) made, assumedNote].join(', '),
     'wallIns' => _layers(x.wallLayers, LayerMaterial.ins),
     'roofIns' => _layers(x.roofLayers, LayerMaterial.ins),
     'groundFloor' => _layers(x.floorLayers),
     'roofSlab' ||
     'floorSlab' =>
-      ['${doc.defaults.slabThickness} $unitMm', assumedNote].join(', '),
+      '${doc.defaults.slabThickness} $unitMm',
     'boiler' => '${loss.boilerKw} kW, ${fuelName(x.heat.fuel)}',
     _ => made,
   };
+  return assumedWork(l)
+      ? [if (said.isNotEmpty) said, assumedNote].join(', ')
+      : said;
 }
 
 /// What tells one state of the house from another for whoever priced it:

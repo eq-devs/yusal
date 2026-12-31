@@ -174,28 +174,27 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// order. Each keeps its name for good ([VoiceNames]).
   @override
   List<Entity> get entities {
-    String name(String kind, String letter, String id) =>
-        VoiceScreens.names.of(kind, letter, widget.entry.id, id);
+    String name(String kind, String id) =>
+        VoiceScreens.names.of(kind, widget.entry.id, id);
     return [
       for (final f in history.present.floors)
-        Entity('floor', f.id, alias: name('floor', 'f', f.id), title: f.name),
+        Entity('floor', f.id, alias: name('floor', f.id), title: f.name),
       for (final r in floor.rooms)
         Entity('room', r.id,
-            alias: name('room', 'r', r.id),
+            alias: name('room', r.id),
             title: r.name,
             type: r.type.name,
             size: base.roomsById[r.id]?.nominalArea ?? 0),
       for (final o in floor.openings)
         Entity('opening', o.id,
-            alias: name('opening', 'o', o.id), title: openingKindName(o)),
+            alias: name('opening', o.id), title: openingKindName(o)),
       for (final f in history.present.extras.furniture)
         if (f.floorId == floor.id)
           Entity('furniture', f.id,
-              alias: name('furniture', 'u', f.id),
-              title: furnitureName(f.kind)),
+              alias: name('furniture', f.id), title: furnitureName(f.kind)),
       for (final s in floor.stairs)
         Entity('stair', s.id,
-            alias: name('stair', 's', s.id),
+            alias: name('stair', s.id),
             title: tr3('楼梯', 'Баспалдақ', 'Лестница', 'Stairs',
                 ky: 'Тепкич', uz: 'Zinapoya')),
     ];

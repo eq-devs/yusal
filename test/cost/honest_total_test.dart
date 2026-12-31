@@ -4,6 +4,7 @@ import 'package:yusal/features/editor/engine/core/analysis/not_counted.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
@@ -88,7 +89,16 @@ void main() {
       expect(of(self), isNot(contains(NotCounted.contractor)));
       final allIn = run(house(), 'SetCost',
           {'priceKey': 'windows', 'price': 90000, 'includesLabour': true});
-      expect(of(allIn), isNot(contains(NotCounted.contractor)));
+      // One line at an agreed price; the rest of the work is at our rates.
+      expect(of(allIn), contains(NotCounted.contractor));
+      var agreed = house();
+      for (final l in price(agreed).lines) {
+        if (!l.service) {
+          agreed = run(agreed, 'SetCost',
+              {'labourKey': l.key, 'labourPrice': l.labourRate + 1});
+        }
+      }
+      expect(of(agreed), isNot(contains(NotCounted.contractor)));
       final crane = run(house(), 'AddCostItem',
           {'name': 'Кран на день', 'quantity': 1.0, 'unit': 'шт', 'price': 90000});
       expect(of(crane), isNot(contains(NotCounted.crane)));
@@ -97,6 +107,55 @@ void main() {
       });
       expect(of(flat), contains(NotCounted.parapetFinish));
     });
+  });
+
+  test('a word inside another word is not the thing', () {
+    HouseDocument having(String name) => run(house(), 'AddCostItem',
+        {'name': name, 'quantity': 1.0, 'unit': 'шт', 'price': 90000});
+    List<NotCounted> of(HouseDocument d) => notCounted(d, price(d));
+    expect(of(having('Краны и смесители')), contains(NotCounted.crane));
+    expect(of(having('Кран-смеситель')), contains(NotCounted.crane));
+    expect(of(having('Огнезащита дерева')), contains(NotCounted.switchboard));
+    expect(of(having('Электрощит')), isNot(contains(NotCounted.switchboard)));
+    expect(of(having('Автокран')), isNot(contains(NotCounted.crane)));
+    expect(of(having('吊车一天')), isNot(contains(NotCounted.crane)));
+  });
+
+  test('what was crossed off or waits is said by name', () {
+    appLang = AppLang.en;
+    final off = run(house(), 'SetCostDetails', {
+      'details': {
+        'skipped': ['windows', 'boiler']
+      }
+    });
+    final said = leftOutText(off, price(off));
+    for (final k in ['windows', 'boiler']) {
+      final name = costLineName(k).split(' (').first.toLowerCase();
+      expect(said, contains(name));
+    }
+    for (final (scope, keys) in [
+      ('rough', ['sanitary']),
+      ('shell', ['wallIns', 'facade', 'atticIns', 'connection']),
+    ]) {
+      final d = run(house(), 'SetCostDetails', {
+        'details': {'scope': scope}
+      });
+      expect(linesLeftOut(d, price(d)), keys, reason: scope);
+    }
+  });
+
+  test('"at least" is never more than what was counted', () {
+    appLang = AppLang.en;
+    final off = run(house(), 'SetCostDetails', {
+      'details': {
+        'skipped': ['concrete']
+      }
+    });
+    final e = price(off);
+    expect(e.complete, isFalse);
+    expect(headlineTotal(e, (v) => '$v').replaceAll('\u00a0', ' '),
+        'at least ${(e.total / 1e6).floor()}M ₸');
+    expect(e.total / 1e6 % 1, greaterThan(0.5), reason: 'it would round up');
   });
 
   test('the sums in the details still add up to the total in full', () {

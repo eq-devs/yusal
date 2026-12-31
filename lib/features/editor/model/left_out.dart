@@ -36,11 +36,14 @@ String _name(NotCounted n) => switch (n) {
     };
 
 /// What the total does not have: the stages this state of the house leaves
-/// for later, what no line of it counts, and furniture.
+/// for later, the lines it or the family leaves out, what no line of it
+/// counts, and furniture.
 String leftOutText(HouseDocument doc, CostEstimate e) {
   final out = [
     for (final s in stagesLeftOut(doc.extras.cost.details.scope))
       costStageShortName(s).toLowerCase(),
+    for (final k in linesLeftOut(doc, e))
+      costLineName(k).replaceFirst(RegExp(r'\s*\([^)]*\)$'), '').toLowerCase(),
     for (final n in notCounted(doc, e)) _name(n),
     tr3('家具', 'жиһаз', 'мебель', 'furniture', ky: 'эмерек', uz: 'mebel'),
   ];
@@ -54,7 +57,7 @@ String headlineTotal(CostEstimate e, String Function(num v) inFull,
     [double? shown]) {
   final v = shown ?? e.total;
   final sum = e.examplesInTotal
-      ? '${roughFigures(v)} ${currencySymbol(e.currency)}'
+      ? '${roughFigures(v, down: !e.complete)} ${currencySymbol(e.currency)}'
       : inFull(v.round());
   final text = sum.replaceAll(' ', '\u00a0');
   return e.complete ? '≈\u00a0$text' : leastOf(text);

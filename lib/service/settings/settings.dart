@@ -272,11 +272,12 @@ String fewFigures(num v) {
 }
 
 /// An amount with no more figures than an estimate has: whole millions, a
-/// tenth of one below ten.
-String roughFigures(num v) {
+/// tenth of one below ten. [down] for a sum that is at least so much.
+String roughFigures(num v, {bool down = false}) {
+  num whole(num x) => down ? x.floor() : x.round();
   final step = v >= 1e7 ? 1e6 : 1e5;
-  if (v < 1e6) return groupDigits((v / 1e4).round() * 10000);
-  final n = (v / step).round() * step;
+  if (v < 1e6) return groupDigits(whole(v / 1e4) * 10000);
+  final n = whole(v / step) * step;
   final m = (n / 1e6).toStringAsFixed(n >= 1e7 ? 0 : 1);
   if (isKk) return '${dec(m)} млн';
   if (isUz) return '${dec(m)} mln';

@@ -21,8 +21,13 @@ import 'package:yusal/features/shared/model/models.dart';
 ///
 /// Each feature's `Http…Repository` takes this client and calls [request]
 /// and [write] on it, so they all share one session.
-/// The backend (yusal-api on the PS.kz server).
-const apiBaseUrl = 'https://yusal.46-247-41-216.sslip.io';
+/// The backend (yusal-api on the PS.kz server), and the address builders'
+/// links are made with. An own domain is built in with
+/// `--dart-define=API_BASE_URL=https://NAME` once the server answers on it
+/// (yusal-api `deploy/README.md`, "Own domain"); links already sent keep
+/// opening on the address they have.
+const apiBaseUrl = String.fromEnvironment('API_BASE_URL',
+    defaultValue: 'https://yusal.46-247-41-216.sslip.io');
 
 /// A backend with its own clock (the in-memory test fake). Screens read the
 /// time through it so tests can move time forward.

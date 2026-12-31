@@ -1,6 +1,7 @@
 // What choosing a region did to the prices is said as it is: how many of
 // its prices the estimate uses, and that the rest are examples.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,10 +12,13 @@ import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
+import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/shared/ui/toast.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
 import '../storage_test.dart' show MemoryFiles;
+import '../ui_shots/editor_shots_test.dart' show loadFont;
 
 class _Prices implements PriceRepository {
   _Prices(this.answer);
@@ -65,7 +69,7 @@ void main() {
 
   test('the country standing in for the city is not called local', () {
     expect(said(_book({'rebar': true, 'windows': false})),
-        '阿拉木图：已用 1 种本地价，其余是全国价或示例价');
+        '阿拉木图：已用 1 种本地价，其余不是本地价');
     expect(said(_book({'rebar': false, 'windows': false})),
         '阿拉木图：价目表用上了 2 种价格，其余是示例价');
   });
@@ -76,7 +80,53 @@ void main() {
     expect(said(null), '阿拉木图：没取到价格，先用示例价');
     appLang = AppLang.en;
     expect(said(_book({'rebar': true})),
-        'Almaty: 1 local price used, the rest are examples');
+        'Almaty: 1 local price, the rest are examples');
+  });
+
+  test('in Russian the word follows the count', () {
+    appLang = AppLang.ru;
+    expect(said(_book({'rebar': true})),
+        'Алматы: 1 местная цена, остальные примерные');
+    expect(said(_book({'rebar': true, 'windows': true})),
+        'Алматы: 2 местные цены, остальные примерные');
+  });
+
+  testWidgets('it is read whole at 320 and 160%', (t) async {
+    await loadFont('Inter', [
+      for (final w in [400, 500, 600, 700]) 'assets/fonts/Inter-$w.otf'
+    ]);
+    t.view.physicalSize = const Size(320, 568);
+    t.view.devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(t.view.reset);
+    late BuildContext page;
+    await t.pumpWidget(MaterialApp(
+        theme: buildTheme(Tokens.light),
+        home: Scaffold(body: Builder(builder: (context) {
+          page = context;
+          return const SizedBox.expand();
+        }))));
+    for (final lang in AppLang.values) {
+      appLang = lang;
+      for (final book in [
+        null,
+        _book({}),
+        _book({'rebar': true, 'windows': true}),
+        _book({'rebar': true, 'windows': false}),
+        _book({'rebar': false, 'windows': false}),
+      ]) {
+        final text = said(book);
+        showToast(page, text);
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
+        final p = t.renderObject<RenderParagraph>(find.descendant(
+            of: find.text(text), matching: find.byType(RichText)));
+        expect(p.didExceedMaxLines, isFalse, reason: text);
+      }
+    }
+    await t.pump(const Duration(seconds: 20));
+    await t.pumpAndSettle();
   });
 
   for (final (what, answer, words) in [

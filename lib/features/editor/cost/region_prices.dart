@@ -49,7 +49,7 @@ String regionPricesNote(String region, PriceBook? book, CostEstimate e) {
         '$city: жергілікті баға әзірге жоқ, үлгі баға алынды',
         '$city: местных цен пока нет, взяты примерные',
         '$city: no local prices yet, using examples',
-        ky: '$city: жергиликтүү баа азырынча жок, үлгү баа алынды',
+        ky: '$city: жергиликтүү баа жок, азырынча үлгү',
         uz: '$city: mahalliy narx hozircha yoʻq, namuna narx olindi');
   }
   // Own prices are neither: then only what the region gave is said.
@@ -57,28 +57,34 @@ String regionPricesNote(String region, PriceBook? book, CostEstimate e) {
           e.coverage(PriceSource.own) > 0
       ? ''
       : local > 0 && listed > 0
-          ? tr3('，其余是全国价或示例价', ', қалғаны ел бойынша не үлгі баға',
-              ', остальные по стране или примерные',
-              ', the rest are national or example prices',
-              ky: ', калганы өлкө боюнча же үлгү баа',
-              uz: ', qolgani mamlakat boʻyicha yoki namuna narx')
-          : tr3('，其余是示例价', ', қалғаны үлгі баға', ', остальные примерные',
+          ? tr3('，其余不是本地价', ', қалғаны жергілікті емес',
+              ', остальные не местные', ', the rest are not',
+              ky: ', калганы андай эмес', uz: ', qolgani mahalliy emas')
+          : tr3('，其余是示例价', ', қалғаны үлгі', ', остальные примерные',
               ', the rest are examples',
-              ky: ', калганы үлгү баа', uz: ', qolgani namuna narx');
+              ky: ', калганы үлгү', uz: ', qolgani namuna');
   // Lists that do not mark whose a price is are not called local.
   return local > 0
       ? tr3(
           '$city：已用 $local 种本地价$rest',
-          '$city: $local жергілікті баға алынды$rest',
-          '$city: местных цен взято: $local$rest',
-          '$city: $local local ${local == 1 ? 'price' : 'prices'} used$rest',
-          ky: '$city: $local жергиликтүү баа алынды$rest',
-          uz: '$city: $local ta mahalliy narx olindi$rest')
+          '$city: $local жергілікті баға$rest',
+          '$city: $local ${_ru(local, 'местная цена', 'местные цены', 'местных цен')}$rest',
+          '$city: $local local ${local == 1 ? 'price' : 'prices'}$rest',
+          ky: '$city: $local жергиликтүү баа$rest',
+          uz: '$city: $local ta mahalliy narx$rest')
       : tr3(
           '$city：价目表用上了 $listed 种价格$rest',
-          '$city: тізімінен $listed баға алынды$rest',
-          '$city: из списка взято цен: $listed$rest',
-          '$city: $listed ${listed == 1 ? 'price' : 'prices'} used from its list$rest',
-          ky: '$city: тизмесинен $listed баа алынды$rest',
-          uz: '$city: roʻyxatidan $listed ta narx olindi$rest');
+          '$city: тізімнен $listed баға$rest',
+          '$city: $listed ${_ru(listed, 'цена', 'цены', 'цен')} из списка$rest',
+          '$city: $listed ${listed == 1 ? 'price' : 'prices'} from its list$rest',
+          ky: '$city: тизмеден $listed баа$rest',
+          uz: '$city: roʻyxatdan $listed ta narx$rest');
 }
+
+/// The Russian word that goes with [n].
+String _ru(int n, String one, String few, String many) =>
+    n % 10 == 1 && n % 100 != 11
+        ? one
+        : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+            ? few
+            : many;

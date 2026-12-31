@@ -18,7 +18,8 @@ class XlsxSheet {
 
 /// A workbook Excel, Numbers and LibreOffice open. Text is written as text,
 /// so nothing anyone typed can become a formula.
-Uint8List writeXlsx(List<XlsxSheet> sheets) {
+/// [onEachPage] is printed at the top of every page of every sheet.
+Uint8List writeXlsx(List<XlsxSheet> sheets, {String onEachPage = ''}) {
   final names = <String>{};
   final titles = [for (final s in sheets) _title(s.name, names)];
   final files = <String, String>{
@@ -56,7 +57,7 @@ Uint8List writeXlsx(List<XlsxSheet> sheets) {
         '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
         '</styleSheet>',
     for (final (i, s) in sheets.indexed)
-      'xl/worksheets/sheet${i + 1}.xml': _sheet(s),
+      'xl/worksheets/sheet${i + 1}.xml': _sheet(s, onEachPage),
   };
   final archive = Archive();
   for (final f in files.entries) {
@@ -73,7 +74,7 @@ const _office =
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const _package = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
-String _sheet(XlsxSheet s) {
+String _sheet(XlsxSheet s, String onEachPage) {
   final columns = s.rows.fold(0, (m, r) => r.length > m ? r.length : m);
   int width(int c) {
     var w = 8;
@@ -117,7 +118,14 @@ String _sheet(XlsxSheet s) {
     }
     out.write('</row>');
   }
-  out.write('</sheetData></worksheet>');
+  out.write('</sheetData>');
+  if (onEachPage.isNotEmpty) {
+    // "&" starts a code in a header, "&&" is the sign itself.
+    out.write('<headerFooter><oddHeader>'
+        '${_escape('&C${onEachPage.replaceAll('&', '&&')}')}'
+        '</oddHeader></headerFooter>');
+  }
+  out.write('</worksheet>');
   return out.toString();
 }
 

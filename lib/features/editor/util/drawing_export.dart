@@ -907,7 +907,7 @@ List<_Sheet> _sheets(DrawingInput input) {
     for (final l in lines) {
       costRows.add([
         _Cell(
-            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}',
+            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}${assumedLine(l.stage, l.key) ? ' *' : ''}',
             muted: l.estimated),
         _Cell(
             '${_n(l.quantity, l.quantity >= 100 ? 0 : 2)} ${l.custom ? l.unit : unitName(l.unit)}',
@@ -956,12 +956,10 @@ List<_Sheet> _sheets(DrawingInput input) {
     [
       _Cell(tr3('可能的区间', 'Ықтимал аралық', 'Возможный диапазон', 'Likely range', ky: 'Мүмкүн болгон аралык', uz: 'Ehtimoliy oraliq'), muted: true),
       const _Cell(''),
-      const _Cell(''),
-      _Cell('${groupDigits(cost.low)} – ${groupDigits(cost.high)}',
-          numeric: true, muted: true)
+      _Cell('${groupDigits(cost.low)} –', numeric: true, muted: true),
+      _Cell(groupDigits(cost.high), numeric: true, muted: true)
     ],
   ]);
-  final leftOut = leftOutText(doc, cost);
   const costPerColumn = 31;
   final costColumns = (costRows.length / costPerColumn).ceil();
   for (var page = 0;
@@ -996,8 +994,12 @@ List<_Sheet> _sheets(DrawingInput input) {
           'Цены — примерные или введённые пользователем, объёмы рассчитаны по модели; изменения сверх запаса на отходы не учтены. Только для оценки и обсуждения со строителями.',
           "Prices are approximate or entered by you; quantities come from the model; changes beyond the waste allowance aren't included. For estimates and talks with builders only.", ky: 'Баалар болжолдуу же сиз киргизгенсиз; көлөмдөр моделден алынат; ысырап чегинен ашкан өзгөртүүлөр кирбейт. Эсеп-кысап жана куруучулар менен сүйлөшүү үчүн гана.', uz: 'Narxlar taxminiy yoki siz kiritgansiz; miqdorlar modeldan olinadi; isrof meʼyoridan ortiq oʻzgarishlar kirmaydi. Faqat hisob-kitob va quruvchilar bilan muzokara uchun.');
       if (page == (costColumns / 2).ceil() - 1) {
-        _text(c, leftOut, Offset(area.left, area.bottom - 66),
+        _text(c, leftOutText(doc, cost), Offset(area.left, area.bottom - 66),
             weight: FontWeight.w600, maxWidth: area.width, maxLines: 2);
+      }
+      if (page == 0) {
+        _text(c, starNote, Offset(area.left, area.bottom - 92),
+            size: 13, color: _alarm);
       }
       _text(c, note, Offset(area.left, area.bottom - 22),
           size: 12, color: _muted, maxWidth: area.width, maxLines: 1);

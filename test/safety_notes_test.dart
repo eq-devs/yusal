@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:archive/archive.dart';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -109,15 +110,14 @@ void main() {
     final doc = house('three', region: 'almaty');
     final derived = deriveHouse(doc);
     for (final paper in CostPaper.values) {
-      final sheets = costSheets(
-          WorkbookInput(
-              doc: doc,
-              derived: derived,
-              split: costBreakdown(doc, derived),
-              date: '2026-12-31',
-              sourceName: (s) => s.name,
-              eventName: (k) => k.name),
-          paper);
+      final input = WorkbookInput(
+          doc: doc,
+          derived: derived,
+          split: costBreakdown(doc, derived),
+          date: '2026-12-31',
+          sourceName: (s) => s.name,
+          eventName: (k) => k.name);
+      final sheets = costSheets(input, paper);
       expect(sheets.first.rows[1].first, safetyWarning);
       expect(sheets.first.rows[2].first, contains('сейсмическая зона'));
       final steel = [
@@ -126,6 +126,27 @@ void main() {
             if (r.any((c) => '$c'.contains(assumedNote))) r
       ];
       expect(steel, isNotEmpty, reason: '$paper');
+      // Each sheet can be printed and handed on by itself.
+      final file = ZipDecoder().decodeBytes(buildCostWorkbook(input, paper));
+      final pages = [
+        for (final f in file.files)
+          if (f.name.startsWith('xl/worksheets/'))
+            utf8.decode(f.content as List<int>)
+      ];
+      expect(pages, hasLength(sheets.length));
+      for (final x in pages) {
+        expect(x, contains('<oddHeader>&amp;C$safetyWarning</oddHeader>'));
+      }
     }
+  });
+
+  test('the estimate sheet marks the foundation it only assumes', () {
+    appLang = AppLang.en;
+    final doc = house('three');
+    final words = drawingSheetTexts(input(doc))
+        .firstWhere((s) => s.any((w) => w.startsWith('Construction estimate')));
+    expect(words.where((w) => w.startsWith('   ') && w.endsWith(' *')),
+        hasLength(2));
+    expect(words, contains(starNote));
   });
 }

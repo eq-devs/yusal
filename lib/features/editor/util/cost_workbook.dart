@@ -38,7 +38,7 @@ class WorkbookInput {
 }
 
 Uint8List buildCostWorkbook(WorkbookInput input, CostPaper paper) =>
-    writeXlsx(costSheets(input, paper));
+    writeXlsx(costSheets(input, paper), onEachPage: safetyWarning);
 
 double _r(double v) => (v * 100).round() / 100;
 double _exact(double v) => (v * 1e6).round() / 1e6;

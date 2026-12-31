@@ -242,6 +242,21 @@ extension PriceHousePart on HouseEditorState {
   /// A tap on the house of a stage opens what is tapped, where it is the
   /// stage's own: a wall, a window.
   void pickOnStage(String stage, SourceRef? source) {
+    // On the one page the footing and the roof answer a tap too: with
+    // what they could be instead.
+    if (priceWorkOn && phone && source != null) {
+      final part = _partAt(source);
+      final to = switch ((stage, part)) {
+        ('found', 'foundation') => 'beside:footing',
+        ('roof', 'roof') => 'beside:roof',
+        _ => null,
+      };
+      if (to != null) {
+        Haptic.tick();
+        openCostPage(to);
+        return;
+      }
+    }
     if (stage == 'walls' && source is WallSource) {
       Haptic.tick();
       openWall(source.wall);

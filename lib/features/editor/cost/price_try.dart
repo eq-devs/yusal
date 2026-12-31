@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/cost/stage_drawings.dart';
 import 'package:yusal/features/editor/cost/stage_kit.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
@@ -179,6 +180,36 @@ extension PriceTryPart on HouseEditorState {
     final any = priceDraft.changes.any((c) => slots.contains(c.slot));
     return costPageList('try-footing', [
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Its size is pulled on the drawing itself: sideways wider, up
+        // taller, a step at a time.
+        Semantics(
+            label: '$footingName: ${tried('width')} × ${tried('height')} mm',
+            child: _SizeDrag(
+                key: const Key('footing-drag'),
+                width: tried('width'),
+                height: tried('height'),
+                step: footingStep,
+                wide: footingSizes['width']!,
+                tall: footingSizes['height']!,
+                onSize: (w, h) {
+                  if (w != tried('width')) {
+                    tryChange(DraftChange.footing('width', w));
+                  }
+                  if (h != tried('height')) {
+                    tryChange(DraftChange.footing('height', h));
+                  }
+                },
+                child: StageScope(
+                    look: StageLook(t.bg, t.ink),
+                    child: StripSection(
+                        width: tried('width'),
+                        height: tried('height'),
+                        cushion: base.cushion,
+                        cover: base.cover,
+                        top: base.topBars,
+                        bottom: base.bottomBars,
+                        dia: base.barDia,
+                        tallest: footingSizes['height']!.$2)))),
         ...pageRows([
           size('width',
               tr3('宽', 'Ені', 'Ширина', 'Width', ky: 'Туурасы', uz: 'Eni')),
@@ -448,4 +479,64 @@ class _MoreState extends State<_More> {
               : const SizedBox(width: double.infinity)),
     ]);
   }
+}
+
+/// A size pulled on its drawing: sideways for the width, up for the
+/// height, each in whole steps and felt as it changes.
+class _SizeDrag extends StatefulWidget {
+  const _SizeDrag(
+      {super.key,
+      required this.width,
+      required this.height,
+      required this.step,
+      required this.wide,
+      required this.tall,
+      required this.onSize,
+      required this.child});
+  final int width;
+  final int height;
+  final int step;
+  final (int, int) wide;
+  final (int, int) tall;
+  final void Function(int width, int height) onSize;
+  final Widget child;
+
+  /// Millimetres to a point of the finger's way.
+  static const scale = 2.5;
+
+  @override
+  State<_SizeDrag> createState() => _SizeDragState();
+}
+
+class _SizeDragState extends State<_SizeDrag> {
+  Offset pulled = Offset.zero;
+  (int, int) from = (0, 0);
+
+  int _snap(double mm, (int, int) range) =>
+      ((mm / widget.step).round() * widget.step).clamp(range.$1, range.$2);
+
+  void _start(DragStartDetails _) {
+    pulled = Offset.zero;
+    from = (widget.width, widget.height);
+  }
+
+  void _pull(Offset by) {
+    pulled += by;
+    final w = _snap(from.$1 + pulled.dx * _SizeDrag.scale, widget.wide);
+    final h = _snap(from.$2 - pulled.dy * _SizeDrag.scale, widget.tall);
+    if (w == widget.width && h == widget.height) return;
+    Haptic.tick();
+    widget.onSize(w, h);
+  }
+
+  // Sideways and up are told apart, so that the page under the drawing
+  // does not scroll away with the finger.
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: _start,
+      onHorizontalDragUpdate: (d) => _pull(Offset(d.delta.dx, 0)),
+      onVerticalDragStart: _start,
+      onVerticalDragUpdate: (d) => _pull(Offset(0, d.delta.dy)),
+      child: widget.child);
 }

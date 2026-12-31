@@ -9,6 +9,7 @@ import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_draft.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
+import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -270,6 +271,20 @@ void main() {
     expect(e.draftSumNow!.together, greaterThan(0));
     expect(at('try-delta'), findsOneWidget);
     await snap(t, '12-footing');
+    // Pulled on its drawing: sideways wider, up taller, in whole steps.
+    await t.ensureVisible(at('footing-drag'));
+    await t.pumpAndSettle();
+    await t.drag(at('footing-drag'), const Offset(80, 0));
+    await t.pumpAndSettle();
+    await t.drag(at('footing-drag'), const Offset(0, -80));
+    await t.pumpAndSettle();
+    final pulled = e.draftSumNow!.doc.extras.foundation;
+    expect(pulled.width, greaterThan(was + 100));
+    expect(pulled.width % 50, 0);
+    expect(pulled.height,
+        greaterThan(e.history.present.extras.foundation.height));
+    expect(e.history.present.extras.foundation.width, was);
+    await snap(t, '12-footing-pulled');
     await t.ensureVisible(at('footing-back'));
     await t.pumpAndSettle();
     await t.tap(at('footing-back'));
@@ -327,6 +342,25 @@ void main() {
 
     await e.dropPlan(e.costPlans!.first);
     expect([for (final p in e.costPlans!) p.name], ['Қызыл кірпіш 2']);
+  });
+
+  testWidgets('a tap on the house opens what is tapped: a stage from the '
+      'whole, the footing and the roof from their stages', (t) async {
+    await open(t);
+    e.pickOnHouse(const PartSource('roof'));
+    await t.pumpAndSettle();
+    expect(e.quoteStage, 'roof');
+    e.pickOnStage('roof', const PartSource('roof'));
+    await t.pumpAndSettle();
+    expect(e.costOpen, 'beside:roof');
+    e.costBackStep();
+    await t.pumpAndSettle();
+    expect(e.quoteStage, 'roof');
+    await t.tap(at('work-tab-found'));
+    await t.pumpAndSettle();
+    e.pickOnStage('found', const PartSource('foundation'));
+    await t.pumpAndSettle();
+    expect(e.costOpen, 'beside:footing');
   });
 
   testWidgets('the pages before it are still there', (t) async {

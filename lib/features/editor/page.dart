@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_draft.dart';
 import 'package:yusal/features/editor/engine/core/analysis/saving_plan.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -702,6 +703,13 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   /// device (null until loaded) and the one open.
   CostChoicesCache? costChoicesCache;
   List<SavedPlan>? costPlans;
+
+  /// What is tried on the house on the price pages and not yet taken,
+  /// whether what was put away of it has been read, and what it comes to
+  /// for the house and prices it was worked out with.
+  CostDraft priceDraft = const CostDraft();
+  bool draftRead = false;
+  (HouseDocument, CostDraft, PriceBook?, DraftSum)? draftKept;
   String? costPlanOpen;
 
   /// What the family puts aside each month, kept on this phone, and
@@ -1060,6 +1068,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   void initState() {
     super.initState();
     canvasTransform.addListener(onCanvasTransformChanged);
+    loadPriceDraft();
     if (widget.initialView3d) tab = 'ext';
     if (widget.initialTab == 'send') {
       // Opened to be sent out: the plan, with the ways to send it.

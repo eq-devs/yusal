@@ -71,6 +71,7 @@ extension CostViewPart on HouseEditorState {
         });
         if (v && costHidden == null) loadCostHidden();
         if (v && costPlans == null) loadCostPlans();
+        if (v) loadPriceDraft();
       });
 
   /// The 3D view's look in the cost view: the part looked at, and the

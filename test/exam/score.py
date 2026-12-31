@@ -90,4 +90,5 @@ def main():
                       f"{'':17}did {r['calls'] or 'nothing'}; said {r['reply']!r}\n{'':17}{r['why'][:260]}")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -18,7 +18,7 @@ void runShard(int n, int of) {
   }
   final only = env['EXAM_ONLY'];
   final cases =
-      ExamCase.load('test/exam/cases/${env['EXAM_SET'] ?? 'dev'}.json');
+      ExamCase.load(env['EXAM_CASES'] ?? 'test/exam/cases/dev.json');
   final file = File('$out/rows-$n.jsonl')..writeAsStringSync('');
   for (final (i, c) in cases.indexed) {
     if (i % of != n || (only != null && !RegExp(only).hasMatch(c.id))) continue;

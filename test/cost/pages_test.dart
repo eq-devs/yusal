@@ -899,7 +899,8 @@ void main() {
         closeTo(m.materials, 1));
     await openScope(t);
     expect(t.widget<Text>(at('cost-left-out')).data,
-        matches(RegExp('^不含门窗、水电、装修、院子、设计和审批、.*、家具')));
+        matches(RegExp('^不含门窗、水电、装修、院子、外墙保温、外墙饰面、水电气接入与手续、'
+            '设计和审批、.*、家具')));
     // The choices are there too, each with what it comes to.
     final finished = editor.totalIf('SetCostDetails', {
       'details': {'scope': 'simple'}

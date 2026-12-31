@@ -404,6 +404,23 @@ void main() {
       await end(t);
     });
 
+    testWidgets('the same prices taken again are not counted again', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final seen = recordEvents();
+      await answered(t, BuilderCovers.materials);
+      final use = find.byKey(const ValueKey('builder-answer-use-q1'));
+      await t.tap(use);
+      await t.pumpAndSettle();
+      final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+      unawaited(state.openBuilderLinks());
+      await t.pumpAndSettle();
+      await t.tap(use);
+      await t.pumpAndSettle();
+      expect(names(seen).where((e) => e == 'builder_prices_used'), hasLength(1));
+      await t.pump(const Duration(seconds: 5));
+      await end(t);
+    });
+
     testWidgets('an answer that does not say what it covers is only read',
         (t) async {
       await answered(t, null);

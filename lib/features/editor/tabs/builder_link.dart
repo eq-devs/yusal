@@ -214,9 +214,9 @@ extension BuilderLinkPart on HouseEditorState {
     update(() {
       if (editor.commitState(state)) {
         changed();
+        Funnel.builderPricesUsed();
       }
     });
-    Funnel.builderPricesUsed();
     // A price that found no place in the estimate is said, not lost.
     final given = quote.prices.values.where((p) => p > 0).length;
     final some = plan.used < given ? ': ${plan.used} / $given' : '';

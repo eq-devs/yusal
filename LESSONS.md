@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 The first voice request sent the words and the design to a company in the USA, and only the privacy page said so: using it counted as agreeing. The app asks once before the microphone, a typed request or the server's voice, and `HttpVoiceRepository` refuses to send without the yes. → `test/voice/http_voice_test.dart` 'no voice request of any kind leaves before the user agrees', `test/voice/overlay_test.dart`, `test/voice/read_aloud_test.dart`.
 - 2026-12-31 Square metres were `㎡` or `m²` in Russian and Kazakh, and one tooltip was Chinese in every language. → `test/ru_coverage_test.dart` 'areas and tooltips are written in the language of the app'.
 - 2026-12-31 The guard that keeps benchmarks off the real app let one path through: with no `adb` on the PATH a phone was taken for something else and got the bare `flutter drive`. The platform is asked of flutter now, and anything but Android or an empty simulator is refused. → `scripts/perf.sh`, tried with stand-ins on every path.
 - 2026-12-31 The welcome's example house cost 5.6 M ₸ where the app itself says 12.1 M for one that size with its windows: its prices were written by hand and nothing compared them. → `test/intro_prices_test.dart` 'the example costs what the app would say of such a house'.

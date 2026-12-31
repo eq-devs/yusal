@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yusal/service/voice/voice_settings.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/service/settings/settings.dart';
 import '../support/mock/mock_backend.dart';
@@ -67,6 +68,7 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 40, bottom: 24);
     t.view.viewPadding = const FakeViewPadding(top: 40, bottom: 24);
     addTearDown(t.view.reset);
+    VoiceSettings.instance.consented = true;
     SharedPreferences.setMockInitialValues({'voice-intro-seen': true});
     appLang = AppLang.kk;
     final reader = FakeReader();

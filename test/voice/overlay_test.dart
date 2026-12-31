@@ -16,6 +16,7 @@ import 'package:yusal/features/voice/repository/speech.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 
 import 'package:yusal/service/api/api_failure.dart';
+import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/voice/offline_speech.dart';
 import 'package:yusal/service/voice/voice_settings.dart';
 
@@ -111,6 +112,8 @@ class FakeAudio implements AudioDevice {
 
 void main() {
   final navigator = GlobalKey<NavigatorState>();
+  // Agreed already; the tests below ask for it.
+  setUp(() => VoiceSettings.instance.consented = true);
 
   Future<void> pump(WidgetTester t, VoiceMock repos,
           {bool enabled = true, AudioDevice? audio}) =>
@@ -125,6 +128,114 @@ void main() {
                   audio: audio,
                   child: child!),
               home: const VoicePage())));
+
+  testWidgets('nothing is heard or sent before the user agrees, and once is enough',
+      (t) async {
+    SharedPreferences.setMockInitialValues(
+        {'voice-intro-seen': true, 'voice-lang-seen': true});
+    VoiceSettings.instance.consented = false;
+    final backend = ScriptedBackend([const VoiceTurn(reply: 'ok')]);
+    final audio = FakeAudio();
+    await pump(t, SpeakingMock(backend, '加一扇窗'), audio: audio);
+    await t.pump();
+
+    // Not now: the microphone stays off.
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-consent')), findsOneWidget);
+    await t.tap(find.byKey(const Key('voice-consent-no')));
+    await t.pumpAndSettle();
+    expect(audio.log, isNot(contains('record')));
+    expect(VoiceSettings.instance.consented, isFalse);
+
+    // Agree: it listens, and does not ask again.
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('voice-consent-yes')));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(audio.log, contains('record'));
+    expect(VoiceSettings.instance.consented, isTrue);
+    expect((await SharedPreferences.getInstance()).getBool('voice-consent'),
+        isTrue);
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-consent')), findsNothing);
+    expect(backend.said.map((s) => s.text), ['加一扇窗']);
+  });
+
+  testWidgets('a typed request waits for the yes, and "no" keeps the words',
+      (t) async {
+    SharedPreferences.setMockInitialValues(
+        {'voice-intro-seen': true, 'voice-lang-seen': true});
+    VoiceSettings.instance.consented = false;
+    final backend = ScriptedBackend(
+        [const VoiceTurn(reply: 'ok'), const VoiceTurn(reply: 'ok')]);
+    await pump(t, VoiceMock(backend));
+    await t.pump();
+    final input = find.byKey(const Key('voice-input'));
+    await t.tap(find.byKey(const Key('voice-button')));
+    await t.pump();
+    await t.enterText(input, '加一扇窗');
+    await t.testTextInput.receiveAction(TextInputAction.send);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('voice-consent')), findsOneWidget);
+    // The field lies over dialogs: it is away while this one asks.
+    expect(input, findsNothing);
+    // Put away by a tap beside it: no answer is not a yes.
+    await t.tapAt(const Offset(5, 5));
+    await t.pumpAndSettle();
+    expect(backend.said, isEmpty);
+    expect(VoiceSettings.instance.consented, isFalse);
+    expect(t.widget<TextField>(input).controller!.text, '加一扇窗');
+
+    Future<void> send() async {
+      await t.showKeyboard(input);
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      await t.pumpAndSettle();
+    }
+
+    await send();
+    await t.tap(find.byKey(const Key('voice-consent-yes')));
+    await t.pumpAndSettle();
+    expect(backend.said.map((s) => s.text), ['加一扇窗']);
+
+    await t.longPress(find.byKey(const Key('voice-button')));
+    await t.pumpAndSettle();
+    await t.enterText(input, '加一扇门');
+    await send();
+    expect(find.byKey(const Key('voice-consent')), findsNothing);
+    expect(backend.said.map((s) => s.text), ['加一扇窗', '加一扇门']);
+  });
+
+  testWidgets('the question says what goes, to whom and where, in every language',
+      (t) async {
+    final before = appLang;
+    addTearDown(() => appLang = before);
+    VoiceSettings.instance.consented = false;
+    for (final (lang, usa) in [
+      (AppLang.zh, '美国'),
+      (AppLang.kk, 'АҚШ'),
+      (AppLang.ru, 'США'),
+      (AppLang.en, 'USA'),
+      (AppLang.ky, 'АКШ'),
+      (AppLang.uz, 'AQSh'),
+    ]) {
+      appLang = lang;
+      await pump(t, VoiceMock(ScriptedBackend([])));
+      await t.pump();
+      final asked = voiceConsent(navigator.currentContext!);
+      await t.pumpAndSettle();
+      final said = t
+          .widget<Text>(find.byKey(const Key('voice-consent-text')))
+          .data!;
+      expect(said, allOf(contains(usa), contains('Anthropic')),
+          reason: lang.name);
+      expect(find.byKey(const Key('voice-consent-policy')), findsOneWidget);
+      await t.tap(find.byKey(const Key('voice-consent-no')));
+      await t.pumpAndSettle();
+      expect(await asked, isFalse);
+    }
+  });
 
   testWidgets('a speech service that is down offers the phone', (t) async {
     final model = OfflineSpeech.standard = FakeSpeech('x');

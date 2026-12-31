@@ -9,6 +9,7 @@ import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/voice/read_aloud.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/voice/state/reply_reader.dart';
+import 'package:yusal/features/voice/widgets/voice_dialogs.dart';
 
 String _mb(int bytes) => '${(bytes / 1000000).round()} MB';
 
@@ -72,6 +73,8 @@ class _ReadAloudButtonState extends State<ReadAloudButton> {
   }
 
   Future<void> speak() async {
+    if (reader.needsConsent && !await voiceConsent(context)) return;
+    if (!mounted) return;
     try {
       await reader.speak(widget.text);
     } catch (e) {

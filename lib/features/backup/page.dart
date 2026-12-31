@@ -185,10 +185,12 @@ class _BackupTile extends StatelessWidget {
       if (theirs == null) return;
       var taken = false;
       try {
+        final owner = store.currentOwner?.call();
         taken = await takeNewer(store, e.id,
-            mine: e.document,
-            theirs: theirs,
-            account: store.currentOwner?.call());
+                mine: e.document, theirs: theirs, account: owner) ||
+            // Taken by itself since this page was read.
+            await BackupMarks.read(e.id, account: owner) ==
+                theirs.meta.updatedAt;
       } on StorageFailure catch (f, s) {
         FirebaseSetup.report(f, s, where: 'backup.take_newer');
       }

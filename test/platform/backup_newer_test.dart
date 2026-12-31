@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/backup/page.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
+import 'package:yusal/features/backup/state/backup.dart' show takeNewer;
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/shared/model/models.dart';
@@ -106,6 +107,23 @@ void main() {
     final old = (await store.versions(id)).first;
     expect((await store.readVersion(id, old))!.meta.name, '河边的家');
     expect(find.text('云端较新'), findsNothing, reason: 'the row is in step');
+    await t.pumpAndSettle(const Duration(seconds: 5));
+  });
+
+  testWidgets('taken by itself while the page was open, it does not say no',
+      (t) async {
+    await begin(t);
+    expect(
+        await takeNewer(store, id,
+            mine: await store.openProject(id),
+            theirs: loadHouse(utf8.encode(cloud.kept.houseText)).document!,
+            account: null),
+        isTrue);
+    await t.tap(action());
+    await t.pumpAndSettle();
+    expect(find.text('本地设计未受影响'), findsNothing);
+    expect(find.text('已更新，原来的在“以前的版本”里'), findsOneWidget);
+    expect((await store.openProject(id)).meta.name, '河边的新家');
     await t.pumpAndSettle(const Duration(seconds: 5));
   });
 

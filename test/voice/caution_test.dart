@@ -124,6 +124,40 @@ void main() {
     expect(warned, isEmpty);
   });
 
+  testWidgets('prices, payments and money spent are never written by voice',
+      (t) async {
+    final host = await open(t);
+    final before = host.document;
+    for (final (kind, arguments) in [
+      ('SetCost', {'priceKey': 'brick', 'price': 120}),
+      ('SetCost', {'resetPrices': true}),
+      ('SetCost', {'currency': 'cny'}),
+      ('SetCost', {'paidStage': 'foundation', 'paid': 1000000}),
+      ('SetCost', {'outerUnit': 'brick', 'labourPct': 5}),
+      ('AddCostItem', {'name': 'Кран', 'price': 50000}),
+      ('SetStage', {'stageKey': 'foundation', 'spent': 1000000}),
+    ]) {
+      final result =
+          await say('design.command', {'kind': kind, 'arguments': arguments});
+      expect(result.code, ActionCodes.manualOnly, reason: '$kind $arguments');
+    }
+    expect(identical(host.document, before), isTrue);
+  });
+
+  testWidgets('what is taken away without a name on the plan is asked too',
+      (t) async {
+    final host = await open(t);
+    host.runDesign('AddCostItem', {'name': 'Кран', 'id': 'crane'});
+    await t.pump();
+    final result = await say('design.command', {
+      'kind': 'DeleteCostItem',
+      'arguments': {'itemId': 'crane'}
+    });
+    expect(result.code, ActionCodes.declined);
+    expect(warned, hasLength(1));
+    expect(host.document.extras.cost.items, hasLength(1));
+  });
+
   testWidgets('deleting a piece of furniture names it first', (t) async {
     final host = await open(t);
     final bed = VoiceScreens.current!.entities

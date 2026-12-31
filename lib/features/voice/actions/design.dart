@@ -11,6 +11,7 @@ import 'package:yusal/features/editor/engine/core/commands/house_spec.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/geometry/floor_base.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/core/session/engine_session.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/houses.dart';
 import 'package:yusal/features/voice/actions/losses.dart';
@@ -119,6 +120,44 @@ Caution? _replacing(ActionContext ctx, Args args) {
 Caution? _losing(String kind, Map<String, Object?> args) {
   final host = _host;
   return host == null ? null : lossOf(host.document, kind, args);
+}
+
+/// The CarveRoom arguments of the room asked for; null when it is not said
+/// where it goes.
+Map<String, dynamic>? _roomPlace(DesignHost host, Args args) {
+  final int x;
+  final int y;
+  if (args.has('where')) {
+    final place = args.choice('where');
+    final footprint = host.document.footprint;
+    final free = (
+      footprint.width - args.integer('w_mm'),
+      footprint.depth - args.integer('d_mm')
+    );
+    x = place.endsWith('west')
+        ? 0
+        : place.endsWith('east')
+            ? free.$1
+            : (free.$1 / 2).round();
+    y = place.startsWith('south')
+        ? 0
+        : place.startsWith('north')
+            ? free.$2
+            : (free.$2 / 2).round();
+  } else if (args.has('x_mm') && args.has('y_mm')) {
+    x = args.integer('x_mm');
+    y = args.integer('y_mm');
+  } else {
+    return null;
+  }
+  return {
+    'floorId': host.currentFloorId,
+    'left': x,
+    'bottom': y,
+    'right': x + args.integer('w_mm'),
+    'top': y + args.integer('d_mm'),
+    'roomType': RoomType.values.byName(args.choice('type')),
+  };
 }
 
 /// Failure code when no plan fits: the house is too small for the rooms
@@ -385,48 +424,35 @@ final designActions = [
     },
     when: _inEditor,
     risk: Risk.undoable,
+    // Drawn over rooms that are there, it takes them away.
+    caution: (ctx, args) {
+      final host = _host;
+      final place = host == null ? null : _roomPlace(host, args);
+      return place == null
+          ? null
+          : _losing('CarveRoom', {
+              ...place,
+              'roomType': args.choice('type'),
+            });
+    },
     run: (ctx, args) async {
       final host = _host!;
       final before = _rooms();
-      final int x;
-      final int y;
-      if (args.has('where')) {
-        final place = args.choice('where');
-        final footprint = host.document.footprint;
-        final free = (
-          footprint.width - args.integer('w_mm'),
-          footprint.depth - args.integer('d_mm')
-        );
-        x = place.endsWith('west')
-            ? 0
-            : place.endsWith('east')
-                ? free.$1
-                : (free.$1 / 2).round();
-        y = place.startsWith('south')
-            ? 0
-            : place.startsWith('north')
-                ? free.$2
-                : (free.$2 / 2).round();
-      } else if (args.has('x_mm') && args.has('y_mm')) {
-        x = args.integer('x_mm');
-        y = args.integer('y_mm');
-      } else {
+      final place = _roomPlace(host, args);
+      if (place == null) {
         return const ActionResult.fail(ActionCodes.badArgs,
             say: {'hint': 'give where, or x_mm and y_mm'});
       }
-      final result = await _design('CarveRoom', {
-        'floorId': host.currentFloorId,
-        'left': x,
-        'bottom': y,
-        'right': x + args.integer('w_mm'),
-        'top': y + args.integer('d_mm'),
-        'roomType': RoomType.values.byName(args.choice('type')),
-      });
+      final result = await _design('CarveRoom', place);
       if (!result.ok) return result;
       final added = _rooms().difference(before);
       if (args.has('name') && added.length == 1) {
-        host.runDesign(
+        final named = await _design(
             'RenameRoom', {'roomId': added.single, 'value': args.text('name')});
+        if (!named.ok) {
+          return ActionResult.ok(
+              changed: [...added], say: {'not_named': named.say['message']});
+        }
       }
       return ActionResult.ok(changed: [...added]);
     },
@@ -1083,10 +1109,19 @@ final designActions = [
         return ActionResult.fail(ActionCodes.unknownEntity,
             say: {'param': a == null ? 'a' : 'b'});
       }
+      final refused = <String>[];
       for (final (to, from) in [(a, b), (b, a)]) {
-        host
-          ..runDesign('SetRoomType', {'roomId': to.id, 'value': from.type})
-          ..runDesign('RenameRoom', {'roomId': to.id, 'value': from.name});
+        for (final (kind, value) in [
+          ('SetRoomType', from.type),
+          ('RenameRoom', from.name),
+        ]) {
+          final done = await _design(kind, {'roomId': to.id, 'value': value});
+          if (!done.ok) refused.add('${done.say['message']}');
+        }
+      }
+      if (refused.isNotEmpty) {
+        return ActionResult.ok(
+            changed: [a.id, b.id], say: {'not_done': refused});
       }
       return ActionResult.ok(changed: [a.id, b.id]);
     },
@@ -1223,10 +1258,6 @@ final designActions = [
         return const ActionResult.fail(ActionCodes.unknownEntity,
             say: {'param': 'furniture'});
       }
-      if (args.has('turn') && args.flag('turn')) {
-        final turned = await _design('RotateFurniture', {'furnitureId': id});
-        if (!turned.ok) return turned;
-      }
       var east = args.has('east_mm') ? args.integer('east_mm') : 0;
       var north = args.has('north_mm') ? args.integer('north_mm') : 0;
       if (args.has('toward') && args.has('by_mm')) {
@@ -1241,6 +1272,21 @@ final designActions = [
           case 'west':
             east -= by;
         }
+      }
+      if (args.has('turn') && args.flag('turn')) {
+        // Both or neither: tried on a copy before anything turns.
+        final tried = EngineSession(host.document)
+          ..apply('RotateFurniture', {'furnitureId': id});
+        final at =
+            tried.document.extras.furniture.firstWhere((f) => f.id == id);
+        final moved = tried.preview('UpdateFurniture',
+            {'furnitureId': id, 'x': at.x + east, 'y': at.y + north});
+        if (!moved.ok) {
+          return ActionResult.fail(moved.code,
+              say: {'message': moved.message});
+        }
+        final turned = await _design('RotateFurniture', {'furnitureId': id});
+        if (!turned.ok) return turned;
       }
       if (east == 0 && north == 0) return ActionResult.ok(changed: [id]);
       final now = host.document.extras.furniture.firstWhere((f) => f.id == id);

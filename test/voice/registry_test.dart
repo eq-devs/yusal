@@ -7,6 +7,7 @@ import '../support/mock/mock_backend.dart';
 import '../support/mock/mock_clock.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/actions.dart';
+import 'package:yusal/features/voice/actions/guide.dart';
 import 'package:yusal/features/voice/state/registry.dart';
 
 const _name = L3('动作', 'Әрекет', 'Действие', 'Action');
@@ -110,12 +111,39 @@ void main() {
     });
   });
 
+  test('the model is told what every action does and what it is given', () {
+    final offered = {
+      for (final a in appActions.all)
+        if (a.risk != Risk.manual) a.id: a
+    };
+    expect(guides.keys.toSet(), offered.keys.toSet());
+    for (final MapEntry(key: id, value: a) in offered.entries) {
+      final g = guides[id]!;
+      expect(RegExp(r'[.](\s|$)').allMatches(g.text).length,
+          greaterThanOrEqualTo(3),
+          reason: '$id: what it does, when, when not, what it returns');
+      expect(g.params.keys.toSet(), a.params.keys.toSet(), reason: id);
+      expect({...?g.example?.keys}.difference(a.params.keys.toSet()), isEmpty,
+          reason: id);
+      for (final MapEntry(:key, value: p) in a.params.entries) {
+        if (key.endsWith('_mm') || key.endsWith('_sqm')) {
+          expect(g.params[key],
+              matches(RegExp('millimetre|square metre|size|far|^its ')),
+              reason: '$id.$key has a unit');
+        }
+        if (g.example != null && !p.optional) {
+          expect(g.example, contains(key), reason: '$id: example');
+        }
+      }
+    }
+  });
+
   // The AI gateway loads docs/voice_tools.json. After changing an action,
   // rewrite it with: UPDATE_VOICE_TOOLS=1 flutter test test/voice/registry_test.dart
   test("docs/voice_tools.json matches the app's actions", () {
     final file = File('docs/voice_tools.json');
     final now =
-        '${const JsonEncoder.withIndent('  ').convert(appActions.tools())}\n';
+        '${const JsonEncoder.withIndent('  ').convert(appActions.tools(guides))}\n';
     if (Platform.environment['UPDATE_VOICE_TOOLS'] == '1') {
       file.writeAsStringSync(now);
     }

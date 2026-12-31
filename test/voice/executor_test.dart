@@ -50,6 +50,16 @@ void main() {
         examples: _name,
         risk: Risk.read,
         run: (_, __) => throw StateError('boom')),
+    AppAction(
+        id: 'test.unread',
+        title: _name,
+        examples: _name,
+        risk: Risk.undoable,
+        caution: (_, __) => throw StateError('boom'),
+        run: (_, args) async {
+          ran.add(args);
+          return const ActionResult.ok();
+        }),
   ]);
 
   var askFirst = false;
@@ -146,6 +156,14 @@ void main() {
   test('an action whose condition is false does not run', () async {
     expect((await run('test.logged_in')).code, ActionCodes.notAvailable);
     expect(ran, isEmpty);
+  });
+
+  test('when what goes cannot be worked out, voice asks', () async {
+    approve = false;
+    expect((await run('test.unread')).code, ActionCodes.declined);
+    expect(asked, ['test.unread']);
+    expect(ran, isEmpty);
+    approve = true;
   });
 
   test('an action that throws reports failure', () async {

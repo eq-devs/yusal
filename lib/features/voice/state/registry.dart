@@ -1,4 +1,5 @@
 import 'package:yusal/features/voice/model/action.dart';
+import 'package:yusal/features/voice/model/guide.dart';
 
 /// Every action the app offers, by id.
 class ActionRegistry {
@@ -21,7 +22,9 @@ class ActionRegistry {
   /// The actions as tool definitions for the language model: name, what
   /// it does, example sentences and a JSON schema of its arguments.
   /// Touch-only actions are left out. `docs/voice_tools.json` is this list.
-  List<Map<String, Object?>> tools() => [
+  ///
+  /// [guides] says what each does and what its arguments mean.
+  List<Map<String, Object?>> tools([Map<String, Guide> guides = const {}]) => [
         for (final a in all)
           if (a.risk != Risk.manual)
             {
@@ -33,11 +36,16 @@ class ActionRegistry {
                 'ru': a.examples.ru
               },
               'risk': a.risk.name,
+              if (guides[a.id] case final g?) ...{
+                'description': g.text,
+                if (g.example != null) 'example': g.example,
+              },
               'parameters': {
                 'type': 'object',
                 'properties': {
                   for (final p in a.params.entries)
-                    p.key: switch (p.value.type) {
+                    p.key: _described(guides[a.id]?.params[p.key], switch (
+                        p.value.type) {
                       ParamType.text => {'type': 'string'},
                       ParamType.number => {'type': 'number'},
                       ParamType.integer => {'type': 'integer'},
@@ -53,8 +61,8 @@ class ActionRegistry {
                         },
                       // Values by name from the context's fields.
                       ParamType.fields => {'type': 'object'},
-                      ParamType.object => p.value.schema,
-                    }
+                      ParamType.object => p.value.schema!,
+                    })
                 },
                 'required': [
                   for (final p in a.params.entries)
@@ -63,6 +71,10 @@ class ActionRegistry {
               },
             }
       ];
+
+  static Map<String, Object?> _described(
+          String? text, Map<String, Object?> schema) =>
+      {...schema, if (text != null) 'description': text};
 
   static final _idShape = RegExp(r'^[a-z]+(\.[a-z_]+)+$');
   static final _paramShape = RegExp(r'^[a-z][a-z_]*$');

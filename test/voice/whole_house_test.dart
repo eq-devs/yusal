@@ -94,7 +94,9 @@ void main() {
     expect(made.ok, isTrue);
     expect(made.say['rooms'], 6);
     expect(shown('room'), hasLength(6));
-    expect(shown('room').values, contains('Қонақ бөлме'));
+    // An automatic name, whatever language it was written in, is offered
+    // as the plan shows it: here in Chinese.
+    expect(shown('room').values, contains('客厅'));
     // The design keeps its own name.
     expect(host.document.meta.name, 'Үй');
 
@@ -186,10 +188,10 @@ void main() {
     expect(added.ok, isTrue, reason: '${added.say}');
     await t.pump();
     expect(shown('room'), hasLength(2));
-    expect(shown('room').values, contains('Жатын бөлме'));
+    expect(shown('room').values, contains('卧室'));
 
     final bedroom =
-        shown('room').entries.firstWhere((e) => e.value == 'Жатын бөлме').key;
+        shown('room').entries.firstWhere((e) => e.value == '卧室').key;
     final split = await say(
         'design.split_room', {'room': bedroom, 'wall': 'north_south'});
     expect(split.ok, isTrue, reason: '${split.say}');

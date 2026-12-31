@@ -756,17 +756,21 @@ class ProjectStore {
     _notNewer(id);
     final doc = await readVersion(id, version);
     if (doc == null) return false;
-    final now = _entries.where((e) => e.id == id).firstOrNull?.document;
-    if (now != null && !await _keepVersion(id, now, always: true)) {
-      throw StateError('The current design was not kept');
-    }
-    await saveProject(
-        id,
-        now == null
-            ? doc
-            : withEventsOf(withSiteRecords(doc, now), doc));
-    corruptProjects.remove(id);
-    return true;
+    return _inTurn(() async {
+      await _checkOwner(id);
+      // Looked up in its turn: a newer house may just have been put in place.
+      final now = _entries.where((e) => e.id == id).firstOrNull?.document;
+      if (now != null && !await _keepVersion(id, now, always: true)) {
+        throw StateError('The current design was not kept');
+      }
+      await _save(
+          id,
+          now == null
+              ? doc
+              : withEventsOf(withSiteRecords(doc, now), doc));
+      corruptProjects.remove(id);
+      return true;
+    });
   }
 
   /// When design [id] was deleted, or null when it was not.

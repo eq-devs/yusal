@@ -602,6 +602,22 @@ void main() {
       expect(room(await store.openProject(id)), 'Олардікі');
     });
 
+    test('an older version put back in the middle keeps the newer one',
+        () async {
+      await newerThere();
+      await auto.flush();
+      final old = (await store.versions(id)).single;
+      await namedThere('Соңғы', '2027-01-01T00:00:00.000Z');
+      await store.listProjects();
+      await rest();
+      await inTheMiddle(() => store.restoreVersion(id, old));
+      expect(room(await store.openProject(id)), isNot('Соңғы'));
+      expect([
+        for (final v in await store.versions(id))
+          room((await store.readVersion(id, v))!)
+      ], contains('Соңғы'));
+    });
+
     testWidgets('the house compared with opens as it is now', (t) async {
       await newerThere(t);
       final mine = house('Екінші');

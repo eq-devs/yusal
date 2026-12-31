@@ -1883,7 +1883,7 @@
       "ru": "Добавь розетку на этом этаже"
     },
     "risk": "undoable",
-    "description": "Runs any command of the design engine by name. Use it only for what no other tool does, such as sockets, balconies, chimneys, fences, notes. Read how the command is written with design.command_help first when it is offered. Returns what was created; \"bad_command_arguments\" comes with the right form of the arguments.",
+    "description": "Runs any command of the design engine by name. Use it only for what no other tool does, such as sockets, balconies, chimneys, fences, notes. Prices, payments and money spent are refused: the user writes them. Read how the command is written with design.command_help first when it is offered. Returns what was created; \"bad_command_arguments\" comes with the right form of the arguments.",
     "example": {
       "kind": "AddUtility",
       "arguments": {

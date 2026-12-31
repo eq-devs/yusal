@@ -45,6 +45,9 @@ Map<String, Object?> voiceContext({List<String> actions = const []}) {
   return {
     'screen': screen?.screenId,
     'lang': appLang.name,
+    // What the names below stand for never changes in a conversation; the
+    // gateway is careful with apps that do not say so.
+    'names': 'stable',
     'actions': actions,
     if (screen != null && screen.summary.isNotEmpty) 'summary': screen.summary,
     if (scene.isNotEmpty) 'scene': scene,

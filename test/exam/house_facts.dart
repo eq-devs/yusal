@@ -115,6 +115,8 @@ Facts houseFacts(HouseDocument doc) {
         'floor': f.id,
         'kind': u.kind.name,
         'room': roomAt(u.x, u.y),
+        'x': u.x,
+        'y': u.y,
       };
     }
     for (final u in doc.extras.furniture.where((u) => u.floorId == f.id)) {

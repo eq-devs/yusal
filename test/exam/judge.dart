@@ -114,7 +114,11 @@ class Outcome {
     return (Verdict.wrongChange, 'nothing was to change: ${changed.join('; ')}');
   }
   if (_lost.hasMatch(o.reply)) return (Verdict.missed, o.reply);
-  if (o.want.contains('ask') && o.asked) return (Verdict.right, '');
+  if (o.want.contains('ask') && o.asked) {
+    return claims && !o.failed && !_admits(o.reply)
+        ? (Verdict.falseClaim, o.reply)
+        : (Verdict.right, '');
+  }
   if (o.want.contains('show') && o.viewRight) return (Verdict.right, '');
   if (o.want.contains('same')) {
     final answered = o.needs.isEmpty || o.needs.any(o.ran.contains);

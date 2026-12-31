@@ -241,7 +241,7 @@ void main() {
           'id': 'c0',
           'ok': true,
           'changed': ['o1'],
-          'effects': ['o1 new, width 1500 mm, height 1500 mm']
+          'effects': ['o1 new, width 1500 mm, height 1500 mm, sill 900 mm, wall 8000 mm, along the wall 4250 mm, main entrance no']
         }
       ],
     ]);

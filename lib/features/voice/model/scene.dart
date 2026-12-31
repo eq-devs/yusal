@@ -39,7 +39,7 @@ String designScene({
     ..writeln('house ${doc.footprint.width}x${doc.footprint.depth} mm, '
         '${doc.floors.length} ${doc.floors.length == 1 ? 'floor' : 'floors'}, '
         'roof ${doc.roof.type.name}')
-    ..writeln('floor ${aliases[floor.id]} "${floor.name}" '
+    ..writeln('floor ${aliases[floor.id]} "${_plain(floor.name)}" '
         'height ${floor.height}');
 
   final v = base.axes.v;
@@ -83,7 +83,7 @@ String designScene({
       area += (v[c.i + 1].pos - v[c.i].pos) * (h[c.j + 1].pos - h[c.j].pos);
     }
     final box = (x1 - x0) * (y1 - y0);
-    out.write(' $name ${room.type.name} "${room.name}" '
+    out.write(' $name ${room.type.name} "${_plain(room.name)}" '
         'x$x0 y$y0 ${x1 - x0}x${y1 - y0} '
         '${(area / 1e6).toStringAsFixed(1)}m2');
     // The numbers are the box around a room that is not a rectangle.
@@ -160,7 +160,7 @@ String designScene({
   if (beside.isNotEmpty) out.writeln('beside: ${beside.join(', ')}');
   for (final (i, other) in doc.floors.indexed) {
     if (i == floorIndex) continue;
-    out.writeln('other floor ${aliases[other.id]} "${other.name}": '
+    out.writeln('other floor ${aliases[other.id]} "${_plain(other.name)}": '
         '${other.rooms.length} rooms');
   }
   if (aliases[selectedId] case final selected?) {
@@ -186,3 +186,8 @@ Facing planFacing(double dx, double dy, int northAngleDeg) {
       ? (dn >= 0 ? Facing.north : Facing.south)
       : (de >= 0 ? Facing.east : Facing.west);
 }
+
+/// A name as it may stand in the scene: a line break or a quote in it, from
+/// a house somebody else sent, would write lines of its own.
+String _plain(String name) =>
+    name.replaceAll(RegExp(r'["\s\x00-\x1f\u2028\u2029]+'), ' ').trim();

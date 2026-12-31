@@ -3,7 +3,9 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
-- 2026-12-31 The assistant could write a price or money spent through `design.command` without asking, and went ahead when what a deletion takes could not be worked out. → `test/voice/caution_test.dart` 'money is never written…', `executor_test.dart` 'when what goes…'.
+- 2026-12-31 A review meant to break the assistant got through: it wrote payments and prices, drew a room over the kitchen without asking, turned a bed whose move was refused, and said a room was added while its name was not; a line break in a name broke the design for good. → `test/review/review_test.dart`, `test/voice/caution_test.dart`.
+- 2026-12-31 "Undo that and make it…" was several undo steps, and none of them led back to the design from before the sentence. → `test/voice/whole_sentence_test.dart`.
+- 2026-12-31 The assistant went ahead when what a deletion takes could not be worked out. → `executor_test.dart` 'when what goes…'.
 - 2026-12-31 A list of names in an engine command (`furnitureIds: [u5, u6]`) was never turned into ids, so every command for several things failed for the assistant. → `test/voice/desk_test.dart` 'a list of names…'.
 - 2026-12-31 "Which bedroom?" offered the rooms under the names in the file, Chinese ones to a Russian user, not the ones on the plan. → `test/voice/whole_house_test.dart`.
 - 2026-12-31 A design put back while the second floor was open drew the first floor with the second one's walls and crashed: the floor was changed after it was derived. → `test/voice/replace_design_test.dart`.

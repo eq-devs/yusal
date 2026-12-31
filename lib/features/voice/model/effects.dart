@@ -65,7 +65,19 @@ Map<String, Map<String, (Object, String)>> _facts(HouseDocument doc) {
             'area': ((g.nominalArea / 1e6).toStringAsFixed(1), 'm2'),
         },
       for (final o in f.openings)
-        o.id: {'width': (o.width, 'mm'), 'height': (o.height, 'mm')},
+        o.id: {
+          'width': (o.width, 'mm'),
+          'height': (o.height, 'mm'),
+          'sill': (o.sill, 'mm'),
+          if (derived.floors[i].openings
+                  .where((p) => p.opening.id == o.id)
+                  .firstOrNull
+              case final p?) ...{
+            'wall': (p.axis.pos, 'mm'),
+            'along the wall': (p.start.round(), 'mm'),
+          },
+          'main entrance': (o.id == doc.mainEntranceOpeningId ? 'yes' : 'no', ''),
+        },
       for (final s in f.stairs) s.id: {'type': (s.type.name, '')},
     },
     for (final u in doc.extras.furniture)

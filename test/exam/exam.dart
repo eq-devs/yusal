@@ -13,6 +13,7 @@ import 'package:yusal/features/voice/actions/actions.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/voice/state/executor.dart';
+import 'package:yusal/features/voice/model/names.dart';
 import 'package:yusal/features/voice/state/screen.dart';
 import 'package:yusal/features/voice/state/session.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -201,6 +202,8 @@ Future<ExamRow> runCase(WidgetTester t, ExamCase c, ExamBackend backend) async {
   t.view.physicalSize = const Size(844, 390);
   t.view.devicePixelRatio = 1;
   final lang = appLang;
+  // Each case is a conversation of its own: o1 is the first window of its house.
+  VoiceScreens.names = VoiceNames();
   appLang = AppLang.values.byName(c.lang);
   var approve = true;
   final executor = ActionExecutor(appActions,
@@ -338,7 +341,7 @@ Map<String, Object?> _newest(Map<String, Object?> args, Set<String> before) => {
             ? VoiceScreens.current!.entities
                 .lastWhere((e) =>
                     e.kind == value.substring(1) && !before.contains(e.id))
-                .id
+                .alias
             : value
     };
 

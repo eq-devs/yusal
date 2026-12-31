@@ -57,7 +57,8 @@ class _Refusal implements Exception {
 /// A name as it goes on the plan: never empty, which would leave no
 /// label, and short enough not to bury the plan in words.
 String _name(String value) {
-  final name = value.trim();
+  // One line: a break in it breaks every label it stands in.
+  final name = value.replaceAll(RegExp(r'[\s\x00-\x1f]+'), ' ').trim();
   if (name.isEmpty) throw const _Refusal('请填写名称');
   if (name.runes.length > 30) throw const _Refusal('名字最多 30 个字');
   return name;

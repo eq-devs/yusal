@@ -192,15 +192,15 @@ class Store:
         consent, n = self.consent(code), len(self.clips(code))
         if not consent.exists() and not n:
             raise ValueError("no such code")
+        consent.unlink(missing_ok=True)  # first: a page still open can save no more
         if (self.dir / "clips" / code).exists():
             shutil.rmtree(self.dir / "clips" / code)
-        for file in (self.dir / "scores").glob("*/rows.jsonl"):
-            file.write_text("".join(l + "\n" for l in file.read_text("utf-8").splitlines()
-                                    if json.loads(l)["person"] != code))
+        # Rows of the scores, and of the exam run on what was heard, with its logs.
+        for file in [f for f in (self.dir / "scores").rglob("*") if f.suffix in (".jsonl", ".txt")]:
+            file.write_text("".join(l + "\n" for l in file.read_text("utf-8").splitlines() if code not in l))
         for file in (self.dir / "scores").glob("*/cases.json"):
             file.write_text(json.dumps([c for c in json.loads(file.read_text("utf-8")) if f"~{code}~" not in c["id"]],
                                        ensure_ascii=False))
-        consent.unlink(missing_ok=True)
         return n
 
 
@@ -273,7 +273,7 @@ def transcribe(url, key, audio):
 
 
 def score(store, name, texts):
-    if not re.fullmatch(r"[\w.-]+", name):
+    if not re.fullmatch(r"\w[\w.-]*", name):
         sys.exit("--name: letters and digits only")
     all_sentences, stems, rows, cases = sentences(), terms(), [], []
     exam = {c["id"]: c for c in json.loads((HERE.parent / "cases" / "dev.json").read_text("utf-8"))}

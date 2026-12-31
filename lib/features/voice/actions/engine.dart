@@ -8,7 +8,6 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/model/names.dart';
 import 'package:yusal/features/voice/state/screen.dart';
-import 'package:yusal/service/settings/settings.dart';
 
 /// Commands about money and the site's book are written on their own
 /// screens, not by a sentence. The last two do for several what a sentence
@@ -83,19 +82,16 @@ Map<String, Object?> _withIds(
   };
 }
 
-/// The arguments that write or drop a price, a share or money spent.
-Map<String, Object?> _money(Map<String, Object?> arguments) => {
-      for (final MapEntry(:key, :value) in arguments.entries)
-        if (const {
-          'price',
-          'spent',
-          'resetPrices',
-          'currency',
-          'labourPct',
-          'contingencyPct',
-          'includesLabour',
-        }.contains(key))
-          key: value
+/// Whether a command writes the family's own figures: a price, a payment,
+/// what was spent, what they own. Those are written by hand on the cost
+/// page; going back in the drawing does not even take a payment back.
+bool _writesMoney(String kind, Map<String, Object?> arguments) =>
+    switch (kind) {
+      'AddCostItem' || 'UpdateCostItem' => true,
+      'SetStage' => arguments.containsKey('spent'),
+      'SetCost' => arguments.keys.any((k) =>
+          !const {'outerUnit', 'innerUnit', 'concreteOnSite'}.contains(k)),
+      _ => false,
     };
 
 final engineActions = <AppAction>[
@@ -120,32 +116,28 @@ final engineActions = <AppAction>[
     caution: (ctx, args) {
       final host = _host;
       final spec = commandSpec(args.choice('kind'));
-      if (host == null || spec == null || !spec.removes) return null;
-      final arguments = _withIds(ctx, args.object('arguments'));
+      if (host == null || spec == null) return null;
+      final Map<String, Object?> arguments;
       try {
+        arguments = _withIds(ctx, args.object('arguments'));
         decodeArguments(spec, arguments);
+      } on _NoSuchName {
+        return null; // it will not run, and says which name is wrong
       } on BadArgument {
-        return null; // it will not run, and says how it is written
+        return null; // nor will this, and says how it is written
       }
-      return lossOf(host.document, spec.kind, arguments, always: true);
-    },
-    // Prices and money spent are the user's own figures.
-    asks: (args) => _money(args.object('arguments')).isNotEmpty,
-    describe: (args) {
-      final money = _money(args.object('arguments'));
-      if (money.isEmpty) return null;
-      final amounts = money.values.whereType<num>().join(' · ');
-      return amounts.isEmpty
-          ? tr3('单价会变。', 'Бағалар өзгереді.', 'Цены изменятся.',
-              'The prices will change.',
-              ky: 'Баалар өзгөрөт.', uz: 'Narxlar oʻzgaradi.')
-          : tr3('写进造价：$amounts', 'Сметаға жазылады: $amounts',
-              'В смету: $amounts', 'Into the estimate: $amounts',
-              ky: 'Сметага жазылат: $amounts', uz: 'Smetaga yoziladi: $amounts');
+      return lossOf(host.document, spec.kind, arguments,
+          always: spec.removes);
     },
     run: (ctx, args) async {
       final host = _host!;
       final spec = commandSpec(args.choice('kind'))!;
+      if (_writesMoney(spec.kind, args.object('arguments'))) {
+        return const ActionResult.fail(ActionCodes.manualOnly, say: {
+          'hint': 'prices, payments and money spent are written by the user '
+              'on the cost page: offer cost.show'
+        });
+      }
       final Map<String, dynamic> decoded;
       try {
         decoded =

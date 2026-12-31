@@ -124,33 +124,24 @@ void main() {
     expect(warned, isEmpty);
   });
 
-  testWidgets('money is never written without asking', (t) async {
+  testWidgets('prices, payments and money spent are never written by voice',
+      (t) async {
     final host = await open(t);
     final before = host.document;
-    final asked = <String?>[];
-    final careful = ActionExecutor(appActions,
-        askBeforeChanges: () => false, confirm: (action, args) async {
-      asked.add(action.describe?.call(args));
-      return false;
-    });
     for (final (kind, arguments) in [
       ('SetCost', {'priceKey': 'brick', 'price': 120}),
       ('SetCost', {'resetPrices': true}),
       ('SetCost', {'currency': 'cny'}),
+      ('SetCost', {'paidStage': 'foundation', 'paid': 1000000}),
+      ('SetCost', {'outerUnit': 'brick', 'labourPct': 5}),
       ('AddCostItem', {'name': 'Кран', 'price': 50000}),
       ('SetStage', {'stageKey': 'foundation', 'spent': 1000000}),
     ]) {
-      final result = await careful.run(
-          'design.command',
-          {'kind': kind, 'arguments': arguments},
-          VoiceScreens.context(voiceRepos(repos), loggedIn: true),
-          source: Source.voice);
-      expect(result.code, ActionCodes.declined, reason: '$kind $arguments');
+      final result =
+          await say('design.command', {'kind': kind, 'arguments': arguments});
+      expect(result.code, ActionCodes.manualOnly, reason: '$kind $arguments');
     }
     expect(identical(host.document, before), isTrue);
-    expect(asked, hasLength(5));
-    expect(asked.first, contains('120'));
-    expect(asked, everyElement(isNotNull));
   });
 
   testWidgets('what is taken away without a name on the plan is asked too',

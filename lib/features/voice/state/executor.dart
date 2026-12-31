@@ -107,7 +107,6 @@ class ActionExecutor {
     } else {
       final ask = action.risk == Risk.outbound ||
           unread ||
-          (action.asks?.call(args) ?? false) ||
           (action.risk == Risk.undoable &&
               askBeforeChanges != null &&
               askBeforeChanges!() != false);

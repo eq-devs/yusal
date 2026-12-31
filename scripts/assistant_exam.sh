@@ -17,8 +17,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 runs=()
+# What people said stays beside their recordings, where kit.py deletes it.
+into="$PWD/build/exam"
+[ "$set_name" = other ] && into=$(cd "$(dirname "$cases")" && pwd)
 for i in $(seq "$repeat"); do
-  out="$PWD/build/exam/$set_name-$(date +%Y%m%d-%H%M%S)-$i"
+  out="$into/$set_name-$(date +%Y%m%d-%H%M%S)-$i"
   mkdir -p "$out"
   EXAM_OUT="$out" EXAM_CASES="$cases" flutter test --no-pub -j "$jobs" test/exam/run >"$out/log.txt" 2>&1 ||
     { echo "the exam broke off:"; grep -E "Error|Exception|\[E\]" "$out/log.txt" | head -5; }

@@ -228,7 +228,7 @@ Map<String, String> _automatic() {
 /// A name the app gave a room, numbered or not ("Bedroom 2"), in the
 /// current language; null for a name the owner gave.
 String? _autoName(String name) {
-  final m = RegExp(r'^(.*?)(?: (\d+))?$').firstMatch(name)!;
+  final m = RegExp(r'^(.*?)(?: (\d+))?$', dotAll: true).firstMatch(name)!;
   final key = _automatic()[m[1]!];
   if (key == null) return null;
   final type = RoomType.values.where((t) => t.name == key).firstOrNull;

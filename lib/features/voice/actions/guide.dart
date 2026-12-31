@@ -265,7 +265,7 @@ const guides = <String, Guide>{
   'form.submit': Guide(
       'Sends what the page has filled in, as its main button does. Use it only when the user says to send. The app asks the user before it goes out. When they decline, do not repeat it.'),
   'design.command': Guide(
-      'Runs any command of the design engine by name. Use it only for what no other tool does, such as sockets, balconies, chimneys, fences, notes. Read how the command is written with design.command_help first when it is offered. Returns what was created; "bad_command_arguments" comes with the right form of the arguments.',
+      'Runs any command of the design engine by name. Use it only for what no other tool does, such as sockets, balconies, chimneys, fences, notes. Prices, payments and money spent are refused: the user writes them. Read how the command is written with design.command_help first when it is offered. Returns what was created; "bad_command_arguments" comes with the right form of the arguments.',
       params: {
         'kind': 'the command',
         'arguments':

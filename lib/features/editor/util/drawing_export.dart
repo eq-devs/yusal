@@ -26,6 +26,7 @@ import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/util/cut_list.dart';
 import 'package:yusal/features/editor/util/image_pdf.dart';
 import 'package:yusal/features/editor/util/layout_paint.dart';
+import 'package:yusal/features/editor/util/safety_notes.dart';
 
 /// A drawing set to print or send to builders: A4 landscape sheets drawn
 /// with the app's own painters (plans, sections, 3D, site) and tables,
@@ -39,6 +40,10 @@ const sheetHeight = 1240.0;
 const _ink = Color(0xff1C2326);
 const _muted = Color(0xff5B666B);
 const _line = Color(0xffC8D0D2);
+const _alarm = Color(0xffA3260B);
+
+/// The safety line's place at the top right of a sheet.
+const _warningWidth = 740.0;
 
 /// What the sheets need from the editor besides the design.
 class DrawingInput {
@@ -76,6 +81,9 @@ class _Cell {
   final bool muted;
 }
 
+/// Collects the words of the sheets while [drawingSheetTexts] paints them.
+List<String>? _written;
+
 typedef _Draw = void Function(Canvas canvas, Rect area);
 
 class _Sheet {
@@ -92,6 +100,7 @@ TextPainter _tp(String text,
     double? maxWidth,
     int? maxLines,
     TextAlign align = TextAlign.left}) {
+  _written?.add(text);
   final style = monospace
       ? mono(size: size, weight: weight, color: color)
       : TextStyle(
@@ -300,7 +309,13 @@ void _paintSheet(
     x += w;
   }
   _text(c, sheet.title, Offset(frame.left + 24, frame.top + 18),
-      size: 26, weight: FontWeight.w700);
+      size: 26, weight: FontWeight.w700, maxWidth: 850, maxLines: 1);
+  // On every sheet, as each is printed and handed on by itself.
+  _text(c, safetyWarning, Offset(frame.right - 24 - _warningWidth, frame.top + 14),
+      size: 15,
+      weight: FontWeight.w700,
+      color: _alarm,
+      maxWidth: _warningWidth);
   const area = _sheetArea;
   c
     ..save()
@@ -369,6 +384,73 @@ void _flat(Canvas c, Rect area, double width, double height,
       scale);
 }
 
+String get _assumedLine =>
+    '${tr3('基础尺寸和配筋', 'Іргетас өлшемдері мен арматура', 'Размеры фундамента и арматура', 'Foundation sizes and rebar', ky: 'Пайдубалдын өлчөмдөрү жана арматура', uz: 'Poydevor oʻlchamlari va armatura')}: $assumedNote.';
+
+/// What the star beside a size or a quantity stands for.
+String get _starLine => '* $_assumedLine';
+
+/// The first sheet: what the plot and the house's own checks ask for. The
+/// reasons go in as far as they fit; every title does.
+void _paintWarnings(Canvas c, Rect area, DrawingInput input) {
+  final doc = input.doc;
+  var y = area.top;
+  for (final line in [_assumedLine, seismicNote(doc.extras.cost.region)]) {
+    y += _text(c, line, Offset(area.left, y),
+            size: 19, weight: FontWeight.w600, maxWidth: area.width) +
+        8;
+  }
+  y += 14;
+  final byTitle = <String, (String, int)>{};
+  for (final w in houseWarnings(doc, input.derived, nameOf: input.roomName)) {
+    final old = byTitle[w.title];
+    byTitle[w.title] = (w.text, (old?.$2 ?? 0) + 1);
+  }
+  final items = byTitle.entries.toList();
+  final colW = (area.width - 40) / 2;
+  final height = area.bottom - y;
+  // As large as they fit in two columns: with the reasons, else the titles
+  // alone, else smaller.
+  for (final (size, reasons) in const [
+    (17.0, true),
+    (15.0, true),
+    (13.0, true),
+    (17.0, false),
+    (13.0, false),
+    (9.0, false),
+    (6.0, false),
+  ]) {
+    final blocks = [
+      for (final e in items)
+        (
+          _tp('${e.key}${e.value.$2 > 1 ? ' × ${e.value.$2}' : ''}',
+              size: size, weight: FontWeight.w700, maxWidth: colW),
+          reasons && e.value.$1.isNotEmpty
+              ? _tp(e.value.$1, size: size - 2, color: _muted, maxWidth: colW)
+              : null
+        )
+    ];
+    final at = <Offset>[];
+    var column = 0;
+    var top = 0.0;
+    for (final (title, text) in blocks) {
+      final h = title.height + (text == null ? 0 : text.height + 2);
+      if (top > 0 && top + h > height) {
+        column++;
+        top = 0;
+      }
+      at.add(Offset(area.left + column * (colW + 40), y + top));
+      top += h + size * 0.8;
+    }
+    if (column > 1 && size > 6) continue;
+    for (final (i, (title, text)) in blocks.indexed) {
+      title.paint(c, at[i]);
+      text?.paint(c, at[i] + Offset(0, title.height + 2));
+    }
+    return;
+  }
+}
+
 List<_Sheet> _sheets(DrawingInput input) {
   final doc = input.doc;
   final derived = input.derived;
@@ -404,8 +486,15 @@ List<_Sheet> _sheets(DrawingInput input) {
   ];
   final roomFlex = multi ? [3.0, 2.0, 2.0] : [3.0, 2.0];
 
-  // 1. Cover: the house in 3D and the main figures.
-  sheets.add(_Sheet(
+  // First, what has to be settled before anyone builds from the rest.
+  sheets
+    ..add(_Sheet(
+      tr3('施工前必须解决', 'Құрылысқа дейін шешу керек', 'Решить до начала стройки',
+          'Settle before building', ky: 'Курулушка чейин чечүү керек', uz: 'Qurilishdan oldin hal qiling'),
+      (c, area) => _paintWarnings(c, area, input)))
+
+  // Cover: the house in 3D and the main figures.
+    ..add(_Sheet(
       tr3('总说明与效果图', 'Жалпы мәлімет және көрініс',
           'Общие сведения и визуализация',
           'Overview and rendering', ky: 'Жалпы көрүнүш жана сүрөт', uz: 'Umumiy koʻrinish va tasvir'), (c, area) {
@@ -458,7 +547,7 @@ List<_Sheet> _sheets(DrawingInput input) {
       (tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'), roofName),
       (
         tr3('条形基础', 'Таспалы іргетас', 'Ленточный фундамент', 'Strip foundation', ky: 'Тасма пайдубал', uz: 'Lentali poydevor'),
-        '${x.foundation.width} × ${x.foundation.height}'
+        '${x.foundation.width} × ${x.foundation.height} *'
       ),
       if (input.prices)
         (
@@ -471,7 +560,9 @@ List<_Sheet> _sheets(DrawingInput input) {
       ),
       (tr3('建议锅炉', 'Қазандық', 'Рекомендуемый котёл', 'Recommended boiler', ky: 'Сунушталган казан', uz: 'Tavsiya etilgan qozon'), '${loss.boilerKw} kW'),
     ]);
-    y += 20;
+    y += 4 + _text(c, _starLine, Offset(side.left, y),
+        size: 13, color: _alarm, maxWidth: side.width);
+    y += 16;
     _heading(c, Offset(side.left, y), tr3('房间', 'Бөлмелер', 'Комнаты', 'Rooms', ky: 'Бөлмөлөр', uz: 'Xonalar'));
     y += 30;
     _table(c, Rect.fromLTRB(side.left, y, side.right, side.bottom), roomHeader,
@@ -610,9 +701,11 @@ List<_Sheet> _sheets(DrawingInput input) {
                   1000 *
                   barKgPerM(f0.partitionStirrupDia)) /
           1000;
+      _text(c, _assumedLine, Offset(side.left, side.top + h + 14),
+          size: 14, weight: FontWeight.w700, color: _alarm, maxWidth: side.width);
       _figures(
           c,
-          Rect.fromLTRB(side.left, side.top + h + 24, side.right, side.bottom),
+          Rect.fromLTRB(side.left, side.top + h + 48, side.right, side.bottom),
           [
             (
               tr3('基础长度', 'Іргетас ұзындығы', 'Длина фундамента', 'Foundation length', ky: 'Пайдубалдын узундугу', uz: 'Poydevor uzunligi'),
@@ -917,7 +1010,8 @@ List<_Sheet> _sheets(DrawingInput input) {
       ]);
     }
     buyRows.add([
-      _Cell('   ${buyName(l.key)}${l.detail.isEmpty ? '' : ' ${l.detail}'}',
+      _Cell(
+          '   ${buyName(l.key)}${l.detail.isEmpty ? '' : ' ${l.detail}'}${assumedLine(l.stage, l.key) ? ' *' : ''}',
           muted: l.estimated),
       _Cell(
           '${l.unit == 'pcs' ? '${l.quantity.round()}' : _n(l.quantity, l.quantity >= 100 ? 0 : 2)} ${unitName(l.unit)}',
@@ -951,6 +1045,10 @@ List<_Sheet> _sheets(DrawingInput input) {
             ],
             chunk,
             [4, 2.2, 2.2]);
+      }
+      if (page == 0) {
+        _text(c, _starLine, Offset(area.left, area.bottom - 18),
+            size: 13, color: _alarm);
       }
     }));
   }
@@ -1352,6 +1450,27 @@ List<DrawingSheet> drawingSheets(DrawingInput input) {
     for (final (i, s) in sheets.indexed)
       DrawingSheet._(
           s.title, (c) => _paintSheet(c, s, input, i + 1, sheets.length))
+  ];
+}
+
+/// The words on each sheet of the set as it is painted, for tests: the
+/// PDF itself holds pictures.
+@visibleForTesting
+List<List<String>> drawingSheetTexts(DrawingInput input) {
+  final sheets = drawingSheets(input);
+  return [
+    for (final s in sheets)
+      () {
+        final words = _written = <String>[];
+        try {
+          final recorder = ui.PictureRecorder();
+          s.paint(Canvas(recorder));
+          recorder.endRecording().dispose();
+        } finally {
+          _written = null;
+        }
+        return words;
+      }()
   ];
 }
 

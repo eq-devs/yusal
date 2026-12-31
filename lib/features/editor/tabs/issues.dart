@@ -7,12 +7,10 @@ import 'package:yusal/localization/messages.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
-import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
-import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
-import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/util/safety_notes.dart';
 
 /// The issue list: what the checks found and what the user wrote down, the
 /// fixes the app can make by itself, and the way to each on a drawing.
@@ -21,11 +19,7 @@ extension IssuesTabPart on HouseEditorState {
     final t = Tokens.of(context);
     final doc = history.present;
     final results = runChecks(doc, derived);
-    final building = [
-      ...constructionChecks(doc, derived, nameOf: displayRoomName),
-      ...heatChecks(doc, heatLoss(doc, derived)),
-      ...siteChecks(doc, nameOf: siteItemName),
-    ];
+    final building = buildingChecks(doc, derived, nameOf: displayRoomName);
     const ruleTitles = {
       'R01': ('房间偏窄', 'Бөлме тар'),
       'R02': ('墙占满了空间', 'Қабырға орынды толық алды'),

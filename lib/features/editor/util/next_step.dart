@@ -1,5 +1,3 @@
-import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
-import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
 import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -9,6 +7,7 @@ import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/localization/messages.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/util/safety_notes.dart';
 
 /// One thing to do in a design: what, why, and where in the design tool
 /// it is done.
@@ -69,11 +68,7 @@ List<Finding> findingsOf(HouseDocument doc, DerivedHouse derived) => [
               floorId: r.floorId,
               areas: [if (r.focus != null) r.focus!])
         ),
-      for (final c in [
-        ...constructionChecks(doc, derived, nameOf: roomLabel),
-        ...heatChecks(doc, heatLoss(doc, derived)),
-        ...siteChecks(doc, nameOf: (i) => i.label ?? siteName(i.kind)),
-      ])
+      for (final c in buildingChecks(doc, derived, nameOf: roomLabel))
         (level: c.level, code: c.code, step: _building(c)),
     ]
         .where((f) => f.level == IssueLevel.crit || f.level == IssueLevel.warn)

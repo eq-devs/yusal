@@ -42,10 +42,10 @@ void main() {
   test('the set grows with the design: utilities and plot add sheets', () {
     var doc = createKazakhTemplate('2026-10-19T00:00:00Z', next);
     final plain = drawingSheetTitles(input(doc));
-    // The sheets with the walls block by block come with the house.
+    // First the warnings, then the sheets with the walls block by block.
     final walls = plain.where((t) => t.startsWith('排砖图')).length;
     expect(walls, greaterThan(0));
-    expect(plain, hasLength(10 + walls));
+    expect(plain, hasLength(11 + walls));
     final spots = suggestUtilities(doc, deriveHouse(doc), 0);
     doc = run(doc, 'AddUtilities', {
       'floorId': doc.floors.first.id,
@@ -55,7 +55,7 @@ void main() {
     });
     doc = run(doc, 'SetSite', {});
     final full = drawingSheetTitles(input(doc));
-    expect(full, hasLength(12 + walls));
+    expect(full, hasLength(13 + walls));
     expect(full.toSet().length, full.length);
   });
 

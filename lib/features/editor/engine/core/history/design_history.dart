@@ -23,6 +23,18 @@ class DesignHistory {
   /// While a group waits, a change is made by hand: a step of its own.
   bool _groupPaused = false;
 
+  /// Where the group began, kept for a sentence that goes back first and
+  /// then changes something: one undo has to return to here.
+  List<HouseDocument> _groupPast = const [];
+  HouseDocument? _groupStart;
+  bool _groupMoved = false;
+
+  void _markGroup() {
+    _groupPast = [..._past];
+    _groupStart = _present;
+    _groupMoved = false;
+  }
+
   HouseDocument get present => _present;
   bool get canUndo => _past.isNotEmpty;
   bool get canRedo => _future.isNotEmpty;
@@ -40,13 +52,21 @@ class DesignHistory {
     }
     final grouped = _grouping && !_groupPaused;
     if (!(grouped && _groupStepped)) {
-      _past.add(_present);
+      if (grouped && _groupMoved) {
+        _past
+          ..clear()
+          ..addAll(_groupPast)
+          ..add(_withCurrentMeta(_groupStart!));
+      } else {
+        _past.add(_present);
+      }
       if (_past.length > limit) _past.removeAt(0);
       // After a change by hand the group's next one starts a new step.
       _groupStepped = grouped;
     }
     _present = next;
     _future.clear();
+    if (_grouping && _groupPaused) _markGroup();
     return true;
   }
 
@@ -86,6 +106,7 @@ class DesignHistory {
     _grouping = true;
     _groupStepped = false;
     _groupPaused = false;
+    _markGroup();
   }
 
   /// Between these the group takes no commits: the sentence is waiting for
@@ -97,20 +118,31 @@ class DesignHistory {
     _grouping = false;
     _groupPaused = false;
     _groupStepped = false;
+    _groupPast = const [];
+    _groupStart = null;
+  }
+
+  /// Going back or forward inside a group leaves it open, so what the
+  /// sentence changes next is still one step; by hand it starts anew.
+  void _leaveStep() {
+    _groupStepped = false;
+    _groupMoved = true;
   }
 
   void undo() {
     if (!canUndo) return;
-    endGroup();
+    _leaveStep();
     _future.add(_present);
     _present = _withCurrentMeta(_past.removeLast());
+    if (_grouping && _groupPaused) _markGroup();
   }
 
   void redo() {
     if (!canRedo) return;
-    endGroup();
+    _leaveStep();
     _past.add(_present);
     _present = _withCurrentMeta(_future.removeLast());
+    if (_grouping && _groupPaused) _markGroup();
   }
 
   /// Going back in the drawing does not take back what the site wrote down.

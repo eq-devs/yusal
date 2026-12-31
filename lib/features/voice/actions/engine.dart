@@ -82,6 +82,18 @@ Map<String, Object?> _withIds(
   };
 }
 
+/// Whether a command writes the family's own figures: a price, a payment,
+/// what was spent, what they own. Those are written by hand on the cost
+/// page; going back in the drawing does not even take a payment back.
+bool _writesMoney(String kind, Map<String, Object?> arguments) =>
+    switch (kind) {
+      'AddCostItem' || 'UpdateCostItem' => true,
+      'SetStage' => arguments.containsKey('spent'),
+      'SetCost' => arguments.keys.any((k) =>
+          !const {'outerUnit', 'innerUnit', 'concreteOnSite'}.contains(k)),
+      _ => false,
+    };
+
 final engineActions = <AppAction>[
   AppAction(
     id: 'design.command',
@@ -104,13 +116,28 @@ final engineActions = <AppAction>[
     caution: (ctx, args) {
       final host = _host;
       final spec = commandSpec(args.choice('kind'));
-      if (host == null || spec == null || !spec.removes) return null;
-      return lossOf(
-          host.document, spec.kind, _withIds(ctx, args.object('arguments')));
+      if (host == null || spec == null) return null;
+      final Map<String, Object?> arguments;
+      try {
+        arguments = _withIds(ctx, args.object('arguments'));
+        decodeArguments(spec, arguments);
+      } on _NoSuchName {
+        return null; // it will not run, and says which name is wrong
+      } on BadArgument {
+        return null; // nor will this, and says how it is written
+      }
+      return lossOf(host.document, spec.kind, arguments,
+          always: spec.removes);
     },
     run: (ctx, args) async {
       final host = _host!;
       final spec = commandSpec(args.choice('kind'))!;
+      if (_writesMoney(spec.kind, args.object('arguments'))) {
+        return const ActionResult.fail(ActionCodes.manualOnly, say: {
+          'hint': 'prices, payments and money spent are written by the user '
+              'on the cost page: offer cost.show'
+        });
+      }
       final Map<String, dynamic> decoded;
       try {
         decoded =

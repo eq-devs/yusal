@@ -38,6 +38,10 @@ mixin VoiceScreen<T extends StatefulWidget> on State<T> {
   /// language model. Sent with every step, so keep it short.
   String get scene => '';
 
+  /// What is open and in hand beyond [scene]: the page, a picked wall, the
+  /// part or stage whose cost is open.
+  Map<String, Object?> get inHand => const {};
+
   /// The inputs showing that voice can fill.
   List<VoiceField> get fields => const [];
 
@@ -94,12 +98,31 @@ abstract final class VoiceScreens {
   }
 }
 
+/// What the editor lets the assistant do with materials and builders.
+abstract interface class HouseDesk {
+  /// What each material that can be chosen would change the budget by; of
+  /// [part] of the house, or all. Opens the cost there.
+  Map<String, Object?> options(String? part);
+
+  /// Builds [group] from [material]: what it was, and the budget before and
+  /// after. Null when the estimate has no such material.
+  ({CommandResult result, String was, int before, int after})? choose(
+      String group, String material);
+
+  /// Each opens what the user finishes by hand.
+  void openRegions();
+  void openBuilderLinks();
+  void openExport();
+}
+
 /// Implemented by the design editor so design actions can reach it.
 abstract interface class DesignHost {
   /// The floor being edited.
   String get currentFloorId;
 
   HouseDocument get document;
+
+  HouseDesk get desk;
 
   /// Geometry of the floor being edited.
   FloorBase get floorBase;

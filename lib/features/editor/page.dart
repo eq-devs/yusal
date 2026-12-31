@@ -34,6 +34,7 @@ import 'package:yusal/features/editor/engine/render3d/scene_cost.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/actions/design.dart';
+import 'package:yusal/features/voice/actions/desk.dart';
 import 'package:yusal/features/voice/actions/engine.dart';
 import 'package:yusal/features/voice/model/scene.dart';
 import 'package:yusal/features/voice/state/screen.dart';
@@ -182,7 +183,7 @@ class HouseEditorState extends ConsumerState<HouseEditor>
       for (final r in floor.rooms)
         Entity('room', r.id,
             alias: name('room', r.id),
-            title: r.name,
+            title: roomLabel(r),
             type: r.type.name,
             size: base.roomsById[r.id]?.nominalArea ?? 0),
       for (final o in floor.openings)
@@ -223,10 +224,10 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   FloorBase get floorBase => base;
 
   @override
-  List<String> get actions => [
-        for (final a in designActions) a.id,
-        for (final a in engineActions) a.id
-      ];
+  List<String> get actions =>
+      [for (final a in [...designActions, ...engineActions, ...deskActions]) a.id];
+  @override EditorDesk get desk => EditorDesk(this);
+  @override Map<String, Object?> get inHand => desk.focus;
 
   @override
   String get currentFloorId => floor.id;
@@ -272,10 +273,9 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     setState(() {
       cancelDrag();
       clearSelection();
-      if (editor.commitState(extractDesignState(doc))) {
-        changed();
-      }
-      floorIndex = 0;
+      final moved = editor.commitState(extractDesignState(doc));
+      floorIndex = 0; // before the floor is derived, or its walls stay
+      moved ? changed() : derive();
       dropStaleWallState();
     });
   }

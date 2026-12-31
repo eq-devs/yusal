@@ -1,0 +1,46 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Дауыс жазу · Запись голоса</title>
+<style>
+body{font:18px/1.5 system-ui;max-width:40rem;margin:3rem auto;padding:0 1.25rem;color:#1c1c1e;background:#fff}
+#text{font-size:2rem;line-height:1.35;margin:2.5rem 0;min-height:8rem}
+button{font:inherit;min-height:48px;padding:0 1.5rem;border:0;border-radius:12px;background:#1c1c1e;color:#fff;margin:0 .5rem .5rem 0}
+button.second{background:#ececef;color:#1c1c1e} button:disabled{opacity:.35}
+button.on{background:#c62828} input[type=text]{font:inherit;min-height:44px;width:100%;box-sizing:border-box;padding:0 .75rem}
+label{display:block;margin:1rem 0} section p{margin:.6rem 0} #code{font-weight:600}
+@media(prefers-color-scheme:dark){body{background:#111;color:#eee}button{background:#eee;color:#111}button.second{background:#2c2c2e;color:#eee}}
+</style>
+<main id="ask"><section id="consent"></section>
+<label><input type="checkbox" id="agree"> Келісемін · Согласен(на)</label>
+<label>Аты-жөніңіз · Имя и фамилия <input type="text" id="name" autocomplete="off"></label>
+<label>Жер · Место <select id="place"><option value="quiet">Тыныш бөлме · Тихая комната</option><option value="site">Құрылыс алаңы · Стройка</option></select></label>
+<label>Код (екінші рет келсеңіз · если вы уже записывались) <input type="text" id="again" autocomplete="off"></label>
+<button id="start" disabled>Бастау · Начать</button><p id="wrong" role="alert"></p></main>
+<main id="read" hidden><p><span id="count"></span> · <span id="code"></span></p><p id="text"></p>
+<button id="rec">Жазу · Запись</button><button id="play" class="second" disabled>Тыңдау · Прослушать</button>
+<button id="next" class="second" disabled>Келесі · Дальше</button><p id="note" role="status"></p></main>
+<script>
+const $=i=>document.getElementById(i), token=document.location.hash.slice(1)
+const post=(p,b,h={})=>fetch(p,{method:'POST',body:b,headers:{'X-Kit':token,...h}}).then(async r=>{if(!r.ok)throw Error(await r.text());return r.json()})
+let list=[],at=0,code,place,ctx,stream,node,chunks=[],wav,on=false
+fetch('/consent').then(r=>r.text()).then(t=>{for(const l of t.split('\n').filter(l=>l&&l[0]!='[')){const p=document.createElement('p');p.textContent=l;$('consent').append(p)}})
+const ready=()=>$('start').disabled=!($('again').value.trim()||($('agree').checked&&$('name').value.trim().length>2))
+for(const i of['agree','name','again'])$(i).oninput=ready
+$('start').onclick=async()=>{try{
+ stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1}})
+ place=$('place').value
+ const r=await post('/start',JSON.stringify({agree:$('agree').checked,name:$('name').value.trim(),code:$('again').value.trim(),place}))
+ code=r.code;list=r.sentences;$('ask').hidden=true;$('read').hidden=false;show()}catch(e){$('wrong').textContent=e.message}}
+function show(){if(at>=list.length){stream.getTracks().forEach(t=>t.stop());$('read').textContent='';const p=document.createElement('p');p.textContent='Рақмет! Кодыңызды сақтап қойыңыз · Спасибо! Сохраните код: '+code;$('read').append(p);return}
+ $('count').textContent=(at+1)+' / '+list.length;$('code').textContent=code;$('text').textContent=list[at].text;$('play').disabled=$('next').disabled=true;wav=null;$('note').textContent=''}
+$('rec').onclick=async()=>{if(on){on=false;node.disconnect();$('rec').className='';$('rec').textContent='Қайта жазу · Ещё раз';wav=encode(chunks,ctx.sampleRate);$('play').disabled=$('next').disabled=false;return}
+ ctx=ctx||new AudioContext();await ctx.resume();chunks=[];const src=ctx.createMediaStreamSource(stream);const p=ctx.createScriptProcessor(4096,1,1)
+ p.onaudioprocess=e=>{if(on)chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))};src.connect(p);p.connect(ctx.destination)
+ node={disconnect(){src.disconnect();p.disconnect()}};on=true;$('rec').className='on';$('rec').textContent='Тоқтату · Стоп';$('next').disabled=$('play').disabled=true}
+$('play').onclick=()=>new Audio(URL.createObjectURL(new Blob([wav],{type:'audio/wav'}))).play()
+$('next').onclick=async()=>{$('next').disabled=true;try{await post('/clip',wav,{'X-Code':code,'X-Place':place,'X-Sentence':list[at].id});at++;$('rec').textContent='Жазу · Запись';show()}catch(e){$('note').textContent=e.message;$('next').disabled=false}}
+// 16 kHz mono PCM16, what the recognizer takes. Each sample is the mean of those it stands for.
+function encode(c,rate){const n=c.reduce((a,b)=>a+b.length,0),x=new Float32Array(n);let o=0;for(const b of c){x.set(b,o);o+=b.length}
+ const k=rate/16000,m=Math.floor(n/k),v=new DataView(new ArrayBuffer(44+2*m)),s=(o,t)=>[...t].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)))
+ s(0,'RIFF');v.setUint32(4,36+2*m,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,2*m,true)
+ for(let i=0;i<m;i++){let a=0,q=0;for(let j=Math.floor(i*k);j<Math.min(n,Math.ceil((i+1)*k));j++){a+=x[j];q++}v.setInt16(44+2*i,Math.max(-1,Math.min(1,a/(q||1)))*32767,true)}return v.buffer}
+</script></html>

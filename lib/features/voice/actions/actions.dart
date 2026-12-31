@@ -1,4 +1,5 @@
 import 'package:yusal/features/voice/actions/design.dart';
+import 'package:yusal/features/voice/actions/desk.dart';
 import 'package:yusal/features/voice/actions/engine.dart';
 import 'package:yusal/features/voice/actions/houses.dart';
 import 'package:yusal/features/voice/actions/nav.dart';
@@ -12,5 +13,6 @@ final appActions = ActionRegistry([
   ...designActions,
   ...formActions,
   // Last, so the tools before them keep their place in voice_tools.json.
-  ...engineActions
+  ...engineActions,
+  ...deskActions
 ]);

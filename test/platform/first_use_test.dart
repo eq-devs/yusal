@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/auth/page.dart';
+import 'package:yusal/features/backup/page.dart' show PlatformReload;
+import 'package:yusal/features/backup/state/backup.dart' show BackupMarks;
+import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
+import 'package:yusal/features/editor/engine/core/serialization/house_codec.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -79,6 +83,68 @@ void main() {
     expect([for (final p in mine) p.id], [id]);
     expect(await owners.load(), {id: SeedIds.owner});
     expect(showing<HouseEditor>(t), isTrue);
+    expect(t.takeException(), isNull);
+  });
+
+  /// Puts [names] in the account of [b], as another phone would have.
+  Future<void> keep(MockBackend b, List<String> names) async {
+    for (final (i, name) in names.indexed) {
+      var n = 0;
+      final doc = createHouse(
+          name: name,
+          width: 10000,
+          depth: 8000,
+          columns: 1,
+          rows: 1,
+          timestamp: '2026-12-0${i + 1}T00:00:00Z',
+          newId: () => 'k${i}_${n++}');
+      await b.upload(
+          projectId: 'old-$i',
+          name: name,
+          houseText: encodeHouse(doc),
+          designUpdatedAt: doc.meta.updatedAt);
+    }
+  }
+
+  testWidgets('on a new phone the houses of the account are two taps away',
+      (t) async {
+    final (b, store, _) = await _start(t);
+    expect(find.byKey(const Key('account-houses')), findsNothing);
+    b.signInAs(SeedIds.owner);
+    await keep(b, ['父母的家', '湖边的家']);
+    await t.pumpAndSettle();
+    expect(find.text('账号里有 2 栋房子'), findsOneWidget);
+    await t.tap(find.byKey(const Key('account-houses-bring')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('account-houses')), findsNothing);
+    // The same houses, not copies beside them.
+    expect({for (final p in await store.listProjects()) p.id},
+        {'old-0', 'old-1'});
+    expect(await BackupMarks.read('old-1', account: SeedIds.owner),
+        '2026-12-02T00:00:00Z');
+    await t.tap(find.byKey(const Key('home-edit')));
+    await t.pumpAndSettle();
+    expect(showing<HouseEditor>(t), isTrue);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('beside a house made here, those of the account are still told',
+      (t) async {
+    final (b, store, _) = await _start(t, as: SeedIds.owner);
+    await keep(b, ['父母的家']);
+    var n = 0;
+    await store.createProject(createKazakhTemplate(
+        '2026-12-31T00:00:00Z', () => 'h${n++}'));
+    t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
+    await t.pumpAndSettle();
+    expect(find.text('账号里还有 1 栋房子'), findsOneWidget);
+    // Removed on this phone, it is not pressed on anyone again.
+    await t.tap(find.byKey(const Key('account-houses-bring')));
+    await t.pumpAndSettle();
+    await store.deleteProject('old-0');
+    t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('account-houses')), findsNothing);
     expect(t.takeException(), isNull);
   });
 

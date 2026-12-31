@@ -2,6 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/backup/page.dart' show PlatformReload;
+import 'package:yusal/features/backup/repository/backup_repository.dart';
+import 'package:yusal/features/backup/state/account_houses.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/repository/price_repository.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -27,6 +30,7 @@ import 'package:yusal/features/shared/ui/widgets.dart';
 import 'package:yusal/features/shell/widgets/compare.dart';
 import 'package:yusal/features/shell/widgets/my_house.dart';
 import 'package:yusal/localization/l10n.dart';
+import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/next_step_later.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -180,6 +184,11 @@ class _MyHomeState extends ConsumerState<MyHome> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               const _Header(),
+                              if (list.loaded && entry != null)
+                                Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: YSpace.gutter),
+                                    child: _AccountHouses(list: list)),
                               if (!list.loaded)
                                 const Spacer()
                               else if (entry == null)
@@ -839,6 +848,7 @@ class _Start extends StatelessWidget {
             SignInForHouses(count: list.hiddenForAccount),
             const SizedBox(height: YSpace.md),
           ],
+          _AccountHouses(list: list),
           // Where the house will stand: a few plans, as on My houses.
           ClipRRect(
               borderRadius: BorderRadius.circular(YRadius.card),
@@ -864,5 +874,134 @@ class _Start extends StatelessWidget {
                       '其它方式', 'Басқа жолдар', 'Другие способы', 'Other ways',
                       ky: 'Башка жолдор', uz: 'Boshqa yoʻllar')))),
         ]));
+  }
+}
+
+/// Houses kept in the account that are not on this phone yet: how many, and
+/// one tap to have them here. Takes no room when there are none.
+class _AccountHouses extends ConsumerStatefulWidget {
+  const _AccountHouses({required this.list});
+  final DesignList list;
+
+  @override
+  ConsumerState<_AccountHouses> createState() => _AccountHousesState();
+}
+
+class _AccountHousesState extends ConsumerState<_AccountHouses> {
+  Session? _session;
+  late final AppLifecycleListener _back;
+
+  @override
+  void initState() {
+    super.initState();
+    // Asked without a network, it is asked again on the way back.
+    _back = AppLifecycleListener(onResume: () {
+      final me = _session?.currentAccount?.id;
+      if (me != null && ref.read(accountHousesProvider(me)).hasError) _again();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final session = ref.read(sessionProvider);
+    if (identical(session, _session)) return;
+    _session?.changes.removeListener(_again);
+    _session = session..changes.addListener(_again);
+  }
+
+  @override
+  void dispose() {
+    _back.dispose();
+    _session?.changes.removeListener(_again);
+    super.dispose();
+  }
+
+  /// Signed in or out, or something was written: what is there is read anew.
+  void _again() {
+    if (!mounted) return;
+    ref.invalidate(accountHousesProvider);
+    setState(() {});
+  }
+
+  Future<void> _bring(String me, List<BackupRecord> houses) async {
+    final reload = PlatformReload.of(context);
+    final backups = ref.read(backupRepositoryProvider);
+    final store = context.projectStore;
+    String? problem;
+    await attempt(context, () async {
+      try {
+        problem = await bringHouses(backups, store, houses, account: me);
+      } on StorageFailure catch (e, s) {
+        FirebaseSetup.report(e, s, where: 'home.bring_houses');
+        if (!mounted) return;
+        toast(
+            context,
+            tr3('没能保存，请检查存储空间', 'Сақталмады, жадты тексеріңіз',
+                'Не удалось сохранить. Проверьте место',
+                "Couldn't save. Check storage space",
+                ky: 'Сакталган жок. Эстутумду текшериңиз',
+                uz: 'Saqlanmadi. Xotirani tekshiring'));
+      }
+    });
+    reload?.bump();
+    if (!mounted) return;
+    if (problem case final code?) toast(context, corruptReason(code));
+    ref.invalidate(accountHousesProvider);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final me = _session?.currentAccount?.id;
+    if (me == null) return const SizedBox.shrink();
+    final list = widget.list;
+    final here = {
+      for (final p in list.projects) p.id,
+      for (final p in list.trash) p.id,
+      ...list.corruptProjects.keys,
+    };
+    // Not read yet, or no network: nothing is said of what is not known.
+    final houses = [
+      for (final b in ref.watch(accountHousesProvider(me)).valueOrNull ??
+          const <BackupRecord>[])
+        if (!here.contains(b.projectId)) b
+    ];
+    if (houses.isEmpty) return const SizedBox.shrink();
+    final t = YTokens.of(context);
+    final n = houses.length;
+    return Padding(
+        key: const Key('account-houses'),
+        padding: const EdgeInsets.only(top: YSpace.sm, bottom: YSpace.md),
+        child: YCard(
+            color: t.surface,
+            padding: const EdgeInsets.fromLTRB(
+                YSpace.lg, YSpace.sm, YSpace.sm, YSpace.sm),
+            child: Row(children: [
+              Expanded(
+                  child: Text(
+                      list.projects.isEmpty
+                          ? tr3(
+                              '账号里有 $n 栋房子',
+                              'Аккаунтта $n үй бар',
+                              'Домов в аккаунте: $n',
+                              '$n ${n == 1 ? 'house' : 'houses'} in your account',
+                              ky: 'Аккаунтта $n үй бар',
+                              uz: 'Akkauntda $n ta uy bor')
+                          : tr3(
+                              '账号里还有 $n 栋房子',
+                              'Аккаунтта тағы $n үй бар',
+                              'В аккаунте ещё домов: $n',
+                              '$n more ${n == 1 ? 'house' : 'houses'} in your account',
+                              ky: 'Аккаунтта дагы $n үй бар',
+                              uz: 'Akkauntda yana $n ta uy bor'),
+                      style: YText.label)),
+              const SizedBox(width: YSpace.sm),
+              BusyButton(
+                  key: const Key('account-houses-bring'),
+                  expand: false,
+                  onPressed: () => _bring(me, houses),
+                  label: tr3('取回', 'Жүктеу', 'Загрузить', 'Download',
+                      ky: 'Жүктөө', uz: 'Yuklash')),
+            ])));
   }
 }

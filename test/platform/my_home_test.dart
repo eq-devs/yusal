@@ -191,11 +191,11 @@ void main() {
         greaterThan(t.getRect(find.byKey(const Key('home-price'))).bottom));
     expect(card.bottom,
         lessThan(t.getRect(find.byKey(const Key('home-edit'))).top));
-    expect(find.text('下一步：填地基'), findsOneWidget);
+    expect(find.text('下一步：选建房地区'), findsOneWidget);
     await t.tap(find.byKey(const Key('home-next-start')));
     await t.pumpAndSettle();
-    // Where the foundation is filled in.
-    expect(find.byTooltip('恢复默认参数'), findsOneWidget);
+    // Where the house is priced.
+    expect(find.text('单价和算法'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -207,20 +207,21 @@ void main() {
     expect(find.byKey(const Key('home-next')), findsNothing);
     expect(find.byKey(const Key('home-edit')), findsOneWidget);
     final later = await NextStepLater.read();
-    expect(later.values.single.step, 'foundation');
+    expect(later.values.single.step, 'prices');
     expect(later.values.single.until.isAfter(DateTime.now()), isTrue);
     // Another thing to do shows at once.
     final entry = (await store.listProjects()).single;
     final doc = entry.document;
     final done = executeCommand(
         extractDesignState(doc),
-        DesignCommand('SetFoundation', {'field': 'height', 'value': 1200}),
+        DesignCommand('SetCost', {'region': 'almaty'}),
         CommandContext(newId: () => 'n', now: () => 'unused')) as Applied;
     await store.saveProject(
         entry.id, composeDocument(doc.meta, done.newState));
     t.widget<PlatformReload>(find.byType(PlatformReload)).notifier.bump();
     await t.pumpAndSettle();
-    expect(find.text('下一步：选建房地区'), findsOneWidget);
+    expect(find.byKey(const Key('home-next')), findsOneWidget);
+    expect(find.text('下一步：选建房地区'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

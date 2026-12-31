@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 The plan for a builder had no names and no places for doors and windows, so the schedule's C3 could be any of them. The exported plan names each as the schedule does (`openingMarks`) and gives its place in figures. → `test/drawing_facts_test.dart` 'every door and window has its name and its place on the plan'.
 - 2026-12-31 The total was exact to one tenge on example prices, and the page said only furniture was not in it. The headline is rounded while any price is an example (`headlineTotal`), and the list of what is missing is made from the house (`notCounted`). → `test/cost/honest_total_test.dart`.
 - 2026-12-31 The drawings showed one foundation of two, the slab of a flat roof under a pitched one and a parapet nobody counted: they were put together from ready parts, not from what the list buys. Both strips are drawn with their volumes, `builtRoof` is the roof as bought, the parapet is laid from the slab up like the model's. → `test/drawing_facts_test.dart`.
 - 2026-12-31 Two floors with no stairs passed every check: the checks looked only at the stairs there are. → C15 in `construction_checks.dart`, `test/drawing_facts_test.dart`.

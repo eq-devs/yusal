@@ -13,6 +13,7 @@ import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/opening_marks.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_sheets.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
@@ -337,7 +338,10 @@ void _fit(Canvas c, Rect area, CustomPainter painter, {double zoom = 1}) {
 }
 
 FloorPlanPainter _plan(DrawingInput input, int f,
-    {bool furniture = true, bool utilities = false, bool foundation = false}) {
+    {bool furniture = true,
+    bool utilities = false,
+    bool foundation = false,
+    bool setOut = false}) {
   final doc = input.doc;
   final g = input.derived.floors[f];
   final floor = doc.floors[f];
@@ -356,7 +360,10 @@ FloorPlanPainter _plan(DrawingInput input, int f,
           : basementLabel(doc.extras.basement!),
       areaBasis: doc.extras.areaBasis,
       northAngleDeg: doc.footprint.northAngleDeg,
-      viewportInsets: const EdgeInsets.fromLTRB(70, 70, 80, 70),
+      openingMarks: setOut ? openingMarks(input.derived) : const {},
+      viewportInsets: setOut
+          ? const EdgeInsets.fromLTRB(86, 86, 90, 60)
+          : const EdgeInsets.fromLTRB(70, 70, 80, 70),
       bearingMin: doc.extras.foundation.bearingMin,
       furniture: [
         for (final i in doc.extras.furniture)
@@ -566,7 +573,7 @@ List<_Sheet> _sheets(DrawingInput input) {
   for (var f = 0; f < doc.floors.length; f++) {
     sheets.add(_Sheet(
         '${input.floorName(doc.floors[f].name)} ${tr3('平面图', 'жоспары', 'план', 'plan', ky: 'план', uz: 'reja')}',
-        (c, area) => _fit(c, area, _plan(input, f), zoom: 1.25)));
+        (c, area) => _fit(c, area, _plan(input, f, setOut: true), zoom: 1.25)));
   }
 
   // 3. Electrical, water and heating points.
@@ -801,23 +808,17 @@ List<_Sheet> _sheets(DrawingInput input) {
 
   // 6. Door and window schedule; room areas.
   final openingRows = <List<_Cell>>[];
-  var doorNo = 0;
-  var windowNo = 0;
+  final marks = openingMarks(derived);
   for (var f = 0; f < doc.floors.length; f++) {
     for (final p in derived.floors[f].openings) {
       final o = p.opening;
-      final door = o.kind != OpeningKind.window;
       openingRows.add([
-        _Cell(door ? 'M${++doorNo}' : 'C${++windowNo}', bold: true),
+        _Cell(marks[o.id]!, bold: true),
         if (multi) _Cell(input.floorName(doc.floors[f].name), muted: true),
         _Cell(input.openingLabel(p, f)),
         _Cell('${o.width} × ${o.height}', numeric: true),
         _Cell(o.sill == 0 ? '—' : '${o.sill}', numeric: true),
-        _Cell(switch (o) {
-          DoorOpening() => tr3('平开门', 'Ашылмалы есік', 'Распашная дверь', 'Hinged door', ky: 'Ачылма эшик', uz: 'Ochiladigan eshik'),
-          SlidingOpening() => tr3('推拉门', 'Сырғымалы есік', 'Раздвижная дверь', 'Sliding door', ky: 'Жылма эшик', uz: 'Surma eshik'),
-          WindowOpening() => tr3('窗', 'Терезе', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
-        }),
+        _Cell(openingTypeName(o.kind)),
       ]);
     }
   }

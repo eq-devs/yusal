@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yusal/features/editor/engine/render2d/floor_plan_painter.dart';
+import 'package:yusal/features/editor/engine/core/analysis/opening_marks.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
@@ -127,6 +130,56 @@ void main() {
     final up = 900 - doc.defaults.slabThickness;
     expect(masonry(doc) - masonry(flat(doc.defaults.slabThickness)),
         closeTo(round * up * t / 1e9, 1e-6));
+  });
+
+  test('every door and window has its name and its place on the plan', () {
+    final doc = house('two');
+    final g = deriveHouse(doc);
+    final marks = openingMarks(g);
+    final all = [for (final f in g.floors) ...f.openings];
+    expect(marks.values.toSet(), hasLength(all.length));
+    // The schedule calls them the same.
+    final schedule = sheet(doc, 'Windows, doors and room areas');
+    for (final m in marks.values) {
+      expect(schedule, contains(m));
+    }
+    for (final f in g.floors) {
+      final plan = FloorPlanPainter(f.base, const {}, const {},
+          openings: f.openings, openingMarks: marks);
+      const size = Size(1200, 900);
+      final inside = plan.openingPlaces();
+      for (final p in f.openings) {
+        final side = plan.sideOf(p);
+        if (side == null) {
+          // From the wall that crosses to the near edge.
+          final at = inside.singleWhere((i) => i.opening == p);
+          final (lo, hi) = openingClearance(f.base, p);
+          expect([(lo, p.start), (p.end, hi)], contains((at.from, at.to)));
+          continue;
+        }
+        // Its own width is a figure of the chain on that side, and the
+        // figures before it lead there from the corner of the house.
+        final chain = [
+          for (final s in plan.dimensionSpans(size))
+            if (s.side == side && !s.overall) s
+        ];
+        final own = chain.singleWhere((s) => s.a == p.start && s.b == p.end);
+        expect(own.labelled, isTrue);
+        var from = 0.0;
+        while (from < p.start) {
+          final next = chain.where((s) =>
+              s.a == from && s.labelled && (s.from - own.from).dy.abs() < 1 ||
+              s.a == from && s.labelled && (s.from - own.from).dx.abs() < 1);
+          expect(next, isNotEmpty, reason: '${p.opening.id} from $from');
+          from = next.map((s) => s.b).reduce((a, b) => a < b ? a : b);
+        }
+      }
+      // The plan on the screen keeps its two chains.
+      final screen = FloorPlanPainter(f.base, const {}, const {},
+          openings: f.openings);
+      expect(screen.dimensionSpans(size).length,
+          lessThan(plan.dimensionSpans(size).length));
+    }
   });
 
   group('two floors and no stairs', () {

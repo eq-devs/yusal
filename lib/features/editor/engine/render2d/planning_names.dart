@@ -835,3 +835,14 @@ String stoveKindName(StoveKind k) => switch (k) {
       StoveKind.fireplace =>
         tr3('壁炉', 'Камин', 'Камин', 'Fireplace', ky: 'Камин', uz: 'Kamin'),
     };
+
+String openingTypeName(OpeningKind kind) => switch (kind) {
+      OpeningKind.door => tr3(
+          '平开门', 'Ашылмалы есік', 'Распашная дверь', 'Hinged door',
+          ky: 'Ачылма эшик', uz: 'Ochiladigan eshik'),
+      OpeningKind.sliding => tr3(
+          '推拉门', 'Сырғымалы есік', 'Раздвижная дверь', 'Sliding door',
+          ky: 'Жылма эшик', uz: 'Surma eshik'),
+      OpeningKind.window =>
+        tr3('窗', 'Терезе', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
+    };

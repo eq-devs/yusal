@@ -66,7 +66,7 @@ extension PlanDimensions on FloorPlanPainter {
 
     final spans = <DimensionSpan>[];
     void chain(List<double> stops, bool horizontal, double offset, String side,
-        {required bool before, bool overall = false}) {
+        {required bool before, bool overall = false, bool places = false}) {
       // [offset] in screen pixels from the outer face.
       for (var i = 0; i < stops.length - 1; i++) {
         final a = stops[i];
@@ -85,6 +85,7 @@ extension PlanDimensions on FloorPlanPainter {
         final q1 = p1 + shift;
         final lengthPx = (q1 - q0).distance;
         final text = '${(b - a).round()}';
+        final fits = lengthPx >= px(text.length * 6.0 + 4);
         final mid = (q0 + q1) / 2;
         spans.add(DimensionSpan(
             a: a,
@@ -94,25 +95,145 @@ extension PlanDimensions on FloorPlanPainter {
             overall: overall,
             from: q0,
             to: q1,
-            labelled: lengthPx >= px(text.length * 6.0 + 4),
+            // A place to build by is never left out: a narrow one goes to
+            // the other side of the line, clear of its neighbours.
+            labelled: places || fits,
             label: horizontal
-                ? mid + Offset(0, -px(7))
-                : mid + Offset(-px(7), 0)));
+                ? mid + Offset(0, fits ? -px(7) : px(7))
+                : mid + Offset(fits ? -px(7) : px(7), 0)));
       }
     }
 
-    chain(faces(true, (r) => r.top >= depth - 600, width), true, 22, 'top',
-        before: true);
-    chain([0, width], true, 42, 'top', before: true, overall: true);
-    chain(faces(true, (r) => r.bottom <= 600, width), true, 26, 'bottom',
-        before: false);
-    chain(faces(false, (r) => r.left <= 600, depth), false, 22, 'left',
-        before: true);
-    chain([0, depth], false, 42, 'left', before: true, overall: true);
+    // On a plan to set openings out by, their chain runs next to the wall
+    // and the others step out to make room.
+    final out = openingMarks.isEmpty ? 0.0 : 20.0;
+    for (final (side, extent, offset) in [
+      ('top', width, 22.0),
+      ('bottom', width, 26.0),
+      ('left', depth, 22.0),
+      ('right', depth, 22.0),
+    ]) {
+      final here = [
+        for (final p in openings)
+          if (openingMarks.isNotEmpty && sideOf(p) == side) p
+      ];
+      if (here.isEmpty) continue;
+      chain(
+          {
+            0.0,
+            for (final p in here) ...[p.start, p.end],
+            extent
+          }.toList()
+            ..sort(),
+          side == 'top' || side == 'bottom',
+          offset,
+          side,
+          before: side == 'top' || side == 'left',
+          places: true);
+    }
     chain(
-        faces(false, (r) => r.right >= width - 600, depth), false, 22, 'right',
+        faces(true, (r) => r.top >= depth - 600, width), true, 22 + out, 'top',
+        before: true);
+    chain([0, width], true, 42 + out, 'top', before: true, overall: true);
+    chain(faces(true, (r) => r.bottom <= 600, width), true, 26 + out, 'bottom',
+        before: false);
+    chain(faces(false, (r) => r.left <= 600, depth), false, 22 + out, 'left',
+        before: true);
+    chain([0, depth], false, 42 + out, 'left', before: true, overall: true);
+    chain(faces(false, (r) => r.right >= width - 600, depth), false, 22 + out,
+        'right',
         before: false);
     return spans;
+  }
+
+  /// The side of the house whose chain of openings [p] is in: an outside
+  /// wall at the edge of the plan. Null for the others, which are given
+  /// from the nearest crossing wall.
+  String? sideOf(OpeningPlacement p) {
+    if (p.host?.kind != 'exterior') return null;
+    final c = p.axis.pos;
+    if (p.axis.dir == AxisDir.H) {
+      if (c <= 600) return 'bottom';
+      return c >= base.axes.h.last.pos - 600 ? 'top' : null;
+    }
+    if (c <= 600) return 'left';
+    return c >= base.axes.v.last.pos - 600 ? 'right' : null;
+  }
+
+  /// The openings no chain outside gives: from the face of the nearer
+  /// crossing wall to the opening's near edge, in millimetres.
+  List<({OpeningPlacement opening, double from, double to})> openingPlaces() =>
+      [
+        for (final p in openings)
+          if (p.host != null && sideOf(p) == null)
+            () {
+              final (lo, hi) = openingClearance(base, p);
+              return p.start - lo <= hi - p.end
+                  ? (opening: p, from: lo, to: p.start)
+                  : (opening: p, from: p.end, to: hi);
+            }()
+      ];
+
+  /// Names every opening and gives the place of those inside the house.
+  void drawOpeningPlaces(Canvas canvas, Size size) {
+    final pen = Paint()
+      ..color = tokens.dim
+      ..strokeWidth = math.max(0.6, px(0.9));
+    final middleX = base.axes.v.last.pos / 2;
+    final middleY = base.axes.h.last.pos / 2;
+    // Into the room a door opens to; for the others, into the house.
+    double inward(OpeningPlacement p) => switch (p.opening) {
+          DoorOpening(:final opensTo) =>
+            opensTo == OpeningSide.positiveSide ? 1 : -1,
+          _ =>
+            p.axis.pos < (p.axis.dir == AxisDir.V ? middleX : middleY) ? 1 : -1,
+        };
+    final mm = 1 / scale(size);
+    // [out] from the wall's face, to the side [to] (1 or -1) of it.
+    Offset at(OpeningPlacement p, double along, double to, double out) {
+      final k = base.wallSegments.indexOf(p.host!);
+      final r = base.wallRects[k];
+      final vertical = p.axis.dir == AxisDir.V;
+      final face = to > 0
+          ? (vertical ? r.right : r.top)
+          : (vertical ? r.left : r.bottom);
+      final c = face + to * out;
+      return vertical ? point(c, along, size) : point(along, c, size);
+    }
+
+    for (final p in openings) {
+      final name = openingMarks[p.opening.id];
+      if (name == null || p.host == null) continue;
+      // Within the swing of a door, clear of the wall for the others.
+      final out =
+          p.opening is DoorOpening ? p.opening.width * 0.35 : px(11) * mm;
+      label(canvas, name, at(p, (p.start + p.end) / 2, inward(p), out),
+          font: 11, weight: FontWeight.w700, halo: tokens.panel);
+    }
+    for (final (opening: p, :from, :to) in openingPlaces()) {
+      if (to - from < 1) continue;
+      // On the side the door does not swing to.
+      final away = -inward(p);
+      final a = at(p, from, away, px(9) * mm);
+      final b = at(p, to, away, px(9) * mm);
+      canvas.drawLine(a, b, pen);
+      final vertical = p.axis.dir == AxisDir.V;
+      final tick = px(3.5);
+      for (final q in [a, b]) {
+        canvas.drawLine(q + Offset(-tick, tick), q + Offset(tick, -tick), pen);
+      }
+      final text = '${(to - from).round()}';
+      label(canvas, text, at(p, (from + to) / 2, away, px(17) * mm),
+          font: 10,
+          color: tokens.dim,
+          weight: FontWeight.w400,
+          monospace: true,
+          // The ground of a figure longer than its line would hide a wall.
+          halo: (b - a).distance < px(text.length * 6.0 + 4)
+              ? null
+              : tokens.panel,
+          angle: vertical ? -math.pi / 2 : 0);
+    }
   }
 
   /// The labelled figure under [local], if any. [reach] is in the same

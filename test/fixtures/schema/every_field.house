@@ -1,0 +1,882 @@
+{
+ "schemaVersion": 7,
+ "meta": {
+  "name": "Every field",
+  "createdAt": "2026-09-29T12:00:00Z",
+  "updatedAt": "2026-09-29T12:00:00Z"
+ },
+ "mainEntranceOpeningId": "o1",
+ "defaults": {
+  "outerWallThickness": 240,
+  "innerWallThickness": 120,
+  "slabThickness": 120,
+  "stairRiserMax": 175,
+  "stairTread": 260,
+  "stairWidthMin": 900,
+  "floorHeight": 3000,
+  "doorWidth": 900,
+  "doorHeight": 2100,
+  "windowWidth": 1500,
+  "windowHeight": 1500,
+  "windowSill": 900
+ },
+ "footprint": {
+  "width": 9000,
+  "depth": 8000,
+  "northAngleDeg": 0
+ },
+ "axes": {
+  "global": [
+   {
+    "id": "V1",
+    "dir": "V",
+    "pos": 4500
+   },
+   {
+    "id": "H1",
+    "dir": "H",
+    "pos": 4000
+   },
+   {
+    "id": "V2",
+    "dir": "V",
+    "pos": 7500
+   }
+  ],
+  "floor": [
+   {
+    "id": "F1",
+    "floorId": "f2",
+    "dir": "V",
+    "pos": 3000
+   }
+  ]
+ },
+ "floors": [
+  {
+   "id": "f1",
+   "name": "一楼",
+   "height": 3000,
+   "rooms": [
+    {
+     "id": "r1",
+     "type": "living",
+     "name": "客厅",
+     "regions": [
+      {
+       "x0": "@left",
+       "x1": "V1",
+       "y0": "@bottom",
+       "y1": "H1"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "type": "kitchen",
+     "name": "厨房",
+     "regions": [
+      {
+       "x0": "V1",
+       "x1": "@right",
+       "y0": "@bottom",
+       "y1": "H1"
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "type": "dining",
+     "name": "餐厅",
+     "regions": [
+      {
+       "x0": "V1",
+       "x1": "V2",
+       "y0": "H1",
+       "y1": "@top"
+      }
+     ]
+    }
+   ],
+   "wallOverrides": [
+    {
+     "type": "open",
+     "id": "wo1",
+     "anchor": {
+      "axisId": "H1",
+      "startAxisId": "@left",
+      "endAxisId": "V1"
+     }
+    },
+    {
+     "type": "thickness",
+     "id": "wo2",
+     "anchor": {
+      "axisId": "V1",
+      "startAxisId": "@bottom",
+      "endAxisId": "H1"
+     },
+     "value": 150
+    },
+    {
+     "type": "solid",
+     "id": "wo3",
+     "anchor": {
+      "axisId": "V1",
+      "startAxisId": "H1",
+      "endAxisId": "@top"
+     },
+     "value": 120,
+     "height": 2000
+    }
+   ],
+   "openings": [
+    {
+     "kind": "door",
+     "id": "o1",
+     "anchor": {
+      "axisId": "@bottom",
+      "startAxisId": "@left",
+      "endAxisId": "V1"
+     },
+     "position": {
+      "type": "fromStart",
+      "d": 1200
+     },
+     "width": 900,
+     "height": 2100,
+     "sill": 0,
+     "hinge": "start",
+     "opensTo": "positiveSide"
+    },
+    {
+     "kind": "window",
+     "id": "o2",
+     "anchor": {
+      "axisId": "@left",
+      "startAxisId": "@bottom",
+      "endAxisId": "H1"
+     },
+     "position": {
+      "type": "center"
+     },
+     "width": 1500,
+     "height": 1500,
+     "sill": 900
+    },
+    {
+     "kind": "sliding",
+     "id": "o3",
+     "anchor": {
+      "axisId": "@top",
+      "startAxisId": "@left",
+      "endAxisId": "@right"
+     },
+     "position": {
+      "type": "fromEnd",
+      "d": 2000
+     },
+     "width": 1800,
+     "height": 2100,
+     "sill": 0
+    }
+   ],
+   "stairs": [
+    {
+     "type": "L",
+     "id": "s1",
+     "region": {
+      "x0": "@left",
+      "x1": "V1",
+      "y0": "H1",
+      "y1": "@top"
+     },
+     "startEdge": "bottom",
+     "turn": "left"
+    }
+   ],
+   "explicitWalls": true,
+   "outside": [
+    {
+     "x0": "V2",
+     "x1": "@right",
+     "y0": "H1",
+     "y1": "@top"
+    }
+   ]
+  },
+  {
+   "id": "f2",
+   "name": "二楼",
+   "height": 3000,
+   "rooms": [
+    {
+     "id": "r4",
+     "type": "bedroom",
+     "name": "卧室",
+     "regions": [
+      {
+       "x0": "@left",
+       "x1": "@right",
+       "y0": "@bottom",
+       "y1": "H1"
+      }
+     ]
+    },
+    {
+     "id": "r5",
+     "type": "bathroom",
+     "name": "卫生间",
+     "regions": [
+      {
+       "x0": "@left",
+       "x1": "@right",
+       "y0": "H1",
+       "y1": "@top"
+      }
+     ]
+    }
+   ],
+   "wallOverrides": [],
+   "openings": [],
+   "stairs": []
+  }
+ ],
+ "roof": {
+  "type": "gable",
+  "ridgeDir": "V",
+  "pitchDeg": 30,
+  "overhang": 500,
+  "knee": 1200
+ },
+ "extras": {
+  "furniture": [
+   {
+    "id": "fu1",
+    "floorId": "f1",
+    "kind": "custom",
+    "x": 100,
+    "y": 100,
+    "width": 500,
+    "depth": 400,
+    "height": 900,
+    "elevation": 100,
+    "variant": 1,
+    "label": "Полка"
+   }
+  ],
+  "rooms": {
+   "r1": {
+    "note": "Тихая",
+    "labelArea": 1800
+   }
+  },
+  "openingLabels": {
+   "o1": "Д-1"
+  },
+  "foundation": {
+   "width": 450,
+   "height": 700,
+   "plinth": 350,
+   "cushion": 150,
+   "cushionExtra": 120,
+   "cover": 45,
+   "topBars": 3,
+   "bottomBars": 3,
+   "barDia": 14,
+   "stirrupDia": 8,
+   "stirrupStep": 250,
+   "partitionWidth": 250,
+   "partitionHeight": 350,
+   "partitionBars": 3,
+   "partitionBarDia": 10,
+   "partitionStirrupDia": 8,
+   "bearingMin": 110,
+   "slabThickness": 333,
+   "slabBarStep": 222,
+   "pileDia": 333,
+   "pileDepth": 2222,
+   "pileStep": 2222,
+   "partitions": true,
+   "concrete": "B25",
+   "type": "pile"
+  },
+  "wallLayers": [
+   {
+    "name": "Штукатурка",
+    "nameKk": "Сылақ",
+    "thickness": 20,
+    "material": "plaster",
+    "lambda": 700
+   }
+  ],
+  "roofLayers": [
+   {
+    "name": "Штукатурка",
+    "nameKk": "Сылақ",
+    "thickness": 20,
+    "material": "plaster",
+    "lambda": 700
+   }
+  ],
+  "floorLayers": [
+   {
+    "name": "Штукатурка",
+    "nameKk": "Сылақ",
+    "thickness": 20,
+    "material": "plaster",
+    "lambda": 700
+   }
+  ],
+  "issues": [
+   {
+    "id": "is1",
+    "level": "warn",
+    "title": "Проверить",
+    "text": "Окно",
+    "floorId": "f1",
+    "areas": [
+     [
+      0,
+      0,
+      10,
+      10
+     ]
+    ]
+   }
+  ],
+  "sleeves": [
+   {
+    "id": "sl1",
+    "x": 500,
+    "y": 500,
+    "diameter": 110,
+    "kind": "water"
+   }
+  ],
+  "notes": {
+   "site": "Заметка"
+  },
+  "cost": {
+   "currency": "kzt",
+   "marketSnapshot": {
+    "version": "bns-2026-11",
+    "anything": {
+     "deep": [
+      1
+     ]
+    }
+   },
+   "prices": {
+    "concrete": 30000,
+    "rebar": 400
+   },
+   "labourPct": 40,
+   "contingencyPct": 12,
+   "items": [
+    {
+     "id": "it1",
+     "name": "Забор",
+     "unit": "м",
+     "quantity": 1200,
+     "price": 9000
+    }
+   ],
+   "outerUnit": "silicate",
+   "innerUnit": "brick",
+   "unitsBy": "person",
+   "labourByWork": true,
+   "installedPrices": [
+    "concrete"
+   ],
+   "labourPrices": {
+    "masonry": 9000
+   },
+   "selfBuild": [
+    "roof"
+   ],
+   "region": "almaty",
+   "concreteOnSite": true,
+   "owned": [
+    "rebar"
+   ],
+   "ownedQty": {
+    "cement": 500
+   },
+   "target": 15000000,
+   "paid": {
+    "found": 100000
+   },
+   "details": {
+    "sheet": {
+     "total": 1180,
+     "cover": 1100,
+     "longest": 5000,
+     "lap": 150,
+     "step": 20,
+     "byCover": true,
+     "quality": "0.5 PE"
+    },
+    "timber": {
+     "stock": 4000,
+     "kerf": 4,
+     "rafterStep": 700,
+     "battenStep": 300,
+     "rafterWidth": 40,
+     "rafterDepth": 200,
+     "joinRafters": true,
+     "quality": "1 dry"
+    },
+    "floor": {
+     "tileWidth": 300,
+     "tileLength": 300,
+     "joint": 3,
+     "tileBox": 10,
+     "boardWidth": 200,
+     "boardLength": 1200,
+     "boardBox": 7,
+     "spare": 8
+    },
+    "blocks": {
+     "aerated": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "brick": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "cinder": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "silicate": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "concreteBrick": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "foam": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "sandCement": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "claydite": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "polystyrene": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     },
+     "ceramicBlock": {
+      "length": 400,
+      "height": 200,
+      "width": 200,
+      "joint": 8,
+      "pallet": 60,
+      "wholePallets": true,
+      "spare": 7,
+      "quality": "D600",
+      "passport": {
+       "maker": "Ecoton",
+       "strength": "B2.5",
+       "frost": "F50",
+       "density": 600,
+       "voids": 10,
+       "lambda": 140,
+       "glue": 25
+      }
+     }
+    },
+    "walls": {
+     "f1/V1/@bottom/H1": {
+      "unit": "foam",
+      "block": {
+       "length": 400,
+       "height": 200,
+       "width": 200,
+       "joint": 8,
+       "pallet": 60,
+       "wholePallets": true,
+       "spare": 7,
+       "quality": "D600",
+       "passport": {
+        "maker": "Ecoton",
+        "strength": "B2.5",
+        "frost": "F50",
+        "density": 600,
+        "voids": 10,
+        "lambda": 140,
+        "glue": 25
+       }
+      }
+     }
+    },
+    "sevenStages": true,
+    "loose": [
+     "screws"
+    ],
+    "delivered": [
+     "concrete"
+    ],
+    "skipped": [
+     "fence"
+    ],
+    "services": {
+     "electric": {
+      "state": "done",
+      "mark": "abc"
+     },
+     "water": {
+      "state": "none"
+     },
+     "drain": {
+      "state": "none"
+     },
+     "heating": {
+      "state": "none"
+     }
+    },
+    "warmFloors": [
+     "r1"
+    ],
+    "contracts": {
+     "roof": 2000000
+    },
+    "limits": {
+     "found": 3000000
+    },
+    "reserveOnMaterials": true,
+    "formUses": 3,
+    "offers": [
+     {
+      "id": "of1",
+      "vendor": "Склад",
+      "item": "block",
+      "detail": "600x300x200",
+      "unit": "pcs",
+      "prices": {
+       "0": 500,
+       "1000": 450
+      },
+      "pack": 6000,
+      "minimum": 100,
+      "delivery": 20000,
+      "taxIncluded": true,
+      "validUntil": "2027-01-31",
+      "days": 3
+     }
+    ],
+    "events": [
+     {
+      "id": "ev1",
+      "kind": "order",
+      "date": "2026-12-01",
+      "item": "block",
+      "detail": "600x300x200",
+      "unit": "pcs",
+      "quantity": 100,
+      "amount": 50000,
+      "stage": "walls",
+      "vendor": "Склад",
+      "ref": "",
+      "note": "Первая"
+     },
+     {
+      "id": "ev2",
+      "kind": "receive",
+      "date": "2026-12-02",
+      "item": "block",
+      "unit": "pcs",
+      "quantity": 100,
+      "ref": "ev1"
+     }
+    ],
+    "scope": "rough"
+   }
+  },
+  "heat": {
+   "outdoor": -30,
+   "indoor": 21,
+   "degreeDays": 5000,
+   "airChange": 60,
+   "windowU": 120,
+   "doorU": 160,
+   "efficiency": 90,
+   "fuel": "gas"
+  },
+  "utilities": [
+   {
+    "id": "ut1",
+    "floorId": "f1",
+    "kind": "water",
+    "x": 10,
+    "y": 20,
+    "label": "Мойка"
+   }
+  ],
+  "site": {
+   "width": 20000,
+   "depth": 30000,
+   "houseX": 3000,
+   "houseY": 4000,
+   "fence": false,
+   "items": [
+    {
+     "id": "si1",
+     "kind": "barn",
+     "x": 0,
+     "y": 20000,
+     "width": 4000,
+     "depth": 3000,
+     "label": "Сарай"
+    }
+   ]
+  },
+  "schedule": [
+   {
+    "key": "own-1",
+    "name": "Свой",
+    "status": "doing",
+    "start": "2027-04-01",
+    "days": 9,
+    "spent": 1000,
+    "note": "Да",
+    "checks": [
+     0,
+     2
+    ]
+   }
+  ],
+  "areaBasis": "outer",
+  "exterior": {
+   "facade": "stone",
+   "facadeColor": 9080716,
+   "roof": "seam",
+   "roofColor": 3093559
+  },
+  "basement": {
+   "x0": 1000,
+   "y0": 1000,
+   "x1": 4000,
+   "y1": 4000,
+   "height": 2400,
+   "insulated": false
+  },
+  "balconies": [
+   {
+    "id": "ba1",
+    "kind": "balcony",
+    "floorId": "f2",
+    "side": "front",
+    "offset": 500,
+    "length": 2000,
+    "depth": 1200
+   }
+  ],
+  "chimneys": [
+   {
+    "id": "ch1",
+    "x": 2000,
+    "y": 2000,
+    "kind": "steel",
+    "stove": "stove"
+   }
+  ],
+  "structure": {
+   "system": "frame",
+   "approved": true,
+   "members": [
+    {
+     "id": "m1",
+     "kind": "column",
+     "width": 400,
+     "depth": 400,
+     "bars": 4,
+     "barDia": 16,
+     "stirrupDia": 8,
+     "stirrupStep": 150,
+     "cover": 25,
+     "floors": [
+      "f1"
+     ],
+     "at": [
+      "V1/H1"
+     ]
+    },
+    {
+     "id": "m2",
+     "kind": "beam",
+     "width": 300,
+     "depth": 400,
+     "barDia": 12,
+     "stirrupDia": 6,
+     "stirrupStep": 200,
+     "cover": 30,
+     "over": "outside",
+     "inSlab": false
+    }
+   ],
+   "notNeeded": [
+    "lintel"
+   ],
+   "lintels": "precast",
+   "concrete": {
+    "strength": "B25",
+    "mark": "M350",
+    "slump": "P3",
+    "frost": "F150",
+    "water": "W6",
+    "density": 2400
+   },
+   "steel": {
+    "grade": "A500C",
+    "barLength": 12000,
+    "gramsPerM": {
+     "12": 900
+    }
+   }
+  }
+ }
+}

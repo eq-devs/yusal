@@ -665,6 +665,8 @@ void main() {
   });
 
   test('a file asks for the newer app only when it needs it', () {
+    int schemaVersionOf(HouseDocument d) =>
+        (jsonDecode(encodeHouse(d)) as Map)['schemaVersion'] as int;
     expect(schemaVersionOf(flat), lessThan(7));
     expect(
         schemaVersionOf(run(flat, 'SetStructure', {

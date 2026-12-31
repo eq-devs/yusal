@@ -195,11 +195,14 @@ class ProjectStore {
     }
   }
 
+  /// A design no one owns yet is open to whoever is signed in: the next
+  /// listing makes it theirs, and a save in between must not be refused.
   Future<void> _checkOwner(String id) async {
     final registry = owners;
     if (registry == null) return;
     final map = await registry.load();
-    if (map == null || map[id] != currentOwner?.call()) {
+    if (map == null ||
+        map[id] != null && map[id] != currentOwner?.call()) {
       throw const StorageFailure('NOT_FOUND', 'Design unavailable');
     }
   }

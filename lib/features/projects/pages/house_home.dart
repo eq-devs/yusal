@@ -119,8 +119,8 @@ class HouseHome extends ConsumerStatefulWidget {
       this.builder});
   final ProjectStore? store;
 
-  /// Asked before a house is raised from the questions: the platform
-  /// signs the person in; without it nothing is asked.
+  /// Signs the person in for what needs an account: starting by voice.
+  /// A house made with the hands needs none.
   final Future<bool> Function(BuildContext context)? signIn;
 
   /// Draws the list instead of the drafting-table page; the platform's
@@ -617,10 +617,7 @@ class _HouseHomeState extends ConsumerState<HouseHome>
     if (key == 'import') return import();
     if (key == 'sketch') return create(sketch: true);
     if (key == 'wizard') {
-      // Raising a house is for a signed-in account: asked for on the
-      // button, with the answers still open behind it.
-      final wish = await showHouseWizard(context,
-          draft: true, gate: widget.signIn);
+      final wish = await showHouseWizard(context, draft: true);
       if (wish == null) return;
       // Drawn here, at once and offline, by the same layout the
       // assistant's plan_house uses; the assistant can change it after.

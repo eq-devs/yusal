@@ -29,8 +29,7 @@ void main() {
     }
   });
 
-  Future<(ProjectStore, DesignList)> mount(WidgetTester t,
-      {Future<bool> Function(BuildContext)? gate}) async {
+  Future<(ProjectStore, DesignList)> mount(WidgetTester t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -40,7 +39,6 @@ void main() {
         child: MaterialApp(
             home: HouseHome(
                 store: store,
-                signIn: gate,
                 builder: (context, l) {
                   list = l;
                   return const Scaffold(body: SizedBox.expand());
@@ -55,12 +53,8 @@ void main() {
 
   testWidgets(
       'a wish too big to draw, or two floors with no room for stairs, is '
-      'turned down in the questions before anyone signs in', (t) async {
-    var asked = 0;
-    final (_, list) = await mount(t, gate: (_) async {
-      asked++;
-      return false;
-    });
+      'turned down in the questions', (t) async {
+    final (store, list) = await mount(t);
     list.createFromTemplate('wizard');
     await t.pumpAndSettle();
     final fields = find.byType(TextField);
@@ -79,7 +73,7 @@ void main() {
     await t.tap(find.byKey(const Key('wizard-go')));
     await t.pump();
     expect(find.textContaining('放不下楼梯'), findsOneWidget);
-    expect(asked, 0);
+    expect(await store.listProjects(), isEmpty);
     expect(t.takeException(), isNull);
   });
 

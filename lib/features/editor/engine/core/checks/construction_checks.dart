@@ -500,5 +500,30 @@ List<ConstructionIssue> constructionChecks(
       'Isitish koʻmir yoki oʻtinda, lekin uyda hali moʻri yoʻq. Qozon yoki pech turgan joyga moʻri qoʻshing, balandligi tom qirrasiga qarab oʻzi hisoblanadi.'
     )));
   }
+
+  // A floor with no way up to it.
+  for (final (i, f) in doc.floors.indexed.take(doc.floors.length - 1)) {
+    if (f.stairs.isNotEmpty) continue;
+    out.add(ConstructionIssue(
+        'C15',
+        IssueLevel.warn,
+        const (
+          '没有楼梯上楼',
+          'Жоғарғы қабатқа баспалдақ жоқ',
+          'Нет лестницы на верхний этаж',
+          'No stairs to the upper floor',
+          'Жогорку кабатка тепкич жок',
+          'Yuqori qavatga zina yoʻq'
+        ),
+        const (
+          '楼上有一层，但下面这层没有楼梯。加一座楼梯，再给它留出楼板洞口。',
+          'Үстінде қабат бар, бірақ оған шығатын баспалдақ жоқ. Баспалдақ қосып, жабында ойық қалдырыңыз.',
+          'Наверху есть этаж, но подняться на него нельзя. Добавьте лестницу и проём в перекрытии.',
+          "There's a floor above, but no way up to it. Add stairs and leave an opening in the slab.",
+          'Үстүндө кабат бар, бирок ага чыга турган тепкич жок. Тепкич кошуп, жабууда оюк калтырыңыз.',
+          'Yuqorida qavat bor, lekin unga chiqib boʻlmaydi. Zina qoʻshing va yopmada oʻyiq qoldiring.'
+        ),
+        floorId: derived.floors[i].base.axes.floorId));
+  }
   return out;
 }

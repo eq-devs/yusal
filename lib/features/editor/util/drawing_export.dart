@@ -26,6 +26,7 @@ import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/util/cut_list.dart';
 import 'package:yusal/features/editor/util/image_pdf.dart';
 import 'package:yusal/features/editor/util/layout_paint.dart';
+import 'package:yusal/features/editor/util/roof_layers.dart';
 import 'package:yusal/features/editor/util/safety_notes.dart';
 
 /// A drawing set to print or send to builders: A4 landscape sheets drawn
@@ -83,6 +84,13 @@ class _Cell {
 
 /// Collects the words of the sheets while [drawingSheetTexts] paints them.
 List<String>? _written;
+
+String get _underBearing => tr3('外墙和承重墙下', 'Көтергіш қабырғалар астында',
+    'Под несущими стенами', 'Under bearing walls',
+    ky: 'Көтөрүүчү дубалдардын астында', uz: 'Yuk koʻtaruvchi devorlar ostida');
+String get _underPartitions => tr3('隔墙下', 'Қалқа қабырғалар астында',
+    'Под перегородками', 'Under partitions',
+    ky: 'Тосмолордун астында', uz: 'Toʻsiqlar ostida');
 
 typedef _Draw = void Function(Canvas canvas, Rect area);
 
@@ -656,24 +664,23 @@ List<_Sheet> _sheets(DrawingInput input) {
           zoom: 1.2);
       final side =
           Rect.fromLTRB(plan.right + 30, area.top, area.right, area.bottom);
-      final section = FoundationSectionPainter(
-          Tokens.light, f0, doc.defaults.outerWallThickness, {
+      final topName = tr3('上部纵筋', 'Үстіңгі арматура', 'Верхняя арматура', 'Top rebar', ky: 'Үстүнкү арматура', uz: 'Yuqori armatura');
+      final bottomName = tr3('下部纵筋', 'Астыңғы арматура', 'Нижняя арматура', 'Bottom rebar', ky: 'Астыңкы арматура', uz: 'Pastki armatura');
+      final stirrupName = tr3('箍筋', 'Қамыт', 'Хомут', 'Stirrup', ky: 'Хомут', uz: 'Xomut');
+      final labels = {
         'ground': tr3('室外地面', 'жер беті', 'уровень земли', 'ground level', ky: 'жер деңгээли', uz: 'yer sathi'),
         'wall':
             '${tr3('外墙', 'Сыртқы қабырға', 'Толщина наружной стены', 'Outer wall thickness', ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi')} ${doc.defaults.outerWallThickness}',
         'damp': tr3('水平防水：2 层卷材', 'Көлденең гидрооқшау: 2 қабат',
             'Горизонтальная гидроизоляция: 2 слоя рулонного материала',
             'Damp-proof course: 2 layers of roll membrane', ky: 'Гидроизоляция: 2 катмар рулон мембрана', uz: 'Gidroizolyatsiya: 2 qatlam rulonli membrana'),
-        'topBars':
-            '${tr3('上部纵筋', 'Үстіңгі арматура', 'Верхняя арматура', 'Top rebar', ky: 'Үстүнкү арматура', uz: 'Yuqori armatura')} ${f0.topBars}Ø${f0.barDia}',
+        'topBars': '$topName ${f0.topBars}Ø${f0.barDia}',
         'floor': tr3('地坪（见地坪构造）', 'Еден (еден құрылымын қараңыз)',
             'Пол (см. конструкцию пола)',
             'Floor (see floor build-up)', ky: 'Пол (пол катмарларын караңыз)', uz: 'Pol (pol qatlamlariga qarang)'),
-        'stirrups':
-            '${tr3('箍筋', 'Қамыт', 'Хомут', 'Stirrup', ky: 'Хомут', uz: 'Xomut')} Ø${f0.stirrupDia} @${f0.stirrupStep}',
+        'stirrups': '$stirrupName Ø${f0.stirrupDia} @${f0.stirrupStep}',
         'concrete': '${tr3('混凝土', 'Бетон', 'Бетон', 'Concrete', ky: 'Бетон', uz: 'Beton')} ${f0.concrete}',
-        'bottomBars':
-            '${tr3('下部纵筋', 'Астыңғы арматура', 'Нижняя арматура', 'Bottom rebar', ky: 'Астыңкы арматура', uz: 'Pastki armatura')} ${f0.bottomBars}Ø${f0.barDia}',
+        'bottomBars': '$bottomName ${f0.bottomBars}Ø${f0.barDia}',
         'cover':
             '${tr3('保护层', 'Қорғаныш қабаты', 'Защитный слой', 'Cover', ky: 'Коргоочу катмар', uz: 'Himoya qatlami')} ${f0.cover} $unitMm',
         'cushion':
@@ -684,15 +691,58 @@ List<_Sheet> _sheets(DrawingInput input) {
             'Утеплённая отмостка 1000 · снизу XPS 50',
             'Insulated apron 1000 · XPS 50 below', ky: 'Жылуу отмостка 1000 · астында XPS 50', uz: 'Isitilgan otmostka 1000 · ostida XPS 50'),
         'xps': tr3('XPS 50 + 沥青防水', 'XPS 50 + битум', 'XPS 50 + битум', 'XPS 50 + bitumen', ky: 'XPS 50 + битум', uz: 'XPS 50 + bitum'),
-      });
-      final h = math.min(
-          side.height * 0.55, side.width * section.viewH / section.viewW);
-      final w = h * section.viewW / section.viewH;
-      c
-        ..save()
-        ..translate(side.left, side.top);
-      section.paint(c, Size(w, h));
-      c.restore();
+      };
+      final strip = f0.type != FoundationType.slab;
+      var y = side.top;
+      void cut(String title, FoundationSpec spec, int wall,
+          Map<String, String> labels, double most, {bool inner = false}) {
+        _heading(c, Offset(side.left, y), title);
+        y += 30;
+        final section = FoundationSectionPainter(
+            Tokens.light, spec, wall, labels,
+            inner: inner);
+        final h = math.min(
+            side.height * most, side.width * section.viewH / section.viewW);
+        c
+          ..save()
+          ..translate(side.left, y);
+        section.paint(c, Size(h * section.viewW / section.viewH, h));
+        c.restore();
+        y += h + 12;
+      }
+
+      final partitions = strip && f0.partitions && fd.partitionLength > 0;
+      if (strip) {
+        cut('$_underBearing · ${f0.width} × ${f0.height}', f0,
+            doc.defaults.outerWallThickness, labels, partitions ? 0.36 : 0.55);
+      }
+      if (partitions) {
+        final up = f0.partitionBars ~/ 2;
+        final down = f0.partitionBars - up;
+        cut(
+            '$_underPartitions · ${f0.partitionWidth} × ${f0.partitionHeight}',
+            f0
+                .withInt('width', f0.partitionWidth)
+                .withInt('height', f0.partitionHeight)
+                .withInt('topBars', up)
+                .withInt('bottomBars', down)
+                .withInt('barDia', f0.partitionBarDia)
+                .withInt('stirrupDia', f0.partitionStirrupDia),
+            doc.defaults.innerWallThickness,
+            {
+              for (final k in ['damp', 'floor', 'concrete', 'cover', 'cushion'])
+                k: labels[k]!,
+              'wall': tr3('内墙', 'Ішкі қабырға', 'Внутренняя стена', 'Inner wall',
+                  ky: 'Ички дубал', uz: 'Ichki devor'),
+              'topBars': '$topName $upØ${f0.partitionBarDia}',
+              'bottomBars':
+                  '$bottomName $downØ${f0.partitionBarDia}',
+              'stirrups':
+                  '$stirrupName Ø${f0.partitionStirrupDia} @${f0.stirrupStep}',
+            },
+            0.26,
+            inner: true);
+      }
       final rebar = (fd.mainBarLength / 1000 * barKgPerM(f0.barDia) +
               fd.partitionBarLength / 1000 * barKgPerM(f0.partitionBarDia) +
               fd.stirrupLength / 1000 * barKgPerM(f0.stirrupDia) +
@@ -700,16 +750,33 @@ List<_Sheet> _sheets(DrawingInput input) {
                   1000 *
                   barKgPerM(f0.partitionStirrupDia)) /
           1000;
-      _text(c, _assumedLine, Offset(side.left, side.top + h + 14),
+      _text(c, _assumedLine, Offset(side.left, y),
           size: 14, weight: FontWeight.w700, color: _alarm, maxWidth: side.width);
       _figures(
           c,
-          Rect.fromLTRB(side.left, side.top + h + 48, side.right, side.bottom),
+          Rect.fromLTRB(side.left, y + 34, side.right, side.bottom),
           [
-            (
-              tr3('基础长度', 'Іргетас ұзындығы', 'Длина фундамента', 'Foundation length', ky: 'Пайдубалдын узундугу', uz: 'Poydevor uzunligi'),
-              '${_n((fd.mainLength + fd.partitionLength) / 1000)} $unitM'
-            ),
+            if (strip) ...[
+              (
+                '$_underBearing · ${f0.width} × ${f0.height} · ${_n(fd.mainLength / 1000)} $unitM',
+                '${_n(fd.mainLength * f0.width * f0.height / 1e9)} $unitM3'
+              ),
+              if (partitions)
+                (
+                  '$_underPartitions · ${f0.partitionWidth} × ${f0.partitionHeight} · ${_n(fd.partitionLength / 1000)} $unitM',
+                  '${_n(fd.partitionLength * f0.partitionWidth * f0.partitionHeight / 1e9)} $unitM3'
+                ),
+              if (fd.piles.isNotEmpty)
+                (
+                  '${tr3('桩', 'Қадалар', 'Сваи', 'Piles', ky: 'Казыктар', uz: 'Qoziqlar')} Ø${f0.pileDia} × ${f0.pileDepth} · ${fd.piles.length}',
+                  '${_n(fd.pileConcrete / 1e9)} $unitM3'
+                ),
+            ] else
+              (
+                tr3('筏板厚度', 'Плита қалыңдығы', 'Толщина плиты', 'Slab thickness',
+                    ky: 'Плитанын калыңдыгы', uz: 'Plita qalinligi'),
+                '${f0.slabThickness} $unitMm'
+              ),
             (
               tr3('混凝土 (+3%)', 'Бетон (+3%)', 'Бетон (+3%)', 'Concrete (+3%)', ky: 'Бетон (+3%)', uz: 'Beton (+3%)'),
               '${_n(fd.concrete * 1.03 / 1e9)} $unitM3'
@@ -737,27 +804,40 @@ List<_Sheet> _sheets(DrawingInput input) {
     // 5. Wall, roof and floor build-ups.
     ..add(_Sheet(tr3('构造做法', 'Құрылым шешімдері', 'Конструктивные решения', 'Construction details', ky: 'Конструкция деталдары', uz: 'Konstruksiya tafsilotlari'),
         (c, area) {
+      final roof = builtRoof(doc);
       final groups = [
         (
           '${tr3('外墙', 'Сыртқы қабырға', 'Толщина наружной стены', 'Outer wall thickness', ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi')} · U ${_n(loss.wallU, 2)}',
           x.wallLayers,
+          null,
           true
         ),
-        ('$roofName · U ${_n(loss.roofU, 2)}', x.roofLayers, false),
+        // The U of the heat sheet is worked out from the layers of the
+        // document, which a pitched roof is not built of.
+        (
+          doc.roof.pitched ? roofName : '$roofName · U ${_n(loss.roofU, 2)}',
+          [for (final l in roof) l.layer],
+          [for (final l in roof) l.name],
+          false
+        ),
         (
           '${tr3('首层地面', 'Бірінші қабат едені', 'Пол первого этажа', 'Ground floor build-up', ky: 'Биринчи кабаттын полунун катмарлары', uz: 'Birinchi qavat poli qatlamlari')} · U ${_n(loss.floorU, 2)}',
           x.floorLayers,
+          null,
           false
         ),
       ];
       final colW = (area.width - 2 * 30) / 3;
       for (var i = 0; i < groups.length; i++) {
-        final (title, layers, horizontal) = groups[i];
+        final (title, layers, named, horizontal) = groups[i];
         final col = Rect.fromLTWH(
             area.left + i * (colW + 30), area.top, colW, area.height);
         _heading(c, col.topLeft,
-            '$title · ${layers.fold(0, (s, l) => s + l.thickness)} $unitMm');
-        final names = [for (final l in layers) tr(l.name, l.nameKk)];
+            named != null && doc.roof.pitched
+                ? title
+                : '$title · ${layers.fold(0, (s, l) => s + l.thickness)} $unitMm');
+        final names =
+            named ?? [for (final l in layers) tr(l.name, l.nameKk)];
         final SectionPainter painter = horizontal
             ? WallSectionPainter(Tokens.light, layers, names,
                 outside: tr3('室外', 'Сырты', 'Снаружи', 'Outside', ky: 'Сырты', uz: 'Tashqari'),
@@ -781,11 +861,12 @@ List<_Sheet> _sheets(DrawingInput input) {
               'λ'
             ],
             [
-              for (final l in layers)
+              for (final (i, l) in layers.indexed)
                 [
-                  _Cell(tr(l.name, l.nameKk)),
-                  _Cell('${l.thickness}', numeric: true),
-                  _Cell(dec((l.conductivity / 1000).toStringAsFixed(3)),
+                  _Cell(names[i]),
+                  _Cell(l.thickness == 0 ? '—' : '${l.thickness}',
+                      numeric: true),
+                  _Cell(l.thickness == 0 ? '—' : dec((l.conductivity / 1000).toStringAsFixed(3)),
                       numeric: true),
                 ]
             ],

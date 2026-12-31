@@ -1,6 +1,9 @@
 // A signed-in person's houses are in the account without a tap.
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/backup/repository/backup_repository.dart';
@@ -8,6 +11,9 @@ import 'package:yusal/features/backup/state/auto_backup.dart';
 import 'package:yusal/features/backup/state/backup.dart';
 import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/page.dart';
+import 'package:yusal/features/editor/widgets/compare_card.dart';
+import 'package:yusal/features/projects/pages/house_home.dart';
 import 'package:yusal/features/shared/model/models.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -70,6 +76,16 @@ class _Cloud implements BackupRepository {
   Future<List<BackupRecord>> backups() async => [...kept.values];
   @override
   Future<DateTime?> lastBackedUp() async => null;
+}
+
+/// A disk that can be stopped in the middle of putting a house down.
+class _HeldFiles extends MemoryFiles {
+  Completer<void>? hold;
+  @override
+  Future<void> write(String id, String text) async {
+    await hold?.future;
+    return super.write(id, text);
+  }
 }
 
 void main() {
@@ -438,6 +454,145 @@ void main() {
       await otherAuto.flush();
       expect(cloud.kept[id], same(there));
       expect(book(await other.openProject(id)), {'b1'});
+    });
+  });
+
+  group('while the newer copy is put in place', () {
+    late _HeldFiles files;
+    late String id;
+
+    /// The microtasks done, in a widget test too.
+    Future<void> rest() async {
+      for (var i = 0; i < 100; i++) {
+        await Future<void>.value();
+      }
+    }
+
+    String room(HouseDocument d) => d.floors.first.rooms.first.name;
+    HouseDocument account() =>
+        loadHouse(utf8.encode(cloud.kept[id]!.houseText)).document!;
+
+    /// The house is in step, then the other phone names its first room. In
+    /// a widget test [t] is a phone.
+    Future<void> newerThere([WidgetTester? t]) async {
+      t?.view.physicalSize = const Size(390, 844);
+      t?.view.devicePixelRatio = 1;
+      if (t != null) addTearDown(t.view.reset);
+      auto.stop();
+      files = _HeldFiles();
+      store = ProjectStore(fileSystem: files, owners: MemoryOwners())
+        ..currentOwner = () => me;
+      auto = AutoBackup(store, cloud,
+          account: () => me, rest: const Duration(hours: 1), look: Duration.zero)
+        ..start();
+      id = await store.createProject(createHouse(
+          name: 'Үй',
+          width: 12000,
+          depth: 10000,
+          columns: 1,
+          rows: 1,
+          initialRoom: true,
+          timestamp: '2026-12-28T00:00:00Z',
+          newId: () => 'id${n++}'));
+      await rest();
+      await auto.flush();
+      final doc = account();
+      final r = executeCommand(
+          extractDesignState(doc),
+          DesignCommand('RenameRoom',
+              {'roomId': doc.floors.first.rooms.first.id, 'value': 'Олардікі'}),
+          CommandContext(newId: () => 'x', now: () => 't')) as Applied;
+      final next = composeDocument(
+          Meta(
+              name: doc.meta.name,
+              createdAt: doc.meta.createdAt,
+              updatedAt: '2026-12-31T00:00:00.000Z'),
+          r.newState);
+      cloud.kept[id] = BackupRecord(
+          projectId: id,
+          name: next.meta.name,
+          houseText: encodeHouse(next),
+          backedUpAt: DateTime.now(),
+          designUpdatedAt: next.meta.updatedAt);
+      await store.listProjects();
+      await rest();
+    }
+
+    Future<void> end(WidgetTester t) async {
+      auto.stop();
+      await t.pumpWidget(const SizedBox());
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('a house opened just before is not saved over it', (t) async {
+      await newerThere(t);
+      await t.pumpWidget(
+          ProviderScope(child: MaterialApp(home: HouseHome(store: store))));
+      await t.pumpAndSettle();
+      final home = t.state(find.byType(HouseHome)) as DesignList;
+      // Read, and its page not yet drawn.
+      unawaited(home.open(home.projects.single));
+      await rest();
+      await auto.flush();
+      await t.pumpAndSettle();
+      final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+      editor.runDesign('RenameRoom', {
+        'roomId': editor.history.present.floors.first.rooms.first.id,
+        'value': 'Менікі'
+      });
+      await t.pump();
+      await editor.saveNow();
+      await rest();
+      await auto.flush();
+      expect(room(account()), 'Олардікі');
+      expect(store.notBackedUp.value, {id}, reason: 'both changed: asked');
+      // Closed, it can be taken again.
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(store.isOpen(id), isFalse);
+      await end(t);
+    });
+
+    testWidgets('a house opened in the middle opens as the newer one',
+        (t) async {
+      await newerThere(t);
+      await t.pumpWidget(
+          ProviderScope(child: MaterialApp(home: HouseHome(store: store))));
+      await t.pumpAndSettle();
+      final home = t.state(find.byType(HouseHome)) as DesignList;
+      files.hold = Completer();
+      final sending = auto.flush();
+      await rest();
+      unawaited(home.open(home.projects.single));
+      await rest();
+      files.hold!.complete();
+      files.hold = null;
+      await sending;
+      await t.pumpAndSettle();
+      final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+      expect(room(editor.history.present), 'Олардікі');
+      await end(t);
+    });
+
+    testWidgets('the house compared with opens as it is now', (t) async {
+      await newerThere(t);
+      final mine = house('Екінші');
+      final second = await store.createProject(mine);
+      await t.pumpWidget(ProviderScope(
+          child: MaterialApp(
+              home: HouseEditor(
+                  entry: ProjectEntry(second, mine),
+                  store: store,
+                  compareWithId: id))));
+      await t.pumpAndSettle();
+      await auto.flush();
+      final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+      unawaited(editor.openCompared());
+      await t.pumpAndSettle();
+      final now = t.state<HouseEditorState>(find.byType(HouseEditor));
+      expect(now.widget.entry.id, id);
+      expect(room(now.history.present), 'Олардікі');
+      await end(t);
     });
   });
 

@@ -349,14 +349,18 @@ class _HouseHomeState extends ConsumerState<HouseHome>
   @override
   Future<void> open(ProjectEntry entry, {String? tab}) async {
     try {
-      final document = await store.openProject(entry.id);
-      if (!mounted) return;
-      // From a touched card the editor grows out of that card.
-      await Navigator.of(context).push(ZoomPageRoute<void>(
-          builder: (_) => HouseEditor(
-              entry: ProjectEntry(entry.id, document),
-              store: store,
-              initialTab: tab)));
+      final document = await store.openToEdit(entry.id);
+      try {
+        if (!mounted) return;
+        // From a touched card the editor grows out of that card.
+        await Navigator.of(context).push(ZoomPageRoute<void>(
+            builder: (_) => HouseEditor(
+                entry: ProjectEntry(entry.id, document),
+                store: store,
+                initialTab: tab)));
+      } finally {
+        store.closed(entry.id);
+      }
       await refresh();
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'home.open');

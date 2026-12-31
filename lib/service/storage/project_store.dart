@@ -542,6 +542,22 @@ class ProjectStore {
     return next;
   }
 
+  /// Design [id] for an editor. It counts as open from before it is read,
+  /// and what is being written is written first: no other house comes
+  /// between the reading and the editor. The caller says [closed] once the
+  /// editor is gone.
+  Future<HouseDocument> openToEdit(String id) async {
+    opened(id);
+    var read = false;
+    try {
+      final document = await _inTurn(() => openProject(id));
+      read = true;
+      return document;
+    } finally {
+      if (!read) closed(id);
+    }
+  }
+
   /// Whether the design on disk is no longer the one saved at [over].
   Future<bool> _savedSince(String id, String over) async =>
       (await openProject(id)).meta.updatedAt != over;

@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_draft.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_journey.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -126,7 +127,8 @@ extension PriceWorkPart on HouseEditorState {
                             child: Text.rich(
                                 TextSpan(children: [
                                   TextSpan(
-                                      text: costShort(e.total, e.currency)),
+                                      text: headlineTotal(e,
+                                          (v) => costShort(v, e.currency))),
                                   if (more.abs() >= 1)
                                     TextSpan(
                                         text:
@@ -302,6 +304,7 @@ extension PriceWorkPart on HouseEditorState {
               plansTitle, '${(costPlans ?? const []).length}',
               key: const Key('work-plans'),
               onTap: () => openCostPage('plans'))),
+      paymentsRow(k),
       SizedBox(height: 10 + safeInsets.bottom),
     ];
   }

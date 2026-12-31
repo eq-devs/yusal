@@ -134,7 +134,7 @@ extension PriceHomePart on HouseEditorState {
                   name: this.costStageName(s),
                   price: leftOutName,
                   onTap: openScope),
-          _payments(k),
+          paymentsRow(k),
           SizedBox(height: 6 + safeInsets.bottom),
         ]);
         return LayoutBuilder(
@@ -160,7 +160,7 @@ extension PriceHomePart on HouseEditorState {
 
   /// After the stages, what is paid of them: where buying and paying are
   /// written down.
-  Widget _payments(StageLook k) {
+  Widget paymentsRow(StageLook k) {
     final paid = paidSoFar.values.fold<num>(0, (a, b) => a + b);
     return StageTap(
         key: const Key('price-payments'),

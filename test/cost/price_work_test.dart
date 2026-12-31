@@ -8,9 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_draft.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
 import 'package:yusal/features/editor/engine/core/geometry/source_ref.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -361,6 +363,34 @@ void main() {
     e.pickOnStage('found', const PartSource('foundation'));
     await t.pumpAndSettle();
     expect(e.costOpen, 'beside:footing');
+  });
+
+  testWidgets('the sum in the bar is no finer than the headline, and '
+      'buying and paying are one tap away', (t) async {
+    await open(t);
+    expect(e.estimate.examplesInTotal, isTrue);
+    await t.ensureVisible(at('price-payments'));
+    await t.pumpAndSettle();
+    await snap(t, '13-payments');
+    await t.tap(at('price-payments'));
+    await t.pumpAndSettle();
+    expect(e.costOpen, 'site');
+    e.costBackStep();
+    await t.pumpAndSettle();
+    await t.tap(at('work-tab-walls'));
+    await t.pumpAndSettle();
+    String bar() => t
+        .widget<Text>(
+            find.descendant(of: at('work-total'), matching: find.byType(Text)))
+        .textSpan!
+        .toPlainText();
+    String headline(CostEstimate c) =>
+        headlineTotal(c, (v) => e.costShort(v, c.currency));
+    expect(bar(), headline(e.estimate));
+    e.tryChange(DraftChange.choice('outerUnit', MasonryUnit.brick));
+    await t.pumpAndSettle();
+    expect(bar(), startsWith(headline(e.draftSumNow!.after)));
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('the pages before it are still there', (t) async {

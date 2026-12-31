@@ -161,8 +161,10 @@ void main() {
     expect(find.text('下一步：选建房地区'), findsOneWidget);
     await t.tap(find.byKey(const Key('home-next-start')));
     await t.pumpAndSettle();
-    // Where the house is priced.
-    expect(find.text('单价和算法'), findsOneWidget);
+    // The choice itself, over the cost it changes.
+    expect(find.text('房子建在哪里'), findsOneWidget);
+    expect(find.text('阿拉木图'), findsOneWidget);
+    expect(find.text('单价和算法'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

@@ -1,4 +1,5 @@
 import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
+import 'package:yusal/features/editor/cost/region_prices.dart';
 import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
@@ -93,16 +94,26 @@ extension CostTabPart on HouseEditorState {
         priceBookOld = old;
         costChipFor = null;
       });
-      if (usualWallFor == region) {
-        usualWallFor = null;
-        layUsualWall(region, book);
-      }
+      _sayPicked(region, book);
     }, onError: (Object e, StackTrace s) {
       FirebaseSetup.report(e, s, where: 'price_book.read');
       if (mounted && identical(priceBookAsked, at)) {
         update(() => priceBookOld = true);
+        _sayPicked(region, null);
       }
     });
+  }
+
+  /// Answers the choice of [region] once its list is here: how many of its
+  /// prices are used, and what it changed in the walls.
+  void _sayPicked(String region, PriceBook? book) {
+    if (regionPicked != region) return;
+    regionPicked = null;
+    final walls = layUsualWall(region, book);
+    notify([
+      regionPricesNote(region, book, estimate),
+      if (walls != null) walls,
+    ].join(appLang == AppLang.zh ? '。' : '. '));
   }
 
   /// Reads the price list again now, for a tap on "old prices".
@@ -171,23 +182,25 @@ extension CostTabPart on HouseEditorState {
     if (picked == null) return;
     if (picked.isEmpty) {
       action('SetCost', {'region': null});
-      return layUsualWall(null, null);
+      final walls = layUsualWall(null, null);
+      if (walls != null) notify(walls);
+      return;
     }
-    // The walls follow once the region's prices are here.
-    if (picked != current) usualWallFor = picked;
+    // The answer follows once the region's prices are here.
+    if (picked != current) regionPicked = picked;
     action('SetCost', {'region': picked});
   }
 
   /// Lays the walls from what is usual in [region] by its prices, and says
-  /// so; an undo takes it back.
-  void layUsualWall(String? region, PriceBook? book) {
+  /// what changed, null for nothing; an undo takes it back.
+  String? layUsualWall(String? region, PriceBook? book) {
     final spec = history.present.extras.cost;
     final usual = usualWall(history.present, derived, book);
     if (usual == null ||
         spec.region != region ||
         spec.marketSnapshot != null ||
         usual.unit == spec.outerUnit && usual.unit == spec.innerUnit) {
-      return;
+      return null;
     }
     action('SetCost', {
       'outerUnit': usual.unit,
@@ -196,12 +209,12 @@ extension CostTabPart on HouseEditorState {
     });
     final unit = masonryUnitName(usual.unit);
     if (usual.unit == commonUnit) {
-      return notify(tr3('墙改回$unit', 'Қабырға қайтадан: $unit',
+      return tr3('墙改回$unit', 'Қабырға қайтадан: $unit',
           'Стены снова: $unit', 'Walls back to: $unit',
-          ky: 'Дубал кайра: $unit', uz: 'Devor yana: $unit'));
+          ky: 'Дубал кайра: $unit', uz: 'Devor yana: $unit');
     }
     final city = priceRegionName(region!);
-    notify([
+    return [
       tr3('$city：$unit更便宜，墙改用它', '$city: $unit арзанырақ, қабырға содан',
           '$city: $unit дешевле, стены теперь из него',
           '$city: $unit costs less, so the walls use it',
@@ -214,7 +227,7 @@ extension CostTabPart on HouseEditorState {
             'The insulation needs about ${usual.extra} mm more',
             ky: 'Жылуулоочуну болжол менен ${usual.extra} мм калыңдатуу керек',
             uz: 'Izolyatsiyani taxminan ${usual.extra} mm qalinlashtirish kerak'),
-    ].join('. '));
+    ].join('. ');
   }
 
   /// Sends the prices the user typed in to the region's price list.

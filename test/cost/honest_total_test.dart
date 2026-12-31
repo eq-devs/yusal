@@ -4,7 +4,7 @@ import 'package:yusal/features/editor/engine/core/analysis/not_counted.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
-import 'package:yusal/features/editor/util/left_out.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 void main() {
@@ -38,12 +38,13 @@ void main() {
           lang == AppLang.en ? '≈ ${m}M ₸' : '≈ $m $million ₸');
     }
     appLang = AppLang.zh;
-    expect(roughFigures(26682467), '2700 万');
+    String said(num v) => roughFigures(v).replaceAll('\u00a0', ' ');
+    expect(said(26682467), '2700 万');
     appLang = AppLang.ru;
-    expect(roughFigures(9449000), '9,4 млн');
-    expect(roughFigures(9960000), '10 млн');
-    expect(roughFigures(999600), '1 000 000');
-    expect(roughFigures(455000), '460 000');
+    expect(said(9449000), '9,4 млн');
+    expect(said(9960000), '10 млн');
+    expect(said(999600), '1 000 000');
+    expect(said(455000), '460 000');
   });
 
   test('with no example left the sum is said in full', () {

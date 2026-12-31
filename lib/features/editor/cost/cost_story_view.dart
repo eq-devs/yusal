@@ -9,7 +9,7 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/editor/util/left_out.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// What the three cost pages share: the four things every sum is made of,

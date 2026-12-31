@@ -6,7 +6,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_journey.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/features/editor/util/left_out.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// What the pages of the cost on a phone have in common: how its sums are

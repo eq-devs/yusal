@@ -920,7 +920,8 @@ void main() {
         editor.costCash(editor.estimate.total.round(), e.currency));
     // It is an estimate, and the headline says so.
     expect(t.widget<Text>(at('cost-total')).data!.replaceAll('\u00a0', ' '),
-        '≈ ${roughFigures(editor.estimate.total)} ${currencySymbol(e.currency)}');
+        '≈ ${roughFigures(editor.estimate.total)} ${currencySymbol(e.currency)}'
+            .replaceAll('\u00a0', ' '));
     await shut(t);
     editor.undo();
     await t.pumpAndSettle();

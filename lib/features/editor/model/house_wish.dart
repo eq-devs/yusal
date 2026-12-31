@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_wish.dart';
@@ -439,8 +440,10 @@ class _WishPreview extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                 Text(
-                    // To the thousand: the answers are rough, so is the sum.
-                    '≈ ${groupDigits((estimate.total / 1000).round() * 1000)}\u00a0${currencySymbol(estimate.currency)}',
+                    headlineTotal(
+                        estimate,
+                        (v) =>
+                            '${groupDigits((v / 1000).round() * 1000)}\u00a0${currencySymbol(estimate.currency)}'),
                     key: const Key('wish-cost'),
                     style: const TextStyle(
                         fontSize: 22,

@@ -25,6 +25,13 @@ String get assumedNote => tr3('仅供估算，未经计算', 'сметаға ғ�
     'для сметы, не рассчитано', 'for estimating, not calculated',
     ky: 'сметага гана, эсептелген эмес', uz: 'smeta uchun, hisoblanmagan');
 
+/// The same as a sentence of its own.
+String get assumedSizes =>
+    '${tr3('基础尺寸和配筋', 'Іргетас өлшемдері мен арматура', 'Размеры фундамента и арматура', 'Foundation sizes and rebar', ky: 'Пайдубалдын өлчөмдөрү жана арматура', uz: 'Poydevor oʻlchamlari va armatura')}: $assumedNote.';
+
+/// What the star beside a size or a quantity stands for.
+String get starNote => '* $assumedSizes';
+
 /// Whether a material is of the foundation's assumed sizes and steel.
 bool assumedLine(String stage, String key) =>
     stage == 'found' && (key == 'concrete' || key == 'rebar');
@@ -98,4 +105,19 @@ List<HouseWarning> houseWarnings(HouseDocument doc, DerivedHouse derived,
               ky: c.text.$5, uz: c.text.$6)
         ),
   ]..sort((a, b) => a.level.index.compareTo(b.level.index));
+}
+
+/// [houseWarnings] with the same one said once, and how many times it is so.
+List<({String title, String text, int times})> warningsByTitle(
+    HouseDocument doc, DerivedHouse derived,
+    {required String Function(Room room) nameOf}) {
+  final byTitle = <String, (String, int)>{};
+  for (final w in houseWarnings(doc, derived, nameOf: nameOf)) {
+    final old = byTitle[w.title];
+    byTitle[w.title] = (w.text, (old?.$2 ?? 0) + 1);
+  }
+  return [
+    for (final MapEntry(key: title, value: (text, times)) in byTitle.entries)
+      (title: title, text: text, times: times)
+  ];
 }

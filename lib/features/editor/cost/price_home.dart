@@ -14,7 +14,7 @@ import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/fit_middle.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
-import 'package:yusal/features/editor/util/left_out.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// The price of the house on one screen: what it comes to, the house taken

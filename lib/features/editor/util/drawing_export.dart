@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:yusal/features/editor/util/left_out.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
@@ -25,6 +25,7 @@ import 'package:yusal/features/editor/engine/render2d/site_plan_painter.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/util/cut_list.dart';
+import 'package:yusal/features/editor/util/foundation_sections.dart';
 import 'package:yusal/features/editor/util/image_pdf.dart';
 import 'package:yusal/features/editor/util/layout_paint.dart';
 import 'package:yusal/features/editor/util/roof_layers.dart';
@@ -85,13 +86,6 @@ class _Cell {
 
 /// Collects the words of the sheets while [drawingSheetTexts] paints them.
 List<String>? _written;
-
-String get _underBearing => tr3('外墙和承重墙下', 'Көтергіш қабырғалар астында',
-    'Под несущими стенами', 'Under bearing walls',
-    ky: 'Көтөрүүчү дубалдардын астында', uz: 'Yuk koʻtaruvchi devorlar ostida');
-String get _underPartitions => tr3('隔墙下', 'Қалқа қабырғалар астында',
-    'Под перегородками', 'Under partitions',
-    ky: 'Тосмолордун астында', uz: 'Toʻsiqlar ostida');
 
 typedef _Draw = void Function(Canvas canvas, Rect area);
 
@@ -392,29 +386,18 @@ void _flat(Canvas c, Rect area, double width, double height,
       scale);
 }
 
-String get _assumedLine =>
-    '${tr3('基础尺寸和配筋', 'Іргетас өлшемдері мен арматура', 'Размеры фундамента и арматура', 'Foundation sizes and rebar', ky: 'Пайдубалдын өлчөмдөрү жана арматура', uz: 'Poydevor oʻlchamlari va armatura')}: $assumedNote.';
-
-/// What the star beside a size or a quantity stands for.
-String get _starLine => '* $_assumedLine';
-
 /// The first sheet: what the plot and the house's own checks ask for. The
 /// reasons go in as far as they fit; every title does.
 void _paintWarnings(Canvas c, Rect area, DrawingInput input) {
   final doc = input.doc;
   var y = area.top;
-  for (final line in [_assumedLine, seismicNote(doc.extras.cost.region)]) {
+  for (final line in [assumedSizes, seismicNote(doc.extras.cost.region)]) {
     y += _text(c, line, Offset(area.left, y),
             size: 19, weight: FontWeight.w600, maxWidth: area.width) +
         8;
   }
   y += 14;
-  final byTitle = <String, (String, int)>{};
-  for (final w in houseWarnings(doc, input.derived, nameOf: input.roomName)) {
-    final old = byTitle[w.title];
-    byTitle[w.title] = (w.text, (old?.$2 ?? 0) + 1);
-  }
-  final items = byTitle.entries.toList();
+  final items = warningsByTitle(doc, input.derived, nameOf: input.roomName);
   final colW = (area.width - 40) / 2;
   final height = area.bottom - y;
   // As large as they fit in two columns: with the reasons, else the titles
@@ -431,10 +414,10 @@ void _paintWarnings(Canvas c, Rect area, DrawingInput input) {
     final blocks = [
       for (final e in items)
         (
-          _tp('${e.key}${e.value.$2 > 1 ? ' × ${e.value.$2}' : ''}',
+          _tp('${e.title}${e.times > 1 ? ' × ${e.times}' : ''}',
               size: size, weight: FontWeight.w700, maxWidth: colW),
-          reasons && e.value.$1.isNotEmpty
-              ? _tp(e.value.$1, size: size - 2, color: _muted, maxWidth: colW)
+          reasons && e.text.isNotEmpty
+              ? _tp(e.text, size: size - 2, color: _muted, maxWidth: colW)
               : null
         )
     ];
@@ -568,7 +551,7 @@ List<_Sheet> _sheets(DrawingInput input) {
       ),
       (tr3('建议锅炉', 'Қазандық', 'Рекомендуемый котёл', 'Recommended boiler', ky: 'Сунушталган казан', uz: 'Tavsiya etilgan qozon'), '${loss.boilerKw} kW'),
     ]);
-    y += 4 + _text(c, _starLine, Offset(side.left, y),
+    y += 4 + _text(c, starNote, Offset(side.left, y),
         size: 13, color: _alarm, maxWidth: side.width);
     y += 16;
     _heading(c, Offset(side.left, y), tr3('房间', 'Бөлмелер', 'Комнаты', 'Rooms', ky: 'Бөлмөлөр', uz: 'Xonalar'));
@@ -665,43 +648,13 @@ List<_Sheet> _sheets(DrawingInput input) {
           zoom: 1.2);
       final side =
           Rect.fromLTRB(plan.right + 30, area.top, area.right, area.bottom);
-      final topName = tr3('上部纵筋', 'Үстіңгі арматура', 'Верхняя арматура', 'Top rebar', ky: 'Үстүнкү арматура', uz: 'Yuqori armatura');
-      final bottomName = tr3('下部纵筋', 'Астыңғы арматура', 'Нижняя арматура', 'Bottom rebar', ky: 'Астыңкы арматура', uz: 'Pastki armatura');
-      final stirrupName = tr3('箍筋', 'Қамыт', 'Хомут', 'Stirrup', ky: 'Хомут', uz: 'Xomut');
-      final labels = {
-        'ground': tr3('室外地面', 'жер беті', 'уровень земли', 'ground level', ky: 'жер деңгээли', uz: 'yer sathi'),
-        'wall':
-            '${tr3('外墙', 'Сыртқы қабырға', 'Толщина наружной стены', 'Outer wall thickness', ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi')} ${doc.defaults.outerWallThickness}',
-        'damp': tr3('水平防水：2 层卷材', 'Көлденең гидрооқшау: 2 қабат',
-            'Горизонтальная гидроизоляция: 2 слоя рулонного материала',
-            'Damp-proof course: 2 layers of roll membrane', ky: 'Гидроизоляция: 2 катмар рулон мембрана', uz: 'Gidroizolyatsiya: 2 qatlam rulonli membrana'),
-        'topBars': '$topName ${f0.topBars}Ø${f0.barDia}',
-        'floor': tr3('地坪（见地坪构造）', 'Еден (еден құрылымын қараңыз)',
-            'Пол (см. конструкцию пола)',
-            'Floor (see floor build-up)', ky: 'Пол (пол катмарларын караңыз)', uz: 'Pol (pol qatlamlariga qarang)'),
-        'stirrups': '$stirrupName Ø${f0.stirrupDia} @${f0.stirrupStep}',
-        'concrete': '${tr3('混凝土', 'Бетон', 'Бетон', 'Concrete', ky: 'Бетон', uz: 'Beton')} ${f0.concrete}',
-        'bottomBars': '$bottomName ${f0.bottomBars}Ø${f0.barDia}',
-        'cover':
-            '${tr3('保护层', 'Қорғаныш қабаты', 'Защитный слой', 'Cover', ky: 'Коргоочу катмар', uz: 'Himoya qatlami')} ${f0.cover} $unitMm',
-        'cushion':
-            '${tr3('砂砾石垫层', 'Құм-қиыршық', 'Песчано-гравийная подушка', 'Sand and gravel bed', ky: 'Кум-шагыл төшөмө', uz: 'Qum-shagʻal toʻshama')} ${f0.cushion}',
-        'blind': tr3(
-            '保温散水 1000 · 下铺 XPS 50',
-            'Жылы отмостка 1000 · астында XPS 50',
-            'Утеплённая отмостка 1000 · снизу XPS 50',
-            'Insulated apron 1000 · XPS 50 below', ky: 'Жылуу отмостка 1000 · астында XPS 50', uz: 'Isitilgan otmostka 1000 · ostida XPS 50'),
-        'xps': tr3('XPS 50 + 沥青防水', 'XPS 50 + битум', 'XPS 50 + битум', 'XPS 50 + bitumen', ky: 'XPS 50 + битум', uz: 'XPS 50 + bitum'),
-      };
       final strip = f0.type != FoundationType.slab;
+      final partitions = strip && f0.partitions && fd.partitionLength > 0;
       var y = side.top;
-      void cut(String title, FoundationSpec spec, int wall,
-          Map<String, String> labels, double most, {bool inner = false}) {
+      for (final (title, section, most)
+          in foundationSections(doc, partitions: partitions)) {
         _heading(c, Offset(side.left, y), title);
         y += 30;
-        final section = FoundationSectionPainter(
-            Tokens.light, spec, wall, labels,
-            inner: inner);
         final h = math.min(
             side.height * most, side.width * section.viewH / section.viewW);
         c
@@ -711,39 +664,6 @@ List<_Sheet> _sheets(DrawingInput input) {
         c.restore();
         y += h + 12;
       }
-
-      final partitions = strip && f0.partitions && fd.partitionLength > 0;
-      if (strip) {
-        cut('$_underBearing · ${f0.width} × ${f0.height}', f0,
-            doc.defaults.outerWallThickness, labels, partitions ? 0.36 : 0.55);
-      }
-      if (partitions) {
-        final up = f0.partitionBars ~/ 2;
-        final down = f0.partitionBars - up;
-        cut(
-            '$_underPartitions · ${f0.partitionWidth} × ${f0.partitionHeight}',
-            f0
-                .withInt('width', f0.partitionWidth)
-                .withInt('height', f0.partitionHeight)
-                .withInt('topBars', up)
-                .withInt('bottomBars', down)
-                .withInt('barDia', f0.partitionBarDia)
-                .withInt('stirrupDia', f0.partitionStirrupDia),
-            doc.defaults.innerWallThickness,
-            {
-              for (final k in ['damp', 'floor', 'concrete', 'cover', 'cushion'])
-                k: labels[k]!,
-              'wall': tr3('内墙', 'Ішкі қабырға', 'Внутренняя стена', 'Inner wall',
-                  ky: 'Ички дубал', uz: 'Ichki devor'),
-              'topBars': '$topName $upØ${f0.partitionBarDia}',
-              'bottomBars':
-                  '$bottomName $downØ${f0.partitionBarDia}',
-              'stirrups':
-                  '$stirrupName Ø${f0.partitionStirrupDia} @${f0.stirrupStep}',
-            },
-            0.26,
-            inner: true);
-      }
       final rebar = (fd.mainBarLength / 1000 * barKgPerM(f0.barDia) +
               fd.partitionBarLength / 1000 * barKgPerM(f0.partitionBarDia) +
               fd.stirrupLength / 1000 * barKgPerM(f0.stirrupDia) +
@@ -751,7 +671,7 @@ List<_Sheet> _sheets(DrawingInput input) {
                   1000 *
                   barKgPerM(f0.partitionStirrupDia)) /
           1000;
-      _text(c, _assumedLine, Offset(side.left, y),
+      _text(c, assumedSizes, Offset(side.left, y),
           size: 14, weight: FontWeight.w700, color: _alarm, maxWidth: side.width);
       _figures(
           c,
@@ -759,12 +679,12 @@ List<_Sheet> _sheets(DrawingInput input) {
           [
             if (strip) ...[
               (
-                '$_underBearing · ${f0.width} × ${f0.height} · ${_n(fd.mainLength / 1000)} $unitM',
+                '$underBearing · ${f0.width} × ${f0.height} · ${_n(fd.mainLength / 1000)} $unitM',
                 '${_n(fd.mainLength * f0.width * f0.height / 1e9)} $unitM3'
               ),
               if (partitions)
                 (
-                  '$_underPartitions · ${f0.partitionWidth} × ${f0.partitionHeight} · ${_n(fd.partitionLength / 1000)} $unitM',
+                  '$underPartitions · ${f0.partitionWidth} × ${f0.partitionHeight} · ${_n(fd.partitionLength / 1000)} $unitM',
                   '${_n(fd.partitionLength * f0.partitionWidth * f0.partitionHeight / 1e9)} $unitM3'
                 ),
               if (fd.piles.isNotEmpty)
@@ -1133,7 +1053,7 @@ List<_Sheet> _sheets(DrawingInput input) {
             [4, 2.2, 2.2]);
       }
       if (page == 0) {
-        _text(c, _starLine, Offset(area.left, area.bottom - 18),
+        _text(c, starNote, Offset(area.left, area.bottom - 18),
             size: 13, color: _alarm);
       }
     }));

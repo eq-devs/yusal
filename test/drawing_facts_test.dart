@@ -6,10 +6,12 @@ import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
+import 'package:yusal/features/editor/engine/core/commands/room_commands.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';
+import 'package:yusal/features/editor/util/foundation_sections.dart';
 import 'package:yusal/features/editor/util/roof_layers.dart';
 import 'package:yusal/features/editor/util/safety_notes.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -179,6 +181,84 @@ void main() {
           openings: f.openings);
       expect(screen.dimensionSpans(size).length,
           lessThan(plan.dimensionSpans(size).length));
+    }
+  });
+
+  test('on a house with a corner cut out, places are from walls that are there',
+      () {
+    var doc = createHouse(
+        name: 'L',
+        width: 12000,
+        depth: 10000,
+        columns: 3,
+        rows: 2,
+        initialRoom: true,
+        timestamp: 'x',
+        newId: id);
+    doc = run(doc, 'CutOutline', {'corner': 'tr', 'width': 4000, 'depth': 3000});
+    final floor = doc.floors.first.id;
+    for (final s in deriveHouse(doc).floors.first.base.wallSegments) {
+      if (s.kind != 'exterior') continue;
+      final r = executeCommand(
+          extractDesignState(doc),
+          DesignCommand('AddOpening', {
+            'floorId': floor,
+            'kind': OpeningKind.window,
+            'anchor': s.ref.anchor,
+            'tapT': (s.end.pos - s.start.pos) ~/ 4,
+            'centerAtTap': true
+          }),
+          CommandContext(newId: id, now: () => 'x'));
+      if (r is Applied) doc = composeDocument(doc.meta, r.newState);
+    }
+    final g = deriveHouse(doc);
+    final f = g.floors.first;
+    final plan = FloorPlanPainter(f.base, const {}, const {},
+        openings: f.openings, openingMarks: openingMarks(g));
+    const size = Size(1200, 900);
+    double reach(String side) {
+      final own = plan.dimensionSpans(size).where((s) =>
+          s.side == side &&
+          f.openings.any((p) => p.start == s.a && p.end == s.b));
+      expect(own, isNotEmpty, reason: side);
+      final line = own.first;
+      return plan
+          .dimensionSpans(size)
+          .where((s) =>
+              s.side == side &&
+              (line.horizontal
+                  ? (s.from.dy - line.from.dy).abs() < 1
+                  : (s.from.dx - line.from.dx).abs() < 1))
+          .map((s) => s.b)
+          .reduce((a, b) => a > b ? a : b);
+    }
+
+    expect(reach('right'), 7000);
+    expect(reach('top'), 8000);
+    expect(reach('left'), 10000);
+    // The two walls in the corner: each window has a figure long enough to
+    // stand clear of the other's.
+    final inner = plan
+        .openingPlaces()
+        .where((i) => i.opening.host!.kind == 'exterior')
+        .toList();
+    expect(inner, isNotEmpty);
+    for (final i in inner) {
+      expect(i.to - i.from, greaterThanOrEqualTo(600));
+    }
+  });
+
+  test('the drawings name the foundation the house has', () {
+    for (final (type, name, size) in [
+      (FoundationType.strip, 'Strip', '450 × 800'),
+      (FoundationType.slab, 'Slab', '300 mm'),
+      (FoundationType.pile, 'Piles', 'Ø300 × 2500'),
+    ]) {
+      final doc = run(house('three'), 'SetFoundation', {'type': type});
+      expect(sheet(doc, 'Overview and rendering'), contains('$name · $size *'));
+      // No strip is drawn for a house that stands on something else.
+      expect(foundationSections(doc, partitions: true),
+          type == FoundationType.strip ? hasLength(2) : isEmpty);
     }
   });
 

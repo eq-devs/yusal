@@ -544,9 +544,8 @@ List<_Sheet> _sheets(DrawingInput input) {
       ),
       (tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'), roofName),
       (
-        tr3('条形基础', 'Таспалы іргетас', 'Ленточный фундамент', 'Strip foundation', ky: 'Тасма пайдубал', uz: 'Lentali poydevor'),
-        '${x.foundation.width} × ${x.foundation.height} *'
-      ),
+        costStageShortName('found'),
+        '${foundationTypeName(x.foundation.type)} · ${foundationSize(x.foundation)} *'),
       if (input.prices)
         (
         tr3('预算合计', 'Смета барлығы', 'Итого по смете', 'Estimate total', ky: 'Сметанын жыйынтыгы', uz: 'Smeta jami'),

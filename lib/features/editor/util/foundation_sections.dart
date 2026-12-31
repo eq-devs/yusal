@@ -10,14 +10,22 @@ String get underPartitions => tr3('隔墙下', 'Қалқа қабырғалар 
     'Под перегородками', 'Under partitions',
     ky: 'Тосмолордун астында', uz: 'Toʻsiqlar ostida');
 
+/// The size a foundation is known by.
+String foundationSize(FoundationSpec f) => switch (f.type) {
+      FoundationType.slab => '${f.slabThickness} $unitMm',
+      FoundationType.pile => 'Ø${f.pileDia} × ${f.pileDepth}',
+      FoundationType.strip => '${f.width} × ${f.height}',
+    };
+
 /// The cuts through the strips a house stands on, each with its name and the
 /// part of the sheet's height it may take: under the bearing walls and,
-/// with [partitions], under the partitions. A slab has none.
+/// with [partitions], under the partitions. A slab has none, nor have piles:
+/// a strip on its bed of gravel is not what stands on them.
 List<(String, FoundationSectionPainter, double)> foundationSections(
     HouseDocument doc,
     {required bool partitions}) {
   final f0 = doc.extras.foundation;
-  if (f0.type == FoundationType.slab) return const [];
+  if (f0.type != FoundationType.strip) return const [];
   final topName = tr3('上部纵筋', 'Үстіңгі арматура', 'Верхняя арматура', 'Top rebar', ky: 'Үстүнкү арматура', uz: 'Yuqori armatura');
   final bottomName = tr3('下部纵筋', 'Астыңғы арматура', 'Нижняя арматура', 'Bottom rebar', ky: 'Астыңкы арматура', uz: 'Pastki armatura');
   final stirrupName = tr3('箍筋', 'Қамыт', 'Хомут', 'Stirrup', ky: 'Хомут', uz: 'Xomut');

@@ -117,19 +117,26 @@ extension PlanDimensions on FloorPlanPainter {
         for (final p in openings)
           if (openingMarks.isNotEmpty && sideOf(p) == side) p
       ];
-      if (here.isEmpty) continue;
-      chain(
-          {
-            0.0,
-            for (final p in here) ...[p.start, p.end],
-            extent
-          }.toList()
-            ..sort(),
-          side == 'top' || side == 'bottom',
-          offset,
-          side,
-          before: side == 'top' || side == 'left',
-          places: true);
+      // Along each wall that is there: a corner cut out of the house has
+      // none to measure from.
+      for (final (lo, hi) in _runs(here)) {
+        chain(
+            {
+              math.max(0.0, lo),
+              for (final p in here)
+                if (p.start >= lo - eps && p.end <= hi + eps) ...[
+                  p.start,
+                  p.end
+                ],
+              math.min(extent, hi)
+            }.toList()
+              ..sort(),
+            side == 'top' || side == 'bottom',
+            offset,
+            side,
+            before: side == 'top' || side == 'left',
+            places: true);
+      }
     }
     chain(
         faces(true, (r) => r.top >= depth - 600, width), true, 22 + out, 'top',
@@ -145,6 +152,27 @@ extension PlanDimensions on FloorPlanPainter {
         before: false);
     return spans;
   }
+
+  /// The stretches of outside wall [on] stand in, each from corner to corner.
+  Set<(double, double)> _runs(List<OpeningPlacement> on) => {
+        for (final p in on)
+          () {
+            var lo = p.host!.start.pos.toDouble();
+            var hi = p.host!.end.pos.toDouble();
+            for (var grown = true; grown;) {
+              grown = false;
+              for (final w in base.wallSegments) {
+                if (w.kind != 'exterior' || w.axis != p.axis) continue;
+                if (w.end.pos == lo) {
+                  (lo, grown) = (w.start.pos.toDouble(), true);
+                } else if (w.start.pos == hi) {
+                  (hi, grown) = (w.end.pos.toDouble(), true);
+                }
+              }
+            }
+            return (lo, hi);
+          }()
+      };
 
   /// The side of the house whose chain of openings [p] is in: an outside
   /// wall at the edge of the plan. Null for the others, which are given
@@ -168,7 +196,14 @@ extension PlanDimensions on FloorPlanPainter {
           if (p.host != null && sideOf(p) == null)
             () {
               final (lo, hi) = openingClearance(base, p);
-              return p.start - lo <= hi - p.end
+              final before = p.start - lo;
+              final after = hi - p.end;
+              // From the other wall where the near one leaves no room to
+              // write: at an inward corner two figures would meet.
+              final least = p.host!.kind == 'exterior' ? 600 : 1;
+              final near = math.min(before, after);
+              final far = near < least && math.max(before, after) >= least;
+              return (before <= after) != far
                   ? (opening: p, from: lo, to: p.start)
                   : (opening: p, from: p.end, to: hi);
             }()

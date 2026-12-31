@@ -1235,20 +1235,32 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       final product = laid.first.$2.product;
       final area = {for (final p in laid) p.$1}.fold(
           0.0, (s, k) => s + (k == 'finishArea' ? clear - tileArea : tileArea));
-      lines.add(CostLine(
-          key: 'floorScreed',
-          stage: 'mep',
-          quantity: area,
-          unit: 'm2',
-          price: area <= 0 ? 0 : (sum / area).round(),
-          fixedTotal: sum + 0.0,
-          kit: [(product: product, amount: sum)],
-          mix: {product.source: sum},
-          missing: [if (product.price == null) product.key],
-          source: product.source,
-          quote: product.quote,
-          recipe: true,
-          ownLabour: true));
+      final own = spec.prices['floorScreed'];
+      if (own != null) {
+        lines.add(CostLine(
+            key: 'floorScreed',
+            stage: 'mep',
+            quantity: area,
+            unit: 'm2',
+            price: own,
+            source: PriceSource.own,
+            ownLabour: true));
+      } else {
+        lines.add(CostLine(
+            key: 'floorScreed',
+            stage: 'mep',
+            quantity: area,
+            unit: 'm2',
+            price: area <= 0 ? 0 : (sum / area).round(),
+            fixedTotal: sum + 0.0,
+            kit: [(product: product, amount: sum)],
+            mix: {product.source: sum},
+            missing: [if (product.price == null) product.key],
+            source: product.source,
+            quote: product.quote,
+            recipe: true,
+            ownLabour: true));
+      }
     }
   }
 

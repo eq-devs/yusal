@@ -886,6 +886,7 @@ List<_Sheet> _sheets(DrawingInput input) {
 
   // 7. Budget.
   final costRows = <List<_Cell>>[];
+  final assumed = assumedKeys(cost);
   // What holds the house up and is not in the sum, before the sum.
   for (final g in cost.gaps.entries) {
     costRows.add([
@@ -907,7 +908,7 @@ List<_Sheet> _sheets(DrawingInput input) {
     for (final l in lines) {
       costRows.add([
         _Cell(
-            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}${assumedWork(l) ? ' *' : ''}',
+            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}${assumed.contains(l.key) ? ' *' : ''}',
             muted: l.estimated),
         _Cell(
             '${_n(l.quantity, l.quantity >= 100 ? 0 : 2)} ${l.custom ? l.unit : unitName(l.unit)}',

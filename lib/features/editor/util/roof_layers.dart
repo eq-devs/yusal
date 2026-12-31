@@ -1,3 +1,4 @@
+import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_timber.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
@@ -49,7 +50,7 @@ List<NamedLayer> builtRoof(HouseDocument doc) {
       layer(
           tr3('岩棉', 'Минералды мақта', 'Минеральная вата', 'Mineral wool',
               ky: 'Минерал пахта', uz: 'Mineral paxta'),
-          200,
+          atticWool(doc.extras.roofLayers),
           LayerMaterial.ins),
     for (final l in ins) (layer: l, name: tr(l.name, l.nameKk)),
     if (doc.roof.attic) ...[

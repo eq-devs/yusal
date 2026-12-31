@@ -1,5 +1,6 @@
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -7,29 +8,42 @@ import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/util/safety_notes.dart';
 import 'package:yusal/service/settings/settings.dart';
 
-String _layers(List<Layer> layers, [LayerMaterial? only]) => [
+String _layers(Iterable<Layer> layers) => [
       for (final l in layers)
-        if ((only == null || l.material == only) && l.thickness > 0)
+        if (l.thickness > 0)
           '${tr(l.name, l.nameKk)} ${l.thickness} $unitMm'
     ].join(', ');
 
+/// Work with nothing to choose about it.
+const _plainWork = {...serviceLines, 'formwork'};
+
 /// What a builder is asked to price in line [l], from what the house has:
-/// a thickness, a size, a power. Empty when nobody has decided it.
-String lineSpec(HouseDocument doc, HeatLoss loss, CostLine l) {
+/// thicknesses, sizes, a power, and everything the line takes ([kit], with or
+/// without a price of the family's own). Empty when nobody has decided it,
+/// null where there is nothing to decide.
+String? lineSpec(
+    HouseDocument doc, HeatLoss loss, CostLine l, List<KitPart> kit) {
+  if (_plainWork.contains(l.key)) return null;
   final x = doc.extras;
   final f = x.foundation;
   final strip = f.type == FoundationType.strip;
-  // The products the line is made of, with their sizes.
+  // The products the line is made of, with their sizes. A floor's screed is
+  // a line of its own.
   final sizes = <String, Set<String>>{};
-  for (final part in l.kit) {
+  for (final part in kit) {
     final p = part.product.line;
-    if (p.detail.isNotEmpty) {
-      (sizes[buyName(p.key)] ??= {}).add(p.detail);
-    }
+    if (p.key == 'screed') continue;
+    final of = sizes[buyName(p.key)] ??= {};
+    if (p.detail.isNotEmpty) of.add(p.detail);
   }
-  final made = [
-    for (final e in sizes.entries) '${e.key} ${e.value.join(', ')}'
-  ].join('; ');
+  // Names alone decide nothing.
+  final made = sizes.values.every((s) => s.isEmpty)
+      ? ''
+      : [
+          for (final e in sizes.entries) '${e.key} ${e.value.join(', ')}'.trim()
+        ].join('; ');
+  Iterable<Layer> of(LayerMaterial m, List<Layer> layers) =>
+      layers.where((l) => l.material == m);
   final said = switch (l.key) {
     'cushion' => '${f.cushion} $unitMm',
     'concrete' => [
@@ -37,16 +51,21 @@ String lineSpec(HouseDocument doc, HeatLoss loss, CostLine l) {
         if (strip) '${f.width} × ${f.height}',
         if (strip && f.partitions) '${f.partitionWidth} × ${f.partitionHeight}'
       ].join(', '),
-    'wallIns' => _layers(x.wallLayers, LayerMaterial.ins),
-    'roofIns' => _layers(x.roofLayers, LayerMaterial.ins),
-    'groundFloor' => _layers(x.floorLayers),
-    'roofSlab' ||
-    'floorSlab' =>
-      '${doc.defaults.slabThickness} $unitMm',
+    'wallIns' => _layers(of(LayerMaterial.ins, x.wallLayers)),
+    'roofIns' => _layers(of(LayerMaterial.ins, x.roofLayers)),
+    'atticIns' =>
+      '${buyName('wool')} ${atticWool(x.roofLayers)} $unitMm',
+    // What is under the finishing and its screed, which are lines of their
+    // own.
+    'groundFloor' => _layers(x.floorLayers.where((l) =>
+        l.material != LayerMaterial.wood &&
+        l.material != LayerMaterial.plaster)),
+    'floorScreed' => _layers(of(LayerMaterial.plaster, x.floorLayers)),
+    'roofSlab' || 'floorSlab' => '${doc.defaults.slabThickness} $unitMm',
     'boiler' => '${loss.boilerKw} kW, ${fuelName(x.heat.fuel)}',
     _ => made,
   };
-  return assumedWork(l)
+  return assumedWork(l, kit)
       ? [if (said.isNotEmpty) said, assumedNote].join(', ')
       : said;
 }

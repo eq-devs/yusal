@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/editor/engine/core/analysis/builder_prices.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/repository/share_repository.dart';
 import 'package:yusal/features/editor/state/builder_links.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -32,8 +34,8 @@ class BuilderLinksPage extends StatefulWidget {
   /// another are for an older house.
   final String fingerprint;
 
-  /// The currency's sign, as the estimate writes it.
-  final String currency;
+  /// The money of the estimate.
+  final Currency currency;
 
   /// Sends the link of the house as it is now, making one when [links]
   /// has none for it. [context] is this page's.
@@ -204,7 +206,7 @@ class _Answer extends StatelessWidget {
 
   /// Priced for the house as it was before it was changed.
   final bool outdated;
-  final String currency;
+  final Currency currency;
   final VoidCallback onUse;
 
   String? get _covers => switch (quote.covers) {
@@ -224,6 +226,8 @@ class _Answer extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = YTokens.of(context);
     final q = quote;
+    final money = q.currency ?? currency;
+    final otherMoney = money != currency;
     final priced = q.priced == 0
         ? tr3('只给了总价', 'Тек жалпы баға', 'Только общая сумма', 'One total only',
             ky: 'Жалпы сумма гана', uz: 'Faqat umumiy summa')
@@ -244,7 +248,7 @@ class _Answer extends StatelessWidget {
                     Text(q.name,
                         style: const TextStyle(
                             fontSize: YFont.body, fontWeight: FontWeight.w600)),
-                    Text('$currency\u00a0${groupDigits(q.total)}',
+                    Text('${currencySymbol(money)}\u00a0${groupDigits(q.total)}',
                         style: const TextStyle(
                             fontSize: YFont.body,
                             fontWeight: FontWeight.w600,
@@ -276,7 +280,7 @@ class _Answer extends StatelessWidget {
             const SizedBox(height: 10),
             OutlinedButton(
                 key: ValueKey('builder-answer-use-${q.id}'),
-                onPressed: q.covers == null ? null : onUse,
+                onPressed: q.covers == null || otherMoney ? null : onUse,
                 child: Text(tr3('用这些价格', 'Осы бағаларды қолдану',
                     'Взять эти цены', 'Use these prices',
                     ky: 'Ушул бааларды колдонуу',
@@ -291,6 +295,17 @@ class _Answer extends StatelessWidget {
                       "It doesn't say what the prices include. Send the link again.",
                       ky: 'Баага эмне кирери айтылган эмес. Шилтемени кайра жөнөтүңүз.',
                       uz: 'Narxga nima kirishi aytilmagan. Havolani qayta yuboring.'),
+                  style: TextStyle(color: t.muted)),
+            ] else if (otherMoney) ...[
+              const SizedBox(height: 4),
+              Text(
+                  tr3(
+                      '报价和预算的货币不同。',
+                      'Баға мен сметаның валютасы әртүрлі.',
+                      'Цены и смета в разных валютах.',
+                      'The prices and the estimate are in different currencies.',
+                      ky: 'Баа менен сметанын валютасы ар башка.',
+                      uz: 'Narxlar va smeta turli valyutada.'),
                   style: TextStyle(color: t.muted)),
             ],
           ],

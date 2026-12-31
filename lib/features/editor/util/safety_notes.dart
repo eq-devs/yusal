@@ -1,5 +1,6 @@
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
+import 'package:yusal/features/editor/engine/core/analysis/material_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/seismic.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
@@ -38,13 +39,22 @@ String get starNote => '* $assumedSizes';
 bool assumedLine(String stage, String key) =>
     key == 'rebar' || stage == 'found' && key == 'concrete';
 
-/// The same for a line of the estimate, which may have steel among what it is
-/// made of; a slab's thickness is assumed too.
-bool assumedWork(CostLine l) =>
+/// The same for a line of the estimate, which may have steel in its [kit]; a
+/// slab's thickness is assumed too.
+bool assumedWork(CostLine l, List<KitPart>? kit) =>
     assumedLine(l.stage, l.key) ||
     l.key == 'roofSlab' ||
     l.key == 'floorSlab' ||
-    l.kit.any((p) => p.product.line.key == 'rebar');
+    (kit ?? const []).any((p) => p.product.line.key == 'rebar');
+
+/// The keys of the lines of [e] that are [assumedWork].
+Set<String> assumedKeys(CostEstimate e) {
+  final kits = lineKits(e.purchases);
+  return {
+    for (final l in e.lines)
+      if (assumedWork(l, kits[l.key])) l.key
+  };
+}
 
 /// What is known of earthquakes where the house will stand. [region] is a
 /// key of the price regions, null when none was chosen.

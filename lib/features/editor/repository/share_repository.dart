@@ -2,18 +2,20 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yusal/features/editor/engine/core/analysis/builder_prices.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/utils/json.dart';
 
 /// One line of the materials list a builder prices: [key] is the estimate's
 /// price key, [name] is in the sender's language, [spec] is what exactly is
-/// priced, empty when nobody has decided.
+/// priced: empty when nobody has decided, null where there is nothing to
+/// choose.
 typedef ShareLine = ({
   String key,
   String name,
   double quantity,
   String unit,
-  String spec
+  String? spec
 });
 
 /// What one builder answered on a link.
@@ -27,6 +29,7 @@ class BuilderQuote {
       required this.note,
       required this.updatedAt,
       this.covers,
+      this.currency,
       this.phone = ''});
   final String id;
   final String name;
@@ -34,6 +37,9 @@ class BuilderQuote {
   /// What the prices stand for; null in an answer from before the page
   /// asked, whose prices cannot be put into the estimate.
   final BuilderCovers? covers;
+
+  /// The money the page asked in; null where the server does not say.
+  final Currency? currency;
   final String phone;
 
   /// Their figure for the house: their own total, or their prices added up.
@@ -103,6 +109,9 @@ BuilderLink builderLinkFrom(Map<String, dynamic> j) => BuilderLink(
                   name: '${q['name'] ?? ''}',
                   covers: BuilderCovers.values
                       .where((c) => c.name == q['covers'])
+                      .firstOrNull,
+                  currency: Currency.values
+                      .where((c) => c.name == j['currency'])
                       .firstOrNull,
                   phone: '${q['phone'] ?? ''}',
                   total: jsonInt(q['total']) ?? 0,
@@ -197,7 +206,7 @@ final class HttpShareRepository implements ShareRepository {
             'name': shareName(l.name),
             'quantity': l.quantity,
             'unit': l.unit,
-            'spec': shareText(l.spec, maxShareSpec)
+            if (l.spec case final spec?) 'spec': shareText(spec, maxShareSpec)
           }
       ],
       if (picture != null) 'picture': base64Encode(picture),

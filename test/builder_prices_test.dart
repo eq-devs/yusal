@@ -23,7 +23,8 @@ void main() {
 
   (HouseDocument, int) use(
       HouseDocument d, BuilderCovers covers, Map<String, int> prices) {
-    final plan = builderPriceSteps(est(d), d.extras.cost, covers, prices);
+    final plan = builderPriceSteps(
+        est(withoutFoldedPrices(d)), d.extras.cost, covers, prices);
     var out = d;
     for (final s in plan.steps) {
       out = run(out, s);
@@ -130,5 +131,112 @@ void main() {
         use(three, BuilderCovers.materials, {'gone': 5, 'windows': 45000});
     expect(used, 1);
     expect(after.extras.cost.prices.keys, ['windows']);
+  });
+
+  test('the same offer taken twice is the same sum', () {
+    for (final house in houses.values) {
+      final e = est(house);
+      for (final covers in BuilderCovers.values) {
+        final prices = asked(
+            e,
+            (l) => switch (covers) {
+                  BuilderCovers.materials => l.price,
+                  BuilderCovers.all =>
+                    l.price + (l.service ? 0 : l.labourRate),
+                  BuilderCovers.labour =>
+                    serviceLines.contains(l.key) ? l.price : l.labourRate,
+                });
+        final (once, _) = use(house, covers, prices);
+        final (twice, used) = use(once, covers, prices);
+        expect(est(twice).total, closeTo(est(once).total, 1),
+            reason: covers.name);
+        expect(used, prices.length, reason: covers.name);
+        // A dearer offer before it leaves nothing of its materials.
+        if (covers == BuilderCovers.all) {
+          final (dear, _) =
+              use(house, covers, {for (final k in prices.keys) k: 999999});
+          expect(est(use(dear, covers, prices).$1).total,
+              closeTo(est(once).total, 1));
+        }
+      }
+    }
+  });
+
+  test('a floor offered without its screed keeps it the second time too', () {
+    final (once, _) = use(three, BuilderCovers.all, {'finishArea': 20000});
+    final (twice, _) = use(once, BuilderCovers.all, {'finishArea': 20000});
+    expect(est(twice).total, closeTo(est(once).total, 1));
+  });
+
+  test('a screed priced without the floor over it counts', () {
+    final area =
+        est(three).lines.firstWhere((l) => l.key == 'floorScreed').quantity;
+    for (final covers in [BuilderCovers.materials, BuilderCovers.all]) {
+      final (after, used) = use(three, covers, {'floorScreed': 6000});
+      expect(used, 1);
+      expect(est(after).lines.firstWhere((l) => l.key == 'floorScreed').total,
+          closeTo(area * 6000, 1));
+    }
+    // Laying it is in the rate of the finishing: nothing to put it against.
+    final (_, used) = use(three, BuilderCovers.labour, {'floorScreed': 6000});
+    expect(used, 0);
+  });
+
+  test('labour for one kind of floor leaves the other as it was', () {
+    final two = houses['two']!;
+    CostLine tiles(CostEstimate e) =>
+        e.lines.firstWhere((l) => l.key == 'finishTileArea');
+    final e = est(two);
+    final (after, _) = use(two, BuilderCovers.labour, {'finishArea': 5000});
+    final b = est(after);
+    expect(b.lineLabour(tiles(b)), closeTo(e.lineLabour(tiles(e)), 1));
+  });
+
+  test('a price that changes nothing is not counted as used', () {
+    final self = run(three, {'selfAll': true});
+    final (after, used) =
+        use(self, BuilderCovers.labour, {'windows': 6000, 'rebar': 90000});
+    expect(used, 0);
+    expect(est(after).total, closeTo(est(self).total, 1));
+
+    final wall = deriveHouse(three)
+        .floors
+        .first
+        .base
+        .wallSegments
+        .firstWhere((s) => s.kind == 'exterior')
+        .ref;
+    final r = executeCommand(
+        extractDesignState(three),
+        DesignCommand('SetCostDetails', {
+          'details': {
+            'walls': {
+              '${wall.floorId}/${wall.carrierId}/${wall.startAxisId}/${wall.endAxisId}':
+                  {'unit': 'brick'}
+            }
+          }
+        }),
+        ids);
+    final mixed = composeDocument(three.meta, (r as Applied).newState);
+    final (_, walls) = use(mixed, BuilderCovers.all, {'masonryExt': 60000});
+    expect(walls, 0);
+  });
+
+  test('concrete with the work in it keeps the price of its pumping', () {
+    final pumped = run(three, {'priceKey': 'concrete_pump', 'price': 3000});
+    final m3 = est(pumped).lines.firstWhere((l) => l.key == 'concrete').quantity;
+    const offer = {'concrete': 60000, 'concrete_pump': 4000};
+    var house = pumped;
+    for (var i = 0; i < 2; i++) {
+      final (after, used) = use(house, BuilderCovers.all, offer);
+      expect(used, 2);
+      expect(
+          est(after)
+              .lines
+              .where((l) => l.key.startsWith('concrete'))
+              .fold(0.0, (s, l) => s + l.total),
+          closeTo(m3 * 64000, 2));
+      house = after;
+    }
   });
 }

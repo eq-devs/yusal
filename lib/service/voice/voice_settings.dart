@@ -49,6 +49,10 @@ class VoiceSettings extends ChangeNotifier {
   /// the first change voice makes asks, and offers the choice.
   bool askChosen = false;
 
+  /// The user agreed that what they say and the design on screen go to the
+  /// assistant's AI model. Nothing of voice is sent anywhere before.
+  bool consented = false;
+
   Future<void> load() async {
     try {
       final p = await SharedPreferences.getInstance();
@@ -62,6 +66,7 @@ class VoiceSettings extends ChangeNotifier {
       final ask = p.getBool('voice-ask-first');
       askChosen = ask != null;
       askBeforeChanges = ask ?? askBeforeChanges;
+      consented = p.getBool('voice-consent') ?? consented;
     } catch (_) {
       /* Storage unavailable: keep the defaults. */
     }
@@ -102,5 +107,10 @@ class VoiceSettings extends ChangeNotifier {
     askBeforeChanges = v;
     askChosen = true;
     _save((p) => p.setBool('voice-ask-first', v));
+  }
+
+  void setConsented(bool v) {
+    consented = v;
+    _save((p) => p.setBool('voice-consent', v));
   }
 }

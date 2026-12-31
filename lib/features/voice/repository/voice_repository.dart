@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:yusal/service/api/api_client.dart';
+import 'package:yusal/service/voice/voice_settings.dart';
 import 'package:yusal/features/voice/repository/speech.dart';
 
 /// The assistant and speech, which yusal-api forwards to the AI gateway.
@@ -18,6 +19,14 @@ final class HttpVoiceRepository
   HttpVoiceRepository(this.api);
   final ApiClient api;
 
+  /// The last door before the network: pages ask (`voiceConsent`), and one
+  /// that forgot to sends nothing.
+  static void _agreed() {
+    if (!VoiceSettings.instance.consented) {
+      throw StateError('voice request before the user agreed');
+    }
+  }
+
   // Voice: yusal-api forwards both to the AI gateway.
 
   @override
@@ -25,15 +34,17 @@ final class HttpVoiceRepository
           {required String sessionId,
           required String text,
           required bool spoken,
-          required Map<String, Object?> context}) async =>
-      VoiceTurn.fromJson(await api.request('POST', '/client/voice',
-          body: {
-            'session_id': sessionId,
-            'text': text,
-            'input': spoken ? 'voice' : 'text',
-            'context': context,
-          },
-          limit: _voiceTimeout) as Map<String, dynamic>);
+          required Map<String, Object?> context}) async {
+    _agreed();
+    return VoiceTurn.fromJson(await api.request('POST', '/client/voice',
+        body: {
+          'session_id': sessionId,
+          'text': text,
+          'input': spoken ? 'voice' : 'text',
+          'context': context,
+        },
+        limit: _voiceTimeout) as Map<String, dynamic>);
+  }
 
   /// Designing a whole house takes the AI a minute or two.
   static const _voiceTimeout = Duration(seconds: 150);
@@ -42,26 +53,31 @@ final class HttpVoiceRepository
   Future<VoiceTurn> results(
           {required String turnId,
           required List<Map<String, Object?>> results,
-          required Map<String, Object?> context}) async =>
-      VoiceTurn.fromJson(await api.request('POST', '/client/voice/results',
-          body: {
-            'turn_id': turnId,
-            'results': results,
-            'context': context,
-          },
-          limit: _voiceTimeout) as Map<String, dynamic>);
+          required Map<String, Object?> context}) async {
+    _agreed();
+    return VoiceTurn.fromJson(await api.request('POST', '/client/voice/results',
+        body: {
+          'turn_id': turnId,
+          'results': results,
+          'context': context,
+        },
+        limit: _voiceTimeout) as Map<String, dynamic>);
+  }
 
   // Speech: yusal-api proxies QazSTT, which holds the key.
 
   @override
-  Future<String> transcribe(Uint8List wav) async =>
-      (await api.request('POST', '/client/voice/transcribe', bytes: wav)
-          as Map<String, dynamic>)['text'] as String? ??
-      '';
+  Future<String> transcribe(Uint8List wav) async {
+    _agreed();
+    return (await api.request('POST', '/client/voice/transcribe', bytes: wav)
+            as Map<String, dynamic>)['text'] as String? ??
+        '';
+  }
 
   /// [text] read aloud by the speech service, as WAV.
   @override
   Future<Uint8List> synthesize(String text, {double speed = 1.0}) async {
+    _agreed();
     final res = await api.sendRaw('POST', '/client/voice/tts',
         body: {'text': text, if (speed != 1.0) 'speed': speed});
     if (res.statusCode != 200) ApiClient.decode(res);

@@ -48,8 +48,13 @@ class ReplyReader {
   /// The phone's voice is the one to use but is not downloaded yet.
   bool get needsDownload => usesDevice && !device!.ready;
 
-  /// Whether [speak] can start right now, without asking for a download.
-  bool get ready => available && !needsDownload;
+  /// The server's voice is the one to use, and the user has not agreed yet
+  /// to anything being sent.
+  bool get needsConsent => available && !usesDevice && !settings.consented;
+
+  /// Whether [speak] can start right now, without asking for a download or
+  /// for consent.
+  bool get ready => available && !needsDownload && !needsConsent;
 
   Future<void> speak(String text) async {
     await stop();

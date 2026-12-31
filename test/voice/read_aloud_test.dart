@@ -143,7 +143,9 @@ VoiceSettings fresh() {
     ..stt = SttEngine.server
     ..voice = 0
     ..speed = 1.0
-    ..autoRead = false;
+    ..autoRead = false
+    // Agreed already; the tests of the server's voice ask for it.
+    ..consented = true;
 }
 
 /// A 16-bit PCM WAV, like the `record` plugin writes.
@@ -439,6 +441,53 @@ void main() {
       expect(r.spoken, isEmpty);
     });
 
+    testWidgets('the server voice gets no text before the user agrees',
+        (t) async {
+      final settings = VoiceSettings.instance
+        ..tts = TtsEngine.server
+        ..autoRead = true
+        ..consented = false;
+      final server = FakeServer();
+      final reader = ReplyReader(
+          device: FakeReader(installed: true),
+          server: server,
+          player: FakePlayer(),
+          settings: settings);
+      await t.pumpWidget(ProviderScope(
+          child: MaterialApp(
+              home: Scaffold(
+                  body: ReadAloudButton(reader: reader, text: 'Дайын')))));
+      await t.pumpAndSettle();
+      // Reading by itself neither sends nor asks.
+      expect(server.asked, isEmpty);
+      expect(find.byKey(const Key('voice-consent')), findsNothing);
+      await t.tap(find.byKey(const Key('voice-speak')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('voice-consent-no')));
+      await t.pumpAndSettle();
+      expect(server.asked, isEmpty);
+      await t.tap(find.byKey(const Key('voice-speak')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('voice-consent-yes')));
+      await t.pumpAndSettle();
+      expect(server.asked, [('Дайын', 1.0)]);
+      await t.tap(find.byKey(const Key('voice-speak')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('voice-consent')), findsNothing);
+      expect(server.asked, hasLength(2));
+    });
+
+    testWidgets('the phone voice sends nothing, so it does not ask',
+        (t) async {
+      VoiceSettings.instance.consented = false;
+      final r = FakeReader(installed: true);
+      await pump(t, r);
+      await t.tap(find.byKey(const Key('voice-speak')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('voice-consent')), findsNothing);
+      expect(r.spoken, ['Дайын']);
+    });
+
     testWidgets('"read every reply" starts by itself, but never a download',
         (t) async {
       VoiceSettings.instance.autoRead = true;
@@ -550,6 +599,25 @@ void main() {
       await t.pumpAndSettle();
       expect((reader.server! as FakeServer).asked, hasLength(1));
       expect((reader.player as FakePlayer).played, 1);
+    });
+
+    testWidgets('the sample is not sent to the server before the user agrees',
+        (t) async {
+      VoiceSettings.instance
+        ..tts = TtsEngine.server
+        ..consented = false;
+      final reader = await open(t);
+      final server = reader.server! as FakeServer;
+      await t.tap(find.byKey(const Key('voice-listen')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('voice-consent-no')));
+      await t.pumpAndSettle();
+      expect(server.asked, isEmpty);
+      await t.tap(find.byKey(const Key('voice-listen')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('voice-consent-yes')));
+      await t.pumpAndSettle();
+      expect(server.asked, hasLength(1));
     });
 
     testWidgets('an installed model can be deleted', (t) async {

@@ -14,7 +14,7 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
-import 'package:yusal/service/haptics/haptic.dart';
+import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// One thing of the house set beside another way of building it: what the
@@ -88,22 +88,13 @@ extension PriceTryPart on HouseEditorState {
     return costPageList('try-$group', [
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         const SizedBox(height: 6),
-        SizedBox(
-            height: 44,
-            child: ListView(scrollDirection: Axis.horizontal, children: [
+        _PickRow(
+            values: [
               for (final v in _values(group))
-                Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                        key: ValueKey('try-pick-${v.name}'),
-                        label: Text(costChoiceValueName(group, v.name)),
-                        selected: v == value,
-                        showCheckmark: false,
-                        onSelected: (_) {
-                          Haptic.tick();
-                          swapCost('beside:$group/${v.name}');
-                        })),
-            ])),
+                (v.name, costChoiceValueName(group, v.name))
+            ],
+            current: value.name,
+            onPick: (name) => swapCost('beside:$group/$name')),
         const SizedBox(height: 10),
         if (value == now)
           Padding(
@@ -606,4 +597,75 @@ class _SizeDragState extends State<_SizeDrag> {
       onVerticalDragStart: _start,
       onVerticalDragUpdate: (d) => _pull(Offset(0, d.delta.dy)),
       child: widget.child);
+}
+
+/// The materials to set beside the one in the house, in one row. The one
+/// looked at is always brought whole into view.
+class _PickRow extends StatefulWidget {
+  const _PickRow(
+      {required this.values, required this.current, required this.onPick});
+  final List<(String, String)> values;
+  final String current;
+  final ValueChanged<String> onPick;
+  @override
+  State<_PickRow> createState() => _PickRowState();
+}
+
+class _PickRowState extends State<_PickRow> {
+  final _scroll = ScrollController();
+  final _chosen = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _show(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_PickRow old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current) {
+      _show(Motion.reduced(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180));
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Moves this row alone: the page keeps its place.
+  void _show(Duration duration) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = mounted ? _chosen.currentContext?.findRenderObject() : null;
+      if (chip == null || !_scroll.hasClients) return;
+      _scroll.position.ensureVisible(chip,
+          alignment: 0.5, duration: duration, curve: Curves.easeOutCubic);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      height: 44,
+      child: SingleChildScrollView(
+          controller: _scroll,
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [
+            for (final (name, label) in widget.values)
+              Padding(
+                  key: name == widget.current ? _chosen : null,
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: ChoiceChip(
+                      key: ValueKey('try-pick-$name'),
+                      label: Text(label),
+                      selected: name == widget.current,
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        Haptic.tick();
+                        widget.onPick(name);
+                      })),
+          ])));
 }

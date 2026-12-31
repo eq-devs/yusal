@@ -74,6 +74,11 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
     addTearDown(t.view.resetDevicePixelRatio);
+    // A phone with a status bar.
+    t.view.padding = const FakeViewPadding(top: 47);
+    t.view.viewPadding = const FakeViewPadding(top: 47);
+    addTearDown(t.view.resetPadding);
+    addTearDown(t.view.resetViewPadding);
     final store = ProjectStore(fileSystem: MemoryFiles());
     await t.pumpWidget(
         ProviderScope(child: MaterialApp(home: HouseHome(store: store))));
@@ -110,6 +115,7 @@ void main() {
     // The wish can be laid out more than one way: each is drawn, one is
     // picked.
     expect(find.text('选一个方案'), findsOneWidget);
+    expect(t.getTopLeft(find.text('选一个方案')).dy, greaterThan(47));
     expect(find.byKey(const Key('plan-1')), findsOneWidget);
     // T18: each says what it would open with on the issue chip.
     final issues = t.widget<Text>(find.byKey(const Key('plan-0-issues')));

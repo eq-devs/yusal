@@ -472,6 +472,30 @@ void main() {
     HouseDocument account() =>
         loadHouse(utf8.encode(cloud.kept[id]!.houseText)).document!;
 
+    /// The other phone, in step, names the first room [name] and saves [at].
+    Future<void> namedThere(String name, String at) async {
+      final doc = account();
+      final r = executeCommand(
+          extractDesignState(doc),
+          DesignCommand('RenameRoom',
+              {'roomId': doc.floors.first.rooms.first.id, 'value': name}),
+          CommandContext(newId: () => 'x', now: () => 't')) as Applied;
+      final next = composeDocument(
+          Meta(
+              name: doc.meta.name,
+              createdAt: doc.meta.createdAt,
+              updatedAt: at),
+          r.newState);
+      cloud.kept[id] = BackupRecord(
+          projectId: id,
+          name: next.meta.name,
+          houseText: encodeHouse(next),
+          backedUpAt: DateTime.now(),
+          designUpdatedAt: next.meta.updatedAt);
+      await store.listProjects();
+      await rest();
+    }
+
     /// The house is in step, then the other phone names its first room. In
     /// a widget test [t] is a phone.
     Future<void> newerThere([WidgetTester? t]) async {
@@ -496,26 +520,7 @@ void main() {
           newId: () => 'id${n++}'));
       await rest();
       await auto.flush();
-      final doc = account();
-      final r = executeCommand(
-          extractDesignState(doc),
-          DesignCommand('RenameRoom',
-              {'roomId': doc.floors.first.rooms.first.id, 'value': 'Олардікі'}),
-          CommandContext(newId: () => 'x', now: () => 't')) as Applied;
-      final next = composeDocument(
-          Meta(
-              name: doc.meta.name,
-              createdAt: doc.meta.createdAt,
-              updatedAt: '2026-12-31T00:00:00.000Z'),
-          r.newState);
-      cloud.kept[id] = BackupRecord(
-          projectId: id,
-          name: next.meta.name,
-          houseText: encodeHouse(next),
-          backedUpAt: DateTime.now(),
-          designUpdatedAt: next.meta.updatedAt);
-      await store.listProjects();
-      await rest();
+      await namedThere('Олардікі', '2026-12-31T00:00:00.000Z');
     }
 
     Future<void> end(WidgetTester t) async {
@@ -572,6 +577,29 @@ void main() {
       final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
       expect(room(editor.history.present), 'Олардікі');
       await end(t);
+    });
+
+    /// [change] asked for while the newer house is being written down.
+    Future<void> inTheMiddle(Future<Object?> Function() change) async {
+      files.hold = Completer();
+      final sending = auto.flush();
+      await rest();
+      final done = change();
+      await rest();
+      files.hold!.complete();
+      files.hold = null;
+      await sending;
+      await done;
+      await rest();
+      await auto.flush();
+    }
+
+    test('a name given in the middle goes to the newer one', () async {
+      await newerThere();
+      await inTheMiddle(() => store.renameProject(id, 'Жаңа ат'));
+      final there = account();
+      expect((there.meta.name, room(there)), ('Жаңа ат', 'Олардікі'));
+      expect(room(await store.openProject(id)), 'Олардікі');
     });
 
     testWidgets('the house compared with opens as it is now', (t) async {

@@ -503,19 +503,19 @@ class ProjectStore {
   }
 
   /// Gives design [id] a new name; nothing else of it changes.
-  Future<void> renameProject(String id, String name) async {
-    final entry = _entries.where((e) => e.id == id).firstOrNull;
-    if (entry == null) return;
-    final doc = entry.document;
-    await saveProject(
-        id,
-        composeDocument(
-            Meta(
-                name: name,
-                createdAt: doc.meta.createdAt,
-                updatedAt: doc.meta.updatedAt),
-            extractDesignState(doc)));
-  }
+  Future<void> renameProject(String id, String name) => _inTurn(() async {
+        if (!_entries.any((e) => e.id == id)) return;
+        // Read in its turn: a newer house may just have been put in place.
+        final doc = await openProject(id);
+        await _save(
+            id,
+            composeDocument(
+                Meta(
+                    name: name,
+                    createdAt: doc.meta.createdAt,
+                    updatedAt: doc.meta.updatedAt),
+                extractDesignState(doc)));
+      });
 
   /// Whether design [id] was never saved since it was made: its stored
   /// copy still has the time it was made as its last change.
@@ -572,18 +572,22 @@ class ProjectStore {
         if (over != null && await _savedSince(id, over)) {
           throw const StorageFailure('CHANGED', 'Saved again meanwhile');
         }
-        final before = _entries.where((e) => e.id == id).firstOrNull;
-        final whole =
-            before == null ? doc : withEventsOf(doc, before.document);
-        return _write(
-            id,
-            composeDocument(
-                Meta(
-                    name: doc.meta.name,
-                    createdAt: doc.meta.createdAt,
-                    updatedAt: DateTime.now().toUtc().toIso8601String()),
-                extractDesignState(whole)));
+        return _save(id, doc);
       });
+
+  /// [saveProject] for one whose turn it is.
+  Future<HouseDocument> _save(String id, HouseDocument doc) {
+    final before = _entries.where((e) => e.id == id).firstOrNull;
+    final whole = before == null ? doc : withEventsOf(doc, before.document);
+    return _write(
+        id,
+        composeDocument(
+            Meta(
+                name: doc.meta.name,
+                createdAt: doc.meta.createdAt,
+                updatedAt: DateTime.now().toUtc().toIso8601String()),
+            extractDesignState(whole)));
+  }
 
   /// Takes the account's copy [doc] of design [id] as it is, its time
   /// included. False, changing nothing, when the design here was saved

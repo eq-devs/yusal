@@ -26,11 +26,15 @@ extension CompareCardPart on HouseEditorState {
         });
       }
     } catch (e, s) {
-      FirebaseSetup.report(e, s, where: 'compare.open');
-      notify(tr3('这个设计无法打开，请检查文件', 'Жобаны ашу мүмкін емес, файлды тексеріңіз',
-          'Не удалось открыть проект, проверьте файл',
-          "Couldn't open the design; check the file", ky: 'Долбоорду ачуу мүмкүн болбоду; файлды текшериңиз', uz: 'Loyihani ochib boʻlmadi; faylni tekshiring'));
+      _wontOpen(e, s);
     }
+  }
+
+  void _wontOpen(Object e, StackTrace s) {
+    FirebaseSetup.report(e, s, where: 'compare.open');
+    notify(tr3('这个设计无法打开，请检查文件', 'Жобаны ашу мүмкін емес, файлды тексеріңіз',
+        'Не удалось открыть проект, проверьте файл',
+        "Couldn't open the design; check the file", ky: 'Долбоорду ачуу мүмкүн болбоду; файлды текшериңиз', uz: 'Loyihani ochib boʻlmadi; faylni tekshiring'));
   }
 
   Future<void> chooseCompare() async {
@@ -103,15 +107,27 @@ extension CompareCardPart on HouseEditorState {
 
   Future<void> openCompared() async {
     final id = compareId;
-    final doc = compareDoc;
-    if (id == null || doc == null) return;
+    if (id == null || compareDoc == null) return;
     await save();
-    if (!mounted) return;
-    await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-        builder: (_) => HouseEditor(
-            entry: ProjectEntry(id, doc),
-            store: widget.store,
-            compareWithId: widget.entry.id)));
+    // The one compared with was read a while ago.
+    final store = widget.store;
+    final HouseDocument doc;
+    try {
+      doc = await store.openToEdit(id);
+    } catch (e, s) {
+      if (mounted) _wontOpen(e, s);
+      return;
+    }
+    try {
+      if (!mounted) return;
+      await Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => HouseEditor(
+              entry: ProjectEntry(id, doc),
+              store: store,
+              compareWithId: widget.entry.id)));
+    } finally {
+      store.closed(id);
+    }
   }
 
   Widget compareCard() {

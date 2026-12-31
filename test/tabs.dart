@@ -96,6 +96,9 @@ Future<void> openTab(WidgetTester t, String key) async {
     }
     return;
   }
+  // The cost scrolls with its bar.
+  await t.ensureVisible(find.byKey(const Key('editor-more')));
+  await t.pumpAndSettle();
   await t.tap(find.byKey(const Key('editor-more')));
   await t.pumpAndSettle();
   await t.ensureVisible(page);

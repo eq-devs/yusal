@@ -1,31 +1,10 @@
 import 'dart:convert';
 
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/serialization/schema_versions.dart';
 import 'package:yusal/features/editor/engine/core/validation/document_validator.dart';
 
-/// The version every file is written with. Files of versions 1 to 4 load
-/// with the same decoder: each version only added fields.
-/// 6 added how far the estimate goes (`CostDetails.scope`); 7 what carries
-/// the house, walls laid from different things and the seven stages.
-const currentSchemaVersion = 7;
-
-/// The version [d] is written as: the oldest that holds everything in it,
-/// so an app not updated yet still opens the designs it can.
-int schemaVersionOf(HouseDocument d) {
-  const first = {MasonryUnit.aerated, MasonryUnit.brick, MasonryUnit.cinder};
-  final cost = d.extras.cost;
-  final details = cost.details;
-  if (!d.extras.structure.isDefault ||
-      details.walls.isNotEmpty ||
-      details.sevenStages ||
-      !first.contains(cost.outerUnit) ||
-      !first.contains(cost.innerUnit) ||
-      details.blocks.entries
-          .any((e) => !first.contains(e.key) || !e.value.passport.isEmpty)) {
-    return 7;
-  }
-  return details.scope == CostScope.simple ? 5 : 6;
-}
+export 'schema_versions.dart' show currentSchemaVersion;
 
 const maxHouseBytes = 10485760;
 
@@ -815,7 +794,7 @@ String encodeHouse(HouseDocument d, {bool compact = false}) {
         FromEndPosition(:final d) => {'type': 'fromEnd', 'd': d},
       };
   final root = <String, Object?>{
-    'schemaVersion': schemaVersionOf(d),
+    'schemaVersion': 0,
     'meta': {
       'name': d.meta.name,
       'createdAt': d.meta.createdAt,
@@ -965,6 +944,9 @@ String encodeHouse(HouseDocument d, {bool compact = false}) {
     },
     if (!d.extras.isEmpty) 'extras': d.extras.toJson(),
   };
+  // The oldest version that holds everything in it, so an app not updated
+  // yet still opens the designs it can.
+  root['schemaVersion'] = versionHolding(root);
   if (compact) return jsonEncode(root);
   return '${const JsonEncoder.withIndent('  ').convert(root)}\n';
 }
@@ -985,9 +967,12 @@ String encodeHouse(HouseDocument d, {bool compact = false}) {
   final stored = utf8.decode(bytes);
   final again = encodeHouse(read.document!, compact: true);
   if (again == stored) return (text: text, at: '');
+  // The version follows what is in the file: name the field, not that.
+  Object? content(String text) =>
+      (jsonDecode(text) as Map)..remove('schemaVersion');
   return (
     text: null,
-    at: '${_firstDifference(jsonDecode(stored), jsonDecode(again), '')} CHANGED'
+    at: '${_firstDifference(content(stored), content(again), '')} CHANGED'
   );
 }
 

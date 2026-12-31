@@ -523,7 +523,12 @@ void main() {
         .where((c) =>
             c.line.key == 'blockAerated' && c.line.detail.endsWith('270'))
         .fold(0.0, (s, c) => s + c.line.quantity / (1 + c.line.waste / 100));
-    expect(laid, closeTo(need, 1));
+    // The parapet over them takes blocks of its own.
+    final above = editor.estimate.purchases
+        .where((c) => c.line.key == 'blockAerated')
+        .fold(0.0, (s, c) => s + (c.line.elements['gable'] ?? 0));
+    expect(above, greaterThan(0));
+    expect(laid + above, closeTo(need, 1));
     await end(t);
   });
 

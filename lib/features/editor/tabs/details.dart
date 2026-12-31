@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
+import 'package:yusal/features/editor/util/roof_layers.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/render2d/furniture_names.dart';
@@ -46,6 +47,7 @@ extension DetailsTabPart on HouseEditorState {
             group: 'roof',
             layers: x.roofLayers,
             note: 'roof',
+            built: doc.roof.pitched ? builtRoof(doc) : null,
             extra: roofFigures()),
         layerCard(
             title: tr3('地坪 (首层地面)', 'Еден (бірінші қабат)',
@@ -233,9 +235,14 @@ extension DetailsTabPart on HouseEditorState {
       required List<Layer> layers,
       required String note,
       bool horizontal = false,
+      List<NamedLayer>? built,
       List<Widget> extra = const []}) {
     final t = Tokens.of(context);
     final names = [for (final l in layers) tr(l.name, l.nameKk)];
+    // A pitched roof is drawn as it is built; what is chosen here is its
+    // insulation.
+    final drawn = built ??
+        [for (final (i, l) in layers.indexed) (layer: l, name: names[i])];
     final total = layers.fold(0, (s, l) => s + l.thickness);
     void save(List<Layer> next) =>
         action('SetLayers', {'group': group, 'layers': next});
@@ -275,7 +282,7 @@ extension DetailsTabPart on HouseEditorState {
     }
 
     return InfoCard(
-        title: '$title · $total $unitMm',
+        title: built == null ? '$title · $total $unitMm' : title,
         trailing: IconButton(
             tooltip: tr3(
                 '恢复默认构造',
@@ -300,11 +307,13 @@ extension DetailsTabPart on HouseEditorState {
                           ky: 'Сырты', uz: 'Tashqari'),
                       inside: tr3('室内', 'Іші', 'Внутри', 'Inside',
                           ky: 'Ичи', uz: 'Ichkari'))
-                  : LayerStackPainter(t, layers, names,
+                  : LayerStackPainter(t, [for (final d in drawn) d.layer],
+                      [for (final d in drawn) d.name],
                       scale: group == 'roof' ? 0.22 : 0.2)),
           const SizedBox(height: 6),
           for (var i = 0; i < layers.length; i++)
-            InkWell(
+            if (built == null || layers[i].material == LayerMaterial.ins)
+              InkWell(
                 onTap: () => editLayer(i),
                 child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -322,7 +331,8 @@ extension DetailsTabPart on HouseEditorState {
                               style: const TextStyle(fontSize: 13))),
                       Text('${layers[i].thickness}',
                           style: mono(color: t.muted)),
-                      IconButton(
+                      if (built == null)
+                        IconButton(
                           tooltip: tr3('上移', 'Жоғары', 'Вверх', 'Up',
                               ky: 'Өйдө', uz: 'Yuqoriga'),
                           visualDensity: VisualDensity.compact,
@@ -354,7 +364,9 @@ extension DetailsTabPart on HouseEditorState {
                                 ky: 'Жаңы катмар', uz: 'Yangi qatlam'),
                             'Жаңа қабат',
                             50,
-                            LayerMaterial.plaster)
+                            built == null
+                                ? LayerMaterial.plaster
+                                : LayerMaterial.ins)
                       ]),
                   icon: const Icon(YIcons.add, size: 16),
                   label: Text(tr3(

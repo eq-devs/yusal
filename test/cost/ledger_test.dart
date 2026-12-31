@@ -97,6 +97,14 @@ void main() {
     }
   });
 
+  /// The blocks of a flat roof's parapet by hand: once round the house, the
+  /// corners laid once, from the roof slab up.
+  double parapetMasonry(HouseDocument d) {
+    final t = structuralThickness(d);
+    final round = outlineLength(deriveHouse(d).floors.last.base) - 4 * t;
+    return round * (d.roof.parapetHeight! - d.defaults.slabThickness) * t / 1e9;
+  }
+
   test('flat template purchases use the blocks in the wall drawings', () {
     final g = deriveHouse(flat);
     final net = laidWallsOf(flat, g, exterior: true).fold(
@@ -104,7 +112,11 @@ void main() {
     final blocks = cost(flat).purchases
         .where((m) => m.line.key == 'blockAerated')
         .fold(0.0, (s, m) => s + (m.line.parts['outerWalls'] ?? 0));
-    expect(blocks, net);
+    // The drawings are of the walls; the parapet stands over them.
+    final parapet = parapetMasonry(flat) *
+        piecesPerM3(MasonryUnit.aerated, flat.extras.cost.details.block(MasonryUnit.aerated), structuralThickness(flat));
+    expect(parapet, greaterThan(0));
+    expect(blocks, closeTo(net + parapet, 1e-6));
     expect(blocks, greaterThan(0));
   });
 
@@ -248,7 +260,7 @@ void main() {
           wt.exteriorOpenings -
           4 * t * wt.height;
       final belt = (outlineLength(base) - 4 * t) * ringBeamHeight;
-      final outside = m.exterior * 1e9 / t;
+      final outside = (m.exterior - parapetMasonry(d)) * 1e9 / t;
       expect(outside, lessThanOrEqualTo(face - belt + 1));
       expect(outside, greaterThan((face - belt) * 0.9));
     });

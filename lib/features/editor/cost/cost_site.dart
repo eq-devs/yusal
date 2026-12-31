@@ -18,6 +18,7 @@ import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// The book of the building site: what was ordered, came and was used, what
@@ -239,10 +240,17 @@ extension CostSitePart on HouseEditorState {
     final problem = entryProblem(
         history.present.extras.cost.details.events, e);
     if (problem != null) return entryProblemText(problem);
+    final x = history.present.extras;
+    final first = e.kind == SiteEventKind.pay &&
+        writtenAsPaid(x).isEmpty &&
+        !x.cost.details.events.any((o) => o.kind == SiteEventKind.pay);
     action('RecordSite', {
       'events': [e.toJson()]
     });
-    if (await editor.keepEntry(e.id)) return null;
+    if (await editor.keepEntry(e.id)) {
+      if (first) Funnel.firstPaymentRecorded();
+      return null;
+    }
     if (mounted) update(() {});
     return tr3(
         '没记上，请检查存储空间后再试',

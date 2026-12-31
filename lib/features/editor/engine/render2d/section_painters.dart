@@ -261,7 +261,12 @@ class WallSectionPainter extends SectionPainter {
 /// Strip foundation section at 0.25 px per millimetre: wall, waterproofing,
 /// reinforced concrete with its cage, cushion, insulation and levels.
 class FoundationSectionPainter extends SectionPainter {
-  FoundationSectionPainter(super.t, this.spec, this.wall, this.labels);
+  FoundationSectionPainter(super.t, this.spec, this.wall, this.labels,
+      {this.inner = false});
+
+  /// Under a wall inside the house: floor on both sides, nothing outdoors.
+  /// Its [spec] has the size and the bars of that strip as its main ones.
+  final bool inner;
   final FoundationSpec spec;
   final int wall;
 
@@ -285,18 +290,25 @@ class FoundationSectionPainter extends SectionPainter {
     final ext = spec.cushionExtra * k;
     final cover = spec.cover * k;
     final earth = Paint()..color = t.panel;
+    const left = x0 - 110;
     // Earth outside and under the floor.
     canvas
       ..save()
       ..clipRect(Rect.fromLTRB(0, 0, viewW, viewH));
-    paintMaterial(
-        canvas, Rect.fromLTRB(0, yG, x0 - 12.5, viewH), LayerMaterial.earth, t);
+    if (inner) {
+      paintMaterial(canvas, Rect.fromLTRB(left, y0 + 62.5, x0, viewH),
+          LayerMaterial.earth, t);
+    } else {
+      paintMaterial(canvas, Rect.fromLTRB(0, yG, x0 - 12.5, viewH),
+          LayerMaterial.earth, t);
+    }
     paintMaterial(canvas, Rect.fromLTRB(x0 + b, y0 + 62.5, right, viewH),
         LayerMaterial.earth, t);
-    canvas
-      ..restore()
-      ..drawRect(Rect.fromLTRB(0, yG, x0 - 12.5, viewH),
+    canvas.restore();
+    if (!inner) {
+      canvas.drawRect(Rect.fromLTRB(0, yG, x0 - 12.5, viewH),
           Paint()..color = earth.color.withValues(alpha: 0.45));
+    }
     // Cushion, foundation, insulation, wall.
     final cushion = Rect.fromLTRB(x0 - ext, yB, x0 + b + ext, yC);
     fillMaterial(canvas, cushion, LayerMaterial.sand);
@@ -304,9 +316,11 @@ class FoundationSectionPainter extends SectionPainter {
     final found = Rect.fromLTRB(x0, y0, x0 + b, yB);
     fillMaterial(canvas, found, LayerMaterial.conc);
     canvas.drawRect(found, edge);
-    final xps = Rect.fromLTRB(x0 - 12.5, yG - 10, x0, yB);
-    fillMaterial(canvas, xps, LayerMaterial.ins);
-    canvas.drawRect(xps, edge);
+    if (!inner) {
+      final xps = Rect.fromLTRB(x0 - 12.5, yG - 10, x0, yB);
+      fillMaterial(canvas, xps, LayerMaterial.ins);
+      canvas.drawRect(xps, edge);
+    }
     final tw = math.min(b, wall * k);
     final wallRect =
         Rect.fromLTRB(x0 + (b - tw) / 2, 8, x0 + (b + tw) / 2, y0 - 1.5);
@@ -316,30 +330,19 @@ class FoundationSectionPainter extends SectionPainter {
       ..drawRect(Rect.fromLTRB(x0 - 2, y0 - 2.5, x0 + b + 2, y0 + 0.5),
           Paint()..color = t.chk);
     // Warm blind area outside, floor build-up inside.
-    final blind = Path()
-      ..moveTo(60, yG - 10)
-      ..lineTo(x0 - 12.5, yG - 13.5)
-      ..lineTo(x0 - 12.5, yG + 1)
-      ..lineTo(60, yG + 1)
-      ..close();
-    canvas
-      ..save()
-      ..clipPath(blind);
-    paintMaterial(canvas, blind.getBounds(), LayerMaterial.conc, t);
-    canvas
-      ..restore()
-      ..drawPath(blind, edge);
-    final blindIns = Rect.fromLTRB(60, yG + 1, x0 - 12.5, yG + 13.5);
-    fillMaterial(canvas, blindIns, LayerMaterial.ins);
-    canvas.drawRect(blindIns, edge);
+    if (!inner) _apron(canvas);
     for (final (top, bottom, m) in [
       (y0, y0 + 12.5, LayerMaterial.plaster),
       (y0 + 12.5, y0 + 37.5, LayerMaterial.conc),
       (y0 + 37.5, y0 + 62.5, LayerMaterial.ins),
     ]) {
-      final r = Rect.fromLTRB(x0 + b, top, right, bottom);
-      fillMaterial(canvas, r, m);
-      canvas.drawRect(r, edge);
+      for (final r in [
+        Rect.fromLTRB(x0 + b, top, right, bottom),
+        if (inner) Rect.fromLTRB(left, top, x0, bottom),
+      ]) {
+        fillMaterial(canvas, r, m);
+        canvas.drawRect(r, edge);
+      }
     }
     // Reinforcement cage.
     final cage =
@@ -416,8 +419,10 @@ class FoundationSectionPainter extends SectionPainter {
     }
 
     vd(24, y0, yB, '${spec.height}');
-    vd(46, y0, yG, '${spec.plinth}');
-    vd(46, yG, yB, '${spec.height - spec.plinth}');
+    if (!inner) {
+      vd(46, y0, yG, '${spec.plinth}');
+      vd(46, yG, yB, '${spec.height - spec.plinth}');
+    }
     vd(46, yB, yC, '${spec.cushion}');
     hd(x0, x0 + b, yC + 19, '${spec.width}');
     hd(x0 - ext, x0 + b + ext, yC + 39,
@@ -425,7 +430,9 @@ class FoundationSectionPainter extends SectionPainter {
     String elev(int mm) =>
         mm == 0 ? '±0.000' : '−${(mm / 1000).toStringAsFixed(3)}';
     level(y0, elev(0), x0);
-    level(yG, '${elev(spec.plinth)} ${labels['ground']}', x0 - 12.5);
+    if (!inner) {
+      level(yG, '${elev(spec.plinth)} ${labels['ground']}', x0 - 12.5);
+    }
     level(yB, elev(spec.height), x0 - ext);
     level(yC, elev(spec.height + spec.cushion), x0 - ext);
     // Leaders to the right-hand notes.
@@ -453,9 +460,29 @@ class FoundationSectionPainter extends SectionPainter {
     note(Offset(xs(spec.bottomBars).last, bottomY), 'bottomBars');
     note(Offset(x0 + b - 2, yB - 2), 'cover');
     note(Offset(x0 + b + ext * 0.5, (yB + yC) / 2), 'cushion');
+    if (inner) return;
     text(canvas, labels['blind'] ?? '', Offset(60, yG - 20),
         size: 10.5, halo: true);
     text(canvas, labels['xps'] ?? '', Offset(60, (yG + yB) / 2 + 20),
         size: 10.5, halo: true);
+  }
+
+  void _apron(Canvas canvas) {
+    final blind = Path()
+      ..moveTo(60, yG - 10)
+      ..lineTo(x0 - 12.5, yG - 13.5)
+      ..lineTo(x0 - 12.5, yG + 1)
+      ..lineTo(60, yG + 1)
+      ..close();
+    canvas
+      ..save()
+      ..clipPath(blind);
+    paintMaterial(canvas, blind.getBounds(), LayerMaterial.conc, t);
+    canvas
+      ..restore()
+      ..drawPath(blind, edge);
+    final blindIns = Rect.fromLTRB(60, yG + 1, x0 - 12.5, yG + 13.5);
+    fillMaterial(canvas, blindIns, LayerMaterial.ins);
+    canvas.drawRect(blindIns, edge);
   }
 }

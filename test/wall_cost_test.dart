@@ -30,9 +30,10 @@ void main() {
     final shares = exteriorWallShares(doc, derived);
     expect(shares, isNotEmpty);
     expect(shares.fold(0.0, (s, w) => s + w.share), closeTo(1, 1e-9));
-    final total = masonryVolumes(doc, wallTakeoff(doc, derived),
-            structureTakeoff(doc, derived))
-        .exterior;
+    // The parapet stands over the walls and is no one wall's.
+    final st = structureTakeoff(doc, derived);
+    final total = masonryVolumes(doc, wallTakeoff(doc, derived), st).exterior -
+        st.gableArea * structuralThickness(doc) / 1e9;
     final costs = [for (final s in shares) wallCost(doc, derived, s.ref)!];
     expect(costs.fold(0.0, (s, c) => s + c.masonry), closeTo(total, 1e-6));
     // Rounding each wall to whole pieces is off by at most half a piece
@@ -87,8 +88,18 @@ void main() {
     final gables = structureTakeoff(doc, derived).gableArea *
         structuralThickness(doc) /
         1e9;
-    expect(sum,
-        closeTo(line.total * (1 - gables / line.quantity), line.total * 1e-9));
+    // What stands over the walls has its own part of every product.
+    final above = line.kit.fold(0.0, (s, p) {
+      final m = p.product.line;
+      final byWall = m.elements.keys.any((k) => k.startsWith('wall:'));
+      return s +
+          p.amount *
+              (byWall
+                  ? (m.elements['gable'] ?? 0) / m.lines['masonryExt']!
+                  : gables / line.quantity);
+    });
+    expect(gables, greaterThan(0));
+    expect(sum + above, closeTo(line.total, line.total * 1e-9));
   });
 
   test('swapping the unit: pieces for this wall and the whole estimate', () {

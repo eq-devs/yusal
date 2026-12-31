@@ -76,7 +76,7 @@ extension ExteriorPickerPart on HouseEditorState {
                 }
                 final d = deltas[option] ?? 0;
                 if (d == 0) return '±0 $symbol';
-                return '${d > 0 ? '+' : '−'}${groupDigits(d.abs())} $symbol';
+                return '${d > 0 ? '+' : '−'}${groupDigits(d.abs())}\u00a0$symbol';
               }
 
               Widget heading(String text) => Padding(

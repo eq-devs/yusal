@@ -73,6 +73,7 @@ void main() {
       final values = [
         ...literals,
         for (final v in DesignSource.values) v.name,
+        for (final v in DrawingFormat.values) v.name,
         for (final v in SignInVia.values) v.name,
         for (final v in IntroView.values) v.name,
         for (final v in IntroOpeningEnd.values) v.name,
@@ -91,6 +92,11 @@ void main() {
       Funnel.view3dOpened();
       Funnel.costOpened();
       Funnel.postPublished();
+      Funnel.builderLinkCreated();
+      Funnel.drawingExported(DrawingFormat.pdf);
+      Funnel.builderPriceReceived();
+      Funnel.builderPricesUsed();
+      Funnel.firstPaymentRecorded();
       Funnel.signIn(SignInVia.google);
       Funnel.signIn(SignInVia.email, register: true);
       Funnel.commentPosted(reply: true);
@@ -105,6 +111,11 @@ void main() {
         'view_3d_opened',
         'cost_opened',
         'post_published',
+        'builder_link_created',
+        'drawing_exported format=pdf',
+        'builder_price_received',
+        'builder_prices_used',
+        'first_payment_recorded',
         'sign_in method=google',
         'sign_in method=email register=1',
         'comment_posted reply=1',

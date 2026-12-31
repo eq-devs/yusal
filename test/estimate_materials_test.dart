@@ -445,8 +445,13 @@ void main() {
           p.price,
           closeTo(
               bricks * 1.05 * m['brick']! +
-                  0.24 * (0.3 * m['cement']! + 1.1 * 1.1 * m['sand']!),
-              60));
+                  // Cement comes in whole bags of 50 kg.
+                  (0.24 * 300 * p.quantity / 50).ceil() *
+                      0.05 *
+                      m['cement']! /
+                      p.quantity +
+                  0.24 * 1.1 * 1.1 * m['sand']!,
+              5));
       expect(p.source, PriceSource.example);
     });
   });

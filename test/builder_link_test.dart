@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,19 +6,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:share_plus_platform_interface/share_plus_platform_interface.dart';
+import 'package:yusal/features/editor/engine/core/analysis/builder_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_templates.dart';
-import 'package:yusal/features/editor/engine/core/document/extras_planning.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
+import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/page.dart';
-import 'package:yusal/features/editor/tabs/builder_link.dart';
 import 'package:yusal/features/editor/repository/share_repository.dart';
 import 'package:yusal/features/editor/widgets/builder_links_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/service/api/api_failure.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/service/storage/project_store.dart';
 
+import 'funnel_test.dart' show names, recordEvents;
 import 'storage_test.dart' show MemoryFiles;
 import 'support/mock/mock_backend.dart';
 import 'support/mock/mock_seed.dart';
@@ -38,6 +44,8 @@ class FakeShares implements ShareRepository {
       required String currency,
       required String lang,
       required String designUpdatedAt,
+      required String fingerprint,
+      required String seismic,
       required List<ShareLine> lines,
       List<int>? picture,
       List<int>? plan}) async {
@@ -50,6 +58,7 @@ class FakeShares implements ShareRepository {
         lines: lines.length,
         createdAt: DateTime.utc(2026, 12, 20),
         designUpdatedAt: designUpdatedAt,
+        fingerprint: fingerprint,
         revoked: false,
         opens: 0,
         quotes: const []);
@@ -83,6 +92,7 @@ class FakeShares implements ShareRepository {
           lines: l.lines,
           createdAt: l.createdAt,
           designUpdatedAt: l.designUpdatedAt,
+          fingerprint: l.fingerprint,
           revoked: revoked ?? l.revoked,
           opens: opens ?? l.opens,
           quotes: quotes ?? l.quotes);
@@ -106,8 +116,42 @@ void main() {
     var n = 0;
     final doc =
         createTemplate('three', '2026-11-15T00:00:00Z', () => 'id${n++}');
-    final e = estimateCost(doc, deriveHouse(doc), currency: Currency.kzt);
-    final lines = builderLines(e);
+    final derived = deriveHouse(doc);
+    final e = estimateCost(doc, derived, currency: Currency.kzt);
+    final lines = builderLines(e, doc, heatLoss(doc, derived));
+    // Each says what it is, where the house has decided it.
+    String? spec(String key) => lines.firstWhere((l) => l.key == key).spec;
+    expect(spec('boiler'), contains('kW'));
+    expect(spec('wallIns'), contains('100 mm'));
+    expect(spec('masonryExt'), contains('×'));
+    expect(spec('concrete'), contains('for estimating, not calculated'));
+    expect(spec('gutter'), isEmpty);
+    // What the line takes and nothing another line is asked for.
+    expect(spec('groundFloor'), contains('100 mm'));
+    expect(spec('groundFloor'), isNot(contains('Laminate')));
+    expect(spec('groundFloor'), isNot(contains('underfloor')));
+    expect(spec('floorScreed'), contains('50 mm'));
+    for (final part in ['plaster', 'putty', 'paint', 'laminate']) {
+      expect(spec('finishArea'), contains(buyName(part)), reason: part);
+    }
+    expect(spec('atticIns'), contains('150 mm'));
+    // Nothing to decide about digging and a lorry.
+    for (final key in ['excavation', 'delivery', 'scaffold', 'formwork']) {
+      expect(spec(key), isNull, reason: key);
+    }
+    // The next builder is told as much, though the prices are now mine.
+    final priced = withExtras(
+        doc,
+        doc.extras.copyWith(
+            cost: doc.extras.cost
+                .copyWith(prices: {for (final l in e.lines) l.key: 5000})));
+    for (final l in builderLines(
+        estimateCost(priced, derived, currency: Currency.kzt),
+        priced,
+        heatLoss(priced, derived))) {
+      if (l.key == 'floorScreed') continue;
+      expect(l.spec, spec(l.key), reason: l.key);
+    }
     expect(lines, isNotEmpty);
     expect({for (final l in lines) l.key}.length, lines.length);
     expect(lines.every((l) => l.name.isNotEmpty && l.quantity > 0), isTrue);
@@ -130,12 +174,49 @@ void main() {
         currency: 'kzt',
         lang: 'en',
         designUpdatedAt: '',
-        lines: [(key: 'custom', name: 'x' * 200, quantity: 1, unit: 'm')]);
+        fingerprint: '',
+        seismic: 'y' * 300,
+        lines: [
+          (key: 'custom', name: 'x' * 200, quantity: 1, unit: 'm', spec: 'z' * 400)
+        ]);
+    expect(sent['seismic'], hasLength(maxShareSummary));
+    expect(((sent['lines'] as List).single as Map)['spec'],
+        hasLength(maxShareSpec));
     expect((sent['name'] as String).runes, hasLength(maxShareName));
     expect(sent['name'], startsWith('🏠🏠'));
     expect(((sent['lines'] as List).single as Map)['name'],
         hasLength(maxShareName));
     expect(shareName('Дом'), 'Дом');
+  });
+
+  test('what is priced reaches the builder whole, in every language', () {
+    addTearDown(() => appLang = AppLang.zh);
+    for (final kind in ['three', 'two']) {
+      var n = 0;
+      final doc = createTemplate(kind, 'x', () => 'i${n++}');
+      final derived = deriveHouse(doc);
+      final e = estimateCost(doc, derived, currency: Currency.kzt);
+      for (final lang in AppLang.values) {
+        appLang = lang;
+        for (final l in builderLines(e, doc, heatLoss(doc, derived))) {
+          expect((l.spec ?? '').runes.length, lessThanOrEqualTo(maxShareSpec),
+              reason: '$kind ${lang.name} ${l.key}: ${l.spec}');
+        }
+      }
+    }
+  });
+
+  test('an answer is in the money of its link', () {
+    final link = builderLinkFrom({
+      'id': 'l',
+      'token': 't',
+      'currency': 'cny',
+      'created_at': '2026-12-20T00:00:00Z',
+      'quotes': [
+        {'id': 'q', 'updated_at': '2026-12-20T00:00:00Z'}
+      ]
+    });
+    expect(link.quotes.single.currency, Currency.cny);
   });
 
   group('in the design tool', () {
@@ -198,6 +279,8 @@ void main() {
         priced: 2,
         prices: const {'concrete': 41000, 'gone': 5},
         note: 'Without the roof',
+        covers: BuilderCovers.materials,
+        phone: '+7 700 000 00 00',
         updatedAt: DateTime.utc(2026, 12, 21));
 
     testWidgets('the house is sent as a link, once for the same house',
@@ -229,7 +312,7 @@ void main() {
       await t.tap(find.byKey(const Key('builder-link-send')));
       await t.pumpAndSettle();
       expect(find.text('Erlan'), findsOneWidget);
-      expect(find.textContaining('24 100 000'), findsOneWidget);
+      expect(find.textContaining('24\u00a0100\u00a0000'), findsOneWidget);
       expect(find.textContaining('2 of ${shares.made[0].lines} priced'),
           findsOneWidget);
       expect(find.text('Without the roof'), findsOneWidget);
@@ -238,11 +321,149 @@ void main() {
       // Back on the estimate, with the builder's price in the design; a
       // price for a line the house does not have is left out.
       expect(find.byType(BuilderLinksPage), findsNothing);
-      expect(find.text('Prices from Erlan set'), findsOneWidget);
+      expect(find.text('Prices from Erlan set: 1 / 2'), findsOneWidget);
       await t.pump(const Duration(seconds: 5));
       await t.pumpAndSettle();
       final saved = await store.openProject(id);
       expect(saved.extras.cost.prices, {'concrete': 41000});
+      await end(t);
+    });
+
+    BuilderQuote quote(BuilderCovers? covers, {Currency? currency}) =>
+        BuilderQuote(
+        currency: currency,
+        id: 'q1',
+        name: 'Erlan',
+        total: 1,
+        priced: 1,
+        prices: const {'windows': 51000},
+        note: '',
+        covers: covers,
+        updatedAt: DateTime.utc(2026, 12, 21));
+
+    Future<void> answered(WidgetTester t, BuilderCovers? covers,
+        {Currency? currency}) async {
+      await mount(t);
+      await open(t);
+      await t.tap(find.byKey(const Key('builder-link-send')));
+      await t.pumpAndSettle();
+      shares.answer(0, quote(covers, currency: currency));
+      await t.tap(find.byKey(const Key('builder-link-send')));
+      await t.pumpAndSettle();
+    }
+
+    for (final (covers, check) in <(BuilderCovers, void Function(CostSpec c))>[
+      (BuilderCovers.labour, (c) {
+        expect(c.labourPrices, {'windows': 51000});
+        expect(c.prices, isEmpty);
+      }),
+      (BuilderCovers.all, (c) {
+        expect(c.prices, {'windows': 51000});
+        expect(c.installedPrices, ['windows']);
+      }),
+    ]) {
+      testWidgets('${covers.name}: set as meant, and undo puts all of it back',
+          (t) async {
+        await answered(t, covers);
+        final before = (await store.openProject(id)).extras.cost.toJson();
+        await t.tap(find.byKey(const ValueKey('builder-answer-use-q1')));
+        await t.pumpAndSettle();
+        final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+        check(state.history.present.extras.cost);
+        await t.tap(find.text('Undo'));
+        await t.pump();
+        expect(state.history.present.extras.cost.toJson(), before);
+        for (var i = 0; i < 3; i++) {
+          await t.pump(const Duration(seconds: 5));
+          await t.pumpAndSettle();
+        }
+        await end(t);
+      });
+    }
+
+    testWidgets('a link, an answer and its use are counted once each',
+        (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final seen = recordEvents();
+      await answered(t, BuilderCovers.materials);
+      // The link was sent a second time and the answer is read again.
+      await t.tap(find.byKey(const ValueKey('builder-answer-use-q1')));
+      await t.pumpAndSettle();
+      final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+      unawaited(state.openBuilderLinks());
+      await t.pumpAndSettle();
+      expect([
+        for (final e in names(seen))
+          if (e.startsWith('builder')) e
+      ], [
+        'builder_link_created',
+        'builder_price_received',
+        'builder_prices_used',
+      ]);
+      await t.pump(const Duration(seconds: 5));
+      await end(t);
+    });
+
+    testWidgets('the same prices taken again are not counted again', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      final seen = recordEvents();
+      await answered(t, BuilderCovers.materials);
+      final use = find.byKey(const ValueKey('builder-answer-use-q1'));
+      await t.tap(use);
+      await t.pumpAndSettle();
+      final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+      unawaited(state.openBuilderLinks());
+      await t.pumpAndSettle();
+      await t.tap(use);
+      await t.pumpAndSettle();
+      expect(names(seen).where((e) => e == 'builder_prices_used'), hasLength(1));
+      await t.pump(const Duration(seconds: 5));
+      await end(t);
+    });
+
+    testWidgets('an answer that does not say what it covers is only read',
+        (t) async {
+      await answered(t, null);
+      final use = find.byKey(const ValueKey('builder-answer-use-q1'));
+      expect(t.widget<OutlinedButton>(use).onPressed, isNull);
+      expect(find.textContaining("doesn't say what the prices include"),
+          findsOneWidget);
+      await end(t);
+    });
+
+    testWidgets('prices in other money are read, never put in', (t) async {
+      await answered(t, BuilderCovers.all, currency: Currency.cny);
+      final state = t.state<HouseEditorState>(find.byType(HouseEditor, skipOffstage: false));
+      expect(state.estimate.currency, Currency.kzt);
+      final use = find.byKey(const ValueKey('builder-answer-use-q1'));
+      expect(t.widget<OutlinedButton>(use).onPressed, isNull);
+      expect(find.text('¥\u00a01'), findsOneWidget);
+      expect(find.textContaining('different currencies'), findsOneWidget);
+      state.useBuilderPrices(quote(BuilderCovers.all, currency: Currency.cny));
+      expect(state.history.present.extras.cost.prices, isEmpty);
+      await end(t);
+    });
+
+    testWidgets('an answer for the house before a change says so', (t) async {
+      await answered(t, BuilderCovers.materials);
+      final old = find.byKey(const ValueKey('builder-answer-old-q1'));
+      // Taking its prices does not change the house.
+      expect(old, findsNothing);
+      await t.tap(find.byKey(const ValueKey('builder-answer-use-q1')));
+      await t.pumpAndSettle();
+      final state = t.state<HouseEditorState>(find.byType(HouseEditor));
+      unawaited(state.openBuilderLinks());
+      await t.pumpAndSettle();
+      expect(old, findsNothing);
+      Navigator.of(t.element(find.byType(BuilderLinksPage))).pop();
+      await t.pumpAndSettle();
+      final wider = state.editor.run('SetFootprintSize', {'width': 14000});
+      state.editor.commitState((wider as Applied).newState);
+      await t.pumpAndSettle();
+      unawaited(state.openBuilderLinks());
+      await t.pumpAndSettle();
+      expect(old, findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
       await end(t);
     });
 
@@ -301,8 +522,10 @@ void main() {
           currency: 'kzt',
           lang: lang.name,
           designUpdatedAt: 'now',
+          fingerprint: 'old',
+          seismic: '',
           lines: const [
-            (key: 'concrete', name: 'Concrete', quantity: 1, unit: 'm3')
+            (key: 'concrete', name: 'Concrete', quantity: 1, unit: 'm3', spec: '')
           ]);
       shares.answer(
           0,
@@ -321,7 +544,8 @@ void main() {
             child: MaterialApp(
                 home: BuilderLinksPage(
                     projectId: 'p',
-                    currency: '₸',
+                    currency: Currency.kzt,
+                    fingerprint: 'now',
                     onSend: (_, __) async {},
                     onUse: (_) {}))));
         await t.pumpAndSettle();

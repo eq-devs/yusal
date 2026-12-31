@@ -1,3 +1,5 @@
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
+import 'package:yusal/features/editor/engine/core/analysis/opening_marks.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -17,16 +19,13 @@ extension QuantitiesTabPart on HouseEditorState {
     final t = Tokens.of(context);
     final doc = history.present;
     final multi = doc.floors.length > 1;
-    var doorNo = 0;
-    var windowNo = 0;
+    final marks = openingMarks(derived);
     final rows = <List<TableCellData>>[];
     for (var f = 0; f < doc.floors.length; f++) {
       for (final p in derived.floors[f].openings) {
         final o = p.opening;
-        final door = o.kind != OpeningKind.window;
-        final code = door ? 'M${++doorNo}' : 'C${++windowNo}';
         rows.add([
-          TableCellData(code, bold: true),
+          TableCellData(marks[o.id]!, bold: true),
           if (multi)
             TableCellData(displayFloorName(doc.floors[f].name), muted: true),
           TableCellData(openingLabel(p, f), onTap: () async {
@@ -75,16 +74,7 @@ extension QuantitiesTabPart on HouseEditorState {
                       }
                     }),
           TableCellData(
-              switch (o) {
-                DoorOpening() => tr3(
-                    '平开门', 'Ашылмалы есік', 'Распашная дверь', 'Hinged door',
-                    ky: 'Ачылма эшик', uz: 'Ochiladigan eshik'),
-                SlidingOpening() => tr3(
-                    '推拉门', 'Сырғымалы есік', 'Раздвижная дверь', 'Sliding door',
-                    ky: 'Жылма эшик', uz: 'Surma eshik'),
-                WindowOpening() => tr3('窗', 'Терезе', 'Окно', 'Window',
-                    ky: 'Терезе', uz: 'Deraza'),
-              },
+              openingTypeName(o.kind),
               color: p.status == 'ok' ? null : t.crit, onTap: () async {
             final kind = await showMotionSheet<OpeningKind>(
                 context: context,
@@ -93,21 +83,7 @@ extension QuantitiesTabPart on HouseEditorState {
                       for (final k in OpeningKind.values)
                         ListTile(
                             contentPadding: tilePad,
-                            title: Text(switch (k) {
-                              OpeningKind.door => tr3('平开门', 'Ашылмалы есік',
-                                  'Распашная дверь', 'Hinged door',
-                                  ky: 'Ачылма эшик', uz: 'Ochiladigan eshik'),
-                              OpeningKind.sliding => tr3(
-                                  '推拉门',
-                                  'Сырғымалы есік',
-                                  'Раздвижная дверь',
-                                  'Sliding door',
-                                  ky: 'Жылма эшик',
-                                  uz: 'Surma eshik'),
-                              OpeningKind.window => tr3(
-                                  '窗', 'Терезе', 'Окно', 'Window',
-                                  ky: 'Терезе', uz: 'Deraza'),
-                            }),
+                            title: Text(openingTypeName(k)),
                             selected: k == o.kind,
                             onTap: () => Navigator.pop(context, k))
                     ])));

@@ -139,10 +139,10 @@ extension BuildTabPart on HouseEditorState {
                     'Total duration (sum of stages)', ky: 'Жалпы мөөнөт (этаптардын суммасы)', uz: 'Umumiy muddat (bosqichlar yigʻindisi)')),
             Kv('${stages.where((s) => s.status == StageStatus.done).length} / ${stages.length}',
                 tr3('完成阶段', 'Аяқталған кезең', 'Завершено этапов', 'Stages finished', ky: 'Бүткөн этаптар', uz: 'Tugagan bosqichlar')),
-            Kv('$sym ${groupDigits(spent)}', tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi'),
+            Kv('$sym\u00a0${groupDigits(spent)}', tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi'),
                 color: spent > budget ? t.crit : null),
             Kv(
-                '$sym ${groupDigits(budget)}',
+                '$sym\u00a0${groupDigits(budget)}',
                 tr3('预算 (见“预算”页)', 'Смета («Смета» беті)',
                     'Смета (см. раздел «Смета»)',
                     'Estimate (see “Estimate”)', ky: 'Смета («Смета» бөлүмүн караңыз)', uz: 'Smeta (“Smeta” boʻlimiga qarang)')),
@@ -233,9 +233,9 @@ extension BuildTabPart on HouseEditorState {
                             if (p.start != null)
                               '${formatDay(p.start!)} → ${formatDay(p.end!)}',
                             if (b != null)
-                              '${tr3('预算', 'смета', 'смета', 'estimate', ky: 'смета', uz: 'smeta')} $sym ${groupDigits(b)}',
+                              '${tr3('预算', 'смета', 'смета', 'estimate', ky: 'смета', uz: 'smeta')} $sym\u00a0${groupDigits(b)}',
                             if (sum > 0)
-                              '${tr3('已花', 'жұмсалды', 'потрачено', 'spent', ky: 'жумшалды', uz: 'sarflandi')} $sym ${groupDigits(sum)}',
+                              '${tr3('已花', 'жұмсалды', 'потрачено', 'spent', ky: 'жумшалды', uz: 'sarflandi')} $sym\u00a0${groupDigits(sum)}',
                             if (came != null && came.here > 0)
                               '${tr3('材料到了', 'материал келді', 'материалы', 'materials here', ky: 'материал келди', uz: 'material keldi')} ${came.here}/${came.all}',
                             if (checks.isNotEmpty)
@@ -289,7 +289,7 @@ extension BuildTabPart on HouseEditorState {
                     action('SetStage', {'stageKey': s.key, 'days': v.round()});
                   }
                 }),
-                Kv('$sym ${groupDigits(sum)}',
+                Kv('$sym\u00a0${groupDigits(sum)}',
                     tr3('已花费', 'Жұмсалды', 'Потрачено', 'Spent', ky: 'Жумшалды', uz: 'Sarflandi'), onTap: () async {
                   // A stage of the estimate has its payments in the book;
                   // a sum written down before stays to be corrected.

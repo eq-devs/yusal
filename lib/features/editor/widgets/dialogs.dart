@@ -16,6 +16,7 @@ import 'package:yusal/features/editor/widgets/wall_length_dialog.dart';
 import 'package:yusal/features/editor/widgets/drawings_page.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';
 import 'package:yusal/localization/messages.dart';
+import 'package:yusal/service/funnel.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
@@ -1397,18 +1398,23 @@ extension EditorDialogsPart on HouseEditorState {
           sheets: (prices) => drawingSheets(drawingInput(prices: prices)),
           onExport: (prices) => exportDrawings(prices: prices)));
 
-  /// Hands a made file over: downloaded on the web, shared on phones.
-  Future<void> sendFile(Uint8List bytes, String mime, String filename) async {
+  /// Hands a made file over: downloaded on the web, shared on phones. False
+  /// when the person closed the share sheet.
+  Future<bool> sendFile(Uint8List bytes, String mime, String filename) async {
     final file = XFile.fromData(bytes, mimeType: mime, name: filename);
-    if (kIsWeb) return file.saveTo(filename);
-    if (!mounted) return;
+    if (kIsWeb) {
+      await file.saveTo(filename);
+      return true;
+    }
+    if (!mounted) return false;
     final box = context.findRenderObject() as RenderBox?;
-    await SharePlus.instance.share(ShareParams(
+    final sent = await SharePlus.instance.share(ShareParams(
         files: [file],
         // On phones the name given to the file object is ignored.
         fileNameOverrides: [filename],
         sharePositionOrigin:
             box == null ? null : box.localToGlobal(Offset.zero) & box.size));
+    return sent.status != ShareResultStatus.dismissed;
   }
 
   /// The drawing set as a PDF, or the current floor's plan as a PNG,
@@ -1450,7 +1456,11 @@ extension EditorDialogsPart on HouseEditorState {
           ? '$base ${displayFloorName(floor.name)}.png'
           : '$base ${tr3('图纸', 'сызбалар', 'чертежи', 'drawings', ky: 'чиймелер', uz: 'chizmalar')}.pdf';
       if (mounted) Navigator.of(context, rootNavigator: true).pop();
-      await sendFile(bytes, png ? 'image/png' : 'application/pdf', filename);
+      final sent = await sendFile(
+          bytes, png ? 'image/png' : 'application/pdf', filename);
+      if (sent) {
+        Funnel.drawingExported(png ? DrawingFormat.png : DrawingFormat.pdf);
+      }
     } catch (e, s) {
       FirebaseSetup.report(e, s, where: 'drawings.export');
       if (mounted) {

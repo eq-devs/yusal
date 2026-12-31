@@ -75,12 +75,12 @@ List<ConstructionIssue> constructionChecks(
         'Poydevor chuqurligi ${spec.width}×${spec.height}: $buried mm'
       ),
       (
-        '基础露出地面 ${spec.plinth} mm、埋入 $buried mm，下设 ${spec.cushion} mm 砂砾石垫层。这在砂、砂砾土和冻深浅的地区可行，但必须做外侧 XPS 和 1 m 宽保温散水。黏土或冻深 1.5–2 m 的地区要加深或请结构师计算。动工前挖一个 1.5 m 探坑看土层。',
-        'Іргетас жерден ${spec.plinth} мм шығып, $buried мм көміледі, астында ${spec.cushion} мм құм-қиыршық. Құм топырақта және қату таяз аймақта жарайды, бірақ сыртқы XPS пен ені 1 м жылы отмостка міндетті. Саз топырақта не қату 1,5–2 м жерде тереңдету керек не конструктор есептеуі тиіс. Бастамас бұрын 1,5 м шұңқыр қазып топырақты қараңыз.',
-        'Фундамент выступает над землёй на ${spec.plinth} мм и заглублён на $buried мм, под ним ${spec.cushion} мм песчано-гравийной подушки. Для песчаного грунта и небольшой глубины промерзания этого достаточно, но наружный XPS и утеплённая отмостка шириной 1 м обязательны. На глине или при промерзании 1,5–2 м нужно заглублять фундамент или заказывать расчёт у конструктора. До начала работ выкопайте шурф 1,5 м и посмотрите грунт.',
-        "The foundation rises ${spec.plinth} mm above ground and goes $buried mm deep, on a ${spec.cushion} mm sand and gravel bed. That's enough for sandy soil and shallow frost, but outer XPS and a 1 m insulated apron are required. On clay or with 1.5–2 m frost depth, take the foundation deeper or have an engineer design it. Before starting, dig a 1.5 m test pit and look at the soil.",
-        'Пайдубал жерден ${spec.plinth} мм көтөрүлүп, $buried мм тереңдикке түшөт, ${spec.cushion} мм кум-шагыл төшөмөдө. Бул кумдуу топурак жана тайыз тоң үчүн жетиштүү, бирок сырткы XPS жана 1 м жылуу отмостка милдеттүү. Чопо топуракта же тоң 1,5–2 м болсо, пайдубалды тереңирээк түшүрүңүз же инженерге долбоорлотуңуз. Баштоодон мурун 1,5 м сынамык чуңкур казып, топуракты караңыз.',
-        'Poydevor yerdan ${spec.plinth} mm koʻtariladi va $buried mm chuqurlikka tushadi, ${spec.cushion} mm qum-shagʻal toʻshamada. Bu qumli tuproq va sayoz muzlash uchun yetarli, lekin tashqi XPS va 1 m isitilgan otmostka majburiy. Loy tuproqda yoki muzlash 1,5–2 m boʻlsa, poydevorni chuqurroq tushiring yoki muhandisga loyihalating. Boshlashdan oldin 1,5 m sinov chuquri qazib, tuproqni koʻring.'
+        '基础露出地面 ${spec.plinth} mm、埋入 $buried mm，下设 ${spec.cushion} mm 砂砾石垫层。够不够深，由结构师按土质和冻深决定。必须做外侧 XPS 和 1 m 宽保温散水。黏土或冻深 1.5–2 m 的地区，基础要更深。动工前挖一个 1.5 m 探坑看土层。',
+        'Іргетас жерден ${spec.plinth} мм шығып, $buried мм көміледі, астында ${spec.cushion} мм құм-қиыршық. Осы тереңдік жете ме, оны топырақ пен қатуға қарап конструктор шешеді. Сыртқы XPS пен ені 1 м жылы отмостка міндетті. Саз топырақта не қату 1,5–2 м жерде іргетас тереңірек керек. Бастамас бұрын 1,5 м шұңқыр қазып топырақты қараңыз.',
+        'Фундамент выступает над землёй на ${spec.plinth} мм и заглублён на $buried мм, под ним ${spec.cushion} мм песчано-гравийной подушки. Хватит ли такой глубины, решает конструктор по грунту и промерзанию. Наружный XPS и утеплённая отмостка шириной 1 м обязательны. На глине или при промерзании 1,5–2 м фундамент нужен глубже. До начала работ выкопайте шурф 1,5 м и посмотрите грунт.',
+        "The foundation rises ${spec.plinth} mm above ground and goes $buried mm deep, on a ${spec.cushion} mm sand and gravel bed. An engineer decides from the soil and the frost if this depth will do. Outer XPS and a 1 m insulated apron are required. On clay or with 1.5–2 m frost depth, the foundation must go deeper. Before starting, dig a 1.5 m test pit and look at the soil.",
+        'Пайдубал жерден ${spec.plinth} мм көтөрүлүп, $buried мм тереңдикке түшөт, ${spec.cushion} мм кум-шагыл төшөмөдө. Бул тереңдик жетеби, аны топурак менен тоңго карап инженер чечет. Сырткы XPS жана 1 м жылуу отмостка милдеттүү. Чопо топуракта же тоң 1,5–2 м болсо, пайдубал тереңирээк керек. Баштоодон мурун 1,5 м сынамык чуңкур казып, топуракты караңыз.',
+        'Poydevor yerdan ${spec.plinth} mm koʻtariladi va $buried mm chuqurlikka tushadi, ${spec.cushion} mm qum-shagʻal toʻshamada. Bu chuqurlik yetadimi, buni tuproq va muzlashga qarab muhandis hal qiladi. Tashqi XPS va 1 m isitilgan otmostka majburiy. Loy tuproqda yoki muzlash 1,5–2 m boʻlsa, poydevor chuqurroq kerak. Boshlashdan oldin 1,5 m sinov chuquri qazib, tuproqni koʻring.'
       ),
       floorId: ground.base.axes.floorId,
       areas: [
@@ -499,6 +499,31 @@ List<ConstructionIssue> constructionChecks(
       'Жылытуу көмүр же отун менен, бирок үйдө азырынча мор жок. Казан же меш турган жерге мор кошуңуз, бийиктиги чатыр кырына карап өзү эсептелет.',
       'Isitish koʻmir yoki oʻtinda, lekin uyda hali moʻri yoʻq. Qozon yoki pech turgan joyga moʻri qoʻshing, balandligi tom qirrasiga qarab oʻzi hisoblanadi.'
     )));
+  }
+
+  // A floor with no way up to it.
+  for (final (i, f) in doc.floors.indexed.take(doc.floors.length - 1)) {
+    if (f.stairs.isNotEmpty) continue;
+    out.add(ConstructionIssue(
+        'C15',
+        IssueLevel.warn,
+        const (
+          '没有楼梯上楼',
+          'Жоғарғы қабатқа баспалдақ жоқ',
+          'Нет лестницы на верхний этаж',
+          'No stairs to the upper floor',
+          'Жогорку кабатка тепкич жок',
+          'Yuqori qavatga zina yoʻq'
+        ),
+        const (
+          '楼上有一层，但下面这层没有楼梯。加一座楼梯，再给它留出楼板洞口。',
+          'Үстінде қабат бар, бірақ оған шығатын баспалдақ жоқ. Баспалдақ қосып, жабында ойық қалдырыңыз.',
+          'Наверху есть этаж, но подняться на него нельзя. Добавьте лестницу и проём в перекрытии.',
+          "There's a floor above, but no way up to it. Add stairs and leave an opening in the slab.",
+          'Үстүндө кабат бар, бирок ага чыга турган тепкич жок. Тепкич кошуп, жабууда оюк калтырыңыз.',
+          'Yuqorida qavat bor, lekin unga chiqib boʻlmaydi. Zina qoʻshing va yopmada oʻyiq qoldiring.'
+        ),
+        floorId: derived.floors[i].base.axes.floorId));
   }
   return out;
 }

@@ -71,7 +71,7 @@ String _partDetail(MarketLine p) {
         ky: 'Статистика бюросу', uz: "Statistika byurosi"),
   };
   return [
-    '${groupDigits(p.price!)} ₸/${unitName(p.unit)} = ${groupDigits(p.amount!)} ₸',
+    '${groupDigits(p.price!)}\u00a0₸/${unitName(p.unit)} = ${groupDigits(p.amount!)}\u00a0₸',
     [kind, p.vendor, p.geography, p.date].whereType<String>().join(' · '),
     if (p.deliveryPending)
       tr3('配送待询价', 'Жеткізу бағасы қажет', 'Доставка: нужна цена',
@@ -96,11 +96,11 @@ String? _partChange(MarketLine now, MarketLine? was) {
   if (was.price != now.price) {
     parts.add(
         '${was.price == null ? pendingQuote : groupDigits(was.price!)} → '
-        '${now.price == null ? pendingQuote : groupDigits(now.price!)} ₸/${unitName(now.unit)}');
+        '${now.price == null ? pendingQuote : groupDigits(now.price!)}\u00a0₸/${unitName(now.unit)}');
   }
   if (was.amount != now.amount && parts.isNotEmpty) {
     parts.add(
-        '${groupDigits(was.amount ?? 0)} → ${groupDigits(now.amount ?? 0)} ₸');
+        '${groupDigits(was.amount ?? 0)} → ${groupDigits(now.amount ?? 0)}\u00a0₸');
   }
   return parts.isEmpty ? null : '$label: ${parts.join(' · ')}';
 }
@@ -497,8 +497,8 @@ class _MarketReviewState extends State<_MarketReview> {
                           title: Text(_partTitle(
                               parts.firstWhere((p) => p.id == r['id']))),
                           subtitle: Text((r['samples'] as num) == 0
-                              ? '${groupDigits(r['budget'] as num)} ₸ · ${r['reason']}'
-                              : '${groupDigits(r['budget'] as num)} → ${groupDigits(r['paid'] as num)} ₸ '
+                              ? '${groupDigits(r['budget'] as num)}\u00a0₸ · ${r['reason']}'
+                              : '${groupDigits(r['budget'] as num)} → ${groupDigits(r['paid'] as num)}\u00a0₸ '
                                   '(${(r['diff_percent'] as num).toStringAsFixed(1)}%) · ${r['reason']}')),
                     if (rows.isEmpty) Text(pendingQuote),
                   ]),
@@ -707,11 +707,11 @@ class _MarketReviewState extends State<_MarketReview> {
                             uz: "Loyiha takliflarini kiritish"))),
                   if (snapshot != null && preview != null) ...[
                     Text(
-                        '${snapshot['as_of']} · ${groupDigits(preview.marketSubtotal ?? 0)} ₸ · $pendingQuote ${preview.marketMissingCount}'),
+                        '${snapshot['as_of']} · ${groupDigits(preview.marketSubtotal ?? 0)}\u00a0₸ · $pendingQuote ${preview.marketMissingCount}'),
                     if (widget.saved != null &&
                         !identical(snapshot, widget.saved))
                       Text(
-                          '${tr3('上次采用', 'Алдыңғы баға', 'Ранее принято', 'Previously accepted', ky: 'Мурда кабыл алынган', uz: "Avval qabul qilingan")}: ${groupDigits(widget.preview(widget.saved!).marketSubtotal ?? 0)} ₸'),
+                          '${tr3('上次采用', 'Алдыңғы баға', 'Ранее принято', 'Previously accepted', ky: 'Мурда кабыл алынган', uz: "Avval qabul qilingan")}: ${groupDigits(widget.preview(widget.saved!).marketSubtotal ?? 0)}\u00a0₸'),
                     if (notice != null) Text(notice!),
                     Wrap(spacing: 8, children: [
                       TextButton(

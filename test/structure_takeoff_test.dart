@@ -190,18 +190,33 @@ void main() {
     });
 
     test('the walls and what they share come to the masonry of the house', () {
-      final g = deriveHouse(flat);
-      final e = price(flat);
-      var sum = 0.0;
-      for (final w in houseWalls(flat, g, inner: false)) {
-        for (final p in houseWallCost(flat, g, w, estimate: e).pieces) {
-          sum += p.budget
-              .where((l) => l.key == 'masonryExt')
-              .fold(0.0, (s, l) => s + l.amount);
+      double walls(HouseDocument d) {
+        final g = deriveHouse(d);
+        final e = price(d);
+        var sum = 0.0;
+        for (final w in houseWalls(d, g, inner: false)) {
+          for (final p in houseWallCost(d, g, w, estimate: e).pieces) {
+            sum += p.budget
+                .where((l) => l.key == 'masonryExt')
+                .fold(0.0, (s, l) => s + l.amount);
+          }
         }
+        return sum;
       }
-      expect(sum,
-          closeTo(e.lines.firstWhere((l) => l.key == 'masonryExt').total, 2));
+
+      double house(HouseDocument d) =>
+          price(d).lines.firstWhere((l) => l.key == 'masonryExt').total;
+      // A parapet no higher than the roof slab has no blocks.
+      final bare = run(flat, 'SetRoof', {
+        'roof': {
+          'type': 'flat',
+          'parapetHeight': flat.defaults.slabThickness
+        }
+      });
+      expect(walls(bare), closeTo(house(bare), 2));
+      // One that has them stands over the walls and is no wall of them.
+      expect(house(flat), greaterThan(house(bare)));
+      expect(walls(flat), closeTo(walls(bare), 0.02 * walls(bare)));
     });
   });
 
@@ -665,6 +680,8 @@ void main() {
   });
 
   test('a file asks for the newer app only when it needs it', () {
+    int schemaVersionOf(HouseDocument d) =>
+        (jsonDecode(encodeHouse(d)) as Map)['schemaVersion'] as int;
     expect(schemaVersionOf(flat), lessThan(7));
     expect(
         schemaVersionOf(run(flat, 'SetStructure', {

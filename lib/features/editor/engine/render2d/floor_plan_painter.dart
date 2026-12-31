@@ -139,6 +139,7 @@ class FloorPlanPainter extends CustomPainter {
       this.areaBasis = AreaBasis.clear,
       this.beforeDrag,
       this.selectedOpening,
+      this.openingMarks = const {},
       this.layered = false})
       : super(repaint: layered ? null : pulse);
 
@@ -151,6 +152,10 @@ class FloorPlanPainter extends CustomPainter {
   /// The door or window selected: the overlay shows how far it is from
   /// the walls at either side of it, as temporary dimensions do in CAD.
   final String? selectedOpening;
+
+  /// The names of the openings by id. With them the plan is one to set
+  /// openings out by: each is named and has its place in figures.
+  final Map<String, String> openingMarks;
 
   /// The language the labels were laid out in: they read it globally.
   final AppLang _lang = appLang;
@@ -983,6 +988,7 @@ class FloorPlanPainter extends CustomPainter {
     } else if (showDimensions) {
       drawDimensions(canvas, size, walls, width, depth);
     }
+    if (openingMarks.isNotEmpty) drawOpeningPlaces(canvas, size);
 
     // North arrow beside the top-right corner.
     if (showLabels) drawNorth(canvas, size, width, depth);

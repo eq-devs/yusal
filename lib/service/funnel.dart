@@ -18,6 +18,22 @@ abstract final class Funnel {
 
   static void postPublished() => _log('post_published');
 
+  /// A new link of a house for builders, not the same one sent again.
+  static void builderLinkCreated() => _log('builder_link_created');
+
+  /// The drawings handed over: the whole set as a PDF, or one plan.
+  static void drawingExported(DrawingFormat format) =>
+      _log('drawing_exported', {'format': format.name});
+
+  /// A builder's answer seen for the first time on this device.
+  static void builderPriceReceived() => _log('builder_price_received');
+
+  /// A builder's prices put into the estimate.
+  static void builderPricesUsed() => _log('builder_prices_used');
+
+  /// The first payment written down for a house, not every one.
+  static void firstPaymentRecorded() => _log('first_payment_recorded');
+
   /// [register] only where the call site knows it (the email form).
   static void signIn(SignInVia method, {bool? register}) => _log('sign_in', {
         'method': method.name,
@@ -65,6 +81,8 @@ enum DesignSource {
   variant,
   restore,
 }
+
+enum DrawingFormat { pdf, png }
 
 enum SignInVia { google, apple, email }
 

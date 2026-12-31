@@ -141,6 +141,13 @@ class ProjectStore {
         : {..._notBackedUp.value, id};
   }
 
+  /// Designs open in an editor. It holds a whole house of its own and saves
+  /// that over what is here, so no other house is put in place meanwhile.
+  final _open = <String>[];
+  void opened(String id) => _open.add(id);
+  void closed(String id) => _open.remove(id);
+  bool isOpen(String id) => _open.contains(id);
+
   /// Whether design [id] belongs to [account].
   Future<bool> ownedBy(String id, String account) async =>
       owners == null || (await owners!.load())?[id] == account;
@@ -188,11 +195,14 @@ class ProjectStore {
     }
   }
 
+  /// A design no one owns yet is open to whoever is signed in: the next
+  /// listing makes it theirs, and a save in between must not be refused.
   Future<void> _checkOwner(String id) async {
     final registry = owners;
     if (registry == null) return;
     final map = await registry.load();
-    if (map == null || map[id] != currentOwner?.call()) {
+    if (map == null ||
+        map[id] != null && map[id] != currentOwner?.call()) {
       throw const StorageFailure('NOT_FOUND', 'Design unavailable');
     }
   }
@@ -493,19 +503,19 @@ class ProjectStore {
   }
 
   /// Gives design [id] a new name; nothing else of it changes.
-  Future<void> renameProject(String id, String name) async {
-    final entry = _entries.where((e) => e.id == id).firstOrNull;
-    if (entry == null) return;
-    final doc = entry.document;
-    await saveProject(
-        id,
-        composeDocument(
-            Meta(
-                name: name,
-                createdAt: doc.meta.createdAt,
-                updatedAt: doc.meta.updatedAt),
-            extractDesignState(doc)));
-  }
+  Future<void> renameProject(String id, String name) => _inTurn(() async {
+        if (!_entries.any((e) => e.id == id)) return;
+        // Read in its turn: a newer house may just have been put in place.
+        final doc = await openProject(id);
+        await _save(
+            id,
+            composeDocument(
+                Meta(
+                    name: name,
+                    createdAt: doc.meta.createdAt,
+                    updatedAt: doc.meta.updatedAt),
+                extractDesignState(doc)));
+      });
 
   /// Whether design [id] was never saved since it was made: its stored
   /// copy still has the time it was made as its last change.
@@ -522,10 +532,51 @@ class ProjectStore {
     return text;
   }
 
+  /// Saves wait for each other: what one looks at is still there when it
+  /// writes.
+  Future<void> _saves = Future.value();
+
+  Future<T> _inTurn<T>(Future<T> Function() save) {
+    final next = _saves.then((_) => save());
+    _saves = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
+  /// Design [id] for an editor. It counts as open from before it is read,
+  /// and what is being written is written first: no other house comes
+  /// between the reading and the editor. The caller says [closed] once the
+  /// editor is gone.
+  Future<HouseDocument> openToEdit(String id) async {
+    opened(id);
+    var read = false;
+    try {
+      final document = await _inTurn(() => openProject(id));
+      read = true;
+      return document;
+    } finally {
+      if (!read) closed(id);
+    }
+  }
+
+  /// Whether the design on disk is no longer the one saved at [over].
+  Future<bool> _savedSince(String id, String over) async =>
+      (await openProject(id)).meta.updatedAt != over;
+
   /// [doc] in place of design [id], with the entries of its book that
-  /// [doc] lacks (another device's, brought in meanwhile).
-  Future<HouseDocument> saveProject(String id, HouseDocument doc) async {
-    await _checkOwner(id);
+  /// [doc] lacks (another device's, brought in meanwhile). With [over],
+  /// only while the design here is still the one saved then.
+  Future<HouseDocument> saveProject(String id, HouseDocument doc,
+          {String? over}) =>
+      _inTurn(() async {
+        await _checkOwner(id);
+        if (over != null && await _savedSince(id, over)) {
+          throw const StorageFailure('CHANGED', 'Saved again meanwhile');
+        }
+        return _save(id, doc);
+      });
+
+  /// [saveProject] for one whose turn it is.
+  Future<HouseDocument> _save(String id, HouseDocument doc) {
     final before = _entries.where((e) => e.id == id).firstOrNull;
     final whole = before == null ? doc : withEventsOf(doc, before.document);
     return _write(
@@ -540,15 +591,24 @@ class ProjectStore {
 
   /// Takes the account's copy [doc] of design [id] as it is, its time
   /// included. False, changing nothing, when the design here was saved
-  /// since [over].
+  /// since [over]. [otherHouse] says it is not the same house: then it is
+  /// not put under an open editor, and the one here is first kept as an
+  /// earlier version, however recent the last one is.
   Future<bool> takeCopy(String id, HouseDocument doc,
-      {required String over}) async {
-    await _checkOwner(id);
-    final now = _entries.where((e) => e.id == id).firstOrNull?.document;
-    if (now == null || now.meta.updatedAt != over) return false;
-    await _write(id, doc);
-    return true;
-  }
+          {required String over, bool otherHouse = false}) =>
+      _inTurn(() async {
+        await _checkOwner(id);
+        final now = await openProject(id);
+        if (now.meta.updatedAt != over) return false;
+        if (otherHouse) {
+          if (!await _keepVersion(id, now, always: true)) {
+            throw const StorageFailure('IO_ERROR', 'The old one was not kept');
+          }
+          if (isOpen(id)) return false;
+        }
+        await _write(id, doc);
+        return true;
+      });
 
   Future<HouseDocument> _write(String id, HouseDocument saved) async {
     final text = _checked(saved);
@@ -696,17 +756,21 @@ class ProjectStore {
     _notNewer(id);
     final doc = await readVersion(id, version);
     if (doc == null) return false;
-    final now = _entries.where((e) => e.id == id).firstOrNull?.document;
-    if (now != null && !await _keepVersion(id, now, always: true)) {
-      throw StateError('The current design was not kept');
-    }
-    await saveProject(
-        id,
-        now == null
-            ? doc
-            : withEventsOf(withSiteRecords(doc, now), doc));
-    corruptProjects.remove(id);
-    return true;
+    return _inTurn(() async {
+      await _checkOwner(id);
+      // Looked up in its turn: a newer house may just have been put in place.
+      final now = _entries.where((e) => e.id == id).firstOrNull?.document;
+      if (now != null && !await _keepVersion(id, now, always: true)) {
+        throw StateError('The current design was not kept');
+      }
+      await _save(
+          id,
+          now == null
+              ? doc
+              : withEventsOf(withSiteRecords(doc, now), doc));
+      corruptProjects.remove(id);
+      return true;
+    });
   }
 
   /// When design [id] was deleted, or null when it was not.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_layout.dart';
 import 'package:yusal/features/editor/engine/core/commands/house_wish.dart';
@@ -76,11 +77,8 @@ class HouseWish {
 ///
 /// With [draft] the first version is drawn on the spot, so a wish the
 /// house is too small for is turned down here, where it can be changed.
-///
-/// [gate] is asked when the house is to be raised (signing in, where the
-/// app wants it); refused, the questions stay open.
 Future<HouseWish?> showHouseWizard(BuildContext context,
-    {bool draft = false, Future<bool> Function(BuildContext)? gate}) {
+    {bool draft = false}) {
   final width = TextEditingController(text: '12');
   final depth = TextEditingController(text: '10');
   var floors = 1;
@@ -245,7 +243,7 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
                           const SizedBox(height: 16),
                           FilledButton(
                               key: const Key('wizard-go'),
-                              onPressed: () async {
+                              onPressed: () {
                                 final w = parseNumber(width.text);
                                 final d = parseNumber(depth.text);
                                 if (w == null ||
@@ -281,9 +279,9 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
                                       uz: 'Buncha xona bu oʻlchamdagi uyga sigʻmaydi. Baʼzi xonalarni olib tashlang, qavat qoʻshing yoki uyni kattalashtiring.'));
                                   return;
                                 }
-                                // Drawn now, before anyone is asked to sign
-                                // in: a wish that cannot be laid out is
-                                // said here, with the answers still open.
+                                // Drawn now: a wish that cannot be laid
+                                // out is said here, with the answers still
+                                // open.
                                 if (draft) {
                                   final why = _whyNot(wish);
                                   if (why != null) {
@@ -291,10 +289,6 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
                                     return;
                                   }
                                 }
-                                if (gate != null && !await gate(context)) {
-                                  return;
-                                }
-                                if (!context.mounted) return;
                                 Navigator.pop(
                                     context,
                                     HouseWish(
@@ -446,8 +440,10 @@ class _WishPreview extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                 Text(
-                    // To the thousand: the answers are rough, so is the sum.
-                    '≈ ${groupDigits((estimate.total / 1000).round() * 1000)} ${currencySymbol(estimate.currency)}',
+                    headlineTotal(
+                        estimate,
+                        (v) =>
+                            '${groupDigits((v / 1000).round() * 1000)}\u00a0${currencySymbol(estimate.currency)}'),
                     key: const Key('wish-cost'),
                     style: const TextStyle(
                         fontSize: 22,

@@ -554,6 +554,8 @@ extension PhoneLayoutPart on HouseEditorState {
                   // Upright, as the last thing in a bar.
                   icon: const RotatedBox(
                       quarterTurns: 1, child: Icon(YIcons.more, size: 22))),
+              // The lists of the cost are sums down to the foot.
+              if (tab == 'cost' && costPageTitle != null) const VoiceSlot(),
             ])),
               // Plan, 3D and the cost: one switch at the top, where the
               // eye starts, the same on each of them.

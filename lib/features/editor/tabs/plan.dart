@@ -4,17 +4,16 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/checks/check_engine.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
-import 'package:yusal/features/editor/engine/core/checks/construction_checks.dart';
-import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
-import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/util/safety_notes.dart';
 
 /// The 2D plan page: the drawing on a sheet with zoom buttons and a legend,
 /// the tool row and layer chips under it, and the card for the selection.
@@ -535,7 +534,7 @@ extension PlanTabPart on HouseEditorState {
       costChipLang = appLang;
       costChip = v <= 0
           ? ''
-          : '≈ ${costShort(v, e.currency)}';
+          : headlineTotal(e, (v) => costShort(v, e.currency));
     }
     return costChip;
   }
@@ -569,11 +568,7 @@ extension PlanTabPart on HouseEditorState {
       }
       count(r.level == 'important' ? Level.crit : Level.warn);
     }
-    for (final c in [
-      ...constructionChecks(doc, derived, nameOf: displayRoomName),
-      ...heatChecks(doc, heatLoss(doc, derived)),
-      ...siteChecks(doc, nameOf: siteItemName),
-    ]) {
+    for (final c in buildingChecks(doc, derived, nameOf: displayRoomName)) {
       if (ignoredIssues.contains(issueKey(c.code, c.floorId, c.title.$1))) {
         continue;
       }

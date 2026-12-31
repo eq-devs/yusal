@@ -670,21 +670,22 @@ class PlainTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Tokens.of(context);
     var wrap = 220.0;
+    TextStyle styleOf(TableCellData d, {bool head = false}) => head
+        ? TextStyle(
+            fontSize: 12,
+            color: t.muted,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.4)
+        : d.numeric
+            ? mono(
+                weight: d.bold ? FontWeight.w600 : FontWeight.w400,
+                color: d.color ?? (d.muted ? t.muted : t.ink))
+            : TextStyle(
+                fontSize: 13,
+                fontWeight: d.bold ? FontWeight.w700 : FontWeight.w400,
+                color: d.color ?? (d.muted ? t.muted : t.ink));
     Widget cell(TableCellData d, int column, {bool head = false}) {
-      final style = head
-          ? TextStyle(
-              fontSize: 12,
-              color: t.muted,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.4)
-          : d.numeric
-              ? mono(
-                  weight: d.bold ? FontWeight.w600 : FontWeight.w400,
-                  color: d.color ?? (d.muted ? t.muted : t.ink))
-              : TextStyle(
-                  fontSize: 13,
-                  fontWeight: d.bold ? FontWeight.w700 : FontWeight.w400,
-                  color: d.color ?? (d.muted ? t.muted : t.ink));
+      final style = styleOf(d, head: head);
       // Words wrap so tables fit phones; figures stay on one line.
       Widget text = d.numeric || head
           ? Text(d.text,
@@ -732,8 +733,82 @@ class PlainTable extends StatelessWidget {
       // (a table scrolled sideways cut the names off on the left).
       final fits = c.maxWidth.isFinite && columns <= 4;
       if (fits) wrap = c.maxWidth;
+      // The narrowest the column [i] can be with no word or figure cut.
+      double least(int i) {
+        var most = 0.0;
+        void measure(TableCellData d, {bool head = false}) {
+          final p = TextPainter(
+              text: TextSpan(
+                  text: d.text,
+                  style: DefaultTextStyle.of(context)
+                      .style
+                      .merge(styleOf(d, head: head))),
+              textScaler: MediaQuery.textScalerOf(context),
+              textDirection: Directionality.of(context))
+            ..layout();
+          final text = d.numeric ? p.maxIntrinsicWidth : p.minIntrinsicWidth;
+          p.dispose();
+          // With the cell's sides and, where it can be edited, the pencil.
+          most = math.max(
+              most, text.ceilToDouble() + 17 + (d.onTap == null ? 0 : 16));
+        }
+
+        if (header != null && i < header!.length) {
+          measure(TableCellData(header![i]), head: true);
+        }
+        for (final row in rows) {
+          if (i < row.length) measure(row[i]);
+        }
+        return most;
+      }
+
+      // The name keeps its longest word whole and four tenths of the width;
+      // figures that leave it less go under it.
+      final name = fits && columns > 0
+          ? math.max(least(0), c.maxWidth * 0.4)
+          : 0.0;
+      if (fits &&
+          columns > 1 &&
+          name + [for (var i = 1; i < columns; i++) least(i)].reduce((a, b) => a + b) >
+              c.maxWidth) {
+        return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final row in rows)
+                DecoratedBox(
+                    decoration: BoxDecoration(border: Border(bottom: border)),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (row.isNotEmpty) cell(row.first, 0),
+                          Wrap(children: [
+                            for (var i = 1; i < row.length; i++)
+                              Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (header != null &&
+                                        i < header!.length &&
+                                        header![i].isNotEmpty)
+                                      Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8),
+                                          child: Text(header![i],
+                                              style: styleOf(row[i],
+                                                  head: true))),
+                                    cell(row[i], i),
+                                  ]),
+                          ]),
+                        ])),
+            ]);
+      }
       final table = Table(
-          columnWidths: fits ? const {0: FlexColumnWidth()} : null,
+          columnWidths: fits
+              ? {
+                  0: MaxColumnWidth(
+                      FixedColumnWidth(name), const FlexColumnWidth())
+                }
+              : null,
           defaultColumnWidth: fits
               ? const IntrinsicColumnWidth()
               : const IntrinsicColumnWidth(flex: 1),

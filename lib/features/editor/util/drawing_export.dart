@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/block_layout.dart';
@@ -12,6 +13,7 @@ import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/materials.dart';
+import 'package:yusal/features/editor/engine/core/analysis/opening_marks.dart';
 import 'package:yusal/features/editor/engine/core/analysis/roof_sheets.dart';
 import 'package:yusal/features/editor/engine/core/analysis/site_analysis.dart';
 import 'package:yusal/features/editor/engine/core/analysis/utility_plan.dart';
@@ -24,8 +26,11 @@ import 'package:yusal/features/editor/engine/render2d/site_plan_painter.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 import 'package:yusal/features/editor/util/cut_list.dart';
+import 'package:yusal/features/editor/util/foundation_sections.dart';
 import 'package:yusal/features/editor/util/image_pdf.dart';
 import 'package:yusal/features/editor/util/layout_paint.dart';
+import 'package:yusal/features/editor/util/roof_layers.dart';
+import 'package:yusal/features/editor/util/safety_notes.dart';
 
 /// A drawing set to print or send to builders: A4 landscape sheets drawn
 /// with the app's own painters (plans, sections, 3D, site) and tables,
@@ -39,6 +44,10 @@ const sheetHeight = 1240.0;
 const _ink = Color(0xff1C2326);
 const _muted = Color(0xff5B666B);
 const _line = Color(0xffC8D0D2);
+const _alarm = Color(0xffA3260B);
+
+/// The safety line's place at the top right of a sheet.
+const _warningWidth = 740.0;
 
 /// What the sheets need from the editor besides the design.
 class DrawingInput {
@@ -76,6 +85,9 @@ class _Cell {
   final bool muted;
 }
 
+/// Collects the words of the sheets while [drawingSheetTexts] paints them.
+List<String>? _written;
+
 typedef _Draw = void Function(Canvas canvas, Rect area);
 
 class _Sheet {
@@ -92,6 +104,7 @@ TextPainter _tp(String text,
     double? maxWidth,
     int? maxLines,
     TextAlign align = TextAlign.left}) {
+  _written?.add(text);
   final style = monospace
       ? mono(size: size, weight: weight, color: color)
       : TextStyle(
@@ -300,7 +313,12 @@ void _paintSheet(
     x += w;
   }
   _text(c, sheet.title, Offset(frame.left + 24, frame.top + 18),
-      size: 26, weight: FontWeight.w700);
+      size: 26, weight: FontWeight.w700, maxWidth: 850, maxLines: 1);
+  // On every sheet, as each is printed and handed on by itself.
+  _text(c, safetyWarning, Offset(frame.right - 24 - _warningWidth, frame.top + 14),
+      weight: FontWeight.w700,
+      color: _alarm,
+      maxWidth: _warningWidth);
   const area = _sheetArea;
   c
     ..save()
@@ -320,7 +338,10 @@ void _fit(Canvas c, Rect area, CustomPainter painter, {double zoom = 1}) {
 }
 
 FloorPlanPainter _plan(DrawingInput input, int f,
-    {bool furniture = true, bool utilities = false, bool foundation = false}) {
+    {bool furniture = true,
+    bool utilities = false,
+    bool foundation = false,
+    bool setOut = false}) {
   final doc = input.doc;
   final g = input.derived.floors[f];
   final floor = doc.floors[f];
@@ -339,7 +360,10 @@ FloorPlanPainter _plan(DrawingInput input, int f,
           : basementLabel(doc.extras.basement!),
       areaBasis: doc.extras.areaBasis,
       northAngleDeg: doc.footprint.northAngleDeg,
-      viewportInsets: const EdgeInsets.fromLTRB(70, 70, 80, 70),
+      openingMarks: setOut ? openingMarks(input.derived) : const {},
+      viewportInsets: setOut
+          ? const EdgeInsets.fromLTRB(86, 86, 90, 60)
+          : const EdgeInsets.fromLTRB(70, 70, 80, 70),
       bearingMin: doc.extras.foundation.bearingMin,
       furniture: [
         for (final i in doc.extras.furniture)
@@ -367,6 +391,62 @@ void _flat(Canvas c, Rect area, double width, double height,
   final scale = math.min(area.width / width, area.height / height);
   paint((u, v) => Offset(area.left + u * scale, area.top + (height - v) * scale),
       scale);
+}
+
+/// The first sheet: what the plot and the house's own checks ask for. The
+/// reasons go in as far as they fit; every title does.
+void _paintWarnings(Canvas c, Rect area, DrawingInput input) {
+  final doc = input.doc;
+  var y = area.top;
+  for (final line in [assumedSizes, seismicNote(doc.extras.cost.region)]) {
+    y += _text(c, line, Offset(area.left, y),
+            size: 19, weight: FontWeight.w600, maxWidth: area.width) +
+        8;
+  }
+  y += 14;
+  final items = warningsByTitle(doc, input.derived, nameOf: input.roomName);
+  final colW = (area.width - 40) / 2;
+  final height = area.bottom - y;
+  // As large as they fit in two columns: with the reasons, else the titles
+  // alone, else smaller.
+  for (final (size, reasons) in const [
+    (17.0, true),
+    (15.0, true),
+    (13.0, true),
+    (17.0, false),
+    (13.0, false),
+    (9.0, false),
+    (6.0, false),
+  ]) {
+    final blocks = [
+      for (final e in items)
+        (
+          _tp('${e.title}${e.times > 1 ? ' × ${e.times}' : ''}',
+              size: size, weight: FontWeight.w700, maxWidth: colW),
+          reasons && e.text.isNotEmpty
+              ? _tp(e.text, size: size - 2, color: _muted, maxWidth: colW)
+              : null
+        )
+    ];
+    final at = <Offset>[];
+    var column = 0;
+    var top = 0.0;
+    for (final (title, text) in blocks) {
+      final h = title.height + (text == null ? 0 : text.height + 2);
+      if (top > 0 && top + h > height) {
+        column++;
+        top = 0;
+      }
+      at.add(Offset(area.left + column * (colW + 40), y + top));
+      top += h + size * 0.8;
+    }
+    if (column > 1 && size > 6) continue;
+    for (final (i, (title, text)) in blocks.indexed) {
+      title.paint(c, at[i]);
+      text?.paint(c, at[i] + Offset(0, title.height + 2));
+    }
+    return;
+  }
 }
 
 List<_Sheet> _sheets(DrawingInput input) {
@@ -404,8 +484,15 @@ List<_Sheet> _sheets(DrawingInput input) {
   ];
   final roomFlex = multi ? [3.0, 2.0, 2.0] : [3.0, 2.0];
 
-  // 1. Cover: the house in 3D and the main figures.
-  sheets.add(_Sheet(
+  // First, what has to be settled before anyone builds from the rest.
+  sheets
+    ..add(_Sheet(
+      tr3('施工前必须解决', 'Құрылысқа дейін шешу керек', 'Решить до начала стройки',
+          'Settle before building', ky: 'Курулушка чейин чечүү керек', uz: 'Qurilishdan oldin hal qiling'),
+      (c, area) => _paintWarnings(c, area, input)))
+
+  // Cover: the house in 3D and the main figures.
+    ..add(_Sheet(
       tr3('总说明与效果图', 'Жалпы мәлімет және көрініс',
           'Общие сведения и визуализация',
           'Overview and rendering', ky: 'Жалпы көрүнүш жана сүрөт', uz: 'Umumiy koʻrinish va tasvir'), (c, area) {
@@ -457,13 +544,12 @@ List<_Sheet> _sheets(DrawingInput input) {
       ),
       (tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'), roofName),
       (
-        tr3('条形基础', 'Таспалы іргетас', 'Ленточный фундамент', 'Strip foundation', ky: 'Тасма пайдубал', uz: 'Lentali poydevor'),
-        '${x.foundation.width} × ${x.foundation.height}'
-      ),
+        costStageShortName('found'),
+        '${foundationTypeName(x.foundation.type)} · ${foundationSize(x.foundation)} *'),
       if (input.prices)
         (
         tr3('预算合计', 'Смета барлығы', 'Итого по смете', 'Estimate total', ky: 'Сметанын жыйынтыгы', uz: 'Smeta jami'),
-        '${cost.complete ? '' : '≥ '}$sym ${groupDigits(cost.total)}'
+        headlineTotal(cost, (v) => '$sym ${groupDigits(v)}')
       ),
       (
         tr3('设计热负荷', 'Жылу жүктемесі', 'Тепловая нагрузка', 'Heat load', ky: 'Жылуулук жүгү', uz: 'Issiqlik yuklamasi'),
@@ -471,7 +557,9 @@ List<_Sheet> _sheets(DrawingInput input) {
       ),
       (tr3('建议锅炉', 'Қазандық', 'Рекомендуемый котёл', 'Recommended boiler', ky: 'Сунушталган казан', uz: 'Tavsiya etilgan qozon'), '${loss.boilerKw} kW'),
     ]);
-    y += 20;
+    y += 4 + _text(c, starNote, Offset(side.left, y),
+        size: 13, color: _alarm, maxWidth: side.width);
+    y += 16;
     _heading(c, Offset(side.left, y), tr3('房间', 'Бөлмелер', 'Комнаты', 'Rooms', ky: 'Бөлмөлөр', uz: 'Xonalar'));
     y += 30;
     _table(c, Rect.fromLTRB(side.left, y, side.right, side.bottom), roomHeader,
@@ -484,7 +572,7 @@ List<_Sheet> _sheets(DrawingInput input) {
   for (var f = 0; f < doc.floors.length; f++) {
     sheets.add(_Sheet(
         '${input.floorName(doc.floors[f].name)} ${tr3('平面图', 'жоспары', 'план', 'plan', ky: 'план', uz: 'reja')}',
-        (c, area) => _fit(c, area, _plan(input, f), zoom: 1.25)));
+        (c, area) => _fit(c, area, _plan(input, f, setOut: true), zoom: 1.25)));
   }
 
   // 3. Electrical, water and heating points.
@@ -566,43 +654,22 @@ List<_Sheet> _sheets(DrawingInput input) {
           zoom: 1.2);
       final side =
           Rect.fromLTRB(plan.right + 30, area.top, area.right, area.bottom);
-      final section = FoundationSectionPainter(
-          Tokens.light, f0, doc.defaults.outerWallThickness, {
-        'ground': tr3('室外地面', 'жер беті', 'уровень земли', 'ground level', ky: 'жер деңгээли', uz: 'yer sathi'),
-        'wall':
-            '${tr3('外墙', 'Сыртқы қабырға', 'Толщина наружной стены', 'Outer wall thickness', ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi')} ${doc.defaults.outerWallThickness}',
-        'damp': tr3('水平防水：2 层卷材', 'Көлденең гидрооқшау: 2 қабат',
-            'Горизонтальная гидроизоляция: 2 слоя рулонного материала',
-            'Damp-proof course: 2 layers of roll membrane', ky: 'Гидроизоляция: 2 катмар рулон мембрана', uz: 'Gidroizolyatsiya: 2 qatlam rulonli membrana'),
-        'topBars':
-            '${tr3('上部纵筋', 'Үстіңгі арматура', 'Верхняя арматура', 'Top rebar', ky: 'Үстүнкү арматура', uz: 'Yuqori armatura')} ${f0.topBars}Ø${f0.barDia}',
-        'floor': tr3('地坪（见地坪构造）', 'Еден (еден құрылымын қараңыз)',
-            'Пол (см. конструкцию пола)',
-            'Floor (see floor build-up)', ky: 'Пол (пол катмарларын караңыз)', uz: 'Pol (pol qatlamlariga qarang)'),
-        'stirrups':
-            '${tr3('箍筋', 'Қамыт', 'Хомут', 'Stirrup', ky: 'Хомут', uz: 'Xomut')} Ø${f0.stirrupDia} @${f0.stirrupStep}',
-        'concrete': '${tr3('混凝土', 'Бетон', 'Бетон', 'Concrete', ky: 'Бетон', uz: 'Beton')} ${f0.concrete}',
-        'bottomBars':
-            '${tr3('下部纵筋', 'Астыңғы арматура', 'Нижняя арматура', 'Bottom rebar', ky: 'Астыңкы арматура', uz: 'Pastki armatura')} ${f0.bottomBars}Ø${f0.barDia}',
-        'cover':
-            '${tr3('保护层', 'Қорғаныш қабаты', 'Защитный слой', 'Cover', ky: 'Коргоочу катмар', uz: 'Himoya qatlami')} ${f0.cover} $unitMm',
-        'cushion':
-            '${tr3('砂砾石垫层', 'Құм-қиыршық', 'Песчано-гравийная подушка', 'Sand and gravel bed', ky: 'Кум-шагыл төшөмө', uz: 'Qum-shagʻal toʻshama')} ${f0.cushion}',
-        'blind': tr3(
-            '保温散水 1000 · 下铺 XPS 50',
-            'Жылы отмостка 1000 · астында XPS 50',
-            'Утеплённая отмостка 1000 · снизу XPS 50',
-            'Insulated apron 1000 · XPS 50 below', ky: 'Жылуу отмостка 1000 · астында XPS 50', uz: 'Isitilgan otmostka 1000 · ostida XPS 50'),
-        'xps': tr3('XPS 50 + 沥青防水', 'XPS 50 + битум', 'XPS 50 + битум', 'XPS 50 + bitumen', ky: 'XPS 50 + битум', uz: 'XPS 50 + bitum'),
-      });
-      final h = math.min(
-          side.height * 0.55, side.width * section.viewH / section.viewW);
-      final w = h * section.viewW / section.viewH;
-      c
-        ..save()
-        ..translate(side.left, side.top);
-      section.paint(c, Size(w, h));
-      c.restore();
+      final strip = f0.type != FoundationType.slab;
+      final partitions = strip && f0.partitions && fd.partitionLength > 0;
+      var y = side.top;
+      for (final (title, section, most)
+          in foundationSections(doc, partitions: partitions)) {
+        _heading(c, Offset(side.left, y), title);
+        y += 30;
+        final h = math.min(
+            side.height * most, side.width * section.viewH / section.viewW);
+        c
+          ..save()
+          ..translate(side.left, y);
+        section.paint(c, Size(h * section.viewW / section.viewH, h));
+        c.restore();
+        y += h + 12;
+      }
       final rebar = (fd.mainBarLength / 1000 * barKgPerM(f0.barDia) +
               fd.partitionBarLength / 1000 * barKgPerM(f0.partitionBarDia) +
               fd.stirrupLength / 1000 * barKgPerM(f0.stirrupDia) +
@@ -610,14 +677,33 @@ List<_Sheet> _sheets(DrawingInput input) {
                   1000 *
                   barKgPerM(f0.partitionStirrupDia)) /
           1000;
+      _text(c, assumedSizes, Offset(side.left, y),
+          size: 14, weight: FontWeight.w700, color: _alarm, maxWidth: side.width);
       _figures(
           c,
-          Rect.fromLTRB(side.left, side.top + h + 24, side.right, side.bottom),
+          Rect.fromLTRB(side.left, y + 34, side.right, side.bottom),
           [
-            (
-              tr3('基础长度', 'Іргетас ұзындығы', 'Длина фундамента', 'Foundation length', ky: 'Пайдубалдын узундугу', uz: 'Poydevor uzunligi'),
-              '${_n((fd.mainLength + fd.partitionLength) / 1000)} $unitM'
-            ),
+            if (strip) ...[
+              (
+                '$underBearing · ${f0.width} × ${f0.height} · ${_n(fd.mainLength / 1000)} $unitM',
+                '${_n(fd.mainLength * f0.width * f0.height / 1e9)} $unitM3'
+              ),
+              if (partitions)
+                (
+                  '$underPartitions · ${f0.partitionWidth} × ${f0.partitionHeight} · ${_n(fd.partitionLength / 1000)} $unitM',
+                  '${_n(fd.partitionLength * f0.partitionWidth * f0.partitionHeight / 1e9)} $unitM3'
+                ),
+              if (fd.piles.isNotEmpty)
+                (
+                  '${tr3('桩', 'Қадалар', 'Сваи', 'Piles', ky: 'Казыктар', uz: 'Qoziqlar')} Ø${f0.pileDia} × ${f0.pileDepth} · ${fd.piles.length}',
+                  '${_n(fd.pileConcrete / 1e9)} $unitM3'
+                ),
+            ] else
+              (
+                tr3('筏板厚度', 'Плита қалыңдығы', 'Толщина плиты', 'Slab thickness',
+                    ky: 'Плитанын калыңдыгы', uz: 'Plita qalinligi'),
+                '${f0.slabThickness} $unitMm'
+              ),
             (
               tr3('混凝土 (+3%)', 'Бетон (+3%)', 'Бетон (+3%)', 'Concrete (+3%)', ky: 'Бетон (+3%)', uz: 'Beton (+3%)'),
               '${_n(fd.concrete * 1.03 / 1e9)} $unitM3'
@@ -645,27 +731,40 @@ List<_Sheet> _sheets(DrawingInput input) {
     // 5. Wall, roof and floor build-ups.
     ..add(_Sheet(tr3('构造做法', 'Құрылым шешімдері', 'Конструктивные решения', 'Construction details', ky: 'Конструкция деталдары', uz: 'Konstruksiya tafsilotlari'),
         (c, area) {
+      final roof = builtRoof(doc);
       final groups = [
         (
           '${tr3('外墙', 'Сыртқы қабырға', 'Толщина наружной стены', 'Outer wall thickness', ky: 'Сырткы дубалдын калыңдыгы', uz: 'Tashqi devor qalinligi')} · U ${_n(loss.wallU, 2)}',
           x.wallLayers,
+          null,
           true
         ),
-        ('$roofName · U ${_n(loss.roofU, 2)}', x.roofLayers, false),
+        // The U of the heat sheet is worked out from the layers of the
+        // document, which a pitched roof is not built of.
+        (
+          doc.roof.pitched ? roofName : '$roofName · U ${_n(loss.roofU, 2)}',
+          [for (final l in roof) l.layer],
+          [for (final l in roof) l.name],
+          false
+        ),
         (
           '${tr3('首层地面', 'Бірінші қабат едені', 'Пол первого этажа', 'Ground floor build-up', ky: 'Биринчи кабаттын полунун катмарлары', uz: 'Birinchi qavat poli qatlamlari')} · U ${_n(loss.floorU, 2)}',
           x.floorLayers,
+          null,
           false
         ),
       ];
       final colW = (area.width - 2 * 30) / 3;
       for (var i = 0; i < groups.length; i++) {
-        final (title, layers, horizontal) = groups[i];
+        final (title, layers, named, horizontal) = groups[i];
         final col = Rect.fromLTWH(
             area.left + i * (colW + 30), area.top, colW, area.height);
         _heading(c, col.topLeft,
-            '$title · ${layers.fold(0, (s, l) => s + l.thickness)} $unitMm');
-        final names = [for (final l in layers) tr(l.name, l.nameKk)];
+            named != null && doc.roof.pitched
+                ? title
+                : '$title · ${layers.fold(0, (s, l) => s + l.thickness)} $unitMm');
+        final names =
+            named ?? [for (final l in layers) tr(l.name, l.nameKk)];
         final SectionPainter painter = horizontal
             ? WallSectionPainter(Tokens.light, layers, names,
                 outside: tr3('室外', 'Сырты', 'Снаружи', 'Outside', ky: 'Сырты', uz: 'Tashqari'),
@@ -689,11 +788,12 @@ List<_Sheet> _sheets(DrawingInput input) {
               'λ'
             ],
             [
-              for (final l in layers)
+              for (final (i, l) in layers.indexed)
                 [
-                  _Cell(tr(l.name, l.nameKk)),
-                  _Cell('${l.thickness}', numeric: true),
-                  _Cell(dec((l.conductivity / 1000).toStringAsFixed(3)),
+                  _Cell(names[i]),
+                  _Cell(l.thickness == 0 ? '—' : '${l.thickness}',
+                      numeric: true),
+                  _Cell(l.thickness == 0 ? '—' : dec((l.conductivity / 1000).toStringAsFixed(3)),
                       numeric: true),
                 ]
             ],
@@ -707,23 +807,17 @@ List<_Sheet> _sheets(DrawingInput input) {
 
   // 6. Door and window schedule; room areas.
   final openingRows = <List<_Cell>>[];
-  var doorNo = 0;
-  var windowNo = 0;
+  final marks = openingMarks(derived);
   for (var f = 0; f < doc.floors.length; f++) {
     for (final p in derived.floors[f].openings) {
       final o = p.opening;
-      final door = o.kind != OpeningKind.window;
       openingRows.add([
-        _Cell(door ? 'M${++doorNo}' : 'C${++windowNo}', bold: true),
+        _Cell(marks[o.id]!, bold: true),
         if (multi) _Cell(input.floorName(doc.floors[f].name), muted: true),
         _Cell(input.openingLabel(p, f)),
         _Cell('${o.width} × ${o.height}', numeric: true),
         _Cell(o.sill == 0 ? '—' : '${o.sill}', numeric: true),
-        _Cell(switch (o) {
-          DoorOpening() => tr3('平开门', 'Ашылмалы есік', 'Распашная дверь', 'Hinged door', ky: 'Ачылма эшик', uz: 'Ochiladigan eshik'),
-          SlidingOpening() => tr3('推拉门', 'Сырғымалы есік', 'Раздвижная дверь', 'Sliding door', ky: 'Жылма эшик', uz: 'Surma eshik'),
-          WindowOpening() => tr3('窗', 'Терезе', 'Окно', 'Window', ky: 'Терезе', uz: 'Deraza'),
-        }),
+        _Cell(openingTypeName(o.kind)),
       ]);
     }
   }
@@ -791,6 +885,7 @@ List<_Sheet> _sheets(DrawingInput input) {
 
   // 7. Budget.
   final costRows = <List<_Cell>>[];
+  final assumed = assumedKeys(cost);
   // What holds the house up and is not in the sum, before the sum.
   for (final g in cost.gaps.entries) {
     costRows.add([
@@ -812,7 +907,7 @@ List<_Sheet> _sheets(DrawingInput input) {
     for (final l in lines) {
       costRows.add([
         _Cell(
-            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}',
+            '   ${l.custom ? l.name! : costLineName(l.key)}${l.estimated ? tr3(' (估)', ' (шамамен)', ' (прибл.)', ' (approx.)', ky: ' (болжол менен)', uz: ' (taxminan)') : ''}${assumed.contains(l.key) ? ' *' : ''}',
             muted: l.estimated),
         _Cell(
             '${_n(l.quantity, l.quantity >= 100 ? 0 : 2)} ${l.custom ? l.unit : unitName(l.unit)}',
@@ -861,9 +956,8 @@ List<_Sheet> _sheets(DrawingInput input) {
     [
       _Cell(tr3('可能的区间', 'Ықтимал аралық', 'Возможный диапазон', 'Likely range', ky: 'Мүмкүн болгон аралык', uz: 'Ehtimoliy oraliq'), muted: true),
       const _Cell(''),
-      const _Cell(''),
-      _Cell('${groupDigits(cost.low)} – ${groupDigits(cost.high)}',
-          numeric: true, muted: true)
+      _Cell('${groupDigits(cost.low)} –', numeric: true, muted: true),
+      _Cell(groupDigits(cost.high), numeric: true, muted: true)
     ],
   ]);
   const costPerColumn = 31;
@@ -899,6 +993,14 @@ List<_Sheet> _sheets(DrawingInput input) {
           'Бағалар — мысал не пайдаланушы енгізгені, көлемдер модельден есептелген. Тек бағалау және құрылысшымен сөйлесу үшін.',
           'Цены — примерные или введённые пользователем, объёмы рассчитаны по модели; изменения сверх запаса на отходы не учтены. Только для оценки и обсуждения со строителями.',
           "Prices are approximate or entered by you; quantities come from the model; changes beyond the waste allowance aren't included. For estimates and talks with builders only.", ky: 'Баалар болжолдуу же сиз киргизгенсиз; көлөмдөр моделден алынат; ысырап чегинен ашкан өзгөртүүлөр кирбейт. Эсеп-кысап жана куруучулар менен сүйлөшүү үчүн гана.', uz: 'Narxlar taxminiy yoki siz kiritgansiz; miqdorlar modeldan olinadi; isrof meʼyoridan ortiq oʻzgarishlar kirmaydi. Faqat hisob-kitob va quruvchilar bilan muzokara uchun.');
+      if (page == (costColumns / 2).ceil() - 1) {
+        _text(c, leftOutText(doc, cost), Offset(area.left, area.bottom - 66),
+            weight: FontWeight.w600, maxWidth: area.width, maxLines: 2);
+      }
+      if (page == 0) {
+        _text(c, starNote, Offset(area.left, area.bottom - 92),
+            size: 13, color: _alarm);
+      }
       _text(c, note, Offset(area.left, area.bottom - 22),
           size: 12, color: _muted, maxWidth: area.width, maxLines: 1);
     }));
@@ -917,7 +1019,8 @@ List<_Sheet> _sheets(DrawingInput input) {
       ]);
     }
     buyRows.add([
-      _Cell('   ${buyName(l.key)}${l.detail.isEmpty ? '' : ' ${l.detail}'}',
+      _Cell(
+          '   ${buyName(l.key)}${l.detail.isEmpty ? '' : ' ${l.detail}'}${assumedLine(l.stage, l.key) ? ' *' : ''}',
           muted: l.estimated),
       _Cell(
           '${l.unit == 'pcs' ? '${l.quantity.round()}' : _n(l.quantity, l.quantity >= 100 ? 0 : 2)} ${unitName(l.unit)}',
@@ -951,6 +1054,10 @@ List<_Sheet> _sheets(DrawingInput input) {
             ],
             chunk,
             [4, 2.2, 2.2]);
+      }
+      if (page == 0) {
+        _text(c, starNote, Offset(area.left, area.bottom - 18),
+            size: 13, color: _alarm);
       }
     }));
   }
@@ -1352,6 +1459,27 @@ List<DrawingSheet> drawingSheets(DrawingInput input) {
     for (final (i, s) in sheets.indexed)
       DrawingSheet._(
           s.title, (c) => _paintSheet(c, s, input, i + 1, sheets.length))
+  ];
+}
+
+/// The words on each sheet of the set as it is painted, for tests: the
+/// PDF itself holds pictures.
+@visibleForTesting
+List<List<String>> drawingSheetTexts(DrawingInput input) {
+  final sheets = drawingSheets(input);
+  return [
+    for (final s in sheets)
+      () {
+        final words = _written = <String>[];
+        try {
+          final recorder = ui.PictureRecorder();
+          s.paint(Canvas(recorder));
+          recorder.endRecording().dispose();
+        } finally {
+          _written = null;
+        }
+        return words;
+      }()
   ];
 }
 

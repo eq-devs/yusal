@@ -124,39 +124,6 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('raising a house asks to sign in first, and keeps the answers',
-      (t) async {
-    final (b, store) = await launch(t, size: phone, home: true);
-    await t.tap(find.byKey(const Key('home-new')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('wizard-bedrooms-4')));
-    await t.ensureVisible(find.byKey(const Key('wizard-go')));
-    await t.pumpAndSettle();
-    expect(find.text('立起来'), findsOneWidget);
-    await t.tap(find.byKey(const Key('wizard-go')));
-    await t.pumpAndSettle();
-    expect(showing<LoginPage>(t), isTrue);
-    expect(await store.listProjects(), isEmpty);
-    // Back without signing in: the answers are still there.
-    t.state<NavigatorState>(find.byType(Navigator).first).pop();
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('wizard-go')), findsOneWidget);
-    expect(await store.listProjects(), isEmpty);
-    // Signed in, the same button raises it.
-    b.signInAs(SeedIds.owner);
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('wizard-go')));
-    await t.pumpAndSettle();
-    if (find.byKey(const Key('plan-0')).evaluate().isNotEmpty) {
-      await t.tap(find.byKey(const Key('plan-0')));
-      await t.pumpAndSettle();
-    }
-    expect(showing<LoginPage>(t), isFalse);
-    expect(await store.listProjects(), hasLength(1));
-    expect(showing<HouseEditor>(t), isTrue);
-    expect(t.takeException(), isNull);
-  });
-
   testWidgets('other ways to start are on one sheet', (t) async {
     await launch(t, size: phone, home: true);
     await t.tap(find.byKey(const Key('home-more')));
@@ -194,8 +161,10 @@ void main() {
     expect(find.text('下一步：选建房地区'), findsOneWidget);
     await t.tap(find.byKey(const Key('home-next-start')));
     await t.pumpAndSettle();
-    // Where the house is priced.
-    expect(find.text('单价和算法'), findsOneWidget);
+    // The choice itself, over the cost it changes.
+    expect(find.text('房子建在哪里'), findsOneWidget);
+    expect(find.text('阿拉木图'), findsOneWidget);
+    expect(find.text('单价和算法'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

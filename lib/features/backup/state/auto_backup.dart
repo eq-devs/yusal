@@ -13,9 +13,11 @@ import 'package:yusal/service/storage/project_store.dart';
 
 /// Keeps the account's copy of every design up to date by itself: each save
 /// is uploaded once the hand rests, and whatever a listing finds changed
-/// since the last upload follows. Entries of the site book written on two
-/// devices are put together, by their ids; a design whose house also changed
-/// on another device is left alone, and the backup page asks which to keep.
+/// since the last upload follows. A house changed on another device alone is
+/// taken from the account, and the one here stays as an earlier version.
+/// Entries of the site book written on two devices are put together, by
+/// their ids; a house changed on both is left alone, and the backup page
+/// asks which to keep.
 class AutoBackup {
   AutoBackup(this.store, this.backups,
       {required this.account,
@@ -36,10 +38,13 @@ class AutoBackup {
   /// How long to wait after a lost connection.
   final Duration retry;
 
-  /// How often at most a listing asks whether another device wrote in the
-  /// book of a design kept here.
+  /// How often at most a listing asks whether another device changed a
+  /// design kept here.
   final Duration look;
   final _sinceLook = Stopwatch();
+
+  /// The account last looked for.
+  String? _lookedFor;
 
   /// Designs whose copy in the account is not the one last synced.
   final _changedThere = <String>{};
@@ -77,7 +82,8 @@ class AutoBackup {
       final mark = await BackupMarks.read(e.id, account: me);
       if (mark == e.document.meta.updatedAt) {
         store.setBackedUp(e.id, true);
-        continue;
+        // Left for later while it was open.
+        if (!_changedThere.contains(e.id)) continue;
       }
       _waiting[e.id] = me;
       _after(rest);
@@ -86,20 +92,18 @@ class AutoBackup {
   }
 
   Future<void> _lookThere(String me, List<ProjectEntry> mine) async {
-    // Only a house being built has a book two people may write in.
-    final books = {
-      for (final e in mine)
-        if (e.document.extras.cost.details.events.isNotEmpty) e.id
-    };
-    if (books.isEmpty || _sinceLook.isRunning && _sinceLook.elapsed < look) {
+    final here = {for (final e in mine) e.id};
+    if (here.isEmpty ||
+        me == _lookedFor && _sinceLook.isRunning && _sinceLook.elapsed < look) {
       return;
     }
+    _lookedFor = me;
     _sinceLook
       ..reset()
       ..start();
     try {
       for (final b in await backups.backups()) {
-        if (!books.contains(b.projectId)) continue;
+        if (!here.contains(b.projectId)) continue;
         final mark = await BackupMarks.read(b.projectId, account: me);
         if (mark == null || mark == b.designUpdatedAt) continue;
         _changedThere.add(b.projectId);
@@ -145,7 +149,8 @@ class AutoBackup {
         await _send(owner, id);
         store.setBackedUp(id, true);
       } on StorageFailure {
-        // Deleted since, or unreadable: the list says so already.
+        // Deleted since, or unreadable: the list says so already. Saved
+        // since: that save is waiting its turn.
       } on ApiFailure catch (e, s) {
         if (e.code == ApiCodes.notSignedIn) continue;
         if (e.code == ApiCodes.conflict) {
@@ -171,12 +176,17 @@ class AutoBackup {
     final updatedAt = doc.meta.updatedAt;
     var mark = await BackupMarks.read(id, account: owner);
     if (_changedThere.contains(id)) {
+      if (mark == updatedAt && store.isOpen(id)) return;
       final cloud = await backups.backup(id);
       _changedThere.remove(id);
       if (cloud != null && cloud.designUpdatedAt != mark) {
         final sent = await BackupMarks.readSent(id, account: owner);
         // Not this device's own copy, stored without an answer.
-        if (cloud.designUpdatedAt != sent) return _join(owner, id, doc, cloud);
+        if (cloud.designUpdatedAt != sent) {
+          return mark == updatedAt
+              ? _take(owner, id, doc, cloud)
+              : _join(owner, id, doc, cloud);
+        }
       }
     }
     if (mark == updatedAt) return;
@@ -225,6 +235,20 @@ class AutoBackup {
     return true;
   }
 
+  /// Only [cloud] changed since it and [doc] here were one.
+  Future<void> _take(
+      String owner, String id, HouseDocument doc, BackupRecord cloud) async {
+    final theirs = loadHouse(utf8.encode(cloud.houseText)).document;
+    // Of a later version of the app, or damaged: the backup page says so.
+    if (theirs == null) throw const ApiFailure(ApiCodes.conflict);
+    if (account() != owner) return;
+    if (!await takeNewer(store, id,
+        mine: doc, theirs: theirs, account: owner)) {
+      // Opened or saved while it was on its way: the next listing looks.
+      _changedThere.add(id);
+    }
+  }
+
   /// [doc] here and [cloud] both changed since they were one. The same
   /// house with other entries in its book becomes one with all of them, on
   /// both sides; anything else is the user's to settle.
@@ -237,12 +261,17 @@ class AutoBackup {
     final whole = withEventsOf(theirs, doc);
     if (identical(whole, theirs)) {
       // The account has all there is here.
-      if (!await store.takeCopy(id, theirs, over: doc.meta.updatedAt)) return;
+      if (!await store.takeCopy(id, theirs, over: doc.meta.updatedAt)) {
+        throw const StorageFailure('CHANGED', 'Saved again meanwhile');
+      }
       await BackupMarks.write(id, theirs.meta.updatedAt, account: owner);
       return;
     }
     if (account() != owner) return;
-    final saved = await store.saveProject(id, whole);
+    // Saved again while the copy was on its way, it is not written over:
+    // that save is sent, or asked about, in its turn.
+    final saved =
+        await store.saveProject(id, whole, over: doc.meta.updatedAt);
     if (!await _upload(owner, id, saved, cloud.designUpdatedAt)) return;
     await BackupMarks.write(id, saved.meta.updatedAt, account: owner);
   }

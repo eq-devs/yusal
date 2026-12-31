@@ -11,7 +11,9 @@ import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/util/cut_list.dart';
+import 'package:yusal/features/editor/util/safety_notes.dart';
 import 'package:yusal/features/editor/util/xlsx.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// Who a paper is for: the family sees everything; a shop gets quantities
@@ -36,7 +38,7 @@ class WorkbookInput {
 }
 
 Uint8List buildCostWorkbook(WorkbookInput input, CostPaper paper) =>
-    writeXlsx(costSheets(input, paper));
+    writeXlsx(costSheets(input, paper), onEachPage: safetyWarning);
 
 double _r(double v) => (v * 100).round() / 100;
 double _exact(double v) => (v * 1e6).round() / 1e6;
@@ -86,6 +88,8 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
       tr3('汇总', 'Жиынтық', 'Сводка', 'Summary', ky: 'Жыйынтык', uz: 'Xulosa'),
       [
         [doc.meta.name, null],
+        [safetyWarning],
+        [seismicNote(cost.region)],
         [_date, input.date],
         [
           tr3('建筑面积', 'Жалпы аудан', 'Общая площадь', 'Floor area',
@@ -108,6 +112,7 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           [_labour, e.labour.round()],
           [_reserve, e.contingency.round()],
           [_total, e.total.round()],
+          [leftOutText(doc, e)],
           [
             tr3('没有价格的材料', 'Бағасы жоқ материалдар', 'Материалы без цены',
                 'Materials without a price',
@@ -126,7 +131,9 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
             e.examplePrices
           ],
         ],
-      ]);
+      ],
+      // The warning stays in view with the name.
+      head: 3);
 
   final parts = XlsxSheet(
       tr3('构件', 'Бөліктер', 'Конструкции', 'Parts',
@@ -193,7 +200,12 @@ List<XlsxSheet> costSheets(WorkbookInput input, CostPaper paper) {
           if (!inquiry || toBuy[orderKey(c)]!.quantity > 0) [
             costStageName(c.line.stage, seven: e.sevenStages),
             buyName(c.line.key),
-            c.line.detail,
+            assumedLine(c.line.stage, c.line.key)
+                ? [
+                    if (c.line.detail.isNotEmpty) c.line.detail,
+                    assumedNote
+                  ].join(', ')
+                : c.line.detail,
             _r(inquiry
                 ? toBuy[orderKey(c)]!.quantity
                 : owner

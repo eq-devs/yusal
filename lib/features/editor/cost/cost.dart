@@ -1,4 +1,5 @@
 import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
+import 'package:yusal/features/editor/cost/region_prices.dart';
 import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
@@ -8,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
@@ -92,16 +94,26 @@ extension CostTabPart on HouseEditorState {
         priceBookOld = old;
         costChipFor = null;
       });
-      if (usualWallFor == region) {
-        usualWallFor = null;
-        layUsualWall(region, book);
-      }
+      _sayPicked(region, book);
     }, onError: (Object e, StackTrace s) {
       FirebaseSetup.report(e, s, where: 'price_book.read');
       if (mounted && identical(priceBookAsked, at)) {
         update(() => priceBookOld = true);
+        _sayPicked(region, null);
       }
     });
+  }
+
+  /// Answers the choice of [region] once its list is here: how many of its
+  /// prices are used, and what it changed in the walls.
+  void _sayPicked(String region, PriceBook? book) {
+    if (regionPicked != region) return;
+    regionPicked = null;
+    final walls = layUsualWall(region, book);
+    notify([
+      regionPricesNote(region, book, estimate),
+      if (walls != null) walls,
+    ].join(appLang == AppLang.zh ? '。' : '. '));
   }
 
   /// Reads the price list again now, for a tap on "old prices".
@@ -170,23 +182,25 @@ extension CostTabPart on HouseEditorState {
     if (picked == null) return;
     if (picked.isEmpty) {
       action('SetCost', {'region': null});
-      return layUsualWall(null, null);
+      final walls = layUsualWall(null, null);
+      if (walls != null) notify(walls);
+      return;
     }
-    // The walls follow once the region's prices are here.
-    if (picked != current) usualWallFor = picked;
+    // The answer follows once the region's prices are here.
+    if (picked != current) regionPicked = picked;
     action('SetCost', {'region': picked});
   }
 
   /// Lays the walls from what is usual in [region] by its prices, and says
-  /// so; an undo takes it back.
-  void layUsualWall(String? region, PriceBook? book) {
+  /// what changed, null for nothing; an undo takes it back.
+  String? layUsualWall(String? region, PriceBook? book) {
     final spec = history.present.extras.cost;
     final usual = usualWall(history.present, derived, book);
     if (usual == null ||
         spec.region != region ||
         spec.marketSnapshot != null ||
         usual.unit == spec.outerUnit && usual.unit == spec.innerUnit) {
-      return;
+      return null;
     }
     action('SetCost', {
       'outerUnit': usual.unit,
@@ -195,12 +209,12 @@ extension CostTabPart on HouseEditorState {
     });
     final unit = masonryUnitName(usual.unit);
     if (usual.unit == commonUnit) {
-      return notify(tr3('墙改回$unit', 'Қабырға қайтадан: $unit',
+      return tr3('墙改回$unit', 'Қабырға қайтадан: $unit',
           'Стены снова: $unit', 'Walls back to: $unit',
-          ky: 'Дубал кайра: $unit', uz: 'Devor yana: $unit'));
+          ky: 'Дубал кайра: $unit', uz: 'Devor yana: $unit');
     }
     final city = priceRegionName(region!);
-    notify([
+    return [
       tr3('$city：$unit更便宜，墙改用它', '$city: $unit арзанырақ, қабырға содан',
           '$city: $unit дешевле, стены теперь из него',
           '$city: $unit costs less, so the walls use it',
@@ -213,7 +227,7 @@ extension CostTabPart on HouseEditorState {
             'The insulation needs about ${usual.extra} mm more',
             ky: 'Жылуулоочуну болжол менен ${usual.extra} мм калыңдатуу керек',
             uz: 'Izolyatsiyani taxminan ${usual.extra} mm qalinlashtirish kerak'),
-    ].join('. '));
+    ].join('. ');
   }
 
   /// Sends the prices the user typed in to the region's price list.
@@ -414,7 +428,7 @@ extension CostTabPart on HouseEditorState {
             0.0, (s, c) => s + (c.quantity * v.round() * (1 - c.covered)));
     final delta = house == null ? 0.0 : house - e.total;
     // A large text may put the arrow on its own line, never half a number.
-    String whole(double v) => groupDigits(v).replaceAll(' ', '\u00a0');
+    String whole(double v) => groupDigits(v);
     Widget row(String name, double was, double? now) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child:
@@ -533,7 +547,7 @@ extension CostTabPart on HouseEditorState {
     final e = estimate;
     final spec = history.present.extras.cost;
     final sym = currencySymbol(e.currency);
-    String cash(num v) => '$sym ${groupDigits(v)}';
+    String cash(num v) => '$sym\u00a0${groupDigits(v)}';
     String qty(double v) => dec(
         v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(v >= 10 ? 1 : 2));
     final stages = [
@@ -555,7 +569,7 @@ extension CostTabPart on HouseEditorState {
     final summary = InfoCard(
         title: '${tr3('造价预算', 'Құрылыс сметасы', 'Смета строительства',
                 'Construction estimate',
-                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${e.complete ? cash(e.total) : atLeast(cash(e.total))}',
+                ky: 'Курулуш сметасы', uz: 'Qurilish smetasi')} · ${headlineTotal(e, cash)}',
         // Prices are Kazakhstan's: said in words where ₸ is not known.
         subtitle: (e.currency == Currency.kzt &&
                     (appLang == AppLang.zh || appLang == AppLang.en)
@@ -587,8 +601,8 @@ extension CostTabPart on HouseEditorState {
                     uz: 'Jami (ish haqi va kutilmagan xarajatlar bilan)')),
             Kv(
                 // Two whole figures: never broken inside a number.
-                '${cash(e.low).replaceAll(' ', '\u00A0')} –\n'
-                '${groupDigits(e.high).replaceAll(' ', '\u00A0')}',
+                '${cash(e.low)} –\n'
+                '${groupDigits(e.high)}',
                 tr3(
                     '可能的区间 (±${(e.spreadShare * 100).round()}%)',
                     'Ықтимал аралық (±${(e.spreadShare * 100).round()}%)',
@@ -1046,7 +1060,7 @@ extension CostTabPart on HouseEditorState {
                                 style: TextStyle(fontSize: 15, color: t.ink)),
                             if (reference[l.key] case final r?)
                               Text(
-                                  '${costSourceName(r.source, recipe: r.recipe)} ${groupDigits(r.price).replaceAll(' ', '\u00A0')}',
+                                  '${costSourceName(r.source, recipe: r.recipe)} ${groupDigits(r.price)}',
                                   key: ValueKey('price-ref-${l.key}'),
                                   style: TextStyle(
                                       fontSize: 12,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/core/analysis/savings.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/saving_plan.dart';
@@ -406,9 +407,9 @@ class HouseEditorState extends ConsumerState<HouseEditor>
   DerivedHouse get derived => editor.derived;
   set derived(DerivedHouse value) => editor.derived = value;
 
-  /// The region just picked, whose prices will say what its walls are
-  /// usually laid from.
-  String? usualWallFor;
+  /// The region just picked, whose answer is still to come: how many of its
+  /// prices are used and what its walls are usually laid from.
+  String? regionPicked;
 
   /// The price list of the design's region and what it was read for.
   PriceBook? priceBook;
@@ -1118,11 +1119,15 @@ class HouseEditorState extends ConsumerState<HouseEditor>
     final next = nextStep(doc, findingsOf(doc, derived));
     if (next == null) return;
     tab = next.tab;
-    // The region and the prices are set there on a phone.
-    if (tab == 'cost') costOpen = 'basis';
+    // Prices kept by region ask for it at once, over the cost it changes;
+    // the others are set on this page on a phone.
+    final region = next.id == 'prices' &&
+        (doc.extras.cost.currency ?? languageCurrency) == Currency.kzt;
+    if (tab == 'cost' && !region) costOpen = 'basis';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       listPro(tab);
+      if (region) pickRegion();
       if (next.areas.isEmpty) return;
       if (tab == 'site') {
         locateOnSite(next.areas);

@@ -196,6 +196,15 @@ String doorKey(HouseDocument doc, OpeningPlacement p) =>
             ? 'doorEntry'
             : 'doorOuter';
 
+/// The wool over the top ceiling under a pitched roof, mm: as the roof's own
+/// layers say, 200 without one.
+int atticWool(List<Layer> roofLayers) {
+  final own = roofLayers
+      .where((l) => l.material == LayerMaterial.ins)
+      .fold(0, (s, l) => s + l.thickness);
+  return own > 0 ? own : 200;
+}
+
 List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
   final x = doc.extras;
   final f = x.foundation;
@@ -691,7 +700,7 @@ List<MaterialLine> materialList(HouseDocument doc, DerivedHouse derived) {
         ? innerTop / math.cos(doc.roof.pitchDeg! * math.pi / 180)
         : innerTop;
     final attic = doc.roof.attic ? 'attic' : null;
-    add('wool', 'roof', insulated * (roofIns > 0 ? roofIns : 200) / 1000, 'm3',
+    add('wool', 'roof', insulated * atticWool(x.roofLayers) / 1000, 'm3',
         waste: 5, part: attic, line: 'atticIns');
     if (attic != null) {
       add('vaporBarrier', 'roof', insulated, 'm2',

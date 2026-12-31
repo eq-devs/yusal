@@ -178,25 +178,7 @@ extension CostToolsPart on HouseEditorState {
       };
 
   /// A stage in a word, to stand under its step and in a row of chips.
-  String costStageShort(String key) => switch (key) {
-        'prep' || 'general' => tr3('准备', 'Дайындық', 'Подготовка', 'Prep',
-            ky: 'Даярдык', uz: 'Tayyorlov'),
-        'found' => tr3('基础', 'Іргетас', 'Фундамент', 'Footing',
-            ky: 'Пайдубал', uz: 'Poydevor'),
-        'walls' => tr3('墙体', 'Қабырға', 'Стены', 'Walls',
-            ky: 'Дубал', uz: 'Devor'),
-        'roof' =>
-          tr3('屋顶', 'Шатыр', 'Крыша', 'Roof', ky: 'Чатыр', uz: 'Tom'),
-        'openings' => tr3('门窗', 'Есік-терезе', 'Окна, двери', 'Openings',
-            ky: 'Эшик-терезе', uz: 'Eshik-deraza'),
-        'mep' => tr3('水电', 'Желілер', 'Сети', 'Utilities',
-            ky: 'Тармактар', uz: 'Tarmoqlar'),
-        'finish' => tr3('装修', 'Әрлеу', 'Отделка', 'Finish',
-            ky: 'Жасалга', uz: 'Pardoz'),
-        'site' =>
-          tr3('院子', 'Аула', 'Двор', 'Yard', ky: 'Короо', uz: 'Hovli'),
-        _ => costStageName(key),
-      };
+  String costStageShort(String key) => costStageShortName(key);
 
   // ------------------------------------------------------------- target
 

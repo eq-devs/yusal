@@ -733,6 +733,12 @@ class CostEstimate {
   /// Products without any price: the total is short of them.
   Set<String> get missing => {for (final l in lines) ...l.missing};
 
+  /// Whether any of the total stands on a built-in example, of a product or
+  /// of work.
+  bool get examplesInTotal => lines.any((l) =>
+      !l.custom &&
+      (l.from(PriceSource.example) > 0 || !l.ownLabour && lineLabour(l) > 0));
+
   /// Lines still priced by the built-in example.
   int get examplePrices =>
       lines.where((l) => !l.custom && l.source == PriceSource.example).length;
@@ -1229,20 +1235,32 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
       final product = laid.first.$2.product;
       final area = {for (final p in laid) p.$1}.fold(
           0.0, (s, k) => s + (k == 'finishArea' ? clear - tileArea : tileArea));
-      lines.add(CostLine(
-          key: 'floorScreed',
-          stage: 'mep',
-          quantity: area,
-          unit: 'm2',
-          price: area <= 0 ? 0 : (sum / area).round(),
-          fixedTotal: sum + 0.0,
-          kit: [(product: product, amount: sum)],
-          mix: {product.source: sum},
-          missing: [if (product.price == null) product.key],
-          source: product.source,
-          quote: product.quote,
-          recipe: true,
-          ownLabour: true));
+      final own = spec.prices['floorScreed'];
+      if (own != null) {
+        lines.add(CostLine(
+            key: 'floorScreed',
+            stage: 'mep',
+            quantity: area,
+            unit: 'm2',
+            price: own,
+            source: PriceSource.own,
+            ownLabour: true));
+      } else {
+        lines.add(CostLine(
+            key: 'floorScreed',
+            stage: 'mep',
+            quantity: area,
+            unit: 'm2',
+            price: area <= 0 ? 0 : (sum / area).round(),
+            fixedTotal: sum + 0.0,
+            kit: [(product: product, amount: sum)],
+            mix: {product.source: sum},
+            missing: [if (product.price == null) product.key],
+            source: product.source,
+            quote: product.quote,
+            recipe: true,
+            ownLabour: true));
+      }
     }
   }
 
@@ -1276,10 +1294,15 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   var trips = const <LorryLoad>[];
   if (masonry.exterior + masonry.interior > 0) {
     line('scaffold', 'general', wt.exteriorGross / 1e6);
+    // Who builds with their own materials brings them, unless the lorries
+    // have a price of their own in the same offer.
+    final byLorry = spec.installedPrices.contains('delivery');
+    double brought(MaterialCost m) =>
+        byLorry && !contracts.containsKey(m.line.stage) ? 0 : m.covered;
     trips = deliveries(
         [
           for (final m in priced)
-            if (m.covered < 1 &&
+            if (brought(m) < 1 &&
                 (m.line.lines.isEmpty ||
                     !m.line.lines.keys.every(delivered.contains)) &&
                 !(quoted[quoteKey(m.line)]?.delivery == 'yes' &&
@@ -1290,7 +1313,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         details.delivered.toSet(),
         share: {
           for (final m in priced)
-            if (m.covered > 0) m.line: 1 - m.covered
+            if (brought(m) > 0) m.line: 1 - brought(m)
         });
     line('delivery', 'general', trips.fold(0.0, (s, t) => s + t.trips),
         estimated: true);

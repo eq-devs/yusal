@@ -153,9 +153,9 @@ extension VoiceWallPreviewPart on HouseEditorState {
         'Estimated budget change',
         ky: 'Сметанын өзгөрүшү', uz: 'Smeta farqi');
     final budgetLabel =
-        '$caption  ${delta > 0 ? '+' : ''}${groupDigits(delta)} $symbol';
+        '$caption  ${delta > 0 ? '+' : ''}${groupDigits(delta)}\u00a0$symbol';
     final details = <String>[
-      '${groupDigits(before.total)} → ${groupDigits(after.total)} $symbol'
+      '${groupDigits(before.total)} → ${groupDigits(after.total)}\u00a0$symbol'
     ];
     final finishChanges = <String, Object?>{};
     for (final key in ['finishArea', 'finishTileArea']) {
@@ -169,7 +169,7 @@ extension VoiceWallPreviewPart on HouseEditorState {
       final label = costLineName(key);
       final signed =
           '${areaChange > 0 ? '+' : ''}${dec(areaChange.toStringAsFixed(2))}';
-      details.add('$label  $signed m² × ${groupDigits(price)} $symbol/m²');
+      details.add('$label  $signed m² × ${groupDigits(price)}\u00a0$symbol/m²');
       finishChanges[key] = {
         'area_change_m2': areaChange,
         'unit_price': price,

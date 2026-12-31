@@ -616,7 +616,8 @@ const ringBeamHeight = 200;
 const lintelHeight = 200;
 const lintelBearing = 250;
 
-/// Reinforced concrete inside the masonry, and the masonry of the gables.
+/// Reinforced concrete inside the masonry, and the masonry of the gables or
+/// the parapet.
 class StructureTakeoff {
   const StructureTakeoff(
       {required this.beltExterior,
@@ -669,7 +670,8 @@ class StructureTakeoff {
   /// The columns and beams of the project.
   final MemberTakeoff members;
 
-  /// Wall above the eaves under a gable roof, mm²; zero for other roofs.
+  /// Outside wall above the floors, mm²: under a gable roof, or the parapet
+  /// of a flat one as the model draws it, from the roof slab up.
   final double gableArea;
 }
 
@@ -784,6 +786,10 @@ StructureTakeoff _structureTakeoff(HouseDocument doc, DerivedHouse derived) {
         (roof.ridgeDir == AxisDir.V ? doc.footprint.width : doc.footprint.depth)
             .toDouble();
     gable = span * span / 2 * math.tan(roof.pitchDeg! * math.pi / 180);
+  } else if (roof.type == RoofType.flat) {
+    // Its corners are on two walls and laid once, as on a floor.
+    gable = math.max(0.0, outlineLength(derived.floors.last.base) - 4 * outer) *
+        math.max(0, roof.parapetHeight! - doc.defaults.slabThickness);
   }
   // A tie column goes up through the belt and has that part of it.
   final (tiedOutside, tiedInside) =

@@ -34,7 +34,7 @@ TextStyle introText(double size,
         fontFeatures: tabular ? const [FontFeature.tabularFigures()] : null);
 
 /// [v] in tenge, its digits grouped.
-String introMoney(int v) => '${groupDigits(v)} ₸';
+String introMoney(int v) => '${groupDigits(v)}\u00a0₸';
 
 /// A figure whose changed digits roll in one column at a time, from the
 /// right: the old digit leaves upward as the new one comes up from below.

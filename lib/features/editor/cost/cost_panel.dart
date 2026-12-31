@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/shared/motion/sheet_scroll.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 import 'package:yusal/constant/tokens.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
@@ -123,9 +124,11 @@ extension CostPanelPart on HouseEditorState {
                               duration: CostMotion.settle,
                               curve: Curves.easeOutCubic,
                               builder: (context, v, _) => Text(
-                                  e.complete
-                                      ? costCash(v.round(), currency)
-                                      : atLeast(costCash(v.round(), currency)),
+                                  e.examplesInTotal
+                                      ? headlineTotal(e, (v) => costCash(v, currency), v)
+                                      : e.complete
+                                          ? costCash(v.round(), currency)
+                                          : atLeast(costCash(v.round(), currency)),
                                   key: const ValueKey('cost-total'),
                                   maxLines: 1,
                                   style: const TextStyle(

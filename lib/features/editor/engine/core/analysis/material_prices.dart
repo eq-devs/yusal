@@ -262,7 +262,11 @@ typedef UnitPrice = ({int price, PriceSource source, PriceQuote? quote});
 /// and comes before one of the kind.
 UnitPrice? productPrice(String key, Currency currency, CostSpec spec,
     {PriceBook? book, String detail = '', String? id}) {
-  final own = spec.prices[id] ?? spec.prices[key];
+  // A line's price with the work in it is not the price of the product:
+  // the same concrete is in the belts and the slabs, which we add work to.
+  int? given(String? k) =>
+      spec.installedPrices.contains(k) ? null : spec.prices[k];
+  final own = given(id) ?? given(key);
   if (own != null) return (price: own, source: PriceSource.own, quote: null);
   final mm =
       key == 'insulation' ? int.tryParse(detail.split(' ').first) ?? 100 : 100;

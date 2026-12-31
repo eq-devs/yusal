@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yusal/features/voice/repository/voice_repository.dart';
 import 'package:yusal/features/editor/widgets/editor_kit.dart';
 import 'package:yusal/features/editor/engine/core/commands/kz_template.dart';
+import 'package:yusal/features/editor/editor_parts.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_quote.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/assistant_mark.dart';
 import 'package:yusal/features/shared/motion/motion.dart';
@@ -312,6 +314,86 @@ void main() {
       }
     }
   });
+
+  for (final (size, text) in [
+    (const Size(390, 844), 1.0),
+    (const Size(320, 568), 1.6),
+  ]) {
+    testWidgets('on no page of the cost does the orb cover an amount: $size',
+        (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      t.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(t.view.reset);
+      var n = 0;
+      final doc =
+          createKazakhTemplate('2026-11-17T00:00:00Z', () => 'id${n++}');
+      await pump(
+          t,
+          HouseEditor(
+              entry: ProjectEntry('project', doc),
+              store: ProjectStore(fileSystem: MemoryFiles()),
+              initialTab: 'cost'));
+      final editor = t.state<HouseEditorState>(find.byType(HouseEditor));
+
+      void clear(String page) {
+        final at = t.getRect(orb).deflate(1);
+        final figures = find.byWidgetPredicate((w) =>
+            w is RichText && w.text.toPlainText().contains(RegExp(r'\d')));
+        for (final e in figures.evaluate()) {
+          if (find
+              .ancestor(
+                  of: find.byWidget(e.widget), matching: find.byType(VoiceBar))
+              .evaluate()
+              .isNotEmpty) {
+            continue;
+          }
+          final box = e.renderObject! as RenderBox;
+          var rect = MatrixUtils.transformRect(
+              box.getTransformTo(null), Offset.zero & box.size);
+          final view = Scrollable.maybeOf(e)?.context.findRenderObject();
+          if (view is RenderBox) {
+            rect = rect.intersect(view.localToGlobal(Offset.zero) & view.size);
+          }
+          expect(!rect.isEmpty && rect.overlaps(at), isFalse,
+              reason: '$page: "${(e.widget as RichText).text.toPlainText()}" '
+                  'at $rect under $at');
+        }
+      }
+
+      for (final page in [
+        null,
+        for (final s in quoteOrder) 'stage:$s',
+        'list',
+        'basis',
+        'gaps',
+        'site',
+        'savings',
+        'saving',
+        'heat',
+        'structure',
+        editor.buyId(editor.estimate.purchases.first),
+      ]) {
+        editor.openCost(page);
+        await t.pumpAndSettle();
+        clear('$page');
+        final pages = find.byWidgetPredicate((w) =>
+            w is Scrollable && w.axisDirection == AxisDirection.down);
+        if (pages.evaluate().isEmpty) continue;
+        for (var i = 0; i < 12; i++) {
+          final p = t.state<ScrollableState>(pages.first).position;
+          if (p.pixels >= p.maxScrollExtent) break;
+          p.jumpTo((p.pixels + 137).clamp(0.0, p.maxScrollExtent));
+          await t.pump();
+          await t.pump();
+          clear('$page');
+        }
+      }
+      // And no sum runs off the side of its row.
+      expect(t.takeException(), isNull);
+    });
+  }
 
   for (final size in [
     const Size(390, 844),

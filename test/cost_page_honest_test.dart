@@ -45,9 +45,13 @@ void main() {
       'the total says furniture is not in it and that the prices are '
       'examples, and its rows add up to it with the reserve', (t) async {
     await mount(t);
+    // Beside the total, and again where it is opened.
+    expect(t.widget<Text>(key('cost-not-in')).data,
+        matches(RegExp(r'^不含.*、家具$')));
     await t.tap(key('cost-scope-open'));
     await t.pumpAndSettle();
-    expect(find.textContaining('不含家具'), findsOneWidget);
+    expect(t.widget<Text>(key('cost-left-out')).data,
+        matches(RegExp('^不含.*、家具')));
     expect(key('sure-example'), findsOneWidget);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
@@ -115,7 +119,7 @@ void main() {
     await t.pumpAndSettle();
     await answer('1,200');
     // How it is read, before it is kept.
-    expect(find.text('= 1 200'), findsOneWidget);
+    expect(find.text('= 1\u00a0200'), findsOneWidget);
     await t.tap(find.text('确定'));
     await t.pumpAndSettle();
     final editor = t.state<HouseEditorState>(find.byType(HouseEditor));

@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/me/pages/intro.dart';
+import 'package:yusal/features/me/pages/intro/copy.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -196,6 +198,37 @@ void main() {
     expect(find.byType(IntroPage), findsNothing);
   });
 
+  testWidgets('the welcome promises only what the app does', (t) async {
+    const promised = [
+      '合同', '有经验', 'договор', 'пытные', 'contract', 'xperienced', //
+      'елісімшарт', 'әжірибелі', 'елишим', 'ажрыйбалуу', 'shartnoma',
+      'ajribali',
+    ];
+    for (final lang in AppLang.values) {
+      appLang = lang;
+      for (var i = 0; i < chapterCount; i++) {
+        final c = introCopy(i);
+        for (final w in promised) {
+          expect('${c.before}${c.word}${c.after} ${c.support}',
+              isNot(contains(w)),
+              reason: '$lang, chapter ${i + 1}');
+        }
+      }
+    }
+    appLang = AppLang.en;
+    await _open(t);
+    for (var i = 0; i < 5; i++) {
+      await _next(t);
+    }
+    // No builder with a rating: nobody is rated in the app.
+    expect(find.text('4.9'), findsNothing);
+    expect(find.byIcon(YIcons.starFill), findsNothing);
+    // The house is sent by a link, and prices come back.
+    expect(find.text('Link to your house'), findsOneWidget);
+    expect(find.text('3\u00a0260\u00a0000\u00a0₸'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('walks seven chapters; the last button starts designing',
       (t) async {
     final fake = await _open(t);
@@ -222,7 +255,7 @@ void main() {
   testWidgets('drawing adds up the walls; the voice adds a room', (t) async {
     await _open(t);
     await _next(t);
-    expect(_price(t), '11 940 000 ₸');
+    expect(_price(t), '11\u00a0940\u00a0000\u00a0₸');
     await _next(t);
     // A tap lifts the roof off to show the rooms.
     await t.tapAt(const Offset(200, 500));
@@ -231,7 +264,7 @@ void main() {
     await t.tapAt(const Offset(200, 500));
     await t.pumpAndSettle();
     await _next(t);
-    expect(_price(t), '15 150 000 ₸');
+    expect(_price(t), '15\u00a0150\u00a0000\u00a0₸');
     await _save(t, '4b-voice-done');
   });
 
@@ -250,15 +283,15 @@ void main() {
         .properties
         .label!;
     // The same figure the house reached by voice.
-    expect(total(), '15 150 000 ₸');
+    expect(total(), '15\u00a0150\u00a0000\u00a0₸');
     expect(find.textContaining('brick'), findsOneWidget);
     // Five parts, each with its price, adding up to the total.
     for (final price in [
-      '4 180 000 ₸',
-      '1 960 000 ₸',
-      '1 700 000 ₸',
-      '4 050 000 ₸',
-      '3 260 000 ₸'
+      '4\u00a0180\u00a0000\u00a0₸',
+      '1\u00a0960\u00a0000\u00a0₸',
+      '1\u00a0700\u00a0000\u00a0₸',
+      '4\u00a0050\u00a0000\u00a0₸',
+      '3\u00a0260\u00a0000\u00a0₸'
     ]) {
       expect(
           find.byWidgetPredicate(
@@ -285,11 +318,11 @@ void main() {
     await _wait(t, .5);
     await _save(t, '5b-cost-rolling');
     await t.pumpAndSettle();
-    expect(total(), '14 430 000 ₸');
+    expect(total(), '14\u00a0430\u00a0000\u00a0₸');
     expect(find.textContaining('gas block'), findsOneWidget);
     await t.tapAt(const Offset(200, 500));
     await t.pumpAndSettle();
-    expect(total(), '15 150 000 ₸');
+    expect(total(), '15\u00a0150\u00a0000\u00a0₸');
   });
 
   testWidgets('a tap in chapter 2 draws the next wall at once', (t) async {
@@ -297,10 +330,10 @@ void main() {
     await t.tap(find.byKey(const Key('intro-next')));
     await _wait(t, 2);
     // Two walls are drawn by themselves; a tap draws the third.
-    expect(_price(t), '1 260 000 ₸');
+    expect(_price(t), '1\u00a0260\u00a0000\u00a0₸');
     await t.tapAt(const Offset(200, 500));
     await _wait(t, .6);
-    expect(_price(t), '1 980 000 ₸');
+    expect(_price(t), '1\u00a0980\u00a0000\u00a0₸');
     await _save(t, '2b-drawing');
     await t.pumpAndSettle();
   });
@@ -361,7 +394,7 @@ void main() {
     final events = await _events(() async {
       await _open(t, reduced: true, settle: false);
       expect(_view(t), 1);
-      expect(_price(t), '11 940 000 ₸');
+      expect(_price(t), '11\u00a0940\u00a0000\u00a0₸');
       await _wait(t, 4);
       expect(_view(t), 1);
       // A view fades over to the next.
@@ -384,7 +417,7 @@ void main() {
         // Nothing to tap: the walls draw themselves and the price rolls.
         await _wait(t, .6);
         expect(_view(t), 0);
-        expect(_price(t), isNot('0 ₸'));
+        expect(_price(t), isNot('0\u00a0₸'));
         await _save(t, '1a-plan');
         await _wait(t, .9);
         expect(_view(t), 1);
@@ -399,7 +432,7 @@ void main() {
         await _wait(t, 1.5);
         expect(_view(t), 1);
         expect(find.byKey(const Key('intro-part-0')), findsNothing);
-        expect(_price(t), '11 940 000 ₸');
+        expect(_price(t), '11\u00a0940\u00a0000\u00a0₸');
         await t.pumpAndSettle();
       });
       expect(events, [
@@ -416,18 +449,18 @@ void main() {
       await t.pumpAndSettle();
       expect(_view(t), 2);
       for (final price in [
-        '3 344 000 ₸',
-        '1 568 000 ₸',
-        '1 360 000 ₸',
-        '3 060 000 ₸',
-        '2 608 000 ₸'
+        '3\u00a0344\u00a0000\u00a0₸',
+        '1\u00a0568\u00a0000\u00a0₸',
+        '1\u00a0360\u00a0000\u00a0₸',
+        '3\u00a0060\u00a0000\u00a0₸',
+        '2\u00a0608\u00a0000\u00a0₸'
       ]) {
         expect(
             find.byWidgetPredicate(
                 (w) => w is Semantics && w.properties.label == price),
             findsOneWidget);
       }
-      expect(_price(t), '11 940 000 ₸');
+      expect(_price(t), '11\u00a0940\u00a0000\u00a0₸');
       s.dispose();
     });
 
@@ -510,7 +543,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('ÜISAL'), findsOneWidget);
       expect(_view(t), 1);
-      expect(_price(t), '11 940 000 ₸');
+      expect(_price(t), '11\u00a0940\u00a0000\u00a0₸');
       // The price stays where it is all the way into chapter 2.
       final pill = t.getCenter(find.byKey(const Key('intro-price')));
       await t.tap(find.byKey(const Key('intro-next')));
@@ -523,7 +556,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 1));
       // Chapter 2 starts as it always has: a blank sheet, nothing to pay.
       expect(find.text('DESIGN'), findsOneWidget);
-      expect(_price(t), '0 ₸');
+      expect(_price(t), '0\u00a0₸');
       await t.pumpAndSettle();
       s.dispose();
     });

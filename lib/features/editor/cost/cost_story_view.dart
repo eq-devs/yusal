@@ -9,6 +9,7 @@ import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/editor/model/left_out.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// What the three cost pages share: the four things every sum is made of,
@@ -131,18 +132,8 @@ extension CostStoryPart on HouseEditorState {
         whoName(e.allSelf),
       ].join(' · ');
 
-  /// What is not in the total: the stages this state of the house leaves
-  /// for later, and what no estimate of a house counts.
-  String costLeftOutText() {
-    final out = [
-      for (final s in stagesLeftOut(history.present.extras.cost.details.scope))
-        costStageShort(s).toLowerCase(),
-      tr3('家具', 'жиһаз', 'мебель', 'furniture', ky: 'эмерек', uz: 'mebel'),
-    ];
-    final sep = appLang == AppLang.zh ? '、' : ', ';
-    return '${tr3('不含', 'Кірмейді', 'Не входит', 'Not included', ky: 'Кирбейт', uz: 'Kirmaydi')}${appLang == AppLang.zh ? '' : ':'} ${out.join(sep)}'
-        .replaceFirst('不含 ', '不含');
-  }
+  /// What is not in the total of the house on screen.
+  String costLeftOutText() => leftOutText(history.present, estimate);
 
   /// The sum priced from each source, those that price something.
   List<(PriceSource, double)> sourceSums(CostEstimate e) => [

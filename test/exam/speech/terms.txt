@@ -1,0 +1,55 @@
+# Building words and rooms, as stems: a word counts as heard when a word
+# that begins with the stem is in the text. Also the list to give a
+# recognizer that takes hints, together with the room names on the screen.
+шатыр
+еңіс
+терезе
+есік
+қабырға
+қабат
+биіктік
+биіктіг
+ұзындық
+ұзындығ
+баспалдақ
+іргетас
+бөлме
+жатын
+қонақ
+ас үй
+ванна
+қазандық
+еден
+шығыс
+батыс
+солтүстік
+оңтүстік
+төсек
+кілем
+үстел
+крыш
+двускатн
+четырёхскатн
+окн
+двер
+вход
+стен
+этаж
+высот
+длин
+ширин
+толщин
+лестниц
+фундамент
+комнат
+спальн
+гостин
+кухн
+ванн
+котельн
+кабинет
+восточн
+запад
+север
+юго-запад
+шкаф

@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 
 flutter pub get
 dart format --output=none --set-exit-if-changed lib/features/editor/engine
+( cd test/exam/speech && python3 -m unittest -q test_kit )
 # Tests first: their build hook compiles the GPU shaders into
 # build/shaderbundles, an asset pubspec.yaml lists, which the analyzer
 # reports as missing on a fresh checkout.

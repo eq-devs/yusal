@@ -618,6 +618,21 @@ void main() {
       ], contains('Соңғы'));
     });
 
+    test('one who signs in after another is looked for at once', () async {
+      await newerThere();
+      auto.stop();
+      auto = attach();
+      me = 'bolat';
+      await store.createProject(house());
+      await store.listProjects();
+      await rest();
+      me = 'aigerim';
+      await store.listProjects();
+      await rest();
+      await auto.flush();
+      expect(room(await store.openProject(id)), 'Олардікі');
+    });
+
     testWidgets('the house compared with opens as it is now', (t) async {
       await newerThere(t);
       final mine = house('Екінші');

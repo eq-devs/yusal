@@ -43,6 +43,9 @@ class AutoBackup {
   final Duration look;
   final _sinceLook = Stopwatch();
 
+  /// The account last looked for.
+  String? _lookedFor;
+
   /// Designs whose copy in the account is not the one last synced.
   final _changedThere = <String>{};
 
@@ -90,9 +93,11 @@ class AutoBackup {
 
   Future<void> _lookThere(String me, List<ProjectEntry> mine) async {
     final here = {for (final e in mine) e.id};
-    if (here.isEmpty || _sinceLook.isRunning && _sinceLook.elapsed < look) {
+    if (here.isEmpty ||
+        me == _lookedFor && _sinceLook.isRunning && _sinceLook.elapsed < look) {
       return;
     }
+    _lookedFor = me;
     _sinceLook
       ..reset()
       ..start();

@@ -92,6 +92,7 @@ Future<HouseWish?> showHouseWizard(BuildContext context,
   return showMotionSheet<HouseWish>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => StatefulBuilder(builder: (context, update) {
             Widget title(String text) => Padding(
                 padding: const EdgeInsets.only(top: 14, bottom: 6),
@@ -476,6 +477,8 @@ Future<HousePlan?> showHousePlans(BuildContext context, List<HousePlan> plans) {
   return showMotionSheet<HousePlan>(
       context: context,
       isScrollControlled: true,
+      // As tall as the plans make it, but never under the status bar.
+      useSafeArea: true,
       builder: (context) => SafeArea(
           child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),

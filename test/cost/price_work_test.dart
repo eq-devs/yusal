@@ -216,6 +216,11 @@ void main() {
     await t.tap(at('pick-compare'));
     await t.pumpAndSettle();
     expect(e.costOpen, 'beside:roof/clayTile');
+    // The one looked at is whole on the screen, however far along the row.
+    final chip = t.getRect(find.byKey(const ValueKey('try-pick-clayTile')));
+    expect(chip.left, greaterThanOrEqualTo(0));
+    expect(chip.right, lessThanOrEqualTo(t.view.physicalSize.width /
+        t.view.devicePixelRatio));
     await t.ensureVisible(at('try-add'));
     await t.pumpAndSettle();
     await t.tap(at('try-add'));

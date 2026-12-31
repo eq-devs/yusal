@@ -75,9 +75,7 @@ extension PriceStagePart on HouseEditorState {
           SizedBox(height: safeInsets.top),
           _numbers(k, s, j),
           Expanded(
-              child: Stack(children: [
-            Positioned.fill(
-                child: QuoteKeep(
+              child: QuoteKeep(
                     key: ValueKey('stage-page-$s'),
                     start: quoteRead['stage:$s'] ?? 0,
                     onRead: (v) => quoteRead['stage:$s'] = v,
@@ -130,15 +128,8 @@ extension PriceStagePart on HouseEditorState {
                                 onTap: () => openCostPage('gaps')),
                           ...stageBody(s),
                           _end(s, stop, made, j),
-                          SizedBox(
-                              height: safeInsets.bottom +
-                                  (VoiceSlot.wanted() ? 88 : 28)),
+                          SizedBox(height: safeInsets.bottom + 28),
                         ]))),
-            PositionedDirectional(
-                end: 16,
-                bottom: safeInsets.bottom + 16,
-                child: const VoiceSlot(size: 52)),
-          ])),
         ]);
       }));
 
@@ -189,7 +180,9 @@ extension PriceStagePart on HouseEditorState {
                                               ? k.bg
                                               : k.soft))))))))
         ,
-        const SizedBox(width: 10),
+        // Here and not at the foot, where it stood on the sums.
+        const VoiceSlot(),
+        SizedBox(width: VoiceSlot.wanted() ? 4 : 10),
       ]);
 
   // -------------------------------------------------------- what it takes

@@ -60,12 +60,7 @@ extension PhoneCostPart on HouseEditorState {
           PositionedDirectional(
               start: PhoneLayoutPart.sideGap,
               end: PhoneLayoutPart.sideGap,
-              bottom: costPageTitle != null
-                  ? 16 + safeInsets.bottom
-                  : 16 +
-                      safeInsets.bottom +
-                      // Over the assistant at the foot of a stage.
-                      (quoteStage != null && VoiceSlot.wanted() ? 64 : 0),
+              bottom: 16 + safeInsets.bottom,
               child: costChangeBar()),
       ]);
 

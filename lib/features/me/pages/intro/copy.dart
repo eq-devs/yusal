@@ -127,20 +127,20 @@ IntroCopy introCopy(int i) => switch (i) {
           eyebrow: tr3('师傅与社区', 'ШЕБЕРЛЕР МЕН ҚАУЫМ', 'СТРОИТЕЛИ И СООБЩЕСТВО',
               'BUILDERS AND COMMUNITY',
               ky: 'УСТАЛАР ЖАНА КООМ', uz: 'USTALAR VA HAMJAMIYAT'),
-          before: tr3(
-              '和你', '', 'Стройте с теми, кому ', 'Build it with people you ',
-              ky: '', uz: ''),
-          word: tr3('信得过', 'Сенімді', 'доверяете', 'trust',
-              ky: 'Ишенимдүү', uz: 'Ishonchli'),
-          after: tr3('的人一起建。', ' адамдармен бірге салыңыз.', '.', '.',
-              ky: ' адамдар менен куруңуз.', uz: ' odamlar bilan quring.'),
+          before: tr3('工匠不装应用，也能', 'Шебер қолданбасыз-ақ ', 'Строитель ',
+              'A builder can ',
+              ky: 'Уста колдонмосуз эле ', uz: 'Usta ilovasiz ham '),
+          word: tr3('报价', 'баға береді', 'посчитает', 'price it',
+              ky: 'баа берет', uz: 'narx beradi'),
+          after: tr3('。', '.', ' и без приложения.', ' without the app.',
+              ky: '.', uz: '.'),
           support: tr3(
-              '靠谱的师傅、清楚的合同，还有盖过房的邻居。',
-              'Тәжірибелі шеберлер, түсінікті келісімшарттар және үй салған көршілер.',
-              'Опытные строители, понятные договоры и соседи, которые уже строили.',
-              'Experienced builders, clear contracts, and neighbours who have done it.',
-              ky: 'Тажрыйбалуу усталар, түшүнүктүү келишимдер жана үй салган коңшулар.',
-              uz: 'Tajribali ustalar, aniq shartnomalar va uy qurgan qoʻshnilar.'),
+              '把房子的链接发过去，他填好价格，你就能看到。',
+              'Үйдің сілтемесін жіберіңіз: ол бағасын жазады, сіз көресіз.',
+              'Отправьте ссылку на дом: он впишет цены, а вы их увидите.',
+              'Send a link to the house. They fill in prices, and you see them.',
+              ky: 'Үйдүн шилтемесин жөнөтүңүз: ал баасын жазат, сиз көрөсүз.',
+              uz: 'Uy havolasini yuboring: u narxlarini yozadi, siz koʻrasiz.'),
           hint: tr3('点一下翻看', 'Парақтау үшін басыңыз', 'Нажмите, чтобы листать',
               'Tap to flip through',
               ky: 'Барактоо үчүн басыңыз', uz: 'Varaqlash uchun bosing'),
@@ -155,12 +155,12 @@ IntroCopy introCopy(int i) => switch (i) {
               ky: 'бир жерде', uz: 'birgalikda'),
           after: tr3('。', '.', '.', '.', ky: '.', uz: '.'),
           support: tr3(
-              '设计、社区和师傅，都在一个应用里。',
-              'Жобалау, қауымдастық және шеберлер бір қолданбада.',
-              'Проект, сообщество и строители в одном приложении.',
-              'Design, community and builders, in one app.',
-              ky: 'Долбоор, коомчулук жана усталар бир колдонмодо.',
-              uz: 'Loyiha, hamjamiyat va ustalar bitta ilovada.'),
+              '画图、算价、发给师傅，都在一个应用里。',
+              'Сызу, бағасын есептеу және шеберге жіберу бір қолданбада.',
+              'Нарисовать, посчитать и отправить строителю в одном приложении.',
+              'Draw it, price it and send it to a builder, in one app.',
+              ky: 'Чийүү, баасын эсептөө жана устага жөнөтүү бир колдонмодо.',
+              uz: 'Chizish, narxini hisoblash va ustaga yuborish bitta ilovada.'),
           hint: '',
           action: tr3('再来一次', 'Қайталау', 'Повторить', 'Replay',
               ky: 'Кайталоо', uz: 'Qayta'),
@@ -209,11 +209,9 @@ String get introExample =>
 String get introMove => tr3('门挪一下，更亮', 'Есікті жылжыт: жарығырақ',
     'Сдвинь дверь: будет светлее', 'Move the door: more light',
     ky: 'Эшикти жылдыр: жарыгыраак', uz: 'Eshikni suring: yorugʻroq');
-String get introBricklayer =>
-    tr3('砌砖师傅', 'Кірпіш қалаушы', 'Каменщик', 'Bricklayer',
-        ky: 'Кирпич салуучу', uz: 'Gʻishtchi');
-String get introYears =>
-    tr3('12 年', '12 жыл', '12 лет', '12 years', ky: '12 жыл', uz: '12 yil');
+String get introLink => tr3(
+    '你家的链接', 'Үйіңіздің сілтемесі', 'Ссылка на ваш дом', 'Link to your house',
+    ky: 'Үйүңүздүн шилтемеси', uz: 'Uyingiz havolasi');
 List<String> introStages() => [
       tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
           ky: 'Пайдубал', uz: 'Poydevor'),
@@ -224,6 +222,5 @@ List<String> introPieces() => [
       tr3('设计', 'Жобалау', 'Проект', 'Design', ky: 'Долбоор', uz: 'Loyiha'),
       tr3('社区', 'Қауым', 'Сообщество', 'Community',
           ky: 'Коомчулук', uz: 'Hamjamiyat'),
-      tr3('师傅', 'Шеберлер', 'Строители', 'Builders',
-          ky: 'Усталар', uz: 'Ustalar'),
+      tr3('造价', 'Баға', 'Цена', 'Cost', ky: 'Баа', uz: 'Narx'),
     ];

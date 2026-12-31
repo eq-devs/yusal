@@ -689,13 +689,8 @@ List<Widget> _cards(_IntroPageState st, double s, double p) {
                       padding: const EdgeInsets.all(14),
                       child: switch (card) {
                         0 => const CommunityCard(),
-                        1 => builderCard(),
-                        _ => ContractCard(
-                            fill: st._reduced
-                                ? .6
-                                : .6 *
-                                    IntroMotion.ease(st._since(5) - .6, .6,
-                                        IntroMotion.easeInOut)),
+                        1 => linkCard(),
+                        _ => quoteCard(),
                       },
                     ),
                   ),

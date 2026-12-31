@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/constant/theme.dart';
 import 'package:yusal/features/me/pages/intro.dart';
+import 'package:yusal/features/me/pages/intro/copy.dart';
+import 'package:yusal/features/shared/brand/yicon.dart';
 import 'package:yusal/features/shared/ui/scope.dart';
 import 'package:yusal/service/firebase_setup.dart';
 import 'package:yusal/service/settings/settings.dart';
@@ -194,6 +196,37 @@ void main() {
     await t.tap(find.byKey(const Key('intro-skip')));
     await t.pumpAndSettle();
     expect(find.byType(IntroPage), findsNothing);
+  });
+
+  testWidgets('the welcome promises only what the app does', (t) async {
+    const promised = [
+      '合同', '有经验', 'договор', 'пытные', 'contract', 'xperienced', //
+      'елісімшарт', 'әжірибелі', 'елишим', 'ажрыйбалуу', 'shartnoma',
+      'ajribali',
+    ];
+    for (final lang in AppLang.values) {
+      appLang = lang;
+      for (var i = 0; i < chapterCount; i++) {
+        final c = introCopy(i);
+        for (final w in promised) {
+          expect('${c.before}${c.word}${c.after} ${c.support}',
+              isNot(contains(w)),
+              reason: '$lang, chapter ${i + 1}');
+        }
+      }
+    }
+    appLang = AppLang.en;
+    await _open(t);
+    for (var i = 0; i < 5; i++) {
+      await _next(t);
+    }
+    // No builder with a rating: nobody is rated in the app.
+    expect(find.text('4.9'), findsNothing);
+    expect(find.byIcon(YIcons.starFill), findsNothing);
+    // The house is sent by a link, and prices come back.
+    expect(find.text('Link to your house'), findsOneWidget);
+    expect(find.text('3 260 000 ₸'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('walks seven chapters; the last button starts designing',

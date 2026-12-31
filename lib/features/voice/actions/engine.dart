@@ -8,6 +8,7 @@ import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/voice/model/action.dart';
 import 'package:yusal/features/voice/model/names.dart';
 import 'package:yusal/features/voice/state/screen.dart';
+import 'package:yusal/service/settings/settings.dart';
 
 /// Commands about money and the site's book are written on their own
 /// screens, not by a sentence. The last two do for several what a sentence
@@ -82,6 +83,21 @@ Map<String, Object?> _withIds(
   };
 }
 
+/// The arguments that write or drop a price, a share or money spent.
+Map<String, Object?> _money(Map<String, Object?> arguments) => {
+      for (final MapEntry(:key, :value) in arguments.entries)
+        if (const {
+          'price',
+          'spent',
+          'resetPrices',
+          'currency',
+          'labourPct',
+          'contingencyPct',
+          'includesLabour',
+        }.contains(key))
+          key: value
+    };
+
 final engineActions = <AppAction>[
   AppAction(
     id: 'design.command',
@@ -105,8 +121,27 @@ final engineActions = <AppAction>[
       final host = _host;
       final spec = commandSpec(args.choice('kind'));
       if (host == null || spec == null || !spec.removes) return null;
-      return lossOf(
-          host.document, spec.kind, _withIds(ctx, args.object('arguments')));
+      final arguments = _withIds(ctx, args.object('arguments'));
+      try {
+        decodeArguments(spec, arguments);
+      } on BadArgument {
+        return null; // it will not run, and says how it is written
+      }
+      return lossOf(host.document, spec.kind, arguments, always: true);
+    },
+    // Prices and money spent are the user's own figures.
+    asks: (args) => _money(args.object('arguments')).isNotEmpty,
+    describe: (args) {
+      final money = _money(args.object('arguments'));
+      if (money.isEmpty) return null;
+      final amounts = money.values.whereType<num>().join(' · ');
+      return amounts.isEmpty
+          ? tr3('单价会变。', 'Бағалар өзгереді.', 'Цены изменятся.',
+              'The prices will change.',
+              ky: 'Баалар өзгөрөт.', uz: 'Narxlar oʻzgaradi.')
+          : tr3('写进造价：$amounts', 'Сметаға жазылады: $amounts',
+              'В смету: $amounts', 'Into the estimate: $amounts',
+              ky: 'Сметага жазылат: $amounts', uz: 'Smetaga yoziladi: $amounts');
     },
     run: (ctx, args) async {
       final host = _host!;

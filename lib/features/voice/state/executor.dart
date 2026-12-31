@@ -87,7 +87,14 @@ class ActionExecutor {
     var args = Args(values);
 
     // A button shows its own confirmation where it needs one.
-    final caution = voice ? _caution(action, ctx, args) : null;
+    Caution? caution;
+    var unread = false; // what it would take away could not be worked out
+    try {
+      if (voice) caution = action.caution?.call(ctx, args);
+    } on Object catch (e) {
+      if (kDebugMode) debugPrint('caution of ${action.id}: $e');
+      unread = true;
+    }
     if (caution != null) {
       final heed = await (warn ??
           (a, args, _) async =>
@@ -99,6 +106,8 @@ class ActionExecutor {
       if (heed == Heed.instead) args = Args(values, instead: true);
     } else {
       final ask = action.risk == Risk.outbound ||
+          unread ||
+          (action.asks?.call(args) ?? false) ||
           (action.risk == Risk.undoable &&
               askBeforeChanges != null &&
               askBeforeChanges!() != false);
@@ -113,17 +122,6 @@ class ActionExecutor {
       return await action.run(ctx, args);
     } catch (e) {
       return ActionResult.fail(ActionCodes.failed, say: {'error': '$e'});
-    }
-  }
-
-  /// What [action] would take away; a reading that fails takes nothing,
-  /// and the action itself reports what went wrong.
-  static Caution? _caution(AppAction action, ActionContext ctx, Args args) {
-    try {
-      return action.caution?.call(ctx, args);
-    } on Object catch (e) {
-      if (kDebugMode) debugPrint('caution of ${action.id}: $e');
-      return null;
     }
   }
 

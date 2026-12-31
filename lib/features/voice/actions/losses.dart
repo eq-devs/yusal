@@ -10,13 +10,18 @@ import 'package:yusal/service/settings/settings.dart';
 
 /// What running [kind] with [arguments] (plain JSON, ids not aliases)
 /// would take out of [doc]; null when it takes nothing, or would be
-/// refused anyway.
-Caution? lossOf(
-    HouseDocument doc, String kind, Map<String, Object?> arguments) {
+/// refused anyway. With [always], what the plan has no word for (a fence,
+/// a line of the estimate) is said too.
+Caution? lossOf(HouseDocument doc, String kind, Map<String, Object?> arguments,
+    {bool always = false}) {
   final tried = EngineSession(doc).preview(kind, arguments);
   if (!tried.ok) return null;
   final words = lostWords(doc, tried.removed.toSet());
-  return words == null ? null : Caution(words);
+  if (words != null) return Caution(words);
+  return always
+      ? Caution(tr3('这一项', 'осы тармақ', 'этот пункт', 'this item',
+          ky: 'бул пункт', uz: 'shu band'))
+      : null;
 }
 
 /// [removed] ids of [doc], in words; null when none of them is something

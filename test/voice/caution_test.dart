@@ -124,6 +124,49 @@ void main() {
     expect(warned, isEmpty);
   });
 
+  testWidgets('money is never written without asking', (t) async {
+    final host = await open(t);
+    final before = host.document;
+    final asked = <String?>[];
+    final careful = ActionExecutor(appActions,
+        askBeforeChanges: () => false, confirm: (action, args) async {
+      asked.add(action.describe?.call(args));
+      return false;
+    });
+    for (final (kind, arguments) in [
+      ('SetCost', {'priceKey': 'brick', 'price': 120}),
+      ('SetCost', {'resetPrices': true}),
+      ('SetCost', {'currency': 'cny'}),
+      ('AddCostItem', {'name': 'Кран', 'price': 50000}),
+      ('SetStage', {'stageKey': 'foundation', 'spent': 1000000}),
+    ]) {
+      final result = await careful.run(
+          'design.command',
+          {'kind': kind, 'arguments': arguments},
+          VoiceScreens.context(voiceRepos(repos), loggedIn: true),
+          source: Source.voice);
+      expect(result.code, ActionCodes.declined, reason: '$kind $arguments');
+    }
+    expect(identical(host.document, before), isTrue);
+    expect(asked, hasLength(5));
+    expect(asked.first, contains('120'));
+    expect(asked, everyElement(isNotNull));
+  });
+
+  testWidgets('what is taken away without a name on the plan is asked too',
+      (t) async {
+    final host = await open(t);
+    host.runDesign('AddCostItem', {'name': 'Кран', 'id': 'crane'});
+    await t.pump();
+    final result = await say('design.command', {
+      'kind': 'DeleteCostItem',
+      'arguments': {'itemId': 'crane'}
+    });
+    expect(result.code, ActionCodes.declined);
+    expect(warned, hasLength(1));
+    expect(host.document.extras.cost.items, hasLength(1));
+  });
+
   testWidgets('deleting a piece of furniture names it first', (t) async {
     final host = await open(t);
     final bed = VoiceScreens.current!.entities

@@ -290,6 +290,7 @@ class AppAction {
     required this.run,
     this.describe,
     this.caution,
+    this.asks,
   });
 
   /// Dotted lower-case name, also the tool name: "demand.pause".
@@ -312,4 +313,8 @@ class AppAction {
   /// What a call would take away. Voice asks before it whenever this
   /// answers, whatever the user's setting; null takes nothing.
   final Caution? Function(ActionContext ctx, Args args)? caution;
+
+  /// Whether this call is one voice always asks about, whatever the
+  /// user's setting: it writes a price or money spent.
+  final bool Function(Args args)? asks;
 }

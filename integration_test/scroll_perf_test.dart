@@ -1,8 +1,8 @@
 // Frame cost while a finger scrolls the app's main pages, on real frames.
 //
-//   flutter drive --profile -d <device> \
-//     --driver=test_driver/perf_driver.dart \
-//     --target=integration_test/scroll_perf_test.dart
+//   PERF_TARGET=integration_test/scroll_perf_test.dart scripts/perf.sh <device>
+//
+// Never `flutter drive` by hand: it uninstalls the real app when it ends.
 //
 // Discover (tab 1): drags up and down at a steady finger speed, then lets
 // a fling coast out. My home (tab 0): swipes sideways between four houses
@@ -73,6 +73,10 @@ void main() {
         'raster_ms_p50': at(raster, 0.5),
         'raster_ms_p90': at(raster, 0.9),
         'slow_frames': frames.where((f) => ms(f.totalSpan) > 16.7).length,
+        'over_budget': frames
+            .where((f) =>
+                ms(f.buildDuration) > 16.7 || ms(f.rasterDuration) > 16.7)
+            .length,
       };
       report[name] = row;
       // ignore: avoid_print

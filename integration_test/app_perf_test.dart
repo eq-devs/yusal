@@ -1,9 +1,9 @@
 // Frame cost of the whole app's everyday moves, on real frames, with a
 // timeline that names the widgets behind each slow frame.
 //
-//   flutter drive --profile --no-dds -d <device> \
-//     --driver=test_driver/perf_driver.dart \
-//     --target=integration_test/app_perf_test.dart
+//   PERF_TARGET=integration_test/app_perf_test.dart scripts/perf.sh <device>
+//
+// Never `flutter drive` by hand: it uninstalls the real app when it ends.
 //
 // Opens and closes the Me sheet, switches the theme on it, swipes My
 // home's houses, scrolls Discover and orbits a house in 3D. Each move is

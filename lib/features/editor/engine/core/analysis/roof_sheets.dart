@@ -211,6 +211,11 @@ SheetPlan? roofSheets(HouseDocument doc) {
   }
   final shape = roofShape(doc);
   if (shape == null) return null;
-  return laySheets(
-      shape.faces, doc.extras.cost.details.sheet ?? SheetSpec.usual(c));
+  final spec = doc.extras.cost.details.sheet ?? SheetSpec.usual(c);
+  final kept = _laid[shape];
+  if (kept != null && kept.spec == spec) return kept;
+  return _laid[shape] = laySheets(shape.faces, spec);
 }
+
+/// The sheets last laid on each roof.
+final _laid = Expando<SheetPlan>('roofSheets');

@@ -72,6 +72,21 @@ void main() {
     expect(offenders, isEmpty);
   });
 
+  test('areas and tooltips are written in the language of the app', () {
+    // unitM2 says the square metre; a tooltip is translated where written.
+    final own = RegExp(
+        r"\} ?(?:m²|㎡)'|tooltip: '[^'$]*[\u4e00-\u9fff][^'$]*'(?!\s*\.trKey)");
+    final offenders = [
+      for (final f in Directory('lib')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart')))
+        for (final m in own.allMatches(f.readAsStringSync()))
+          '${f.path}: ${m[0]}'
+    ];
+    expect(offenders, isEmpty);
+  });
+
   test('every table row has a Russian text', () {
     // A row whose Kazakh is already a Russian word ("Диван") needs none.
     bool gap(String kk) => !hasRuText(kk) && _kazakh.hasMatch(kk);

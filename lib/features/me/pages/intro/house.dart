@@ -42,8 +42,10 @@ abstract final class DemoHouse {
     Offset(8, 6)
   ];
 
-  static const wallPrice = 46000;
-  static const areaPrice = 85000;
+  /// What the app itself says of a house this size, in tenge:
+  /// test/intro_prices_test.dart.
+  static const wallPrice = 90000;
+  static const areaPrice = 185000;
 
   static double length(int i) => (walls[i].$2 - walls[i].$1).distance;
 
@@ -910,20 +912,20 @@ class HousePainter extends CustomPainter {
         final out = mid - const Offset(4, 3);
         final dir = out / out.distance;
         final at = _pt(mid.dx, mid.dy) + dir * 16;
-        chip('${dec((DemoHouse.length(i) * d).toStringAsFixed(2))} m', at,
+        chip('${dec((DemoHouse.length(i) * d).toStringAsFixed(2))} $unitM', at,
             (d * 4).clamp(0.0, 1.0));
       }
     }
     final a = s.labels;
     if (a <= 0) return;
     if (s.fillSplit > 0) {
-      chip('${dec('28.8')} m²', _pt(2.4, 3), a * s.fillSplit);
-      chip('${dec('19.2')} m²', _pt(6.4, 3), a * s.fillSplit);
+      chip('${dec('28.8')} $unitM2', _pt(2.4, 3), a * s.fillSplit);
+      chip('${dec('19.2')} $unitM2', _pt(6.4, 3), a * s.fillSplit);
     } else if (s.fillWhole > 0) {
-      chip('${dec('48.0')} m²', _pt(4, 3), a * s.fillWhole);
+      chip('${dec('48.0')} $unitM2', _pt(4, 3), a * s.fillWhole);
     }
     if (s.extensionFloor > 0) {
-      chip('${dec('12.0')} m²', _pt(10, 4.5), a * s.extensionFloor);
+      chip('${dec('12.0')} $unitM2', _pt(10, 4.5), a * s.extensionFloor);
     }
   }
 

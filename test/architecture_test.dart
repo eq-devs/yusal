@@ -128,9 +128,9 @@ void main() {
     expect(count, lessThanOrEqualTo(allowed));
   });
 
-  test('files over 1500 lines only go down', () {
+  test('no file is over 1500 lines', () {
     // Split a long file by what its parts are about before it grows more.
-    const allowed = 8;
+    const allowed = 0;
     final long = [
       for (final f in Directory('lib').listSync(recursive: true))
         if (f is File &&

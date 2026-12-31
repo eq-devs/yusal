@@ -66,6 +66,23 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('on a tiny phone with larger text the house is still there',
+      (t) async {
+    t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final (_, store) = await launch(t,
+        size: const Size(320, 568), lang: AppLang.ru, home: true);
+    await _addTemplate(t, store);
+    expect(t.getSize(find.byKey(const Key('home-pages'))).height,
+        greaterThanOrEqualTo(120));
+    // What does not fit is a scroll away, not under the bar.
+    expect(t.takeException(), isNull);
+    final open = find.byKey(const Key('home-edit'));
+    await t.ensureVisible(open);
+    await t.pumpAndSettle();
+    expect(open.hitTestable(), findsOneWidget);
+  });
+
   testWidgets('signed out, saying the house asks to sign in first',
       (t) async {
     final before = VoiceSession.current;

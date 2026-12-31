@@ -139,7 +139,7 @@ extension VoiceWallPreviewPart on HouseEditorState {
     final areas = <String>[];
     for (final r in floor.rooms.where((r) => r.id == grow || r.id == shrink)) {
       areas.add(
-          '${r.name}  ${m2(base.roomsById[r.id]!.clearArea)} → ${m2(nextBase.roomsById[r.id]!.clearArea)} m²');
+          '${r.name}  ${m2(base.roomsById[r.id]!.clearArea)} → ${m2(nextBase.roomsById[r.id]!.clearArea)} $unitM2');
     }
     final p = position.toDouble();
     final lo = wall.start.pos.toDouble();
@@ -249,7 +249,7 @@ extension VoiceWallPreviewPart on HouseEditorState {
                 SimpleDialogOption(
                     onPressed: () => Navigator.pop(ctx, r.id),
                     child: Text(
-                        '${r.name} · ${areas[r.id]!.toStringAsFixed(2)} m²')),
+                        '${r.name} · ${areas[r.id]!.toStringAsFixed(2)} $unitM2')),
               SimpleDialogOption(
                   onPressed: () => Navigator.pop(ctx, ''),
                   child: Text(tr3('手动拖墙', 'Қабырғаны сүйреу',

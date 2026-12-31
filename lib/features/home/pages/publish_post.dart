@@ -121,7 +121,7 @@ class _PublishPostPageState extends State<PublishPostPage> {
         lines: e?.lines ?? const [],
         summary: e == null
             ? doc.meta.name
-            : '${(e.width / 1000).toStringAsFixed(1)} × ${(e.depth / 1000).toStringAsFixed(1)} m · ${e.floors} ${tr3('层', 'қабат', 'эт.', 'fl.', ky: 'каб.', uz: 'qav.')} · ${e.buildingArea.toStringAsFixed(0)} m²',
+            : '${(e.width / 1000).toStringAsFixed(1)} × ${(e.depth / 1000).toStringAsFixed(1)} $unitM · ${e.floors} ${tr3('层', 'қабат', 'эт.', 'fl.', ky: 'каб.', uz: 'qav.')} · ${e.buildingArea.toStringAsFixed(0)} $unitM2',
         preview: widget.entry.preview);
     final snapshots = context.read(snapshotRepositoryProvider);
     final posts = context.read(postRepositoryProvider);

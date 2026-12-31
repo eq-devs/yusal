@@ -1,4 +1,5 @@
 import 'package:yusal/features/shared/ui/widgets.dart' show confirmAlert;
+import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/core/number_input.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -713,8 +714,8 @@ extension EditorDialogsPart on HouseEditorState {
                     icon: YIcons.foundation,
                     title: tr3('地基', 'Іргетас', 'Фундамент', 'Foundation',
                         ky: 'Пайдубал', uz: 'Poydevor'),
-                    value: tr3('条形', 'Таспалы', 'Ленточный', 'Strip',
-                        ky: 'Тасмалуу', uz: 'Lentali'),
+                    value: foundationTypeName(
+                        history.present.extras.foundation.type),
                     choice: 'tab:det'),
                 houseLevel(context,
                     key: 'level-yard',
@@ -1321,7 +1322,7 @@ extension EditorDialogsPart on HouseEditorState {
               before[r.id] != null &&
               geometry[r.id] != null &&
               before[r.id]! - geometry[r.id]!.clearArea >= 0.1e6)
-            '${roomLabel(r)}: ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((geometry[r.id]!.clearArea / 1e6).toStringAsFixed(1))} m²'
+            '${roomLabel(r)}: ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((geometry[r.id]!.clearArea / 1e6).toStringAsFixed(1))} $unitM2'
       ];
       final was = openIssues;
       final will = issuesOf(doc, next);
@@ -1360,7 +1361,7 @@ extension EditorDialogsPart on HouseEditorState {
         if (before[r.id] != null &&
             after[r.id] != null &&
             (after[r.id]! - before[r.id]!).abs() >= 0.1e6)
-          '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} m²'
+          '${roomLabel(r)} ${dec((before[r.id]! / 1e6).toStringAsFixed(1))} → ${dec((after[r.id]! / 1e6).toStringAsFixed(1))} $unitM2'
     ];
     if (changes.isNotEmpty) {
       // What changed next door, with undo; asked first when it hurt.

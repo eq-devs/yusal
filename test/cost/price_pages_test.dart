@@ -84,10 +84,9 @@ void main() {
       editor.action('CopyFloor', {'floorId': doc.floors.first.id});
       await t.pumpAndSettle();
       expect(editor.history.present.floors, hasLength(2));
-      editor.update(() {
-        editor.changeNote = null;
-        editor.quoteWas = null;
-      });
+      editor.update(() => editor
+        ..changeNote = null
+        ..quoteWas = null);
       await t.pumpAndSettle();
     }
   }

@@ -905,9 +905,9 @@ void main() {
     // The sheet and the page behind it say the new sum at once.
     expect(t.widget<QuoteRow>(at('cost-plan-total')).value,
         editor.costCash(editor.estimate.total.round(), e.currency));
+    // It is an estimate, and the headline says so.
     expect(t.widget<Text>(at('cost-total')).data!.replaceAll('\u00a0', ' '),
-        editor
-            .costCash(editor.estimate.total.round(), e.currency)
+        '≈ ${editor.costCash(editor.estimate.total.round(), e.currency)}'
             .replaceAll('\u00a0', ' '));
     await shut(t);
     editor.undo();

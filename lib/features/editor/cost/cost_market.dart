@@ -286,7 +286,8 @@ extension CostMarketPart on HouseEditorState {
                     children: [
                   Semantics(
                       header: true,
-                      child: Text(marketListTitle,
+                      child: Text(
+                          stage == null ? marketListTitle : costStageName(stage),
                           style: TextStyle(
                               fontSize: 26,
                               fontWeight: FontWeight.w700,
@@ -372,9 +373,9 @@ extension CostMarketPart on HouseEditorState {
       Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(20, 10, 0, 6),
           child: fadeRow([
-            for (final s in stages) pill(s, costStageShort(s)),
             pill(null,
                 '${tr3('全部', 'Бәрі', 'Все', 'All', ky: 'Баары', uz: 'Hammasi')} · ${mergePurchases(all).length}'),
+            for (final s in stages) pill(s, costStageShort(s)),
           ])),
       Expanded(
           child: ListView(

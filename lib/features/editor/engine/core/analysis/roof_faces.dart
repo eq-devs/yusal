@@ -173,10 +173,63 @@ List<(double, double)> _join(List<(double, double)> spans) {
 
 final _shapes = Expando<RoofShape>('roofShape');
 
+/// What the slopes are worked out from, and the slopes. An edit that leaves
+/// the roof alone makes a new document with the same ones.
+typedef _Kept = ({
+  Roof roof,
+  int width,
+  int depth,
+  List<(int, int)> chimneys,
+  List<PlanRect> wings,
+  RoofShape shape
+});
+final _lately = <_Kept>[];
+
 /// The slopes of [doc]'s roof, or null when it is flat.
 RoofShape? roofShape(HouseDocument doc) {
   if (!doc.roof.pitched) return null;
-  return _shapes[doc] ??= _build(doc);
+  return _shapes[doc] ??= _keptShape(doc);
+}
+
+RoofShape _keptShape(HouseDocument doc) {
+  final wings =
+      doc.roof.type == RoofType.hip ? roofWings(doc) : const <PlanRect>[];
+  final chimneys = [for (final c in doc.extras.chimneys) (c.x, c.y)];
+  bool same(_Kept k) =>
+      identical(k.roof, doc.roof) &&
+      k.width == doc.footprint.width &&
+      k.depth == doc.footprint.depth &&
+      _all(k.chimneys, chimneys, (a, b) => a == b) &&
+      _all(
+          k.wings,
+          wings,
+          (a, b) =>
+              a.left == b.left &&
+              a.right == b.right &&
+              a.bottom == b.bottom &&
+              a.top == b.top);
+  for (final k in _lately) {
+    if (same(k)) return k.shape;
+  }
+  final shape = _build(doc);
+  if (_lately.length >= 4) _lately.removeAt(0);
+  _lately.add((
+    roof: doc.roof,
+    width: doc.footprint.width,
+    depth: doc.footprint.depth,
+    chimneys: chimneys,
+    wings: wings,
+    shape: shape
+  ));
+  return shape;
+}
+
+bool _all<T>(List<T> a, List<T> b, bool Function(T, T) same) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (!same(a[i], b[i])) return false;
+  }
+  return true;
 }
 
 /// A side of a rectangle the roof is built over: its height over the eaves

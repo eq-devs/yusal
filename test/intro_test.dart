@@ -222,7 +222,7 @@ void main() {
   testWidgets('drawing adds up the walls; the voice adds a room', (t) async {
     await _open(t);
     await _next(t);
-    expect(_price(t), '5 644 000 ₸');
+    expect(_price(t), '11 940 000 ₸');
     await _next(t);
     // A tap lifts the roof off to show the rooms.
     await t.tapAt(const Offset(200, 500));
@@ -231,7 +231,7 @@ void main() {
     await t.tapAt(const Offset(200, 500));
     await t.pumpAndSettle();
     await _next(t);
-    expect(_price(t), '7 170 000 ₸');
+    expect(_price(t), '15 150 000 ₸');
     await _save(t, '4b-voice-done');
   });
 
@@ -250,15 +250,15 @@ void main() {
         .properties
         .label!;
     // The same figure the house reached by voice.
-    expect(total(), '7 170 000 ₸');
+    expect(total(), '15 150 000 ₸');
     expect(find.textContaining('brick'), findsOneWidget);
     // Five parts, each with its price, adding up to the total.
     for (final price in [
-      '1 920 000 ₸',
-      '900 000 ₸',
-      '780 000 ₸',
-      '2 070 000 ₸',
-      '1 500 000 ₸'
+      '4 180 000 ₸',
+      '1 960 000 ₸',
+      '1 700 000 ₸',
+      '4 050 000 ₸',
+      '3 260 000 ₸'
     ]) {
       expect(
           find.byWidgetPredicate(
@@ -285,11 +285,11 @@ void main() {
     await _wait(t, .5);
     await _save(t, '5b-cost-rolling');
     await t.pumpAndSettle();
-    expect(total(), '6 810 000 ₸');
+    expect(total(), '14 430 000 ₸');
     expect(find.textContaining('gas block'), findsOneWidget);
     await t.tapAt(const Offset(200, 500));
     await t.pumpAndSettle();
-    expect(total(), '7 170 000 ₸');
+    expect(total(), '15 150 000 ₸');
   });
 
   testWidgets('a tap in chapter 2 draws the next wall at once', (t) async {
@@ -297,10 +297,10 @@ void main() {
     await t.tap(find.byKey(const Key('intro-next')));
     await _wait(t, 2);
     // Two walls are drawn by themselves; a tap draws the third.
-    expect(_price(t), '644 000 ₸');
+    expect(_price(t), '1 260 000 ₸');
     await t.tapAt(const Offset(200, 500));
     await _wait(t, .6);
-    expect(_price(t), '1 012 000 ₸');
+    expect(_price(t), '1 980 000 ₸');
     await _save(t, '2b-drawing');
     await t.pumpAndSettle();
   });
@@ -361,7 +361,7 @@ void main() {
     final events = await _events(() async {
       await _open(t, reduced: true, settle: false);
       expect(_view(t), 1);
-      expect(_price(t), '5 644 000 ₸');
+      expect(_price(t), '11 940 000 ₸');
       await _wait(t, 4);
       expect(_view(t), 1);
       // A view fades over to the next.
@@ -399,7 +399,7 @@ void main() {
         await _wait(t, 1.5);
         expect(_view(t), 1);
         expect(find.byKey(const Key('intro-part-0')), findsNothing);
-        expect(_price(t), '5 644 000 ₸');
+        expect(_price(t), '11 940 000 ₸');
         await t.pumpAndSettle();
       });
       expect(events, [
@@ -416,18 +416,18 @@ void main() {
       await t.pumpAndSettle();
       expect(_view(t), 2);
       for (final price in [
-        '1 536 000 ₸',
-        '720 000 ₸',
-        '624 000 ₸',
-        '1 564 000 ₸',
-        '1 200 000 ₸'
+        '3 344 000 ₸',
+        '1 568 000 ₸',
+        '1 360 000 ₸',
+        '3 060 000 ₸',
+        '2 608 000 ₸'
       ]) {
         expect(
             find.byWidgetPredicate(
                 (w) => w is Semantics && w.properties.label == price),
             findsOneWidget);
       }
-      expect(_price(t), '5 644 000 ₸');
+      expect(_price(t), '11 940 000 ₸');
       s.dispose();
     });
 
@@ -510,7 +510,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('ÜISAL'), findsOneWidget);
       expect(_view(t), 1);
-      expect(_price(t), '5 644 000 ₸');
+      expect(_price(t), '11 940 000 ₸');
       // The price stays where it is all the way into chapter 2.
       final pill = t.getCenter(find.byKey(const Key('intro-price')));
       await t.tap(find.byKey(const Key('intro-next')));

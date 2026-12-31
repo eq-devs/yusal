@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/features/editor/cost/cost_structure.dart';
 import 'package:yusal/features/editor/cost/stage_kit.dart';
@@ -13,6 +12,7 @@ import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/engine/render2d/structure_names.dart';
 import 'package:yusal/features/editor/page.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
+import 'package:yusal/features/shared/ui/fit_middle.dart';
 import 'package:yusal/features/voice/widgets/voice_overlay.dart';
 import 'package:yusal/service/settings/settings.dart';
 
@@ -46,8 +46,8 @@ extension PriceHomePart on HouseEditorState {
               onPressed: onTap,
               icon: RotatedBox(
                   quarterTurns: turns,
-                  child: Icon(icon,
-                      size: 22, color: StageLook.of(context).ink))));
+                  child:
+                      Icon(icon, size: 22, color: StageLook.of(context).ink))));
 
   Widget priceBack() => priceButton(
       key: const Key('price-back'),
@@ -75,9 +75,7 @@ extension PriceHomePart on HouseEditorState {
     ].join(' · ');
   }
 
-  Widget priceHome() => priceFrame(
-      StageLook.home,
-      Builder(builder: (context) {
+  Widget priceHome() => priceFrame(StageLook.home, Builder(builder: (context) {
         final e = estimate;
         final k = StageLook.of(context);
         final j = journeyFor(0);
@@ -141,7 +139,7 @@ extension PriceHomePart on HouseEditorState {
             builder: (context, box) => QuoteKeep(
                 start: quoteRead[''] ?? 0,
                 onRead: (v) => quoteRead[''] = v,
-                child: _HomeFit(high: box.maxHeight, children: [
+                child: FitMiddle(high: box.maxHeight, least: 250, children: [
                   top,
                   DecoratedBox(
                       decoration: const BoxDecoration(
@@ -152,8 +150,8 @@ extension PriceHomePart on HouseEditorState {
                           builder: (context, room) => RepaintBoundary(
                               child: ValueListenableBuilder<int?>(
                                   valueListenable: costHeld,
-                                  builder: (context, _, __) => priceHomeHouse(
-                                      context, room.biggest))))),
+                                  builder: (context, _, __) =>
+                                      priceHomeHouse(context, room.biggest))))),
                   rows,
                 ])));
       }));
@@ -171,7 +169,7 @@ extension PriceHomePart on HouseEditorState {
               child: Column(children: [
                 FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text(e.complete ? sum : atLeast(sum),
+                    child: Text(e.complete ? '≈\u00a0$sum' : atLeast(sum),
                         key: const Key('cost-total'),
                         style: const TextStyle(
                             fontSize: 42,
@@ -221,12 +219,16 @@ extension PriceHomePart on HouseEditorState {
             key: const Key('cost-prices-old'),
             icon: YIcons.refresh,
             text: priceBook == null
-                ? tr3('没连上地区价格，点此重试', 'Аймақ бағасы жүктелмеді, қайталау',
+                ? tr3(
+                    '没连上地区价格，点此重试',
+                    'Аймақ бағасы жүктелмеді, қайталау',
                     'Цены региона не загрузились, повторить',
                     'Regional prices did not load. Try again',
                     ky: 'Аймак баасы жүктөлгөн жок, кайталоо',
                     uz: 'Hudud narxi yuklanmadi, qaytarish')
-                : tr3('地区价格是上次存的，点此更新', 'Аймақ бағасы бұрынғы, жаңарту',
+                : tr3(
+                    '地区价格是上次存的，点此更新',
+                    'Аймақ бағасы бұрынғы, жаңарту',
                     'Цены региона с прошлого раза, обновить',
                     'Regional prices are from last time. Update',
                     ky: 'Аймак баасы мурунку, жаңыртуу',
@@ -249,9 +251,9 @@ extension PriceHomePart on HouseEditorState {
     ];
   }
 
-  String get leftOutName => tr3(
-      '不包含', 'Есепке кірмейді', 'Не входит', 'Not included',
-      ky: 'Эсепке кирбейт', uz: 'Hisobga kirmaydi');
+  String get leftOutName =>
+      tr3('不包含', 'Есепке кірмейді', 'Не входит', 'Not included',
+          ky: 'Эсепке кирбейт', uz: 'Hisobga kirmaydi');
 
   /// What a stage has most of, in as few words as it takes. Empty where
   /// there is no one such thing.
@@ -272,19 +274,18 @@ extension PriceHomePart on HouseEditorState {
       final g = goods.where((g) => keys.contains(g.key)).firstOrNull;
       if (g == null) return '';
       final used = g.rows.fold(
-          0.0,
-          (s, c) => s + c.line.parts.values.fold(0.0, (a, v) => a + v));
+          0.0, (s, c) => s + c.line.parts.values.fold(0.0, (a, v) => a + v));
       // The short name: beside it is little room.
-      return of(buyName(g.key).replaceFirst(RegExp(r'\s*\([^)]*\)$'), ''),
-          (used > 0 ? used : g.first.line.quantity)
-          .roundToDouble(), g.first.line.unit);
+      return of(
+          buyName(g.key).replaceFirst(RegExp(r'\s*\([^)]*\)$'), ''),
+          (used > 0 ? used : g.first.line.quantity).roundToDouble(),
+          g.first.line.unit);
     }
 
     switch (stage) {
       case 'prep':
-        final l = e.lines
-            .where((l) => !l.custom && l.key == 'delivery')
-            .firstOrNull;
+        final l =
+            e.lines.where((l) => !l.custom && l.key == 'delivery').firstOrNull;
         if (l == null || l.quantity <= 0) return '';
         return '${lineName('delivery')} '
             '${l.estimated ? '≈\u00a0' : ''}${l.quantity.ceil()}\u00a0$tripsName';
@@ -295,10 +296,8 @@ extension PriceHomePart on HouseEditorState {
         return of(stripName, (f.mainLength + f.partitionLength) / 1000, 'm');
       case 'walls':
         final n = goods.fold(0.0, (s, g) => s + (blocksOf(g) ?? 0));
-        return of(
-            tr3('砌块', 'Блок', 'Блоки', 'Blocks', ky: 'Блок', uz: 'Blok'),
-            n.roundToDouble(),
-            'pcs',
+        return of(tr3('砌块', 'Блок', 'Блоки', 'Blocks', ky: 'Блок', uz: 'Blok'),
+            n.roundToDouble(), 'pcs',
             about: true);
       case 'roof':
         // The covering is the dearest of what is spread over it.
@@ -332,9 +331,9 @@ extension PriceHomePart on HouseEditorState {
   String get tripsName =>
       tr3('车', 'рейс', 'рейс.', 'trips', ky: 'рейс', uz: 'reys');
 
-  String get stripName => tr3('条形基础', 'Таспалы іргетас', 'Лента',
-      'Strip footing',
-      ky: 'Тасма пайдубал', uz: 'Lentali poydevor');
+  String get stripName =>
+      tr3('条形基础', 'Таспалы іргетас', 'Лента', 'Strip footing',
+          ky: 'Тасма пайдубал', uz: 'Lentali poydevor');
   String get windowsName =>
       tr3('窗', 'Терезе', 'Окна', 'Windows', ky: 'Терезе', uz: 'Deraza');
 
@@ -482,59 +481,4 @@ class _QuoteKeepState extends State<QuoteKeep> {
       key: const PageStorageKey('quote-rows'),
       controller: _at,
       child: widget.child);
-}
-
-/// What is over the house, the house, and what is under it: the house takes
-/// the height the others leave, and no less than it can be read at.
-class _HomeFit extends MultiChildRenderObjectWidget {
-  const _HomeFit({required this.high, required super.children});
-  final double high;
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderFit(high);
-  @override
-  void updateRenderObject(BuildContext context, _RenderFit r) => r.high = high;
-}
-
-class _FitData extends ContainerBoxParentData<RenderBox> {}
-
-class _RenderFit extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _FitData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _FitData> {
-  _RenderFit(this._high);
-  static const least = 250.0;
-  double _high;
-  set high(double v) {
-    if (v == _high) return;
-    _high = v;
-    markNeedsLayout();
-  }
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _FitData) child.parentData = _FitData();
-  }
-
-  @override
-  void performLayout() {
-    final top = firstChild!;
-    final house = childAfter(top)!;
-    final rows = childAfter(house)!;
-    final wide = BoxConstraints.tightFor(width: constraints.maxWidth);
-    top.layout(wide, parentUsesSize: true);
-    rows.layout(wide, parentUsesSize: true);
-    final h = math.max(least, _high - top.size.height - rows.size.height);
-    house.layout(BoxConstraints.tight(Size(constraints.maxWidth, h)));
-    (top.parentData! as _FitData).offset = Offset.zero;
-    (house.parentData! as _FitData).offset = Offset(0, top.size.height);
-    (rows.parentData! as _FitData).offset = Offset(0, top.size.height + h);
-    size = Size(constraints.maxWidth, top.size.height + h + rows.size.height);
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
 }

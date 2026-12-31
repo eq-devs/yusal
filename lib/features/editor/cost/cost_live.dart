@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
+import 'package:yusal/features/editor/engine/core/document/house_document.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
 import 'package:yusal/features/editor/page.dart';
 
@@ -22,22 +23,31 @@ extension CostLivePart on HouseEditorState {
       dragCostFor = null;
       return null;
     }
-    if (dragCostTimer == null && !identical(dragCostFor, doc)) {
-      dragCostFor = doc;
-      dragCost = houseEstimate(doc,
-                  currency: languageCurrency, book: priceBook)
-              .total -
-          estimate.total;
-      dragCostTimer = Timer(_every, () {
+    if (dragCostFor == null) {
+      _priceDrag(doc);
+    } else if (dragCostTimer == null && !identical(dragCostFor, doc)) {
+      // The figures after the first are worked out between frames, so that
+      // the wall keeps up with the finger.
+      final wait = _every - (dragCostClock?.elapsed ?? _every);
+      dragCostTimer = Timer(wait.isNegative ? Duration.zero : wait, () {
         dragCostTimer = null;
-        // The finger went on meanwhile.
-        if (mounted && !identical(dragCostFor, spatialDocument)) {
-          update(() {});
-        }
+        final now = spatialDocument;
+        if (!mounted || now == null) return;
+        final before = dragCost;
+        _priceDrag(now);
+        if (dragCost != before) update(() {});
       });
     }
     final v = dragCost.round();
     if (v.abs() < 1) return null;
     return '${v < 0 ? '−' : '+'}${costShort(v.abs(), estimate.currency)}';
+  }
+
+  void _priceDrag(HouseDocument doc) {
+    dragCostFor = doc;
+    dragCostClock = Stopwatch()..start();
+    dragCost =
+        houseEstimate(doc, currency: languageCurrency, book: priceBook).total -
+            estimate.total;
   }
 }

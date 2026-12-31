@@ -2,6 +2,7 @@
 /// import at once. Not for use outside the editor.
 library;
 
+export 'util/edits.dart';
 export 'widgets/roof_picker.dart';
 export 'widgets/exterior_picker.dart';
 export 'widgets/basement_card.dart';
@@ -17,6 +18,9 @@ export 'widgets/selection_cards.dart';
 export 'widgets/copy_and_batch.dart';
 export 'tools/furniture.dart';
 export 'tabs/other.dart';
+export 'tabs/details.dart';
+export 'tabs/quantities.dart';
+export 'tabs/issues.dart';
 export 'tabs/scene.dart';
 export 'widgets/scene_dock.dart';
 export 'widgets/compare_card.dart';
@@ -60,6 +64,11 @@ export 'tools/picking.dart';
 export 'tools/pointer.dart';
 export 'tools/room_side.dart';
 export 'cost/cost_panel.dart';
+export 'cost/cost_view.dart';
+export 'cost/cost_words.dart';
+export 'cost/cost_lines.dart';
+export 'cost/cost_wall.dart';
+export 'cost/cost_part.dart';
 export 'cost/cost_saving_plan.dart';
 export 'cost/cost_tools.dart';
 export 'cost/market_prices.dart';

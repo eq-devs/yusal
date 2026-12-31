@@ -695,7 +695,21 @@ extension PhoneLayoutPart on HouseEditorState {
   /// Room the bar keeps at the bottom of the screen: the view switch, one
   /// row of tools, and on an empty floor the first-room button between.
   double get phoneBar =>
-      (emptyFloor ? PhoneLayoutPart.bottomBar : 74) + PhoneLayoutPart.dockGap;
+      (emptyFloor ? PhoneLayoutPart.bottomBar : 74 + _secondLine) +
+      PhoneLayoutPart.dockGap;
+
+  /// What a name of two words adds to the row of tools on a narrow phone.
+  double get _secondLine {
+    if (MediaQuery.sizeOf(context).width >= 600 ||
+        !planPanelName(PlanPanel.opening).contains(RegExp('[ -]'))) {
+      return 0;
+    }
+    final line = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: 1.2)
+        .scale(12 * 1.2);
+    // The row is a finger tall even with one line.
+    return math.max(0, 22 + 4 + 2 * line - 48);
+  }
 
   /// One tool of the bar: what it is over what it is called, a finger
   /// wide and tall.
@@ -727,22 +741,74 @@ extension PhoneLayoutPart on HouseEditorState {
                                   size: 22,
                                   color: accent && !on ? t.accent : ink),
                               const SizedBox(height: 4),
-                              // A long word is drawn smaller, not cut.
+                              // Two words take two lines; only a word too
+                              // long for the button is drawn smaller.
                               Padding(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 2),
-                                  child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(label,
-                                          textScaler: MediaQuery.textScalerOf(
-                                                  context)
-                                              .clamp(maxScaleFactor: 1.2),
-                                          style: TextStyle(
-                                              fontSize: 12,
-                                              height: 1.2,
-                                              fontWeight: FontWeight.w600,
-                                              color: ink)))),
+                                  child: _dockLabel(label, ink)),
                             ]))))));
+  }
+
+  Widget _dockLabel(String label, Color ink) =>
+      LayoutBuilder(builder: (context, room) {
+        final scaler =
+            MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
+        final style = TextStyle(
+            fontSize: 12,
+            height: 1.2,
+            fontWeight: FontWeight.w600,
+            color: ink);
+        // A word may break after its hyphen: «Есік-терезе».
+        final text = label.replaceAll('-', '-\u200b');
+        final own = DefaultTextStyle.of(context).style.merge(style);
+        var word = 0.0;
+        for (final part in text.split(RegExp('[ \u200b]'))) {
+          final measure = TextPainter(
+              text: TextSpan(text: part, style: own),
+              textScaler: scaler,
+              textDirection: Directionality.of(context))
+            ..layout();
+          word = math.max(word, measure.width.ceilToDouble());
+          measure.dispose();
+        }
+        return FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ConstrainedBox(
+                constraints:
+                    BoxConstraints(maxWidth: math.max(word, room.maxWidth)),
+                child: Text(text,
+                    semanticsLabel: label,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    textScaler: scaler,
+                    style: style)));
+      });
+
+  /// A line of a hint and its buttons. With large text the words keep the
+  /// whole width and the buttons go under them.
+  List<Widget> hintLine(List<Widget> children) {
+    final said = children.whereType<Expanded>().firstOrNull;
+    if (said == null || MediaQuery.textScalerOf(context).scale(10) <= 13) {
+      return children;
+    }
+    final at = children.indexOf(said);
+    final rest = children.sublist(at + 1);
+    if (rest.isEmpty) return children;
+    return [
+      Expanded(
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+            Row(children: children.sublist(0, at + 1)),
+            Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: rest)),
+          ]))
+    ];
   }
 
   Widget phoneToolbar() => tab == 'ext' ? sceneBar() : planBar();
@@ -810,7 +876,7 @@ extension PhoneLayoutPart on HouseEditorState {
                 padding: const EdgeInsets.fromLTRB(14, 2, 4, 2),
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 40),
-                    child: Row(children: children)))));
+                    child: Row(children: hintLine(children))))));
   }
 
   static final _stateKeys = <Key?>{const Key('plan-issues')};

@@ -568,6 +568,10 @@ FloorBase _deriveFloorBase(HouseDocument doc, String floorId) {
     }
   }
   final allRects = rects;
+  final wallAcross = {
+    for (var i = 0; i < rects.length; i++)
+      if (segments[i].axis.dir == AxisDir.H) rects[i]
+  };
   SpaceGeometry space(String id) {
     final cells = spaces[id]!;
     PlanRect cellRect(Cell c) => PlanRect(
@@ -676,6 +680,41 @@ FloorBase _deriveFloorBase(HouseDocument doc, String floorId) {
       if (c == 0) c = a.right.compareTo(b.right);
       return c;
     });
+    // Beside the end of a wall on the room's edge, in the wall's own
+    // thickness: the open doorway there is the way out of the room, not a
+    // narrow part of it.
+    bool inDoorway(int ci, int cj, int left, int right, int bottom, int top) {
+      final x = (xs[ci] + xs[ci + 1]) / 2;
+      final y = (ys[cj] + ys[cj + 1]) / 2;
+      final here = nominal.where((r) => r.contains(x, y));
+      for (final w in rects) {
+        if (wallAcross.contains(w)) {
+          if (w.bottom > ys[cj] || w.top < ys[cj + 1]) continue;
+          if (w.right != xs[left] && w.left != xs[right]) continue;
+          final beyond = here.any((r) =>
+              (r.bottom >= w.bottom &&
+                  r.bottom <= y &&
+                  !nominal.any((n) => n.contains(x, r.bottom - 1))) ||
+              (r.top <= w.top &&
+                  r.top >= y &&
+                  !nominal.any((n) => n.contains(x, r.top + 1))));
+          if (beyond) return true;
+        } else {
+          if (w.left > xs[ci] || w.right < xs[ci + 1]) continue;
+          if (w.top != ys[bottom] && w.bottom != ys[top]) continue;
+          final beyond = here.any((r) =>
+              (r.left >= w.left &&
+                  r.left <= x &&
+                  !nominal.any((n) => n.contains(r.left - 1, y))) ||
+              (r.right <= w.right &&
+                  r.right >= x &&
+                  !nominal.any((n) => n.contains(r.right + 1, y))));
+          if (beyond) return true;
+        }
+      }
+      return false;
+    }
+
     var span = double.infinity;
     for (var cj = 0; cj < ny; cj++) {
       for (var ci = 0; ci < nx; ci++) {
@@ -696,8 +735,9 @@ FloorBase _deriveFloorBase(HouseDocument doc, String floorId) {
         while (clear(ci, top)) {
           top++;
         }
-        span = math.min(
-            span, math.min(xs[right] - xs[left], ys[top] - ys[bottom]));
+        final across = math.min(xs[right] - xs[left], ys[top] - ys[bottom]);
+        if (across >= span) continue;
+        if (!inDoorway(ci, cj, left, right, bottom, top)) span = across;
       }
     }
     final collapsed = cells.where((c) {

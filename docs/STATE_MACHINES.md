@@ -9,7 +9,7 @@ For people and agents alike: to know what can happen to a record now, read its m
 ### Voice
 
 - `VoicePhase` (`lib/voice/session.dart`): idle → thinking ⇄ acting → done | failed, at most `maxSteps` acting rounds. A sentence said while busy stops the running one and runs next.
-- The orb's microphone, `_Mic` in `lib/voice/voice_overlay.dart`: off → listening → transcribing → off (tapping the pill while listening goes straight to off). One enum, so it cannot be listening and transcribing at once.
+- The orb's microphone, `_Mic` in `lib/features/voice/widgets/voice_bar.dart`: off → listening → transcribing → off (tapping the pill while listening goes straight to off). One enum, so it cannot be listening and transcribing at once.
 - `_Mood` (the orb's colours) is derived from the two above and never stored.
 - Gateway dialog (yusal-api `internal/gateway/dialog.go`): the house brief gathers size, floors and bedrooms; `design.plan_house` and `design.create_house` are refused until they are known, the user said to decide, or `MaxQuestions` (4) questions were asked. State is the brief and the question count, derived by `missing()`.
 

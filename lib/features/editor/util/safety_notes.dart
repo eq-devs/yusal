@@ -10,8 +10,8 @@ import 'package:yusal/localization/messages.dart';
 import 'package:yusal/service/settings/settings.dart';
 
 /// What everything that leaves the app for a builder says: drawings, the
-/// Excel lists and the link's page (yusal-api `share/page.go` has the same
-/// sentence, checked by `test/safety_notes_test.dart`).
+/// Excel lists and the link's page, which yusal-api makes
+/// (`docs/safety_warning.json`, checked by `test/safety_notes_test.dart`).
 String get safetyWarning => tr3(
     '未经结构工程师审核，不得用于施工。基础尺寸和配筋为假定值，未经计算。',
     'Конструктор тексермейінше құрылысқа жарамайды. Іргетас өлшемдері мен арматура шартты алынған, есептелмеген.',

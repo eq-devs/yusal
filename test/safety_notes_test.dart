@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/seismic.dart';
@@ -37,6 +40,15 @@ void main() {
       date: '2026-12-31');
 
   tearDown(() => appLang = AppLang.zh);
+
+  test("the warning is the one on the builder's page, in every language", () {
+    final same = jsonDecode(File('docs/safety_warning.json').readAsStringSync())
+        as Map<String, dynamic>;
+    for (final lang in AppLang.values) {
+      appLang = lang;
+      expect(safetyWarning, same[lang.name]);
+    }
+  });
 
   for (final lang in AppLang.values) {
     test('every PDF page says the drawings are not to build from, $lang', () {

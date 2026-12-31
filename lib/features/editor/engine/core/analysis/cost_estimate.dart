@@ -1276,10 +1276,15 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
   var trips = const <LorryLoad>[];
   if (masonry.exterior + masonry.interior > 0) {
     line('scaffold', 'general', wt.exteriorGross / 1e6);
+    // Who builds with their own materials brings them, unless the lorries
+    // have a price of their own in the same offer.
+    final byLorry = spec.installedPrices.contains('delivery');
+    double brought(MaterialCost m) =>
+        byLorry && !contracts.containsKey(m.line.stage) ? 0 : m.covered;
     trips = deliveries(
         [
           for (final m in priced)
-            if (m.covered < 1 &&
+            if (brought(m) < 1 &&
                 (m.line.lines.isEmpty ||
                     !m.line.lines.keys.every(delivered.contains)) &&
                 !(quoted[quoteKey(m.line)]?.delivery == 'yes' &&
@@ -1290,7 +1295,7 @@ CostEstimate estimateCost(HouseDocument doc, DerivedHouse derived,
         details.delivered.toSet(),
         share: {
           for (final m in priced)
-            if (m.covered > 0) m.line: 1 - m.covered
+            if (brought(m) > 0) m.line: 1 - brought(m)
         });
     line('delivery', 'general', trips.fold(0.0, (s, t) => s + t.trips),
         estimated: true);

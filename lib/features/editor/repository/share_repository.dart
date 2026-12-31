@@ -1,12 +1,20 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:yusal/features/editor/engine/core/analysis/builder_prices.dart';
 import 'package:yusal/service/api/api_client.dart';
 import 'package:yusal/utils/json.dart';
 
 /// One line of the materials list a builder prices: [key] is the estimate's
-/// price key, [name] is in the sender's language.
-typedef ShareLine = ({String key, String name, double quantity, String unit});
+/// price key, [name] is in the sender's language, [spec] is what exactly is
+/// priced, empty when nobody has decided.
+typedef ShareLine = ({
+  String key,
+  String name,
+  double quantity,
+  String unit,
+  String spec
+});
 
 /// What one builder answered on a link.
 class BuilderQuote {
@@ -17,9 +25,16 @@ class BuilderQuote {
       required this.priced,
       required this.prices,
       required this.note,
-      required this.updatedAt});
+      required this.updatedAt,
+      this.covers,
+      this.phone = ''});
   final String id;
   final String name;
+
+  /// What the prices stand for; null in an answer from before the page
+  /// asked, whose prices cannot be put into the estimate.
+  final BuilderCovers? covers;
+  final String phone;
 
   /// Their figure for the house: their own total, or their prices added up.
   final int total;
@@ -42,7 +57,8 @@ class BuilderLink {
       required this.designUpdatedAt,
       required this.revoked,
       required this.opens,
-      required this.quotes});
+      required this.quotes,
+      this.fingerprint = ''});
   final String id;
   final String token;
   final String name;
@@ -54,6 +70,9 @@ class BuilderLink {
   /// The design's `updatedAt` when the link was made: the link shows the
   /// house as it was then.
   final String designUpdatedAt;
+
+  /// What was built then (`houseFingerprint`), empty on older links.
+  final String fingerprint;
 
   /// Switched off: the page shows nothing and takes no answers.
   final bool revoked;
@@ -73,6 +92,7 @@ BuilderLink builderLinkFrom(Map<String, dynamic> j) => BuilderLink(
         lines: jsonInt(j['lines']) ?? 0,
         createdAt: jsonTime(j['created_at']),
         designUpdatedAt: '${j['design_updated_at'] ?? ''}',
+        fingerprint: '${j['fingerprint'] ?? ''}',
         revoked: j['revoked'] == true,
         opens: jsonInt(j['opens']) ?? 0,
         quotes: [
@@ -81,11 +101,16 @@ BuilderLink builderLinkFrom(Map<String, dynamic> j) => BuilderLink(
               BuilderQuote(
                   id: '${q['id']}',
                   name: '${q['name'] ?? ''}',
+                  covers: BuilderCovers.values
+                      .where((c) => c.name == q['covers'])
+                      .firstOrNull,
+                  phone: '${q['phone'] ?? ''}',
                   total: jsonInt(q['total']) ?? 0,
                   priced: jsonInt(q['priced']) ?? 0,
                   prices: {
-                    if (q['prices'] is Map)
-                      for (final e in (q['prices'] as Map).entries)
+                    // `prices` alone is what an older server answers.
+                    if (q['line_prices'] ?? q['prices'] case final Map prices)
+                      for (final e in prices.entries)
                         if (e.value is num) '${e.key}': (e.value as num).round()
                   },
                   note: '${q['note'] ?? ''}',
@@ -103,6 +128,8 @@ abstract interface class ShareRepository {
       required String currency,
       required String lang,
       required String designUpdatedAt,
+      required String fingerprint,
+      required String seismic,
       required List<ShareLine> lines,
       List<int>? picture,
       List<int>? plan});
@@ -123,9 +150,16 @@ const maxSharePicture = 512 * 1024;
 const maxShareName = 80;
 
 /// [name] cut to what a link takes: a long one is no reason not to send it.
-String shareName(String name) => name.runes.length <= maxShareName
-    ? name
-    : '${String.fromCharCodes(name.runes.take(maxShareName - 1))}…';
+String shareName(String name) => shareText(name, maxShareName);
+
+String shareText(String text, int most) => text.runes.length <= most
+    ? text
+    : '${String.fromCharCodes(text.runes.take(most - 1))}…';
+
+/// The longest sentence about the house, and what one line may say of what
+/// is priced (yusal-api's `share.MaxSummary` and `share.MaxSpec`).
+const maxShareSummary = 200;
+const maxShareSpec = 160;
 
 /// The most lines a link may carry (yusal-api's `share.MaxLines`).
 const maxShareLines = 200;
@@ -142,6 +176,8 @@ final class HttpShareRepository implements ShareRepository {
       required String currency,
       required String lang,
       required String designUpdatedAt,
+      required String fingerprint,
+      required String seismic,
       required List<ShareLine> lines,
       List<int>? picture,
       List<int>? plan}) async {
@@ -152,9 +188,17 @@ final class HttpShareRepository implements ShareRepository {
       'currency': currency,
       'lang': lang,
       'design_updated_at': designUpdatedAt,
+      'fingerprint': fingerprint,
+      'seismic': shareText(seismic, maxShareSummary),
       'lines': [
         for (final l in lines)
-          {'key': l.key, 'name': shareName(l.name), 'quantity': l.quantity, 'unit': l.unit}
+          {
+            'key': l.key,
+            'name': shareName(l.name),
+            'quantity': l.quantity,
+            'unit': l.unit,
+            'spec': shareText(l.spec, maxShareSpec)
+          }
       ],
       if (picture != null) 'picture': base64Encode(picture),
       if (plan != null) 'plan': base64Encode(plan),

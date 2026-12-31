@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 A builder's price went in as a price of materials whatever they meant: all-in made the example house 28% dearer, labour alone 34% cheaper, and even prices of materials lost the screed. The offer says what it covers and each kind goes in its own way (`builderPriceSteps`); a price with the work in it is no longer the price of the same product elsewhere. → `test/builder_prices_test.dart`, `test/builder_link_test.dart`.
 - 2026-12-31 Drawings, Excel lists and the builder's page gave foundation sizes and steel as if someone had calculated them; the app's own warnings stayed on the screen. One sentence (`safetyWarning`) is on every page now and the checks the screen shows open the PDF. → `test/safety_notes_test.dart`.
 - 2026-12-31 Square metres were `㎡` or `m²` in Russian and Kazakh, and one tooltip was Chinese in every language. → `test/ru_coverage_test.dart` 'areas and tooltips are written in the language of the app'.
 - 2026-12-31 The guard that keeps benchmarks off the real app let one path through: with no `adb` on the PATH a phone was taken for something else and got the bare `flutter drive`. The platform is asked of flutter now, and anything but Android or an empty simulator is refused. → `scripts/perf.sh`, tried with stand-ins on every path.

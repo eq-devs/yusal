@@ -7,8 +7,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/features/editor/util/drawing_export.dart';
+import 'package:yusal/features/editor/util/line_specs.dart';
+import 'package:yusal/features/editor/util/safety_notes.dart';
 import 'package:yusal/service/settings/settings.dart';
+import 'package:yusal/features/editor/engine/core/analysis/builder_prices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
+import 'package:yusal/features/editor/engine/core/analysis/heat_loss.dart';
 import 'package:yusal/features/editor/repository/share_repository.dart';
 import 'package:yusal/features/editor/widgets/builder_links_page.dart';
 import 'package:yusal/features/editor/engine/render2d/planning_names.dart';
@@ -20,8 +24,8 @@ import 'package:yusal/features/editor/editor_parts.dart';
 
 /// The lines a builder is asked to price: the estimate's own lines (not
 /// the user's extra ones, which have no price key), one per key with the
-/// quantities added up, named in the sender's language.
-List<ShareLine> builderLines(CostEstimate e) {
+/// quantities added up, named and specified in the sender's language.
+List<ShareLine> builderLines(CostEstimate e, HouseDocument doc, HeatLoss loss) {
   final byKey = <String, ShareLine>{};
   for (final l in e.lines) {
     if (l.custom || l.quantity <= 0) continue;
@@ -30,7 +34,8 @@ List<ShareLine> builderLines(CostEstimate e) {
       key: l.key,
       name: costLineName(l.key),
       quantity: (old?.quantity ?? 0) + l.quantity,
-      unit: unitName(l.unit)
+      unit: unitName(l.unit),
+      spec: old?.spec ?? lineSpec(doc, loss, l)
     );
   }
   return byKey.values.take(maxShareLines).toList();
@@ -53,6 +58,14 @@ Future<List<int>?> _linkPicture(Uint8List? png, {required int side}) async {
   return png.length <= maxSharePicture ? png : null;
 }
 
+String get _pricesNotSet => tr3(
+    '这些价格用不上',
+    'Бұл бағаларды қолдану мүмкін болмады',
+    'Эти цены не удалось внести',
+    "These prices couldn't be used",
+    ky: 'Бул бааларды киргизүү мүмкүн болбоду',
+    uz: 'Bu narxlarni kiritib boʻlmadi');
+
 /// The house as a link a builder opens and prices, and their prices back
 /// in the estimate.
 extension BuilderLinkPart on HouseEditorState {
@@ -63,6 +76,7 @@ extension BuilderLinkPart on HouseEditorState {
         (_) => BuilderLinksPage(
             projectId: widget.entry.id,
             currency: currencySymbol(estimate.currency),
+            fingerprint: houseFingerprint(history.present, derived),
             onSend: sendBuilderLink,
             onUse: useBuilderPrices));
   }
@@ -75,12 +89,17 @@ extension BuilderLinkPart on HouseEditorState {
     if (!mounted || !page.mounted || editor.dirty) return;
     final revision = editor.savedRevision;
     final doc = history.present;
+    // The builder answers in the terms the page now asks for, so only a link
+    // made with them is sent again.
     var link = links
-        .where((l) => !l.revoked && l.designUpdatedAt == revision)
+        .where((l) =>
+            !l.revoked &&
+            l.designUpdatedAt == revision &&
+            l.fingerprint.isNotEmpty)
         .firstOrNull;
     if (link == null) {
       final e = estimate;
-      final lines = builderLines(e);
+      final lines = builderLines(e, doc, heatLoss(doc, derived));
       if (lines.isEmpty) {
         toast(
             page,
@@ -120,6 +139,8 @@ extension BuilderLinkPart on HouseEditorState {
             currency: e.currency.name,
             lang: appLang.name,
             designUpdatedAt: revision,
+            fingerprint: houseFingerprint(doc, derived),
+            seismic: seismicNote(doc.extras.cost.region),
             lines: lines,
             picture: await _linkPicture(scene, side: 1280),
             plan: await _linkPicture(plan, side: 1600));
@@ -154,24 +175,27 @@ extension BuilderLinkPart on HouseEditorState {
   /// puts the old prices back. Prices for lines the house no longer has
   /// are left out.
   void useBuilderPrices(BuilderQuote quote) {
-    final known = {
-      for (final l in estimate.lines)
-        if (!l.custom) l.key
-    };
+    final covers = quote.covers;
+    if (covers == null) return;
+    final plan = builderPriceSteps(
+        estimate, history.present.extras.cost, covers, quote.prices);
     final ids = CommandContext(
         newId: () => const Uuid().v4(),
         now: () => DateTime.now().toUtc().toIso8601String());
     var state = presentState;
-    var set = 0;
-    for (final p in quote.prices.entries) {
-      if (!known.contains(p.key) || p.value <= 0) continue;
-      final result = executeCommand(state,
-          DesignCommand('SetCost', {'priceKey': p.key, 'price': p.value}), ids);
-      if (result is! Applied) continue;
+    for (final args in plan.steps) {
+      final result = executeCommand(state, DesignCommand('SetCost', args), ids);
+      // All of them or none: a part of an offer is another offer.
+      if (result is! Applied) {
+        notify(_pricesNotSet);
+        return;
+      }
       state = result.newState;
-      set++;
     }
-    if (set == 0) return;
+    if (plan.used == 0) {
+      notify(_pricesNotSet);
+      return;
+    }
     update(() {
       if (editor.commitState(state)) {
         changed();

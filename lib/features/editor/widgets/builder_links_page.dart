@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:yusal/constant/theme.dart';
+import 'package:yusal/features/editor/engine/core/analysis/builder_prices.dart';
 import 'package:yusal/features/editor/repository/share_repository.dart';
 import 'package:yusal/features/editor/state/builder_links.dart';
 import 'package:yusal/features/shared/brand/yicon.dart';
@@ -22,9 +23,14 @@ class BuilderLinksPage extends StatefulWidget {
       {super.key,
       required this.projectId,
       required this.currency,
+      required this.fingerprint,
       required this.onSend,
       required this.onUse});
   final String projectId;
+
+  /// What the house is now (`houseFingerprint`): answers on a link with
+  /// another are for an older house.
+  final String fingerprint;
 
   /// The currency's sign, as the estimate writes it.
   final String currency;
@@ -171,6 +177,7 @@ class _BuilderLinksPageState extends State<BuilderLinksPage> {
                       _Answer(
                           quote: q,
                           lines: link.lines,
+                          outdated: link.fingerprint != widget.fingerprint,
                           currency: widget.currency,
                           onUse: () {
                             // Back to the estimate, where the prices now are.
@@ -189,12 +196,29 @@ class _Answer extends StatelessWidget {
   const _Answer(
       {required this.quote,
       required this.lines,
+      required this.outdated,
       required this.currency,
       required this.onUse});
   final BuilderQuote quote;
   final int lines;
+
+  /// Priced for the house as it was before it was changed.
+  final bool outdated;
   final String currency;
   final VoidCallback onUse;
+
+  String? get _covers => switch (quote.covers) {
+        BuilderCovers.labour =>
+          tr3('只包工', 'Тек жұмыс', 'Только работа', 'Labour only',
+              ky: 'Жумуш гана', uz: 'Faqat ish'),
+        BuilderCovers.all => tr3('包工包料', 'Жұмыс пен материал',
+            'Работа и материалы', 'Labour and materials',
+            ky: 'Жумуш жана материал', uz: 'Ish va materiallar'),
+        BuilderCovers.materials => tr3('只供材料', 'Тек материал',
+            'Только материалы', 'Materials only',
+            ky: 'Материал гана', uz: 'Faqat materiallar'),
+        null => null,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -227,8 +251,23 @@ class _Answer extends StatelessWidget {
                             fontFeatures: [FontFeature.tabularFigures()])),
                   ])),
           const SizedBox(height: 2),
-          Text('$priced · ${ago(q.updatedAt, context.now)}',
+          Text(
+              [if (_covers case final c?) c, priced, ago(q.updatedAt, context.now)]
+                  .join(' · '),
               style: TextStyle(color: t.muted)),
+          if (outdated)
+            Text(
+                key: ValueKey('builder-answer-old-${q.id}'),
+                tr3('报价后房子改过了', 'Бағадан кейін үй өзгерді',
+                    'Дом изменился после этой цены',
+                    'The house has changed since this price',
+                    ky: 'Баадан кийин үй өзгөрдү',
+                    uz: 'Narxdan keyin uy oʻzgardi'),
+                style: TextStyle(color: t.warn)),
+          if (q.phone.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SelectableText(q.phone),
+          ],
           if (q.note.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(q.note),
@@ -237,11 +276,23 @@ class _Answer extends StatelessWidget {
             const SizedBox(height: 10),
             OutlinedButton(
                 key: ValueKey('builder-answer-use-${q.id}'),
-                onPressed: onUse,
+                onPressed: q.covers == null ? null : onUse,
                 child: Text(tr3('用这些价格', 'Осы бағаларды қолдану',
                     'Взять эти цены', 'Use these prices',
                     ky: 'Ушул бааларды колдонуу',
                     uz: 'Shu narxlarni qoʻllash'))),
+            if (q.covers == null) ...[
+              const SizedBox(height: 4),
+              Text(
+                  tr3(
+                      '没说明包不包料，重新发一次链接。',
+                      'Бағаға не кіретіні айтылмаған. Сілтемені қайта жіберіңіз.',
+                      'Не указано, что входит в цены. Отправьте ссылку заново.',
+                      "It doesn't say what the prices include. Send the link again.",
+                      ky: 'Баага эмне кирери айтылган эмес. Шилтемени кайра жөнөтүңүз.',
+                      uz: 'Narxga nima kirishi aytilmagan. Havolani qayta yuboring.'),
+                  style: TextStyle(color: t.muted)),
+            ],
           ],
         ]));
   }

@@ -312,7 +312,6 @@ void _paintSheet(
       size: 26, weight: FontWeight.w700, maxWidth: 850, maxLines: 1);
   // On every sheet, as each is printed and handed on by itself.
   _text(c, safetyWarning, Offset(frame.right - 24 - _warningWidth, frame.top + 14),
-      size: 15,
       weight: FontWeight.w700,
       color: _alarm,
       maxWidth: _warningWidth);

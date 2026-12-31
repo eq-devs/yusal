@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2026-12-31 The price as one page came with its own words: an exact total in its bar over example prices, "for a professional: none that we found" over a footing made smaller, no engineer beside what that saves, and no way to buying and paying. A new page over the same money keeps the rules of the one before. → `test/cost/price_work_test.dart`.
 - 2026-12-31 The same offer of a builder taken twice was a million tenge less: the floor's price had taken in the screed, so the second time there was no screed to add. An offer is measured against the house without the prices that hide a line (`withoutFoldedPrices`), and prices that find no place are said ("36 / 37"). → `test/builder_prices_test.dart` 'the same offer taken twice is the same sum'.
 - 2026-12-31 A builder was asked to price laminate and screed twice (in the ground floor and as lines of their own), and a floor's finishing said only "laminate" though plaster and paint are in it. What a line is made of comes from its kit. An offer in tenge could also go into an estimate in yuan. → `test/builder_link_test.dart`.
 - 2026-12-31 "At least 22 M" was said of 21.5 M counted; "taps" (краны) took the crane off the list of what is not included, and lines the family crossed off were not on it. → `test/cost/honest_total_test.dart`.

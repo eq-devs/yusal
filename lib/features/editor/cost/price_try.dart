@@ -27,6 +27,14 @@ extension PriceTryPart on HouseEditorState {
   String get footingName => tr3('基础尺寸', 'Іргетас өлшемі', 'Размер фундамента',
       'Footing size', ky: 'Пайдубал өлчөмү', uz: 'Poydevor oʻlchami');
 
+  /// Said wherever another size of the footing is priced.
+  String get footingCaution => tr3('基础够不够大，要看地基土和荷载，由结构师定。这里只算钱。',
+      'Іргетас өлшемі топыраққа және жүктемеге байланысты: оны конструктор шешеді. Мұнда тек бағасы есептеледі.',
+      'Размер фундамента зависит от грунта и нагрузки: его определяет конструктор. Здесь считается только цена.',
+      'Whether a footing is large enough depends on the ground and the load: an engineer decides. Only the price is worked out here.',
+      ky: 'Пайдубалдын өлчөмү кыртышка жана жүккө жараша: аны инженер чечет. Бул жерде баасы гана эсептелет.',
+      uz: 'Poydevor oʻlchami gruntga va yukka bogʻliq: uni muhandis hal qiladi. Bu yerda faqat narxi hisoblanadi.');
+
   String tryTitle(String what) {
     final group = _groupOf(what);
     return group == 'footing' ? footingName : costGroupName(group);
@@ -221,12 +229,7 @@ extension PriceTryPart on HouseEditorState {
               warmth: false),
         const SizedBox(height: 8),
         warnLine(
-            tr3('基础够不够大，要看地基土和荷载，由结构师定。这里只算钱。',
-                'Іргетас өлшемі топыраққа және жүктемеге байланысты: оны конструктор шешеді. Мұнда тек бағасы есептеледі.',
-                'Размер фундамента зависит от грунта и нагрузки: его определяет конструктор. Здесь считается только цена.',
-                'Whether a footing is large enough depends on the ground and the load: an engineer decides. Only the price is worked out here.',
-                ky: 'Пайдубалдын өлчөмү кыртышка жана жүккө жараша: аны инженер чечет. Бул жерде баасы гана эсептелет.',
-                uz: 'Poydevor oʻlchami gruntga va yukka bogʻliq: uni muhandis hal qiladi. Bu yerda faqat narxi hisoblanadi.'),
+            footingCaution,
             key: const Key('footing-caution')),
         if (any)
           TextButton(
@@ -368,7 +371,9 @@ extension PriceTryPart on HouseEditorState {
                 : '${trips.$1} → ${trips.$2} $tripsName'
                     '${haul == null || haul.delta == 0 ? '' : ', ${costSigned(haul.delta + 0.0, cur)}'}',
             key: const Key('try-trips')),
-        factRow(
+        // Of the footing the page says it in full below.
+        if (slot != null)
+          factRow(
             tr3('要请专业人员看的', 'Маман тексеретіні', 'Проверить у специалиста',
                 'For a professional to check',
                 ky: 'Адис текшере турганы', uz: 'Mutaxassis tekshiradigani'),

@@ -393,6 +393,35 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('a footing tried smaller says an engineer decides, wherever '
+      'its price is said', (t) async {
+    await open(t);
+    await t.tap(at('work-tab-found'));
+    await t.pumpAndSettle();
+    e
+      ..tryChange(DraftChange.footing('height', 600))
+      ..openCostPage('beside:footing');
+    await t.pumpAndSettle();
+    expect(e.draftSumNow!.together, lessThan(0));
+    // Not "none that we found" over the line that an engineer decides.
+    expect(at('try-delta'), findsOneWidget);
+    expect(at('try-checks'), findsNothing);
+    expect(at('footing-caution'), findsOneWidget);
+    e.costBackStep();
+    await t.pumpAndSettle();
+    await t.tap(at('draft-bar'));
+    await t.pumpAndSettle();
+    expect(at('draft-caution-footing'), findsOneWidget);
+    await t.ensureVisible(at('draft-caution-footing'));
+    await snap(t, '14-review-footing');
+    await t.ensureVisible(at('draft-drop-footing.height'));
+    await t.pumpAndSettle();
+    await t.tap(at('draft-drop-footing.height'));
+    e.tryChange(DraftChange.choice('outerUnit', MasonryUnit.brick));
+    await t.pumpAndSettle();
+    expect(at('draft-caution-footing'), findsNothing);
+  });
+
   testWidgets('the pages before it are still there', (t) async {
     await open(t);
     e.update(() => e.priceWorkOn = false);

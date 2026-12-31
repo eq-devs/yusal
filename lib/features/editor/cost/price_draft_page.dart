@@ -81,6 +81,8 @@ extension PriceDraftPagePart on HouseEditorState {
     }
     Color sign(double v) => v < 0 ? t.ok : t.warnText;
     final warm = sum.keepWarm;
+    final footing =
+        sum.draft.changes.any((c) => c.slot.startsWith('footing.'));
     final trips = (sum.tripsBefore.round(), sum.tripsAfter.round());
     final tonnes = (sum.tonnesBefore, sum.tonnesAfter);
     return costPageList('draft', [
@@ -184,12 +186,14 @@ extension PriceDraftPagePart on HouseEditorState {
                       'Add the insulation',
                       ky: 'Жылуулагычты кошуу', uz: 'Izolyatsiyani qoʻshish')))),
         ],
-        if (sum.cautions.isNotEmpty) ...[
+        if (sum.cautions.isNotEmpty || footing) ...[
           pageHeading(tr3('要请专业人员看，这里没算钱', 'Маман тексеруі керек, бағасы мұнда жоқ',
               'Нужно показать специалисту; в цену не входит',
               'For a professional to check; not in the price',
               ky: 'Адис текшериши керек, баасы бул жерде жок',
               uz: 'Mutaxassis tekshirishi kerak, narxi bu yerda yoʻq')),
+          if (footing)
+            warnLine(footingCaution, key: const Key('draft-caution-footing')),
           for (final (slot, c) in sum.cautions)
             warnLine(costCautionText(c), key: ValueKey('draft-caution-$slot-${c.risk.name}')),
         ],

@@ -75,9 +75,13 @@ extension PriceSheetPart on HouseEditorState {
                     ? tr3('换一种砖', 'Басқа блок', 'Другой блок', 'Another block',
                         ky: 'Башка блок', uz: 'Boshqa blok')
                     : anotherWay, onTap: () async {
-              if (masonry) {
-                await after(() => pickHouseMasonry(
-                    inner: !item.uses.contains('masonryExt')));
+              final inner = !item.uses.contains('masonryExt');
+              if (masonry && priceWorkOn) {
+                // Set beside what the house has before anything changes.
+                Navigator.pop(context);
+                openCostPage('beside:${inner ? 'innerUnit' : 'outerUnit'}');
+              } else if (masonry) {
+                await after(() => pickHouseMasonry(inner: inner));
               } else {
                 Navigator.pop(context);
                 await openWays(ways);
@@ -306,7 +310,8 @@ extension PriceSheetPart on HouseEditorState {
                                 onTap: () => Navigator.pop(context, c)),
                         ])))));
     if (to != null && mounted) {
-      openCostPage('try:${to.group}/${to.value.name}');
+      openCostPage(
+          '${priceWorkOn ? 'beside' : 'try'}:${to.group}/${to.value.name}');
     }
   }
 

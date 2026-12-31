@@ -63,6 +63,11 @@ class SlowPrices implements PriceRepository {
 /// done on them can be undone. With SHOTS_OUT set each is also drawn to a
 /// file for a look.
 void main() {
+  // These are the pages before the price became one page: kept whole to
+  // go back to, and tested as they were.
+  setUp(() => priceWorkFirst = false);
+  tearDown(() => priceWorkFirst = true);
+
   final out = Platform.environment['SHOTS_OUT'];
   final lang =
       AppLang.values.byName(Platform.environment['SHOTS_LANG'] ?? 'zh');

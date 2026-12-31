@@ -16,6 +16,11 @@ import 'storage_test.dart' show MemoryFiles;
 /// A phone's cost page: the house taken apart with its prices beside it, the
 /// total, the stages under it, and the bar for the price and the shopping.
 void main() {
+  // These are the pages before the price became one page: kept whole to
+  // go back to, and tested as they were.
+  setUp(() => priceWorkFirst = false);
+  tearDown(() => priceWorkFirst = true);
+
   Future<void> mount(WidgetTester t, {Size size = const Size(390, 844)}) async {
     t.view.physicalSize = size;
     t.view.devicePixelRatio = 1;

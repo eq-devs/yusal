@@ -86,7 +86,10 @@ extension CostToolsPart on HouseEditorState {
   /// What speaks against building [group] as [value], in words.
   List<String> costCautionTexts(String group, Enum value) => [
         for (final c in choiceCautions(history.present, group, value))
-          switch (c.risk) {
+          costCautionText(c)
+      ];
+
+  String costCautionText(ChoiceCaution c) => switch (c.risk) {
             ChoiceRisk.colder => tr3(
                     '比现在更不保温（墙体 U {a} → {b}）。要保持现在的保暖，保温层约需加厚 {mm} mm。',
                     'Қазіргіден суығырақ (қабырға U {a} → {b}). Жылуды сақтау үшін жылытқышты шамамен {mm} мм қалыңдату керек.',
@@ -125,8 +128,7 @@ extension CostToolsPart on HouseEditorState {
                 'Much heavier than metal (about 45 kg/m²): the rafters and walls must be sized for it.',
                 ky: 'Металлдан алда канча оор (болжол менен 45 кг/м²): чатыр устундарын жана дубалдарды ушул салмакка эсептөө керек.',
                 uz: 'Metalldan ancha ogʻir (taxminan 45 kg/m²): stropila va devorlarni shu ogʻirlikka hisoblash kerak.'),
-          }
-      ];
+          };
 
   /// The same as lines under a choice; [name] goes before each when the
   /// choice is not named beside them.

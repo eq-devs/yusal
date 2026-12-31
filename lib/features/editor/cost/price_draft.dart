@@ -6,6 +6,7 @@ import 'package:yusal/features/editor/editor_parts.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_breakdown.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_choices.dart';
 import 'package:yusal/features/editor/engine/core/analysis/cost_draft.dart';
+import 'package:yusal/features/editor/engine/core/analysis/cost_estimate.dart';
 import 'package:yusal/features/editor/engine/core/analysis/house_estimate.dart';
 import 'package:yusal/features/editor/engine/core/geometry/derived_house.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
@@ -40,6 +41,28 @@ extension PriceDraftPart on HouseEditorState {
             book: priceBook, currency: languageCurrency));
     draftKept = (doc, draft, priceBook, sum);
     return sum;
+  }
+
+  /// The house with [draft] on it, whatever is tried now: for setting one
+  /// way beside another before either is tried.
+  ({HouseDocument doc, CostEstimate estimate, DraftSum? sum}) houseWith(
+      CostDraft draft) {
+    final now = history.present;
+    if (draft.isEmpty) return (doc: now, estimate: estimate, sum: null);
+    final kept = draftTries;
+    final tries = kept != null &&
+            identical(kept.$1, now) &&
+            identical(kept.$2, priceBook)
+        ? kept.$3
+        : <String, DraftSum>{};
+    draftTries = (now, priceBook, tries);
+    final sum = tries[jsonEncode(draft.toJson())] ??= draftSum(now, draft,
+        context: CommandContext(
+            newId: () => const Uuid().v4(),
+            now: () => DateTime.now().toUtc().toIso8601String()),
+        estimate: (d) =>
+            houseEstimate(d, book: priceBook, currency: languageCurrency));
+    return (doc: sum.doc, estimate: sum.after, sum: sum);
   }
 
   /// Reads the draft put away for this design. What was tried before the

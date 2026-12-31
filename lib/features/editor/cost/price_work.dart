@@ -108,7 +108,10 @@ extension PriceWorkPart on HouseEditorState {
     final e = sum?.after ?? estimate;
     final more =
         sum == null ? 0.0 : shownGap(sum.after.total, sum.before.total);
-    final narrow = sum != null && MediaQuery.sizeOf(context).width < 360;
+    // Large words need as much room as a narrower phone has.
+    final room = MediaQuery.sizeOf(context).width /
+        MediaQuery.textScalerOf(context).scale(1);
+    final narrow = sum != null ? room < 360 : stage != null && room < 300;
     final pill = Padding(
                 padding: const EdgeInsetsDirectional.only(start: 8),
                 child: Material(

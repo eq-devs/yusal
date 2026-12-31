@@ -999,6 +999,7 @@ class _AccountHousesState extends ConsumerState<_AccountHouses> {
               BusyButton(
                   key: const Key('account-houses-bring'),
                   expand: false,
+                  outlined: true,
                   onPressed: () => _bring(me, houses),
                   label: tr3('取回', 'Жүктеу', 'Загрузить', 'Download',
                       ky: 'Жүктөө', uz: 'Yuklash')),

@@ -133,6 +133,13 @@ extension PriceStagePart on HouseEditorState {
         ]);
       }));
 
+  /// What ends the page of stage [s]: who builds it, what it is made up
+  /// of, and the way on.
+  Widget stageEnd(String s) {
+    final j = journeyFor(0);
+    return _end(s, j.of(s)!, costMakeup(estimate, stageCosts[s] ?? const []), j);
+  }
+
   /// The way back and the numbers of all the stages: one tap to any other.
   Widget _numbers(StageLook k, String s, CostJourney j) => Row(children: [
         const SizedBox(width: 6),
@@ -275,7 +282,14 @@ extension PriceStagePart on HouseEditorState {
         order.indexOf(a.product).compareTo(order.indexOf(b.product)));
     Widget cut(String name, double length, int bars, int dia, bool main) =>
         Expanded(
-            child: Padding(
+            // Its size is tried from its drawing.
+            child: StageTap(
+                key: main ? const Key('footing-size') : null,
+                onTap: main && priceWorkOn
+                    ? () => openCostPage('beside:footing')
+                    : null,
+                radius: 12,
+                child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,7 +313,7 @@ extension PriceStagePart on HouseEditorState {
                               fontWeight: FontWeight.w700,
                               fontFeatures: stageFigures)),
                       Text('$bars × Ø$dia', style: const TextStyle(fontSize: 14)),
-                    ])));
+                    ]))));
     return [
       stageHero('found', [
         if (strip)

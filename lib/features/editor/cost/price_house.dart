@@ -29,6 +29,9 @@ extension PriceHousePart on HouseEditorState {
   static final _derived = Expando<DerivedHouse>();
   static final _roofs = Expando<List<HouseLayer>>();
 
+  /// The house the price pages draw: with what is tried on it.
+  HouseDocument get priceDoc => draftSumNow?.doc ?? history.present;
+
   DerivedHouse derivedOf(HouseDocument doc) => identical(doc, history.present)
       ? derived
       : _derived[doc] ??= deriveHouse(doc);
@@ -58,6 +61,7 @@ extension PriceHousePart on HouseEditorState {
       required Widget Function(BuildContext context, SceneShot shot) overlay,
       required ValueChanged<SourceRef?> onPick}) {
     final k = StageLook.of(context);
+    final doc = priceDoc;
     return Semantics(
         image: true,
         label: tr3('房子的 3D 画面', 'Үйдің 3D көрінісі', '3D-вид дома',
@@ -65,8 +69,8 @@ extension PriceHousePart on HouseEditorState {
             ky: 'Үйдүн 3D көрүнүшү', uz: 'Uyning 3D koʻrinishi'),
         child: SceneView(
             key: const Key('cost-model'),
-            doc: history.present,
-            derived: derived,
+            doc: doc,
+            derived: derivedOf(doc),
             roomName: displayRoomName,
             settings: settings,
             walk: false,
@@ -92,8 +96,9 @@ extension PriceHousePart on HouseEditorState {
   }
 
   /// The whole house taken apart, with the number of each stage on it.
-  Widget priceHomeHouse(BuildContext context, Size size) {
-    final now = history.present;
+  Widget priceHomeHouse(BuildContext context, Size size,
+      {double lift = 1, bool glass = false}) {
+    final now = priceDoc;
     final held = costHeld.value;
     final j = journeyFor(held ?? 0);
     final built = held != null
@@ -113,11 +118,11 @@ extension PriceHousePart on HouseEditorState {
             backdrop: StageLook.of(context).bg),
         cost: CostLook(
             render: CostRender.exploded,
-            lift: 1,
+            lift: lift,
             spread: spreadToFill(now, homeView.yaw, homeView.pitch,
                 math.max(1, size.width - 28) / math.max(1, size.height)),
             natural: true,
-            opaque: true,
+            opaque: !glass,
             ghosts: built != null,
             built: built),
         onPick: pickOnHouse,
@@ -157,27 +162,37 @@ extension PriceHousePart on HouseEditorState {
   /// What [stage] builds, with [notes] beside it. The page scrolls under a
   /// finger moved up or down it; moved sideways it turns the house.
   Widget stageHero(String stage, List<HeroNote> notes, {double height = 400}) {
+    // On the one page of the price the house is above the stage already.
+    if (priceWorkOn && phone) return const SizedBox.shrink();
     return LayoutBuilder(builder: (context, box) {
-      final k = StageLook.of(context);
       final scale = MediaQuery.textScalerOf(context)
           .clamp(maxScaleFactor: 1.4)
           .scale(1);
       final over = 44.0 * scale;
       final inner = height - 2 * over;
-      final step = journeyFor(0).of(stage)?.step;
-      final stands = switch (stage) {
-        'prep' || 'found' => const {'foundation'},
-        _ => {...?step?.parts, 'foundation'},
-      };
-      final study = stageStudy(stage);
-      final evening = stage == 'openings';
       return SizedBox(
           key: const Key('stage-hero'),
           height: height + 12,
           child: Padding(
               padding: EdgeInsets.only(top: 6 + over, bottom: 6 + over),
-              child: _view(context,
-                  size: Size(box.maxWidth, inner),
+              child: stageScene(context, stage, Size(box.maxWidth, inner),
+                  notes: notes, over: over)));
+    });
+  }
+
+  /// The house as [stage] leaves it, [size] large.
+  Widget stageScene(BuildContext context, String stage, Size size,
+      {List<HeroNote> notes = const [], double over = 0, bool glass = false}) {
+    final k = StageLook.of(context);
+    final step = journeyFor(0).of(stage)?.step;
+    final stands = switch (stage) {
+      'prep' || 'found' => const {'foundation'},
+      _ => {...?step?.parts, 'foundation'},
+    };
+    final study = stageStudy(stage);
+    final evening = stage == 'openings';
+    return _view(context,
+                  size: size,
                   sidePad: 10,
                   settings: SceneSettings(
                       hour: evening ? 21 : 11,
@@ -188,7 +203,7 @@ extension PriceHousePart on HouseEditorState {
                   study: study,
                   cost: CostLook(
                       natural: true,
-                      opaque: true,
+                      opaque: !glass,
                       ghosts: stage == 'prep',
                       built: stage == 'site' ? null : stands,
                       gone: stage == 'prep' || stage == 'site'
@@ -205,8 +220,7 @@ extension PriceHousePart on HouseEditorState {
                   overlay: (context, shot) => HeroNotes(
                       notes: notes,
                       over: over,
-                      points: [for (final n in notes) n.place?.call(shot)]))));
-    });
+                      points: [for (final n in notes) n.place?.call(shot)]));
   }
 
   /// A tap on the house of the first page opens the stage of what is
@@ -228,6 +242,21 @@ extension PriceHousePart on HouseEditorState {
   /// A tap on the house of a stage opens what is tapped, where it is the
   /// stage's own: a wall, a window.
   void pickOnStage(String stage, SourceRef? source) {
+    // On the one page the footing and the roof answer a tap too: with
+    // what they could be instead.
+    if (priceWorkOn && phone && source != null) {
+      final part = _partAt(source);
+      final to = switch ((stage, part)) {
+        ('found', 'foundation') => 'beside:footing',
+        ('roof', 'roof') => 'beside:roof',
+        _ => null,
+      };
+      if (to != null) {
+        Haptic.tick();
+        openCostPage(to);
+        return;
+      }
+    }
     if (stage == 'walls' && source is WallSource) {
       Haptic.tick();
       openWall(source.wall);

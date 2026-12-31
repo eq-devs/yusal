@@ -36,6 +36,7 @@ extension PhoneCostPart on HouseEditorState {
     });
     if (costHidden == null) loadCostHidden();
     if (costPlans == null) loadCostPlans();
+    loadPriceDraft();
   }
 
   String get shoppingTitle =>

@@ -29,6 +29,11 @@ import '../ui_shots/editor_shots_test.dart' show loadFont, shotKey;
 /// The price of the house in two depths: the whole of it and its stages.
 /// With SHOTS_OUT set each page is also drawn to a file, top to bottom.
 void main() {
+  // These are the pages before the price became one page: kept whole to
+  // go back to, and tested as they were.
+  setUp(() => priceWorkFirst = false);
+  tearDown(() => priceWorkFirst = true);
+
   final out = Platform.environment['SHOTS_OUT'];
   final lang =
       AppLang.values.byName(Platform.environment['SHOTS_LANG'] ?? 'zh');

@@ -23,6 +23,9 @@ extension CostPagesPart on HouseEditorState {
         'saving' => savingPlanTitle,
         'heat' => heatTitle,
         'structure' => structureTitle,
+        'draft' => draftTitle,
+        'plans' => plansTitle,
+        _ when what.startsWith('beside:') => tryTitle(what),
         _ when what.startsWith('buy:') => purchaseOf(what) == null
             ? shoppingTitle
             : buyName(purchaseOf(what)!.line.key),
@@ -42,6 +45,9 @@ extension CostPagesPart on HouseEditorState {
         'saving' => savingPlanPage(),
         'heat' => heatPage(),
         'structure' => structurePage(),
+        'draft' => draftPage(),
+        'plans' => plansPage(),
+        final String w when w.startsWith('beside:') => tryPage(w),
         final String w when w.startsWith('buy:') => buyPage(w),
         final String w when wallOfPage(w) != null => wallPage(wallOfPage(w)!),
         final String w when w.startsWith('works:') =>

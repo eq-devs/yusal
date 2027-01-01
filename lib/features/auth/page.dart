@@ -158,7 +158,7 @@ class _LoginPageState extends State<LoginPage> {
             ? await SocialSignIn.apple()
             : await SocialSignIn.google();
       } catch (e) {
-        throw ApiFailure(ApiCodes.network, '$e');
+        throw ApiFailure(ApiCodes.signInFailed, '$e');
       }
       if (r == null) return null; // cancelled
       return api.signInWithProvider(provider, r.idToken, name: r.name);

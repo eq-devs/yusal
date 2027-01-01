@@ -47,7 +47,7 @@ class _SignInMethodsPageState extends State<SignInMethodsPage> {
             ? await SocialSignIn.apple()
             : await SocialSignIn.google();
       } catch (e) {
-        throw ApiFailure(ApiCodes.network, '$e');
+        throw ApiFailure(ApiCodes.signInFailed, '$e');
       }
     });
     if (r == null || !mounted) return;

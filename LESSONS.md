@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2027-01-01 The test that the sentence about local prices is read whole at 320 pt and 160 % failed though the sentence fitted: it loaded Inter inside the test, and the news of the font asked for a frame after the page was gone. Fonts are loaded in `setUpAll`. → `test/cost/region_prices_test.dart`.
 - 2026-12-31 A review meant to break the assistant got through: it wrote payments and prices, drew a room over the kitchen without asking, turned a bed whose move was refused, and said a room was added while its name was not; a line break in a name broke the design for good. → `test/review/review_test.dart`, `test/voice/caution_test.dart`.
 - 2026-12-31 "Undo that and make it…" was several undo steps, and none of them led back to the design from before the sentence. → `test/voice/whole_sentence_test.dart`.
 - 2026-12-31 The assistant went ahead when what a deletion takes could not be worked out. → `executor_test.dart` 'when what goes…'.

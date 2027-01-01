@@ -570,8 +570,14 @@ class _SizeDragState extends State<_SizeDrag> {
   Offset pulled = Offset.zero;
   (int, int) from = (0, 0);
 
-  int _snap(double mm, (int, int) range) =>
-      ((mm / widget.step).round() * widget.step).clamp(range.$1, range.$2);
+  /// [from] and the whole steps pulled, as the buttons count them: a side
+  /// not pulled keeps its size, between the steps or not.
+  int _stepped(int from, double mm, (int, int) range) {
+    final steps = (mm / widget.step).round();
+    return steps == 0
+        ? from
+        : (from + steps * widget.step).clamp(range.$1, range.$2);
+  }
 
   void _start(DragStartDetails _) {
     pulled = Offset.zero;
@@ -580,8 +586,8 @@ class _SizeDragState extends State<_SizeDrag> {
 
   void _pull(Offset by) {
     pulled += by;
-    final w = _snap(from.$1 + pulled.dx * _SizeDrag.scale, widget.wide);
-    final h = _snap(from.$2 - pulled.dy * _SizeDrag.scale, widget.tall);
+    final w = _stepped(from.$1, pulled.dx * _SizeDrag.scale, widget.wide);
+    final h = _stepped(from.$2, -pulled.dy * _SizeDrag.scale, widget.tall);
     if (w == widget.width && h == widget.height) return;
     Haptic.tick();
     widget.onSize(w, h);

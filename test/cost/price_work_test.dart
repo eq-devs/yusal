@@ -522,6 +522,37 @@ void main() {
     expect(e.priceDraft.isEmpty, isTrue);
   });
 
+  testWidgets('pulling the footing taller leaves a width between the steps '
+      'as it is', (t) async {
+    await open(t);
+    for (final (field, value) in [('width', 625), ('height', 825)]) {
+      e.action('SetFoundation', {'field': field, 'value': value});
+    }
+    await t.pumpAndSettle();
+    e.openCostPage('beside:footing');
+    await t.pumpAndSettle();
+    Future<void> pull(Offset by) async {
+      await t.ensureVisible(at('footing-drag'));
+      await t.pumpAndSettle();
+      await t.drag(at('footing-drag'), by);
+      await t.pumpAndSettle();
+    }
+
+    await pull(const Offset(0, -80));
+    expect([for (final c in e.priceDraft.changes) c.slot], ['footing.height']);
+    var tried = e.draftSumNow!.doc.extras.foundation;
+    expect(tried.width, 625);
+    expect(tried.height, greaterThan(825));
+    final height = tried.height;
+
+    // Sideways the same, in the steps the buttons take.
+    await pull(const Offset(80, 0));
+    tried = e.draftSumNow!.doc.extras.foundation;
+    expect(tried.height, height);
+    expect(tried.width, greaterThan(625));
+    expect((tried.width - 625) % 50, 0);
+  });
+
   testWidgets('a draft kept as a plan is a house of its own: set against '
       'the house now, renamed, copied, let go', (t) async {
     await open(t);

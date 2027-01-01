@@ -43,6 +43,12 @@ PriceBook _book(Map<String, bool> prices, {Map<String, bool>? labour}) {
 }
 
 void main() {
+  // Not inside a test: word of a new font comes late and asks for a frame
+  // after the test has ended.
+  setUpAll(() => loadFont('Inter', [
+        for (final w in [400, 500, 600, 700]) 'assets/fonts/Inter-$w.otf'
+      ]));
+
   var n = 0;
   final plain =
       createKazakhTemplate('2026-12-31T00:00:00Z', () => 'r${n++}');
@@ -92,9 +98,6 @@ void main() {
   });
 
   testWidgets('it is read whole at 320 and 160%', (t) async {
-    await loadFont('Inter', [
-      for (final w in [400, 500, 600, 700]) 'assets/fonts/Inter-$w.otf'
-    ]);
     t.view.physicalSize = const Size(320, 568);
     t.view.devicePixelRatio = 1;
     t.platformDispatcher.textScaleFactorTestValue = 1.6;

@@ -219,6 +219,10 @@ String failureText(Object e) {
       tr3('发送太频繁，请稍后再试', 'Тым жиі, кейінірек', 'Слишком часто, подождите', 'Too often; please wait', ky: 'Өтө тез-тез; күтө туруңуз', uz: 'Juda tez-tez; kutib turing'),
     ApiCodes.network =>
       tr3('网络不可用，请稍后重试', 'Желі жоқ, кейінірек қайталаңыз', 'Нет сети, повторите позже', 'No network; try again later', ky: 'Тармак жок; кийинчерээк кайталаңыз', uz: 'Tarmoq yoʻq; keyinroq qayta urining'),
+    ApiCodes.signInFailed => tr3('登录失败，请重试', 'Кіру сәтсіз, қайталаңыз',
+        'Не удалось войти, попробуйте ещё раз', "Couldn't sign in, try again",
+        ky: 'Кирүү ишке ашкан жок, кайталаңыз',
+        uz: 'Kirib boʻlmadi, qayta urining'),
     ApiCodes.restricted =>
       tr3('账号受限，暂时不能发布或联系', 'Аккаунт шектелген', 'Аккаунт ограничен', 'Account restricted', ky: 'Аккаунт чектелген', uz: 'Akkaunt cheklangan'),
     ApiCodes.conflict => tr3('云端备份在别处改过', 'Бұлттағы көшірме басқа жерде өзгерді', 'Копия в облаке изменена в другом месте', 'The cloud copy was changed elsewhere', ky: 'Булуттагы көчүрмө башка жерде өзгөртүлгөн', uz: 'Bulutdagi nusxa boshqa joyda oʻzgartirilgan'),

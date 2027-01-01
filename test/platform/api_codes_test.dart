@@ -30,7 +30,7 @@ void main() {
         reason: 'add these to ApiCodes or map them in ApiClient.mapCode');
   });
 
-  test('ApiCodes holds only server codes and the two client-side ones', () {
-    expect(app.difference(server), {'NOT_SIGNED_IN', 'NETWORK'});
+  test('ApiCodes holds only server codes and the three client-side ones', () {
+    expect(app.difference(server), {'NOT_SIGNED_IN', 'NETWORK', 'SIGN_IN_FAILED'});
   });
 }

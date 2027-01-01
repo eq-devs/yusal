@@ -16,10 +16,10 @@ class ApiFailure implements Exception {
       'ApiFailure($code${details.isEmpty ? '' : ': $details'})';
 }
 
-/// The codes the screens tell apart. All but [notSignedIn] and [network]
-/// are the server's own (yusal-api's `docs/api_codes.json`, copied to this
-/// repo's `docs/`); [ApiClient] maps the rest of the server's codes onto
-/// these. `test/platform/api_codes_test.dart` checks every server code
+/// The codes the screens tell apart. All but [notSignedIn], [network] and
+/// [signInFailed] are the server's own (yusal-api's `docs/api_codes.json`,
+/// copied to this repo's `docs/`); [ApiClient] maps the rest of the server's
+/// codes onto these. `test/platform/api_codes_test.dart` checks every server code
 /// lands on one of them.
 abstract final class ApiCodes {
   /// Client-side: no session, or the server refused the token.
@@ -33,6 +33,10 @@ abstract final class ApiCodes {
 
   /// Client-side: no answer, an unreadable one, or a server fault.
   static const network = 'NETWORK';
+
+  /// Client-side: Google or Apple did not sign the person in, and it was
+  /// not the person who closed their sheet.
+  static const signInFailed = 'SIGN_IN_FAILED';
   static const restricted = 'RESTRICTED';
   static const conflict = 'CONFLICT';
   static const emailTaken = 'EMAIL_TAKEN';

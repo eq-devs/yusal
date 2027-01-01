@@ -43,12 +43,26 @@ abstract final class SocialSignIn {
     try {
       final account = await g.authenticate();
       final token = account.authentication.idToken;
-      if (token == null) return null;
+      if (token == null) {
+        throw const GoogleSignInException(
+            code: GoogleSignInExceptionCode.unknownError,
+            description: 'Google answered without an ID token');
+      }
       return (idToken: token, name: account.displayName);
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) return null;
+      if (_closedByUser(e)) return null;
       rethrow;
     }
+  }
+
+  /// Android answers "canceled" to its own failures too, such as an app not
+  /// registered with Google. Those start with a status in brackets
+  /// ("[28444] Developer console is not set up correctly.") and do not
+  /// speak of cancelling, as "[16] Cancelled by user." does.
+  static bool _closedByUser(GoogleSignInException e) {
+    if (e.code != GoogleSignInExceptionCode.canceled) return false;
+    final said = e.description?.trim().toLowerCase() ?? '';
+    return !said.startsWith(RegExp(r'\[\d+\]')) || said.contains('cancel');
   }
 
   static Future<({String idToken, String? name})?> apple() async {

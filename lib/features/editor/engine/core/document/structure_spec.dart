@@ -131,17 +131,17 @@ class MemberGroup {
         if (kind == MemberKind.beam && !inSlab) 'inSlab': false,
       };
 
-  static MemberGroup fromJson(Object? v, String p, JsonReader r) {
+  static MemberGroup fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    int i(String k, int or) => r.integer(m[k], '$p/$k', or);
+    int i(String k, int or) => r.integer(m[k], p / k, or);
     List<String> texts(String k) {
-      final l = r.list(m[k], '$p/$k');
-      return [for (var i = 0; i < l.length; i++) r.text(l[i], '$p/$k/$i')];
+      final l = r.list(m[k], p / k);
+      return [for (var i = 0; i < l.length; i++) r.text(l[i], p / k / i)];
     }
 
     return MemberGroup(
-        id: r.text(m['id'], '$p/id'),
-        kind: r.en(m['kind'], '$p/kind', MemberKind.values, MemberKind.column),
+        id: r.text(m['id'], p / 'id'),
+        kind: r.en(m['kind'], p / 'kind', MemberKind.values, MemberKind.column),
         width: i('width', 0),
         depth: i('depth', 0),
         bars: i('bars', 0),
@@ -151,8 +151,8 @@ class MemberGroup {
         cover: i('cover', 30),
         floors: texts('floors'),
         at: texts('at'),
-        over: r.en(m['over'], '$p/over', BeamOver.values, BeamOver.bearing),
-        inSlab: r.flag(m['inSlab'], '$p/inSlab', true));
+        over: r.en(m['over'], p / 'over', BeamOver.values, BeamOver.bearing),
+        inSlab: r.flag(m['inSlab'], p / 'inSlab', true));
   }
 }
 
@@ -238,16 +238,16 @@ class ConcreteSpec {
           if (e.value.isNotEmpty) e.key: e.value,
         if (density != 0) 'density': density,
       };
-  static ConcreteSpec fromJson(Object? v, String p, JsonReader r) {
+  static ConcreteSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    String t(String k) => r.text(m[k], '$p/$k');
+    String t(String k) => r.text(m[k], p / k);
     return ConcreteSpec(
         strength: t('strength'),
         mark: t('mark'),
         slump: t('slump'),
         frost: t('frost'),
         water: t('water'),
-        density: r.integer(m['density'], '$p/density', 0));
+        density: r.integer(m['density'], p / 'density', 0));
   }
 }
 
@@ -289,15 +289,15 @@ class SteelSpec {
             for (final k in gramsPerM.keys.toList()..sort()) k: gramsPerM[k]
           },
       };
-  static SteelSpec fromJson(Object? v, String p, JsonReader r) {
+  static SteelSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return SteelSpec(
-        grade: r.text(m['grade'], '$p/grade'),
-        barLength: r.integer(m['barLength'], '$p/barLength', 11700),
+        grade: r.text(m['grade'], p / 'grade'),
+        barLength: r.integer(m['barLength'], p / 'barLength', 11700),
         gramsPerM: {
           if (m['gramsPerM'] != null)
-            for (final e in r.obj(m['gramsPerM'], '$p/gramsPerM').entries)
-              e.key: r.integer(e.value, '$p/gramsPerM/${e.key}', 0)
+            for (final e in r.obj(m['gramsPerM'], p / 'gramsPerM').entries)
+              e.key: r.integer(e.value, p / 'gramsPerM' / e.key, 0)
         });
   }
 }
@@ -384,31 +384,32 @@ class StructureSpec {
       };
   bool get isDefault => toJson().isEmpty;
 
-  static StructureSpec fromJson(Object? v, String p, JsonReader r) {
+  static StructureSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    final members = r.list(m['members'], '$p/members');
-    final not = r.list(m['notNeeded'], '$p/notNeeded');
+    final members = r.list(m['members'], p / 'members');
+    final not = r.list(m['notNeeded'], p / 'notNeeded');
     return StructureSpec(
         system: m['system'] == null
             ? null
-            : r.en(m['system'], '$p/system', StructureSystem.values,
+            : r.en(m['system'], p / 'system', StructureSystem.values,
                 StructureSystem.bearing),
-        approved: r.flag(m['approved'], '$p/approved', false),
+        approved: r.flag(m['approved'], p / 'approved', false),
         members: [
           for (var i = 0; i < members.length; i++)
-            MemberGroup.fromJson(members[i], '$p/members/$i', r)
+            MemberGroup.fromJson(members[i], p / 'members' / i, r)
         ],
         notNeeded: [
-          for (var i = 0; i < not.length; i++) r.text(not[i], '$p/notNeeded/$i')
+          for (var i = 0; i < not.length; i++)
+            r.text(not[i], p / 'notNeeded' / i)
         ],
         lintels: r.en(
-            m['lintels'], '$p/lintels', LintelKind.values, LintelKind.cast),
+            m['lintels'], p / 'lintels', LintelKind.values, LintelKind.cast),
         concrete: m['concrete'] == null
             ? const ConcreteSpec()
-            : ConcreteSpec.fromJson(m['concrete'], '$p/concrete', r),
+            : ConcreteSpec.fromJson(m['concrete'], p / 'concrete', r),
         steel: m['steel'] == null
             ? null
-            : SteelSpec.fromJson(m['steel'], '$p/steel', r));
+            : SteelSpec.fromJson(m['steel'], p / 'steel', r));
   }
 
   /// What is wrong with it, by path; empty when nothing is.

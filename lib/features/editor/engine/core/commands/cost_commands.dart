@@ -25,8 +25,8 @@ CostSpec? patchDetails(CostSpec cost, Map<String, dynamic> patch) {
     if (next[e.key] == null) next.remove(e.key);
   }
   final errors = <String>[];
-  final details =
-      CostDetails.fromJson(next, '', JsonReader((_, at, __) => errors.add(at)));
+  final details = CostDetails.fromJson(
+      next, JsonPath.root, JsonReader((_, at, __) => errors.add(at)));
   if (errors.isNotEmpty || details.problems('').isNotEmpty) return null;
   return withDesignDetails(cost, details);
 }
@@ -120,7 +120,7 @@ StructureSpec? patchStructure(StructureSpec was, Map<String, dynamic> patch) {
     ..removeWhere((_, v) => v == null);
   final errors = <String>[];
   final out = StructureSpec.fromJson(
-      next, '', JsonReader((_, at, __) => errors.add(at)));
+      next, JsonPath.root, JsonReader((_, at, __) => errors.add(at)));
   if (errors.isNotEmpty || out.problems('').isNotEmpty) return null;
   // Another system, or other sizes, is not what the engineer looked at.
   final touched = patch.keys.any((k) => k == 'system' || k == 'members');

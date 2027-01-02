@@ -487,7 +487,7 @@ String? _furnitureProblem(UndoableDesignState state, FurnitureItem f,
       final events = [
         for (final (i, e) in list.indexed)
           SiteEvent.fromJson(
-              e, '/$i', JsonReader((_, at, __) => errors.add(at)))
+              e, JsonPath.root / i, JsonReader((_, at, __) => errors.add(at)))
       ];
       if (errors.isNotEmpty || events.isEmpty) return fail('记录无法识别');
       final (book, problem) = recordEvents(x.cost, events);

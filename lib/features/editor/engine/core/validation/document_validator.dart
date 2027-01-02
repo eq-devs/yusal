@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:yusal/features/editor/engine/core/axis/axis_resolver.dart';
 import 'package:yusal/features/editor/engine/core/canonicalization/room_canonicalizer.dart';
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
@@ -58,8 +60,8 @@ List<ValidationError> validateHouse(HouseDocument d) {
           {List<String> related = const []}) =>
       outerAdd(n, path, message, related: related);
 
-  final first = <String, String>{};
-  void id(String value, String path) {
+  final first = <String, JsonPath>{};
+  void id(String value, JsonPath path) {
     final prior = first[value];
     if (prior == null) {
       first[value] = path;
@@ -68,28 +70,29 @@ List<ValidationError> validateHouse(HouseDocument d) {
     }
   }
 
+  final globals = JsonPath.root / 'axes' / 'global';
   for (var i = 0; i < d.axes.global.length; i++) {
-    final a = d.axes.global[i];
-    id(a.id, '/axes/global/$i');
+    id(d.axes.global[i].id, globals / i);
   }
+  final locals = JsonPath.root / 'axes' / 'floor';
   for (var i = 0; i < d.axes.floor.length; i++) {
-    final a = d.axes.floor[i];
-    id(a.id, '/axes/floor/$i');
+    id(d.axes.floor[i].id, locals / i);
   }
   for (var f = 0; f < d.floors.length; f++) {
     final floor = d.floors[f];
-    id(floor.id, '/floors/$f');
+    final at = JsonPath.root / 'floors' / f;
+    id(floor.id, at);
     for (var r = 0; r < floor.rooms.length; r++) {
-      id(floor.rooms[r].id, '/floors/$f/rooms/$r');
+      id(floor.rooms[r].id, at / 'rooms' / r);
     }
     for (var w = 0; w < floor.wallOverrides.length; w++) {
-      id(floor.wallOverrides[w].id, '/floors/$f/wallOverrides/$w');
+      id(floor.wallOverrides[w].id, at / 'wallOverrides' / w);
     }
     for (var o = 0; o < floor.openings.length; o++) {
-      id(floor.openings[o].id, '/floors/$f/openings/$o');
+      id(floor.openings[o].id, at / 'openings' / o);
     }
     for (var s = 0; s < floor.stairs.length; s++) {
-      id(floor.stairs[s].id, '/floors/$f/stairs/$s');
+      id(floor.stairs[s].id, at / 'stairs' / s);
     }
   }
   if (d.footprint.width < 3000 || d.footprint.width > 100000) {
@@ -141,7 +144,7 @@ List<ValidationError> validateHouse(HouseDocument d) {
     }
     for (var o = 0; o < floor.openings.length; o++) {
       final x = floor.openings[o];
-      final p = '/floors/$f/openings/$o';
+      final p = JsonPath.root / 'floors' / f / 'openings' / o;
       if (x.width < DocumentLimits.openingWidth.$1 ||
           x.width > DocumentLimits.openingWidth.$2) {
         add(18, '$p/width', '门窗宽度必须在 0.20 到 12 米之间');
@@ -322,14 +325,27 @@ List<ValidationError> validateHouse(HouseDocument d) {
       outerAdd(n, path, message, related: related);
     }
 
-    final placed = <({String id, String path, Set<Cell> cells})>[];
-    final validObjects = <({String id, String path, Set<Cell> cells})>[];
+    final at = JsonPath.root / 'floors' / f;
+    final validObjects =
+        <({String id, JsonPath path, List<ResolvedRect> parts})>[];
     for (var r = 0; r < floor.rooms.length; r++) {
       final room = floor.rooms[r];
-      final path = '/floors/$f/rooms/$r/regions';
+      String path() => '/floors/$f/rooms/$r/regions';
       if (room.regions.isEmpty) {
-        add(12, path, '房间必须有区域');
+        add(12, path(), '房间必须有区域');
         continue;
+      }
+      // One rectangle whose lines are found is canonical and connected.
+      if (room.regions.length == 1) {
+        final only = resolveRect(axes, room.regions.single);
+        if (only.isSuccess) {
+          validObjects.add((
+            id: room.id,
+            path: at / 'rooms' / r,
+            parts: [only.rect!],
+          ));
+          continue;
+        }
       }
       final expanded = regionCells(axes, room.regions);
       if (!expanded.isSuccess) {
@@ -343,19 +359,21 @@ List<ValidationError> validateHouse(HouseDocument d) {
                   : e.code == 'INVALID_RESERVED_REF'
                       ? 6
                       : 8,
-              '$path/$idx${fld == 'x' || fld == 'y' ? '' : '/$fld'}',
+              '${path()}/$idx${fld == 'x' || fld == 'y' ? '' : '/$fld'}',
               '房间区域引用无效（${e.code}）');
         }
         continue;
       }
       if (expanded.selfOverlap || !isCanonical(axes, room.regions)) {
-        add(12, path, '房间区域不是规范形式');
+        add(12, path(), '房间区域不是规范形式');
       }
-      if (!isConnected(expanded.cells)) add(12, path, '房间区域不连通');
+      if (!isConnected(expanded.cells)) add(12, path(), '房间区域不连通');
       validObjects.add((
         id: room.id,
-        path: '/floors/$f/rooms/$r',
-        cells: expanded.cells,
+        path: at / 'rooms' / r,
+        parts: [
+          for (final region in room.regions) resolveRect(axes, region).rect!
+        ],
       ));
     }
     for (var s = 0; s < floor.stairs.length; s++) {
@@ -376,28 +394,35 @@ List<ValidationError> validateHouse(HouseDocument d) {
       }
       validObjects.add((
         id: stair.id,
-        path: '/floors/$f/stairs/$s',
-        cells: cellsOfRect(resolved.rect!).toSet(),
+        path: at / 'stairs' / s,
+        parts: [resolved.rect!],
       ));
     }
-    // Which object placed so far holds each cell: one pass over the cells
-    // instead of every pair of objects.
-    final holder = <Cell, int>{};
-    for (final obj in validObjects) {
-      final hits = <int>{};
-      for (final cell in obj.cells) {
-        final h = holder[cell];
-        if (h != null) hits.add(h);
+    // Which object placed so far holds each cell (-1: none): one pass over
+    // the cells instead of every pair of objects.
+    final holder = Int32List(axes.nx * axes.ny)
+      ..fillRange(0, axes.nx * axes.ny, -1);
+    for (var k = 0; k < validObjects.length; k++) {
+      final obj = validObjects[k];
+      Set<int>? hits;
+      for (final part in obj.parts) {
+        for (var j = part.j0; j < part.j1; j++) {
+          for (var c = j * axes.nx + part.i0; c < j * axes.nx + part.i1; c++) {
+            final h = holder[c];
+            if (h < 0) {
+              holder[c] = k;
+            } else if (h != k) {
+              (hits ??= {}).add(h);
+            }
+          }
+        }
       }
+      if (hits == null) continue;
       for (final h in hits.toList()..sort()) {
-        final prior = placed[h];
-        add(11, obj.path, '对象 ${obj.id} 与 ${prior.id} 占用重叠',
-            related: [prior.path]);
+        final prior = validObjects[h];
+        add(11, '${obj.path}', '对象 ${obj.id} 与 ${prior.id} 占用重叠',
+            related: ['${prior.path}']);
       }
-      for (final cell in obj.cells) {
-        holder.putIfAbsent(cell, () => placed.length);
-      }
-      placed.add(obj);
     }
     final cut = <Cell>{};
     for (var o = 0; o < floor.outside.length; o++) {
@@ -418,8 +443,9 @@ List<ValidationError> validateHouse(HouseDocument d) {
       cut.addAll(cellsOfRect(resolved.rect!));
     }
     for (final obj in validObjects) {
-      if (obj.cells.any(cut.contains)) {
-        add(11, obj.path, '房间和楼梯不能放在房屋外（缺角处）');
+      if (cut.isNotEmpty &&
+          obj.parts.any((part) => cellsOfRect(part).any(cut.contains))) {
+        add(11, '${obj.path}', '房间和楼梯不能放在房屋外（缺角处）');
       }
     }
     if (cut.isNotEmpty && cut.length >= axes.nx * axes.ny) {
@@ -449,7 +475,7 @@ List<ValidationError> validateHouse(HouseDocument d) {
             14,
             '/floors/$f/wallOverrides/$w',
             '墙例外区间重叠',
-            related: [prev.path],
+            related: ['${prev.path}'],
           );
         }
       }
@@ -457,7 +483,7 @@ List<ValidationError> validateHouse(HouseDocument d) {
         axis: c.carrier.id,
         start: c.startPos,
         end: c.endPos,
-        path: '/floors/$f/wallOverrides/$w',
+        path: at / 'wallOverrides' / w,
       ));
     }
     for (var o = 0; o < floor.openings.length; o++) {
@@ -516,4 +542,4 @@ class _FloorKey {
   }
 }
 
-typedef _Span = ({String axis, int start, int end, String path});
+typedef _Span = ({String axis, int start, int end, JsonPath path});

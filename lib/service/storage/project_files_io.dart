@@ -140,7 +140,10 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
     final file = File('${(await root()).path}/$id/document.uisal');
     if (!file.existsSync()) return null;
     if (file.lengthSync() > _maxDocument) return null;
-    final bytes = await file.readAsBytes();
+    // Read at once: a design is a few kilobytes, in hand in some
+    // microseconds, and handing each read to another thread and back takes
+    // many times that. The list reads two files for every design.
+    final bytes = file.readAsBytesSync();
     // Grown since its size was read.
     if (bytes.length > _maxDocument) {
       throw const StorageFailure('IO_ERROR', 'Project exceeds 10 MiB');
@@ -167,7 +170,7 @@ class ProjectFiles implements ProjectFileSystem, PackedDesignStorage {
   Future<List<int>?> readPreview(String id) async {
     final file = File('${(await root()).path}/$id/preview.webp');
     if (!file.existsSync() || file.lengthSync() > 1048576) return null;
-    return file.readAsBytes();
+    return file.readAsBytesSync();
   }
 
   @override

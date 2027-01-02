@@ -70,7 +70,7 @@ void main() {
     expect(doc.extras.cost.target, 20000000);
     expect(doc.extras.cost.toJson()['target'], 20000000);
     final again = CostSpec.fromJson(
-        jsonDecode(jsonEncode(doc.extras.cost.toJson())), 'cost',
+        jsonDecode(jsonEncode(doc.extras.cost.toJson())), JsonPath.root,
         JsonReader((c, p, m) => fail('$c $p $m')));
     expect(again.target, 20000000);
     expect(run(doc, 'SetCost', {'target': null}).extras.cost.target, null);

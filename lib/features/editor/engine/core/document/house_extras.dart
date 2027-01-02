@@ -1,8 +1,10 @@
 import 'package:meta/meta.dart';
 import 'dart:convert';
 import 'package:yusal/features/editor/engine/core/document/extras_planning.dart';
+import 'package:yusal/features/editor/engine/core/document/json_path.dart';
 import 'package:yusal/features/editor/engine/core/document/structure_spec.dart';
 export 'extras_planning.dart';
+export 'json_path.dart';
 export 'masonry_catalog.dart';
 export 'structure_spec.dart';
 
@@ -73,39 +75,44 @@ typedef Json = Map<String, Object?>;
 const maxWhole = 2147483647;
 
 /// Where [json] holds a number a file cannot, below [at].
-Iterable<String> _tooLarge(Object? json, String at) sync* {
-  if (json is int && (json > maxWhole || json < -maxWhole)) yield at;
-  if (json is Map) {
+void _tooLarge(Object? json, JsonPath at, void Function(JsonPath at) found) {
+  if (json is int) {
+    if (json > maxWhole || json < -maxWhole) found(at);
+  } else if (json is Map) {
     for (final e in json.entries) {
       // Kept as the server wrote it, read without this limit.
-      if (e.key != 'marketSnapshot') yield* _tooLarge(e.value, '$at/${e.key}');
+      if (e.key != 'marketSnapshot') {
+        _tooLarge(e.value, at / (e.key as String), found);
+      }
     }
   } else if (json is List) {
-    for (final (i, v) in json.indexed) {
-      yield* _tooLarge(v, '$at/$i');
+    for (var i = 0; i < json.length; i++) {
+      _tooLarge(json[i], at / i, found);
     }
   }
 }
 
 /// Typed reading of an untrusted JSON tree; problems go to [err].
 class JsonReader {
-  JsonReader(this.err);
-  final void Function(String code, String path, String message) err;
-  Json obj(Object? v, String p) {
+  JsonReader(this._err);
+  final void Function(String code, String path, String message) _err;
+  void err(String code, JsonPath p, String message) =>
+      _err(code, '$p', message);
+  Json obj(Object? v, JsonPath p) {
     if (v is Map<String, Object?>) return v;
     if (v is Map) return v.cast<String, Object?>();
     err('WRONG_TYPE', p, '应为对象');
     return const {};
   }
 
-  List<Object?> list(Object? v, String p) {
+  List<Object?> list(Object? v, JsonPath p) {
     if (v == null) return const [];
     if (v is List) return v;
     err('WRONG_TYPE', p, '应为数组');
     return const [];
   }
 
-  int integer(Object? v, String p, int fallback) {
+  int integer(Object? v, JsonPath p, int fallback) {
     if (v == null) return fallback;
     // Not v.abs(): -2^63 is its own absolute value.
     if (v is int && v <= maxWhole && v >= -maxWhole) return v;
@@ -113,23 +120,23 @@ class JsonReader {
     return fallback;
   }
 
-  String text(Object? v, String p, [String fallback = '']) {
+  String text(Object? v, JsonPath p, [String fallback = '']) {
     if (v == null) return fallback;
     if (v is String) return v;
     err('WRONG_TYPE', p, '应为字符串');
     return fallback;
   }
 
-  String? optionalText(Object? v, String p) => v == null ? null : text(v, p);
+  String? optionalText(Object? v, JsonPath p) => v == null ? null : text(v, p);
 
-  bool flag(Object? v, String p, bool fallback) {
+  bool flag(Object? v, JsonPath p, bool fallback) {
     if (v == null) return fallback;
     if (v is bool) return v;
     err('WRONG_TYPE', p, '应为布尔值');
     return fallback;
   }
 
-  T en<T extends Enum>(Object? v, String p, List<T> values, T fallback) {
+  T en<T extends Enum>(Object? v, JsonPath p, List<T> values, T fallback) {
     if (v == null) return fallback;
     for (final x in values) {
       if (x.name == v) return x;
@@ -209,21 +216,21 @@ class FurnitureItem {
         if (label != null) 'label': label,
       };
 
-  static FurnitureItem fromJson(Object? v, String p, JsonReader r) {
+  static FurnitureItem fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return FurnitureItem(
-        id: r.text(m['id'], '$p/id'),
-        floorId: r.text(m['floorId'], '$p/floorId'),
+        id: r.text(m['id'], p / 'id'),
+        floorId: r.text(m['floorId'], p / 'floorId'),
         kind: r.en(
-            m['kind'], '$p/kind', FurnitureKind.values, FurnitureKind.custom),
-        x: r.integer(m['x'], '$p/x', 0),
-        y: r.integer(m['y'], '$p/y', 0),
-        width: r.integer(m['width'], '$p/width', 0),
-        depth: r.integer(m['depth'], '$p/depth', 0),
-        height: r.integer(m['height'], '$p/height', 0),
-        elevation: r.integer(m['elevation'], '$p/elevation', 0),
-        variant: r.integer(m['variant'], '$p/variant', 0),
-        label: r.optionalText(m['label'], '$p/label'));
+            m['kind'], p / 'kind', FurnitureKind.values, FurnitureKind.custom),
+        x: r.integer(m['x'], p / 'x', 0),
+        y: r.integer(m['y'], p / 'y', 0),
+        width: r.integer(m['width'], p / 'width', 0),
+        depth: r.integer(m['depth'], p / 'depth', 0),
+        height: r.integer(m['height'], p / 'height', 0),
+        elevation: r.integer(m['elevation'], p / 'elevation', 0),
+        variant: r.integer(m['variant'], p / 'variant', 0),
+        label: r.optionalText(m['label'], p / 'label'));
   }
 }
 
@@ -238,12 +245,12 @@ class RoomInfo {
         if (note.isNotEmpty) 'note': note,
         if (labelArea != null) 'labelArea': labelArea,
       };
-  static RoomInfo fromJson(Object? v, String p, JsonReader r) {
+  static RoomInfo fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     final area = m['labelArea'];
     return RoomInfo(
-        note: r.text(m['note'], '$p/note'),
-        labelArea: area == null ? null : r.integer(area, '$p/labelArea', 0));
+        note: r.text(m['note'], p / 'note'),
+        labelArea: area == null ? null : r.integer(area, p / 'labelArea', 0));
   }
 }
 
@@ -416,18 +423,18 @@ class FoundationSpec {
     };
   }
 
-  static FoundationSpec fromJson(Object? v, String p, JsonReader r) {
+  static FoundationSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     var spec = const FoundationSpec();
     for (final f in [...fieldsInt, ...fieldsExtra]) {
-      spec = spec.withInt(f, r.integer(m[f], '$p/$f', spec.ints[f]!));
+      spec = spec.withInt(f, r.integer(m[f], p / f, spec.ints[f]!));
     }
     return spec.copyWith(
-        partitions: r.flag(m['partitions'], '$p/partitions', spec.partitions),
-        concrete: r.text(m['concrete'], '$p/concrete', spec.concrete),
+        partitions: r.flag(m['partitions'], p / 'partitions', spec.partitions),
+        concrete: r.text(m['concrete'], p / 'concrete', spec.concrete),
         type: m['type'] == null
             ? FoundationType.strip
-            : r.en(m['type'], '$p/type', FoundationType.values,
+            : r.en(m['type'], p / 'type', FoundationType.values,
                 FoundationType.strip));
   }
 
@@ -466,6 +473,12 @@ class Layer {
   /// The user's thermal conductivity, thousandths of W/(m·K) (version 4).
   final int? lambda;
   int get conductivity => lambda ?? materialLambda[material]!;
+  bool same(Layer o) =>
+      name == o.name &&
+      nameKk == o.nameKk &&
+      thickness == o.thickness &&
+      material == o.material &&
+      lambda == o.lambda;
   Json toJson() => {
         'name': name,
         'nameKk': nameKk,
@@ -473,17 +486,17 @@ class Layer {
         'material': material.name,
         if (lambda != null) 'lambda': lambda,
       };
-  static Layer fromJson(Object? v, String p, JsonReader r) {
+  static Layer fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return Layer(
-        r.text(m['name'], '$p/name'),
-        r.text(m['nameKk'], '$p/nameKk'),
-        r.integer(m['thickness'], '$p/thickness', 0),
-        r.en(m['material'], '$p/material', LayerMaterial.values,
+        r.text(m['name'], p / 'name'),
+        r.text(m['nameKk'], p / 'nameKk'),
+        r.integer(m['thickness'], p / 'thickness', 0),
+        r.en(m['material'], p / 'material', LayerMaterial.values,
             LayerMaterial.plaster),
         lambda: m['lambda'] == null
             ? null
-            : r.integer(m['lambda'], '$p/lambda', 1000));
+            : r.integer(m['lambda'], p / 'lambda', 1000));
   }
 }
 
@@ -565,27 +578,27 @@ class UserIssue {
             for (final a in areas) [a.$1, a.$2, a.$3, a.$4]
           ],
       };
-  static UserIssue fromJson(Object? v, String p, JsonReader r) {
+  static UserIssue fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     final areas = <(int, int, int, int)>[];
-    final raw = r.list(m['areas'], '$p/areas');
+    final raw = r.list(m['areas'], p / 'areas');
     for (var i = 0; i < raw.length; i++) {
-      final a = r.list(raw[i], '$p/areas/$i');
+      final a = r.list(raw[i], p / 'areas' / i);
       if (a.length != 4) {
-        r.err('WRONG_SHAPE', '$p/areas/$i', '区域应为 4 个整数');
+        r.err('WRONG_SHAPE', p / 'areas' / i, '区域应为 4 个整数');
         continue;
       }
       final n = [
-        for (var k = 0; k < 4; k++) r.integer(a[k], '$p/areas/$i/$k', 0)
+        for (var k = 0; k < 4; k++) r.integer(a[k], p / 'areas' / i / k, 0)
       ];
       areas.add((n[0], n[1], n[2], n[3]));
     }
     return UserIssue(
-        id: r.text(m['id'], '$p/id'),
-        level: r.en(m['level'], '$p/level', IssueLevel.values, IssueLevel.chk),
-        title: r.text(m['title'], '$p/title'),
-        text: r.text(m['text'], '$p/text'),
-        floorId: r.optionalText(m['floorId'], '$p/floorId'),
+        id: r.text(m['id'], p / 'id'),
+        level: r.en(m['level'], p / 'level', IssueLevel.values, IssueLevel.chk),
+        title: r.text(m['title'], p / 'title'),
+        text: r.text(m['text'], p / 'text'),
+        floorId: r.optionalText(m['floorId'], p / 'floorId'),
         areas: areas);
   }
 }
@@ -605,14 +618,14 @@ class Sleeve {
   final SleeveKind kind;
   Json toJson() =>
       {'id': id, 'x': x, 'y': y, 'diameter': diameter, 'kind': kind.name};
-  static Sleeve fromJson(Object? v, String p, JsonReader r) {
+  static Sleeve fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return Sleeve(
-        id: r.text(m['id'], '$p/id'),
-        x: r.integer(m['x'], '$p/x', 0),
-        y: r.integer(m['y'], '$p/y', 0),
-        diameter: r.integer(m['diameter'], '$p/diameter', 110),
-        kind: r.en(m['kind'], '$p/kind', SleeveKind.values, SleeveKind.sewer));
+        id: r.text(m['id'], p / 'id'),
+        x: r.integer(m['x'], p / 'x', 0),
+        y: r.integer(m['y'], p / 'y', 0),
+        diameter: r.integer(m['diameter'], p / 'diameter', 110),
+        kind: r.en(m['kind'], p / 'kind', SleeveKind.values, SleeveKind.sewer));
   }
 }
 
@@ -809,8 +822,8 @@ class HouseExtras {
   }
 
   Json toJson() {
-    String layersKey(List<Layer> l) =>
-        jsonEncode([for (final x in l) x.toJson()]);
+    bool same(List<Layer> a, List<Layer> b) =>
+        a.length == b.length && a.indexed.every((x) => x.$2.same(b[x.$1]));
     return {
       if (furniture.isNotEmpty)
         'furniture': [for (final f in furniture) f.toJson()],
@@ -825,11 +838,11 @@ class HouseExtras {
         },
       if (foundation != const FoundationSpec())
         'foundation': foundation.toJson(),
-      if (layersKey(wallLayers) != layersKey(defaultWallLayers))
+      if (!same(wallLayers, defaultWallLayers))
         'wallLayers': [for (final l in wallLayers) l.toJson()],
-      if (layersKey(roofLayers) != layersKey(defaultRoofLayers))
+      if (!same(roofLayers, defaultRoofLayers))
         'roofLayers': [for (final l in roofLayers) l.toJson()],
-      if (layersKey(floorLayers) != layersKey(defaultFloorLayers))
+      if (!same(floorLayers, defaultFloorLayers))
         'floorLayers': [for (final l in floorLayers) l.toJson()],
       if (issues.isNotEmpty) 'issues': [for (final i in issues) i.toJson()],
       if (sleeves.isNotEmpty) 'sleeves': [for (final s in sleeves) s.toJson()],
@@ -856,7 +869,7 @@ class HouseExtras {
   late final String _key = jsonEncode(toJson());
   bool get isEmpty => _key == '{}';
 
-  static HouseExtras fromJson(Object? v, String p, JsonReader r) {
+  static HouseExtras fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     const known = {
       'furniture',
@@ -882,19 +895,17 @@ class HouseExtras {
       'structure'
     };
     for (final k in m.keys) {
-      if (!known.contains(k)) r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+      if (!known.contains(k)) r.err('UNKNOWN_FIELD', p / k, '未知字段 $k');
     }
-    List<T> items<T>(String key, T Function(Object?, String, JsonReader) f) {
-      final raw = r.list(m[key], '$p/$key');
-      return [for (var i = 0; i < raw.length; i++) f(raw[i], '$p/$key/$i', r)];
+    List<T> items<T>(String key, T Function(Object?, JsonPath, JsonReader) f) {
+      final raw = r.list(m[key], p / key);
+      return [for (var i = 0; i < raw.length; i++) f(raw[i], p / key / i, r)];
     }
 
-    Map<String, T> keyed<T>(String key, T Function(Object?, String) f) {
+    Map<String, T> keyed<T>(String key, T Function(Object?, JsonPath) f) {
       if (m[key] == null) return const {};
-      final raw = r.obj(m[key], '$p/$key');
-      return {
-        for (final e in raw.entries) e.key: f(e.value, '$p/$key/${e.key}')
-      };
+      final raw = r.obj(m[key], p / key);
+      return {for (final e in raw.entries) e.key: f(e.value, p / key / e.key)};
     }
 
     return HouseExtras(
@@ -903,7 +914,7 @@ class HouseExtras {
         openingLabels: keyed('openingLabels', (v, path) => r.text(v, path)),
         foundation: m['foundation'] == null
             ? const FoundationSpec()
-            : FoundationSpec.fromJson(m['foundation'], '$p/foundation', r),
+            : FoundationSpec.fromJson(m['foundation'], p / 'foundation', r),
         wallLayers: m['wallLayers'] == null
             ? defaultWallLayers
             : items('wallLayers', Layer.fromJson),
@@ -918,28 +929,28 @@ class HouseExtras {
         notes: keyed('notes', (v, path) => r.text(v, path)),
         cost: m['cost'] == null
             ? null
-            : CostSpec.fromJson(m['cost'], '$p/cost', r),
+            : CostSpec.fromJson(m['cost'], p / 'cost', r),
         heat: m['heat'] == null
             ? const HeatSpec()
-            : HeatSpec.fromJson(m['heat'], '$p/heat', r),
+            : HeatSpec.fromJson(m['heat'], p / 'heat', r),
         utilities: items('utilities', UtilityPoint.fromJson),
         site: m['site'] == null
             ? null
-            : SitePlan.fromJson(m['site'], '$p/site', r),
+            : SitePlan.fromJson(m['site'], p / 'site', r),
         schedule: items('schedule', BuildStage.fromJson),
         areaBasis: r.en(
-            m['areaBasis'], '$p/areaBasis', AreaBasis.values, AreaBasis.clear),
+            m['areaBasis'], p / 'areaBasis', AreaBasis.values, AreaBasis.clear),
         exterior: m['exterior'] == null
             ? const ExteriorSpec()
-            : ExteriorSpec.fromJson(m['exterior'], '$p/exterior', r),
+            : ExteriorSpec.fromJson(m['exterior'], p / 'exterior', r),
         basement: m['basement'] == null
             ? null
-            : BasementSpec.fromJson(m['basement'], '$p/basement', r),
+            : BasementSpec.fromJson(m['basement'], p / 'basement', r),
         balconies: items('balconies', Balcony.fromJson),
         chimneys: items('chimneys', Chimney.fromJson),
         structure: m['structure'] == null
             ? null
-            : StructureSpec.fromJson(m['structure'], '$p/structure', r));
+            : StructureSpec.fromJson(m['structure'], p / 'structure', r));
   }
 
   /// Structural problems; references to missing objects are pruned instead.
@@ -1044,9 +1055,8 @@ class HouseExtras {
           site: site,
           schedule: schedule))
       ..addAll(structure.problems('/extras/structure'));
-    for (final at in _tooLarge(toJson(), '/extras')) {
-      out.add((at, '数字太大了，最多 21 亿'));
-    }
+    _tooLarge(toJson(), JsonPath.root / 'extras',
+        (at) => out.add(('$at', '数字太大了，最多 21 亿')));
     return out;
   }
 

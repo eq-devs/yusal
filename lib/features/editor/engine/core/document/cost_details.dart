@@ -71,17 +71,17 @@ class SheetSpec {
         if (byCover) 'byCover': true,
         if (quality.isNotEmpty) 'quality': quality,
       };
-  static SheetSpec fromJson(Object? v, String p, JsonReader r) {
+  static SheetSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     const d = profiled;
     return SheetSpec(
-        total: r.integer(m['total'], '$p/total', d.total),
-        cover: r.integer(m['cover'], '$p/cover', d.cover),
-        longest: r.integer(m['longest'], '$p/longest', d.longest),
-        lap: r.integer(m['lap'], '$p/lap', d.lap),
-        step: r.integer(m['step'], '$p/step', d.step),
-        byCover: r.flag(m['byCover'], '$p/byCover', false),
-        quality: r.text(m['quality'], '$p/quality'));
+        total: r.integer(m['total'], p / 'total', d.total),
+        cover: r.integer(m['cover'], p / 'cover', d.cover),
+        longest: r.integer(m['longest'], p / 'longest', d.longest),
+        lap: r.integer(m['lap'], p / 'lap', d.lap),
+        step: r.integer(m['step'], p / 'step', d.step),
+        byCover: r.flag(m['byCover'], p / 'byCover', false),
+        quality: r.text(m['quality'], p / 'quality'));
   }
 
   @override
@@ -155,10 +155,10 @@ class TimberSpec {
         if (joinRafters) 'joinRafters': true,
         if (quality.isNotEmpty) 'quality': quality,
       };
-  static TimberSpec fromJson(Object? v, String p, JsonReader r) {
+  static TimberSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     const d = TimberSpec();
-    int i(String k, int or) => r.integer(m[k], '$p/$k', or);
+    int i(String k, int or) => r.integer(m[k], p / k, or);
     return TimberSpec(
         stock: i('stock', d.stock),
         kerf: i('kerf', d.kerf),
@@ -166,8 +166,8 @@ class TimberSpec {
         battenStep: i('battenStep', d.battenStep),
         rafterWidth: i('rafterWidth', d.rafterWidth),
         rafterDepth: i('rafterDepth', d.rafterDepth),
-        joinRafters: r.flag(m['joinRafters'], '$p/joinRafters', false),
-        quality: r.text(m['quality'], '$p/quality'));
+        joinRafters: r.flag(m['joinRafters'], p / 'joinRafters', false),
+        quality: r.text(m['quality'], p / 'quality'));
   }
 
   @override
@@ -251,21 +251,21 @@ class BlockSpec {
         if (quality.isNotEmpty) 'quality': quality,
         if (!passport.isEmpty) 'passport': passport.toJson(),
       };
-  static BlockSpec fromJson(Object? v, String p, JsonReader r, BlockSpec d) {
+  static BlockSpec fromJson(Object? v, JsonPath p, JsonReader r, BlockSpec d) {
     final m = r.obj(v, p);
-    int i(String k, int or) => r.integer(m[k], '$p/$k', or);
+    int i(String k, int or) => r.integer(m[k], p / k, or);
     return BlockSpec(
         length: i('length', d.length),
         height: i('height', d.height),
         width: i('width', d.width),
         joint: i('joint', d.joint),
         pallet: i('pallet', 0),
-        wholePallets: r.flag(m['wholePallets'], '$p/wholePallets', false),
+        wholePallets: r.flag(m['wholePallets'], p / 'wholePallets', false),
         spare: i('spare', d.spare),
-        quality: r.text(m['quality'], '$p/quality'),
+        quality: r.text(m['quality'], p / 'quality'),
         passport: m['passport'] == null
             ? const ProductPassport()
-            : ProductPassport.fromJson(m['passport'], '$p/passport', r));
+            : ProductPassport.fromJson(m['passport'], p / 'passport', r));
   }
 
   @override
@@ -335,13 +335,13 @@ class ProductPassport {
         if (lambda != 0) 'lambda': lambda,
         if (glue != 0) 'glue': glue,
       };
-  static ProductPassport fromJson(Object? v, String p, JsonReader r) {
+  static ProductPassport fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    int i(String k) => r.integer(m[k], '$p/$k', 0);
+    int i(String k) => r.integer(m[k], p / k, 0);
     return ProductPassport(
-        maker: r.text(m['maker'], '$p/maker'),
-        strength: r.text(m['strength'], '$p/strength'),
-        frost: r.text(m['frost'], '$p/frost'),
+        maker: r.text(m['maker'], p / 'maker'),
+        strength: r.text(m['strength'], p / 'strength'),
+        frost: r.text(m['frost'], p / 'frost'),
         density: i('density'),
         voids: i('voids'),
         lambda: i('lambda'),
@@ -376,16 +376,16 @@ class WallProduct {
         'unit': unit.name,
         if (block != null) 'block': block!.toJson(),
       };
-  static WallProduct fromJson(Object? v, String p, JsonReader r) {
+  static WallProduct fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     final unit =
-        r.en(m['unit'], '$p/unit', MasonryUnit.values, MasonryUnit.aerated);
+        r.en(m['unit'], p / 'unit', MasonryUnit.values, MasonryUnit.aerated);
     return WallProduct(
         unit,
         m['block'] == null
             ? null
             : BlockSpec.fromJson(
-                m['block'], '$p/block', r, BlockSpec.usual(unit)));
+                m['block'], p / 'block', r, BlockSpec.usual(unit)));
   }
 }
 
@@ -412,10 +412,10 @@ class FloorSpec {
   final int boardBox;
   final int spare;
 
-  static FloorSpec fromJson(Object? v, String p, JsonReader r) {
+  static FloorSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     const d = FloorSpec();
-    int i(String k, int or) => r.integer(m[k], '$p/$k', or);
+    int i(String k, int or) => r.integer(m[k], p / k, or);
     return FloorSpec(
         tileWidth: i('tileWidth', d.tileWidth),
         tileLength: i('tileLength', d.tileLength),
@@ -500,11 +500,11 @@ class ServiceSpec {
   final ServiceState state;
   final String mark;
   Json toJson() => {'state': state.name, if (mark.isNotEmpty) 'mark': mark};
-  static ServiceSpec fromJson(Object? v, String p, JsonReader r) {
+  static ServiceSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return ServiceSpec(
-        r.en(m['state'], '$p/state', ServiceState.values, ServiceState.open),
-        mark: r.text(m['mark'], '$p/mark'));
+        r.en(m['state'], p / 'state', ServiceState.values, ServiceState.open),
+        mark: r.text(m['mark'], p / 'mark'));
   }
 
   @override
@@ -605,19 +605,19 @@ class SiteEvent {
         if (ref.isNotEmpty) 'ref': ref,
         if (note.isNotEmpty) 'note': note,
       };
-  static SiteEvent fromJson(Object? v, String p, JsonReader r) {
+  static SiteEvent fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    String t(String k) => r.text(m[k], '$p/$k');
+    String t(String k) => r.text(m[k], p / k);
     return SiteEvent(
         id: t('id'),
         kind: r.en(
-            m['kind'], '$p/kind', SiteEventKind.values, SiteEventKind.order),
+            m['kind'], p / 'kind', SiteEventKind.values, SiteEventKind.order),
         date: t('date'),
         item: t('item'),
         detail: t('detail'),
         unit: t('unit'),
-        quantity: r.integer(m['quantity'], '$p/quantity', 0),
-        amount: r.integer(m['amount'], '$p/amount', 0),
+        quantity: r.integer(m['quantity'], p / 'quantity', 0),
+        amount: r.integer(m['amount'], p / 'amount', 0),
         stage: t('stage'),
         vendor: t('vendor'),
         ref: t('ref'),
@@ -688,9 +688,9 @@ class Offer {
         if (validUntil.isNotEmpty) 'validUntil': validUntil,
         if (days != 0) 'days': days,
       };
-  static Offer fromJson(Object? v, String p, JsonReader r) {
+  static Offer fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    String t(String k) => r.text(m[k], '$p/$k');
+    String t(String k) => r.text(m[k], p / k);
     return Offer(
         id: t('id'),
         vendor: t('vendor'),
@@ -698,20 +698,20 @@ class Offer {
         detail: t('detail'),
         unit: t('unit'),
         prices: {
-          for (final e in r.obj(m['prices'], '$p/prices').entries)
+          for (final e in r.obj(m['prices'], p / 'prices').entries)
             int.tryParse(e.key) ?? -1:
-                r.integer(e.value, '$p/prices/${e.key}', 0)
+                r.integer(e.value, p / 'prices' / e.key, 0)
         },
-        pack: r.integer(m['pack'], '$p/pack', 0),
-        minimum: r.integer(m['minimum'], '$p/minimum', 0),
+        pack: r.integer(m['pack'], p / 'pack', 0),
+        minimum: r.integer(m['minimum'], p / 'minimum', 0),
         delivery: m['delivery'] == null
             ? null
-            : r.integer(m['delivery'], '$p/delivery', 0),
+            : r.integer(m['delivery'], p / 'delivery', 0),
         taxIncluded: m['taxIncluded'] == null
             ? null
-            : r.flag(m['taxIncluded'], '$p/taxIncluded', false),
+            : r.flag(m['taxIncluded'], p / 'taxIncluded', false),
         validUntil: t('validUntil'),
-        days: r.integer(m['days'], '$p/days', 0));
+        days: r.integer(m['days'], p / 'days', 0));
   }
 
   String? get problem => id.isEmpty ||
@@ -894,43 +894,43 @@ class CostDetails {
       };
   bool get isDefault => toJson().isEmpty;
 
-  static CostDetails fromJson(Object? v, String p, JsonReader r) {
+  static CostDetails fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     List<String> texts(String k) {
-      final l = r.list(m[k], '$p/$k');
-      return [for (var i = 0; i < l.length; i++) r.text(l[i], '$p/$k/$i')];
+      final l = r.list(m[k], p / k);
+      return [for (var i = 0; i < l.length; i++) r.text(l[i], p / k / i)];
     }
 
-    Json part(String k) => m[k] == null ? const {} : r.obj(m[k], '$p/$k');
+    Json part(String k) => m[k] == null ? const {} : r.obj(m[k], p / k);
     Map<String, int> ints(String k) => {
           for (final e in part(k).entries)
-            e.key: r.integer(e.value, '$p/$k/${e.key}', 0)
+            e.key: r.integer(e.value, p / k / e.key, 0)
         };
-    final events = r.list(m['events'], '$p/events');
-    final offers = r.list(m['offers'], '$p/offers');
+    final events = r.list(m['events'], p / 'events');
+    final offers = r.list(m['offers'], p / 'offers');
     final blocks = part('blocks');
     final services = part('services');
     return CostDetails(
         sheet: m['sheet'] == null
             ? null
-            : SheetSpec.fromJson(m['sheet'], '$p/sheet', r),
+            : SheetSpec.fromJson(m['sheet'], p / 'sheet', r),
         timber: m['timber'] == null
             ? const TimberSpec()
-            : TimberSpec.fromJson(m['timber'], '$p/timber', r),
+            : TimberSpec.fromJson(m['timber'], p / 'timber', r),
         floor: m['floor'] == null
             ? const FloorSpec()
-            : FloorSpec.fromJson(m['floor'], '$p/floor', r),
+            : FloorSpec.fromJson(m['floor'], p / 'floor', r),
         blocks: {
           for (final u in MasonryUnit.values)
             if (blocks[u.name] != null)
               u: BlockSpec.fromJson(
-                  blocks[u.name], '$p/blocks/${u.name}', r, BlockSpec.usual(u))
+                  blocks[u.name], p / 'blocks' / u.name, r, BlockSpec.usual(u))
         },
         walls: {
           for (final e in part('walls').entries)
-            e.key: WallProduct.fromJson(e.value, '$p/walls/${e.key}', r)
+            e.key: WallProduct.fromJson(e.value, p / 'walls' / e.key, r)
         },
-        sevenStages: r.flag(m['sevenStages'], '$p/sevenStages', false),
+        sevenStages: r.flag(m['sevenStages'], p / 'sevenStages', false),
         loose: texts('loose'),
         delivered: texts('delivered'),
         skipped: texts('skipped'),
@@ -938,24 +938,24 @@ class CostDetails {
           for (final k in ServiceKind.values)
             if (services[k.name] != null)
               k: ServiceSpec.fromJson(
-                  services[k.name], '$p/services/${k.name}', r)
+                  services[k.name], p / 'services' / k.name, r)
         },
         warmFloors: texts('warmFloors'),
         contracts: ints('contracts'),
         limits: ints('limits'),
         reserveOnMaterials:
-            r.flag(m['reserveOnMaterials'], '$p/reserveOnMaterials', false),
-        formUses: r.integer(m['formUses'], '$p/formUses', 1),
+            r.flag(m['reserveOnMaterials'], p / 'reserveOnMaterials', false),
+        formUses: r.integer(m['formUses'], p / 'formUses', 1),
         offers: [
           for (var i = 0; i < offers.length; i++)
-            Offer.fromJson(offers[i], '$p/offers/$i', r)
+            Offer.fromJson(offers[i], p / 'offers' / i, r)
         ],
         events: [
           for (var i = 0; i < events.length; i++)
-            SiteEvent.fromJson(events[i], '$p/events/$i', r)
+            SiteEvent.fromJson(events[i], p / 'events' / i, r)
         ],
         scope:
-            r.en(m['scope'], '$p/scope', CostScope.values, CostScope.simple));
+            r.en(m['scope'], p / 'scope', CostScope.values, CostScope.simple));
   }
 
   /// What is wrong with these numbers, by path; empty when nothing is.

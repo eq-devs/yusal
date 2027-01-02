@@ -160,20 +160,41 @@ class ChainSegment {
 }
 
 class ResolvedChain {
-  const ResolvedChain({
-    required this.carrier,
-    required this.start,
-    required this.end,
-    required this.startPos,
-    required this.endPos,
-    required this.segments,
-  });
+  ResolvedChain._(this._axes, this.carrier, this.start, this.end);
+  final ResolvedAxes _axes;
   final ResolvedAxis carrier;
   final ResolvedAxis start;
   final ResolvedAxis end;
-  final int startPos;
-  final int endPos;
-  final List<ChainSegment> segments;
+  int get startPos => start.pos;
+  int get endPos => end.pos;
+
+  /// The pieces between the lines that cross it, made when asked for: a
+  /// check of where it starts and ends needs none.
+  late final List<ChainSegment> segments = _segments();
+  List<ChainSegment> _segments() {
+    final idx = carrier.index;
+    final h = carrier.dir == AxisDir.H;
+    final perpendicular = h ? _axes.v : _axes.h;
+    final inside = idx < (h ? _axes.ny : _axes.nx);
+    return List.unmodifiable([
+      for (var k = start.index; k < end.index; k++)
+        ChainSegment(
+          start: perpendicular[k].pos - startPos,
+          end: perpendicular[k + 1].pos - startPos,
+          negativeSide: idx == 0
+              ? null
+              : h
+                  ? Cell(k, idx - 1)
+                  : Cell(idx - 1, k),
+          positiveSide: !inside
+              ? null
+              : h
+                  ? Cell(k, idx)
+                  : Cell(idx, k),
+        ),
+    ]);
+  }
+
   int get nominalLength => endPos - startPos;
   ChainSegment? locate(int t) {
     if (t < 0 || t > nominalLength) return null;
@@ -367,61 +388,51 @@ ResolvedAxes? resolveFloorAxes(HouseDocument doc, String floorId) {
 }
 
 ResolveRectResult resolveRect(ResolvedAxes axes, AxisRectangle rect) {
-  const refs = [('x0', 'x0'), ('x1', 'x1'), ('y0', 'y0'), ('y1', 'y1')];
-  final found = <String, ResolvedAxis>{};
   final errors = <AxisReferenceError>[];
-  for (final (field, key) in refs) {
-    final r = lookupAxis(
-        axes,
-        switch (key) {
-          'x0' => rect.x0,
-          'x1' => rect.x1,
-          'y0' => rect.y0,
-          _ => rect.y1,
-        });
-    if (r.axis != null) {
-      found[field] = r.axis!;
-    } else {
-      errors.add(AxisReferenceError(r.failure!.code, field));
+  ResolvedAxis? find(String field, String id) {
+    final r = lookupAxis(axes, id);
+    if (r.axis == null) errors.add(AxisReferenceError(r.failure!.code, field));
+    return r.axis;
+  }
+
+  final x0 = find('x0', rect.x0);
+  final x1 = find('x1', rect.x1);
+  final y0 = find('y0', rect.y0);
+  final y1 = find('y1', rect.y1);
+  if (x0 == null || x1 == null || y0 == null || y1 == null) {
+    return ResolveRectResult.failure(List.unmodifiable(errors));
+  }
+  void expect(ResolvedAxis axis, AxisDir dir, String field) {
+    if (axis.dir != dir) {
+      errors.add(AxisReferenceError('RECT_WRONG_DIR', field));
+    }
+  }
+
+  expect(x0, AxisDir.V, 'x0');
+  expect(x1, AxisDir.V, 'x1');
+  expect(y0, AxisDir.H, 'y0');
+  expect(y1, AxisDir.H, 'y1');
+  if (errors.isEmpty) {
+    if (x0.pos >= x1.pos) {
+      errors.add(const AxisReferenceError('RECT_EMPTY_OR_INVERTED', 'x'));
+    }
+    if (y0.pos >= y1.pos) {
+      errors.add(const AxisReferenceError('RECT_EMPTY_OR_INVERTED', 'y'));
     }
   }
   if (errors.isNotEmpty) {
     return ResolveRectResult.failure(List.unmodifiable(errors));
   }
-  final wrong = <AxisReferenceError>[];
-  if (found['x0']!.dir != AxisDir.V) {
-    wrong.add(const AxisReferenceError('RECT_WRONG_DIR', 'x0'));
-  }
-  if (found['x1']!.dir != AxisDir.V) {
-    wrong.add(const AxisReferenceError('RECT_WRONG_DIR', 'x1'));
-  }
-  if (found['y0']!.dir != AxisDir.H) {
-    wrong.add(const AxisReferenceError('RECT_WRONG_DIR', 'y0'));
-  }
-  if (found['y1']!.dir != AxisDir.H) {
-    wrong.add(const AxisReferenceError('RECT_WRONG_DIR', 'y1'));
-  }
-  if (wrong.isNotEmpty) {
-    return ResolveRectResult.failure(List.unmodifiable(wrong));
-  }
-  final inverted = <String>[];
-  if (found['x0']!.pos >= found['x1']!.pos) inverted.add('x');
-  if (found['y0']!.pos >= found['y1']!.pos) inverted.add('y');
-  if (inverted.isNotEmpty) {
-    return ResolveRectResult.failure([
-      for (final d in inverted) AxisReferenceError('RECT_EMPTY_OR_INVERTED', d),
-    ]);
-  }
   return ResolveRectResult.success(
     ResolvedRect(
-      left: found['x0']!.pos,
-      right: found['x1']!.pos,
-      bottom: found['y0']!.pos,
-      top: found['y1']!.pos,
-      i0: found['x0']!.index,
-      i1: found['x1']!.index,
-      j0: found['y0']!.index,
-      j1: found['y1']!.index,
+      left: x0.pos,
+      right: x1.pos,
+      bottom: y0.pos,
+      top: y1.pos,
+      i0: x0.index,
+      i1: x1.index,
+      j0: y0.index,
+      j1: y1.index,
     ),
   );
 }
@@ -432,72 +443,30 @@ List<Cell> cellsOfRect(ResolvedRect rect) => [
     ];
 
 ResolveChainResult resolveAnchor(ResolvedAxes axes, BoundaryAnchor anchor) {
-  final refs = [
-    ('axisId', anchor.axisId),
-    ('startAxisId', anchor.startAxisId),
-    ('endAxisId', anchor.endAxisId),
-  ];
-  final found = <String, ResolvedAxis>{};
   final errors = <AxisReferenceError>[];
-  for (final (field, id) in refs) {
+  ResolvedAxis? find(String field, String id) {
     final r = lookupAxis(axes, id);
-    if (r.axis != null) {
-      found[field] = r.axis!;
-    } else {
-      errors.add(AxisReferenceError(r.failure!.code, field));
-    }
+    if (r.axis == null) errors.add(AxisReferenceError(r.failure!.code, field));
+    return r.axis;
   }
-  if (errors.isNotEmpty) {
+
+  final c = find('axisId', anchor.axisId);
+  final s = find('startAxisId', anchor.startAxisId);
+  final e = find('endAxisId', anchor.endAxisId);
+  if (c == null || s == null || e == null) {
     return ResolveChainResult.failure(List.unmodifiable(errors));
   }
-  final c = found['axisId']!;
-  final s = found['startAxisId']!;
-  final e = found['endAxisId']!;
-  final wrong = <AxisReferenceError>[];
   if (s.dir == c.dir) {
-    wrong.add(const AxisReferenceError('ANCHOR_WRONG_DIR', 'startAxisId'));
+    errors.add(const AxisReferenceError('ANCHOR_WRONG_DIR', 'startAxisId'));
   }
   if (e.dir == c.dir) {
-    wrong.add(const AxisReferenceError('ANCHOR_WRONG_DIR', 'endAxisId'));
+    errors.add(const AxisReferenceError('ANCHOR_WRONG_DIR', 'endAxisId'));
   }
-  if (wrong.isNotEmpty) return ResolveChainResult.failure(wrong);
+  if (errors.isNotEmpty) return ResolveChainResult.failure(errors);
   if (s.pos >= e.pos) {
     return const ResolveChainResult.failure([
       AxisReferenceError('ANCHOR_EMPTY_OR_INVERTED', 'anchor'),
     ]);
   }
-  final perpendicular = c.dir == AxisDir.H ? axes.v : axes.h;
-  final segments = <ChainSegment>[];
-  for (var k = s.index; k < e.index; k++) {
-    final a = perpendicular[k];
-    final b = perpendicular[k + 1];
-    final idx = c.index;
-    Cell? neg;
-    Cell? pos;
-    if (c.dir == AxisDir.H) {
-      if (idx > 0) neg = Cell(k, idx - 1);
-      if (idx < axes.ny) pos = Cell(k, idx);
-    } else {
-      if (idx > 0) neg = Cell(idx - 1, k);
-      if (idx < axes.nx) pos = Cell(idx, k);
-    }
-    segments.add(
-      ChainSegment(
-        start: a.pos - s.pos,
-        end: b.pos - s.pos,
-        negativeSide: neg,
-        positiveSide: pos,
-      ),
-    );
-  }
-  return ResolveChainResult.success(
-    ResolvedChain(
-      carrier: c,
-      start: s,
-      end: e,
-      startPos: s.pos,
-      endPos: e.pos,
-      segments: List.unmodifiable(segments),
-    ),
-  );
+  return ResolveChainResult.success(ResolvedChain._(axes, c, s, e));
 }

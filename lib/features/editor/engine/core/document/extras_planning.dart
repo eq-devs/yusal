@@ -72,21 +72,21 @@ class ExteriorSpec {
 
   bool get isDefault => toJson().isEmpty;
 
-  static ExteriorSpec fromJson(Object? v, String p, JsonReader r) {
+  static ExteriorSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     for (final k in m.keys) {
       if (!const {'facade', 'facadeColor', 'roof', 'roofColor'}.contains(k)) {
-        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+        r.err('UNKNOWN_FIELD', p / k, '未知字段 $k');
       }
     }
     int? colour(String k) =>
-        m[k] == null ? null : r.integer(m[k], '$p/$k', 0) & 0xffffff;
+        m[k] == null ? null : r.integer(m[k], p / k, 0) & 0xffffff;
     return ExteriorSpec(
-        facade: r.en(
-            m['facade'], '$p/facade', FacadeFinish.values, FacadeFinish.render),
+        facade: r.en(m['facade'], p / 'facade', FacadeFinish.values,
+            FacadeFinish.render),
         facadeColor: colour('facadeColor'),
         roof: r.en(
-            m['roof'], '$p/roof', RoofCovering.values, RoofCovering.metalTile),
+            m['roof'], p / 'roof', RoofCovering.values, RoofCovering.metalTile),
         roofColor: colour('roofColor'));
   }
 
@@ -149,21 +149,21 @@ class BasementSpec {
         if (!insulated) 'insulated': false,
       };
 
-  static BasementSpec fromJson(Object? v, String p, JsonReader r) {
+  static BasementSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     for (final k in m.keys) {
       if (!const {'x0', 'y0', 'x1', 'y1', 'height', 'insulated'}.contains(k)) {
-        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+        r.err('UNKNOWN_FIELD', p / k, '未知字段 $k');
       }
     }
     return BasementSpec(
-        x0: r.integer(m['x0'], '$p/x0', 0),
-        y0: r.integer(m['y0'], '$p/y0', 0),
-        x1: r.integer(m['x1'], '$p/x1', 0),
-        y1: r.integer(m['y1'], '$p/y1', 0),
+        x0: r.integer(m['x0'], p / 'x0', 0),
+        y0: r.integer(m['y0'], p / 'y0', 0),
+        x1: r.integer(m['x1'], p / 'x1', 0),
+        y1: r.integer(m['y1'], p / 'y1', 0),
         height: m['height'] == null
             ? 2200
-            : r.integer(m['height'], '$p/height', 2200),
+            : r.integer(m['height'], p / 'height', 2200),
         insulated: m['insulated'] != false);
   }
 
@@ -240,23 +240,23 @@ class Balcony {
         'depth': depth,
       };
 
-  static Balcony fromJson(Object? v, String p, JsonReader r) {
+  static Balcony fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     for (final k in m.keys) {
       if (!const {'id', 'kind', 'floorId', 'side', 'offset', 'length', 'depth'}
           .contains(k)) {
-        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+        r.err('UNKNOWN_FIELD', p / k, '未知字段 $k');
       }
     }
     return Balcony(
-        id: r.text(m['id'], '$p/id'),
-        kind:
-            r.en(m['kind'], '$p/kind', BalconyKind.values, BalconyKind.balcony),
-        floorId: r.text(m['floorId'], '$p/floorId'),
-        side: r.en(m['side'], '$p/side', HouseSide.values, HouseSide.front),
-        offset: r.integer(m['offset'], '$p/offset', 0),
-        length: r.integer(m['length'], '$p/length', 0),
-        depth: r.integer(m['depth'], '$p/depth', 0));
+        id: r.text(m['id'], p / 'id'),
+        kind: r.en(
+            m['kind'], p / 'kind', BalconyKind.values, BalconyKind.balcony),
+        floorId: r.text(m['floorId'], p / 'floorId'),
+        side: r.en(m['side'], p / 'side', HouseSide.values, HouseSide.front),
+        offset: r.integer(m['offset'], p / 'offset', 0),
+        length: r.integer(m['length'], p / 'length', 0),
+        depth: r.integer(m['depth'], p / 'depth', 0));
   }
 
   @override
@@ -325,19 +325,20 @@ class Chimney {
         if (stove != StoveKind.none) 'stove': stove.name,
       };
 
-  static Chimney fromJson(Object? v, String p, JsonReader r) {
+  static Chimney fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     for (final k in m.keys) {
       if (!const {'id', 'x', 'y', 'kind', 'stove'}.contains(k)) {
-        r.err('UNKNOWN_FIELD', '$p/$k', '未知字段 $k');
+        r.err('UNKNOWN_FIELD', p / k, '未知字段 $k');
       }
     }
     return Chimney(
-        id: r.text(m['id'], '$p/id'),
-        x: r.integer(m['x'], '$p/x', 0),
-        y: r.integer(m['y'], '$p/y', 0),
-        kind: r.en(m['kind'], '$p/kind', ChimneyKind.values, ChimneyKind.brick),
-        stove: r.en(m['stove'], '$p/stove', StoveKind.values, StoveKind.none));
+        id: r.text(m['id'], p / 'id'),
+        x: r.integer(m['x'], p / 'x', 0),
+        y: r.integer(m['y'], p / 'y', 0),
+        kind:
+            r.en(m['kind'], p / 'kind', ChimneyKind.values, ChimneyKind.brick),
+        stove: r.en(m['stove'], p / 'stove', StoveKind.values, StoveKind.none));
   }
 
   @override
@@ -453,14 +454,14 @@ class CostItem {
         'quantity': quantity,
         'price': price,
       };
-  static CostItem fromJson(Object? v, String p, JsonReader r) {
+  static CostItem fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return CostItem(
-        id: r.text(m['id'], '$p/id'),
-        name: r.text(m['name'], '$p/name'),
-        unit: r.text(m['unit'], '$p/unit'),
-        quantity: r.integer(m['quantity'], '$p/quantity', 100),
-        price: r.integer(m['price'], '$p/price', 0));
+        id: r.text(m['id'], p / 'id'),
+        name: r.text(m['name'], p / 'name'),
+        unit: r.text(m['unit'], p / 'unit'),
+        quantity: r.integer(m['quantity'], p / 'quantity', 100),
+        price: r.integer(m['price'], p / 'price', 0));
   }
 }
 
@@ -645,71 +646,75 @@ class CostSpec {
       };
   bool get isDefault => toJson().isEmpty;
 
-  static CostSpec fromJson(Object? v, String p, JsonReader r) {
+  static CostSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     Map<String, int> ints(String key) {
       final out = <String, int>{};
       if (m[key] != null) {
-        for (final e in r.obj(m[key], '$p/$key').entries) {
-          out[e.key] = r.integer(e.value, '$p/$key/${e.key}', 0);
+        for (final e in r.obj(m[key], p / key).entries) {
+          out[e.key] = r.integer(e.value, p / key / e.key, 0);
         }
       }
       return out;
     }
 
-    final raw = r.list(m['items'], '$p/items');
+    final raw = r.list(m['items'], p / 'items');
     final prices = ints('prices');
     final installed =
-        r.list(m['installedPrices'] ?? const [], '$p/installedPrices');
-    final self = r.list(m['selfBuild'], '$p/selfBuild');
-    final owned = r.list(m['owned'], '$p/owned');
+        r.list(m['installedPrices'] ?? const [], p / 'installedPrices');
+    final self = r.list(m['selfBuild'], p / 'selfBuild');
+    final owned = r.list(m['owned'], p / 'owned');
     return CostSpec(
         marketSnapshot: m['marketSnapshot'] == null
             ? null
-            : r.obj(m['marketSnapshot'], '$p/marketSnapshot'),
+            : r.obj(m['marketSnapshot'], p / 'marketSnapshot'),
         currency: m['currency'] == null
             ? null
-            : r.en(m['currency'], '$p/currency', Currency.values, Currency.cny),
+            : r.en(
+                m['currency'], p / 'currency', Currency.values, Currency.cny),
         prices: prices,
-        labourPct: r.integer(m['labourPct'], '$p/labourPct', 35),
-        contingencyPct: r.integer(m['contingencyPct'], '$p/contingencyPct', 10),
+        labourPct: r.integer(m['labourPct'], p / 'labourPct', 35),
+        contingencyPct:
+            r.integer(m['contingencyPct'], p / 'contingencyPct', 10),
         items: [
           for (var i = 0; i < raw.length; i++)
-            CostItem.fromJson(raw[i], '$p/items/$i', r)
+            CostItem.fromJson(raw[i], p / 'items' / i, r)
         ],
         outerUnit: m['outerUnit'] == null
             ? MasonryUnit.aerated
-            : r.en(m['outerUnit'], '$p/outerUnit', MasonryUnit.values,
+            : r.en(m['outerUnit'], p / 'outerUnit', MasonryUnit.values,
                 MasonryUnit.aerated),
         innerUnit: m['innerUnit'] == null
             ? MasonryUnit.aerated
-            : r.en(m['innerUnit'], '$p/innerUnit', MasonryUnit.values,
+            : r.en(m['innerUnit'], p / 'innerUnit', MasonryUnit.values,
                 MasonryUnit.aerated),
         unitsBy: m['unitsBy'] == null
             ? null
-            : r.en(m['unitsBy'], '$p/unitsBy', UnitsBy.values, UnitsBy.person),
+            : r.en(m['unitsBy'], p / 'unitsBy', UnitsBy.values, UnitsBy.person),
         labourByWork: m['labourByWork'] == true,
         labourPrices: ints('labourPrices'),
         installedPrices: {
           for (var i = 0; i < installed.length; i++)
-            r.text(installed[i], '$p/installedPrices/$i')
+            r.text(installed[i], p / 'installedPrices' / i)
         }.where(prices.containsKey).toList(),
         selfBuild: [
           for (var i = 0; i < self.length; i++)
-            r.text(self[i], '$p/selfBuild/$i')
+            r.text(self[i], p / 'selfBuild' / i)
         ],
-        region: m['region'] == null ? null : r.text(m['region'], '$p/region'),
+        region: m['region'] == null ? null : r.text(m['region'], p / 'region'),
         concreteOnSite: m['concreteOnSite'] == true,
         owned: [
-          for (var i = 0; i < owned.length; i++) r.text(owned[i], '$p/owned/$i')
+          for (var i = 0; i < owned.length; i++)
+            r.text(owned[i], p / 'owned' / i)
         ],
         ownedQty: ints('ownedQty'),
-        target:
-            m['target'] == null ? null : r.integer(m['target'], '$p/target', 0),
+        target: m['target'] == null
+            ? null
+            : r.integer(m['target'], p / 'target', 0),
         paid: ints('paid'),
         details: m['details'] == null
             ? null
-            : CostDetails.fromJson(m['details'], '$p/details', r));
+            : CostDetails.fromJson(m['details'], p / 'details', r));
   }
 }
 
@@ -803,14 +808,14 @@ class HeatSpec {
 
   bool get isDefault => toJson().isEmpty;
 
-  static HeatSpec fromJson(Object? v, String p, JsonReader r) {
+  static HeatSpec fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     var spec = const HeatSpec();
     for (final f in fields) {
-      spec = spec.withInt(f, r.integer(m[f], '$p/$f', spec.ints[f]!));
+      spec = spec.withInt(f, r.integer(m[f], p / f, spec.ints[f]!));
     }
     return spec
-        .withFuel(r.en(m['fuel'], '$p/fuel', FuelKind.values, FuelKind.coal));
+        .withFuel(r.en(m['fuel'], p / 'fuel', FuelKind.values, FuelKind.coal));
   }
 
   @override
@@ -856,16 +861,16 @@ class UtilityPoint {
         'y': y,
         if (label != null) 'label': label,
       };
-  static UtilityPoint fromJson(Object? v, String p, JsonReader r) {
+  static UtilityPoint fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return UtilityPoint(
-        id: r.text(m['id'], '$p/id'),
-        floorId: r.text(m['floorId'], '$p/floorId'),
+        id: r.text(m['id'], p / 'id'),
+        floorId: r.text(m['floorId'], p / 'floorId'),
         kind:
-            r.en(m['kind'], '$p/kind', UtilityKind.values, UtilityKind.socket),
-        x: r.integer(m['x'], '$p/x', 0),
-        y: r.integer(m['y'], '$p/y', 0),
-        label: r.optionalText(m['label'], '$p/label'));
+            r.en(m['kind'], p / 'kind', UtilityKind.values, UtilityKind.socket),
+        x: r.integer(m['x'], p / 'x', 0),
+        y: r.integer(m['y'], p / 'y', 0),
+        label: r.optionalText(m['label'], p / 'label'));
   }
 }
 
@@ -914,16 +919,16 @@ class SiteItem {
         'depth': depth,
         if (label != null) 'label': label,
       };
-  static SiteItem fromJson(Object? v, String p, JsonReader r) {
+  static SiteItem fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
     return SiteItem(
-        id: r.text(m['id'], '$p/id'),
-        kind: r.en(m['kind'], '$p/kind', SiteKind.values, SiteKind.custom),
-        x: r.integer(m['x'], '$p/x', 0),
-        y: r.integer(m['y'], '$p/y', 0),
-        width: r.integer(m['width'], '$p/width', 0),
-        depth: r.integer(m['depth'], '$p/depth', 0),
-        label: r.optionalText(m['label'], '$p/label'));
+        id: r.text(m['id'], p / 'id'),
+        kind: r.en(m['kind'], p / 'kind', SiteKind.values, SiteKind.custom),
+        x: r.integer(m['x'], p / 'x', 0),
+        y: r.integer(m['y'], p / 'y', 0),
+        width: r.integer(m['width'], p / 'width', 0),
+        depth: r.integer(m['depth'], p / 'depth', 0),
+        label: r.optionalText(m['label'], p / 'label'));
   }
 }
 
@@ -970,18 +975,18 @@ class SitePlan {
         if (items.isNotEmpty) 'items': [for (final i in items) i.toJson()],
       };
 
-  static SitePlan fromJson(Object? v, String p, JsonReader r) {
+  static SitePlan fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    final raw = r.list(m['items'], '$p/items');
+    final raw = r.list(m['items'], p / 'items');
     return SitePlan(
-        width: r.integer(m['width'], '$p/width', 0),
-        depth: r.integer(m['depth'], '$p/depth', 0),
-        houseX: r.integer(m['houseX'], '$p/houseX', 0),
-        houseY: r.integer(m['houseY'], '$p/houseY', 0),
-        fence: r.flag(m['fence'], '$p/fence', true),
+        width: r.integer(m['width'], p / 'width', 0),
+        depth: r.integer(m['depth'], p / 'depth', 0),
+        houseX: r.integer(m['houseX'], p / 'houseX', 0),
+        houseY: r.integer(m['houseY'], p / 'houseY', 0),
+        fence: r.flag(m['fence'], p / 'fence', true),
         items: [
           for (var i = 0; i < raw.length; i++)
-            SiteItem.fromJson(raw[i], '$p/items/$i', r)
+            SiteItem.fromJson(raw[i], p / 'items' / i, r)
         ]);
   }
 }
@@ -1071,21 +1076,21 @@ class BuildStage {
         if (checks.isNotEmpty) 'checks': checks,
       };
 
-  static BuildStage fromJson(Object? v, String p, JsonReader r) {
+  static BuildStage fromJson(Object? v, JsonPath p, JsonReader r) {
     final m = r.obj(v, p);
-    final raw = r.list(m['checks'], '$p/checks');
+    final raw = r.list(m['checks'], p / 'checks');
     return BuildStage(
-        key: r.text(m['key'], '$p/key'),
-        name: r.text(m['name'], '$p/name'),
+        key: r.text(m['key'], p / 'key'),
+        name: r.text(m['name'], p / 'name'),
         status: r.en(
-            m['status'], '$p/status', StageStatus.values, StageStatus.todo),
-        start: r.optionalText(m['start'], '$p/start'),
-        days: r.integer(m['days'], '$p/days', 14),
-        spent: r.integer(m['spent'], '$p/spent', 0),
-        note: r.text(m['note'], '$p/note'),
+            m['status'], p / 'status', StageStatus.values, StageStatus.todo),
+        start: r.optionalText(m['start'], p / 'start'),
+        days: r.integer(m['days'], p / 'days', 14),
+        spent: r.integer(m['spent'], p / 'spent', 0),
+        note: r.text(m['note'], p / 'note'),
         checks: [
           for (var i = 0; i < raw.length; i++)
-            r.integer(raw[i], '$p/checks/$i', 0)
+            r.integer(raw[i], p / 'checks' / i, 0)
         ]);
   }
 }

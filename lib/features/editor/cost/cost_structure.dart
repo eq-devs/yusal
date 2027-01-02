@@ -501,7 +501,7 @@ extension CostStructurePart on HouseEditorState {
           'length': s.length,
           'width': s.width,
           'height': s.height,
-        }, '', JsonReader((_, __, ___) {}), was);
+        }, JsonPath.root, JsonReader((_, __, ___) {}), was);
 
   String houseMasonryTitle({required bool inner}) => inner
       ? tr3('内墙用什么砌', 'Ішкі қабырға неден қаланады',

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:yusal/features/editor/engine/core/document/house_document.dart';
+import 'package:yusal/features/editor/engine/core/serialization/json_parser.dart';
 import 'package:yusal/features/editor/engine/core/serialization/schema_versions.dart';
 import 'package:yusal/features/editor/engine/core/validation/document_validator.dart';
 
@@ -29,145 +30,39 @@ class LoadResult {
   bool get isSuccess => document != null;
 }
 
-class _DecodeException implements Exception {
-  _DecodeException(this.code, this.path, this.message);
-  final String code;
-  final String path;
-  final String message;
-}
-
-/// How deep objects and lists may nest in a file; a house needs about ten.
-/// Deeper input is refused before its paths cost time quadratic in depth.
-const _maxJsonDepth = 256;
-
-Object? _parseJson(String source) {
-  var i = 0;
-  var depth = 0;
-  void ws() {
-    while (i < source.length && ' \n\r\t'.contains(source[i])) {
-      i++;
-    }
-  }
-
-  String string() {
-    final start = i++;
-    while (i < source.length) {
-      final c = source.codeUnitAt(i++);
-      if (c == 0x22) break;
-      if (c == 0x5c) {
-        if (i < source.length) i++;
-      }
-    }
-    return jsonDecode(source.substring(start, i)) as String;
-  }
-
-  Object? value(String path) {
-    ws();
-    if (i >= source.length) throw const FormatException();
-    final c = source[i];
-    if ((c == '{' || c == '[') && depth >= _maxJsonDepth) {
-      throw const FormatException();
-    }
-    if (c == '{') {
-      i++;
-      depth++;
-      ws();
-      final map = <String, Object?>{};
-      if (i < source.length && source[i] == '}') {
-        i++;
-        depth--;
-        return map;
-      }
-      while (true) {
-        ws();
-        if (i >= source.length || source[i] != '"') {
-          throw const FormatException();
-        }
-        final key = string();
-        if (map.containsKey(key)) {
-          throw _DecodeException(
-            'DUPLICATE_JSON_KEY',
-            '$path/${key.replaceAll('~', '~0').replaceAll('/', '~1')}',
-            'JSON 对象包含重复键 $key',
-          );
-        }
-        ws();
-        if (i >= source.length || source[i++] != ':') {
-          throw const FormatException();
-        }
-        map[key] = value(
-          '$path/${key.replaceAll('~', '~0').replaceAll('/', '~1')}',
-        );
-        ws();
-        if (i >= source.length) throw const FormatException();
-        final sep = source[i++];
-        if (sep == '}') break;
-        if (sep != ',') throw const FormatException();
-      }
-      depth--;
-      return map;
-    }
-    if (c == '[') {
-      i++;
-      depth++;
-      ws();
-      final list = <Object?>[];
-      if (i < source.length && source[i] == ']') {
-        i++;
-        depth--;
-        return list;
-      }
-      while (true) {
-        list.add(value('$path/${list.length}'));
-        ws();
-        if (i >= source.length) throw const FormatException();
-        final sep = source[i++];
-        if (sep == ']') break;
-        if (sep != ',') throw const FormatException();
-      }
-      depth--;
-      return list;
-    }
-    if (c == '"') return string();
-    final start = i;
-    while (i < source.length && !',]} \n\r\t'.contains(source[i])) {
-      i++;
-    }
-    if (start == i) throw const FormatException();
-    return jsonDecode(source.substring(start, i));
-  }
-
-  final result = value('');
-  ws();
-  if (i != source.length) throw const FormatException();
-  return result;
-}
-
 class _Decoder {
   final errors = <LoadError>[];
-  void err(String code, String path, String message) {
-    if (errors.length < 100) errors.add(LoadError(code, path, message));
+  void err(String code, JsonPath path, String message) {
+    if (errors.length < 100) errors.add(LoadError(code, '$path', message));
   }
 
-  Map<String, Object?> obj(Object? value, String path, List<String> allowed,
+  Map<String, Object?> obj(Object? value, JsonPath path, List<String> allowed,
       {List<String> optional = const []}) {
     if (value is! Map) {
       err(value == null ? 'NULL_NOT_ALLOWED' : 'WRONG_TYPE', path, '应为对象');
       return const {};
     }
-    final m = value.cast<String, Object?>();
+    final m = _fields(value);
+    var missing = false;
     for (final key in allowed) {
-      if (!m.containsKey(key)) err('MISSING_FIELD', '$path/$key', '缺少字段 $key');
+      if (!m.containsKey(key)) {
+        missing = true;
+        err('MISSING_FIELD', path / key, '缺少字段 $key');
+      }
     }
+    if (!missing && m.length == allowed.length) return m;
     for (final key in m.keys) {
       if (!allowed.contains(key) && !optional.contains(key)) {
-        err('UNKNOWN_FIELD', '$path/$key', '未知字段 $key');
+        err('UNKNOWN_FIELD', path / key, '未知字段 $key');
       }
     }
     return m;
   }
 
-  String str(Object? v, String p, {bool id = false}) {
+  static Map<String, Object?> _fields(Map<dynamic, dynamic> value) =>
+      value is Map<String, Object?> ? value : value.cast<String, Object?>();
+
+  String str(Object? v, JsonPath p, {bool id = false}) {
     if (v is! String) {
       err(v == null ? 'NULL_NOT_ALLOWED' : 'WRONG_TYPE', p, '应为字符串');
       return '';
@@ -176,7 +71,7 @@ class _Decoder {
     return v;
   }
 
-  int integer(Object? v, String p) {
+  int integer(Object? v, JsonPath p) {
     if (v is int) {
       // Not v.abs(): -2^63 is its own absolute value.
       if (v > 2147483647 || v < -2147483647) {
@@ -193,7 +88,7 @@ class _Decoder {
     return 0;
   }
 
-  List<Object?> arr(Object? v, String p) {
+  List<Object?> arr(Object? v, JsonPath p) {
     if (v is List) return v;
     if (v == null) {
       err('NULL_NOT_ALLOWED', p, '不可为 null');
@@ -203,7 +98,7 @@ class _Decoder {
     return const [];
   }
 
-  T en<T extends Enum>(Object? v, String p, List<T> values) {
+  T en<T extends Enum>(Object? v, JsonPath p, List<T> values) {
     if (v is String) {
       for (final x in values) {
         if (x.name == v) return x;
@@ -213,11 +108,12 @@ class _Decoder {
     return values.first;
   }
 
+  static final _timestamp = RegExp(
+    r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$',
+  );
+
   bool timestamp(String v) {
-    final re = RegExp(
-      r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,9})?(?:Z|[+-]\d\d:\d\d)$',
-    );
-    if (!re.hasMatch(v)) return false;
+    if (!_timestamp.hasMatch(v)) return false;
     try {
       final date = DateTime.parse(v.substring(0, 10));
       if (date.toIso8601String().substring(0, 10) != v.substring(0, 10)) {
@@ -235,21 +131,21 @@ class _Decoder {
     }
   }
 
-  void strictTimestamp(String v, String p) {
+  void strictTimestamp(String v, JsonPath p) {
     if (!timestamp(v)) err('INVALID_TIMESTAMP', p, '时间格式无效');
   }
 
-  Meta meta(Object? v, String p) {
+  Meta meta(Object? v, JsonPath p) {
     final m = obj(v, p, ['name', 'createdAt', 'updatedAt']);
-    final n = str(m['name'], '$p/name');
-    final c = str(m['createdAt'], '$p/createdAt');
-    final u = str(m['updatedAt'], '$p/updatedAt');
-    strictTimestamp(c, '$p/createdAt');
-    strictTimestamp(u, '$p/updatedAt');
+    final n = str(m['name'], p / 'name');
+    final c = str(m['createdAt'], p / 'createdAt');
+    final u = str(m['updatedAt'], p / 'updatedAt');
+    strictTimestamp(c, p / 'createdAt');
+    strictTimestamp(u, p / 'updatedAt');
     return Meta(name: n, createdAt: c, updatedAt: u);
   }
 
-  Defaults defaults(Object? v, String p) {
+  Defaults defaults(Object? v, JsonPath p) {
     const f = [
       'outerWallThickness',
       'innerWallThickness',
@@ -265,7 +161,7 @@ class _Decoder {
       'windowSill',
     ];
     final m = obj(v, p, f);
-    final a = [for (final k in f) integer(m[k], '$p/$k')];
+    final a = [for (final k in f) integer(m[k], p / k)];
     return Defaults(
       outerWallThickness: a[0],
       innerWallThickness: a[1],
@@ -282,64 +178,69 @@ class _Decoder {
     );
   }
 
-  BuildingFootprint footprint(Object? v, String p) {
+  BuildingFootprint footprint(Object? v, JsonPath p) {
     final m = obj(v, p, ['width', 'depth', 'northAngleDeg']);
     return BuildingFootprint(
-      width: integer(m['width'], '$p/width'),
-      depth: integer(m['depth'], '$p/depth'),
-      northAngleDeg: integer(m['northAngleDeg'], '$p/northAngleDeg'),
+      width: integer(m['width'], p / 'width'),
+      depth: integer(m['depth'], p / 'depth'),
+      northAngleDeg: integer(m['northAngleDeg'], p / 'northAngleDeg'),
     );
   }
 
-  AxisRectangle rect(Object? v, String p) {
+  AxisRectangle rect(Object? v, JsonPath p) {
     final m = obj(v, p, ['x0', 'x1', 'y0', 'y1']);
     return AxisRectangle(
-      x0: str(m['x0'], '$p/x0', id: true),
-      x1: str(m['x1'], '$p/x1', id: true),
-      y0: str(m['y0'], '$p/y0', id: true),
-      y1: str(m['y1'], '$p/y1', id: true),
+      x0: str(m['x0'], p / 'x0', id: true),
+      x1: str(m['x1'], p / 'x1', id: true),
+      y0: str(m['y0'], p / 'y0', id: true),
+      y1: str(m['y1'], p / 'y1', id: true),
     );
   }
 
-  BoundaryAnchor anchor(Object? v, String p) {
+  BoundaryAnchor anchor(Object? v, JsonPath p) {
     final m = obj(v, p, ['axisId', 'startAxisId', 'endAxisId']);
     return BoundaryAnchor(
-      axisId: str(m['axisId'], '$p/axisId', id: true),
-      startAxisId: str(m['startAxisId'], '$p/startAxisId', id: true),
-      endAxisId: str(m['endAxisId'], '$p/endAxisId', id: true),
+      axisId: str(m['axisId'], p / 'axisId', id: true),
+      startAxisId: str(m['startAxisId'], p / 'startAxisId', id: true),
+      endAxisId: str(m['endAxisId'], p / 'endAxisId', id: true),
     );
   }
 
-  OpeningPosition position(Object? v, String p) {
+  OpeningPosition position(Object? v, JsonPath p) {
     if (v is! Map) {
       err(v == null ? 'NULL_NOT_ALLOWED' : 'WRONG_TYPE', p, '应为位置对象');
       return const CenterPosition();
     }
-    final m = v.cast<String, Object?>();
-    final t = en(m['type'], '$p/type', PositionType.values);
+    final m = _fields(v);
+    final t = en(m['type'], p / 'type', PositionType.values);
     final keys = t == PositionType.center ? ['type'] : ['type', 'd'];
     _shape(m, p, keys);
     if (t == PositionType.center) return const CenterPosition();
-    final d = integer(m['d'], '$p/d');
+    final d = integer(m['d'], p / 'd');
     return t == PositionType.fromStart
         ? FromStartPosition(d)
         : FromEndPosition(d);
   }
 
-  void _shape(Map<String, Object?> m, String p, List<String> required,
+  void _shape(Map<String, Object?> m, JsonPath p, List<String> required,
       {List<String>? allowed}) {
     final accepted = allowed ?? required;
+    var missing = false;
     for (final k in required) {
-      if (!m.containsKey(k)) err('MISSING_FIELD', '$p/$k', '缺少字段 $k');
+      if (!m.containsKey(k)) {
+        missing = true;
+        err('MISSING_FIELD', p / k, '缺少字段 $k');
+      }
     }
+    if (!missing && m.length == required.length) return;
     for (final k in m.keys) {
       if (!accepted.contains(k)) {
-        err('FIELD_NOT_ALLOWED', '$p/$k', '此形状不允许字段 $k');
+        err('FIELD_NOT_ALLOWED', p / k, '此形状不允许字段 $k');
       }
     }
   }
 
-  WallOverride wall(Object? v, String p) {
+  WallOverride wall(Object? v, JsonPath p) {
     if (v is! Map) {
       err('WRONG_TYPE', p, '应为对象');
       return const OpenWall(
@@ -347,42 +248,42 @@ class _Decoder {
         anchor: BoundaryAnchor(axisId: '', startAxisId: '', endAxisId: ''),
       );
     }
-    final m = v.cast<String, Object?>();
+    final m = _fields(v);
     final raw = m['type'];
     if (raw == 'open') {
       _shape(m, p, ['type', 'id', 'anchor']);
       return OpenWall(
-        id: str(m['id'], '$p/id', id: true),
-        anchor: anchor(m['anchor'], '$p/anchor'),
+        id: str(m['id'], p / 'id', id: true),
+        anchor: anchor(m['anchor'], p / 'anchor'),
       );
     }
     if (raw == 'solid') {
       _shape(m, p, ['type', 'id', 'anchor', 'value'],
           allowed: ['type', 'id', 'anchor', 'value', 'height']);
       return SolidWall(
-          id: str(m['id'], '$p/id', id: true),
-          anchor: anchor(m['anchor'], '$p/anchor'),
-          value: integer(m['value'], '$p/value'),
+          id: str(m['id'], p / 'id', id: true),
+          anchor: anchor(m['anchor'], p / 'anchor'),
+          value: integer(m['value'], p / 'value'),
           height: m.containsKey('height')
-              ? integer(m['height'], '$p/height')
+              ? integer(m['height'], p / 'height')
               : null);
     }
     if (raw == 'thickness') {
       _shape(m, p, ['type', 'id', 'anchor', 'value']);
       return ThicknessWall(
-        id: str(m['id'], '$p/id', id: true),
-        anchor: anchor(m['anchor'], '$p/anchor'),
-        value: integer(m['value'], '$p/value'),
+        id: str(m['id'], p / 'id', id: true),
+        anchor: anchor(m['anchor'], p / 'anchor'),
+        value: integer(m['value'], p / 'value'),
       );
     }
-    err('UNKNOWN_DISCRIMINATOR', '$p/type', '未知 type');
+    err('UNKNOWN_DISCRIMINATOR', p / 'type', '未知 type');
     return const OpenWall(
       id: 'invalid',
       anchor: BoundaryAnchor(axisId: '', startAxisId: '', endAxisId: ''),
     );
   }
 
-  Opening opening(Object? v, String p) {
+  Opening opening(Object? v, JsonPath p) {
     if (v is! Map) {
       err('WRONG_TYPE', p, '应为对象');
       return const WindowOpening(
@@ -394,10 +295,10 @@ class _Decoder {
         sill: 0,
       );
     }
-    final m = v.cast<String, Object?>();
+    final m = _fields(v);
     final raw = m['kind'];
     final kind = OpeningKind.values.where((e) => e.name == raw).firstOrNull;
-    if (kind == null) err('UNKNOWN_DISCRIMINATOR', '$p/kind', '未知 kind');
+    if (kind == null) err('UNKNOWN_DISCRIMINATOR', p / 'kind', '未知 kind');
     final required = [
       'kind',
       'id',
@@ -410,12 +311,12 @@ class _Decoder {
       if (kind == OpeningKind.door) 'opensTo',
     ];
     _shape(m, p, required);
-    final id = str(m['id'], '$p/id', id: true);
-    final a = anchor(m['anchor'], '$p/anchor');
-    final pos = position(m['position'], '$p/position');
-    final w = integer(m['width'], '$p/width');
-    final h = integer(m['height'], '$p/height');
-    final s = integer(m['sill'], '$p/sill');
+    final id = str(m['id'], p / 'id', id: true);
+    final a = anchor(m['anchor'], p / 'anchor');
+    final pos = position(m['position'], p / 'position');
+    final w = integer(m['width'], p / 'width');
+    final h = integer(m['height'], p / 'height');
+    final s = integer(m['sill'], p / 'sill');
     if (kind == OpeningKind.door) {
       return DoorOpening(
         id: id,
@@ -424,8 +325,8 @@ class _Decoder {
         width: w,
         height: h,
         sill: s,
-        hinge: en(m['hinge'], '$p/hinge', Hinge.values),
-        opensTo: en(m['opensTo'], '$p/opensTo', OpeningSide.values),
+        hinge: en(m['hinge'], p / 'hinge', Hinge.values),
+        opensTo: en(m['opensTo'], p / 'opensTo', OpeningSide.values),
       );
     }
     if (kind == OpeningKind.sliding) {
@@ -448,7 +349,7 @@ class _Decoder {
     );
   }
 
-  Stair stair(Object? v, String p) {
+  Stair stair(Object? v, JsonPath p) {
     if (v is! Map) {
       err('WRONG_TYPE', p, '应为对象');
       return const StraightStair(
@@ -457,10 +358,10 @@ class _Decoder {
         startEdge: StairEdge.bottom,
       );
     }
-    final m = v.cast<String, Object?>();
+    final m = _fields(v);
     final raw = m['type'];
     final type = StairType.values.where((e) => e.name == raw).firstOrNull;
-    if (type == null) err('UNKNOWN_DISCRIMINATOR', '$p/type', '未知 type');
+    if (type == null) err('UNKNOWN_DISCRIMINATOR', p / 'type', '未知 type');
     _shape(m, p, [
       'type',
       'id',
@@ -468,56 +369,56 @@ class _Decoder {
       'startEdge',
       if (type == StairType.L || type == StairType.U) 'turn',
     ]);
-    final id = str(m['id'], '$p/id', id: true);
-    final r = rect(m['region'], '$p/region');
-    final edge = en(m['startEdge'], '$p/startEdge', StairEdge.values);
+    final id = str(m['id'], p / 'id', id: true);
+    final r = rect(m['region'], p / 'region');
+    final edge = en(m['startEdge'], p / 'startEdge', StairEdge.values);
     if (type == StairType.L || type == StairType.U) {
       return TurnStair(
         id: id,
         region: r,
         startEdge: edge,
-        turn: en(m['turn'], '$p/turn', StairTurn.values),
+        turn: en(m['turn'], p / 'turn', StairTurn.values),
         type: type!,
       );
     }
     return StraightStair(id: id, region: r, startEdge: edge);
   }
 
-  Roof roof(Object? v, String p) {
+  Roof roof(Object? v, JsonPath p) {
     if (v is! Map) {
       err('WRONG_TYPE', p, '应为对象');
       return const Roof.flat(0);
     }
-    final m = v.cast<String, Object?>();
+    final m = _fields(v);
     final raw = m['type'];
     if (raw == 'flat') {
       _shape(m, p, ['type', 'parapetHeight']);
-      return Roof.flat(integer(m['parapetHeight'], '$p/parapetHeight'));
+      return Roof.flat(integer(m['parapetHeight'], p / 'parapetHeight'));
     }
     if (raw == 'gable') {
       _shape(m, p, ['type', 'ridgeDir', 'pitchDeg', 'overhang'],
           allowed: ['type', 'ridgeDir', 'pitchDeg', 'overhang', 'knee']);
       return Roof.gable(
-        ridgeDir: en(m['ridgeDir'], '$p/ridgeDir', AxisDir.values),
-        pitchDeg: integer(m['pitchDeg'], '$p/pitchDeg'),
-        overhang: integer(m['overhang'], '$p/overhang'),
-        knee: m['knee'] == null ? null : integer(m['knee'], '$p/knee'),
+        ridgeDir: en(m['ridgeDir'], p / 'ridgeDir', AxisDir.values),
+        pitchDeg: integer(m['pitchDeg'], p / 'pitchDeg'),
+        overhang: integer(m['overhang'], p / 'overhang'),
+        knee: m['knee'] == null ? null : integer(m['knee'], p / 'knee'),
       );
     }
     if (raw == 'hip') {
       _shape(m, p, ['type', 'pitchDeg', 'overhang'],
           allowed: ['type', 'pitchDeg', 'overhang', 'knee']);
       return Roof.hip(
-        pitchDeg: integer(m['pitchDeg'], '$p/pitchDeg'),
-        overhang: integer(m['overhang'], '$p/overhang'),
-        knee: m['knee'] == null ? null : integer(m['knee'], '$p/knee'),
+        pitchDeg: integer(m['pitchDeg'], p / 'pitchDeg'),
+        overhang: integer(m['overhang'], p / 'overhang'),
+        knee: m['knee'] == null ? null : integer(m['knee'], p / 'knee'),
       );
     }
-    err('UNKNOWN_DISCRIMINATOR', '$p/type', '未知屋顶 type');
+    err('UNKNOWN_DISCRIMINATOR', p / 'type', '未知屋顶 type');
     return const Roof.flat(0);
   }
 
-  Floor floor(Object? v, String p) {
+  Floor floor(Object? v, JsonPath p) {
     final keys = [
       'id',
       'name',
@@ -528,75 +429,77 @@ class _Decoder {
       'stairs',
     ];
     final m = obj(v, p, keys, optional: ['explicitWalls', 'outside']);
-    final rooms = arr(m['rooms'], '$p/rooms');
-    final walls = arr(m['wallOverrides'], '$p/wallOverrides');
-    final opens = arr(m['openings'], '$p/openings');
-    final stairs = arr(m['stairs'], '$p/stairs');
+    final rooms = arr(m['rooms'], p / 'rooms');
+    final walls = arr(m['wallOverrides'], p / 'wallOverrides');
+    final opens = arr(m['openings'], p / 'openings');
+    final stairs = arr(m['stairs'], p / 'stairs');
     final outside = m['outside'] == null
         ? const <Object?>[]
-        : arr(m['outside'], '$p/outside');
+        : arr(m['outside'], p / 'outside');
     return Floor(
       explicitWalls: m['explicitWalls'] == true,
-      id: str(m['id'], '$p/id', id: true),
-      name: str(m['name'], '$p/name'),
-      height: integer(m['height'], '$p/height'),
+      id: str(m['id'], p / 'id', id: true),
+      name: str(m['name'], p / 'name'),
+      height: integer(m['height'], p / 'height'),
       rooms: [
-        for (var i = 0; i < rooms.length; i++) _room(rooms[i], '$p/rooms/$i'),
+        for (var i = 0; i < rooms.length; i++) _room(rooms[i], p / 'rooms' / i),
       ],
       wallOverrides: [
         for (var i = 0; i < walls.length; i++)
-          wall(walls[i], '$p/wallOverrides/$i'),
+          wall(walls[i], p / 'wallOverrides' / i),
       ],
       openings: [
         for (var i = 0; i < opens.length; i++)
-          opening(opens[i], '$p/openings/$i'),
+          opening(opens[i], p / 'openings' / i),
       ],
       stairs: [
         for (var i = 0; i < stairs.length; i++)
-          stair(stairs[i], '$p/stairs/$i'),
+          stair(stairs[i], p / 'stairs' / i),
       ],
       outside: [
         for (var i = 0; i < outside.length; i++)
-          rect(outside[i], '$p/outside/$i'),
+          rect(outside[i], p / 'outside' / i),
       ],
     );
   }
 
-  Room _room(Object? v, String p) {
+  Room _room(Object? v, JsonPath p) {
     final m = obj(v, p, ['id', 'type', 'name', 'regions']);
-    final r = arr(m['regions'], '$p/regions');
+    final r = arr(m['regions'], p / 'regions');
     return Room(
-      id: str(m['id'], '$p/id', id: true),
-      type: en(m['type'], '$p/type', RoomType.values),
-      name: str(m['name'], '$p/name'),
-      regions: [for (var i = 0; i < r.length; i++) rect(r[i], '$p/regions/$i')],
+      id: str(m['id'], p / 'id', id: true),
+      type: en(m['type'], p / 'type', RoomType.values),
+      name: str(m['name'], p / 'name'),
+      regions: [
+        for (var i = 0; i < r.length; i++) rect(r[i], p / 'regions' / i)
+      ],
     );
   }
 
-  AxisSystem axes(Object? v, String p) {
+  AxisSystem axes(Object? v, JsonPath p) {
     final m = obj(v, p, ['global', 'floor']);
-    final g = arr(m['global'], '$p/global');
-    final f = arr(m['floor'], '$p/floor');
+    final g = arr(m['global'], p / 'global');
+    final f = arr(m['floor'], p / 'floor');
     final globals = <GlobalAxis>[];
     final floors = <FloorAxis>[];
     for (var i = 0; i < g.length; i++) {
-      final x = obj(g[i], '$p/global/$i', ['id', 'dir', 'pos']);
+      final x = obj(g[i], p / 'global' / i, ['id', 'dir', 'pos']);
       globals.add(
         GlobalAxis(
-          id: str(x['id'], '$p/global/$i/id', id: true),
-          dir: en(x['dir'], '$p/global/$i/dir', AxisDir.values),
-          pos: integer(x['pos'], '$p/global/$i/pos'),
+          id: str(x['id'], p / 'global' / i / 'id', id: true),
+          dir: en(x['dir'], p / 'global' / i / 'dir', AxisDir.values),
+          pos: integer(x['pos'], p / 'global' / i / 'pos'),
         ),
       );
     }
     for (var i = 0; i < f.length; i++) {
-      final x = obj(f[i], '$p/floor/$i', ['id', 'floorId', 'dir', 'pos']);
+      final x = obj(f[i], p / 'floor' / i, ['id', 'floorId', 'dir', 'pos']);
       floors.add(
         FloorAxis(
-          id: str(x['id'], '$p/floor/$i/id', id: true),
-          floorId: str(x['floorId'], '$p/floor/$i/floorId', id: true),
-          dir: en(x['dir'], '$p/floor/$i/dir', AxisDir.values),
-          pos: integer(x['pos'], '$p/floor/$i/pos'),
+          id: str(x['id'], p / 'floor' / i / 'id', id: true),
+          floorId: str(x['floorId'], p / 'floor' / i / 'floorId', id: true),
+          dir: en(x['dir'], p / 'floor' / i / 'dir', AxisDir.values),
+          pos: integer(x['pos'], p / 'floor' / i / 'pos'),
         ),
       );
     }
@@ -616,13 +519,13 @@ class _Decoder {
       'extras',
     ];
     if (value is! Map) {
-      err('ROOT_NOT_OBJECT', '', '根节点应为对象');
+      err('ROOT_NOT_OBJECT', JsonPath.root, '根节点应为对象');
       return _empty();
     }
-    final m = value.cast<String, Object?>();
+    final m = _fields(value);
     _shape(
         m,
-        '',
+        JsonPath.root,
         keys
             .where((key) => key != 'mainEntranceOpeningId' && key != 'extras')
             .toList(),
@@ -631,21 +534,29 @@ class _Decoder {
     if (m.containsKey('mainEntranceOpeningId')) {
       entrance = str(
         m['mainEntranceOpeningId'],
-        '/mainEntranceOpeningId',
+        JsonPath.root / 'mainEntranceOpeningId',
         id: true,
       );
     }
-    final ds = arr(m['floors'], '/floors');
+    final ds = arr(m['floors'], JsonPath.root / 'floors');
     return HouseDocument(
-      meta: meta(m['meta'], '/meta'),
+      meta: meta(m['meta'], JsonPath.root / 'meta'),
       mainEntranceOpeningId: entrance,
-      defaults: defaults(m['defaults'], '/defaults'),
-      footprint: footprint(m['footprint'], '/footprint'),
-      axes: axes(m['axes'], '/axes'),
-      floors: [for (var i = 0; i < ds.length; i++) floor(ds[i], '/floors/$i')],
-      roof: roof(m['roof'], '/roof'),
+      defaults: defaults(m['defaults'], JsonPath.root / 'defaults'),
+      footprint: footprint(m['footprint'], JsonPath.root / 'footprint'),
+      axes: axes(m['axes'], JsonPath.root / 'axes'),
+      floors: [
+        for (var i = 0; i < ds.length; i++)
+          floor(ds[i], JsonPath.root / 'floors' / i)
+      ],
+      roof: roof(m['roof'], JsonPath.root / 'roof'),
       extras: m.containsKey('extras')
-          ? HouseExtras.fromJson(m['extras'], '/extras', JsonReader(err))
+          ? HouseExtras.fromJson(m['extras'], JsonPath.root / 'extras',
+              JsonReader((code, path, message) {
+              if (errors.length < 100) {
+                errors.add(LoadError(code, path, message));
+              }
+            }))
           : null,
     );
   }
@@ -681,6 +592,15 @@ class _Decoder {
       );
 }
 
+bool _isUtf8(List<int> bytes) {
+  try {
+    utf8.decode(bytes);
+    return true;
+  } on FormatException {
+    return false;
+  }
+}
+
 /// [newest] is the last version taken; a later one needs a newer app.
 LoadResult loadHouse(List<int> bytes, {int newest = currentSchemaVersion}) {
   if (bytes.length > maxHouseBytes) {
@@ -696,26 +616,18 @@ LoadResult loadHouse(List<int> bytes, {int newest = currentSchemaVersion}) {
       LoadFailure('file', [LoadError('BOM_NOT_ALLOWED', '', '不允许 UTF-8 BOM')]),
     );
   }
-  String source;
-  try {
-    source = utf8.decode(bytes, allowMalformed: false);
-  } on FormatException {
-    return const LoadResult.failure(
-      LoadFailure('file', [LoadError('NOT_UTF8', '', '文件不是有效 UTF-8')]),
-    );
-  }
   Object? raw;
   try {
-    raw = _parseJson(source);
-  } catch (e) {
-    if (e is _DecodeException) {
-      return LoadResult.failure(
-        LoadFailure('file', [LoadError(e.code, e.path, e.message)]),
-      );
-    }
-    return const LoadResult.failure(
-      LoadFailure('file', [LoadError('NOT_JSON', '', '文件不是合法 JSON')]),
-    );
+    raw = parseJson(bytes);
+  } on Exception catch (e) {
+    return LoadResult.failure(LoadFailure('file', [
+      if (!_isUtf8(bytes))
+        const LoadError('NOT_UTF8', '', '文件不是有效 UTF-8')
+      else if (e is DuplicateKey)
+        LoadError('DUPLICATE_JSON_KEY', e.path, 'JSON 对象包含重复键 ${e.key}')
+      else
+        const LoadError('NOT_JSON', '', '文件不是合法 JSON')
+    ]));
   }
   if (raw is! Map) {
     return const LoadResult.failure(

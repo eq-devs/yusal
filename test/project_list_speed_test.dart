@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yusal/features/editor/engine/core/house_core.dart';
 import 'package:yusal/service/storage/project_store.dart';
@@ -42,6 +44,13 @@ void main() {
     files.previews[id] = [1, 2, 3];
     expect((await store.listProjects()).firstWhere((e) => e.id == id).preview,
         [1, 2, 3]);
+    // Also one of the same length that differs in its last byte alone.
+    for (final last in [7, 8]) {
+      files.previews[id] = Uint8List(4003)..[4002] = last;
+      final now =
+          (await store.listProjects()).firstWhere((e) => e.id == id).preview!;
+      expect(now[4002], last);
+    }
   });
 
   test('listing 30 large designs again, ms', () async {

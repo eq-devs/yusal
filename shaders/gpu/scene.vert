@@ -12,7 +12,6 @@ frame_info;
 in vec3 position;
 // The lit colour, alpha multiplied in.
 in vec4 color;
-in vec2 uv;
 // The normal of the side drawn, and the share of its light lost in shadow
 // (below zero: it faces away from the sun and is always in it). A normal
 // of zero is drawn from both sides and takes no shadow.
@@ -25,7 +24,6 @@ in vec3 middle;
 in vec3 lay;
 
 out vec4 v_color;
-out vec2 v_uv;
 out vec4 v_shade;
 out vec3 v_world;
 out vec4 v_clip;
@@ -36,7 +34,6 @@ void main() {
   float distance = length(to_eye);
   float haze = lay.z * clamp((distance - 45.0) / 65.0, 0.0, 1.0);
   v_color = vec4(mix(color.rgb, frame_info.sky.rgb * color.a, haze), color.a);
-  v_uv = uv;
   // Glass takes no shadow.
   v_shade = color.a < 1.0 ? vec4(0.0) : shade;
   v_world = position + shade.xyz * lay.y;

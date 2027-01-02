@@ -116,8 +116,8 @@ Where the canvas painter still draws:
 
 - the web, and any phone without Impeller (Android 9 and older);
 - walking through the house, and the foundation view;
-- the sky, the ground, the house's shadow on the ground and labels, in
-  every view;
+- labels, in every view, and the drafting grid under the cost view taken
+  apart;
 - the rest of the run after the GPU fails once while drawing.
 
 ### What stays on the GPU
@@ -130,9 +130,10 @@ depends on the eye is worked out in `shaders/gpu/scene.vert` and
 strips the edges are drawn as. `scene3d.mesh` times making a mesh.
 
 With the roof on, faces inside the shell are drawn after it, so what it
-hides is never shaded. While a finger turns the view, a screen of more than
-two pixels to a logical one is drawn with two thirds of them (never under
-two), and corners with half the samples; at rest the view is drawn in full.
+hides is never shaded. The sky is what the picture is cleared to, and the
+ground is drawn last at the far end of the depth, so only where nothing of
+the house stands. A turning view is drawn in full: every pixel of the
+screen, every sample, every shadow.
 
 Sorting the outer faces near to far was tried and made no difference
 beyond the noise.
@@ -152,9 +153,36 @@ On the GPU the house also casts its shadow on itself, and corners and the
 undersides of eaves are darker (ambient occlusion). The solids are drawn
 twice more: once from the sun, onto a 2048 pixel square that is redrawn
 only when the house, what is shown of it or the hour changes, and once
-from the eye at half size every frame. Each pixel of the view then reads
-the first nine times and the second twelve times (six while the view
-turns), which is the cost to watch on a slow phone.
+from the eye at half size every frame. Each pixel of the house then reads
+the first nine times and the second twelve times, which is the cost to
+watch on a slow phone. The ground reads the first where the house's shadow
+can fall.
+
+### What it costs a phone's GPU
+
+```sh
+scripts/gpu_perf.sh <device id> [part of a scenario's name]
+```
+
+It turns houses in an app of its own (`com.yusal.app.bench`, removed
+after) and reads from the system trace how long the GPU worked for it and
+at what clock. The raster time Flutter reports is processor time and says
+nothing of this. Compare cycles, not milliseconds: the phone slows its GPU
+down when there is little to do. Two runs differ by up to a tenth.
+
+Pixel 8 Pro, 2027-01-02, the 72-room house at full quality, in millions of
+GPU cycles a frame. At 120 frames a second a frame has 8.3 ms.
+
+| View | Before | After |
+| --- | --- | --- |
+| The screen's set 1008 × 2244 | 1.9 | 1.2 |
+| The same, close up | 3.6 | 1.7 |
+| The panel's full 1344 × 2992 | 2.4 | 1.4 |
+| The same, close up | 5.5 | 2.4 |
+| Next to nothing on screen | 0.3 | 0.3 |
+
+Before that, 17 of 20 launches had not used the GPU at all: see
+`LESSONS.md`, 2027-01-02.
 
 The renderer tries a shadow on a small scene when it starts
 (`SceneGpu.shades`) and draws without both where that fails. They can also

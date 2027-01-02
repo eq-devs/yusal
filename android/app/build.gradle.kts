@@ -21,11 +21,13 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
-// A build for measuring (scripts/perf.sh, scripts/cold_start.sh) is an app of
+// A build for measuring (scripts/perf.sh, scripts/cold_start.sh,
+// scripts/gpu_perf.sh) is an app of
 // its own beside the real one: `flutter drive` uninstalls what it ran, and
 // with it every design kept on the phone. It has no Firebase project, so
 // nothing it does is counted and no mapping file is uploaded.
 val perfApp = providers.gradleProperty("yusalPerfApp").isPresent
+val benchApp = providers.gradleProperty("yusalPerfApp").orNull == "bench"
 
 android {
     namespace = "com.yusal.app"
@@ -39,7 +41,7 @@ android {
 
     defaultConfig {
         applicationId = "com.yusal.app"
-        if (perfApp) applicationIdSuffix = ".perf"
+        if (perfApp) applicationIdSuffix = if (benchApp) ".bench" else ".perf"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

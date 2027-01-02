@@ -99,9 +99,10 @@ class ScenePainter extends CustomPainter {
   final bool labels;
   final SourceRef? selected;
 
-  /// While a finger turns or zooms the view: skip sun shadows and batch
-  /// the plain faces into one draw, then draw everything when it rests
-  /// (the "interactive quality" switch of CAD and map viewers).
+  /// While a finger turns or zooms the view the canvas skips sun shadows
+  /// and batches the plain faces into one draw, then draws everything when
+  /// it rests (the "interactive quality" switch of CAD and map viewers).
+  /// The GPU draws a turning view in full.
   final bool fast;
 
   /// Draws the faces when the device has one and the view is one it draws

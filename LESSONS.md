@@ -3,6 +3,7 @@
 One line per bug: date, what went wrong, what now catches it. Newest first.
 The exams and the loops that use this file: yusal-api `exams/README.md`.
 
+- 2027-01-02 On the Pixel 8 Pro the 3D view gave up the GPU in 17 of 20 launches and drew on the processor at 29 to 51 frames a second: the trial picture was copied out before the GPU had drawn it (on Vulkan the engine's copy waits for the wrong stage). A picture is read back only once its commands are done. No test on the Mac covers it; `scripts/gpu_perf.sh` prints `gpu true` on a phone.
 - 2027-01-02 "Move the sofa north" with no distance moved nothing and was called done, and with a turn asked too the sofa only turned. Half a move is refused now and says what is missing, as it is for a door or window. → `test/voice/relative_test.dart`.
 - 2027-01-01 The test that the sentence about local prices is read whole at 320 pt and 160 % failed though the sentence fitted: it loaded Inter inside the test, and the news of the font asked for a frame after the page was gone. Fonts are loaded in `setUpAll`. → `test/cost/region_prices_test.dart`.
 - 2026-12-31 A review meant to break the assistant got through: it wrote payments and prices, drew a room over the kitchen without asking, turned a bed whose move was refused, and said a room was added while its name was not; a line break in a name broke the design for good. → `test/review/review_test.dart`, `test/voice/caution_test.dart`.

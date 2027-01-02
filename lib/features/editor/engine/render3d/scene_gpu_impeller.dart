@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -115,16 +116,11 @@ class _ImpellerScene extends SceneGpu {
     final v = Float32List(gpuVertexFloats * 6);
     _square(v);
     final m = _trialCamera();
-    final image = draw(
-        GpuFrame(
-            m,
-            gpuFrameInfo(m, const Vec3(0, 0, 4), const ui.Color(0xffffffff)),
-            [GpuBatch(v)],
-            const []),
-        16,
-        16);
-    final bytes = await image.toByteData();
-    image.dispose();
+    final bytes = await _read(GpuFrame(
+        m,
+        gpuFrameInfo(m, const Vec3(0, 0, 4), const ui.Color(0xffffffff)),
+        [GpuBatch(v)],
+        const []));
     // A picture that cannot be read back proves nothing either way.
     if (bytes == null || bytes.getUint8((8 * 16 + 8) * 4 + 3) > 200) {
       return true;
@@ -133,6 +129,21 @@ class _ImpellerScene extends SceneGpu {
         where: 'scene_gpu.trial');
     return false;
   }
+
+  /// The pixels of a trial frame, 16 by 16. Read only once the GPU says it
+  /// is drawn: on Vulkan the engine copies a picture out without waiting
+  /// for that, and on the Pixel 8 Pro most trials came back blank.
+  Future<ByteData?> _read(GpuFrame frame) async {
+    final image = draw(frame, 16, 16);
+    final drawn = _drawn = Completer<void>();
+    await drawn.future;
+    final bytes = await image.toByteData();
+    image.dispose();
+    return bytes;
+  }
+
+  /// Completes when the GPU has finished every frame sent to it.
+  Completer<void>? _drawn;
 
   static Float32List _trialCamera() => Float32List(16)
     ..[0] = 1
@@ -185,29 +196,28 @@ class _ImpellerScene extends SceneGpu {
     final row = Float32List.fromList(const [0, 0, -0.25, 0.5]);
     mapsUp = 1;
     const eye = Vec3(0, 0, 4);
-    final image = draw(
-        GpuFrame(m, gpuFrameInfo(m, eye, const ui.Color(0xffffffff)),
-            [GpuBatch(v)], const [],
-            effects: GpuEffects(
-                Float32List.fromList(solids),
-                12,
-                m,
-                'trial',
-                1,
-                0,
-                0.01,
-                m,
-                row,
-                1,
-                const Vec3(0, 0, -1),
-                const Vec3(1, 0, 0),
-                const Vec3(0, 1, 0),
-                1,
-                1),
-            eye: eye),
-        16,
-        16);
-    final bytes = await image.toByteData();
+    final bytes = await _read(GpuFrame(
+        m,
+        gpuFrameInfo(m, eye, const ui.Color(0xffffffff)),
+        [GpuBatch(v)],
+        const [],
+        effects: GpuEffects(
+            Float32List.fromList(solids),
+            12,
+            m,
+            'trial',
+            1,
+            0,
+            0.01,
+            m,
+            row,
+            1,
+            const Vec3(0, 0, -1),
+            const Vec3(1, 0, 0),
+            const Vec3(0, 1, 0),
+            1,
+            1),
+        eye: eye));
     sunKey = null;
     if (bytes == null) {
       mapsUp = 0;
@@ -424,6 +434,10 @@ class _ImpellerScene extends SceneGpu {
       final frameNumber = ++_sent;
       commands.submit(completionCallback: (_) {
         if (frameNumber > _finished) _finished = frameNumber;
+        if (_finished == _sent) {
+          _drawn?.complete();
+          _drawn = null;
+        }
       });
     } catch (_) {
       // Drops the frame and rethrows: the caller handles it.

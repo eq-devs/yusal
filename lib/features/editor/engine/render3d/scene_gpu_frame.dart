@@ -11,10 +11,10 @@ import 'package:yusal/features/editor/engine/render3d/scene_model.dart';
 import 'package:yusal/features/editor/engine/render3d/scene_view.dart';
 
 /// Floats to a vertex of [GpuMesh], as shaders/gpu/scene.vert reads them:
-/// position, colour (alpha multiplied in), texture coordinate, normal and
-/// the share of light lost in shadow, the middle of its face, and how it is
-/// laid (lift toward the eye, thickness to where it truly is, haze).
-const gpuVertexFloats = 19;
+/// position, colour (alpha multiplied in), normal and the share of light
+/// lost in shadow, the middle of its face, and how it is laid (lift toward
+/// the eye, thickness to where it truly is, haze).
+const gpuVertexFloats = 17;
 
 /// Floats to a vertex of [GpuEdges], as shaders/gpu/edge.vert reads them:
 /// both ends, the two normals of a soft edge, and which corner of the strip
@@ -135,8 +135,13 @@ class GpuFrame {
       this.caps = false,
       this.edges,
       this.ghosts,
+      this.ground,
       this.effects,
       this.eye});
+
+  /// The sky and the ground behind the house; null when the canvas under
+  /// this picture has them, which is then clear around the house.
+  final GpuGround? ground;
 
   /// What shadows and darkened corners are worked out from; null when the
   /// frame has neither.
@@ -176,6 +181,23 @@ class GpuFrame {
       mesh?.picksFrom(eye!, caps: caps) ?? const [];
 }
 
+/// What the house stands on and in front of.
+class GpuGround {
+  GpuGround(this.batch, this.sky, this.info);
+
+  /// Two triangles; the same while the house stays.
+  final GpuBatch batch;
+
+  final ui.Color sky;
+
+  /// The ground's colour, the sky's and how one fades into the other, as
+  /// the shader's GroundInfo has them.
+  final Float32List info;
+}
+
+/// The ground of each model.
+final _grounds = Expando<GpuBatch>('gpu ground');
+
 /// Everything solid in the view as bare triangles, and the sun's view of
 /// it: what the GPU draws twice more, once from the sun for shadows and
 /// once from the eye for the corners.
@@ -195,11 +217,7 @@ class GpuEffects {
       this.right,
       this.up,
       this.sx,
-      this.sy,
-      {this.quick = false});
-
-  /// While a finger turns the view: corners are taken from half the samples.
-  final bool quick;
+      this.sy);
 
   /// [count] points of three floats, three to a triangle. The same list
   /// from frame to frame while the house and what is shown of it stay.
@@ -390,8 +408,6 @@ GpuMesh _buildMesh(ScenePainter p) {
           ..add(c.g * alpha)
           ..add(c.b * alpha)
           ..add(alpha)
-          ..add(0.5)
-          ..add(0.5)
           ..point(n)
           ..add(share)
           ..point(middle)
@@ -623,8 +639,7 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
         camera.right,
         camera.up,
         focal / (size.width / 2),
-        focal / (size.height / 2),
-        quick: p.fast);
+        focal / (size.height / 2));
   }
   return GpuFrame(mvp, gpuFrameInfo(mvp, eye, sky),
       [mesh.outer, if (caps) mesh.caps, mesh.inner], [if (glass != null) glass],
@@ -632,8 +647,39 @@ GpuFrame buildGpuFrame(ScenePainter p, ui.Size size) {
       caps: caps,
       edges: edges,
       ghosts: ghosts,
+      ground: _ground(p, size, effects != null && effects.sun > 0),
       effects: effects,
       eye: eye);
+}
+
+/// The sky and ground of [p], with the house's shadow on it when [sunny];
+/// null in the cost view taken apart, which stands on a drafting grid.
+GpuGround? _ground(ScenePainter p, ui.Size size, bool sunny) {
+  if (p.settings.hologram) return null;
+  final batch = _grounds[p.model] ??= () {
+    final [a, b, c, d] = p.groundCorners;
+    final w = _Floats();
+    [a, b, c, a, c, d].forEach(w.point);
+    return GpuBatch(w.take(), 3);
+  }();
+  final sky = p.sky;
+  final ground = p.groundColor;
+  final (far, near) = p.groundFade(size);
+  // From heights on the canvas, downward, to clip heights, upward.
+  final grows = (near - far).abs() > 1 ? size.height / 2 / (near - far) : 0.0;
+  final middle = grows == 0 ? 1.0 : (size.height / 2 - far) / (near - far);
+  return GpuGround(
+      batch,
+      sky,
+      Float32List(12)
+        ..setAll(0, [ground.r, ground.g, ground.b, 1])
+        ..setAll(4, [sky.r, sky.g, sky.b, 1])
+        ..setAll(8, [
+          middle,
+          -grows,
+          if (sunny && p.sun.y > 0.05) ScenePainter.groundShadow else 0,
+          0
+        ]));
 }
 
 /// The shader's FrameInfo: the camera, where it stands and the sky.

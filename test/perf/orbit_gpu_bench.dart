@@ -23,7 +23,7 @@ import 'engine_bench.dart' show benchMeta, largePlan, typicalPlan;
 
 /// Which scenarios to run, by a part of their name; all when empty.
 const _only = String.fromEnvironment('BENCH_ONLY');
-const _seconds = int.fromEnvironment('BENCH_SECONDS', defaultValue: 5);
+const _seconds = int.fromEnvironment('BENCH_SECONDS', defaultValue: 3);
 
 /// The phone's own sharpness when 0.
 class _Case {
@@ -33,6 +33,7 @@ class _Case {
       this.sun = true,
       this.corners = true,
       this.close = 1,
+      this.blank = false,
       this.roof = true});
   final String name;
   final String house;
@@ -40,6 +41,9 @@ class _Case {
   final double ratio;
   final bool sun;
   final bool corners;
+
+  /// Without the house: what the sky, the ground and the rest cost.
+  final bool blank;
 
   /// How far the eye stands, as a share of where the house just fits.
   final double close;
@@ -52,6 +56,7 @@ final _cases = [
     _Case('$h turning', h),
     _Case('$h full', h, fast: false),
   ],
+  const _Case('72 full, no house', '72', fast: false, blank: true),
   const _Case('72 full, no sun', '72', fast: false, sun: false),
   const _Case('72 full, no corners', '72', fast: false, corners: false),
   const _Case('72 full, neither', '72',
@@ -61,13 +66,15 @@ final _cases = [
   const _Case('72 full, native', '72', fast: false, ratio: 3),
   const _Case('72 full, native close', '72',
       fast: false, ratio: 3, close: 0.45),
+  const _Case('72 turning, native', '72', ratio: 3),
   const _Case('72 turning, native close', '72', ratio: 3, close: 0.45),
 ];
 
 /// The renderer with parts of its work left out.
 class _Without extends SceneGpu {
-  _Without(this.inner, this.sun, this.corners);
+  _Without(this.inner, this.sun, this.corners, this.blank);
   final SceneGpu inner;
+  final bool blank;
   final bool sun;
   final bool corners;
 
@@ -76,6 +83,9 @@ class _Without extends SceneGpu {
 
   @override
   ui.Image draw(GpuFrame f, int width, int height) {
+    if (blank) {
+      return inner.draw(GpuFrame(f.mvp, f.info, const [], const []), 1, 1);
+    }
     final e = f.effects;
     if (e == null || sun && corners) return inner.draw(f, width, height);
     return inner.draw(
@@ -84,6 +94,7 @@ class _Without extends SceneGpu {
             caps: f.caps,
             edges: f.edges,
             ghosts: f.ghosts,
+            ground: f.ground,
             eye: f.eye,
             effects: GpuEffects(
                 e.solids,
@@ -100,8 +111,7 @@ class _Without extends SceneGpu {
                 e.right,
                 e.up,
                 e.sx,
-                e.sy,
-                quick: e.quick)),
+                e.sy)),
         width,
         height);
   }
@@ -154,23 +164,25 @@ class _BenchState extends State<_Bench> with SingleTickerProviderStateMixin {
         '${view.physicalSize.height.round()} ratio ${view.devicePixelRatio} '
         'gpu ${SceneGpu.instance != null} '
         'shades ${SceneGpu.instance?.shades} why ${SceneGpu.reason}');
-    await Future<void>.delayed(const Duration(seconds: 3));
+    await Future<void>.delayed(const Duration(seconds: 1));
     for (final c in _cases) {
       if (_only.isNotEmpty && !c.name.contains(_only)) continue;
       setState(() {
         now = c;
         final renderer = SceneGpu.instance;
-        gpu = renderer == null ? null : _Without(renderer, c.sun, c.corners);
+        gpu = renderer == null
+            ? null
+            : _Without(renderer, c.sun, c.corners, c.blank);
       });
       ticker.start();
       // The first second sends the house and wakes the clocks.
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      await Future<void>.delayed(const Duration(milliseconds: 1000));
       timings.clear();
       debugPrint('BENCH begin ${c.name}');
       await Future<void>.delayed(const Duration(seconds: _seconds));
       debugPrint('BENCH end ${c.name}');
       ticker.stop();
-      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      await Future<void>.delayed(const Duration(milliseconds: 700));
       double p(List<double> l, double q) =>
           (l..sort())[(l.length * q).floor().clamp(0, l.length - 1)];
       if (timings.isNotEmpty) {

@@ -31,10 +31,14 @@ Future<SceneGpu?> createSceneGpu() async {
   final fragment = library?['SceneFragment'];
   final edgeVertex = library?['EdgeVertex'];
   final edgeFragment = library?['EdgeFragment'];
+  final groundVertex = library?['GroundVertex'];
+  final groundFragment = library?['GroundFragment'];
   if (vertex == null ||
       fragment == null ||
       edgeVertex == null ||
-      edgeFragment == null) {
+      edgeFragment == null ||
+      groundVertex == null ||
+      groundFragment == null) {
     return null;
   }
   final depthVertex = library?['DepthVertex'];
@@ -43,6 +47,7 @@ Future<SceneGpu?> createSceneGpu() async {
       context,
       context.createRenderPipeline(vertex, fragment),
       context.createRenderPipeline(edgeVertex, edgeFragment),
+      context.createRenderPipeline(groundVertex, groundFragment),
       depthVertex == null || depthFragment == null
           ? null
           : context.createRenderPipeline(depthVertex, depthFragment));
@@ -66,11 +71,15 @@ Future<SceneGpu?> createSceneGpu() async {
 }
 
 class _ImpellerScene extends SceneGpu {
-  _ImpellerScene(
-      this.context, this.pipeline, this.edgePipeline, this.depthPipeline)
+  _ImpellerScene(this.context, this.pipeline, this.edgePipeline,
+      this.groundPipeline, this.depthPipeline)
       : frameInfo = pipeline.vertexShader.getUniformSlot('FrameInfo'),
         edgeInfo = edgePipeline.vertexShader.getUniformSlot('EdgeInfo'),
-        textile = pipeline.fragmentShader.getUniformSlot('textile'),
+        groundPlace = groundPipeline.vertexShader.getUniformSlot('GroundPlace'),
+        groundInfo = groundPipeline.fragmentShader.getUniformSlot('GroundInfo'),
+        groundLight = groundPipeline.fragmentShader.getUniformSlot('LightInfo'),
+        groundShadow =
+            groundPipeline.fragmentShader.getUniformSlot('shadow_map'),
         shadowMap = pipeline.fragmentShader.getUniformSlot('shadow_map'),
         depthMap = pipeline.fragmentShader.getUniformSlot('depth_map'),
         lightInfo = pipeline.fragmentShader.getUniformSlot('LightInfo'),
@@ -88,7 +97,11 @@ class _ImpellerScene extends SceneGpu {
   final gpu.UniformSlot frameInfo;
   final gpu.RenderPipeline edgePipeline;
   final gpu.UniformSlot edgeInfo;
-  final gpu.UniformSlot textile;
+  final gpu.RenderPipeline groundPipeline;
+  final gpu.UniformSlot groundPlace;
+  final gpu.UniformSlot groundInfo;
+  final gpu.UniformSlot groundLight;
+  final gpu.UniformSlot groundShadow;
   final gpu.UniformSlot shadowMap;
   final gpu.UniformSlot depthMap;
   final gpu.UniformSlot lightInfo;
@@ -167,9 +180,8 @@ class _ImpellerScene extends SceneGpu {
       v[at] = x.toDouble();
       v[at + 1] = y.toDouble();
       v[at + 3] = v[at + 4] = v[at + 5] = v[at + 6] = 1;
-      v[at + 7] = v[at + 8] = 0.5;
-      v[at + 11] = 1;
-      v[at + 12] = 0.9;
+      v[at + 9] = 1;
+      v[at + 10] = 0.9;
       at += gpuVertexFloats;
       solids.addAll([x.toDouble(), y.toDouble(), 0]);
     }
@@ -230,7 +242,8 @@ class _ImpellerScene extends SceneGpu {
   }
 
   gpu.Texture _map(int width, int height) =>
-      context.createTexture(gpu.StorageMode.hostVisible, width, height);
+      context.createTexture(gpu.StorageMode.devicePrivate, width, height,
+          format: gpu.PixelFormat.r32Float);
 
   gpu.Texture _mapDepth(int width, int height) =>
       context.createTexture(gpu.StorageMode.deviceTransient, width, height,
@@ -369,20 +382,24 @@ class _ImpellerScene extends SceneGpu {
           ..setAll(24, [e.right.x, e.right.y, e.right.z, e.sx])
           ..setAll(28, [e.up.x, e.up.y, e.up.z, e.sy])
           ..setAll(32, [e.sun, 1 / gpuShadowMapSize, mapsUp, e.bias])
-          ..setAll(36, [gpuCornerReach, e.quick ? 6 : 12, 0, 0]);
+          ..setAll(36, [gpuCornerReach, 0, 0, 0]);
       }
       final lightView = host.emplace(ByteData.sublistView(light));
       final sun = e != null && e.sun > 0 ? sunMap! : white;
       final corners = eyeMap ?? white;
+      final ground = frame.ground;
+      final behind = ground == null
+          ? vm.Vector4.zero()
+          : vm.Vector4(ground.sky.r, ground.sky.g, ground.sky.b, 1);
       final pass = commands.createRenderPass(gpu.RenderTarget.singleColor(
           msaa == null
               ? gpu.ColorAttachment(
-                  texture: target.colorTexture, clearValue: vm.Vector4.zero())
+                  texture: target.colorTexture, clearValue: behind)
               : gpu.ColorAttachment(
                   texture: msaa,
                   resolveTexture: target.colorTexture,
                   storeAction: gpu.StoreAction.multisampleResolve,
-                  clearValue: vm.Vector4.zero()),
+                  clearValue: behind),
           depthStencilAttachment: gpu.DepthStencilAttachment(
               texture: on.depth, depthClearValue: 1)));
       final camera = host.emplace(ByteData.sublistView(frame.info));
@@ -396,8 +413,6 @@ class _ImpellerScene extends SceneGpu {
             ..bindUniform(lightInfo, lightView)
             ..bindTexture(shadowMap, sun, sampler: _nearest)
             ..bindTexture(depthMap, corners, sampler: _nearest)
-            // Faces are plain colour: the shader's texture slot gets white.
-            ..bindTexture(textile, white, sampler: _nearest)
             ..draw(b.count);
         }
       }
@@ -408,6 +423,23 @@ class _ImpellerScene extends SceneGpu {
         ..setDepthWriteEnable(true)
         ..setColorBlendEnable(false);
       batches(frame.opaque);
+      if (ground != null) {
+        // Behind it all, and after it: no pixel of it is worked out where
+        // the house stands.
+        pass
+          ..clearBindings()
+          ..bindPipeline(groundPipeline)
+          ..setDepthWriteEnable(false)
+          ..bindVertexBuffer(_kept(ground.batch.vertices))
+          ..bindUniform(
+              groundPlace, host.emplace(ByteData.sublistView(frame.mvp)))
+          ..bindUniform(
+              groundInfo, host.emplace(ByteData.sublistView(ground.info)))
+          ..bindUniform(groundLight, lightView)
+          ..bindTexture(groundShadow, sun, sampler: _nearest)
+          ..draw(ground.batch.count)
+          ..bindPipeline(pipeline);
+      }
       // Glass and the like: over what is behind, hidden by what is in
       // front, and not hiding each other.
       pass

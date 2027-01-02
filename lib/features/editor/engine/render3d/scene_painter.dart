@@ -520,7 +520,12 @@ class ScenePainter extends CustomPainter {
   void _paint(Canvas canvas, Size size) {
     final night = settings.night;
     final lineDrawing = settings.style == SceneStyle.lines;
-    canvas.drawRect(Offset.zero & size, Paint()..color = sky);
+    // Where the device can, the GPU draws the house, which keeps what is in
+    // front in front for every pixel; nothing is sorted or split.
+    final gpuImage = _gpuPicture(size);
+    // Then the sky, the ground and its shadow are in that picture too.
+    final whole = _gpuFrame?.ground != null;
+    if (!whole) canvas.drawRect(Offset.zero & size, Paint()..color = sky);
     final focal = size.height / 2 / math.tan(camera.fov / 2);
     final light = sun;
     final cutY = settings.cut && !walk ? settings.cutHeight : double.infinity;
@@ -703,22 +708,10 @@ class ScenePainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 0.7);
     }
-    const span = 70.0;
-    final ground = lineDrawing
-        ? paper
-        : settings.style == SceneStyle.white
-            ? (night
-                ? _lit(const Color(0xffE4E3DF), true)
-                : const Color(0xffE4E3DF))
-            : _lit(Mat.ground, night);
+    final ground = groundColor;
     final groundPoly = clipNear([
-      for (final p in [
-        Vec3(c.x - span, g, c.z - span),
-        Vec3(c.x - span, g, c.z + span),
-        Vec3(c.x + span, g, c.z + span),
-        Vec3(c.x + span, g, c.z - span),
-      ])
-        camera.toCamera(p)
+      if (!whole)
+        for (final p in groundCorners) camera.toCamera(p)
     ]);
     if (groundPoly.length >= 3 &&
         !settings.hologram &&
@@ -729,16 +722,7 @@ class ScenePainter extends CustomPainter {
         i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
       }
       path.close();
-      var dir = Vec3(camera.forward.x, 0, camera.forward.z);
-      dir = dir.length < 1e-3 ? const Vec3(0, 0, -1) : dir.unit;
-      double screenY(double distance) {
-        final q = camera.toCamera(Vec3(camera.eye.x + dir.x * distance, g,
-            camera.eye.z + dir.z * distance));
-        return project(q, size, focal)?.dy ?? 0;
-      }
-
-      final nearY = screenY(40);
-      final farY = screenY(110);
+      final (farY, nearY) = groundFade(size);
       final paint = Paint();
       if (!walk && (nearY - farY).abs() > 1) {
         paint.shader = ui.Gradient.linear(Offset(0, farY), Offset(0, nearY), [
@@ -753,7 +737,7 @@ class ScenePainter extends CustomPainter {
     }
 
     // Sun shadows of the house on the ground.
-    if (!night && light.y > 0.05 && !walk && !fast && !lineDrawing) {
+    if (!whole && !night && light.y > 0.05 && !walk && !fast && !lineDrawing) {
       final shadow = Path()..fillType = PathFillType.nonZero;
       for (final f in model.faces) {
         if (!f.castsShadow || f.layer != Layer3.sorted || !visible(f)) continue;
@@ -777,37 +761,11 @@ class ScenePainter extends CustomPainter {
         }
         if (ok && pts.length >= 3) shadow.addPolygon(pts, true);
       }
-      _items
-          .add(_Item(shadow, Colors.black.withValues(alpha: 0.22), 0, 2, null));
+      _items.add(_Item(
+          shadow, Colors.black.withValues(alpha: groundShadow), 0, 2, null));
     }
 
-    // Where the device can, the faces go to the GPU, which keeps what is
-    // in front in front for every pixel; nothing is sorted or split.
-    ui.Image? gpuImage;
-    _gpuFrame = null;
-    final renderer = gpu;
-    if (renderer != null && gpuDraws(this) && !size.isEmpty) {
-      try {
-        final frame = buildGpuFrame(this, size);
-        // While a finger turns the view a sharp screen gets fewer pixels
-        // than it has, though never less than two to a logical one.
-        final ratio = fast
-            ? math.min(pixelRatio, math.max(2.0, pixelRatio * 2 / 3))
-            : pixelRatio;
-        final scale = math.min(ratio, 4096 / math.max(size.width, size.height));
-        gpuImage = renderer.draw(
-            frame,
-            math.max(1, (size.width * scale).round()),
-            math.max(1, (size.height * scale).round()));
-        _gpuFrame = frame;
-        _gpuSize = size;
-        sized('scene3d.gpuFaces', () => frame.mesh?.faces ?? 0);
-      } catch (e) {
-        // From here on the canvas paints, this frame included.
-        SceneGpu.fail(e);
-      }
-    }
-    // Otherwise they come out of the BSP tree farthest first, so
+    // Without the GPU the faces come out of the BSP tree farthest first, so
     // overlapping faces keep their true order from every angle (no flicker
     // while orbiting).
     var order = 0;
@@ -1017,7 +975,9 @@ class ScenePainter extends CustomPainter {
           Rect.fromLTWH(
               0, 0, gpuImage.width.toDouble(), gpuImage.height.toDouble()),
           Offset.zero & size,
-          Paint()..filterQuality = FilterQuality.low);
+          Paint()
+            ..filterQuality = FilterQuality.low
+            ..blendMode = whole ? BlendMode.src : BlendMode.srcOver);
       gpuImage.dispose();
     }
     if (labels && !walk && (settings.cut || !roofOn)) {
@@ -1057,6 +1017,73 @@ class ScenePainter extends CustomPainter {
         }
       }
     }
+  }
+
+  /// The house on the GPU, every pixel of the screen, still or turning;
+  /// null where the canvas has to paint it.
+  ui.Image? _gpuPicture(Size size) {
+    _gpuFrame = null;
+    final renderer = gpu;
+    if (renderer == null || !gpuDraws(this) || size.isEmpty) return null;
+    try {
+      final frame = buildGpuFrame(this, size);
+      final scale =
+          math.min(pixelRatio, 4096 / math.max(size.width, size.height));
+      final image = renderer.draw(
+          frame,
+          math.max(1, (size.width * scale).round()),
+          math.max(1, (size.height * scale).round()));
+      _gpuFrame = frame;
+      _gpuSize = size;
+      sized('scene3d.gpuFaces', () => frame.mesh?.faces ?? 0);
+      return image;
+    } catch (e) {
+      // From here on the canvas paints, this frame included.
+      SceneGpu.fail(e);
+      return null;
+    }
+  }
+
+  /// How dark the house's shadow on the ground is.
+  static const groundShadow = 0.22;
+
+  /// The ground is one large square: its corners, in order around it.
+  List<Vec3> get groundCorners {
+    const span = 70.0;
+    final c = model.center;
+    final g = model.groundLevel;
+    return [
+      Vec3(c.x - span, g, c.z - span),
+      Vec3(c.x - span, g, c.z + span),
+      Vec3(c.x + span, g, c.z + span),
+      Vec3(c.x + span, g, c.z - span),
+    ];
+  }
+
+  /// The page under the house where there is one in place of the ground.
+  Color get groundColor =>
+      settings.backdrop ??
+      switch (settings.style) {
+        SceneStyle.lines => paper,
+        SceneStyle.white => settings.night
+            ? _lit(const Color(0xffE4E3DF), true)
+            : const Color(0xffE4E3DF),
+        _ => _lit(Mat.ground, settings.night),
+      };
+
+  /// The heights on the screen where the ground has faded into the sky and
+  /// where the fading starts: it stands in for haze.
+  (double, double) groundFade(Size size) {
+    final focal = size.height / 2 / math.tan(camera.fov / 2);
+    var dir = Vec3(camera.forward.x, 0, camera.forward.z);
+    dir = dir.length < 1e-3 ? const Vec3(0, 0, -1) : dir.unit;
+    double screenY(double distance) {
+      final q = camera.toCamera(Vec3(camera.eye.x + dir.x * distance,
+          model.groundLevel, camera.eye.z + dir.z * distance));
+      return project(q, size, focal)?.dy ?? 0;
+    }
+
+    return (screenY(110), screenY(40));
   }
 
   static Color _lit(Color c, bool night) => night

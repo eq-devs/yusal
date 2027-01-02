@@ -3,6 +3,8 @@
   "SceneFragment": {"type": "fragment", "file": "shaders/gpu/scene.frag"},
   "EdgeVertex": {"type": "vertex", "file": "shaders/gpu/edge.vert"},
   "EdgeFragment": {"type": "fragment", "file": "shaders/gpu/edge.frag"},
+  "GroundVertex": {"type": "vertex", "file": "shaders/gpu/ground.vert"},
+  "GroundFragment": {"type": "fragment", "file": "shaders/gpu/ground.frag"},
   "DepthVertex": {"type": "vertex", "file": "shaders/gpu/depth.vert"},
   "DepthFragment": {"type": "fragment", "file": "shaders/gpu/depth.frag"}
 }

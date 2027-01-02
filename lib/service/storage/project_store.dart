@@ -286,7 +286,20 @@ class ProjectStore {
   static bool _sameBytes(List<int> a, List<int> b) {
     if (identical(a, b)) return true;
     if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
+    var i = 0;
+    if (a is Uint8List &&
+        b is Uint8List &&
+        a.offsetInBytes % 4 == 0 &&
+        b.offsetInBytes % 4 == 0) {
+      // Four bytes at a time: the list compares a picture for every design.
+      final x = a.buffer.asUint32List(a.offsetInBytes, a.length ~/ 4);
+      final y = b.buffer.asUint32List(b.offsetInBytes, b.length ~/ 4);
+      for (var k = 0; k < x.length; k++) {
+        if (x[k] != y[k]) return false;
+      }
+      i = x.length * 4;
+    }
+    for (; i < a.length; i++) {
       if (a[i] != b[i]) return false;
     }
     return true;

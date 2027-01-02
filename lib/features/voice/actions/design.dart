@@ -1273,7 +1273,14 @@ final designActions = [
             east -= by;
         }
       }
-      if (args.has('turn') && args.flag('turn')) {
+      final turn = args.has('turn') && args.flag('turn');
+      // Half a move, or none: said back, never called done.
+      if (args.has('toward') != args.has('by_mm') ||
+          (!turn && east == 0 && north == 0)) {
+        return const ActionResult.fail(ActionCodes.badArgs,
+            say: {'hint': 'give toward and by_mm, or turn, or both'});
+      }
+      if (turn) {
         // Both or neither: tried on a copy before anything turns.
         final tried = EngineSession(host.document)
           ..apply('RotateFurniture', {'furnitureId': id});

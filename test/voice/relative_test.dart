@@ -178,6 +178,23 @@ void main() {
     moved = host.document.extras.furniture.single;
     expect((moved.width, moved.depth), (bed.depth, bed.width));
 
+    // Half a move is refused and says what is missing; nothing turns either.
+    final still = host.document;
+    for (final half in const <Map<String, Object?>>[
+      {},
+      {'toward': 'north'},
+      {'by_mm': 300},
+      {'toward': 'north', 'by_mm': 0},
+      {'turn': false},
+      {'toward': 'north', 'turn': true},
+      {'by_mm': 300, 'turn': true},
+    ]) {
+      final r = await say('design.move_furniture', {'furniture': 'u1', ...half});
+      expect(r.code, ActionCodes.badArgs, reason: '$half');
+      expect(r.say['hint'], isNotNull, reason: '$half');
+      expect(identical(host.document, still), isTrue, reason: '$half');
+    }
+
     // Two rooms trade use and name, not walls.
     await say('design.set_room_type', {'room': 'r1', 'type': 'kitchen'});
     await say('design.rename_room', {'room': 'r1', 'name': '厨房'});
